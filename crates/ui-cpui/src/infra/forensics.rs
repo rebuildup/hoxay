@@ -568,6 +568,21 @@ impl Forensics {
         self.terminal_diag = Some(diag);
     }
 
+    /// Record an IME composition lifecycle transition observed at the
+    /// focused terminal mount's `feed_input` boundary (#938 device
+    /// verification): `preedit` when marked text first appears,
+    /// `commit` when it clears carrying `input.text`, `cancel` when it
+    /// clears empty. Text fields are truncated previews — the diag log
+    /// is local diagnostics, but input content still stays short.
+    pub fn note_ime(&mut self, phase: &str, preedit: &str, text: &str) {
+        let preview = |t: &str| t.chars().take(24).collect::<String>();
+        let mut fields = Map::new();
+        fields.insert("phase".into(), json!(phase));
+        fields.insert("preedit".into(), json!(preview(preedit)));
+        fields.insert("text".into(), json!(preview(text)));
+        self.push_event("ime", fields);
+    }
+
     /// Register an attach-direction frame awaiting a wire reply —
     /// currently `subscribe_terminal`, resolved by the first
     /// `terminal_data` for the pane, a `terminal_closed`, an

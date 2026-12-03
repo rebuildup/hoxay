@@ -388,3 +388,12 @@ emitted as a round-capped `Stroke::Line` scaled from the icon grid,
 and joins approximate lucide's round linejoin. Damage hashing uses
 pointer+length identity of the static segment table — a given icon
 always hashes identically, so repaints stay stable.
+
+Twenty-seventh addition — IME event trace logging (hoxay #938 L1c/L1d
+device verification): the `WindowEvent::Ime` arm logs each variant
+(`enabled`/`disabled`/`preedit`/`commit`, preedit and commit text
+truncated to 24 chars) under the existing `CPUI_TRACE` flag. Real-OS
+IME verification needs winit-level evidence that `WM_IME_*` reached
+the app — the app-side preedit pipeline is already covered by the
+`inject_input` live test, but OS-delivered composition events are a
+distinct layer only observable on real hardware.
