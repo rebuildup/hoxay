@@ -184,6 +184,12 @@ ${WIN_SIZE_ENV[@]+"${WIN_SIZE_ENV[@]}"} \
 "$APP_BIN" >"$APP_LOG" 2>&1 &
 APP_PID=$!
 record_pid "$APP_PID" hoxay-cpui
+# The CGWindowList/AX probes are host-side: under a sandboxed shell the
+# job pid is translated and never matches kCGWindowOwnerPID. Resolve the
+# newest instance's real pid from the process table; keep the job pid
+# for lifecycle (kill -0/kill translate fine).
+APP_HOST_PID="$(pgrep -n -x "$(basename "$APP_BIN")" 2>/dev/null || true)"
+[[ "$APP_HOST_PID" =~ ^[0-9]+$ ]] || APP_HOST_PID="$APP_PID"
 
 # Settle for frames + first paint + bridge connect, then verify the
 # process is still alive before raising.
@@ -194,7 +200,7 @@ kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited during settle; log: $A
 # executables (`cpui::Options::new("hoxay")` has no bundle identity),
 # but the AX application element works on any pid with windows
 # (same mechanism as scripts/cpui-macos-verify.swift).
-AX_PID="$APP_PID" swift - <<'SWIFT' || echo "capture-cpui: warning — AX raise failed (Accessibility permission?)" >&2
+AX_PID="$APP_HOST_PID" swift - <<'SWIFT' || echo "capture-cpui: warning — AX raise failed (Accessibility permission?)" >&2
 import Cocoa
 import ApplicationServices
 let pid = pid_t(ProcessInfo.processInfo.environment["AX_PID"]!)!
@@ -216,7 +222,7 @@ mkdir -p "$OUT"
 # retry briefly before failing.
 WIN_ID=""
 for i in $(seq 1 12); do
-  WIN_ID="$(swift "$REPO_ROOT/scripts/gpui-window-id.swift" "$APP_PID" | head -1)"
+  WIN_ID="$(swift "$REPO_ROOT/scripts/gpui-window-id.swift" "$APP_HOST_PID" | head -1)"
   [[ "$WIN_ID" =~ ^[0-9]+$ ]] && break
   sleep 1
 done
