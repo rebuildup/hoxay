@@ -318,3 +318,37 @@ close.origin.x`) instead of a fixed pitch. Verified on macOS real
 hardware: AX frames now report on-screen positions (e.g. `zoom` at
 window + ~(61,18)) and a synthetic CGEvent click on the zoom button
 toggles window zoom.
+
+Twenty-first addition — `TextInput::escape_clears` (hoxay #1015 L1b
+search parity): the editor's `Key::Escape` arm unconditionally dropped
+focus (`ctx.focus = None`), so an app-level "Escape clears the query"
+handler could never observe the key without also losing focus. The new
+opt-in flag clears the value, resets the caret, relayouts, reports
+`changed`, and keeps focus — matching the canonical sidebar search
+`onSearchKeyDown` (`Escape → setQuery("")`, input stays focused).
+Default (`false`) preserves the stock blur-on-Escape for every other
+input.
+
+Twenty-second addition — tracked scroll areas (hoxay #1015 L1b
+overflow-chevron / scroll-into-view unblock): `Ui::scroll` allocates
+its `Kind::Scroll` id internally, so app code could never observe a
+scroll area's offset, viewport or content extent — the canonical tab
+strips' overflow chevrons and active-tab scrollIntoView had no data
+source. `Ui::scroll_handle()` pre-allocates the area's id slot;
+`Ui::scroll_tracked(handle)` binds the area to it (`Mode::ScrollId` →
+`scroll_area_as` skips its own `next_id`, keeping the positional id
+sequence consistent); `Ui::scroll_metrics(handle)` reads last frame's
+`ScrollState` as `ScrollMetrics { offset, viewport, extent, overflow,
+horizontal }`; `Ui::set_scroll_offset(handle, px)` queues a request in
+`Context::scroll_pending`, consumed by `scroll_state` as the area next
+opens so it lands on the following build pass. Pending entries are
+dropped with their scroll state in the per-frame retain sweep.
+
+Twenty-third addition — `Resizable::reset_to` (hoxay #1015 L1b
+sidebar-rail parity): the canonical `SidebarRail` double-click resets
+the sidebar to its default width (`onDoubleClick={resetSidebarWidth}`),
+but the engine divider swallowed clicks without exposing them. The
+builder carries an optional reset size; when the divider response
+reports `double_clicked` (already computed by `Ui::respond`), the
+first-pane value resets before the keyboard/pointer math so a same-frame
+drag still wins. Default (`None`) preserves stock behavior.

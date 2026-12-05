@@ -68,6 +68,7 @@ pub use painter::{CustomOptions, Painter};
 pub use popup::{AlertDialog, ContextMenu, Dialog, Drawer, DropdownMenu, Popover, Sheet};
 pub use radio::Radio;
 pub use resizable::{Resizable, ResizableSecond};
+pub use scroll::{ScrollHandle, ScrollMetrics};
 pub use select::Select;
 pub use sidebar::SidebarItem;
 pub use slider::{Progress, RangeSlider, Slider};

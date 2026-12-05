@@ -10,6 +10,7 @@ description = "Product-intended Rust state projections for herdr-t3 (issue #281)
 protocol-codec = { path = "../protocol-codec" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
 
 [dev-dependencies]
 proptest = { version = "=1.11.0", default-features = false, features = ["std"] }

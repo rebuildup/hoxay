@@ -6013,6 +6013,7 @@ version = "0.0.0"
 dependencies = [
  "proptest",
  "protocol-codec",
+ "regex",
  "serde",
  "serde_json",
 ]

@@ -85,6 +85,10 @@ const MUTATION_COMMANDS: &[&str] = &["index", "refresh"];
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct FixtureProps {
+    /// The bound machine — keys the search input's `stateKey` named
+    /// slot (`conversations:{machine}:search`).
+    #[serde(default)]
+    machine: String,
     state: StateProps,
     /// `cap`: absent or `null` both deserialize to `None` — the Web
     /// `undefined`/`null` legs render identically (no index button,
@@ -485,12 +489,14 @@ fn loading_rows_node(label: &str, rows: Option<u64>, pad: Option<(f64, f64, f64)
 /* ------------------------------ semantic row -------------------------- */
 
 /// Semantic button surface for disclosure rows — full-size canvas
-/// carries `Role::Button` + the DOM `textContent` label and records
-/// `click:{label}` (evidence-only; the fixture toggle is a noop here).
+/// carries `Role::Button` + the DOM `textContent` label; `event` is
+/// the routed click record (`click:session-toggle:{key}` /
+/// `click:event-toggle:{key}`) the product host dispatches on.
 fn row_button(
     ui: &mut Ui<'_>,
     cx: &mut MountCx,
     label: &str,
+    event: String,
     build: impl FnOnce(&mut Ui<'_>, &mut MountCx),
 ) {
     ui.stack().w_fill().children(|ui| {
@@ -508,7 +514,7 @@ fn row_button(
             || ui.key_pressed_on(&canvas, Key::Space)
             || ui.key_pressed_on(&canvas, Key::Enter)
         {
-            cx.events.push(format!("click:{label}"));
+            cx.events.push(event);
         }
     });
 }
@@ -637,12 +643,13 @@ fn event_row(
     interactive: bool,
     expanded: bool,
     label: &str,
+    event_record: &str,
     cx: &mut MountCx,
 ) {
     if interactive {
         // `flex w-full min-w-0 items-center gap-2 rounded-sm
         // px-1.5 py-1 text-left text-xs` — disclosure button.
-        row_button(ui, cx, label, |ui, cx| {
+        row_button(ui, cx, label, event_record.to_string(), |ui, cx| {
             event_row_body(ui, event, true, expanded, cx);
         });
     } else {
@@ -739,7 +746,15 @@ fn show_detail(ui: &mut Ui<'_>, slot: Option<&ShowViewProps>, show_ref: &str, cx
                                         }
                                     });
                                 match &item.event {
-                                    Some(event) => event_row(ui, event, false, false, "", cx),
+                                    Some(event) => event_row(
+                                        ui,
+                                        event,
+                                        false,
+                                        false,
+                                        "",
+                                        "",
+                                        cx,
+                                    ),
                                     None => {
                                         render_node(
                                             ui,
@@ -839,6 +854,7 @@ fn session_history(
                                     reference.is_some(),
                                     open,
                                     &event_row_label(event),
+                                    &format!("click:event-toggle:{key}"),
                                     cx,
                                 );
                                 if open {
@@ -880,6 +896,7 @@ fn session_history(
                                             "size": "xs",
                                             "variant": "ghost",
                                             "disabled": *loading_more,
+                                            "eventId": session.key,
                                         }),
                                         vec![text_node(if *loading_more {
                                             "Loading…"
@@ -1015,7 +1032,12 @@ fn session_row(
             // Disclosure `<button>` — `flex w-full min-w-0
             // items-center gap-2 rounded-md px-2 py-1.5 text-left
             // text-xs`.
-            row_button(ui, cx, &session_row_label(session), |ui, cx| {
+            row_button(
+                ui,
+                cx,
+                &session_row_label(session),
+                format!("click:session-toggle:{}", session.key),
+                |ui, cx| {
                 let t = cx.tokens;
                 ui.row()
                     .w_fill()
@@ -1214,8 +1236,10 @@ fn search_result_row(ui: &mut Ui<'_>, result: &SearchResultProps, cx: &mut Mount
 }
 
 /// `SearchPanelView` — `flex flex-col gap-1 border-b border-border/60
-/// px-2 py-2`.
-fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, cx: &mut MountCx) {
+/// px-2 py-2`. `machine` keys the search input's `stateKey` named
+/// slot so typed text survives the product mount's non-resetting
+/// `node_counter`.
+fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, machine: &str, cx: &mut MountCx) {
     let t = cx.tokens;
     // The web `border-b` has no per-side border API — the panel column
     // carries px/py/gap and a 1px hairline div draws the bottom edge.
@@ -1243,6 +1267,7 @@ fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, cx: &mut MountCx) {
                                     "placeholder": "Search indexed transcripts…",
                                     "ariaLabel": "Search conversations",
                                     "aria-label": "Search conversations",
+                                    "stateKey": format!("conversations:{machine}:search"),
                                 }),
                                 vec![],
                             ),
@@ -1265,6 +1290,7 @@ fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, cx: &mut MountCx) {
                                         "default"
                                     },
                                     "disabled": search.loading || blank,
+                                    "eventId": "search-submit",
                                 }),
                                 vec![
                                     glyph_node("search", 16.0),
@@ -1321,6 +1347,7 @@ fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, cx: &mut MountCx) {
                                             "size": "xs",
                                             "variant": "ghost",
                                             "disabled": search.loading_more,
+                                            "eventId": "search",
                                         }),
                                         vec![text_node(if search.loading_more {
                                             "Loading…"
@@ -1417,7 +1444,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
             .children(|ui| {
                 render_node(ui, &header_node(props), cx, false);
 
-                search_panel(ui, &props.search, cx);
+                search_panel(ui, &props.search, &props.machine, cx);
 
                 match &state.status {
                     StatusProps::Loading if sessions_empty => {

@@ -39,6 +39,7 @@
 //! token/fallback ramp is the honest equivalent of
 //! `getTerminalSurfaceColors` without sync.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -351,6 +352,17 @@ pub struct MountProbe {
     pub link_regions_active: bool,
 }
 
+/// Pane drag-swap state — canonical `WorkspaceCanvas` HTML5 drag
+/// (issue #111): `id` is the dragged pane, `start` the press point,
+/// `active` once the 4px threshold passes, `drop` the other pane
+/// currently under the pointer (drop-target ring target).
+pub struct PaneDragState {
+    pub id: String,
+    pub start: (f32, f32),
+    pub active: bool,
+    pub drop: Option<String>,
+}
+
 /// The product terminal registry. Single-owner state like the rest of
 /// the shell: `ProductApp` calls [`Self::frame`] once per `ui()` pass
 /// and [`Self::paint`] from `App::paint`.
@@ -369,6 +381,19 @@ pub struct TerminalHost {
     /// Host-side focused pane (click-to-focus); `None` = no terminal
     /// owns keys this frame.
     focused: Option<String>,
+    /// Pane context-menu anchor + `pane_id` while open — the
+    /// `WorkspaceCanvas` `ContextMenu` port (issue #113 parity, #1015).
+    /// `Rc<RefCell>` so the cell trigger, dismiss overlay and item
+    /// closures share open-state without `&mut` borrow chains.
+    pub ctx_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
+    /// `(machine, pane_id)` a context-menu Focus item asked to activate —
+    /// drained by the shell each frame so `&mut TerminalHost` stays out
+    /// of the `FnOnce` item closures.
+    pub pending_activate: Rc<RefCell<Option<(String, String)>>>,
+    /// Pane drag-swap state (issue #111 parity, #1015) — press on a
+    /// pane frame arms, 4px movement activates, the drop target is the
+    /// other pane under the pointer, release commits `pane.swap`.
+    pub pane_drag: Option<PaneDragState>,
     /// Set by the app each frame: an overlay (command palette) or a
     /// matched app chord owns the keyboard, so terminal surfaces get
     /// no `feed_input` this frame. Every keystroke lands in
@@ -436,6 +461,9 @@ impl TerminalHost {
             fonts,
             pending_clipboard: Arc::new(Mutex::new(Vec::new())),
             focused: None,
+            ctx_menu: Rc::new(RefCell::new(None)),
+            pending_activate: Rc::new(RefCell::new(None)),
+            pane_drag: None,
             suppress_input: false,
             dpr: 1.0,
             metrics: None,
@@ -1199,6 +1227,73 @@ impl TerminalHost {
         let pane_key = key(machine, pane_id);
         self.focused = Some(pane_key);
         bridge.focus_pane(machine, pane_id);
+    }
+
+    /// `pane_scrollback_input` (GPUI `app_view.rs`) — `text_of` over
+    /// the mounted terminal's kept history for `PaneCopyDialog`'s
+    /// scrollback candidates. `None` fields + a verbatim note when the
+    /// surface is unmounted or the read fails (never fabricated text).
+    pub fn scrollback_input(
+        &mut self,
+        machine: &str,
+        pane_id: &str,
+    ) -> state_projections::report_copy::ScrollbackInput {
+        use state_projections::report_copy::ScrollbackInput;
+        use terminal_core::{ScreenPoint, ScreenRange};
+
+        let pane_key = key(machine, pane_id);
+        let Some(mount) = self.mounts.get_mut(&pane_key) else {
+            return ScrollbackInput {
+                all: None,
+                viewport: None,
+                unavailable_note: Some("terminal surface not mounted".to_string()),
+            };
+        };
+        let metrics = mount.attach.surface.metrics();
+        let cols = metrics.map(|m| m.cols).unwrap_or(0).max(1);
+        let rows = metrics.map(|m| m.rows).unwrap_or(0).max(1);
+        mount.attach.surface.with_session(|s| match s.history() {
+            Ok(h) if h.total > 0 => {
+                let end_x = cols.saturating_sub(1).min(u16::MAX as u32) as u16;
+                let all = s.text_of(ScreenRange {
+                    start: ScreenPoint { x: 0, y: 0 },
+                    end: ScreenPoint {
+                        x: end_x,
+                        y: (h.total - 1) as u32,
+                    },
+                });
+                let vp_end = (h.viewport_top + rows as u64 - 1).min(h.total - 1);
+                let viewport = if vp_end >= h.viewport_top {
+                    s.text_of(ScreenRange {
+                        start: ScreenPoint {
+                            x: 0,
+                            y: h.viewport_top as u32,
+                        },
+                        end: ScreenPoint { x: end_x, y: vp_end as u32 },
+                    })
+                    .ok()
+                } else {
+                    None
+                };
+                match all {
+                    Ok(all) => ScrollbackInput {
+                        all: Some(all),
+                        viewport,
+                        unavailable_note: None,
+                    },
+                    Err(e) => ScrollbackInput {
+                        all: None,
+                        viewport: None,
+                        unavailable_note: Some(format!("scrollback read failed: {e}")),
+                    },
+                }
+            }
+            _ => ScrollbackInput {
+                all: None,
+                viewport: None,
+                unavailable_note: None,
+            },
+        })
     }
 
     /// Pane keys this host currently tracks (mounted or awaiting first

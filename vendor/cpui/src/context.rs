@@ -277,6 +277,9 @@ pub struct Context {
     /// Previous pass: window-drag regions, hit-tested like `scroll_hits`.
     pub(crate) drag_hits: Vec<(Id, Rect, u16)>,
     pub(crate) scroll: IdMap<Id, ScrollState>,
+    /// `Ui::set_scroll_offset` requests awaiting the area's next open
+    /// (hoxay #1015 patch).
+    pub(crate) scroll_pending: IdMap<Id, f32>,
     inertia: Inertia,
     /// Input selection, scroll offset and frame last used.
     pub(crate) carets: IdMap<Id, (Cursor, (f32, f32), u64)>,
@@ -455,6 +458,7 @@ impl Context {
             scroll_hits_x: Vec::new(),
             drag_hits: Vec::new(),
             scroll: IdMap::default(),
+            scroll_pending: IdMap::default(),
             inertia: Inertia::default(),
             carets: IdMap::default(),
             wraps: IdMap::default(),
@@ -928,6 +932,7 @@ impl Context {
             let kept = state.seen == frame;
             if !kept {
                 inertia.stop(id);
+                self.scroll_pending.remove(&id);
             }
             kept
         });

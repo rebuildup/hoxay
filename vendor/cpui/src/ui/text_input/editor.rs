@@ -365,6 +365,8 @@ pub(super) struct Editor<'v, 'r> {
     pub(super) multiline: bool,
     pub(super) read_only: bool,
     pub(super) max_length: Option<usize>,
+    /// Escape clears the text and keeps focus (hoxay #1015 patch).
+    pub(super) escape_clears: bool,
 }
 
 impl Editor<'_, '_> {
@@ -609,7 +611,18 @@ impl Editor<'_, '_> {
             }
             // A multiline Enter that could not insert a newline submits nothing.
             Key::Enter => response.submitted |= !self.multiline,
-            Key::Escape => ctx.focus = None,
+            Key::Escape => {
+                if self.escape_clears {
+                    if !self.value.is_empty() {
+                        self.value.clear();
+                        self.cursor = Cursor::at(0);
+                        self.relayout();
+                        response.changed = true;
+                    }
+                } else {
+                    ctx.focus = None;
+                }
+            }
             _ => {}
         }
     }

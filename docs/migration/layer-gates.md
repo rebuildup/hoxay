@@ -78,18 +78,25 @@ traffic-light defect: found by #938 L1a probe, fixed in this branch.
 
 ## L1b — Layout Engine
 
+**Verdict: blocked — re-acceptance in progress (2026-12-04
+#908 revision).** The earlier "established" grading is withdrawn: the
+product shell shipped interim structure (invented "Machines" /
+"Workspaces" sidebar sections, one-line workspace rows, a bare tab
+strip, a text-only panel tab bar, no agent shelves, no search/new-
+workspace chrome, no canvas session states) that does not match the
+Electron canonical. Region dimensions and per-story PASSes are not a
+substitute for the real product layout. The canonical diff inventory
+and dependency order live in `docs/design/cpui-shell-inventory.md`;
+the 仮UI approach is abolished — only canonical-faithful product
+implementation lands from here.
+
 | Requirement | State | Evidence / gap |
 | --- | --- | --- |
 | Engine (cpui/taffy) | present | all surfaces lay out through `Ui` |
-| Canonical region contract | established (PR #1020) | `docs/design/cpui-app-shell-layout.md` — region dimensions, flex, min/max, overflow/clip, z-order derived from the TS shell sources |
-| Product regions on real layout | established (PR #1020) | `shell.rs`: sidebar resizable 208..window-640 (default 256, persisted `herdr-t3:sidebar-width`), header fixed at the 52 px contract row, right panel drag-resizable 360..70 % window (persisted `herdr-t3:right-panel-width`), pane canvas renders `pane_canvas_view` normalized frames with `CANVAS_PAD` + emphasis hairlines; fixed 320×200 cells / fixed 340 px panel / dev topbar removed |
-| Split/resize propagation | established (code path; live evidence rides #938) | shell-level split resize (sidebar/right-panel drag + arrow keys → layout → persist) works; pane rects are herdr-owned fractions — the Web canonical has **no interactive split-drag** (`layout.set_split_ratio`/`pane.resize` have no TS caller; splits change via herdr keybindings/RPC inside the terminal). Window/pane resize propagates through the real path: paint rect → `TerminalHost::paint` → `measure_host` on size/dpr change → `HostAction::Resize` → `terminal_resize` attach frame (`terminal_host.rs`, `terminal/attach.rs`). Live `terminal_resize` observation is part of the #938 isolated-session evidence |
-
-**Verdict: established — region contract documented, product chrome is
-real resizable layout, and pane resize propagates to the pty through
-the paint→measure→attach path; the earlier "pane split-tree resize"
-row was premised on a Web feature that does not exist (no split-drag
-caller in `src/`).** Child issue: #1015.
+| Canonical region contract | established (PR #1020) | `docs/design/cpui-app-shell-layout.md` — necessary, not sufficient |
+| Real product shell structure | **in progress** | sidebar (`sidebar.rs`) + workspace header/tab strip + canvas session states rebuilt per `cpui-shell-inventory.md` §2 on `1015-shell`; right-panel chrome canonical (52px chip tabs, 17-kind `agent-details`-inclusive store, "+" 17-action menu, `PanelEmptyState` launcher, keep-mounted pumps); ⋯ pane-actions and pane context menus at canonical order incl. Details…/Copy output…; `PaneCopyDialog` ported (`pane_copy.rs` + shared `state-projections::report_copy`). Same-state Electron↔CPUI capture matrix re-run landed at `docs/design/evidence/shell-matrix/` (11 scenarios × both legs, refreshed at current shell HEAD — luminance parity holds on every row). Interaction layer landed since: all four context menus with icons + clipboard items, `AgentHoverCard`, `RenameDialog`/`PaneMessageDialog`/`PaneCopyDialog`, `SidebarControl`, connection note, canvas session states, inbox organize wiring (`inbox_view.rs` live driver + agent-menu organize section + snoozed `until` meta), workspace close-confirm dialog, horizontal tab-strip scrolling (`ui.scroll().flex_row()`), T3 accent-token fixes. Surface contents landed for machines/sessions/agent-details/worktrees/mcp/usage/automations/conversations/secrets; `ContextCardTrigger` wired (card body open); tracked-scroll patch landed — right-panel overflow chevrons + active-chip scrollIntoView + left-strip overflow fade ported. `WorkspaceContextCard` staged-landed (`context_card_view.rs` — placement/popover chrome, snapshot+store-backed sections, items menu; git/scripts/checkpoints slices await the TTL fetch chains). Remaining: 8 surface contents, the card's plugin-fetch slices. All four drag interactions landed — tab strip + panel chip reorder (`MountCx::tab_drag`/`panel_chip_drag`), sidebar workspace reorder (`SidebarView::ws_drag`), pane drag-swap (`TerminalHost::pane_drag`) |
+| Real-window evidence harness | exists | `scripts/capture-cpui.sh` — isolated `ht3cpui` fixture, real 1440×900 window, `-l` capture → `docs/design/evidence/cpui/`; `scripts/capture-shell-matrix.sh` drives the same-state Electron↔CPUI scenario matrix → `docs/design/evidence/shell-matrix/` |
+| Split/resize propagation | established (code path; live evidence rides #938) | shell-level split resize works; pane rects are herdr-owned fractions — the Web canonical has **no interactive split-drag** |
 
 ## L1c — Rendering & Input
 

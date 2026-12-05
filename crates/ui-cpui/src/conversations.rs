@@ -1332,6 +1332,17 @@ pub fn show_key(session_key: &str, show_ref: &str) -> String {
     format!("{session_key}\u{0}{show_ref}")
 }
 
+/// `conversationsEventKey` — the view's expansion key for one event
+/// row: `sessionKey:<event_id>` when the event carries an id, else
+/// `sessionKey:<flattened index>`. The `show`/`expandedEvents` slots
+/// and the `findHistoryEvent` lookup all key on this.
+pub fn event_key(session_key: &str, event: &ConversationsEvent, index: usize) -> String {
+    match event.event_id.as_deref() {
+        Some(id) => format!("{session_key}:{id}"),
+        None => format!("{session_key}:{index}"),
+    }
+}
+
 /// The open `ConversationsSurface` dialog's client-side state —
 /// expansion/history/search/show bookkeeping. Session list + status
 /// truth lives in [`ConversationsStore`] (shared with the snapshot
@@ -1345,12 +1356,20 @@ pub struct ConversationsDialog {
     /// `session.key` → paged history state.
     pub histories: HashMap<String, SessionHistory>,
     pub search: ConversationsSearchState,
-    /// `show_key` → resolution state.
+    /// `show` fetch states keyed by the view's event key
+    /// (`session.key:<event_id|index>`) — the TS `showByKey` slots,
+    /// machine-namespaced upstream but already per-machine here.
     pub shows: HashMap<String, ConversationsShowState>,
-    /// `show_key`s whose detail is expanded (`ShowableEventRow.open`).
+    /// Event keys whose `show` detail is expanded — the TS
+    /// `expandedEvents` set (`ShowableEventRow.open`).
     pub open_shows: HashSet<String>,
     /// `indexNow` in flight — disables the action, never blocks close.
     pub index_busy: bool,
+    /// `historySeq`/`showSeq` — per-key fetch generations. Collapse/
+    /// delete bumps the counter so a late `history`/`show` result for
+    /// a stale request drops (the TS `cancelled` guard).
+    pub history_seq: HashMap<String, u64>,
+    pub show_seq: HashMap<String, u64>,
 }
 
 impl ConversationsDialog {
@@ -1363,6 +1382,8 @@ impl ConversationsDialog {
             shows: HashMap::new(),
             open_shows: HashSet::new(),
             index_busy: false,
+            history_seq: HashMap::new(),
+            show_seq: HashMap::new(),
         }
     }
 }

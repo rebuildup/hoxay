@@ -195,9 +195,9 @@ pub use ui::{
     Combobox, Container, ContextMenu, CustomOptions, DatePicker, DateRangePicker, Dialog, Drawer,
     DropdownMenu, Element, Empty, Field, Form, Icon, IconCategory, IconName, Image, Ime, Kbd, List,
     Menu, MenuBar, MenuItem, Num, NumberInput, Painter, Popover, Progress, Radio, RangeSlider,
-    Resizable, ResizableSecond, Response, Select, Sheet, SidebarItem, Slider, Sort, SortDirection,
-    Spinner, Switch, Table, TableColumn, TableResponse, TableRow, Tabs, Text, TextInput, Toast,
-    ToastPosition, Toggle, ToggleGroup, ToggleGroupUi, ToggleItem, Tone, Tree, TreeItem, TreeUi,
-    Ui, Widget,
+    Resizable, ResizableSecond, Response, ScrollHandle, ScrollMetrics, Select, Sheet, SidebarItem,
+    Slider, Sort, SortDirection, Spinner, Switch, Table, TableColumn, TableResponse, TableRow,
+    Tabs, Text, TextInput, Toast, ToastPosition, Toggle, ToggleGroup, ToggleGroupUi, ToggleItem,
+    Tone, Tree, TreeItem, TreeUi, Ui, Widget,
 };
 pub use window::Window;

@@ -18,6 +18,19 @@ use crate::components;
 use crate::manifest::Node;
 use crate::tokens::{gap_px, Tokens};
 
+/// `TabStrip` drag state — see [`MountCx::tab_drag`].
+#[derive(Debug, Clone)]
+pub struct TabDragState {
+    /// Dragged tab id (`tab.move` payload on commit).
+    pub id: String,
+    /// Pointer x at press — the 4px activation threshold anchor.
+    pub start_x: f32,
+    /// The drag passed its threshold; click-focus is suppressed.
+    pub active: bool,
+    /// Live canonical insert index (pre-removal, `tabs.len()` appends).
+    pub drop: Option<usize>,
+}
+
 /// Per-run mount state shared through the recursive render.
 pub struct MountCx {
     pub tokens: Tokens,
@@ -131,6 +144,51 @@ pub struct MountCx {
     /// the fixture's `useState` slots (issue #939 checkpoints port).
     pub checkpoints:
         HashMap<usize, Rc<RefCell<crate::components::checkpoints_surface::CheckpointsFixtureState>>>,
+    /// `⋯` pane-actions dropdown anchor rect while open — the
+    /// `WorkspaceHeader` `DropdownMenu` port (issue #1015). Set by the
+    /// trigger's click to its bounds; cleared on item activation or an
+    /// outside press. `Rc<RefCell>` so the trigger, item closures and
+    /// dismiss overlay share open-state without `&mut` borrow chains.
+    pub pane_menu: Rc<RefCell<Option<cpui::Rect>>>,
+    /// Tab context-menu anchor + `tab_id` while open — the `TabStrip`
+    /// `ContextMenu` port (issue #152 parity, #1015). Set by a pill's
+    /// secondary click; cleared on item activation or outside press.
+    pub tab_menu: Option<(cpui::Rect, String)>,
+    /// `tab_id` of the pill under the pointer last frame — drives the
+    /// canonical hover-reveal × close on inactive tabs (issue #1015).
+    /// Plain field (not `Rc`): `tab_strip` holds `&mut MountCx`.
+    pub tab_hover: Option<String>,
+    /// In-flight workspace-tab drag-reorder (canonical `TabStrip`
+    /// HTML5 drag, issues #111/#1015): press origin + tab id, active
+    /// past a 4px movement threshold; `drop` is the live canonical
+    /// insert index (`target + (after ? 1 : 0)` — herdr `insert_index`
+    /// is pre-removal). Plain field like `tab_hover`.
+    pub tab_drag: Option<TabDragState>,
+    /// Right-panel "+" add-surface `Menu` anchor rect while open — the
+    /// `RightPanel` `MenuPopup` port (issue #1015). Set by the "+"
+    /// trigger's click; cleared on item activation or outside press.
+    pub panel_add_menu: Rc<RefCell<Option<cpui::Rect>>>,
+    /// Pending capture-scenario action (#1015 §2.6 interaction legs) —
+    /// seeded once from the `hoxay-cpui:capture-action` ui-state key.
+    /// Trigger sites compare against it and fire the same open-state a
+    /// click would (real anchor rect); cleared on fire. `None` in
+    /// stories/tests — product behavior is unchanged without the key.
+    pub capture_action: Rc<RefCell<Option<String>>>,
+    /// `WorktreesSurface` create-form fields per right-panel scope —
+    /// real `ui.text_input` buffers the surface's `worktree.create`
+    /// action reads back (issue #1015). Keyed by the surface's
+    /// `stateKey` prop (the panel scope), NOT `component_index`:
+    /// `node_counter` never resets on the product path, so index-keyed
+    /// state would leak and never persist.
+    pub worktrees:
+        HashMap<String, Rc<RefCell<crate::components::worktrees_surface::WorktreesFields>>>,
+    /// Named editing-state slots for text widgets that carry a
+    /// `stateKey` prop (issue #1015) — the product-path stand-in for
+    /// component `useState` on surfaces whose inputs render through
+    /// the manifest `Input` component (whose `(component_index,
+    /// ordinal)` keys are unstable across frames). Keyed by the
+    /// caller-chosen `stateKey` string; seeded once from `value`.
+    pub named_inputs: HashMap<String, Rc<RefCell<String>>>,
 }
 
 impl MountCx {
@@ -170,6 +228,14 @@ impl MountCx {
             hovered_toasts: std::collections::HashSet::new(),
             git: HashMap::new(),
             checkpoints: HashMap::new(),
+            pane_menu: Rc::new(RefCell::new(None)),
+            tab_menu: None,
+            tab_hover: None,
+            tab_drag: None,
+            panel_add_menu: Rc::new(RefCell::new(None)),
+            capture_action: Rc::new(RefCell::new(None)),
+            worktrees: HashMap::new(),
+            named_inputs: HashMap::new(),
         }
     }
 }

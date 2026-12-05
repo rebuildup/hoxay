@@ -479,6 +479,28 @@ impl McpStore {
         self.inflight.remove(machine);
     }
 
+    /// A refresh chain is in flight for `machine` (the TS `inflight`
+    /// dedup map membership).
+    pub fn is_refreshing(&self, machine: &str) -> bool {
+        self.inflight.contains(machine)
+    }
+
+    /// Whether `machine` has ever entered the store (the TS `states`
+    /// membership the `onMachines` first-sight refresh checks).
+    pub fn seen(&self, machine: &str) -> bool {
+        self.states.contains_key(machine)
+    }
+
+    /// Drop one machine's state — the `onMachineStatus`
+    /// offline/disabled arm of `initMcp`.
+    pub fn remove(&mut self, machine: &str) {
+        self.states.remove(machine);
+        self.inflight.remove(machine);
+        self.last_refresh_at.remove(machine);
+        self.capabilities.remove(machine);
+        self.capability_inflight.remove(machine);
+    }
+
     /// `setState(unavailable)` — a boundary/plugin-list verdict; the
     /// TS store carries `previous?.capability ?? null` forward on
     /// EVERY path.

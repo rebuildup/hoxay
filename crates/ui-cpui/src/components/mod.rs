@@ -822,6 +822,25 @@ pub fn lookup(component_ref: &str) -> Option<ComponentDef> {
             a11y_role: None,
             has_icon: false,
         },
+        // issue #1015 — worktrees surface product leg (canonical
+        // `WorktreesSurface`, #114/#333). No story fixture exists
+        // canonically; `render` takes the host prop bag directly.
+        ("src/components/WorktreesSurface.tsx", "WorktreesSurface")
+        | ("src/components/WorktreesSurface.tsx", "WorktreesSurfaceFixture") => ComponentDef {
+            render: worktrees_surface::render_fixture,
+            a11y_role: None,
+            has_icon: true,
+        },
+        ("src/components/WorktreesSurface.tsx", "WorktreesGlyph") => ComponentDef {
+            render: worktrees_surface::render_glyph,
+            a11y_role: None,
+            has_icon: true,
+        },
+        ("src/components/WorktreesSurface.tsx", "WorktreesDialogBody") => ComponentDef {
+            render: worktrees_surface::render_dialog_body,
+            a11y_role: None,
+            has_icon: false,
+        },
         // issue #937 — product dialogs (static prop-driven render).
         ("src/components/RenameDialog.tsx", "RenameDialog")
         | ("src/components/RenameDialog.tsx", "RenameDialogFixture") => ComponentDef {
@@ -1218,3 +1237,4 @@ pub mod toggle;
 pub mod tooltip;
 pub mod usage_surface;
 pub mod workspace_sidebar;
+pub mod worktrees_surface;

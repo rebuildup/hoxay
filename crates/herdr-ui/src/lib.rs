@@ -62,7 +62,10 @@ pub mod persist;
 pub mod plugins;
 pub mod project_scripts;
 pub mod projects;
-pub mod report_copy;
+// Structured copy candidates (issue #429) — shared with the CPUI
+// shell; `crate::report_copy::` paths keep working through the
+// re-export, same pattern as `notices` above.
+pub use state_projections::report_copy;
 pub mod right_panel;
 pub mod secrets;
 pub mod settings;

@@ -626,9 +626,9 @@
   {
    "icon": "PanelLeftCloseIcon",
    "lucide": "panel-left-close",
-   "status": "deferred",
-   "cpui": "app-shell",
-   "note": "RightPanel toggle + ui/sidebar trigger (display:none count-only hack in workspace_sidebar.rs)",
+   "status": "approx",
+   "cpui": "IconName::SidebarCollapsed",
+   "note": "SidebarControl trigger open-state glyph (SidebarTrigger swaps PanelLeft/PanelLeftClose with isOpen); closest cpui-icons variant — no dedicated panel-left-close path",
    "files": [
     "src/components/ui/sidebar.tsx",
     "src/shell/RightPanel.tsx"

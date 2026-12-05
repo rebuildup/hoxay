@@ -662,8 +662,15 @@ impl TerminalAttach {
     }
 
     /// Paste text → `pane.send_input` RPC (bracketed-paste decision is
-    /// server-side; the attach stream carries no DECSET state).
+    /// server-side; the attach stream carries no DECSET state). Paste is
+    /// explicit operating intent — an observing pane promotes first
+    /// (`PaneTerminal.onPasteText`, issue #584).
     pub fn paste_text(&mut self, text: &str) {
+        if !self.channel.writable() {
+            if let Some(intent) = &self.operator_intent {
+                intent();
+            }
+        }
         self.channel.send_input_text(text);
     }
 
@@ -943,6 +950,23 @@ mod tests {
         // ESC is blanked — clipboard text cannot break the server-side
         // bracketed-paste wrapper.
         assert_eq!(rpc["params"]["text"], "a [200~b");
+    }
+
+    #[test]
+    fn paste_promotes_observing_pane_only() {
+        // Observe mode: paste is operating intent (issue #584) — the
+        // pane promotes even though `pane.send_input` bypasses the
+        // attach stream.
+        let observing = Fixture::new(false, false);
+        let mut t = observing.attach();
+        t.paste_text("hi");
+        assert_eq!(observing.intents.load(Ordering::Relaxed), 1);
+
+        // Already writable: no promotion needed.
+        let writable = Fixture::new(true, true);
+        let mut t = writable.attach();
+        t.paste_text("hi");
+        assert_eq!(writable.intents.load(Ordering::Relaxed), 0);
     }
 
     #[test]

@@ -46,6 +46,9 @@ pub struct TextInput<'v> {
     icon: Option<IconName>,
     icon_end: Option<IconName>,
     clearable: bool,
+    /// Escape clears the text and keeps focus instead of blurring
+    /// (hoxay #1015 patch — canonical search `onSearchKeyDown`).
+    escape_clears: bool,
     size: Size,
 }
 
@@ -98,6 +101,7 @@ impl<'a> Ui<'a> {
             icon: None,
             icon_end: None,
             clearable: false,
+            escape_clears: false,
             size: Size::Medium,
         };
         Element::new(self, input)
@@ -348,6 +352,22 @@ impl Element<'_, '_, TextInput<'_>> {
     pub fn clearable(self) -> Self {
         self.with(|i| i.clearable = true)
     }
+
+    /// Escape clears the text and keeps focus instead of blurring
+    /// (hoxay #1015 patch — canonical search `onSearchKeyDown` Escape →
+    /// `setQuery("")` leaves the input focused).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # let mut query = String::new();
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.text_input(&mut query).placeholder("Search").escape_clears();
+    /// # });
+    /// ```
+    pub fn escape_clears(self) -> Self {
+        self.with(|i| i.escape_clears = true)
+    }
 }
 
 impl Widget for TextInput<'_> {
@@ -367,6 +387,7 @@ impl Widget for TextInput<'_> {
             icon,
             icon_end,
             clearable,
+            escape_clears,
             size: control,
         } = self;
         let rows = if password { None } else { rows };
@@ -449,6 +470,7 @@ impl Widget for TextInput<'_> {
             multiline,
             read_only,
             max_length,
+            escape_clears,
         };
         let set_by_access = ctx.access_value.take_if(|(target, _)| *target == id);
         if let Some((_, text)) = set_by_access.filter(|_| !read_only) {
