@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "authority": "#908:2026-12-04",
+  "layers": {
+    "L0": { "status": "partial", "issue": 908, "evidence": [] },
+    "L1a": { "status": "partial", "issue": 1014, "evidence": [] },
+    "L1b": { "status": "reacceptance-required", "issue": 1015, "evidence": [] },
+    "L1c": { "status": "partial", "issue": 1016, "evidence": [] },
+    "L1d": { "status": "partial", "issue": 938, "evidence": [] },
+    "L2": { "status": "frozen", "issue": 908, "evidence": [] },
+    "L3": { "status": "frozen", "issue": 908, "evidence": [] },
+    "L4": { "status": "frozen", "issue": 939, "evidence": [] },
+    "L5": { "status": "frozen", "issue": 1006, "evidence": [] }
+  },
+  "scopeApprovals": [],
+  "quarantine": {
+    "issue": 1006,
+    "status": "blocked",
+    "remainingSurfaces": 8,
+    "preservedHeads": [
+      "3ef922377393a53c4fe69bbabe607890c452da5f",
+      "619e9c8751f7bb72251255e38d72a9f03c4cc5ee",
+      "114cdd1f70cc766fd01dde1099fd7ed405d57c73"
+    ],
+    "wipCheckpoint": "114cdd1f70cc766fd01dde1099fd7ed405d57c73",
+    "integrationEvidence": false
+  }
+}
