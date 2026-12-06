@@ -242,11 +242,22 @@ impl SidebarView {
     ) {
         self.ensure_cx(ui.theme().is_dark());
         let bg = self.cx.tokens.sidebar;
-        ui.column().w_fill().h_fill().bg(bg).children(|ui| {
-            chrome_header(ui, self, bridge, router, active);
-            search_block(ui, self, bridge);
-            body(ui, self, bridge, router, machine, active, worktrees);
-            footer(ui, self, bridge, router);
+        // `surface-grain` parity: the canonical sidebar layers the SVG
+        // turbulence tile over `bg-sidebar`; paint it as the stack's
+        // first child so content rows composite above it.
+        ui.stack().w_fill().h_fill().bg(bg).children(|ui| {
+            ui.custom(
+                crate::grain::SIDEBAR_TAG,
+                cpui::Sizing::FILL,
+                cpui::Sizing::FILL,
+                cpui::CustomOptions::new(),
+            );
+            ui.column().w_fill().h_fill().children(|ui| {
+                chrome_header(ui, self, bridge, router, active);
+                search_block(ui, self, bridge);
+                body(ui, self, bridge, router, machine, active, worktrees);
+                footer(ui, self, bridge, router);
+            });
         });
         // Workspace context menu — transient state set by a row's
         // secondary click; rendered after the column so `router` is

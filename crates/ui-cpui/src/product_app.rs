@@ -239,7 +239,11 @@ impl App for ProductApp {
     /// `ui.custom` paint dispatch — terminal surfaces paint here on
     /// their host-assigned tags (issue #1006).
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
-        self.terminals.paint(tag, frame, rect);
+        if tag == crate::grain::SIDEBAR_TAG {
+            crate::grain::paint(frame, rect);
+        } else {
+            self.terminals.paint(tag, frame, rect);
+        }
     }
 
     fn ui(&mut self, ui: &mut Ui<'_>) {

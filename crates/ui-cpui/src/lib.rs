@@ -16,6 +16,7 @@ pub mod controls;
 pub mod conversations;
 pub mod forensics;
 pub mod git;
+pub mod grain;
 pub mod handoffs;
 pub mod host;
 pub mod inbox;
