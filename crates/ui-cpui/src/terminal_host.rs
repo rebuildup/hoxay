@@ -555,24 +555,24 @@ impl TerminalHost {
             if self.metrics.is_none() {
                 self.metrics = CpuiTextMetrics::new(&self.fonts, FontKind::Mono).ok();
             }
-            let spec = "12px mono".to_string();
+            let spec = "13px mono".to_string();
             let advance = self
                 .metrics
                 .as_ref()
                 .map(|m| {
                     let w = m.measure("0123456789abcdef", &spec);
-                    if w > 0.0 { w / 16.0 } else { 7.2 }
+                    if w > 0.0 { w / 16.0 } else { 7.8 }
                 })
-                .unwrap_or(7.2);
+                .unwrap_or(7.8);
             let probe = self
                 .metrics
                 .as_ref()
                 .map(|m| {
-                    let (a, d) = m.font_box(12.0, "mono");
+                    let (a, d) = m.font_box(13.0, "mono");
                     let lh = if d < 0.0 { a - d } else { a + d };
-                    if lh > 0.0 { lh } else { 14.4 }
+                    if lh > 0.0 { lh } else { 15.6 }
                 })
-                .unwrap_or(14.4);
+                .unwrap_or(15.6);
             self.advance_probe = Some((advance, probe));
         }
         self.advance_probe.unwrap()

@@ -71,7 +71,7 @@ impl Default for SurfaceConfig {
                 ansi: DEFAULT_ANSI.iter().map(|c| c.to_string()).collect(),
             },
             font_family: terminal_surface::default_font_family().into(),
-            font_size: 12.0,
+            font_size: 13.0,
             line_height: None,
             read_only: false,
             has_on_mouse: false,
