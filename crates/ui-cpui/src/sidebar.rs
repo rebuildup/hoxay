@@ -843,21 +843,23 @@ fn folder_context_menu(
                             icon_name: Option<IconName>,
                             label: &str,
                             on_click: Box<dyn FnOnce()>| {
+                    let has_icon = icon_name.is_some();
+                    let icon_color = t.muted_foreground.alpha(0.8);
                     let (_, r) = ui
                         .row()
                         .min_h(28.0)
                         .w_fill()
-                        .px(8.0)
                         .items_center()
-                        .gap(8.0)
                         .rounded(4.0)
-                        .hover(|s| s.bg(t.muted))
+                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
+                        .when(!has_icon, |x| x.px(8.0))
+                        .hover(|s| s.bg(t.accent))
                         .children_with_response(|ui| {
                             if let Some(name) = icon_name {
-                                icon(ui, name, 14.0, t.muted_foreground);
+                                icon(ui, name, 16.0, icon_color);
                             }
                             ui.text(label.to_string())
-                                .text_size(13.0)
+                                .text_size(14.0)
                                 .text_color(t.foreground);
                         });
                     if r.hovered() {
@@ -1022,21 +1024,25 @@ fn workspace_context_menu(
                                 copy: Option<String>,
                                 on_click: Option<Box<dyn FnOnce()>>| {
                     let fg = if destructive { t.destructive } else { t.foreground };
+                    let has_icon = icon_name.is_some();
+                    let icon_color =
+                        (if destructive { t.destructive } else { t.muted_foreground })
+                            .alpha(0.8);
                     let (_, r) = ui
                         .row()
                         .min_h(28.0)
                         .w_fill()
-                        .px(8.0)
                         .items_center()
-                        .gap(8.0)
                         .rounded(4.0)
-                        .hover(|s| s.bg(t.muted))
+                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
+                        .when(!has_icon, |x| x.px(8.0))
+                        .hover(|s| s.bg(t.accent))
                         .children_with_response(|ui| {
                             if let Some(name) = icon_name {
-                                icon(ui, name, 14.0, fg);
+                                icon(ui, name, 16.0, icon_color);
                             }
                             ui.text(label.to_string())
-                                .text_size(13.0)
+                                .text_size(14.0)
                                 .text_color(fg);
                         });
                     if r.hovered() {
@@ -1094,7 +1100,7 @@ fn workspace_context_menu(
                 // Copy workspace ID — canonical `navigator.clipboard`
                 // write; `ui.copy_text` is the cpui clipboard path.
                 item(ui, Some(IconName::Copy), "Copy workspace ID", false, Some(wsid.clone()), None);
-                ui.column().h(9.0).w_fill().justify_center().children(|ui| {
+                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
                 });
                 // Close — canonical `requestClose`: with
@@ -1601,21 +1607,23 @@ fn agent_context_menu(
                                 label: &str,
                                 copy: Option<String>,
                                 on_click: Option<Box<dyn FnOnce()>>| {
+                    let has_icon = icon_name.is_some();
+                    let icon_color = t.muted_foreground.alpha(0.8);
                     let (_, r) = ui
                         .row()
                         .min_h(28.0)
                         .w_fill()
-                        .px(8.0)
                         .items_center()
-                        .gap(8.0)
                         .rounded(4.0)
-                        .hover(|s| s.bg(t.muted))
+                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
+                        .when(!has_icon, |x| x.px(8.0))
+                        .hover(|s| s.bg(t.accent))
                         .children_with_response(|ui| {
                             if let Some(name) = icon_name {
-                                icon(ui, name, 14.0, t.foreground);
+                                icon(ui, name, 16.0, icon_color);
                             }
                             ui.text(label.to_string())
-                                .text_size(13.0)
+                                .text_size(14.0)
                                 .text_color(t.foreground);
                         });
                     if r.hovered() {
@@ -1659,7 +1667,7 @@ fn agent_context_menu(
                         }))
                     });
                 }
-                ui.column().h(9.0).w_fill().justify_center().children(|ui| {
+                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
                 });
                 if has_pane {

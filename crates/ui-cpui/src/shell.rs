@@ -1587,33 +1587,42 @@ fn pane_actions_menu(
             .p(4.0)
             .children(|ui| {
                 let menu_state = cx.pane_menu.clone();
-                // Canonical `DropdownMenuItem` row: 14px muted icon +
-                // 13px label, `min-h-7 px-2`, hover `bg-accent`.
+                // Canonical `DropdownMenuItem` row: 16px muted icon +
+                // 14px label, `min-h-7 px-2`, hover `bg-accent`.
                 let item = |ui: &mut Ui<'_>,
                             icon_name: IconName,
                             label: &str,
                             enabled: bool,
                             destructive: bool,
                             on_click: Option<Box<dyn FnOnce()>>| {
+                    let fg = if destructive {
+                        t.destructive
+                    } else {
+                        t.foreground
+                    };
+                    // Canonical `MenuItem` svg: `size-4 -mx-0.5
+                    // opacity-80 text-muted-foreground` (destructive →
+                    // `text-current`); the -2px side margins fold into
+                    // pl(6)/gap(6) so the label lands at +28.
+                    let icon_color =
+                        (if destructive { t.destructive } else { t.muted_foreground })
+                            .alpha(0.8);
                     let (_, r) = ui
                         .row()
                         .min_h(28.0)
                         .w_fill()
-                        .px(8.0)
-                        .gap(8.0)
+                        .pl(6.0)
+                        .pr(8.0)
+                        .gap(6.0)
                         .items_center()
                         .rounded(4.0)
-                        .when(enabled, |x| x.hover(|s| s.bg(t.muted)))
+                        .when(enabled, |x| x.hover(|s| s.bg(t.accent)))
                         .when(!enabled, |x| x.opacity(0.5))
                         .children_with_response(|ui| {
-                            icon(ui, icon_name, 14.0, t.muted_foreground);
+                            icon(ui, icon_name, 16.0, icon_color);
                             ui.text(label.to_string())
-                                .text_size(13.0)
-                                .text_color(if destructive {
-                                    t.destructive
-                                } else {
-                                    t.foreground
-                                });
+                                .text_size(14.0)
+                                .text_color(fg);
                         });
                     if enabled && r.hovered() {
                         ui.set_cursor(CursorIcon::Pointer);
@@ -1632,7 +1641,7 @@ fn pane_actions_menu(
                     }) as Box<dyn FnOnce()>
                 };
                 let sep = |ui: &mut Ui<'_>| {
-                    ui.column().h(9.0).w_fill().justify_center().children(|ui| {
+                    ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                         ui.column().h(1.0).w_fill().bg(t.border);
                     });
                 };
@@ -2013,21 +2022,25 @@ fn tab_context_menu(
                         } else {
                             t.foreground
                         };
+                        let has_icon = icon_name.is_some();
+                        let icon_color =
+                            (if destructive { t.destructive } else { t.muted_foreground })
+                                .alpha(0.8);
                         let (_, r) = ui
                             .row()
                             .min_h(28.0)
                             .w_fill()
-                            .px(8.0)
                             .items_center()
-                            .gap(8.0)
                             .rounded(4.0)
-                            .when(enabled, |x| x.hover(|s| s.bg(t.muted)))
+                            .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
+                            .when(!has_icon, |x| x.px(8.0))
+                            .when(enabled, |x| x.hover(|s| s.bg(t.accent)))
                             .when(!enabled, |x| x.opacity(0.5))
                             .children_with_response(|ui| {
                                 if let Some(name) = icon_name {
-                                    icon(ui, name, 14.0, fg);
+                                    icon(ui, name, 16.0, icon_color);
                                 }
-                                ui.text(label.to_string()).text_size(13.0).text_color(fg);
+                                ui.text(label.to_string()).text_size(14.0).text_color(fg);
                             });
                         if enabled && r.hovered() {
                             ui.set_cursor(CursorIcon::Pointer);
@@ -2078,7 +2091,7 @@ fn tab_context_menu(
                     let p = serde_json::json!({"tab_id":tid,"insert_index":idx + 2});
                     Some(rpc("tab.move", p))
                 });
-                ui.column().h(9.0).w_fill().justify_center().children(|ui| {
+                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
                 });
                 item(ui, Some(IconName::Close), "Close tab", true, true, {
@@ -2144,21 +2157,25 @@ fn pane_context_menu(
                     } else {
                         t.foreground
                     };
+                    let has_icon = icon_name.is_some();
+                    let icon_color =
+                        (if destructive { t.destructive } else { t.muted_foreground })
+                            .alpha(0.8);
                     let (_, r) = ui
                         .row()
                         .min_h(28.0)
                         .w_fill()
-                        .px(8.0)
                         .items_center()
-                        .gap(8.0)
                         .rounded(4.0)
-                        .hover(|s| s.bg(t.muted))
+                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
+                        .when(!has_icon, |x| x.px(8.0))
+                        .hover(|s| s.bg(t.accent))
                         .children_with_response(|ui| {
                             if let Some(name) = icon_name {
-                                icon(ui, name, 14.0, fg);
+                                icon(ui, name, 16.0, icon_color);
                             }
                             ui.text(label.to_string())
-                                .text_size(13.0)
+                                .text_size(14.0)
                                 .text_color(fg);
                         });
                     if r.hovered() {
@@ -2196,7 +2213,7 @@ fn pane_context_menu(
                         serde_json::json!({"direction":"down","target_pane_id":pid,"focus":true});
                     Some(rpc("pane.split", p))
                 });
-                ui.column().h(9.0).w_fill().justify_center().children(|ui| {
+                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
                 });
                 item(
@@ -2229,7 +2246,7 @@ fn pane_context_menu(
                         *cp.borrow_mut() = Some((m2, p2));
                     }))
                 });
-                ui.column().h(9.0).w_fill().justify_center().children(|ui| {
+                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
                 });
                 item(ui, Some(IconName::Close), "Close pane", true, {
@@ -3820,27 +3837,41 @@ fn add_action_row(
 ) -> bool {
     let theme = ui.theme();
     // Canonical `hover:bg-accent/60` — T3 accent token, not the
-    // engine accent (= primary).
+    // engine accent (= primary). Menu rows are `MenuItem`s: full
+    // `bg-accent` highlight instead.
     let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
-    let (h, px, gap, icon_size, text_size, radius) = if menu {
-        (28.0, 8.0, 8.0, 14.0, 13.0, 4.0)
+    let (h, pl, pr, gap, icon_size, text_size, radius) = if menu {
+        // `MenuItem`: `size-4 -mx-0.5` icon folds into pl(6)/gap(6).
+        (28.0, 6.0, 8.0, 6.0, 16.0, 14.0, 4.0)
     } else {
-        (32.0, 10.0, 10.0, 16.0, 14.0, 6.0)
+        (32.0, 10.0, 10.0, 10.0, 16.0, 14.0, 6.0)
     };
     let surface = action.surface.clone();
     let enabled = action.enabled && surface.is_some();
+    let icon_color = if menu {
+        theme.muted_foreground.alpha(0.8)
+    } else {
+        theme.muted_foreground
+    };
     let (_, r) = ui
         .row()
         .h(h)
         .w_fill()
-        .px(px)
+        .pl(pl)
+        .pr(pr)
         .gap(gap)
         .items_center()
         .rounded(radius)
-        .when(enabled, |x| x.hover(|s| s.bg(accent.alpha(0.6))))
+        .when(enabled, |x| {
+            if menu {
+                x.hover(|s| s.bg(accent))
+            } else {
+                x.hover(|s| s.bg(accent.alpha(0.6)))
+            }
+        })
         .when(!enabled, |x| x.opacity(0.5))
         .children_with_response(|ui| {
-            icon(ui, action.icon, icon_size, theme.muted_foreground);
+            icon(ui, action.icon, icon_size, icon_color);
             ui.text(action.label.to_string())
                 .text_size(text_size)
                 .text_color(theme.foreground);
