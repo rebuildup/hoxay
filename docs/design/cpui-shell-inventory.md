@@ -376,6 +376,16 @@ simplified renderings are not a reference.
     the largest — popup-surface rendering residuals; `pane-menu`
     varies ±1.8 run to run as an interaction leg). Every settled-state
     row is ≤2.89; sidebar-band luminance parity holds.
+  - Menu-popup geometry pass: CPUI menus were fixed-width 200/220px;
+    canonical `MenuPopup`/`ContextMenuContent` are content-width
+    (`w-max`) with a 160px floor (`min-w-40` / `min-w-[min(10rem,…)]`),
+    and the ⋯ pane menu is `width="content"` (no floor). The "+" panel
+    menu now anchors `Align::End` — the canonical `align="start"`
+    request collides with the window edge and resolves flush against
+    the trigger's right edge in the Electron leg. Refreshed rows:
+    `panel-add` 3.33, `pane-menu` 3.09; residual is item glyph/icon
+    rasterization plus a ~5px popup-top offset (`sideOffset` 6 vs the
+    engine `FLOAT_GAP` 4).
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context

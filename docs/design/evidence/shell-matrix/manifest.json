@@ -57,37 +57,37 @@
   "file": "pane-menu/cpui/01-pane-menu-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 62198
+  "bytes": 62052
  },
  {
   "file": "pane-menu/cpui/02-pane-menu-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 62198
+  "bytes": 62052
  },
  {
   "file": "pane-menu/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 64420
+  "bytes": 64446
  },
  {
   "file": "panel-add/cpui/01-panel-add-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 77332
+  "bytes": 80316
  },
  {
   "file": "panel-add/cpui/02-panel-add-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 77332
+  "bytes": 80316
  },
  {
   "file": "panel-add/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 81416
+  "bytes": 80724
  },
  {
   "file": "panel-keep/cpui/01-panel-keep-initial.webp",
