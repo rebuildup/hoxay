@@ -386,6 +386,23 @@ simplified renderings are not a reference.
     `panel-add` 3.33, `pane-menu` 3.09; residual is item glyph/icon
     rasterization plus a ~5px popup-top offset (`sideOffset` 6 vs the
     engine `FLOAT_GAP` 4).
+  - 2026-12-06 terminal font/line-box parity pass (common foundation,
+    not per-scenario): the vendored cpui-render mono stack led with
+    SFNSMono (advance 8.036px @13px) while the canonical `--font-mono`
+    stack resolves to **Menlo** in Chromium ("SF Mono" never matches
+    ".SF NS Mono"; advance 7.8267px). `candidates/apple.rs` now leads
+    with `Menlo.ttc` (SFNSMono/Monaco fallbacks), which also corrects
+    the cols/rows/winsize reported to herdr. `Metrics` gained
+    `line_height` (OS/2 typo line box when `USE_TYPO_METRICS` is set,
+    else hhea `ascent+descent+leading`); the terminal measure probe
+    floors it to reproduce the canonical DOM `line-height: normal`
+    probe's whole-pixel cell height (Menlo @13px hhea 15.13 → 15px).
+    `font_probe.rs` pins advance/box/line_height. Refreshed matrix:
+    mean-abs diff 1.03–3.34 (`panel-add` 3.34 / `pane-menu` 3.01 remain
+    the largest — popup glyph/icon rasterization + backdrop-blur vs
+    flat fill residuals); every other row ≤2.87. Sidebar-band
+    luminance is uniform cpui ~5.60 vs elec ~5.10 (+0.5, consistent —
+    residual glyph-ink coverage, not a token delta).
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context

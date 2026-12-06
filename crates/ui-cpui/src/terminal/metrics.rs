@@ -35,6 +35,17 @@ impl CpuiTextMetrics {
             kind,
         })
     }
+
+    /// The font's recommended line height at `font_size` — the OS/2
+    /// typographic line box, matching what a DOM `line-height: normal`
+    /// probe reports on the canonical leg (#1015).
+    pub fn line_height(&self, font_size: f64) -> f64 {
+        f64::from(
+            self.fonts
+                .metrics(Font::new(self.kind, font_size as f32))
+                .line_height,
+        )
+    }
 }
 
 impl TextMetrics for CpuiTextMetrics {

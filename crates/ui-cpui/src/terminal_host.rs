@@ -568,11 +568,14 @@ impl TerminalHost {
                 .metrics
                 .as_ref()
                 .map(|m| {
-                    let (a, d) = m.font_box(13.0, "mono");
-                    let lh = if d < 0.0 { a - d } else { a + d };
-                    if lh > 0.0 { lh } else { 15.6 }
+                    // The canonical probe is a DOM line box, which
+                    // Chromium reports in whole pixels; flooring the
+                    // font's line height reproduces it (Menlo 13px
+                    // hhea 15.13 -> 15, #1015).
+                    let lh = m.line_height(13.0);
+                    if lh > 0.0 { lh.floor() } else { 15.0 }
                 })
-                .unwrap_or(15.6);
+                .unwrap_or(15.0);
             self.advance_probe = Some((advance, probe));
         }
         self.advance_probe.unwrap()
