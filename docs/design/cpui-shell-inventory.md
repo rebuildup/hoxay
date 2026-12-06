@@ -473,6 +473,20 @@ simplified renderings are not a reference.
     pane-actions popup border box is now pixel-identical to the
     Electron leg; `pane-menu` mean-abs 2.20 → 1.35, `panel-add`
     2.44 → 2.13.
+  - 2026-12-06 capture-readiness gate + full-matrix refresh: the v14
+    `panel-add` leg once captured an empty terminal — the fixed
+    `CPUI_SETTLE_MS` sleep could elapse before attach data reached
+    the surface. `TerminalSurface::paint_frame` now writes a marker
+    file on the first `FillText` paint when `HOXAY_CPUI_READY_FILE`
+    is set (diagnostics-only, no-op otherwise), and `capture-cpui.sh`
+    polls it before the first shot (`CPUI_READY_TIMEOUT_MS`, default
+    20 s, warn-and-continue). Full 11-scenario re-run under the gate:
+    zero flakes, zero timeouts; masked mean-abs `sidebar-closed`
+    0.17, `panel-keep`/`zoomed`/`single` 0.45, `split-right` 0.48,
+    `multi-machine` 0.51, `overflow` 0.77, `narrow` 1.02,
+    `pane-menu` 1.20, `panel-open` 1.78, `panel-add` 2.19 — the best
+    row on every scenario to date; evidence WebP + manifest
+    regenerated from this run.
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context
