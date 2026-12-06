@@ -137,10 +137,15 @@ bridge_up || fail "bridge/vite did not come up (logs in $DIAG_DIR)"
 # deadline rather than a fixed iteration count.
 local_deadline=$((SECONDS + 150))
 while (( SECONDS < local_deadline )); do
-  curl -sf -m 5 "http://localhost:$VITE_PORT/" >/dev/null 2>&1 && break
+  # Vite binds [::1] only while `localhost` may resolve IPv4-first;
+  # accept either family.
+  { curl -sf -m 5 "http://localhost:$VITE_PORT/" >/dev/null 2>&1 \
+    || curl -sf -m 5 "http://[::1]:$VITE_PORT/" >/dev/null 2>&1; } && break
   sleep 1
 done
-curl -sf -m 5 "http://localhost:$VITE_PORT/" >/dev/null || fail "vite did not come up"
+{ curl -sf -m 5 "http://localhost:$VITE_PORT/" >/dev/null 2>&1 \
+  || curl -sf -m 5 "http://[::1]:$VITE_PORT/" >/dev/null 2>&1; } \
+  || fail "vite did not come up"
 echo "electron leg stack up: bridge=:$BRIDGE_PORT vite=:$VITE_PORT cdp=:$CDP_PORT"
 
 # --- fixture helpers ----------------------------------------------------
