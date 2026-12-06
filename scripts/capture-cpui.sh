@@ -197,6 +197,7 @@ record_pid "$APP_PID" hoxay-cpui
 # for lifecycle (kill -0/kill translate fine).
 APP_HOST_PID="$(pgrep -n -x "$(basename "$APP_BIN")" 2>/dev/null || true)"
 [[ "$APP_HOST_PID" =~ ^[0-9]+$ ]] || APP_HOST_PID="$APP_PID"
+echo "APP_PID=$APP_PID APP_HOST_PID=$APP_HOST_PID BIN=$APP_BIN" >"$DIAG_DIR/app-pids.txt"
 
 # Settle for frames + first paint + bridge connect, then verify the
 # process is still alive before raising.
@@ -207,7 +208,8 @@ kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited during settle; log: $A
 # executables (`cpui::Options::new("hoxay")` has no bundle identity),
 # but the AX application element works on any pid with windows
 # (same mechanism as scripts/cpui-macos-verify.swift).
-AX_PID="$APP_HOST_PID" swift - <<'SWIFT' || echo "capture-cpui: warning — AX raise failed (Accessibility permission?)" >&2
+ax_raise() {
+  AX_PID="$APP_HOST_PID" swift - <<'SWIFT' || echo "capture-cpui: warning — AX raise failed (Accessibility permission?)" >&2
 import Cocoa
 import ApplicationServices
 let pid = pid_t(ProcessInfo.processInfo.environment["AX_PID"]!)!
@@ -220,6 +222,8 @@ if AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &winRef) 
     AXUIElementPerformAction(win, kAXRaiseAction as CFString)
 }
 SWIFT
+}
+ax_raise || true
 sleep 1
 
 mkdir -p "$OUT"
@@ -231,9 +235,36 @@ WIN_ID=""
 for i in $(seq 1 12); do
   WIN_ID="$(swift "$REPO_ROOT/scripts/gpui-window-id.swift" "$APP_HOST_PID" | head -1)"
   [[ "$WIN_ID" =~ ^[0-9]+$ ]] && break
+  # The window can exist but stay off-screen (other Space / not raised);
+  # re-raise and re-probe rather than only sleeping longer.
+  ax_raise || true
   sleep 1
 done
-[[ "$WIN_ID" =~ ^[0-9]+$ ]] || fail "could not resolve hoxay-cpui window id"
+if [[ ! "$WIN_ID" =~ ^[0-9]+$ ]]; then
+  # Diagnostics: dump every CGWindowList entry owned by the resolved host
+  # pid (on-screen AND off-screen) so a pid-mismatch vs off-screen-window
+  # failure is distinguishable from the log alone.
+  {
+    echo "APP_PID=$APP_PID APP_HOST_PID=$APP_HOST_PID"
+    for p in "$APP_HOST_PID" "$APP_PID"; do
+      AX_PID="$p" swift - <<'SWIFT' 2>&1 || true
+import CoreGraphics
+import Foundation
+let pid = pid_t(ProcessInfo.processInfo.environment["AX_PID"]!)!
+for (label, opts) in [
+  ("onScreen", CGWindowListOption.optionOnScreenOnly.union(.excludeDesktopElements)),
+  ("all", CGWindowListOption.excludeDesktopElements),
+] {
+  let list = CGWindowListCopyWindowInfo(opts, kCGNullWindowID) as! [[String: Any]]
+  for w in list where ((w["kCGWindowOwnerPID"] as? Int) ?? -1) == Int(pid) {
+    print("\(label) layer=\(w["kCGWindowLayer"] ?? -1) num=\(w["kCGWindowNumber"] ?? -1) name=\(w["kCGWindowName"] ?? "") bounds=\(w["kCGWindowBounds"] ?? [:])")
+  }
+}
+SWIFT
+    done
+  } >"$DIAG_DIR/window-probe.log" 2>&1 || true
+  fail "could not resolve hoxay-cpui window id (probe log: $DIAG_DIR/window-probe.log)"
+fi
 shot() {
   local name="$1"
   screencapture -o -x -l"$WIN_ID" "$OUT/$name.png" || fail "screencapture failed for $name"
