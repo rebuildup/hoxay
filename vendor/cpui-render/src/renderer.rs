@@ -138,6 +138,32 @@ impl FontSystem {
         self.0.borrow().metrics(font.kind, font.size)
     }
 
+    /// Returns the ink box of `text` in logical pixels —
+    /// `(ascent, descent)` from the baseline, the union of the scaled
+    /// glyph outline bounds. This is what a canvas
+    /// `measureText(...).actualBoundingBoxAscent/Descent` reports; hoxay's
+    /// terminal scene centers its line box on it (#1015). `(0, 0)` when
+    /// the font or glyphs have no outlines. Italic and bold styles share
+    /// the upright face's box, as a browser font string without a weight
+    /// does.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use cpui_render::{Font, FontSet, FontSystem};
+    ///
+    /// # fn main() -> Result<(), cpui_render::Error> {
+    /// let fonts = FontSystem::new(&FontSet::default())?;
+    /// let (ascent, descent) = fonts.ink_box(Font::ui(14.0), "Mg");
+    /// assert!(ascent > 0.0 && descent >= 0.0);
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn ink_box(&self, font: Font, text: &str) -> (f32, f32) {
+        let (kind, _style, size) = font.parts();
+        self.0.borrow().ink_box(kind, size, text)
+    }
+
     /// Returns a number that changes whenever the fonts change, through
     /// [`Renderer::set_fonts`]. Font systems not shared never have the same one. A cache of
     /// measurements is valid while it stays the same.

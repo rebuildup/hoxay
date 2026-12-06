@@ -460,6 +460,39 @@ impl GlyphCache {
         }
     }
 
+    /// Ink box of `text` in logical pixels: the union of the scaled
+    /// outline bounds, `(ascent, descent)` measured from the baseline —
+    /// what a canvas `measureText(...).actualBoundingBox*` reports. The
+    /// primary (upright) face answers for every style, matching how a
+    /// browser measures a font string without a weight. `(0, 0)` when
+    /// the face or every glyph lacks outlines.
+    pub(crate) fn ink_box(&self, kind: FontKind, size: f32, text: &str) -> (f32, f32) {
+        let Some(face) = self.fonts.primary_face(kind) else {
+            return (0.0, 0.0);
+        };
+        let font = face.font();
+        let coords = face.coords_for(size);
+        let mut context = ScaleContext::new();
+        let mut scaler = context
+            .builder(font)
+            .size(size)
+            .normalized_coords(coords.as_ref())
+            .build();
+        let (mut top, mut bottom) = (f32::MIN, f32::MAX);
+        for c in text.chars() {
+            let Some(outline) = scaler.scale_outline(font.charmap().map(c)) else {
+                continue;
+            };
+            let b = outline.bounds();
+            top = top.max(b.max.y);
+            bottom = bottom.min(b.min.y);
+        }
+        if top == f32::MIN {
+            return (0.0, 0.0);
+        }
+        (top.max(0.0), (-bottom).max(0.0))
+    }
+
     /// Resolves a glyph using its neighbours for ambiguous-width punctuation, except in
     /// monospaced text, which keeps its own.
     #[inline]

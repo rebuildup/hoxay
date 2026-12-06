@@ -127,3 +127,16 @@ Two common-foundation changes for Electron↔CPUI terminal parity:
   `line-height: normal`; hoxay's terminal measure probe floors it to
   reproduce the canonical DOM probe's whole-pixel cell height
   (Menlo @13px → 15px).
+
+## hoxay patch — glyph ink box `FontSystem::ink_box` (issue #1015)
+
+`GlyphCache::ink_box`/`FontSystem::ink_box` (`text/glyphs.rs`,
+`renderer.rs`) return the union of the scaled outline bounds of a text
+run as `(ascent, descent)` from the baseline — the same value a canvas
+`measureText(...).actualBoundingBoxAscent/Descent` probe reports.
+hoxay's terminal scene centers each line box on the "Mg" ink box (the
+canonical `src/lib/ghostty/scene.ts` `baselineFor` contract), not on
+font ascent/descent; without it every terminal baseline sat ~1.2px low
+at 13px Menlo. Styles share the upright face's box, matching a browser
+font string measured without a weight; `(0, 0)` when the face or
+glyphs have no outlines.

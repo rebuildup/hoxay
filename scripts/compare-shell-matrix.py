@@ -30,6 +30,18 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else "docs/design/evidence/shell-matrix"
 SAMPLE = 4          # pixel stride for whole-frame stats
 LIT_SUM = 120       # r+g+b above this counts as "lit"
 
+# Native window chrome the two capture paths can never share: the
+# Electron leg is a CDP Page.captureScreenshot (web contents only —
+# macOS traffic lights are invisible to it), while the CPUI leg is
+# `screencapture -l` of the whole NSWindow (traffic lights included).
+# Both products render the same buttons at the same position
+# (TitleBarStyle::HiddenInset, traffic_light_position (16, 19) css —
+# see crates/ui-cpui/src/bin/hoxay-cpui.rs and desktop/main.ts), so the
+# only difference is capture coverage. Mask the button strip (group
+# ends ~x80 css, y~35 css; captures are 2x) on both legs. Product UI
+# starts right of the ~90 css titlebar-content-left inset, outside it.
+MASK = (0, 0, 176, 88)  # device px: x < 88 css, y < 44 css
+
 
 def stats(path):
     im = Image.open(path).convert("RGB")
@@ -40,8 +52,11 @@ def stats(path):
     n = lit = 0
     sr = sg = sb = 0
     band_sum = band_n = 0
+    mx, my = MASK[2], MASK[3]
     for y in range(0, h, SAMPLE):
         for x in range(0, w, SAMPLE):
+            if x < mx and y < my:
+                continue
             r, g, b = px[x, y]
             sr += r; sg += g; sb += b; n += 1
             if r + g + b > LIT_SUM:
@@ -95,8 +110,11 @@ def main():
         cp, ep = ca.load(), ea.load()
         w, h = ca.size
         acc = n = 0
+        mx, my = MASK[2], MASK[3]
         for y in range(0, h, SAMPLE):
             for x in range(0, w, SAMPLE):
+                if x < mx and y < my:
+                    continue
                 a, b = cp[x, y], ep[x, y]
                 acc += abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2])
                 n += 1

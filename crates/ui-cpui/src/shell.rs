@@ -684,10 +684,10 @@ impl ShellView {
         // just the clamped panel width.
         let panel_block = if panel_open { panel_render_w } else { 0.0 };
         let content_w = (win_w - sidebar_block - panel_block).max(0.0);
-        // Content column = 52px header + 1px divider + canvas; the
-        // canvas pads 8px, so the frame area is what remains.
+        // Content column = 52px header + canvas; the canvas pads 8px,
+        // so the frame area is what remains.
         let frame_area_w = (content_w - 2.0 * CANVAS_PAD).max(0.0);
-        let frame_area_h = (win_h - HEADER_HEIGHT - 1.0 - 2.0 * CANVAS_PAD).max(0.0);
+        let frame_area_h = (win_h - HEADER_HEIGHT - 2.0 * CANVAS_PAD).max(0.0);
 
         let ShellView {
             sidebar_open,
@@ -1183,8 +1183,6 @@ fn content_region(
                     context_cards,
                     &mut panel.cx,
                 );
-                let divider = ui.theme().border;
-                ui.column().w_fill().h(1.0).bg(divider);
             }
             if is_settings {
                 settings_panel(ui);
@@ -3872,7 +3870,7 @@ fn panel_empty_state(
     let actions = panel_add_actions(focused_pane);
     // Center the block when it fits; `ui.scroll` keeps the overflow
     // reachable on short windows (canonical `overflow-y-auto`).
-    let avail_h = (ui.window_size().1 - HEADER_HEIGHT - 1.0).max(0.0);
+    let avail_h = (ui.window_size().1 - HEADER_HEIGHT).max(0.0);
     let content_h = 24.0 * 2.0
         + 20.0
         + 12.0

@@ -51,3 +51,20 @@ fn opsz_tracking_tightens_with_size() {
         "per-em width must shrink with size (opsz): {small} vs {large}"
     );
 }
+
+/// #1015 parity: the canonical scene centers each line box on the ink
+/// box of "Mg" (`measureText("Mg").actualBoundingBox*`), not on font
+/// ascent/descent — Menlo's hhea box (12.07/3.07 @13px) would push every
+/// baseline ~1.2px too low. The vendored `ink_box` must reproduce the
+/// glyph-bounds probe (9.45/2.80 @13px) so terminal rows align with the
+/// Electron leg.
+#[cfg(target_os = "macos")]
+#[test]
+fn mono_ink_box_matches_dom_mg_probe() {
+    let fs = FontSystem::new(&FontSet::default()).expect("font system");
+    let (a, d) = fs.ink_box(Font::mono(13.0), "Mg");
+    assert!(
+        (a - 9.4531).abs() < 0.05 && (d - 2.7969).abs() < 0.05,
+        "Mg ink box must be Menlo's ~9.45/2.80px at 13px, got ({a}, {d})"
+    );
+}
