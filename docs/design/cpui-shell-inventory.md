@@ -336,6 +336,31 @@ simplified renderings are not a reference.
   (a wedged vite accepting TCP but never responding previously
   hung the probe indefinitely).
 
+- 2026-12-06 — §2.6 re-acceptance round at `8f667418`-era HEAD (all 11
+  scenarios × both legs, `.tmp` captures promoted to WebP + manifest):
+  three common-foundation fixes landed from capture diffing, no
+  per-scenario tuning.
+  - Terminal metrics: `SurfaceConfig::default` hardcoded 12px while the
+    canonical `TerminalSettings` default is 13px (`settings.rs`); the
+    settings value was never plumbed into `TerminalHost` mounts. Default
+    + measure probes aligned to 13px (`8338afcf`).
+  - `surface-grain`: the canonical shell layers an SVG `feTurbulence`
+    tile (256px period, 0.035 opacity) over `bg-sidebar` and
+    `bg-background` (`SidebarInset`); CPUI painted flat fills, leaving a
+    uniform ~3/255 luminance deficit on every scenario's chrome band.
+    The tile was extracted once from the canonical Electron capture and
+    is painted via `ui.custom` + `Frame::pixels_scaled` anchored to the
+    measured window lattice — verified pixel-exact (99.9%) in pure-grain
+    zones (`a75c54fd`, `69246c35`).
+  - Right panel root: canonical `RightPanel` is `bg-background` (#000);
+    CPUI used `theme.surface` (#111), lifting the whole panel body
+    (`8f667418`).
+  - `compare-shell-matrix.py` on the refreshed set: mean-abs diff
+    1.06–4.95 (`panel-open` 4.82 / `panel-add` 4.95 remain the largest
+    residuals — live surface-content deltas, roughly halved); every
+    other row is ≤3.58. Sidebar-band luminance now meets or slightly
+    exceeds the Electron leg on all rows.
+
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context
 menus + the agent hover card landed); §1.4

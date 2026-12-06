@@ -3,198 +3,198 @@
   "file": "multi-machine/cpui/01-multi-machine-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 20994
+  "bytes": 38602
  },
  {
   "file": "multi-machine/cpui/02-multi-machine-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 23170
+  "bytes": 38602
  },
  {
   "file": "multi-machine/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 40352
+  "bytes": 39618
  },
  {
   "file": "narrow/cpui/01-narrow-initial.webp",
   "width": 1800,
   "height": 1280,
-  "bytes": 25962
+  "bytes": 24442
  },
  {
   "file": "narrow/cpui/02-narrow-settled.webp",
   "width": 1800,
   "height": 1280,
-  "bytes": 25962
+  "bytes": 30562
  },
  {
   "file": "narrow/electron.webp",
   "width": 1800,
   "height": 1280,
-  "bytes": 27176
+  "bytes": 31640
  },
  {
   "file": "overflow/cpui/01-overflow-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 44362
+  "bytes": 37400
  },
  {
   "file": "overflow/cpui/02-overflow-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 44362
+  "bytes": 37400
  },
  {
   "file": "overflow/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 46272
+  "bytes": 46058
  },
  {
   "file": "pane-menu/cpui/01-pane-menu-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 31150
+  "bytes": 66116
  },
  {
   "file": "pane-menu/cpui/02-pane-menu-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 31150
+  "bytes": 73324
  },
  {
   "file": "pane-menu/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 70894
+  "bytes": 78204
  },
  {
   "file": "panel-add/cpui/01-panel-add-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 84350
+  "bytes": 69842
  },
  {
   "file": "panel-add/cpui/02-panel-add-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 84350
+  "bytes": 86340
  },
  {
   "file": "panel-add/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 97832
+  "bytes": 97726
  },
  {
   "file": "panel-keep/cpui/01-panel-keep-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 37896
+  "bytes": 18966
  },
  {
   "file": "panel-keep/cpui/02-panel-keep-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 37896
+  "bytes": 29654
  },
  {
   "file": "panel-keep/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 39644
+  "bytes": 37308
  },
  {
   "file": "panel-open/cpui/01-panel-open-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 72146
+  "bytes": 40946
  },
  {
   "file": "panel-open/cpui/02-panel-open-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 72146
+  "bytes": 40946
  },
  {
   "file": "panel-open/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 87132
+  "bytes": 84948
  },
  {
   "file": "sidebar-closed/cpui/01-sidebar-closed-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 30062
+  "bytes": 25292
  },
  {
   "file": "sidebar-closed/cpui/02-sidebar-closed-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 30062
+  "bytes": 33184
  },
  {
   "file": "sidebar-closed/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 32102
+  "bytes": 31816
  },
  {
   "file": "single/cpui/01-single-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 36014
+  "bytes": 36566
  },
  {
   "file": "single/cpui/02-single-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 36014
+  "bytes": 36566
  },
  {
   "file": "single/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 37508
+  "bytes": 37316
  },
  {
   "file": "split-right/cpui/01-split-right-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 52160
+  "bytes": 43970
  },
  {
   "file": "split-right/cpui/02-split-right-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 52160
+  "bytes": 43970
  },
  {
   "file": "split-right/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 53468
+  "bytes": 53406
  },
  {
   "file": "zoomed/cpui/01-zoomed-initial.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 36050
+  "bytes": 29672
  },
  {
   "file": "zoomed/cpui/02-zoomed-settled.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 36050
+  "bytes": 29672
  },
  {
   "file": "zoomed/electron.webp",
   "width": 2880,
   "height": 1800,
-  "bytes": 37458
+  "bytes": 37370
  }
 ]
