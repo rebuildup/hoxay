@@ -360,6 +360,22 @@ simplified renderings are not a reference.
     residuals — live surface-content deltas, roughly halved); every
     other row is ≤3.58. Sidebar-band luminance now meets or slightly
     exceeds the Electron leg on all rows.
+  - 2026-12-06 follow-up: the right panel and sidebar resize rails were
+    restructured to the canonical geometry — `ui.resizable`'s in-flow
+    5px handle and the `+1`/`+5` width additions are gone; the panel is
+    a `ui.stack` (1px `border-l` column + `panel_w-1` content) with the
+    `RightPanelResizeHandle` overlaid as a zero-layout-width 4px strip
+    (`group-hover:bg-border`, focus/active `bg-primary/60`), and the
+    sidebar rail is an `absolute` 16px strip centered on the edge
+    (`hover:after:bg-sidebar-border`, double-click `resetSidebarWidth`).
+    This removed the ~4–5px panel offset seen in earlier captures.
+    `herdr-bridge` `plugin_exec_failed` now emits the Node-style
+    `ENOENT: no such file or directory, posix_spawn '<program>'` text so
+    the panel-add leg matches the Electron bridge. Refreshed matrix:
+    mean-abs diff 0.98–3.85 (`panel-add` 3.85 / `pane-menu` 3.57 remain
+    the largest — popup-surface rendering residuals; `pane-menu`
+    varies ±1.8 run to run as an interaction leg). Every settled-state
+    row is ≤2.89; sidebar-band luminance parity holds.
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context
