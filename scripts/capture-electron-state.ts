@@ -153,7 +153,12 @@ try {
     for (const k of ${JSON.stringify(uiState.remove ?? [])}) localStorage.removeItem(k);
     return true;
   })()`);
-  await send("Page.navigate", { url: BASE });
+  // Reload must be a real navigation: Page.navigate to the identical
+  // URL is a same-document nav in current Chrome — module state (and
+  // the persisted UI stores read at module load) survives, so seeded
+  // localStorage never reaches the app. A cache-busting query forces
+  // a full reload.
+  await send("Page.navigate", { url: `${BASE}?_r=${Date.now()}` });
   await waitFor(
     `!!document.querySelector("[data-workspace-id], nav, aside")`,
     "app shell",
@@ -164,6 +169,14 @@ try {
     "workspace rows",
     20_000,
   );
+  if (process.env.ELEC_DEBUG_STATE) {
+    const early = await evaluate(`(() => ({
+      key: localStorage.getItem("herdr-t3:context-card:v1"),
+      nav: performance.getEntriesByType("navigation")[0]?.type,
+      href: location.href,
+    }))()`);
+    console.log(`elec-diag-early: ${JSON.stringify(early)}`);
+  }
   if (SELECT_WORKSPACE) {
     const clicked = await evaluate(`(() => {
       const label = ${JSON.stringify(SELECT_WORKSPACE)};
@@ -199,6 +212,18 @@ try {
     await sleep(600);
   }
   await sleep(1200);
+
+  // Diagnostic hook: report persisted card state + rendered card node so
+  // seeded scenarios can distinguish "flag not applied" from "rendered
+  // but invisible" without a manual CDP session.
+  if (process.env.ELEC_DEBUG_STATE) {
+    const diag = await evaluate(`(() => ({
+      cardKey: localStorage.getItem("herdr-t3:context-card:v1"),
+      cardNodes: document.querySelectorAll("[data-context-card]").length,
+      cardAside: document.querySelectorAll('aside[aria-label="Context card"]').length,
+    }))()`);
+    console.log(`elec-diag: ${JSON.stringify(diag)}`);
+  }
 
   await evaluate(
     `new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`,
