@@ -213,6 +213,12 @@ ax_raise() {
 import Cocoa
 import ApplicationServices
 let pid = pid_t(ProcessInfo.processInfo.environment["AX_PID"]!)!
+// Pull the app (and all its windows) onto the active Space first —
+// AXFrontmost alone can leave the window listed only off-screen when
+// the app was last active on another Space.
+if let running = NSRunningApplication(processIdentifier: pid) {
+    running.activate(options: [.activateAllWindows])
+}
 let app = AXUIElementCreateApplication(pid)
 AXUIElementSetAttributeValue(app, "AXFrontmost" as CFString, true as CFTypeRef)
 AXUIElementSetAttributeValue(app, "AXMain" as CFString, true as CFTypeRef)
@@ -233,7 +239,30 @@ mkdir -p "$OUT"
 # retry briefly before failing.
 WIN_ID=""
 for i in $(seq 1 12); do
-  WIN_ID="$(swift "$REPO_ROOT/scripts/gpui-window-id.swift" "$APP_HOST_PID" | head -1)"
+  # Largest layer-0 window owned by the app, on- or off-screen —
+  # `screencapture -l` reads the window server's surface, which stays
+  # live for windows parked on another Space, and the on-screen filter
+  # made captures flaky whenever the active Space differed. The product
+  # window dwarfs accessory surfaces, and list order is not stable.
+  WIN_ID="$(swift - "$APP_HOST_PID" <<'SWIFT' | head -1
+import CoreGraphics
+import Foundation
+guard CommandLine.arguments.count > 1, let pid = Int(CommandLine.arguments[1]) else { exit(2) }
+let list = CGWindowListCopyWindowInfo(.excludeDesktopElements, kCGNullWindowID) as! [[String: Any]]
+var best = (id: 0, area: 0)
+for w in list {
+  guard (w["kCGWindowOwnerPID"] as? Int) == pid,
+    (w["kCGWindowLayer"] as? Int) == 0,
+    let id = w["kCGWindowNumber"] as? Int,
+    let b = w["kCGWindowBounds"] as? [String: Any],
+    let bw = b["Width"] as? Double, let bh = b["Height"] as? Double
+  else { continue }
+  let area = Int(bw * bh)
+  if area > best.area { best = (id, area) }
+}
+if best.id != 0 { print(best.id) }
+SWIFT
+)"
   [[ "$WIN_ID" =~ ^[0-9]+$ ]] && break
   # The window can exist but stay off-screen (other Space / not raised);
   # re-raise and re-probe rather than only sleeping longer.

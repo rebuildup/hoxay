@@ -152,7 +152,7 @@ pub use date::Date;
 pub use file_dialog::{FileDialog, FileDialogKind, FileFilter};
 pub use id::Id;
 pub use input::{CursorIcon, Input, Key, KeyCode, Mods, Shortcut};
-pub use layout::{Place, Side};
+pub use layout::{FLOAT_GAP, Place, Side};
 pub use locale::{Locale, preferred_languages};
 
 /// Looks up a message of the installed [translations](i18n::Translations) in the current

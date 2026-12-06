@@ -403,6 +403,18 @@ simplified renderings are not a reference.
     flat fill residuals); every other row ≤2.87. Sidebar-band
     luminance is uniform cpui ~5.60 vs elec ~5.10 (+0.5, consistent —
     residual glyph-ink coverage, not a token delta).
+  - 2026-12-06 anchored-gap parity: `Place::Anchored` hardcoded
+    `FLOAT_GAP` (4px) between anchor and float, but the canonical
+    `MenuPopup` carries `sideOffset` — the right-panel "+" add menu
+    uses 6. `Place::Anchored` gained a `gap` field (window edge
+    margins unchanged); all menus pass `FLOAT_GAP` except
+    `panel_add_menu` (6.0). `panel-add` mean-abs 3.34 → 3.21. Also
+    hardened `capture-cpui.sh`: window-id probe now takes the largest
+    layer-0 window from the full CGWindowList (on- or off-screen —
+    `screencapture -l` reads the live surface regardless of Space) and
+    `ax_raise` activates via `NSRunningApplication.activateAllWindows`
+    before the AX calls; the earlier on-screen-only probe failed
+    outright when the active Space differed.
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context

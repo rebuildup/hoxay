@@ -704,6 +704,7 @@ impl<'a> Popover<'_, 'a> {
             anchor: self.trigger.last_rect,
             side: self.side,
             align: self.align,
+        gap: FLOAT_GAP,
         };
         let (result, panel, node) = ui.panel_layer(place, style, FLOAT_GAP, f);
         if ui.chosen {
@@ -875,6 +876,7 @@ impl<'a> DropdownMenu<'_, 'a> {
             anchor,
             side: self.side,
             align: self.align,
+        gap: FLOAT_GAP,
         };
         let (result, chosen) =
             ui.menu_panel(place, |s| s.min_w(MENU_MIN_WIDTH), accesskit::Role::Menu, f);

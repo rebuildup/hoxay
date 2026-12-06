@@ -829,6 +829,7 @@ fn folder_context_menu(
         anchor,
         side: cpui::Side::Bottom,
         align: cpui::Align::Start,
+        gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
         ui.column()
@@ -1004,6 +1005,7 @@ fn workspace_context_menu(
         anchor,
         side: cpui::Side::Bottom,
         align: cpui::Align::Start,
+        gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
         ui.column()
@@ -1532,6 +1534,7 @@ fn agent_hover_card(
         anchor,
         side: cpui::Side::Right,
         align: cpui::Align::Start,
+        gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
         ui.column()
@@ -1583,6 +1586,7 @@ fn agent_context_menu(
         anchor,
         side: cpui::Side::Bottom,
         align: cpui::Align::Start,
+        gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
         ui.column()

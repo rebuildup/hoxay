@@ -1577,6 +1577,7 @@ fn pane_actions_menu(
         anchor,
         side: cpui::Side::Bottom,
         align: cpui::Align::End,
+        gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
         // Canonical `DropdownMenuContent width="content"` — `w-max
@@ -1925,6 +1926,7 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
         anchor,
         side: cpui::Side::Bottom,
         align: cpui::Align::Start,
+        gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
         ui.column()
@@ -1989,6 +1991,7 @@ fn tab_context_menu(
         anchor,
         side: cpui::Side::Bottom,
         align: cpui::Align::Start,
+        gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
         // Canonical `ContextMenuContent` — `w-max min-w-40`: content
@@ -2120,6 +2123,7 @@ fn pane_context_menu(
         anchor,
         side: cpui::Side::Bottom,
         align: cpui::Align::Start,
+        gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
         // Canonical `ContextMenuContent` — `w-max min-w-40`: content
@@ -3925,6 +3929,8 @@ fn panel_add_menu(
         anchor,
         side: cpui::Side::Bottom,
         align: cpui::Align::End,
+        // Canonical `MenuPopup sideOffset={6}` on the "+" trigger.
+        gap: 6.0,
     })
     .children(|ui| {
         // Canonical `MenuPopup` default width — `min-w-[min(10rem,…)]`:

@@ -365,3 +365,13 @@ it. `declare_hints` now finds the first base-layer `Content::Custom`
 node and only allows hoisting for nodes before it; later backgrounds
 paint inline at their tree position. Frames without base-layer
 customs are bit-identical to upstream.
+
+Twenty-fifth addition — per-placement anchor gap
+(`Place::Anchored { gap }`, `src/layout.rs`, hoxay #1015 L1b menu
+parity): the anchored-placement `beside` helper hardcoded `FLOAT_GAP`
+between the anchor and the float, but the canonical Web menus carry a
+`sideOffset` prop — `MenuPopup`/`ContextMenuContent` default to 4
+(`FLOAT_GAP`), while the right-panel "+" add menu uses 6. `Anchored`
+gains a `gap` field threaded through `float_origin`/`beside` (window
+edge margins stay at `FLOAT_GAP`); `FLOAT_GAP` is exported so product
+code can name the default. `Place::Below` is unchanged at 4px.
