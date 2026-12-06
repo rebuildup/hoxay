@@ -20,6 +20,8 @@
 #        HERDR_SOCKET (optional: reuse a running isolated session; must
 #        resolve under sessions/<UI_SESSION>/ or the run refuses),
 #        CPUI_SETTLE_MS (default 4000 — frames + first paint),
+#        CPUI_READY_TIMEOUT_MS (default 20000 — max wait for the app's
+#        first-terminal-paint marker before capturing anyway),
 #        CPUI_APP_BIN (skip the cargo build; use a prebuilt binary),
 #        UI_BUDGET_RUN / UI_LEASE_FILE (watchdog/lease, same as
 #        ui-electron.sh).
@@ -31,6 +33,12 @@ OUT="${1:-docs/design/evidence/cpui}"
 SESSION="${UI_SESSION:-ht3cpui}"
 SOCK="${HERDR_SOCKET:-$HOME/.config/herdr/sessions/$SESSION/herdr.sock}"
 SETTLE_MS="${CPUI_SETTLE_MS:-4000}"
+# Content-readiness gate (#1015): the app writes this file on the first
+# terminal text paint (HOXAY_CPUI_READY_FILE); the shot loop polls it so
+# a slow attach/paint cannot produce an empty-terminal capture. The
+# timeout is a warning, not a failure — scenarios without painted
+# terminal text still capture after the budget.
+READY_TIMEOUT_MS="${CPUI_READY_TIMEOUT_MS:-20000}"
 # Scenario matrix support (#1015 §2.6): CPUI_SCENARIO names the shot
 # files, CPUI_KEEP_FIXTURE=1 reuses the already-seeded session
 # (workspace/pane mutations are the caller's job), CPUI_UI_STATE_JSON
@@ -65,6 +73,7 @@ PIDS_FILE="$DIAG_DIR/pids.txt"
 ISO_STATE="${CPUI_XDG_STATE_HOME:-$(mktemp -d -t cpui-capture-state)}"
 HERDR_LOG="$DIAG_DIR/herdr.log"
 APP_LOG="$DIAG_DIR/hoxay-cpui.log"
+READY_FILE="$DIAG_DIR/cpui-terminal-painted"
 WATCHDOG_LOG="$DIAG_DIR/watchdog.log"
 HERDR_PID=""
 APP_PID=""
@@ -187,6 +196,7 @@ fi
 env HERDR_SOCKET="$SOCK" \
 XDG_STATE_HOME="$ISO_STATE" \
 HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" \
+HOXAY_CPUI_READY_FILE="$READY_FILE" \
 ${WIN_SIZE_ENV[@]+"${WIN_SIZE_ENV[@]}"} \
 "$APP_BIN" >"$APP_LOG" 2>&1 &
 APP_PID=$!
@@ -299,6 +309,23 @@ shot() {
   screencapture -o -x -l"$WIN_ID" "$OUT/$name.png" || fail "screencapture failed for $name"
   echo "captured $OUT/$name.png"
 }
+
+# Wait for the first terminal text paint before the first shot — the
+# fixed settle can elapse before attach data reaches the surface
+# (observed as an empty-terminal capture flake). The window-id probe
+# above already overlaps this wait, so healthy runs add ~0 latency.
+ready_deadline=$((SECONDS + READY_TIMEOUT_MS / 1000 + 1))
+while [[ ! -f "$READY_FILE" ]]; do
+  if ! kill -0 "$APP_PID" 2>/dev/null; then
+    fail "hoxay-cpui exited before terminal paint; log: $APP_LOG"
+  fi
+  if (( SECONDS >= ready_deadline )); then
+    echo "capture-cpui: warning — no terminal paint marker within ${READY_TIMEOUT_MS}ms; capturing anyway" >&2
+    break
+  fi
+  sleep 0.25
+done
+
 shot "01-${SCENARIO}-initial"
 sleep 2
 shot "02-${SCENARIO}-settled"
