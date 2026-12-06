@@ -79,11 +79,11 @@ const pending = new Map<
   number,
   { resolve: (v: unknown) => void; reject: (e: unknown) => void }
 >();
-let ws: WebSocket;
+let ws: WebSocket | undefined;
 
 function send(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
   const id = ++seq;
-  ws.send(JSON.stringify({ id, method, params }));
+  ws?.send(JSON.stringify({ id, method, params }));
   return new Promise((res, rej) => pending.set(id, { resolve: res, reject: rej }));
 }
 
@@ -241,6 +241,12 @@ try {
     })()`);
     console.log("terminal canvas stats:", JSON.stringify(stats));
   }
+  if (process.env.ELEC_DEBUG_PANEL) {
+    const text = await evaluate(
+      `document.querySelector("[data-right-panel]")?.innerText ?? null`,
+    );
+    console.log("right-panel innerText:\n" + text);
+  }
   await sleep(1200);
 
   await evaluate(
@@ -252,5 +258,10 @@ try {
   await Bun.write(OUT, Buffer.from(res.data, "base64"));
   console.log(`captured ${OUT}`);
 } finally {
+  // Close the CDP socket before killing Chrome — an open WebSocket
+  // keeps the bun event loop alive after `proc.kill()`.
+  try {
+    ws?.close();
+  } catch {}
   proc.kill();
 }
