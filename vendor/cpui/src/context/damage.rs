@@ -22,6 +22,18 @@ impl Context {
         let mut base_area = 0.0;
         let (w, h) = renderer.logical_size();
         let window = Rect::new(0.0, 0.0, w, h);
+        // hoxay patch (#1015): a `ui.custom` paints arbitrary content in
+        // tree order, so it can act as an underlay (the surface-grain
+        // layer). A background hoisted into `base` is painted before
+        // every node and would land *under* that custom regardless of
+        // document order — later opaque fills must stay inline so they
+        // still cover earlier underlays. Once a base-layer custom
+        // exists, only nodes before it may hoist.
+        let first_custom = self
+            .elements
+            .iter()
+            .zip(self.layers.iter())
+            .position(|(e, l)| *l == 0 && matches!(e, Content::Custom { .. }));
         for i in 0..n {
             let node = &self.tree.nodes[i];
             let style = &node.style;
@@ -34,7 +46,10 @@ impl Context {
             // Overlays draw last and cannot be a base.
             let ok = parent_ok && node.float.is_none() && (style.background.is_none() || plain);
             self.chain.push(ok);
-            let take = ok && plain && i != 0;
+            let take = ok
+                && plain
+                && i != 0
+                && first_custom.is_none_or(|c| i < c);
             self.based.push(take);
             if take && let Some(color) = style.background {
                 // Only the visible part in scroll areas.

@@ -351,3 +351,17 @@ hover surface with a chromeless `SidebarInput` inside it, not a framed
 combobox-only `bare` path but keeps the plain `TextInput` AccessKit
 role, so the search field stays a text field instead of being
 misreported as a combobox.
+
+Twenty-fourth addition — custom-aware base hoisting
+(`Context::declare_hints`, `src/context/damage.rs`, hoxay #1015 L1b
+panel-grain parity): the base-rect optimization hoists every plain
+opaque background into `frame.base`, which the renderer paints before
+all nodes. `ui.custom` elements paint arbitrary content in tree order
+and can act as an underlay — the surface-grain layer is exactly that —
+but a hoisted background always lands *under* the custom regardless of
+document order, so later opaque fills (e.g. the right panel's
+`bg-background`) were being covered by the grain instead of covering
+it. `declare_hints` now finds the first base-layer `Content::Custom`
+node and only allows hoisting for nodes before it; later backgrounds
+paint inline at their tree position. Frames without base-layer
+customs are bit-identical to upstream.
