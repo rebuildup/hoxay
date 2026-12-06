@@ -832,7 +832,7 @@ fn folder_context_menu(
     })
     .children(|ui| {
         ui.column()
-            .w(200.0)
+            .min_w(160.0)
             .rounded(8.0)
             .border(1.0, t.border)
             .bg(t.popover)
@@ -1007,7 +1007,7 @@ fn workspace_context_menu(
     })
     .children(|ui| {
         ui.column()
-            .w(200.0)
+            .min_w(160.0)
             .rounded(8.0)
             .border(1.0, t.border)
             .bg(t.popover)
@@ -1586,7 +1586,7 @@ fn agent_context_menu(
     })
     .children(|ui| {
         ui.column()
-            .w(200.0)
+            .min_w(160.0)
             .rounded(8.0)
             .border(1.0, t.border)
             .bg(t.popover)

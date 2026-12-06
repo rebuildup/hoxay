@@ -1579,8 +1579,9 @@ fn pane_actions_menu(
         align: cpui::Align::End,
     })
     .children(|ui| {
+        // Canonical `DropdownMenuContent width="content"` — `w-max
+        // min-w-0`: shrink to the widest item, no floor.
         ui.column()
-            .w(200.0)
             .rounded(8.0)
             .border(1.0, t.border)
             .bg(t.popover)
@@ -1990,8 +1991,10 @@ fn tab_context_menu(
         align: cpui::Align::Start,
     })
     .children(|ui| {
+        // Canonical `ContextMenuContent` — `w-max min-w-40`: content
+        // width with a 160px floor.
         ui.column()
-            .w(200.0)
+            .min_w(160.0)
             .rounded(8.0)
             .border(1.0, t.border)
             .bg(t.popover)
@@ -2119,8 +2122,10 @@ fn pane_context_menu(
         align: cpui::Align::Start,
     })
     .children(|ui| {
+        // Canonical `ContextMenuContent` — `w-max min-w-40`: content
+        // width with a 160px floor.
         ui.column()
-            .w(200.0)
+            .min_w(160.0)
             .rounded(8.0)
             .border(1.0, t.border)
             .bg(t.popover)
@@ -3895,7 +3900,10 @@ fn panel_empty_state(
 /// The "+" add-surface `Menu`/`MenuPopup` (`align="start"`,
 /// `side="bottom"`) — every `AddAction` as a `MenuItem` with icon +
 /// label; activation opens the surface through the scope's
-/// `RightPanelStore` directly (this popup owns `panel`).
+/// `RightPanelStore` directly (this popup owns `panel`). The canonical
+/// leg renders the popup flush against the trigger's right edge (the
+/// start-aligned request collides with the window edge and resolves
+/// right-aligned), so the CPUI port anchors `Align::End`.
 fn panel_add_menu(
     ui: &mut Ui<'_>,
     panel: &mut PanelState,
@@ -3916,11 +3924,13 @@ fn panel_add_menu(
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
+        align: cpui::Align::End,
     })
     .children(|ui| {
+        // Canonical `MenuPopup` default width — `min-w-[min(10rem,…)]`:
+        // content width with a 160px floor.
         ui.column()
-            .w(220.0)
+            .min_w(160.0)
             .rounded(8.0)
             .border(1.0, t.border)
             .bg(t.popover)
