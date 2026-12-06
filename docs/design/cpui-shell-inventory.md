@@ -215,7 +215,8 @@ simplified renderings are not a reference.
     Details/Process/Agent-state sections.
   - `SidebarControl` trigger completed: overlay at
     controls-left/`ml-px` centered in the 52px topbar (28px control),
-    icon swaps `IconName::Sidebar` ↔ `IconName::SidebarCollapsed` with
+    icon swaps `Icon::PanelLeft` ↔ `Icon::PanelLeftClose` (canonical
+    lucide) with
     `sidebar_open` matching `SidebarTrigger`'s
     `PanelLeft`/`PanelLeftClose`; the panel "Hide panel" button uses
     the same `SidebarCollapsed` glyph for canonical
@@ -259,8 +260,7 @@ simplified renderings are not a reference.
     frame, offline only) / Disconnect (`machine_disconnect`, new
     `BridgeHost` method) / "New workspace here"
     (`workspace.create`+`focus`) — canonical
-    `WorkspaceSidebar.tsx` `ContextMenu`; item icons Wifi/WifiOff/Edit
-    approximate UnplugIcon/SquarePenIcon (cpui-icons has neither).
+    `WorkspaceSidebar.tsx` `ContextMenu`; item icons Wifi/Unplug/SquarePen — canonical lucide since 2026-12-07.
     `newWorkspace`'s `ensureMachine`+`navigate("#/")` tail approximated
     by the existing folder "+" RPC path (recorded).
   - WorkspaceRow context menu brought to canonical order + icons +
@@ -302,7 +302,7 @@ simplified renderings are not a reference.
     verified by re-capture (blue block gone, pill subtle).
 - 2026-12-05 — `ContextCardTrigger` + `panel-add` §2.6 leg:
   - `ContextCardTrigger` wired (`4fdb802e`): 28px `icon-sm` header
-    button between the split buttons and "⋯" — `IconName::Info`,
+    button between the split buttons and "⋯" — `Icon::Info`,
     ghost → `bg-secondary` while open, `disabled:opacity-50` without
     a focused pane, toggles `ContextCardStore` (the existing
     `context_card.rs` port, `herdr-t3:context-card:v1`) on scope
@@ -487,6 +487,37 @@ simplified renderings are not a reference.
     `pane-menu` 1.20, `panel-open` 1.78, `panel-add` 2.19 — the best
     row on every scenario to date; evidence WebP + manifest
     regenerated from this run.
+  - 2026-12-07 canonical lucide glyph pipeline (#1015 revision —
+    glyph substitution is not an AA difference): cpui-icons'
+    `IconName` approximations replaced by generated lucide tables.
+    `scripts/gen-lucide-icons.ts` parses the installed
+    lucide-react 0.564.0 icon nodes, flattens every element to
+    stroke segments on the 24-grid, and emits
+    `crates/ui-cpui/src/lucide.rs` (60 icons); vendored cpui gained
+    `Cmd::IconStrokes` + `Painter::icon_strokes` (pixel-snapped,
+    round-capped `Stroke::Line` per segment — PATCH.md 26th
+    addition). Call sites migrated to the canonical names verified
+    against `src/`: `surface_icon` now returns the real
+    `SURFACE_ICONS` set (FolderGit2/FolderKanban/SquarePlay/
+    CalendarClock/MessagesSquare/Gauge/ArrowLeftRight/Layers/Bot/
+    Sparkles/KeyRound/Server/Plug/…); header split buttons
+    Columns2/Rows2; zoom Minimize2/Maximize2; sidebar toggle
+    PanelLeft/PanelLeftClose; workspace row menu Focus→
+    MousePointerClick, Rename→Pencil, New workspace→SquarePen,
+    Disconnect→Unplug; agent-row menu Restore→RotateCcw,
+    Settle→CheckCheck, Snooze→Moon; attention badge→CircleX;
+    generic agent glyph Sparkle→Bot (canonical `GenericAgentIcon`);
+    done-check strokeWidth 3.5 preserved; toast icons→
+    CircleAlert/Info/CircleCheck/TriangleAlert; hover-card detail
+    glyphs→MapPin/FolderOpen/SquareTerminal; menu checkbox
+    indicator keeps its hand-written svg path (strokeWidth 1.75),
+    radio indicator→lucide Check; ⋯ overflow trigger text "⋯"→
+    lucide Ellipsis. Canvas context-menu Zoom correctly uses
+    Maximize2 unconditionally (canonical quirk). Spot captures:
+    `pane-menu` 1.19, `panel-add` 2.04. Remaining IconName uses
+    live only in story-rendered `components/*` lower components
+    and `*_surface.rs` internals — outside the product-shell capture
+    path; recorded as follow-up, not substituted.
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context
@@ -610,7 +641,7 @@ detail polish.
 | --- | --- | --- |
 | `SidebarProvider` + resizable offcanvas `Sidebar` (min 208, max `window-640`, default 256, persisted `herdr-t3:sidebar-width`, open flag `herdr-t3:sidebar-open`) | `ui.resizable` split, same metrics/persistence (`shell.rs`) | verified — canonical `sidebarMinimumWidth = max(208, brandWidth)` where `brandWidth` is the wordmark+insets probe; that content stays well under 208px, so the fixed `SIDEBAR_MIN_WIDTH` floor is equivalent; `max = window−640` and `shouldAcceptWidth` growth gate match `max_w`/`MAIN_CONTENT_MIN_WIDTH` |
 | `SidebarRail` (5px hit, 1px line, dbl-click reset) | engine `resizable` splitter | keep; dbl-click reset is a recorded gap (no engine hook) |
-| Floating `SidebarControl` trigger (fixed, ⌘B, ghost `PanelLeft`/`PanelLeftClose` by `isOpen`, tooltip "Toggle main sidebar (⌘B)") | overlay trigger at controls-left/topbar-center, state-swapped `IconName::Sidebar`/`SidebarCollapsed`, ⌘B chord | implemented — tooltip + `aria-pressed` unported (no row-level a11y/hover-tooltip API); chrome geometry stays the macOS approximation until WindowChrome wiring |
+| Floating `SidebarControl` trigger (fixed, ⌘B, ghost `PanelLeft`/`PanelLeftClose` by `isOpen`, tooltip "Toggle main sidebar (⌘B)") | overlay trigger at controls-left/topbar-center, state-swapped `Icon::PanelLeft`/`Icon::PanelLeftClose`, ⌘B chord | implemented — tooltip + `aria-pressed` unported (no row-level a11y/hover-tooltip API); chrome geometry stays the macOS approximation until WindowChrome wiring |
 | macOS traffic-light inset (`--workspace-controls-left`) / Windows WCO | L1a vendored titlebar; header drag regions | partial — verify inset parity in proof |
 
 ### 1.2 Sidebar chrome header (`SidebarChromeHeader`, 52px)
@@ -629,8 +660,8 @@ detail polish.
 | Fixed header: search `SidebarInput` (type=search, Escape clears, X clear button) + `SidebarHeaderIconButton` "New workspace" (SquarePen icon) + hairline | `search_block` — `ui.text_input` search (clearable + vendored `escape_clears`: Escape empties the query and keeps focus, `onSearchKeyDown` parity) + 28px new-workspace `icon` button (online→local→first target) + hairline | implemented — X-clear glyph and type=search semantics approximated by `clearable` |
 | Connection note (`Connecting to herdr…` / `Bridge disconnected — retrying…`) | `bridge_connection()` maps the local machine's `machine_status` onto the canonical tri-state (`online`→open, `connecting`/`reconnecting`→connecting, else closed); note renders for both non-open legs at canonical metrics | implemented — local-session status is the CPUI bridge-reachability analogue (in-process hub has no single WS link) |
 | Empty states: `No workspaces found` (search), `No workspaces yet` + CTA (bridge open, snapshots settled) | `center_note` "No workspaces found" + `empty_state` "No workspaces yet" with bordered New-workspace CTA (`snapshots_pending` gate) | implemented |
-| Workspace list: **flat** when ≤1 machine or searching; **machine folder groups** when >1 machine (folder header: Monitor/WifiOff icon + label + count + chevron, collapse toggle, hover "+" new-workspace, context menu Connect/Disconnect/New workspace here) | `grouped = !searching && machines.len() > 1`; `folder_header` — Monitor/WifiOff + label + count + chevron + collapse toggle + hover "+" + secondary-click `folder_context_menu` (Connect→`machine_connect` when offline / Disconnect→`machine_disconnect` otherwise, "New workspace here"→`workspace.create`+`focus`; item icons Wifi/WifiOff/Edit — Unplug/SquarePen approximations) | implemented — "+" hit-target folded into row |
-| `WorkspaceRow`: two-line row — `AgentIdentityIcon` sm + title (`workspaceTitle` incl. branch) + meta (`branch · {t}t · {p}p · machine label` on flat rows); active = `bg-sidebar-row-active` + medium + light ring; click → `selectWorkspace` + focus handoff; context menu (Focus/Rename/New workspace here/Copy ID/Close) | two-line row + status icon + meta; click → select+navigate; context menu canonical order (Focus/Rename…/New workspace here/Copy workspace ID/Close) with item icons (Mouse/Edit/Edit/Copy/Close approximations) | implemented — Copy workspace ID via `ui.copy_text`; Rename… opens RenameDialog |
+| Workspace list: **flat** when ≤1 machine or searching; **machine folder groups** when >1 machine (folder header: Monitor/WifiOff icon + label + count + chevron, collapse toggle, hover "+" new-workspace, context menu Connect/Disconnect/New workspace here) | `grouped = !searching && machines.len() > 1`; `folder_header` — Monitor/WifiOff + label + count + chevron + collapse toggle + hover "+" + secondary-click `folder_context_menu` (Connect→`machine_connect` when offline / Disconnect→`machine_disconnect` otherwise, "New workspace here"→`workspace.create`+`focus`; item icons Wifi/Unplug/SquarePen — canonical lucide since 2026-12-07) | implemented — "+" hit-target folded into row |
+| `WorkspaceRow`: two-line row — `AgentIdentityIcon` sm + title (`workspaceTitle` incl. branch) + meta (`branch · {t}t · {p}p · machine label` on flat rows); active = `bg-sidebar-row-active` + medium + light ring; click → `selectWorkspace` + focus handoff; context menu (Focus/Rename/New workspace here/Copy ID/Close) | two-line row + status icon + meta; click → select+navigate; context menu canonical order (Focus/Rename…/New workspace here/Copy workspace ID/Close) with canonical lucide item icons (MousePointerClick/Pencil/SquarePen/Copy/X) | implemented — Copy workspace ID via `ui.copy_text`; Rename… opens RenameDialog |
 | Workspace drag-reorder (`workspace.move`) | absent | interaction gap — record (HTML5 DnD has no CPUI equivalent yet; same class as pane drag-swap) |
 | Rename dialog / close confirm dialog | `RenameDialog` ported (workspace/tab/pane via `bridge.rename`); inline tab rename (double-click) | implemented — close-confirm dialog remains |
 | Agents shelves: bottom dock (md+) / inline (<md) — Attention/Done/Working/Idle/Snoozed/Settled `CollapsibleSectionHeader`s (chevron+label+count, persisted `herdr-t3:sidebar:agents:{section}`, attention default open), `AgentRow`s (identity glyph + context line + work-target line + meta), `ShowMoreButton` progressive disclosure, route-agent pinning | `agent_model` (`collect_agent_entries`+`partition_agents`+signature counts+route pin) + `agents_dock`/`shelf`/`agent_row` + `SidebarView` shelf persistence via `LocalStorage` | implemented — organize map is empty until the inbox plugin projection lands (recorded gap) |
@@ -645,8 +676,8 @@ detail polish.
 | `TabStrip`: hairline + horizontal scroller (overflow fade + chevrons), tab pills (`AgentIdentityIcon` + label, selected = accent+inset ring, hover-reveal × close on inactive / always on active), drag-reorder, context menu, "+" new-tab `HeaderIconButton`, inline rename | pills + close (active always, inactive on hover via `MountCx::tab_hover`, 24px slot keeps width stable) + "+" + context menu + inline rename (double-click); pill row is `ui.scroll_tracked().flex_row()` — real horizontal scroll/scrollbar + overflow fade (stepped `background`-alpha strips over the scroller's right edge via zero-width `offset` overlay; cpui has no mask-image) | implemented — drag-reorder remains a gap (no CPUI DnD primitive); hover × has a one-frame reveal lag |
 | Focused-pane summary (`title · agent` + `AgentStatusBadge`, tooltip `PaneStatusDetail`) | `paneTitle · agent` (title truncate, agent `max-w-28` clip) + `render_badge` gated on `known_agent_status`, `max-w-48`, hidden <768px + hover `pane_status_tooltip` (status label · agent / display_agent / state_labels / cwd, `max-w-64` bottom-anchored) | implemented — immediate-show + solid surface approximations recorded |
 | Zoomed → "Zoomed" secondary button (`pane.zoom` toggle) | compact secondary button wired to `pane.zoom` | implemented |
-| Split right/down direct icon buttons (sm+, `disabled={!focusedPane}`) | Compare/SingleColumn `header_icon_button`s wired to `pane.split`, always rendered ≥640px with canonical `disabled:opacity-50` no-click treatment when no pane is focused | implemented — icon variants (Columns2/Rows2) + `HeaderIconButton` bottom tooltips are approximations/gaps |
-| `ContextCardTrigger` | 28px `icon-sm` header button between the split buttons and "⋯" — `IconName::Info`, ghost→`bg-secondary` while open (`aria-pressed` analog), `disabled:opacity-50` without a focused pane, toggles the persisted `ContextCardStore` (`herdr-t3:context-card:v1`) scope `${machine}\n${workspace_id}` | implemented — "Context" tooltip unported (same gap as sibling `HeaderIconButton`s); card body remains the §1.5 gap |
+| Split right/down direct icon buttons (sm+, `disabled={!focusedPane}`) | Compare/SingleColumn `header_icon_button`s wired to `pane.split`, always rendered ≥640px with canonical `disabled:opacity-50` no-click treatment when no pane is focused | implemented — canonical lucide Columns2/Rows2 + `HeaderIconButton` bottom tooltips remain a gap |
+| `ContextCardTrigger` | 28px `icon-sm` header button between the split buttons and "⋯" — `Icon::Info`, ghost→`bg-secondary` while open (`aria-pressed` analog), `disabled:opacity-50` without a focused pane, toggles the persisted `ContextCardStore` (`herdr-t3:context-card:v1`) scope `${machine}\n${workspace_id}` | implemented — "Context" tooltip unported (same gap as sibling `HeaderIconButton`s); card body remains the §1.5 gap |
 | Overflow "⋯" `DropdownMenu` (split/swap/focus-next/close/zoom/rename/message/details + 17 panel surfaces + close tab) | anchored dropdown: canonical order — splits/swap/focus/close/zoom/rename/message/Details…/16 surfaces/Close tab (no separator) | implemented — surface rows open via `open_surface`; surface *contents* remain per-surface scope |
 | Windows caption buttons (WCO) | `#[cfg(windows)] caption_buttons` present | keep |
 
@@ -656,7 +687,7 @@ detail polish.
 | --- | --- | --- |
 | Session-state branches via `resolveCanvasSession`: bridge / connecting / loading / stale / down / disabled / error / no-workspaces / no-panes / live — distinct `Empty`/`role=status` presentations with actions | `resolve_canvas_session` + `canvas_empty`/`canvas_status` (`ddc44619`) — disabled/stale/down/error/connecting/loading/no-workspaces/no-panes/live all render with canonical actions (Reconnect/Open Connections/New workspace) | implemented — `bridge` kind unreachable (in-process host, recorded); `Empty` chrome approximated |
 | Pane frames: `paneCanvasView` fractions, hairline emphasis (none/focused/unfocused), `overflow-hidden`, title tooltip, click→focus, operator-role promotion on real input intent | frames + hairlines + terminal mount + click activate | verified — operator role is bridge-owned (`client_session` `operator_intent`/`operator_after_focus_change`/window-activity, shared with the Electron leg); egress promotes on input/IME/mouse-press/link-press; paste now promotes an observing pane too (`paste_text` intent grant, `PaneTerminal.onPasteText` parity) |
-| Pane context menu (Focus/Split right/down/Zoom/Details/Copy output/Close pane) | anchored menu: canonical order — Focus/Split right/down/Zoom/Details…/Copy output…/sep/Close pane + light-dismiss + item icons | implemented — Details… opens `agent-details:{pane}` surface; Copy output… opens `PaneCopyDialog` port; icons ported with cpui-icons approximations (Mouse/Compare/SingleColumn/Expand/Info/Copy/Close — no Columns2/Rows2/Maximize2/MousePointerClick/X equivalents); Split rows' stray destructive styling removed (canonical plain); tab context menu icons likewise (Mouse/Edit/ChevronLeft/ChevronRight/Close) |
+| Pane context menu (Focus/Split right/down/Zoom/Details/Copy output/Close pane) | anchored menu: canonical order — Focus/Split right/down/Zoom/Details…/Copy output…/sep/Close pane + light-dismiss + item icons | implemented — Details… opens `agent-details:{pane}` surface; Copy output… opens `PaneCopyDialog` port; icons canonical lucide (MousePointerClick/Columns2/Rows2/SquareSplitHorizontal/Focus/X/Minimize2/Maximize2/Pencil/MessageSquareText/Info/Copy — 2026-12-07); Split rows' stray destructive styling removed (canonical plain); tab context menu icons canonical (MousePointerClick/Pencil/ChevronLeft/ChevronRight/X) |
 | Pane drag-swap (`pane.swap`) | absent | recorded gap (no pointer-drag DnD) |
 | `WorkspaceContextCard` overlay for focused agent pane | `ContextCardTrigger` landed (header toggle + persisted `ContextCardStore`); card body absent | L3 composite — record |
 | `PaneMessageDialog` / `PaneCopyDialog` | both ported — `PaneMessageDialog` (agent.prompt / pane.send_text+send_keys, Cmd+Enter); `PaneCopyDialog` in `pane_copy.rs` (transcript+scrollback+agent.read candidates, clean-copy, persisted patterns) | implemented |

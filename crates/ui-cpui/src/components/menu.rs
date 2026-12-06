@@ -20,7 +20,8 @@
 //! already-rendered children — recorded diffs.
 
 use cpui::accesskit::Role;
-use cpui::{IconName, Place, Rect, Sizing, Ui};
+use cpui::{Place, Rect, Sizing, Ui};
+use crate::lucide::Icon;
 use serde_json::Value;
 
 use crate::manifest::Node;
@@ -162,11 +163,8 @@ fn chevron(ui: &mut Ui<'_>, cx: &mut MountCx) {
         if suppressed {
             return;
         }
-        p.icon(
-            IconName::ChevronRight,
-            Rect::new(2.0, 2.0, 14.0, 14.0),
-            color,
-        );
+        let (data, width) = Icon::ChevronRight.strokes();
+        p.icon_strokes(data, width, Rect::new(2.0, 2.0, 14.0, 14.0), color);
     });
 }
 
@@ -341,7 +339,11 @@ fn check_indicator(ui: &mut Ui<'_>, cx: &mut MountCx) {
         if suppressed {
             return;
         }
-        p.icon(IconName::Check, Rect::new(3.5, 3.5, 9.0, 9.0), color);
+        // Canonical checkbox indicator is a hand-written svg
+        // (`M5.252 12.7 10.2 18.63 18.748 5.37`, strokeWidth 1.75) —
+        // not a lucide glyph; segments on the same 24 grid.
+        const CHECK: [f32; 8] = [5.252, 12.7, 10.2, 18.63, 10.2, 18.63, 18.748, 5.37];
+        p.icon_strokes(&CHECK, 1.75, Rect::new(3.5, 3.5, 9.0, 9.0), color);
     });
 }
 
@@ -394,6 +396,7 @@ pub fn render_radio_indicator(
         if suppressed {
             return;
         }
-        p.icon(IconName::Check, Rect::new(1.0, 1.0, 12.0, 12.0), color);
+        let (data, width) = Icon::Check.strokes();
+        p.icon_strokes(data, width, Rect::new(1.0, 1.0, 12.0, 12.0), color);
     });
 }

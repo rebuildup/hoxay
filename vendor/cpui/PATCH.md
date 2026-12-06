@@ -375,3 +375,16 @@ between the anchor and the float, but the canonical Web menus carry a
 gains a `gap` field threaded through `float_origin`/`beside` (window
 edge margins stay at `FLOAT_GAP`); `FLOAT_GAP` is exported so product
 code can name the default. `Place::Below` is unchanged at 4px.
+
+Twenty-sixth addition — canonical stroke icons (`Cmd::IconStrokes`,
+`Painter::icon_strokes`, `src/element.rs`/`src/paint.rs`/
+`src/ui/painter.rs`, hoxay #1015 L1b glyph parity): cpui-icons'
+`IconName` set is a different stroke approximation family, so the
+Electron canonical's `lucide-react` glyphs could not be reproduced.
+`ui-cpui` now generates flattened lucide segment tables
+(`scripts/gen-lucide-icons.ts` → `lucide.rs`) and paints them through
+`Painter::icon_strokes`: the rect is pixel-snapped, each segment is
+emitted as a round-capped `Stroke::Line` scaled from the icon grid,
+and joins approximate lucide's round linejoin. Damage hashing uses
+pointer+length identity of the static segment table — a given icon
+always hashes identically, so repaints stay stable.

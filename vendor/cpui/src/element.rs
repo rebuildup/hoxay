@@ -108,4 +108,14 @@ pub(crate) enum Cmd {
         rect: Rect,
         color: Color,
     },
+    /// A canonical stroke icon whose flattened segments live in `data`
+    /// as `[x0, y0, x1, y1, …]` pairs in the icon's own grid units
+    /// (canonical lucide icons use 24×24), `width` the stroke width in
+    /// the same units. See `ui-cpui`'s `lucide` module (#1015).
+    IconStrokes {
+        data: &'static [f32],
+        width: f32,
+        rect: Rect,
+        color: Color,
+    },
 }

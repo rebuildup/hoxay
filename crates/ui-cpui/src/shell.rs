@@ -14,7 +14,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use cpui::{CursorIcon, IconName, Key, Sizing, Ui};
+use cpui::{CursorIcon, Key, Sizing, Ui};
+use crate::lucide::Icon;
 use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot, TabInfo};
 use serde_json::{Number, Value};
 use state_projections::notices::{AttentionTracker, NoticeStore};
@@ -927,12 +928,10 @@ impl ShellView {
                     .rounded(6.0)
                     .hover(move |s| s.bg(hover_bg))
                     .children_with_response(|ui| {
-                        // PanelLeftClose ↔ IconName::SidebarCollapsed,
-                        // PanelLeft ↔ IconName::Sidebar (icon-ledger).
                         let name = if sidebar_open {
-                            IconName::SidebarCollapsed
+                            Icon::PanelLeftClose
                         } else {
-                            IconName::Sidebar
+                            Icon::PanelLeft
                         };
                         icon(ui, name, 16.0, icon_fg);
                     });
@@ -1018,36 +1017,38 @@ fn number_label(n: Option<&Number>) -> Option<String> {
         .map(|v| v.to_string())
 }
 
-/// Glyph painter — lucide `IconName` at `size` px in `color`.
-fn icon(ui: &mut Ui<'_>, name: IconName, size: f32, color: cpui::Color) {
+/// Glyph painter — canonical lucide `Icon` at `size` px in `color`
+/// (#1015: cpui-icons approximations replaced by the generated
+/// lucide tables; see `lucide.rs`).
+fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
     ui.canvas(size, size).paint(move |p| {
-        p.icon(name, cpui::Rect::new(0.0, 0.0, size, size), color);
+        let (data, width) = icon.strokes();
+        p.icon_strokes(data, width, cpui::Rect::new(0.0, 0.0, size, size), color);
     });
 }
 
 /// Right-panel surface icon — canonical `RightPanelSurface.icon`
-/// mapping approximated with available `IconName` variants (exact
-/// lucide glyphs recorded as an icon-ledger gap).
-fn surface_icon(kind: &str) -> IconName {
+/// (`SURFACE_ICONS` in `RightPanel.tsx`, and the "+" `AddAction` icons).
+fn surface_icon(kind: &str) -> Icon {
     match kind {
-        "git" => IconName::GitBranch,
-        "agent-details" => IconName::Info,
-        "projects" => IconName::Package,
-        "scripts" => IconName::Wrench,
-        "checkpoints" => IconName::History,
-        "worktrees" => IconName::Compare,
-        "automations" => IconName::Calendar,
-        "conversations" => IconName::MessageSquare,
-        "usage" => IconName::Cpu,
-        "artifacts" => IconName::Package,
-        "handoffs" => IconName::Send,
-        "sessions" => IconName::Terminal,
-        "controls" => IconName::Settings,
-        "textgen" => IconName::Sparkle,
-        "secrets" => IconName::ShieldCheck,
-        "machines" => IconName::Server,
-        "mcp" => IconName::Modules,
-        _ => IconName::Info,
+        "git" => Icon::FolderGit2,
+        "agent-details" => Icon::Info,
+        "projects" => Icon::FolderKanban,
+        "scripts" => Icon::SquarePlay,
+        "checkpoints" => Icon::History,
+        "worktrees" => Icon::GitBranch,
+        "automations" => Icon::CalendarClock,
+        "conversations" => Icon::MessagesSquare,
+        "usage" => Icon::Gauge,
+        "artifacts" => Icon::Package,
+        "handoffs" => Icon::ArrowLeftRight,
+        "sessions" => Icon::Layers,
+        "controls" => Icon::Bot,
+        "textgen" => Icon::Sparkles,
+        "secrets" => Icon::KeyRound,
+        "machines" => Icon::Server,
+        "mcp" => Icon::Plug,
+        _ => Icon::Info,
     }
 }
 
@@ -1076,7 +1077,7 @@ fn surface_tab_title(surface: &RightPanelSurface, snapshot: Option<&SessionSnaps
 /// disabled state and the surface `run` opens (`None` when disabled).
 struct SurfaceAction {
     label: &'static str,
-    icon: IconName,
+    icon: Icon,
     enabled: bool,
     surface: Option<RightPanelSurface>,
 }
@@ -1394,17 +1395,13 @@ fn workspace_header(
                             ui,
                             true,
                             |ui| {
-                                // Minimize2/Maximize2 have no exact
-                                // IconName variants — WindowMaximize/
-                                // WindowRestore are the closest window-
-                                // zoom glyphs (zoomed → restore).
                                 let zoomed_now = view.layout.and_then(|l| l.zoomed) == Some(true);
                                 icon(
                                     ui,
                                     if zoomed_now {
-                                        IconName::WindowRestore
+                                        Icon::Minimize2
                                     } else {
-                                        IconName::WindowMaximize
+                                        Icon::Maximize2
                                     },
                                     14.0,
                                     sec_fg,
@@ -1428,12 +1425,10 @@ fn workspace_header(
                 // Canonical renders them `disabled` (not absent) with no
                 // focused pane; `HeaderIconButton` tooltips unported.
                 if win_w >= 640.0 {
-                    // Columns2/Rows2 map to the closest layout
-                    // glyphs: Compare (side-by-side columns) and
-                    // SingleColumn (top/bottom split).
+                    // Canonical `WorkspaceHeader` split buttons.
                     for (direction, icon_name) in [
-                        ("right", IconName::Compare),
-                        ("down", IconName::SingleColumn),
+                        ("right", Icon::Columns2),
+                        ("down", Icon::Rows2),
                     ] {
                         let enabled = view.focused_pane.is_some();
                         let pane_id = view
@@ -1479,7 +1474,7 @@ fn workspace_header(
                         .when(card_enabled, |r| r.hover(|s| s.bg(theme.muted)))
                         .when(!card_enabled, |r| r.opacity(0.5));
                     let (_, card_resp) = card_row.children_with_response(|ui| {
-                        icon(ui, IconName::Info, 16.0, theme.muted_foreground);
+                        icon(ui, Icon::Info, 16.0, theme.muted_foreground);
                     });
                     if card_enabled && card_resp.hovered() {
                         ui.set_cursor(CursorIcon::Pointer);
@@ -1490,8 +1485,8 @@ fn workspace_header(
                 }
 
                 // Overflow "⋯" trigger — canonical opens the pane-actions
-                // DropdownMenu; menu contents are a recorded gap. The
-                // Ellipsis glyph has no IconName variant — text "⋯".
+                // DropdownMenu; menu contents are a recorded gap. Lucide
+                // `ellipsis` replaces the former text "⋯" approximation.
                 let (_, more) = ui
                     .row()
                     .w(28.0)
@@ -1501,9 +1496,7 @@ fn workspace_header(
                     .rounded(6.0)
                     .hover(|s| s.bg(theme.muted))
                     .children_with_response(|ui| {
-                        ui.text("⋯")
-                            .text_size(14.0)
-                            .text_color(theme.muted_foreground);
+                        icon(ui, Icon::Ellipsis, 16.0, theme.muted_foreground);
                     });
                 if more.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);
@@ -1590,7 +1583,7 @@ fn pane_actions_menu(
                 // Canonical `DropdownMenuItem` row: 16px muted icon +
                 // 14px label, `min-h-7 px-2`, hover `bg-accent`.
                 let item = |ui: &mut Ui<'_>,
-                            icon_name: IconName,
+                            icon_name: Icon,
                             label: &str,
                             enabled: bool,
                             destructive: bool,
@@ -1669,7 +1662,7 @@ fn pane_actions_menu(
                 // then Close tab.
                 item(
                     ui,
-                    IconName::Compare,
+                    Icon::Columns2,
                     "Split right",
                     focused.is_some(),
                     false,
@@ -1680,7 +1673,7 @@ fn pane_actions_menu(
                 );
                 item(
                     ui,
-                    IconName::SingleColumn,
+                    Icon::Rows2,
                     "Split down",
                     focused.is_some(),
                     false,
@@ -1692,7 +1685,7 @@ fn pane_actions_menu(
                 sep(ui);
                 item(
                     ui,
-                    IconName::ArrowLeftRight,
+                    Icon::SquareSplitHorizontal,
                     "Swap pane",
                     focused.is_some() && pane_count >= 2,
                     false,
@@ -1712,7 +1705,7 @@ fn pane_actions_menu(
                 });
                 item(
                     ui,
-                    IconName::Locate,
+                    Icon::Focus,
                     "Focus next pane",
                     pane_count >= 2,
                     false,
@@ -1720,7 +1713,7 @@ fn pane_actions_menu(
                 );
                 item(
                     ui,
-                    IconName::Close,
+                    Icon::X,
                     "Close pane",
                     focused.is_some(),
                     false,
@@ -1730,9 +1723,9 @@ fn pane_actions_menu(
                 item(
                     ui,
                     if zoomed {
-                        IconName::WindowRestore
+                        Icon::Minimize2
                     } else {
-                        IconName::WindowMaximize
+                        Icon::Maximize2
                     },
                     if zoomed { "Unzoom" } else { "Zoom" },
                     focused.is_some(),
@@ -1749,7 +1742,7 @@ fn pane_actions_menu(
                 if let Some((tid2, tlab)) = tab_target.clone() {
                     item(
                         ui,
-                        IconName::PenTool,
+                        Icon::Pencil,
                         "Rename tab",
                         true,
                         false,
@@ -1766,7 +1759,7 @@ fn pane_actions_menu(
                 let pane_enabled = pane_ctx.is_some();
                 item(
                     ui,
-                    IconName::PenTool,
+                    Icon::Pencil,
                     "Rename pane",
                     pane_enabled,
                     false,
@@ -1803,7 +1796,7 @@ fn pane_actions_menu(
                 };
                 item(
                     ui,
-                    IconName::MessageSquare,
+                    Icon::MessageSquareText,
                     msg_label,
                     pane_enabled,
                     false,
@@ -1813,7 +1806,7 @@ fn pane_actions_menu(
                 // right panel (issue #922).
                 item(
                     ui,
-                    IconName::Info,
+                    Icon::Info,
                     "Details…",
                     pane_enabled,
                     false,
@@ -1875,7 +1868,7 @@ fn pane_actions_menu(
                 if let Some((tid3, _)) = tab_target {
                     item(
                         ui,
-                        IconName::Close,
+                        Icon::X,
                         "Close tab",
                         true,
                         false,
@@ -2012,7 +2005,7 @@ fn tab_context_menu(
             .children(|ui| {
                 let mut item =
                     |ui: &mut Ui<'_>,
-                     icon_name: Option<IconName>,
+                     icon_name: Option<Icon>,
                      label: &str,
                      enabled: bool,
                      destructive: bool,
@@ -2060,7 +2053,7 @@ fn tab_context_menu(
                 };
 
                 // Focus tab — disabled on the already-selected tab.
-                item(ui, Some(IconName::Mouse), "Focus tab", !selected, false, {
+                item(ui, Some(Icon::MousePointerClick), "Focus tab", !selected, false, {
                     let (m2, tid2) = (m.clone(), tid.clone());
                     Some(Box::new(move || {
                         bridge.focus_tab(&m2, &tid2);
@@ -2068,7 +2061,7 @@ fn tab_context_menu(
                 });
                 // Rename… — opens the shared `RenameDialog` via
                 // `bridge.rename` (label from the tab's own info).
-                item(ui, Some(IconName::Edit), "Rename…", true, false, {
+                item(ui, Some(Icon::Pencil), "Rename…", true, false, {
                     let tab_label = view
                         .tabs
                         .iter()
@@ -2083,18 +2076,18 @@ fn tab_context_menu(
                 });
                 // Move left/right — `tab.move` pre-removal insert_index.
                 let idx = index.unwrap_or(0);
-                item(ui, Some(IconName::ChevronLeft), "Move left", idx > 0, false, {
+                item(ui, Some(Icon::ChevronLeft), "Move left", idx > 0, false, {
                     let p = serde_json::json!({"tab_id":tid,"insert_index":idx.saturating_sub(1)});
                     Some(rpc("tab.move", p))
                 });
-                item(ui, Some(IconName::ChevronRight), "Move right", index.is_some() && !last, false, {
+                item(ui, Some(Icon::ChevronRight), "Move right", index.is_some() && !last, false, {
                     let p = serde_json::json!({"tab_id":tid,"insert_index":idx + 2});
                     Some(rpc("tab.move", p))
                 });
                 ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
                 });
-                item(ui, Some(IconName::Close), "Close tab", true, true, {
+                item(ui, Some(Icon::X), "Close tab", true, true, {
                     let p = serde_json::json!({"tab_id":tid});
                     Some(rpc("tab.close", p))
                 });
@@ -2148,7 +2141,7 @@ fn pane_context_menu(
             .children(|ui| {
                 let cm2 = ctx_menu.clone();
                 let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<IconName>,
+                            icon_name: Option<Icon>,
                             label: &str,
                             destructive: bool,
                             on_click: Option<Box<dyn FnOnce()>>| {
@@ -2196,19 +2189,19 @@ fn pane_context_menu(
                 };
 
                 // Focus — deferred activate drained by the shell.
-                item(ui, Some(IconName::Mouse), "Focus", false, {
+                item(ui, Some(Icon::MousePointerClick), "Focus", false, {
                     let (m2, p2) = (m.clone(), pid.clone());
                     let pa = pending_activate.clone();
                     Some(Box::new(move || {
                         *pa.borrow_mut() = Some((m2, p2));
                     }))
                 });
-                item(ui, Some(IconName::Compare), "Split right", false, {
+                item(ui, Some(Icon::Columns2), "Split right", false, {
                     let p =
                         serde_json::json!({"direction":"right","target_pane_id":pid,"focus":true});
                     Some(rpc("pane.split", p))
                 });
-                item(ui, Some(IconName::SingleColumn), "Split down", false, {
+                item(ui, Some(Icon::Rows2), "Split down", false, {
                     let p =
                         serde_json::json!({"direction":"down","target_pane_id":pid,"focus":true});
                     Some(rpc("pane.split", p))
@@ -2218,7 +2211,7 @@ fn pane_context_menu(
                 });
                 item(
                     ui,
-                    Some(IconName::Expand),
+                    Some(Icon::Maximize2),
                     if zoomed { "Unzoom" } else { "Zoom" },
                     false,
                     {
@@ -2230,7 +2223,7 @@ fn pane_context_menu(
                 // the right panel (issue #922), not a dialog. The open
                 // is recorded on `bridge.open_surface` and drained by
                 // the shell into the scope's `RightPanelStore`.
-                item(ui, Some(IconName::Info), "Details…", false, {
+                item(ui, Some(Icon::Info), "Details…", false, {
                     let surf = bridge.open_surface.clone();
                     let p2 = pid.clone();
                     Some(Box::new(move || {
@@ -2239,7 +2232,7 @@ fn pane_context_menu(
                 });
                 // Copy output… — opens `PaneCopyDialog` (range-candidate
                 // copy of the pane's transcript/scrollback).
-                item(ui, Some(IconName::Copy), "Copy output…", false, {
+                item(ui, Some(Icon::Copy), "Copy output…", false, {
                     let cp = bridge.copy_pane.clone();
                     let (m2, p2) = (m.clone(), pid.clone());
                     Some(Box::new(move || {
@@ -2249,7 +2242,7 @@ fn pane_context_menu(
                 ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
                 });
-                item(ui, Some(IconName::Close), "Close pane", true, {
+                item(ui, Some(Icon::X), "Close pane", true, {
                     let p = serde_json::json!({"pane_id":pid});
                     Some(rpc("pane.close", p))
                 });
@@ -2572,7 +2565,7 @@ fn header_button(
 /// treatment with no hover/click.
 fn header_icon_button(
     ui: &mut Ui<'_>,
-    icon_name: IconName,
+    icon_name: Icon,
     enabled: bool,
     on_click: impl FnOnce(),
 ) {
@@ -2759,7 +2752,7 @@ fn tab_strip(
                                         .rounded(4.0)
                                         .hover(|s| s.bg(theme.muted))
                                         .children_with_response(|ui| {
-                                            icon(ui, IconName::Close, 12.0, theme.muted_foreground);
+                                            icon(ui, Icon::X, 12.0, theme.muted_foreground);
                                         });
                                     if close.hovered() {
                                         ui.set_cursor(CursorIcon::Pointer);
@@ -2834,7 +2827,7 @@ fn tab_strip(
             if !workspace_id.is_empty() {
                 let ws = workspace_id.to_string();
                 let m = machine.to_string();
-                header_icon_button(ui, IconName::Plus, true, move || {
+                header_icon_button(ui, Icon::Plus, true, move || {
                     let _ = bridge.rpc(
                         &m,
                         "tab.create",
@@ -3624,7 +3617,7 @@ fn right_panel(
                                                 .rounded(4.0)
                                                 .hover(|s| s.bg(theme.muted))
                                                 .children_with_response(|ui| {
-                                                    icon(ui, IconName::Close, 12.0, theme.muted_foreground);
+                                                    icon(ui, Icon::X, 12.0, theme.muted_foreground);
                                                 });
                                             if x.hovered() {
                                                 ui.set_cursor(CursorIcon::Pointer);
@@ -3666,7 +3659,7 @@ fn right_panel(
                                 .rounded(6.0)
                                 .hover(|s| s.bg(theme.muted))
                                 .children_with_response(|ui| {
-                                    icon(ui, IconName::Plus, 14.0, theme.muted_foreground);
+                                    icon(ui, Icon::Plus, 14.0, theme.muted_foreground);
                                 });
                             if add.hovered() {
                                 ui.set_cursor(CursorIcon::Pointer);
@@ -3699,9 +3692,9 @@ fn right_panel(
                                 .hover(|s| s.bg(theme.muted))
                                 .children_with_response(|ui| {
                                     // `PanelLeftCloseIcon` size-3.5 — same
-                                    // `IconName::SidebarCollapsed` approximation
+                                    // `Icon::PanelLeftClose` approximation
                                     // as the SidebarControl open state.
-                                    icon(ui, IconName::SidebarCollapsed, 14.0, theme.muted_foreground);
+                                    icon(ui, Icon::PanelLeftClose, 14.0, theme.muted_foreground);
                                 });
                             if hide.hovered() {
                                 ui.set_cursor(CursorIcon::Pointer);

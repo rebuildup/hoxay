@@ -21,6 +21,7 @@ pub mod handoffs;
 pub mod host;
 pub mod inbox;
 pub mod local_storage;
+pub mod lucide;
 pub mod machines;
 pub mod manifest;
 pub mod mcp;

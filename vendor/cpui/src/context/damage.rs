@@ -308,6 +308,21 @@ fn hash_cmd(cmd: &Cmd, strings: &str, h: &mut FxHasher) {
             bits(&[rect.x, rect.y, rect.w, rect.h], h);
             hash_color(Some(color), h);
         }
+        Cmd::IconStrokes {
+            data,
+            width,
+            rect,
+            color,
+        } => {
+            5u8.hash(h);
+            // Segment tables are 'static — identity by pointer+len is
+            // stable and avoids hashing hundreds of floats per frame.
+            (data.as_ptr() as usize).hash(h);
+            data.len().hash(h);
+            width.to_bits().hash(h);
+            bits(&[rect.x, rect.y, rect.w, rect.h], h);
+            hash_color(Some(color), h);
+        }
     }
 }
 

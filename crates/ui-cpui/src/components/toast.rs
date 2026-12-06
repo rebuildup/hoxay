@@ -49,7 +49,8 @@ use std::collections::{HashMap, HashSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cpui::accesskit::Role;
-use cpui::{Color, IconName, Place, Rect, Sizing, Ui};
+use cpui::{Color, Place, Rect, Sizing, Ui};
+use crate::lucide::Icon;
 use serde_json::Value;
 
 use super::overlay::{prop_f32, prop_str};
@@ -233,13 +234,14 @@ impl ToastKind {
         })
     }
 
-    /// `TOAST_ICONS` mapping → cpui-icons equivalents of the lucide glyphs.
-    fn icon(self) -> IconName {
+    /// `TOAST_ICONS` mapping — canonical lucide glyphs
+    /// (`CircleAlertIcon`/`InfoIcon`/`CircleCheckIcon`/`TriangleAlertIcon`).
+    fn icon(self) -> Icon {
         match self {
-            Self::Error => IconName::Alert,
-            Self::Info => IconName::Info,
-            Self::Success => IconName::Success,
-            Self::Warning => IconName::Warning,
+            Self::Error => Icon::CircleAlert,
+            Self::Info => Icon::Info,
+            Self::Success => Icon::CircleCheck,
+            Self::Warning => Icon::TriangleAlert,
         }
     }
 
@@ -785,7 +787,8 @@ fn render_card_content(ui: &mut Ui<'_>, entry: &ToastEntry, cx: &mut MountCx, sc
                         let s = 24.0 * scale;
                         ui.canvas(s, s).paint(move |p| {
                             if !suppressed {
-                                p.icon(kind.icon(), Rect::new(0.0, 0.0, s, s), color);
+                                let (data, width) = kind.icon().strokes();
+                                p.icon_strokes(data, width, Rect::new(0.0, 0.0, s, s), color);
                             }
                         });
                     }
@@ -960,11 +963,8 @@ fn render_dismiss_orb(
                 p.circle((r, r), r - 0.5, 1.0, fade_color(t.border.alpha(0.6)));
                 // X glyph: 12px inside a 24px orb → quarter-inset.
                 let g = size / 4.0;
-                p.icon(
-                    IconName::Close,
-                    Rect::new(g, g, size / 2.0, size / 2.0),
-                    fade_color(t.muted_foreground),
-                );
+                let (data, width) = Icon::X.strokes();
+                p.icon_strokes(data, width, Rect::new(g, g, size / 2.0, size / 2.0), fade_color(t.muted_foreground));
             });
         if canvas.clicked() {
             cx.ending_toasts.insert(id.clone());

@@ -15,7 +15,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use cpui::{CursorIcon, IconName, Key, Ui};
+use cpui::{CursorIcon, Key, Ui};
+use crate::lucide::Icon;
 use protocol_codec::{MachineInfo, WorkspaceInfo};
 use serde_json::{json, Map, Value};
 use state_projections::{
@@ -320,10 +321,11 @@ impl Default for SidebarView {
 
 /* ------------------------------ small parts ---------------------------- */
 
-/// Glyph painter — lucide `IconName` at `size` px in `color`.
-fn icon(ui: &mut Ui<'_>, name: IconName, size: f32, color: cpui::Color) {
+/// Glyph painter — canonical lucide `Icon` at `size` px in `color`.
+fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
     ui.canvas(size, size).paint(move |p| {
-        p.icon(name, cpui::Rect::new(0.0, 0.0, size, size), color);
+        let (data, width) = icon.strokes();
+        p.icon_strokes(data, width, cpui::Rect::new(0.0, 0.0, size, size), color);
     });
 }
 
@@ -414,9 +416,9 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
             icon(
                 ui,
                 if back {
-                    IconName::ArrowLeft
+                    Icon::ArrowLeft
                 } else {
-                    IconName::ArrowRight
+                    Icon::ArrowRight
                 },
                 14.0,
                 color,
@@ -457,7 +459,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .rounded(6.0)
                     .hover(|s| s.bg(t.sidebar_row_hover))
                     .children(|ui| {
-                        icon(ui, IconName::Search, 16.0, t.sidebar_muted_foreground);
+                        icon(ui, Icon::Search, 16.0, t.sidebar_muted_foreground);
                         let _ = ui
                             .text_input(&mut view.query)
                             .unstyled()
@@ -485,7 +487,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .rounded(CONTROL_RADIUS)
                     .hover(|s| s.bg(t.sidebar_row_hover))
                     .children_with_response(|ui| {
-                        icon(ui, IconName::Edit, 16.0, t.sidebar_muted_foreground);
+                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
                     });
                 if btn.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);
@@ -692,7 +694,7 @@ fn empty_state(
                     .border(1.0, t.border)
                     .hover(|s| s.bg(t.sidebar_row_hover))
                     .children_with_response(|ui| {
-                        icon(ui, IconName::Plus, 12.0, t.sidebar_muted_foreground);
+                        icon(ui, Icon::Plus, 12.0, t.sidebar_muted_foreground);
                         ui.text("New workspace")
                             .text_size(12.0)
                             .text_color(t.sidebar_muted_foreground);
@@ -742,9 +744,9 @@ fn folder_header(
             icon(
                 ui,
                 if offline {
-                    IconName::WifiOff
+                    Icon::WifiOff
                 } else {
-                    IconName::Monitor
+                    Icon::Monitor
                 },
                 16.0,
                 t.sidebar_muted_foreground,
@@ -764,10 +766,10 @@ fn folder_header(
                     .text_color(t.sidebar_muted_foreground);
             }
             if show_plus {
-                icon(ui, IconName::Plus, 14.0, t.sidebar_muted_foreground);
+                icon(ui, Icon::Plus, 14.0, t.sidebar_muted_foreground);
             }
             if collapsed || count > 0 {
-                icon(ui, IconName::ChevronDown, 12.0, t.sidebar_muted_foreground);
+                icon(ui, Icon::ChevronDown, 12.0, t.sidebar_muted_foreground);
             }
         });
     view.hovered_folder = response.hovered().then_some(id.clone());
@@ -840,7 +842,7 @@ fn folder_context_menu(
             .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<IconName>,
+                            icon_name: Option<Icon>,
                             label: &str,
                             on_click: Box<dyn FnOnce()>| {
                     let has_icon = icon_name.is_some();
@@ -873,17 +875,17 @@ fn folder_context_menu(
 
                 if offline {
                     let m = machine.clone();
-                    item(ui, Some(IconName::Wifi), "Connect", Box::new(move || {
+                    item(ui, Some(Icon::Wifi), "Connect", Box::new(move || {
                         bridge.machine_connect(&m);
                     }));
                 } else {
                     let m = machine.clone();
-                    item(ui, Some(IconName::WifiOff), "Disconnect", Box::new(move || {
+                    item(ui, Some(Icon::WifiOff), "Disconnect", Box::new(move || {
                         bridge.machine_disconnect(&m);
                     }));
                 }
                 let m = machine.clone();
-                item(ui, Some(IconName::Edit), "New workspace here", Box::new(move || {
+                item(ui, Some(Icon::SquarePen), "New workspace here", Box::new(move || {
                     let _ = bridge.rpc(&m, "workspace.create", json!({ "focus": true }));
                 }));
             });
@@ -1018,7 +1020,7 @@ fn workspace_context_menu(
             .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
-                                icon_name: Option<IconName>,
+                                icon_name: Option<Icon>,
                                 label: &str,
                                 destructive: bool,
                                 copy: Option<String>,
@@ -1068,7 +1070,7 @@ fn workspace_context_menu(
                 // Focus — same path as the row click: select + navigate.
                 // Navigation is deferred through `pending_nav` (drained
                 // by `render`) so `&mut Router` stays out of the closure.
-                item(ui, Some(IconName::Mouse), "Focus", false, None, {
+                item(ui, Some(Icon::MousePointerClick), "Focus", false, None, {
                     let (m2, w2, c2) = (mid.clone(), wsid.clone(), cur.clone());
                     let nav = Router::workspace_hash(&m2, &w2);
                     let pn = pending_nav.clone();
@@ -1079,7 +1081,7 @@ fn workspace_context_menu(
                 });
                 // Rename… — opens the shared `RenameDialog`; label from
                 // the workspace's own snapshot info.
-                item(ui, Some(IconName::Edit), "Rename…", false, None, {
+                item(ui, Some(Icon::Pencil), "Rename…", false, None, {
                     let ws_label = bridge
                         .snapshots
                         .get(&mid)
@@ -1093,13 +1095,13 @@ fn workspace_context_menu(
                         *rn.borrow_mut() = Some(("workspace".to_string(), w3, l3, m3));
                     }))
                 });
-                item(ui, Some(IconName::Edit), "New workspace here", false, None, {
+                item(ui, Some(Icon::SquarePen), "New workspace here", false, None, {
                     let p = serde_json::json!({"focus": true});
                     Some(rpc("workspace.create", p))
                 });
                 // Copy workspace ID — canonical `navigator.clipboard`
                 // write; `ui.copy_text` is the cpui clipboard path.
-                item(ui, Some(IconName::Copy), "Copy workspace ID", false, Some(wsid.clone()), None);
+                item(ui, Some(Icon::Copy), "Copy workspace ID", false, Some(wsid.clone()), None);
                 ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
                 });
@@ -1118,7 +1120,7 @@ fn workspace_context_menu(
                     .and_then(|w| w.pane_count.as_ref())
                     .and_then(|n| n.as_f64())
                     .unwrap_or(0.0);
-                item(ui, Some(IconName::Close), "Close", true, None, {
+                item(ui, Some(Icon::X), "Close", true, None, {
                     let p = serde_json::json!({"workspace_id": wsid.clone()});
                     if confirm_close_ws && pane_count > 0.0 {
                         let (m4, w4, cc) = (mid.clone(), wsid.clone(), confirm_close.clone());
@@ -1325,9 +1327,9 @@ fn shelf(
                 icon(
                     ui,
                     if expanded {
-                        IconName::ChevronDown
+                        Icon::ChevronDown
                     } else {
-                        IconName::ChevronRight
+                        Icon::ChevronRight
                     },
                     12.0,
                     t.sidebar_muted_foreground,
@@ -1603,7 +1605,7 @@ fn agent_context_menu(
             .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
-                                icon_name: Option<IconName>,
+                                icon_name: Option<Icon>,
                                 label: &str,
                                 copy: Option<String>,
                                 on_click: Option<Box<dyn FnOnce()>>| {
@@ -1642,7 +1644,7 @@ fn agent_context_menu(
 
                 // Focus — `focusAgent`: selectWorkspace → navigate →
                 // pane.focus; navigation deferred via `pending_nav`.
-                item(ui, Some(IconName::Mouse), "Focus", None, {
+                item(ui, Some(Icon::MousePointerClick), "Focus", None, {
                     let (m2, w2, c2) = (mid.clone(), wsid.clone(), cur.clone());
                     let nav = Router::workspace_hash(&m2, &w2);
                     let pn = pending_nav.clone();
@@ -1658,7 +1660,7 @@ fn agent_context_menu(
                 // Details… — docks `agent-details:{pane}` (issue #922);
                 // canonical hides the item when no pane resolved.
                 if has_pane {
-                    item(ui, Some(IconName::Info), "Details…", None, {
+                    item(ui, Some(Icon::Info), "Details…", None, {
                         let surf = bridge.open_surface.clone();
                         let p2 = pid.clone();
                         Some(Box::new(move || {
@@ -1671,11 +1673,11 @@ fn agent_context_menu(
                     ui.column().h(1.0).w_fill().bg(t.border);
                 });
                 if has_pane {
-                    item(ui, Some(IconName::Copy), "Copy pane ID", Some(pid.clone()), None);
+                    item(ui, Some(Icon::Copy), "Copy pane ID", Some(pid.clone()), None);
                 }
                 item(
                     ui,
-                    Some(IconName::Copy),
+                    Some(Icon::Copy),
                     "Copy workspace ID",
                     Some(wsid.clone()),
                     None,
@@ -1729,7 +1731,7 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                         .rounded(CONTROL_RADIUS)
                         .hover(|s| s.bg(t.sidebar_row_hover))
                         .children_with_response(|ui| {
-                            icon(ui, IconName::Close, 16.0, t.warning);
+                            icon(ui, Icon::CircleX, 16.0, t.warning);
                             if count > 1 {
                                 ui.text(count.to_string())
                                     .text_size(10.0)
@@ -1759,7 +1761,7 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                     .rounded(CONTROL_RADIUS)
                     .hover(|s| s.bg(t.sidebar_row_hover))
                     .children_with_response(|ui| {
-                        icon(ui, IconName::Gear, 16.0, t.sidebar_muted_foreground);
+                        icon(ui, Icon::Settings, 16.0, t.sidebar_muted_foreground);
                     });
                 if settings.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);

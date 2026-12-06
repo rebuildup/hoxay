@@ -321,6 +321,33 @@ impl<'p> Painter<'p> {
         self.cmds.push(Cmd::Icon { name, rect, color });
     }
 
+    /// Draws a canonical stroke icon: `data` is the flattened segment
+    /// table (`[x0, y0, x1, y1, …]` in 24-grid units) and `width` the
+    /// stroke width in the same units — see `ui-cpui`'s `lucide`
+    /// module for the generated tables (#1015).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cpui::Rect;
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.canvas(24.0, 24.0).paint(|p| {
+    ///     // segments: a single diagonal, 24-grid units
+    ///     static DATA: &[f32] = &[4.0, 4.0, 20.0, 20.0];
+    ///     p.icon_strokes(DATA, 2.0, Rect::new(0.0, 0.0, 24.0, 24.0), p.theme().foreground);
+    /// });
+    /// # });
+    /// ```
+    pub fn icon_strokes(&mut self, data: &'static [f32], width: f32, rect: Rect, color: Color) {
+        let rect = Rect::new(rect.x, rect.y, rect.w, rect.w);
+        self.cmds.push(Cmd::IconStrokes {
+            data,
+            width,
+            rect,
+            color,
+        });
+    }
+
     /// Draws one line of text in `font`, with its top left at `at`.
     ///
     /// # Examples
