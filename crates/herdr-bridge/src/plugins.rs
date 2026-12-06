@@ -324,7 +324,7 @@ impl PluginHost for LocalPluginHost {
                     stdout: String::new(),
                     stderr: String::new(),
                     timed_out: false,
-                    error: Some(e.to_string()),
+                    error: Some(spawn_error_text(&e, &argv[0])),
                 };
             }
         };
@@ -418,6 +418,50 @@ impl PluginHost for LocalPluginHost {
             error: None,
         }
     }
+}
+
+/// Spawn-failure text matching the Bun/Node `child_process` error the
+/// TS bridge surfaces verbatim — `ENOENT: no such file or directory,
+/// posix_spawn '<program>'` — so `plugin_exec_failed` details render
+/// identically on both bridge transports (hoxay #1015). Falls back to
+/// the io error's own display for errnos outside the common set.
+#[cfg(unix)]
+fn spawn_error_text(e: &std::io::Error, program: &str) -> String {
+    let name = match e.raw_os_error() {
+        Some(libc::ENOENT) => "ENOENT",
+        Some(libc::EACCES) => "EACCES",
+        Some(libc::EPERM) => "EPERM",
+        Some(libc::ENOEXEC) => "ENOEXEC",
+        Some(libc::E2BIG) => "E2BIG",
+        Some(libc::ELOOP) => "ELOOP",
+        Some(libc::ENAMETOOLONG) => "ENAMETOOLONG",
+        Some(libc::ENOTDIR) => "ENOTDIR",
+        Some(libc::EISDIR) => "EISDIR",
+        Some(libc::ETXTBSY) => "ETXTBSY",
+        Some(libc::ENOMEM) => "ENOMEM",
+        _ => return e.to_string(),
+    };
+    let raw = e.raw_os_error().unwrap_or(0);
+    // libuv's uv_strerror table is the lowercase strerror text; C
+    // strerror capitalizes the first letter, so fold it back.
+    let msg = unsafe {
+        let p = libc::strerror(raw);
+        if p.is_null() {
+            return e.to_string();
+        }
+        std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned()
+    };
+    let mut chars = msg.chars();
+    let lower = match chars.next() {
+        Some(f) => f.to_lowercase().collect::<String>() + chars.as_str(),
+        None => msg,
+    };
+    format!("{name}: {lower}, posix_spawn '{program}'")
+}
+
+#[cfg(not(unix))]
+fn spawn_error_text(e: &std::io::Error, _program: &str) -> String {
+    e.to_string()
 }
 
 /// Append one chunk under OUTPUT_CAP, keeping the most recent bytes —
