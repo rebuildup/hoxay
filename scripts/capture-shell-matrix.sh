@@ -66,6 +66,7 @@ HERDR_PID=""
 record_pid() { echo "$1 $2" >>"$PIDS_FILE"; }
 
 cleanup() {
+  local status=$?
   for pid in "$BRIDGE_PID" "$VITE_PID"; do
     [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
   done
@@ -74,7 +75,14 @@ cleanup() {
   fi
   # Leave the fixture session running (same convention as
   # capture-cpui.sh): it is the dedicated ht3cpui session.
-  rm -rf "$ISO_STATE" "$TMP"
+  # On success everything under TMP goes; on failure the diag dir is
+  # kept so the caller can inspect vite/bridge/herdr logs.
+  if [[ $status -eq 0 ]]; then
+    rm -rf "$ISO_STATE" "$TMP"
+  else
+    rm -rf "$ISO_STATE"
+    echo "diag kept: $DIAG_DIR" >&2
+  fi
 }
 trap cleanup EXIT
 fail() {
@@ -123,9 +131,14 @@ HERDR_T3_PORT="$BRIDGE_PORT" bun --bun vite --port "$VITE_PORT" --strictPort \
 VITE_PID=$!
 record_pid "$VITE_PID" vite
 bridge_up || fail "bridge/vite did not come up (logs in $DIAG_DIR)"
-for i in $(seq 1 60); do
+# Vite reports "ready" well before it actually serves: it binds
+# [::1] only and its first request triggers dep optimization, which
+# under build load can take tens of seconds. Poll on a wall-clock
+# deadline rather than a fixed iteration count.
+local_deadline=$((SECONDS + 150))
+while (( SECONDS < local_deadline )); do
   curl -sf -m 5 "http://localhost:$VITE_PORT/" >/dev/null 2>&1 && break
-  sleep 0.5
+  sleep 1
 done
 curl -sf -m 5 "http://localhost:$VITE_PORT/" >/dev/null || fail "vite did not come up"
 echo "electron leg stack up: bridge=:$BRIDGE_PORT vite=:$VITE_PORT cdp=:$CDP_PORT"
