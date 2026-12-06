@@ -427,6 +427,36 @@ simplified renderings are not a reference.
     hover card also gained its canonical `sideOffset=16` via the new
     `Place::Anchored::gap`. Refreshed rows: `panel-add` 3.21 → 2.95,
     `pane-menu` 3.01 → 2.89.
+  - 2026-12-06 baseline + phantom-divider parity: pixel forensics on
+    the matrix showed a constant 2px (1css) vertical offset of every
+    terminal row plus a full-width #141414 line under the header that
+    the canonical leg does not draw. `CpuiTextMetrics::font_box`
+    returned hhea metrics while the canonical scene centers each line
+    box on the canvas `measureText("Mg").actualBoundingBox*` probe;
+    cpui-render gained `GlyphCache::ink_box`/`FontSystem::ink_box`
+    (union of scaled outline bounds, `(0,0)` without outlines) and
+    `font_box` consumes `"Mg"` with the metrics fallback preserved.
+    `content_region` no longer paints the 1px header divider (the
+    canonical `WorkspaceHeader` has no `border-b`).
+    `compare-shell-matrix.py` now masks the macOS traffic-light strip
+    (device px `(0,0,176,88)`) in both `stats()` and the mean-abs loop —
+    the Electron leg is a chromeless CDP capture while the CPUI leg is
+    `screencapture -l` of the whole NSWindow. `single` mean-abs
+    1.25 → 0.45 (pre-mask analysis showed the terminal-strip region
+    alone at ~0.45 after the fix).
+  - 2026-12-06 full-matrix refresh (masked comparator): all 11
+    scenarios re-captured after the baseline/divider fix —
+    `compare-shell-matrix.py` rows: `sidebar-closed` 0.17, `zoomed`
+    0.45, `panel-keep` 0.45 (re-captured after a stale-render flake —
+    vertical grid lines at x1022/1534/2046/2558 in the first run were
+    capture artifacts, not product pixels), `single` 0.66,
+    `multi-machine` 0.73, `split-right` 0.87, `overflow` 0.98,
+    `narrow` 1.02, `panel-open` 1.80, `pane-menu` 2.20, `panel-add`
+    2.44. Sidebar-band luminance is now uniform cpui ~5.35–6.81 vs
+    elec ~4.90–6.17 with lit% parity on every row. Remaining residuals
+    are renderer-level: `pane-menu`/`panel-add` popup-interior glyph
+    rasterization + unported backdrop blur/saturate, and the
+    CPUI-vs-Chromium glyph-ink coverage floor everywhere else.
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context
