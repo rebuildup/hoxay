@@ -198,6 +198,49 @@ try {
     if (!clicked) throw new Error(`action target not found: ${ACTION} (${sel})`);
     await sleep(600);
   }
+  // The ghostty terminal paints asynchronously on its own 2d canvases;
+  // capturing before the first frame lands photographs a black canvas
+  // and fabricates a diff against the CPUI leg. Wait until a terminal
+  // canvas actually has lit pixels (sampled through a tiny offscreen
+  // downscale so the poll stays cheap).
+  await waitFor(
+    `(() => {
+      const c = document.querySelector("[data-ui-terminal] canvas.is-text");
+      if (!c || !c.width || !c.height) return false;
+      const oc = document.createElement("canvas");
+      oc.width = 64; oc.height = 36;
+      const octx = oc.getContext("2d");
+      octx.drawImage(c, 0, 0, 64, 36);
+      const d = octx.getImageData(0, 0, 64, 36).data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] > 12 || d[i + 1] > 12 || d[i + 2] > 12) return true;
+      }
+      return false;
+    })()`,
+    "terminal canvas paint",
+    20_000,
+  );
+  if (process.env.ELEC_DEBUG_TERMINAL) {
+    const stats = await evaluate(`(() => {
+      const out = [];
+      for (const c of document.querySelectorAll("[data-ui-terminal] canvas")) {
+        const oc = document.createElement("canvas");
+        oc.width = 64; oc.height = 36;
+        const octx = oc.getContext("2d");
+        octx.drawImage(c, 0, 0, 64, 36);
+        const d = octx.getImageData(0, 0, 64, 36).data;
+        let lit = 0, mx = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const m = Math.max(d[i], d[i+1], d[i+2]);
+          if (m > 12) lit++;
+          if (m > mx) mx = m;
+        }
+        out.push({ cls: c.className, w: c.width, h: c.height, lit, mx });
+      }
+      return out;
+    })()`);
+    console.log("terminal canvas stats:", JSON.stringify(stats));
+  }
   await sleep(1200);
 
   await evaluate(

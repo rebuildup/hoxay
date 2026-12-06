@@ -285,6 +285,15 @@ vite_up || fail "vite did not come up (lastProbe in failure.json; logs in $DIAG_
 bridge_up || fail "bridge did not come up (lastProbe in failure.json; logs in $DIAG_DIR)"
 echo "electron leg stack up: bridge=:$BRIDGE_PORT vite=:$VITE_PORT cdp=:$CDP_PORT"
 
+# Warm the plugin checkouts the panel surfaces exercise (best-effort):
+# the first `plugin_call` against a github-installed plugin can race
+# the lazy checkout materialization, so whichever leg calls first eats
+# a `plugin_exec_failed` while the other succeeds — a fabricated
+# same-state diff. A genuinely broken install fails warmup softly; both
+# legs then observe the same failure state, still a valid comparison.
+STAGE="plugin-warmup"
+bun scripts/warm-plugin-calls.ts "$BRIDGE_PORT" || true
+
 # --- fixture helpers ----------------------------------------------------
 # Same deterministic seed as capture-cpui.sh / ui-electron.sh: two
 # workspaces ui-a/ui-b, each with a scrollback-rich pane. Globals carry
