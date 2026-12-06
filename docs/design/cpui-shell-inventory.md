@@ -457,6 +457,22 @@ simplified renderings are not a reference.
     are renderer-level: `pane-menu`/`panel-add` popup-interior glyph
     rasterization + unported backdrop blur/saturate, and the
     CPUI-vs-Chromium glyph-ink coverage floor everywhere else.
+  - 2026-12-06 `MenuItem` metrics parity: the manifest-driven
+    `components/menu.rs` port already resolved the canonical `sm:`
+    values, but the hand-rolled shell/sidebar menus approximated them
+    as 13px labels + 14px icons. Canonical `MenuItem`/
+    `ContextMenuItem` at the capture viewport resolve to `text-sm`
+    (14px), `size-4` icons (16px) with `-mx-0.5` side margins,
+    `gap-2`, `px-2`, `min-h-7`, `data-highlighted:bg-accent`, and
+    `text-muted-foreground` icons at `opacity-80` (destructive →
+    `text-current`). All hand-rolled item rows (pane-actions, tab +
+    pane context menus, three sidebar menus, the "+" add-surface
+    rows) now match: labels 14px, icons 16px @ muted-foreground 80%,
+    `-mx-0.5` folded into `pl(6)/pr(8)/gap(6)`, hover `--accent`
+    (was `--muted`), separators gained the `mx-2` inset. The
+    pane-actions popup border box is now pixel-identical to the
+    Electron leg; `pane-menu` mean-abs 2.20 → 1.35, `panel-add`
+    2.44 → 2.13.
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context
