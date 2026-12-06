@@ -74,6 +74,11 @@ pub struct ShellView {
     /// Last persisted width — writes happen when the value settles
     /// (not mid-drag), mirroring the TS `onResize` → storage commit.
     sidebar_width_saved: f32,
+    /// In-flight sidebar rail drag + last frame's rail hover — the
+    /// canonical `SidebarRail` (`absolute` hit strip on the sidebar's
+    /// right edge) reveals its 2px line on hover/drag only.
+    sidebar_drag: Option<PanelDrag>,
+    sidebar_rail_hover: bool,
     /// `SidebarControl` trigger asked to toggle — set by the floating
     /// button's click (which can't reach `&mut self`), drained by `ui`
     /// into `toggle_sidebar`.
@@ -131,6 +136,11 @@ pub struct PanelState {
     /// group-hover:opacity-100`); one-frame lag, same as
     /// `MountCx::tab_hover`.
     panel_chip_hover: Option<String>,
+    /// Last frame's hovered/focused state for the panel edge handle —
+    /// the canonical `group-hover`/`group-focus-visible` reveals have
+    /// the same one-frame lag.
+    panel_handle_hover: bool,
+    panel_handle_focus: bool,
 }
 
 /// In-flight right-panel edge drag: pointer origin + width at grab.
@@ -164,6 +174,8 @@ impl PanelState {
             panel_last_active: None,
             panel_had_overflow: false,
             panel_chip_hover: None,
+            panel_handle_hover: false,
+            panel_handle_focus: false,
         };
         // §2.6 capture hook — `hoxay-cpui:capture-action` names an
         // interaction state the matrix legs photograph (menus/dialogs
@@ -476,6 +488,8 @@ impl ShellView {
             sidebar_open,
             sidebar_width,
             sidebar_width_saved: sidebar_width,
+            sidebar_drag: None,
+            sidebar_rail_hover: false,
             sidebar_toggle_pending: Rc::new(RefCell::new(false)),
             machine: "local".into(),
             panel,
@@ -645,11 +659,16 @@ impl ShellView {
             // surfaces shows the "Open a surface" launcher, not nothing.
             state.is_open
         };
-        let sidebar_block = if self.sidebar_open {
-            self.sidebar_width + 1.0
+        // Canonical `SidebarRail` is `absolute` — zero layout width —
+        // so the content column starts at the clamped sidebar width
+        // itself (the `border-r` lives inside the border-box width).
+        let sidebar_max_w = (win_w - MAIN_CONTENT_MIN_WIDTH).max(SIDEBAR_MIN_WIDTH);
+        let sidebar_shown = if self.sidebar_open {
+            self.sidebar_width.clamp(SIDEBAR_MIN_WIDTH, sidebar_max_w)
         } else {
             0.0
         };
+        let sidebar_block = sidebar_shown;
         // Panel cap: `min(0.7 * window, row - 360)` floored, ≥ 360 —
         // `panelMaxWidth` in RightPanel.tsx. Canonical clamps the
         // *rendered* width every frame (`clampedWidth`) while the stored
@@ -660,12 +679,10 @@ impl ShellView {
             .min((row_w - PANEL_SIBLING_MIN_WIDTH).floor())
             .max(PANEL_MIN_WIDTH);
         let panel_render_w = self.panel.panel_width.clamp(PANEL_MIN_WIDTH, panel_max_w);
-        // +1 border, +5 drag handle strip.
-        let panel_block = if panel_open {
-            panel_render_w + 1.0 + 5.0
-        } else {
-            0.0
-        };
+        // The resize handle overlays the panel's left edge (canonical
+        // `absolute` strip) — it adds no layout width, so the block is
+        // just the clamped panel width.
+        let panel_block = if panel_open { panel_render_w } else { 0.0 };
         let content_w = (win_w - sidebar_block - panel_block).max(0.0);
         // Content column = 52px header + 1px divider + canvas; the
         // canvas pads 8px, so the frame area is what remains.
@@ -675,6 +692,8 @@ impl ShellView {
         let ShellView {
             sidebar_open,
             sidebar_width,
+            sidebar_drag,
+            sidebar_rail_hover,
             panel,
             context_cards,
             ..
@@ -689,9 +708,6 @@ impl ShellView {
         let active_route = active_workspace.map(|ws| (machine.as_str(), ws));
         ui.row().w_fill().h_fill().children(|ui| {
             if *sidebar_open {
-                // Engine-native rail: drag + arrow keys + a11y splitter,
-                // min 208 / max window-640 per the contract.
-                let max_w = (win_w - MAIN_CONTENT_MIN_WIDTH).max(SIDEBAR_MIN_WIDTH);
                 // Settings → General "Confirm before closing workspace"
                 // (issue #85): gates the workspace context-menu Close item.
                 let confirm_close_ws = panel
@@ -701,10 +717,16 @@ impl ShellView {
                     .and_then(|v| v.as_object().cloned())
                     .map(|m| crate::settings::parse_general_settings(&m).confirm_close_workspace)
                     .unwrap_or(false);
-                ui.resizable(sidebar_width)
-                    .min(SIDEBAR_MIN_WIDTH)
-                    .max(max_w)
-                    .first(|ui| {
+                // Canonical `Sidebar`: `w-(--sidebar-width)` border-box
+                // (the `border-r` is inside) + `SidebarRail` — an
+                // `absolute` 16px hit strip centered on the right edge
+                // with a hover-only 2px line. The rail takes no layout
+                // width, so the content column starts at `sidebar_shown`.
+                ui.column()
+                    .w(sidebar_shown)
+                    .h_fill()
+                    .overflow_hidden()
+                    .children(|ui| {
                         self.sidebar_view.render(
                             ui,
                             bridge,
@@ -714,27 +736,34 @@ impl ShellView {
                             &self.worktrees,
                             confirm_close_ws,
                         );
-                    })
-                    .second(|ui| {
-                        content_region(
-                            ui,
-                            bridge,
-                            host,
-                            panel,
-                            &machine,
-                            snapshot,
-                            &scope,
-                            route_workspace.as_deref(),
-                            is_settings,
-                            dark,
-                            panel_max_w,
-                            frame_area_w,
-                            frame_area_h,
-                            router,
-                            &self.worktrees,
-                            context_cards,
-                        );
                     });
+                sidebar_resize_rail(
+                    ui,
+                    sidebar_width,
+                    sidebar_drag,
+                    sidebar_rail_hover,
+                    sidebar_shown,
+                    sidebar_max_w,
+                    win_h,
+                );
+                content_region(
+                    ui,
+                    bridge,
+                    host,
+                    panel,
+                    &machine,
+                    snapshot,
+                    &scope,
+                    route_workspace.as_deref(),
+                    is_settings,
+                    dark,
+                    panel_max_w,
+                    frame_area_w,
+                    frame_area_h,
+                    router,
+                    &self.worktrees,
+                    context_cards,
+                );
             } else {
                 content_region(
                     ui,
@@ -1173,13 +1202,12 @@ fn content_region(
                 );
             }
         });
-        // Right panel: 5px edge-drag handle + the panel column, only
-        // while a surface is open (contract §2/§4).
+        // Right panel: the panel column with its overlaid edge-drag
+        // handle, only while a surface is open (contract §2/§4).
         let state = panel.store.get(scope);
         // Canonical: render whenever `is_open` — an empty surface list
         // shows the "Open a surface" launcher (RightPanelEmptyState).
         if state.is_open {
-            panel_resize_handle(ui, panel, panel_max_w);
             right_panel(
                 ui,
                 panel,
@@ -3244,22 +3272,39 @@ fn pane_frame(
 /* ------------------------------ right panel --------------------------- */
 
 /// Right-panel left-edge resize handle — the Electron
-/// `RightPanelResizeHandle` (`role=separator`): a 5px grab strip with
-/// a centered 1px line, horizontal-drag to resize (panel sits on the
-/// right, so dragging left grows it), ArrowLeft/Right ±16px
+/// `RightPanelResizeHandle` (`role=separator`): an overlay strip on
+/// the panel's left edge (canonical `absolute`, zero layout width)
+/// with a 1px line revealed on hover/drag/focus
+/// (`group-hover:bg-border`), horizontal-drag to resize (panel sits on
+/// the right, so dragging left grows it), ArrowLeft/Right ±16px
 /// (Shift ±48px) while focused. Width clamps to `[360, panel_max_w]`
 /// per the contract; the value persists on release.
 fn panel_resize_handle(ui: &mut Ui<'_>, panel: &mut PanelState, max_w: f32) {
-    let theme = ui.theme();
-    let ((), response) = ui.column().w(5.0).h_fill().children_with_response(|ui| {
-        ui.column()
-            .w_fill()
-            .h_fill()
-            .justify_center()
-            .children(|ui| {
-                ui.column().w(1.0).h_fill().bg(theme.border);
+    // Canonical `RightPanelResizeHandle`: `absolute left-0 w-1` (4px)
+    // strip; the 1px line sits on the panel's left edge —
+    // `group-hover:bg-border`, `group-focus-visible`/`group-active`
+    // `bg-primary/60`. Idle it is transparent and the panel's own
+    // `border-l` shows through.
+    let t = crate::tokens::tokens(ui.theme().is_dark());
+    let active = panel.panel_drag.is_some() || panel.panel_handle_focus;
+    let line_color = if active {
+        t.primary.alpha(0.6)
+    } else if panel.panel_handle_hover {
+        t.border
+    } else {
+        t.border.alpha(0.0)
+    };
+    let ((), response) = ui
+        .column()
+        .w(4.0)
+        .h_fill()
+        .children_with_response(|ui| {
+            ui.column().w_fill().h_fill().items_start().children(|ui| {
+                ui.column().w(1.0).h_fill().bg(line_color);
             });
-    });
+        });
+    panel.panel_handle_hover = response.hovered();
+    panel.panel_handle_focus = response.focused();
     if response.hovered() {
         ui.set_cursor(CursorIcon::ResizeHorizontal);
     }
@@ -3300,6 +3345,72 @@ fn panel_resize_handle(ui: &mut Ui<'_>, panel: &mut PanelState, max_w: f32) {
             };
             panel.panel_width = (panel.panel_width + delta).clamp(PANEL_MIN_WIDTH, max_w);
             panel.settle_width();
+        }
+    }
+}
+
+/// Sidebar right-edge resize rail — the Electron `SidebarRail`
+/// (`data-sidebar="rail"`): an `absolute` 16px hit strip centered on
+/// the sidebar's right edge (zero layout width), `cursor-col-resize`,
+/// horizontal drag to resize (dragging right grows it), double-click
+/// resets to the default width (`resetSidebarWidth`). The 2px line
+/// reveals only on hover/drag (`hover:after:bg-sidebar-border`); the
+/// always-visible `border-r` is painted inside the sidebar column
+/// itself.
+fn sidebar_resize_rail(
+    ui: &mut Ui<'_>,
+    width: &mut f32,
+    drag: &mut Option<PanelDrag>,
+    hover: &mut bool,
+    shown: f32,
+    max_w: f32,
+    win_h: f32,
+) {
+    // `hover:after:bg-sidebar-border` — the scoped sidebar token, not
+    // the global `--border` the panel handle uses.
+    let line_color = crate::tokens::tokens(ui.theme().is_dark()).sidebar_border;
+    let show_line = *hover || drag.is_some();
+    // `Place::Exact` — `At` clamps floats FLOAT_GAP inside the window,
+    // which would inset a full-height strip; the rail spans `inset-y-0`.
+    let ((), response) = ui
+        .overlay(cpui::Place::Exact(shown - 8.0, 0.0))
+        .children_with_response(|ui| {
+            ui.column().w(16.0).h(win_h).children(|ui| {
+                ui.column()
+                    .w_fill()
+                    .h_fill()
+                    .items_center()
+                    .children(|ui| {
+                        if show_line {
+                            ui.column().w(2.0).h_fill().bg(line_color);
+                        }
+                    });
+            });
+        });
+    *hover = response.hovered();
+    if response.hovered() {
+        ui.set_cursor(CursorIcon::ResizeHorizontal);
+    }
+    // Canonical `<SidebarRail onDoubleClick={resetSidebarWidth}>`.
+    if response.double_clicked() {
+        *width = SIDEBAR_DEFAULT_WIDTH;
+    }
+    // Drag: pointer origin + width at grab; dragging right grows the
+    // sidebar (it sits on the left, so `x - start_x` is positive).
+    if let Some(d) = drag.as_mut() {
+        if ui.input().down {
+            if let Some((x, _)) = ui.input().pointer {
+                *width = (d.start_width + (x - d.start_x)).clamp(SIDEBAR_MIN_WIDTH, max_w);
+            }
+        } else {
+            *drag = None;
+        }
+    } else if response.pressed() {
+        if let Some((x, _)) = ui.input().pointer {
+            *drag = Some(PanelDrag {
+                start_x: x,
+                start_width: *width,
+            });
         }
     }
 }
@@ -3351,17 +3462,6 @@ fn right_panel(
     // model's `focusedPane`; no `snapshot.focused_pane_id` fallback).
     let focused_pane_id = panel_focused_pane(snapshot, workspace_id)
         .and_then(|p| p.pane_id.clone());
-    // `workspace` — the canonical `RightPanel` surface prop: the
-    // workspace this panel scope renders for, resolved from the
-    // snapshot by id.
-    let workspace = snapshot
-        .and_then(|s| s.workspaces.as_deref())
-        .and_then(|list| {
-            workspace_id.and_then(|wid| {
-                list.iter()
-                    .find(|w| w.workspace_id.as_deref() == Some(wid))
-            })
-        });
     // Canonical `group-hover` × reveal state from last frame's chip
     // hover — `take` resets so a pointer leaving all chips clears it;
     // each chip re-publishes below when hovered.
@@ -3369,305 +3469,315 @@ fn right_panel(
     // Canonical `clampedWidth`: the stored width is never rewritten by
     // the cap — only the painted column clamps, so the panel restores
     // when the window grows back.
-    ui.column()
-        .w(panel.panel_width.clamp(PANEL_MIN_WIDTH, max_w))
-        .h_fill()
-        // Canonical `RightPanel` root is `bg-background` (#000), not
-        // the raised `surface`/`card` tone — the panel sits flush on
-        // the inset canvas.
-        .bg(theme.background)
-        .children(|ui| {
-            // Tab bar — canonical 52px row (`--workspace-topbar-height`,
-            // border-b border-border/60): scrollable chip tabs (surface
-            // icon + title, active accent+ring, hover ×), "+" add
-            // `Menu`, "Hide panel" button. On Electron the inline panel
-            // owns the desktop titlebar (`ownsDesktopTitleBar`) — the
-            // CPUI window's drag regions mark the same strip.
-            ui.row()
-                .w_fill()
-                .h(52.0)
-                .pl(8.0)
-                .pr(6.0)
-                .gap(4.0)
-                .items_center()
-                .overflow_hidden()
-                .window_drag()
-                .children(|ui| {
-                    // Canonical `ScrollArea` — the chip strip scrolls
-                    // horizontally (cpui scroll areas go horizontal
-                    // after `.flex_row()`); chevron buttons,
-                    // scrollIntoView and drag-reorder stay unported
-                    // (no public scroll-offset API).
-                    ui.scroll()
-                        .flex_row()
-                        .w_fill()
-                        .h(28.0)
-                        .items_center()
-                        .gap(4.0)
-                        .children(|ui| {
-                    for surface in &state.surfaces {
-                        let sid = surface.id().to_string();
-                        let is_active = active_id.as_deref() == Some(sid.as_str());
-                        let title = surface_tab_title(surface, snapshot);
-                        // Chip — canonical `h-6 min-w-0 shrink-0
-                        // items-center gap-0.5 rounded-md pl-1 pr-1.5
-                        // text-xs`: active = `bg-accent` + inset-ring
-                        // (1px border approx) + foreground; inactive =
-                        // muted, `hover:bg-accent/60`.
-                        let chip = ui
-                            .row()
-                            .h(24.0)
-                            .items_center()
-                            .gap(2.0)
-                            .pl(4.0)
-                            .pr(6.0)
-                            .rounded(6.0)
-                            .border(
-                                1.0,
-                                if is_active {
-                                    theme.border
-                                } else {
-                                    theme.border.alpha(0.0)
-                                },
-                            )
-                            .when(is_active, |r| r.bg(accent))
-                            .when(
-                                !is_active,
-                                |r| r.hover(|s| s.bg(accent.alpha(0.6))),
-                            )
-                            .children_with_response(|ui| {
-                                // Inner tab `<button>` — `flex
-                                // min-w-0 items-center gap-1.5 px-1.5
-                                // py-0.5`: icon size-3.5 + `max-w-36
-                                // truncate` text-xs label.
-                                ui.row()
-                                    .items_center()
-                                    .gap(6.0)
-                                    .px(6.0)
-                                    .py(2.0)
-                                    .children(|ui| {
-                                        icon(
-                                            ui,
-                                            surface_icon(surface.kind()),
-                                            14.0,
-                                            theme.muted_foreground,
-                                        );
-                                        // `max-w-36 truncate` — cpui
-                                        // text has no max-width; the
-                                        // wrapper row clamps layout
-                                        // and clips (ellipsis is the
-                                        // recorded diff, same as
-                                        // tab_strip's max-w-40).
-                                        ui.row()
-                                            .max_w(144.0)
-                                            .overflow_hidden()
-                                            .children(|ui| {
-                                                drop(
-                                                    ui.text(title)
-                                                        .text_size(12.0)
-                                                        .truncate()
-                                                        .text_color(if is_active {
-                                                            theme.foreground
-                                                        } else {
-                                                            theme.muted_foreground
-                                                        }),
-                                                );
-                                            });
-                                    });
-                                // Close `Button size="icon-xs" variant=
-                                // "ghost"` — 24px box, `XIcon size-3`,
-                                // `mr-1` wrapper spacing; canonical
-                                // `opacity-0 group-hover:opacity-100`
-                                // on inactive chips (active always
-                                // visible), 24px slot stays mounted so
-                                // chip width doesn't jump.
-                                let show_close = is_active
-                                    || hovered_chip.as_deref() == Some(sid.as_str());
-                                if show_close {
-                                    let (_, x) = ui
-                                        .row()
-                                        .w(24.0)
-                                        .h(24.0)
-                                        .items_center()
-                                        .justify_center()
-                                        .rounded(4.0)
-                                        .hover(|s| s.bg(theme.muted))
-                                        .children_with_response(|ui| {
-                                            icon(ui, IconName::Close, 12.0, theme.muted_foreground);
-                                        });
-                                    if x.hovered() {
-                                        ui.set_cursor(CursorIcon::Pointer);
-                                    }
-                                    if x.clicked() {
-                                        panel.store.close_surface(scope, &sid);
-                                    }
-                                } else {
-                                    ui.row().w(24.0).h(24.0);
-                                }
-                                // `mr-1` on the close wrapper.
-                                ui.container(cpui::Style::default().w(4.0))
-                                    .children(|_| {});
-                            });
-                        let (_, chip_resp) = chip;
-                        if chip_resp.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        if chip_resp.clicked() {
-                            panel.store.activate_surface(scope, &sid);
-                        }
-                        // Publish this frame's chip hover for next
-                        // frame's × reveal (see `hovered_chip`).
-                        if chip_resp.hovered() {
-                            panel.panel_chip_hover = Some(sid.clone());
-                        }
-                    }
-                        });
-                    // "+" add-surface — canonical `Menu`/`MenuPopup
-                    // align="start"` listing every `AddAction`; the
-                    // popup renders as an overlay anchored to this
-                    // button's rect (`MountCx::panel_add_menu`).
-                    let (_, add) = ui
-                        .row()
-                        .w(24.0)
-                        .h(24.0)
-                        .items_center()
-                        .justify_center()
-                        .rounded(6.0)
-                        .hover(|s| s.bg(theme.muted))
-                        .children_with_response(|ui| {
-                            icon(ui, IconName::Plus, 14.0, theme.muted_foreground);
-                        });
-                    if add.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if add.clicked() {
-                        let mut pm = panel.cx.panel_add_menu.borrow_mut();
-                        *pm = if pm.is_some() { None } else { Some(add.rect()) };
-                    }
-                    // Capture-scenario hook (#1015 §2.6): same
-                    // open-state a click would, anchored at the real
-                    // "+" rect; consumed once `rect` reports bounds.
-                    if panel.cx.panel_add_menu.borrow().is_none()
-                        && panel.cx.capture_action.borrow().as_deref() == Some("panel-add")
-                    {
-                        let r = add.rect();
-                        if r.w > 0.0 && r.h > 0.0 {
-                            *panel.cx.panel_add_menu.borrow_mut() = Some(r);
-                            *panel.cx.capture_action.borrow_mut() = None;
-                        }
-                    }
-                    // "Hide panel" — `setPanelOpen(scope, false)` keeps
-                    // surfaces for reopen.
-                    let (_, hide) = ui
-                        .row()
-                        .w(24.0)
-                        .h(24.0)
-                        .items_center()
-                        .justify_center()
-                        .rounded(6.0)
-                        .hover(|s| s.bg(theme.muted))
-                        .children_with_response(|ui| {
-                            // `PanelLeftCloseIcon` size-3.5 — same
-                            // `IconName::SidebarCollapsed` approximation
-                            // as the SidebarControl open state.
-                            icon(ui, IconName::SidebarCollapsed, 14.0, theme.muted_foreground);
-                        });
-                    if hide.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if hide.clicked() {
-                        panel.store.set_panel_open(scope, false);
-                    }
-                });
-            ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
-
-            // `PanelEmptyState` — zero surfaces: centered "Open a
-            // surface" launcher listing the same `AddAction`s as the
-            // "+" menu (T3 `RightPanelEmptyState`).
-            if state.surfaces.is_empty() {
-                panel_empty_state(ui, panel, scope, focused_pane_id.as_deref());
-                return;
-            }
-
-            // Keep-mounted semantics: every open surface's data pump
-            // stays live while hidden (canonical keeps all surfaces
-            // mounted); only the active surface paints below.
-            let pump_now = panel.now_ms();
-            for surface in &state.surfaces {
-                match surface.kind() {
-                    "machines" => panel.data.ensure_machines(bridge, machine, pump_now),
-                    "sessions" => panel.data.ensure_sessions(bridge, machine, pump_now),
-                    // `usePaneDiagnostics` mount effect — fires once
-                    // per (machine, paneId, isAgent) signature; only
-                    // when the pane resolves in the snapshot (the
-                    // canonical `paneId === null` early return).
-                    "agent-details" => {
-                        if let Some(pane_id) = surface.pane_id() {
-                            let pane = snapshot
-                                .and_then(|s| s.panes.as_ref())
-                                .and_then(|panes| {
-                                    panes.iter().find(|p| {
-                                        p.pane_id.as_deref() == Some(pane_id)
-                                    })
-                                });
-                            match pane {
-                                Some(p) => {
-                                    let is_agent = p
-                                        .agent
-                                        .as_ref()
-                                        .map(|a| !a.is_empty())
-                                        .unwrap_or(false);
-                                    panel.data.ensure_agent_details(
-                                        bridge, machine, pane_id, is_agent,
-                                    );
-                                }
-                                // `paneId === null` — the canonical
-                                // effect resets every slot.
-                                None => panel
-                                    .data
-                                    .reset_agent_details(machine, pane_id),
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-
-            // Active surface content.
+    let panel_w = panel.panel_width.clamp(PANEL_MIN_WIDTH, max_w);
+    ui.stack().h_fill().children(|ui| {
+        ui.row().h_fill().children(|ui| {
+            // Canonical `border-l border-border`: 1px inside the
+            // clamped width (border-box) — its own column because cpui
+            // borders are uniform-only.
+            ui.column().w(1.0).h_fill().bg(theme.border);
             ui.column()
-                .w_fill()
+                .w(panel_w - 1.0)
                 .h_fill()
-                .children(|ui| match active.as_ref().map(|s| s.kind()) {
-                    Some("machines") => machines_surface(ui, panel, bridge, machine),
-                    Some("sessions") => sessions_surface(ui, panel, bridge, machine, scope),
-                    Some("agent-details") => {
-                        let pane_id = active
-                            .as_ref()
-                            .and_then(|s| s.pane_id())
-                            .unwrap_or("")
-                            .to_string();
-                        agent_details_surface(ui, panel, bridge, machine, snapshot, &pane_id);
+                // Canonical `RightPanel` root is `bg-background` (#000), not
+                // the raised `surface`/`card` tone — the panel sits flush on
+                // the inset canvas.
+                .bg(theme.background)
+                .children(|ui| {
+                    // Tab bar — canonical 52px row (`--workspace-topbar-height`,
+                    // border-b border-border/60): scrollable chip tabs (surface
+                    // icon + title, active accent+ring, hover ×), "+" add
+                    // `Menu`, "Hide panel" button. On Electron the inline panel
+                    // owns the desktop titlebar (`ownsDesktopTitleBar`) — the
+                    // CPUI window's drag regions mark the same strip.
+                    ui.row()
+                        .w_fill()
+                        .h(52.0)
+                        .pl(8.0)
+                        .pr(6.0)
+                        .gap(4.0)
+                        .items_center()
+                        .overflow_hidden()
+                        .window_drag()
+                        .children(|ui| {
+                            // Canonical `ScrollArea` — the chip strip scrolls
+                            // horizontally (cpui scroll areas go horizontal
+                            // after `.flex_row()`); chevron buttons,
+                            // scrollIntoView and drag-reorder stay unported
+                            // (no public scroll-offset API).
+                            ui.scroll()
+                                .flex_row()
+                                .w_fill()
+                                .h(28.0)
+                                .items_center()
+                                .gap(4.0)
+                                .children(|ui| {
+                            for surface in &state.surfaces {
+                                let sid = surface.id().to_string();
+                                let is_active = active_id.as_deref() == Some(sid.as_str());
+                                let title = surface_tab_title(surface, snapshot);
+                                // Chip — canonical `h-6 min-w-0 shrink-0
+                                // items-center gap-0.5 rounded-md pl-1 pr-1.5
+                                // text-xs`: active = `bg-accent` + inset-ring
+                                // (1px border approx) + foreground; inactive =
+                                // muted, `hover:bg-accent/60`.
+                                let chip = ui
+                                    .row()
+                                    .h(24.0)
+                                    .items_center()
+                                    .gap(2.0)
+                                    .pl(4.0)
+                                    .pr(6.0)
+                                    .rounded(6.0)
+                                    .border(
+                                        1.0,
+                                        if is_active {
+                                            theme.border
+                                        } else {
+                                            theme.border.alpha(0.0)
+                                        },
+                                    )
+                                    .when(is_active, |r| r.bg(accent))
+                                    .when(
+                                        !is_active,
+                                        |r| r.hover(|s| s.bg(accent.alpha(0.6))),
+                                    )
+                                    .children_with_response(|ui| {
+                                        // Inner tab `<button>` — `flex
+                                        // min-w-0 items-center gap-1.5 px-1.5
+                                        // py-0.5`: icon size-3.5 + `max-w-36
+                                        // truncate` text-xs label.
+                                        ui.row()
+                                            .items_center()
+                                            .gap(6.0)
+                                            .px(6.0)
+                                            .py(2.0)
+                                            .children(|ui| {
+                                                icon(
+                                                    ui,
+                                                    surface_icon(surface.kind()),
+                                                    14.0,
+                                                    theme.muted_foreground,
+                                                );
+                                                // `max-w-36 truncate` — cpui
+                                                // text has no max-width; the
+                                                // wrapper row clamps layout
+                                                // and clips (ellipsis is the
+                                                // recorded diff, same as
+                                                // tab_strip's max-w-40).
+                                                ui.row()
+                                                    .max_w(144.0)
+                                                    .overflow_hidden()
+                                                    .children(|ui| {
+                                                        drop(
+                                                            ui.text(title)
+                                                                .text_size(12.0)
+                                                                .truncate()
+                                                                .text_color(if is_active {
+                                                                    theme.foreground
+                                                                } else {
+                                                                    theme.muted_foreground
+                                                                }),
+                                                        );
+                                                    });
+                                            });
+                                        // Close `Button size="icon-xs" variant=
+                                        // "ghost"` — 24px box, `XIcon size-3`,
+                                        // `mr-1` wrapper spacing; canonical
+                                        // `opacity-0 group-hover:opacity-100`
+                                        // on inactive chips (active always
+                                        // visible), 24px slot stays mounted so
+                                        // chip width doesn't jump.
+                                        let show_close = is_active
+                                            || hovered_chip.as_deref() == Some(sid.as_str());
+                                        if show_close {
+                                            let (_, x) = ui
+                                                .row()
+                                                .w(24.0)
+                                                .h(24.0)
+                                                .items_center()
+                                                .justify_center()
+                                                .rounded(4.0)
+                                                .hover(|s| s.bg(theme.muted))
+                                                .children_with_response(|ui| {
+                                                    icon(ui, IconName::Close, 12.0, theme.muted_foreground);
+                                                });
+                                            if x.hovered() {
+                                                ui.set_cursor(CursorIcon::Pointer);
+                                            }
+                                            if x.clicked() {
+                                                panel.store.close_surface(scope, &sid);
+                                            }
+                                        } else {
+                                            ui.row().w(24.0).h(24.0);
+                                        }
+                                        // `mr-1` on the close wrapper.
+                                        ui.container(cpui::Style::default().w(4.0))
+                                            .children(|_| {});
+                                    });
+                                let (_, chip_resp) = chip;
+                                if chip_resp.hovered() {
+                                    ui.set_cursor(CursorIcon::Pointer);
+                                }
+                                if chip_resp.clicked() {
+                                    panel.store.activate_surface(scope, &sid);
+                                }
+                                // Publish this frame's chip hover for next
+                                // frame's × reveal (see `hovered_chip`).
+                                if chip_resp.hovered() {
+                                    panel.panel_chip_hover = Some(sid.clone());
+                                }
+                            }
+                                });
+                            // "+" add-surface — canonical `Menu`/`MenuPopup
+                            // align="start"` listing every `AddAction`; the
+                            // popup renders as an overlay anchored to this
+                            // button's rect (`MountCx::panel_add_menu`).
+                            let (_, add) = ui
+                                .row()
+                                .w(24.0)
+                                .h(24.0)
+                                .items_center()
+                                .justify_center()
+                                .rounded(6.0)
+                                .hover(|s| s.bg(theme.muted))
+                                .children_with_response(|ui| {
+                                    icon(ui, IconName::Plus, 14.0, theme.muted_foreground);
+                                });
+                            if add.hovered() {
+                                ui.set_cursor(CursorIcon::Pointer);
+                            }
+                            if add.clicked() {
+                                let mut pm = panel.cx.panel_add_menu.borrow_mut();
+                                *pm = if pm.is_some() { None } else { Some(add.rect()) };
+                            }
+                            // Capture-scenario hook (#1015 §2.6): same
+                            // open-state a click would, anchored at the real
+                            // "+" rect; consumed once `rect` reports bounds.
+                            if panel.cx.panel_add_menu.borrow().is_none()
+                                && panel.cx.capture_action.borrow().as_deref() == Some("panel-add")
+                            {
+                                let r = add.rect();
+                                if r.w > 0.0 && r.h > 0.0 {
+                                    *panel.cx.panel_add_menu.borrow_mut() = Some(r);
+                                    *panel.cx.capture_action.borrow_mut() = None;
+                                }
+                            }
+                            // "Hide panel" — `setPanelOpen(scope, false)` keeps
+                            // surfaces for reopen.
+                            let (_, hide) = ui
+                                .row()
+                                .w(24.0)
+                                .h(24.0)
+                                .items_center()
+                                .justify_center()
+                                .rounded(6.0)
+                                .hover(|s| s.bg(theme.muted))
+                                .children_with_response(|ui| {
+                                    // `PanelLeftCloseIcon` size-3.5 — same
+                                    // `IconName::SidebarCollapsed` approximation
+                                    // as the SidebarControl open state.
+                                    icon(ui, IconName::SidebarCollapsed, 14.0, theme.muted_foreground);
+                                });
+                            if hide.hovered() {
+                                ui.set_cursor(CursorIcon::Pointer);
+                            }
+                            if hide.clicked() {
+                                panel.store.set_panel_open(scope, false);
+                            }
+                        });
+                    ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
+
+                    // `PanelEmptyState` — zero surfaces: centered "Open a
+                    // surface" launcher listing the same `AddAction`s as the
+                    // "+" menu (T3 `RightPanelEmptyState`).
+                    if state.surfaces.is_empty() {
+                        panel_empty_state(ui, panel, scope, focused_pane_id.as_deref());
+                        return;
                     }
-                    Some(kind) => {
-                        let title = active.as_ref().map(|s| s.title()).unwrap_or("Surface");
-                        ui.column()
-                            .w_fill()
-                            .h_fill()
-                            .p(16.0)
-                            .gap(8.0)
-                            .children(|ui| {
-                                ui.text(title).text_sm().font_medium();
-                                ui.text(format!(
-                                    "{kind} surface — plugin data wiring \
-                                     lands with the remaining #1006 slices."
-                                ))
-                                .text_sm()
-                                .text_color(theme.muted_foreground);
-                            });
+
+                    // Keep-mounted semantics: every open surface's data pump
+                    // stays live while hidden (canonical keeps all surfaces
+                    // mounted); only the active surface paints below.
+                    let pump_now = panel.now_ms();
+                    for surface in &state.surfaces {
+                        match surface.kind() {
+                            "machines" => panel.data.ensure_machines(bridge, machine, pump_now),
+                            "sessions" => panel.data.ensure_sessions(bridge, machine, pump_now),
+                            // `usePaneDiagnostics` mount effect — fires once
+                            // per (machine, paneId, isAgent) signature; only
+                            // when the pane resolves in the snapshot (the
+                            // canonical `paneId === null` early return).
+                            "agent-details" => {
+                                if let Some(pane_id) = surface.pane_id() {
+                                    let pane = snapshot
+                                        .and_then(|s| s.panes.as_ref())
+                                        .and_then(|panes| {
+                                            panes.iter().find(|p| {
+                                                p.pane_id.as_deref() == Some(pane_id)
+                                            })
+                                        });
+                                    match pane {
+                                        Some(p) => {
+                                            let is_agent = p
+                                                .agent
+                                                .as_ref()
+                                                .map(|a| !a.is_empty())
+                                                .unwrap_or(false);
+                                            panel.data.ensure_agent_details(
+                                                bridge, machine, pane_id, is_agent,
+                                            );
+                                        }
+                                        // `paneId === null` — the canonical
+                                        // effect resets every slot.
+                                        None => panel
+                                            .data
+                                            .reset_agent_details(machine, pane_id),
+                                    }
+                                }
+                            }
+                            _ => {}
+                        }
                     }
-                    None => {}
-                });
+
+                    // Active surface content.
+                    ui.column()
+                        .w_fill()
+                        .h_fill()
+                        .children(|ui| match active.as_ref().map(|s| s.kind()) {
+                            Some("machines") => machines_surface(ui, panel, bridge, machine),
+                            Some("sessions") => sessions_surface(ui, panel, bridge, machine, scope),
+                            Some("agent-details") => {
+                                let pane_id = active
+                                    .as_ref()
+                                    .and_then(|s| s.pane_id())
+                                    .unwrap_or("")
+                                    .to_string();
+                                agent_details_surface(ui, panel, bridge, machine, snapshot, &pane_id);
+                            }
+                            Some(kind) => {
+                                let title = active.as_ref().map(|s| s.title()).unwrap_or("Surface");
+                                ui.column()
+                                    .w_fill()
+                                    .h_fill()
+                                    .p(16.0)
+                                    .gap(8.0)
+                                    .children(|ui| {
+                                        ui.text(title).text_sm().font_medium();
+                                        ui.text(format!(
+                                            "{kind} surface — plugin data wiring \
+                                             lands with the remaining #1006 slices."
+                                        ))
+                                        .text_sm()
+                                        .text_color(theme.muted_foreground);
+                                    });
+                            }
+                            None => {}
+                        });
+            });
         });
+        panel_resize_handle(ui, panel, max_w);
+    });
 
     // Drain component click events — route by the active surface kind:
     // machines Refresh/Probe and sessions row/dialog/binding actions
