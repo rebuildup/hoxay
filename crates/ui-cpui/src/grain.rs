@@ -19,6 +19,10 @@ use cpui::{Frame, Rect};
 /// tags count up from 1, so the top of the `u32` range is reserved for
 /// foundation layers.
 pub const SIDEBAR_TAG: u32 = u32::MAX;
+/// Same layer for the main-content (`SidebarInset` equivalent)
+/// surface. The canonical inset grain measured the same window
+/// lattice as the sidebar's, so one tile/anchor serves both.
+pub const CONTENT_TAG: u32 = u32::MAX - 1;
 
 const TILE_PNG: &[u8] = include_bytes!("../assets/surface-grain.png");
 /// Tile edge in the embedded bitmap (device px at 2x scale).
