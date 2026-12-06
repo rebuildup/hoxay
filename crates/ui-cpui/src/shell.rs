@@ -3372,7 +3372,10 @@ fn right_panel(
     ui.column()
         .w(panel.panel_width.clamp(PANEL_MIN_WIDTH, max_w))
         .h_fill()
-        .bg(theme.surface)
+        // Canonical `RightPanel` root is `bg-background` (#000), not
+        // the raised `surface`/`card` tone — the panel sits flush on
+        // the inset canvas.
+        .bg(theme.background)
         .children(|ui| {
             // Tab bar — canonical 52px row (`--workspace-topbar-height`,
             // border-b border-border/60): scrollable chip tabs (surface
