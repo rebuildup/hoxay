@@ -513,11 +513,19 @@ simplified renderings are not a reference.
     indicator keeps its hand-written svg path (strokeWidth 1.75),
     radio indicator→lucide Check; ⋯ overflow trigger text "⋯"→
     lucide Ellipsis. Canvas context-menu Zoom correctly uses
-    Maximize2 unconditionally (canonical quirk). Spot captures:
-    `pane-menu` 1.19, `panel-add` 2.04. Remaining IconName uses
-    live only in story-rendered `components/*` lower components
-    and `*_surface.rs` internals — outside the product-shell capture
-    path; recorded as follow-up, not substituted.
+    Maximize2 unconditionally (canonical quirk). Full 11-scenario
+    matrix re-run under the icon pipeline (evidence WebP +
+    manifest regenerated): masked mean-abs `sidebar-closed` 0.17,
+    `split-right` 0.87, `zoomed` 0.51, `panel-keep`/`multi-machine`
+    0.72, `overflow` 0.99, `narrow` 1.03, `single` 0.66,
+    `pane-menu` 1.19, `panel-open` 1.85, `panel-add` 2.04 — every row
+    at or below the prior best band; residual deltas are the
+    renderer-floor class (subpixel AA coverage, unported
+    backdrop-filter), not glyph substitution. Remaining IconName
+    uses live only in story-rendered `components/*` lower
+    components and `*_surface.rs` internals — outside the
+    product-shell capture path; recorded as follow-up, not
+    substituted.
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context
