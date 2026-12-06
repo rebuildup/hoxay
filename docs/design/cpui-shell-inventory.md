@@ -336,7 +336,6 @@ simplified renderings are not a reference.
   (a wedged vite accepting TCP but never responding previously
   hung the probe indefinitely).
 
->>>>>>> a9f0ef45 (docs(#1015): refresh shell-matrix evidence at current shell HEAD)
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context
 menus + the agent hover card landed); §1.4
