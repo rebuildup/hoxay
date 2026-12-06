@@ -680,8 +680,13 @@ impl ShellView {
             ..
         } = self;
         // Route-selected `(machine, workspace)` for sidebar row/shelf
-        // active state — `None` until a workspace route resolves.
-        let active_route = route_workspace.as_deref().map(|ws| (machine.as_str(), ws));
+        // active state. Canonical `WorkspaceSidebar` reads the same
+        // `deriveWorkspace` fallback the header/canvas use, so the
+        // default `#/` route still highlights herdr's focused workspace.
+        let active_workspace = derive_workspace(snapshot, route_workspace.as_deref())
+            .workspace
+            .and_then(|ws| ws.workspace_id.as_deref());
+        let active_route = active_workspace.map(|ws| (machine.as_str(), ws));
         ui.row().w_fill().h_fill().children(|ui| {
             if *sidebar_open {
                 // Engine-native rail: drag + arrow keys + a11y splitter,
@@ -1268,12 +1273,19 @@ fn workspace_header(
                     }
                     _ => ws_title,
                 };
-                ui.row().gap(6.0).items_center().children(|ui| {
+                ui.row().gap(12.0).items_center().children(|ui| {
                     ui.text(machine_label.clone())
                         .text_sm()
+                        .font_medium()
                         .text_color(theme.muted_foreground);
-                    ui.text("›").text_sm().text_color(theme.muted_foreground);
-                    ui.text(ws_display).text_sm().font_medium();
+                    ui.text("/")
+                        .text_sm()
+                        .font_medium()
+                        .text_color(theme.muted_foreground);
+                    ui.text(ws_display)
+                        .text_sm()
+                        .font_medium()
+                        .text_color(theme.foreground);
                 });
 
                 // TabStrip — hairline + pill scroller + new-tab button.
@@ -2581,11 +2593,16 @@ fn tab_strip(
             // metrics the canonical `scrollWidth > clientWidth + 1`
             // overflow check reads. The "+" stays outside as a fixed
             // sibling. scrollIntoView stays unported (canonical
-            // TabStrip has none — only RightPanel does).
+            // TabStrip has none — only RightPanel does). The scroller
+            // is content-fit up to the row remainder (canonical
+            // `flex-0 1 auto` + `min-w-0`), so "+" follows the tabs
+            // instead of pinning to the strip's right edge.
+            let tabs_max_w = (ui.available_width() - 36.0).max(44.0);
             let tabs_handle = ui.scroll_handle();
             ui.scroll_tracked(tabs_handle)
                 .flex_row()
-                .w_fill()
+                .w(Sizing::Fit)
+                .max_w(tabs_max_w)
                 .h(32.0)
                 .items_center()
                 .gap(4.0)

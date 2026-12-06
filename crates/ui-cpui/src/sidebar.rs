@@ -443,12 +443,13 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .gap(8.0)
                     .px(8.0)
                     .py(6.0)
-                    .rounded(CONTROL_RADIUS)
-                    .bg(t.sidebar_control_surface)
+                    .rounded(6.0)
+                    .hover(|s| s.bg(t.sidebar_row_hover))
                     .children(|ui| {
                         icon(ui, IconName::Search, 16.0, t.sidebar_muted_foreground);
                         let _ = ui
                             .text_input(&mut view.query)
+                            .unstyled()
                             .placeholder("Search")
                             .clearable()
                             // Canonical `onSearchKeyDown`: Escape clears
@@ -1726,7 +1727,6 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                         router.navigate(&Router::workspace_hash(&bm, &bw));
                     }
                 }
-                ui.spacer();
                 let (_, settings) = ui
                     .row()
                     .w(28.0)
@@ -1736,7 +1736,7 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                     .rounded(CONTROL_RADIUS)
                     .hover(|s| s.bg(t.sidebar_row_hover))
                     .children_with_response(|ui| {
-                        icon(ui, IconName::Settings, 16.0, t.sidebar_muted_foreground);
+                        icon(ui, IconName::Gear, 16.0, t.sidebar_muted_foreground);
                     });
                 if settings.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);

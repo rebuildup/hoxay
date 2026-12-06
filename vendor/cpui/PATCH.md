@@ -343,3 +343,11 @@ horizontal }`; `Ui::set_scroll_offset(handle, px)` queues a request in
 `Context::scroll_pending`, consumed by `scroll_state` as the area next
 opens so it lands on the following build pass. Pending entries are
 dropped with their scroll state in the per-frame retain sweep.
+
+Twenty-third addition — unstyled text input (`TextInput::unstyled`,
+hoxay #1015 L1b search parity): the sidebar search row is a styled
+hover surface with a chromeless `SidebarInput` inside it, not a framed
+`ui.text_input`. `unstyled` drops the frame and padding like the
+combobox-only `bare` path but keeps the plain `TextInput` AccessKit
+role, so the search field stays a text field instead of being
+misreported as a combobox.
