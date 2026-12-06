@@ -1058,6 +1058,14 @@ impl ShellView {
             };
             self.toasts.push_notice(kind, &title, body);
         }
+        // Context-card `runScript` `pushNotice` outcomes.
+        for (kind, title, body) in self.panel.data.take_card_notices() {
+            let kind = match kind {
+                "info" => state_projections::notices::NoticeKind::Info,
+                _ => state_projections::notices::NoticeKind::Error,
+            };
+            self.toasts.push_notice(kind, &title, body);
+        }
         let toast_position = toast_position(self.panel.store.storage());
         self.toasts.frame(
             ui,

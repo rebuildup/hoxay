@@ -26,6 +26,20 @@ use herdr_bridge::plugins::{plugin_herdr_skew, PluginListEntry};
 use serde_json::{json, Map, Value};
 
 use crate::bridge_host::{BridgeHost, RpcResultFrame};
+use crate::git::{
+    classify_git_error, git_pr_status_args, git_pr_status_from_doc, git_status_from_doc,
+    GitClassified, GitPrStatusResult, GitStatusReport, GitStatusState, GitStore, GIT_PLUGIN_ID,
+    GIT_REMOTE_TIMEOUT_MS,
+};
+use crate::project_scripts::{
+    project_scripts_list_args, project_scripts_list_from_doc, project_scripts_run_args,
+    projects_list_args, projects_list_from_doc, script_run_result_from_doc, ProjectScript,
+    ProjectSummary, PROJECTS_PLUGIN_ID,
+};
+use crate::checkpoints::{
+    checkpoints_list_args, checkpoints_list_from_doc, CheckpointEntry, CheckpointsListOpts,
+    CHECKPOINTS_PLUGIN_ID,
+};
 use crate::machines::{
     capability_ok, classify_machines_error, error_text, machines_capability_from_doc,
     machines_list_args, machines_list_from_doc, machines_probe_args, machines_probe_from_doc,
@@ -258,6 +272,60 @@ enum PendingCall {
         names: Vec<String>,
         options: SecretsInjectOptions,
     },
+    /// `status` read for the context card's Version Control slice —
+    /// the `useGitStatus` 15 s TTL path, deduped per pane.
+    CardGitStatus { machine: String, pane_id: String },
+    /// One TTL-cached context-card slice read (`sliceCache` port,
+    /// issue #567): `pr:{pane}` / `projects` / `scripts:{project}:{root}`
+    /// / `checkpoints:{root}`.
+    CardSlice {
+        machine: String,
+        kind: CardSliceKind,
+        key: String,
+    },
+    /// `scripts run` mutation from the card's Project scripts rows —
+    /// success/failure lands as a `pushNotice` like the TS
+    /// `runScript` catch/finally.
+    CardScriptRun {
+        machine: String,
+        project_id: String,
+        name: String,
+        repo: Option<String>,
+    },
+}
+
+/// Which `sliceCache` entry a [`PendingCall::CardSlice`] settles —
+/// the parser each response routes through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CardSliceKind {
+    Pr,
+    Projects,
+    Scripts,
+    Checkpoints,
+}
+
+/// `SliceResult` — per-key card slice state; a missing map entry is
+/// the canonical `loading` kind. Ready variants carry the same inner
+/// payload the TS `useSlice` fetchers return (`result.projects` /
+/// `result.scripts` / `result.checkpoints` / the whole pr result).
+#[derive(Debug, Clone)]
+enum CardSliceState {
+    ReadyPr(GitPrStatusResult),
+    ReadyProjects(Vec<ProjectSummary>),
+    ReadyScripts(Vec<ProjectScript>),
+    ReadyCheckpoints(Vec<CheckpointEntry>),
+    /// `unavailable` — the detail string the TS `SliceResult` carries
+    /// (the card hides non-ready slices like the canonical `show`
+    /// gates; retained for parity with `SliceResult`).
+    #[allow(dead_code)]
+    Unavailable(String),
+}
+
+/// `SliceCacheEntry` — slice plus its `Date.now()` stamp.
+#[derive(Debug, Clone)]
+struct CardSliceEntry {
+    state: CardSliceState,
+    at: u64,
 }
 
 /// `usePaneDiagnostics` slot for one `agent-details:{pane}` surface
@@ -644,6 +712,23 @@ pub struct SurfaceDataHost {
     secrets_last_snapshot_seq: u64,
     secrets_quiet_deadline: Option<u64>,
     secrets_quiet_fired: bool,
+    /// `useGitStatus` store (`git.ts` port) — the context card's
+    /// Version Control status slice; the git surface driver reuses it
+    /// when that surface lands.
+    git: GitStore,
+    /// Pane keys (`{machine}\n{pane}`) with a `status` read in flight —
+    /// the `refreshGitStatus` `inflight` dedupe.
+    card_git_inflight: HashSet<String>,
+    /// `sliceCache` entries for the card's plugin slices —
+    /// `sliceCacheKey(machine, key)` → slice + stamp.
+    card_slices: HashMap<String, CardSliceEntry>,
+    /// Slice keys with an rpc in flight — `sliceInflight` dedupe.
+    card_inflight: HashSet<String>,
+    /// `busyScript` — script names with a `scripts run` in flight,
+    /// keyed `{scope}\n{project_id}\n{name}`.
+    card_script_busy: HashSet<String>,
+    /// `pushNotice` queue — `runScript` outcomes.
+    card_notices: Vec<AutomationsNotice>,
 }
 
 /// One queued `pushNotice` — `(kind, title, body)`; the shell maps
@@ -1028,6 +1113,24 @@ impl SurfaceDataHost {
                 options,
             } => {
                 self.secrets_inject_result(&machine, &names, &options, frame);
+            }
+            PendingCall::CardGitStatus { machine, pane_id } => {
+                self.card_git_status_result(&machine, &pane_id, frame);
+            }
+            PendingCall::CardSlice {
+                machine,
+                kind,
+                key,
+            } => {
+                self.card_slice_result(&machine, kind, &key, frame);
+            }
+            PendingCall::CardScriptRun {
+                machine,
+                project_id,
+                name,
+                repo,
+            } => {
+                self.card_script_run_result(&machine, &project_id, &name, repo.as_deref(), frame);
             }
         }
     }
@@ -6265,6 +6368,462 @@ impl SurfaceDataHost {
             },
         })
     }
+
+    /* ----------------- context card slices (#390/#567) ----------------- */
+
+    /// `useGitStatus` TTL — the hook's default `ttlMs` (15 s).
+    const CARD_GIT_STATUS_TTL_MS: u64 = 15_000;
+    /// `SLICE_CACHE_TTL` — `dataMs`/`errorMs` from `sliceCache.ts`.
+    const CARD_SLICE_DATA_TTL_MS: u64 = 30_000;
+    const CARD_SLICE_ERROR_TTL_MS: u64 = 10_000;
+    /// `CHECKPOINT_PREVIEW_COUNT` — the card's `list --limit`.
+    const CARD_CHECKPOINT_PREVIEW_COUNT: i64 = 5;
+
+    /// `useContextCardData` ensure — drives the card's plugin slices
+    /// while its Version Control / Project scripts / Checkpoints
+    /// sections are visible. `vis` carries the three item-toggle
+    /// flags; git status stays enabled while any of them is on
+    /// because it is the repo-root source for the scripts and
+    /// checkpoints slices (canonical `useContextCardData` gating).
+    pub fn ensure_context_card_data(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        pane_id: &str,
+        vis: (bool, bool, bool),
+        now_ms: u64,
+    ) {
+        // Git status — `refreshGitStatus` deduped per pane; a previous
+        // `ready` survives failures inside the store.
+        if (vis.0 || vis.1 || vis.2) && !pane_id.is_empty() {
+            let pane_key = format!("{machine}\n{pane_id}");
+            if self.git.status_stale(machine, pane_id, now_ms, Self::CARD_GIT_STATUS_TTL_MS)
+                && self.card_git_inflight.insert(pane_key)
+            {
+                let id = self.call_id("card-git-status");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::CardGitStatus {
+                        machine: machine.to_string(),
+                        pane_id: pane_id.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                    machine,
+                    GIT_PLUGIN_ID,
+                    "status",
+                    vec![pane_id.to_string()],
+                    None,
+                    None,
+                    &id,
+                );
+            }
+        }
+
+        // `repoRoot` — only a ready status resolves it; the slices
+        // below stay unfetched while status is loading or failed
+        // (canonical `repoRoot === null` arm).
+        let repo_root = match self.git.status(machine, pane_id) {
+            GitStatusState::Ready { status } if !status.repo.root.is_empty() => {
+                Some(status.repo.root.clone())
+            }
+            _ => None,
+        };
+
+        // `pr:{paneId}` — `fetchGitPrStatus`, gated on the git item.
+        if vis.0 && !pane_id.is_empty() {
+            self.card_slice_issue(
+                bridge,
+                machine,
+                CardSliceKind::Pr,
+                format!("pr:{pane_id}"),
+                GIT_PLUGIN_ID,
+                "pr",
+                git_pr_status_args(pane_id, None),
+                Some(GIT_REMOTE_TIMEOUT_MS),
+                now_ms,
+            );
+        }
+
+        // `projects` — the registry read feeding repo → project
+        // resolution; gated on the scripts item.
+        if vis.1 {
+            self.card_slice_issue(
+                bridge,
+                machine,
+                CardSliceKind::Projects,
+                "projects".to_string(),
+                PROJECTS_PLUGIN_ID,
+                "list",
+                projects_list_args(false),
+                None,
+                now_ms,
+            );
+        }
+
+        // Project resolution — honest matching only: a registered repo
+        // root equal to the pane's git root (canonical `find`).
+        let project = repo_root.as_deref().and_then(|root| {
+            self.card_projects_fresh(machine, now_ms).and_then(|projects| {
+                projects
+                    .iter()
+                    .find(|p| p.repos.iter().any(|r| r.root == root))
+                    .cloned()
+            })
+        });
+        if vis.1 {
+            if let (Some(root), Some(project)) = (repo_root.clone(), project) {
+                // `--repo` rides only for multi-repo projects.
+                let repo = (project.repos.len() > 1).then_some(root.clone());
+                self.card_slice_issue(
+                    bridge,
+                    machine,
+                    CardSliceKind::Scripts,
+                    format!("scripts:{}:{root}", project.id),
+                    PROJECTS_PLUGIN_ID,
+                    "scripts",
+                    project_scripts_list_args(&project.id, repo.as_deref()),
+                    None,
+                    now_ms,
+                );
+            }
+        }
+
+        // `checkpoints:{repoRoot}` — gated on the checkpoints item.
+        if vis.2 {
+            if let Some(root) = repo_root {
+                self.card_slice_issue(
+                    bridge,
+                    machine,
+                    CardSliceKind::Checkpoints,
+                    format!("checkpoints:{root}"),
+                    CHECKPOINTS_PLUGIN_ID,
+                    "list",
+                    checkpoints_list_args(&CheckpointsListOpts {
+                        repo: Some(root),
+                        group: None,
+                        limit: Some(Self::CARD_CHECKPOINT_PREVIEW_COUNT),
+                    }),
+                    None,
+                    now_ms,
+                );
+            }
+        }
+    }
+
+    /// `fetchSlice` — fresh entries resolve without a fetch; in-flight
+    /// keys dedupe. `key` is the canonical slice suffix (`pr:{pane}`,
+    /// `projects`, `scripts:{project}:{root}`, `checkpoints:{root}`);
+    /// the cache key adds the machine like `sliceCacheKey`.
+    fn card_slice_issue(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        kind: CardSliceKind,
+        key: String,
+        plugin: &'static str,
+        command: &'static str,
+        args: Vec<String>,
+        timeout_ms: Option<u64>,
+        now_ms: u64,
+    ) {
+        let cache_key = format!("{machine}\n{key}");
+        if let Some(entry) = self.card_slices.get(&cache_key) {
+            let ttl = if matches!(entry.state, CardSliceState::Unavailable(_)) {
+                Self::CARD_SLICE_ERROR_TTL_MS
+            } else {
+                Self::CARD_SLICE_DATA_TTL_MS
+            };
+            if now_ms.saturating_sub(entry.at) < ttl {
+                return;
+            }
+        }
+        if !self.card_inflight.insert(cache_key.clone()) {
+            return;
+        }
+        let id = self.call_id("card-slice");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::CardSlice {
+                machine: machine.to_string(),
+                kind,
+                key: cache_key,
+            },
+        );
+        let _ = bridge.plugin_call(machine, plugin, command, args, None, timeout_ms, &id);
+    }
+
+    /// `freshSlice` read — `None` while loading or stale (the TS hook
+    /// renders `LOADING` for both and refetches).
+    fn card_slice_fresh(&self, machine: &str, key: &str, now_ms: u64) -> Option<&CardSliceEntry> {
+        let entry = self.card_slices.get(&format!("{machine}\n{key}"))?;
+        let ttl = if matches!(entry.state, CardSliceState::Unavailable(_)) {
+            Self::CARD_SLICE_ERROR_TTL_MS
+        } else {
+            Self::CARD_SLICE_DATA_TTL_MS
+        };
+        (now_ms.saturating_sub(entry.at) < ttl).then_some(entry)
+    }
+
+    /// Ready `projects` slice — the fetcher's inner payload.
+    fn card_projects_fresh(&self, machine: &str, now_ms: u64) -> Option<&[ProjectSummary]> {
+        match self
+            .card_slice_fresh(machine, "projects", now_ms)
+            .map(|e| &e.state)
+        {
+            Some(CardSliceState::ReadyProjects(projects)) => Some(projects),
+            _ => None,
+        }
+    }
+
+    /// `data.project` — the registry project whose repo list contains
+    /// `repo_root` (canonical honest `find`, no fuzzy matching).
+    pub fn card_project(
+        &self,
+        machine: &str,
+        repo_root: &str,
+        now_ms: u64,
+    ) -> Option<ProjectSummary> {
+        self.card_projects_fresh(machine, now_ms).and_then(|projects| {
+            projects
+                .iter()
+                .find(|p| p.repos.iter().any(|r| r.root == repo_root))
+                .cloned()
+        })
+    }
+
+    /// `useGitStatus` read — cached state regardless of staleness
+    /// (the hook refetches but keeps rendering the last state).
+    pub fn card_git_status(&self, machine: &str, pane_id: &str) -> GitStatusState {
+        self.git.status(machine, pane_id)
+    }
+
+    /// `data.git` ready report — the Version Control rows' source.
+    pub fn card_git_report(&self, machine: &str, pane_id: &str) -> Option<GitStatusReport> {
+        match self.git.status(machine, pane_id) {
+            GitStatusState::Ready { status } => Some(status),
+            _ => None,
+        }
+    }
+
+    /// `data.git.kind !== "loading"` — the section's `gitReady` gate.
+    pub fn card_git_ready(&self, machine: &str, pane_id: &str) -> bool {
+        !matches!(self.git.status(machine, pane_id), GitStatusState::Loading)
+    }
+
+    /// `data.pr` — the ready `pr status` slice (`pr` may still be
+    /// `None` = no open PR).
+    pub fn card_pr(&self, machine: &str, pane_id: &str, now_ms: u64) -> Option<GitPrStatusResult> {
+        match self
+            .card_slice_fresh(machine, &format!("pr:{pane_id}"), now_ms)
+            .map(|e| &e.state)
+        {
+            Some(CardSliceState::ReadyPr(result)) => Some(result.clone()),
+            _ => None,
+        }
+    }
+
+    /// `data.scripts` — the ready slice for the resolved key.
+    pub fn card_scripts(
+        &self,
+        machine: &str,
+        project_id: &str,
+        repo_root: &str,
+        now_ms: u64,
+    ) -> Option<Vec<ProjectScript>> {
+        match self
+            .card_slice_fresh(machine, &format!("scripts:{project_id}:{repo_root}"), now_ms)
+            .map(|e| &e.state)
+        {
+            Some(CardSliceState::ReadyScripts(scripts)) => Some(scripts.clone()),
+            _ => None,
+        }
+    }
+
+    /// `data.checkpoints` — the ready slice for the repo root.
+    pub fn card_checkpoints(
+        &self,
+        machine: &str,
+        repo_root: &str,
+        now_ms: u64,
+    ) -> Option<Vec<CheckpointEntry>> {
+        match self
+            .card_slice_fresh(machine, &format!("checkpoints:{repo_root}"), now_ms)
+            .map(|e| &e.state)
+        {
+            Some(CardSliceState::ReadyCheckpoints(entries)) => Some(entries.clone()),
+            _ => None,
+        }
+    }
+
+    /// `busyScript` — a `scripts run` is in flight for this script.
+    pub fn card_script_busy(&self, machine: &str, project_id: &str, name: &str) -> bool {
+        self.card_script_busy
+            .contains(&format!("{machine}\n{project_id}\n{name}"))
+    }
+
+    /// `runScript` — confirm-free `scripts run` mutation; the outcome
+    /// lands as a `pushNotice` (`Started "…"` / `Could not run "…"`).
+    pub fn card_script_run(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        project_id: &str,
+        name: &str,
+        repo: Option<String>,
+    ) {
+        let busy_key = format!("{machine}\n{project_id}\n{name}");
+        if !self.card_script_busy.insert(busy_key) {
+            return;
+        }
+        let id = self.call_id("card-script-run");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::CardScriptRun {
+                machine: machine.to_string(),
+                project_id: project_id.to_string(),
+                name: name.to_string(),
+                repo: repo.clone(),
+            },
+        );
+        let _ = bridge.plugin_call(
+            machine,
+            PROJECTS_PLUGIN_ID,
+            "scripts",
+            project_scripts_run_args(project_id, name, repo.as_deref(), None),
+            None,
+            None,
+            &id,
+        );
+    }
+
+    /// Drain queued `pushNotice` outcomes for the shell toast
+    /// pipeline.
+    pub fn take_card_notices(&mut self) -> Vec<AutomationsNotice> {
+        std::mem::take(&mut self.card_notices)
+    }
+
+    /* ------------------------- rpc_result routing -------------------- */
+
+    /// `refreshGitStatus` tail — record the outcome; the store keeps a
+    /// previous `ready` on failure like the TS entries map.
+    fn card_git_status_result(&mut self, machine: &str, pane_id: &str, frame: &RpcResultFrame) {
+        self.card_git_inflight.remove(&format!("{machine}\n{pane_id}"));
+        let state = if frame.ok {
+            match frame.result.as_ref().and_then(|d| git_status_from_doc(d)) {
+                Some(status) => GitStatusState::Ready { status },
+                None => GitStatusState::Unavailable {
+                    reason: "incompatible".to_string(),
+                    detail: "git plugin returned an unrecognized status document".to_string(),
+                },
+            }
+        } else {
+            let (code, detail) = rpc_error_parts(frame);
+            let fields = frame.error.as_ref().and_then(|e| e.get("fields")).cloned();
+            match classify_git_error(&code, &detail, fields) {
+                GitClassified::Unavailable { reason, detail } => GitStatusState::Unavailable {
+                    reason: reason.as_str().to_string(),
+                    detail,
+                },
+                GitClassified::RepoError {
+                    code,
+                    detail,
+                    fields,
+                } => GitStatusState::RepoError {
+                    code,
+                    detail,
+                    fields,
+                },
+            }
+        };
+        self.git.record_status(machine, pane_id, state, self.frame_now_ms);
+    }
+
+    /// `fetchSlice` settle — ready carries the fetcher's inner payload;
+    /// failures cache `unavailable` under the shorter error TTL.
+    fn card_slice_result(&mut self, machine: &str, kind: CardSliceKind, key: &str, frame: &RpcResultFrame) {
+        let _ = machine;
+        self.card_inflight.remove(key);
+        let state = if !frame.ok {
+            let (_code, detail) = rpc_error_parts(frame);
+            CardSliceState::Unavailable(detail)
+        } else {
+            let parsed = match (kind, frame.result.as_ref()) {
+                (CardSliceKind::Pr, Some(d)) => {
+                    git_pr_status_from_doc(d).map(CardSliceState::ReadyPr)
+                }
+                (CardSliceKind::Projects, Some(d)) => projects_list_from_doc(d)
+                    .map(|r| CardSliceState::ReadyProjects(r.projects)),
+                (CardSliceKind::Scripts, Some(d)) => project_scripts_list_from_doc(d)
+                    .map(|r| CardSliceState::ReadyScripts(r.scripts)),
+                (CardSliceKind::Checkpoints, Some(d)) => checkpoints_list_from_doc(d)
+                    .map(|r| CardSliceState::ReadyCheckpoints(r.checkpoints)),
+                _ => None,
+            };
+            parsed.unwrap_or_else(|| {
+                CardSliceState::Unavailable(
+                    match kind {
+                        CardSliceKind::Pr => {
+                            "git plugin returned an unrecognized pr status document"
+                        }
+                        CardSliceKind::Projects => {
+                            "projects plugin returned an unrecognized list document"
+                        }
+                        CardSliceKind::Scripts => {
+                            "projects plugin returned an unrecognized scripts list document"
+                        }
+                        CardSliceKind::Checkpoints => {
+                            "checkpoints plugin returned an unrecognized list document"
+                        }
+                    }
+                    .to_string(),
+                )
+            })
+        };
+        self.card_slices.insert(
+            key.to_string(),
+            CardSliceEntry {
+                state,
+                at: self.frame_now_ms,
+            },
+        );
+    }
+
+    /// `runScript` settle — `Started "…"` on a parsed run document,
+    /// `Could not run "…"` + the error text otherwise; `busyScript`
+    /// clears either way (`finally`).
+    fn card_script_run_result(
+        &mut self,
+        machine: &str,
+        project_id: &str,
+        name: &str,
+        _repo: Option<&str>,
+        frame: &RpcResultFrame,
+    ) {
+        self.card_script_busy
+            .remove(&format!("{machine}\n{project_id}\n{name}"));
+        let ok = frame.ok
+            && frame
+                .result
+                .as_ref()
+                .and_then(|d| script_run_result_from_doc(d))
+                .is_some();
+        if ok {
+            self.card_notices
+                .push(("info", format!("Started \"{name}\""), None));
+        } else {
+            let detail = if frame.ok {
+                "projects plugin returned an unrecognized scripts run document".to_string()
+            } else {
+                rpc_error_parts(frame).1
+            };
+            self.card_notices.push((
+                "error",
+                format!("Could not run \"{name}\""),
+                Some(detail),
+            ));
+        }
+    }
 }
 
 /* --------------------------- free helpers ---------------------------- */
@@ -8015,5 +8574,144 @@ mod tests {
         assert_eq!(result.env_names, vec!["DB_PASSWORD".to_string()]);
         let props = host.secrets_props("m1");
         assert_eq!(props["mutations"]["injectResult"]["envNames"], json!(["DB_PASSWORD"]));
+    }
+
+    /* --------------------- context card slices ---------------------- */
+
+    fn git_status_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "pane_id": "p1",
+            "repo": {"root": "/repo", "git_dir": "/repo/.git", "git_common_dir": "/repo/.git", "bare": false},
+            "branch": {"name": "main", "detached": false, "upstream": "origin/main", "ahead": 1.0, "behind": 0.0},
+            "changes": {"staged": 1.0, "unstaged": 2.0, "untracked": 3.0, "conflicted": 0.0}
+        })
+    }
+
+    fn pr_status_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "command": "pr",
+            "action": "status",
+            "pane_id": "p1",
+            "branch": "main",
+            "detached": false,
+            "pr": {"number": 42.0, "title": "Add feature", "state": "OPEN", "isDraft": true, "url": "https://x/pr/42"}
+        })
+    }
+
+    fn projects_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.projects/v1",
+            "command": "list",
+            "projects": [{"id": "hoxay", "title": "hoxay", "repos": [{"root": "/repo"}], "pinned": false, "archived": false}]
+        })
+    }
+
+    #[test]
+    fn card_git_status_result_records_ready_and_repo_root() {
+        let mut host = SurfaceDataHost::new();
+        host.frame_now_ms = 1000;
+        host.card_git_status_result("m1", "p1", &frame(true, git_status_doc()));
+        assert!(host.card_git_ready("m1", "p1"));
+        let report = host.card_git_report("m1", "p1").unwrap();
+        assert_eq!(report.repo.root, "/repo");
+        assert_eq!(report.branch.name, "main");
+        assert!(matches!(
+            host.card_git_status("m1", "p1"),
+            GitStatusState::Ready { .. }
+        ));
+    }
+
+    #[test]
+    fn card_git_status_error_classifies() {
+        let mut host = SurfaceDataHost::new();
+        host.frame_now_ms = 1000;
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "plugin_disabled", "message": "off"}));
+        host.card_git_status_result("m1", "p1", &f);
+        match host.card_git_status("m1", "p1") {
+            GitStatusState::Unavailable { reason, .. } => assert_eq!(reason, "disabled"),
+            other => panic!("expected unavailable, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn card_slices_settle_and_resolve_project() {
+        let mut host = SurfaceDataHost::new();
+        host.frame_now_ms = 1000;
+        // pr slice — the `pr` view inside the status result.
+        host.card_slice_result("m1", CardSliceKind::Pr, "m1\npr:p1", &frame(true, pr_status_doc()));
+        let pr = host.card_pr("m1", "p1", 2000).unwrap();
+        assert_eq!(pr.pr.as_ref().unwrap().number, 42.0);
+        assert!(pr.pr.as_ref().unwrap().is_draft);
+        // projects slice → honest repo-root resolution.
+        host.card_slice_result(
+            "m1",
+            CardSliceKind::Projects,
+            "m1\nprojects",
+            &frame(true, projects_doc()),
+        );
+        let project = host.card_project("m1", "/repo", 2000).unwrap();
+        assert_eq!(project.id, "hoxay");
+        assert!(host.card_project("m1", "/other", 2000).is_none());
+        // Foreign contract rejects like the TS parser.
+        host.card_slice_result(
+            "m1",
+            CardSliceKind::Projects,
+            "m1\nprojects",
+            &frame(true, json!({"contract": "other/v9", "command": "list", "projects": []})),
+        );
+        assert!(host.card_project("m1", "/repo", 2000).is_none());
+    }
+
+    #[test]
+    fn card_slice_freshness_windows() {
+        let mut host = SurfaceDataHost::new();
+        host.frame_now_ms = 1000;
+        host.card_slice_result(
+            "m1",
+            CardSliceKind::Checkpoints,
+            "m1\ncheckpoints:/repo",
+            &frame(
+                true,
+                json!({
+                    "contract": "herdr-plugins.checkpoints/v1",
+                    "command": "list",
+                    "checkpoints": [{"id": "c1", "repo_root": "/repo", "repo_key": "k", "ref": "refs/x", "commit": "abc", "head_sha": "abc", "created_at": "2026-12-01T10:00:00Z", "kind": "manual"}]
+                }),
+            ),
+        );
+        // Fresh inside the 30 s data window.
+        assert_eq!(host.card_checkpoints("m1", "/repo", 20_000).unwrap().len(), 1);
+        // Stale past it → reads as loading (canonical freshSlice).
+        assert!(host.card_checkpoints("m1", "/repo", 40_000).is_none());
+        // Error slices expire under the shorter 10 s window.
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "plugin_error", "message": "boom"}));
+        host.card_slice_result("m1", CardSliceKind::Checkpoints, "m1\ncheckpoints:/repo", &f);
+        assert!(host.card_checkpoints("m1", "/repo", 11_000).is_none());
+    }
+
+    #[test]
+    fn card_script_run_clears_busy_and_queues_notice() {
+        let mut host = SurfaceDataHost::new();
+        host.card_script_busy.insert("m1\nproj\nbuild".to_string());
+        assert!(host.card_script_busy("m1", "proj", "build"));
+        host.card_script_run_result(
+            "m1",
+            "proj",
+            "build",
+            None,
+            &frame(
+                true,
+                json!({"contract": "herdr-plugins.projects/v1", "command": "scripts run", "run": {"run_id": "r1", "result": "running"}}),
+            ),
+        );
+        assert!(!host.card_script_busy("m1", "proj", "build"));
+        let notices = host.take_card_notices();
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].0, "info");
+        assert_eq!(notices[0].1, "Started \"build\"");
     }
 }

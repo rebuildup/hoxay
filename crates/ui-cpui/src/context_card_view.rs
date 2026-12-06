@@ -34,9 +34,12 @@ use crate::automations::{
     automations_schedule_summary, AutomationsMachineStatus, AutomationsTask,
 };
 use crate::bridge_host::BridgeHost;
+use crate::checkpoints::CheckpointEntry;
 use crate::context_card_layout::{resolve_placement, CONTEXT_CARD_GAP, CONTEXT_CARD_WIDTH};
 use crate::conversations::{ConversationsMachineStatus, ConversationsSession};
 use crate::details_card_items as items;
+use crate::git::GitStatusState;
+use crate::project_scripts::{ProjectScript, ProjectSummary};
 use crate::shell::PanelState;
 use crate::usage::{UsageMachineStatus, UsageQuotaReport};
 use protocol_codec::{AgentInfo, PaneInfo, WorkspaceInfo};
@@ -45,10 +48,40 @@ use state_projections::{
     workspace_title,
 };
 
-/// `AGENT_PREVIEW_COUNT`/`SESSION_PREVIEW_COUNT` — section row caps
-/// before the show-more toggle.
+/// `AGENT_PREVIEW_COUNT`/`SESSION_PREVIEW_COUNT`/`SCRIPT_PREVIEW_COUNT`
+/// — section row caps before the show-more toggle.
 const AGENT_PREVIEW_COUNT: usize = 6;
 const SESSION_PREVIEW_COUNT: usize = 5;
+const SCRIPT_PREVIEW_COUNT: usize = 6;
+
+/// Plugin-slice payloads for the Version Control / Project scripts /
+/// Checkpoints sections — cloned out of `SurfaceDataHost` once per
+/// frame (the slices are small; `None` = the canonical `loading` or
+/// `unavailable` kind, which renders no section).
+struct CardPluginData {
+    git_state: GitStatusState,
+    /// `data.pr.data.pr` — the open PR view when the slice is ready.
+    pr: Option<crate::git::GitPrView>,
+    /// Resolved `data.project` (repo-root match) — drives the scripts
+    /// heading action and the run mutation's `--repo` arg.
+    project: Option<ProjectSummary>,
+    repo_root: Option<String>,
+    scripts: Option<Vec<ProjectScript>>,
+    checkpoints: Option<Vec<CheckpointEntry>>,
+}
+
+/// Section visibility — item toggle AND density rung AND actual
+/// content (canonical `show` flags; density resolves `full` always).
+#[derive(Default)]
+struct CardShows {
+    workspace: bool,
+    git: bool,
+    scripts: bool,
+    checkpoints: bool,
+    automations: bool,
+    agents: bool,
+    usage: bool,
+}
 
 /// `agentStatusLabel` (`AgentStatusBadge.tsx`) — LABELS with the
 /// `?? "Unknown"` fallback.
@@ -286,6 +319,72 @@ fn show_more_row(ui: &mut Ui<'_>, colors: &RowColors, remaining: usize, expanded
     action_row(ui, colors, IconName::ChevronDown, &label, false)
 }
 
+/// `InfoRow` with `text-muted-foreground` content — `GitChangesRows`
+/// and the git error rows use muted where plain `InfoRow` inherits
+/// the panel text class.
+fn info_row_meta(ui: &mut Ui<'_>, colors: &RowColors, icon_name: Option<IconName>, text: &str) {
+    ui.row()
+        .h(32.0)
+        .w_fill()
+        .items_center()
+        .gap(10.0)
+        .px(10.0)
+        .children(|ui| {
+            if let Some(name) = icon_name {
+                crate::shell::icon(ui, name, 16.0, colors.icon);
+            }
+            ui.text(text.to_string())
+                .text_size(13.0)
+                .text_color(colors.meta)
+                .truncate();
+        });
+}
+
+/// `LinkRow` — the clickable panel row whose content is a primary
+/// span plus an optional muted suffix (`#123` / `· time`). Same
+/// metrics as `action_row` minus the medium weight. Returns clicked.
+fn link_row(
+    ui: &mut Ui<'_>,
+    colors: &RowColors,
+    icon_name: IconName,
+    primary: &str,
+    meta: Option<&str>,
+) -> bool {
+    let row = ui
+        .row()
+        .h(32.0)
+        .w_fill()
+        .items_center()
+        .gap(10.0)
+        .px(10.0)
+        .rounded(8.0)
+        .hover(|s| s.bg(colors.hover));
+    let (_, resp) = row.children_with_response(|ui| {
+        crate::shell::icon(ui, icon_name, 16.0, colors.icon);
+        ui.row()
+            .w_fill()
+            .min_w(0.0)
+            .items_center()
+            .gap(4.0)
+            .children(|ui| {
+                ui.text(primary.to_string())
+                    .text_size(13.0)
+                    .text_color(colors.label)
+                    .truncate();
+                if let Some(meta) = meta {
+                    ui.text(meta.to_string())
+                        .text_size(13.0)
+                        .text_color(colors.meta)
+                        .truncate();
+                }
+            });
+    });
+    if resp.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    resp.clicked()
+}
+
 /// The card composition. `canvas_rect` is the canvas container's
 /// window-absolute rect; `trigger_rect` the header trigger's (the
 /// popover anchor).
@@ -414,12 +513,84 @@ pub fn workspace_context_card(
             .unwrap_or(true)
     };
 
+    // `useContextCardData` — the plugin slices stay enabled only for
+    // item-visible sections; git status is the repo-root source for
+    // scripts/checkpoints so it runs while any of the three is on.
+    let pane_id = input.pane.pane_id.clone().unwrap_or_default();
+    if !pane_id.is_empty() {
+        panel.data.ensure_context_card_data(
+            bridge,
+            &machine,
+            &pane_id,
+            (vis("git"), vis("scripts"), vis("checkpoints")),
+            now_ms,
+        );
+    }
+    let git_state = if pane_id.is_empty() {
+        GitStatusState::Loading
+    } else {
+        panel.data.card_git_status(&machine, &pane_id)
+    };
+    let git_ready = !matches!(git_state, GitStatusState::Loading);
+    let git_report = if pane_id.is_empty() {
+        None
+    } else {
+        panel.data.card_git_report(&machine, &pane_id)
+    };
+    let repo_root = git_report
+        .as_ref()
+        .map(|r| r.repo.root.clone())
+        .filter(|r| !r.is_empty());
+    let pr = if vis("git") && !pane_id.is_empty() {
+        panel
+            .data
+            .card_pr(&machine, &pane_id, now_ms)
+            .and_then(|r| r.pr)
+    } else {
+        None
+    };
+    let project = repo_root.as_deref().and_then(|root| {
+        panel.data.card_project(&machine, root, now_ms)
+    });
+    let scripts = match (&project, &repo_root) {
+        (Some(p), Some(root)) => panel
+            .data
+            .card_scripts(&machine, &p.id, root, now_ms),
+        _ => None,
+    };
+    let checkpoints = repo_root.as_deref().and_then(|root| {
+        panel.data.card_checkpoints(&machine, root, now_ms)
+    });
+    let plugin = CardPluginData {
+        git_state,
+        pr,
+        project,
+        repo_root,
+        scripts,
+        checkpoints,
+    };
+
     // density = full (recorded diff) — every `allowed` rung passes.
-    let show_workspace = vis("workspace");
-    let show_agents = vis("agents") && (!related.is_empty() || !past_sessions.is_empty());
-    let show_automations = vis("automations") && automations_ready && !automations.is_empty();
-    let show_usage = vis("usage") && usage_ready;
-    let prior = show_workspace || show_agents || show_automations || show_usage;
+    let shows = CardShows {
+        workspace: vis("workspace"),
+        git: vis("git") && git_ready,
+        scripts: vis("scripts")
+            && plugin.project.is_some()
+            && plugin.scripts.as_ref().is_some_and(|s| !s.is_empty()),
+        checkpoints: vis("checkpoints")
+            && plugin.checkpoints.as_ref().is_some_and(|c| !c.is_empty()),
+        automations: vis("automations") && automations_ready && !automations.is_empty(),
+        agents: vis("agents") && (!related.is_empty() || !past_sessions.is_empty()),
+        usage: vis("usage") && usage_ready,
+    };
+    // `prior` — a content section renders before Agents/Usage/Actions.
+    let prior = shows.workspace
+        || shows.git
+        || shows.scripts
+        || shows.checkpoints
+        || shows.automations
+        || shows.agents
+        || shows.usage;
 
     let menu_pos_key = format!("cc-items-menu:{}",input.scope);
     let expand_key = format!("cc-show-agents:{}", input.scope);
@@ -464,7 +635,8 @@ pub fn workspace_context_card(
                             &past_sessions,
                             &automations,
                             &usage_state,
-                            (show_workspace, show_agents, show_automations, show_usage),
+                            &shows,
+                            &plugin,
                             prior,
                             show_all_agents,
                             &expand_toggle,
@@ -540,7 +712,8 @@ fn card_body(
     past_sessions: &[ConversationsSession],
     automations: &[AutomationsTask],
     usage_state: &Option<crate::usage::UsageMachineState>,
-    show: (bool, bool, bool, bool),
+    shows: &CardShows,
+    plugin: &CardPluginData,
     prior: bool,
     show_all_agents: bool,
     expand_toggle: &std::cell::Cell<bool>,
@@ -569,7 +742,7 @@ fn card_body(
         .or_else(|| pane.foreground_cwd.clone().or_else(|| pane.cwd.clone()));
 
     /* ---- Workspace: identity rows only (heading-less first section) */
-    if show.0 {
+    if shows.workspace {
         card_section(ui, colors, "Workspace", false, false, |_| {}, |ui| {
             let known = pane.agent.is_some() && is_known_agent_status(pane.agent_status.as_deref());
             if agent.is_some() || known {
@@ -618,8 +791,248 @@ fn card_body(
         });
     }
 
+    /* ---- Version Control: branch, change counts, PR — summary rows
+        with a link into the docked git surface. ---- */
+    if shows.git {
+        let open_git_surface = std::cell::Cell::new(false);
+        card_section(
+            ui,
+            colors,
+            "Version Control",
+            true,
+            shows.workspace,
+            |ui| {
+                // `FolderGit2Icon` → `FileGit` (icon-ledger approximation,
+                // same glyph the Actions "Source Control" row uses).
+                if icon_action(ui, colors, IconName::FileGit, false) {
+                    open_git_surface.set(true);
+                }
+            },
+            |ui| {
+                match &plugin.git_state {
+                    GitStatusState::Ready { status } => {
+                        let branch = if status.branch.detached {
+                            format!("{} (detached)", status.branch.name)
+                        } else {
+                            status.branch.name.clone()
+                        };
+                        info_row(ui, colors, Some(IconName::GitBranch), &branch, false);
+                        // `GitChangesRows` — muted `n conflicted · n
+                        // staged · n unstaged · n untracked` summary.
+                        let c = &status.changes;
+                        let mut parts: Vec<String> = Vec::new();
+                        if c.conflicted > 0.0 {
+                            parts.push(format!("{} conflicted", c.conflicted as i64));
+                        }
+                        if c.staged > 0.0 {
+                            parts.push(format!("{} staged", c.staged as i64));
+                        }
+                        if c.unstaged > 0.0 {
+                            parts.push(format!("{} unstaged", c.unstaged as i64));
+                        }
+                        if c.untracked > 0.0 {
+                            parts.push(format!("{} untracked", c.untracked as i64));
+                        }
+                        let line = if parts.is_empty() {
+                            "working tree clean".to_string()
+                        } else {
+                            parts.join(" · ")
+                        };
+                        info_row_meta(ui, colors, None, &line);
+                        let ahead = status.branch.ahead.unwrap_or(0.0);
+                        let behind = status.branch.behind.unwrap_or(0.0);
+                        if status.branch.upstream.is_some() && (ahead > 0.0 || behind > 0.0) {
+                            let mut line = String::new();
+                            if ahead > 0.0 {
+                                line.push_str(&format!("↑{} ", ahead as i64));
+                            }
+                            if behind > 0.0 {
+                                line.push_str(&format!("↓{}", behind as i64));
+                            }
+                            info_row_meta(ui, colors, None, &line);
+                        }
+                    }
+                    GitStatusState::RepoError { detail, .. } => {
+                        info_row_meta(ui, colors, None, &format!("git error: {detail}"));
+                    }
+                    GitStatusState::Unavailable { detail, .. } => {
+                        info_row_meta(
+                            ui,
+                            colors,
+                            None,
+                            &format!("git status unavailable: {detail}"),
+                        );
+                    }
+                    GitStatusState::Loading => {}
+                }
+                if let Some(pr) = &plugin.pr {
+                    // `GitPullRequestIcon` → `Compare` (icon-ledger
+                    // approximation — no PR glyph in the cpui set).
+                    let draft = if pr.is_draft { " (draft)" } else { "" };
+                    let title = format!("#{} {}{}", pr.number as i64, pr.title, draft);
+                    if link_row(ui, colors, IconName::Compare, &title, None) {
+                        open_git_surface.set(true);
+                    }
+                }
+            },
+        );
+        if open_git_surface.get() {
+            if let Some(pid) = &pane.pane_id {
+                panel
+                    .store
+                    .open_surface(&scope, crate::right_panel::RightPanelSurface::git(pid));
+            }
+        }
+    }
+
+    /* ---- Project scripts: run rows into the pane's project repo. ---- */
+    if shows.scripts {
+        let open_scripts_surface = std::cell::Cell::new(false);
+        let scripts_key = format!("cc-show-scripts:{}", input.scope);
+        let show_all_scripts: bool = ui.local(&scripts_key, || false);
+        let scripts_expand = std::cell::Cell::new(false);
+        let run_script = std::cell::Cell::new(None::<String>);
+        let project_id = plugin.project.as_ref().map(|p| p.id.clone());
+        let run_repo = if plugin.project.as_ref().is_some_and(|p| p.repos.len() > 1) {
+            plugin.repo_root.clone()
+        } else {
+            None
+        };
+        let scripts: &[ProjectScript] = plugin.scripts.as_deref().unwrap_or(&[]);
+        let visible: &[ProjectScript] = if show_all_scripts {
+            scripts
+        } else {
+            &scripts[..scripts.len().min(SCRIPT_PREVIEW_COUNT)]
+        };
+        card_section(
+            ui,
+            colors,
+            "Project scripts",
+            true,
+            shows.workspace || shows.git,
+            |ui| {
+                // `FileTerminalIcon` → `Terminal` (icon-ledger
+                // approximation); canonical renders the action only
+                // when `data.project` resolved.
+                if plugin.project.is_some()
+                    && icon_action(ui, colors, IconName::Terminal, false)
+                {
+                    open_scripts_surface.set(true);
+                }
+            },
+            |ui| {
+                for script in visible {
+                    let run_name = script.name.clone();
+                    ui.row()
+                        .h(32.0)
+                        .w_fill()
+                        .items_center()
+                        .gap(10.0)
+                        .px(10.0)
+                        .children(|ui| {
+                            crate::shell::icon(ui, IconName::Play, 16.0, colors.icon);
+                            ui.column().w_fill().children(|ui| {
+                                ui.text(script.name.clone())
+                                    .text_size(13.0)
+                                    .text_color(colors.label)
+                                    .truncate();
+                                ui.text(script.command.clone())
+                                    .text_size(11.0)
+                                    .text_color(colors.meta)
+                                    .truncate();
+                            });
+                            // `disabled={busyScript !== null}` — any
+                            // in-flight run disables every row action.
+                            let any_busy = project_id.as_deref().is_some_and(|pid| {
+                                scripts.iter().any(|s| {
+                                    panel
+                                        .data
+                                        .card_script_busy(&machine, pid, &s.name)
+                                })
+                            });
+                            if icon_action(ui, colors, IconName::Play, any_busy) {
+                                run_script.set(Some(run_name.clone()));
+                            }
+                        });
+                }
+                if scripts.len() > SCRIPT_PREVIEW_COUNT
+                    && show_more_row(
+                        ui,
+                        colors,
+                        scripts.len() - SCRIPT_PREVIEW_COUNT,
+                        show_all_scripts,
+                    )
+                {
+                    scripts_expand.set(true);
+                }
+            },
+        );
+        if let Some(surface) = crate::right_panel::RightPanelSurface::for_kind("scripts") {
+            if open_scripts_surface.get() {
+                panel.store.open_surface(&scope, surface);
+            }
+        }
+        if let Some(name) = run_script.take() {
+            if let Some(pid) = project_id.as_deref() {
+                panel.data.card_script_run(
+                    bridge,
+                    &machine,
+                    pid,
+                    &name,
+                    run_repo.clone(),
+                );
+            }
+        }
+        if scripts_expand.get() {
+            ui.local_mut(&scripts_key, || false, |v: &mut bool| *v = !*v);
+        }
+    }
+
+    /* ---- Checkpoints: recent entries; rows open the docked surface. ---- */
+    if shows.checkpoints {
+        let open_checkpoints_surface = std::cell::Cell::new(false);
+        let checkpoints: &[CheckpointEntry] = plugin.checkpoints.as_deref().unwrap_or(&[]);
+        card_section(
+            ui,
+            colors,
+            "Checkpoints",
+            true,
+            shows.workspace || shows.git || shows.scripts,
+            |ui| {
+                if icon_action(ui, colors, IconName::History, false) {
+                    open_checkpoints_surface.set(true);
+                }
+            },
+            |ui| {
+                for entry in checkpoints {
+                    let label = entry.label.clone().unwrap_or_else(|| entry.kind.clone());
+                    // `formatRowTime` — `checkpoints::format_time`
+                    // renders the ISO row time; unparseable input
+                    // passes through like the TS fallback.
+                    let time = crate::checkpoints::format_time(Some(&entry.created_at));
+                    let meta = format!(" · {time}");
+                    if link_row(
+                        ui,
+                        colors,
+                        IconName::History,
+                        &label,
+                        Some(meta.as_str()),
+                    ) {
+                        open_checkpoints_surface.set(true);
+                    }
+                }
+            },
+        );
+        if open_checkpoints_surface.get() {
+            panel.store.open_surface(
+                &scope,
+                crate::right_panel::RightPanelSurface::checkpoints(pane.pane_id.as_deref()),
+            );
+        }
+    }
+
     /* ---- Automations: pane/workspace-bound tasks ---- */
-    if show.2 {
+    if shows.automations {
         let mut run_now: Option<String> = None;
         let mut toggle: Option<(String, bool)> = None;
         // Shared by the heading-action and row-edit closures — both
@@ -630,7 +1043,7 @@ fn card_body(
             colors,
             "Automations",
             true,
-            show.0,
+            shows.workspace || shows.git || shows.scripts || shows.checkpoints,
             |ui| {
                 if icon_action(ui, colors, IconName::CalendarCheck, false) {
                     open_automations.set(true);
@@ -709,7 +1122,7 @@ fn card_body(
     }
 
     /* ---- Agents: related live agents + past sessions ---- */
-    if show.1 {
+    if shows.agents {
         let show_all = show_all_agents;
         let mut focus_pane: Option<String> = None;
         let mut open_conversations = false;
@@ -759,7 +1172,7 @@ fn card_body(
     }
 
     /* ---- Usage: provider quota windows ---- */
-    if show.3 {
+    if shows.usage {
         card_section(ui, colors, "Usage", true, prior, |_| {}, |ui| {
             if let Some(report) = usage_state.as_ref().and_then(|s| s.quota.as_ref()) {
                 usage_rows(ui, colors, report);

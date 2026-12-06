@@ -824,6 +824,122 @@ pub struct GitPrCreateResult {
     pub number: Option<f64>,
 }
 
+/* --------------------------- pr doc parsers --------------------------- */
+
+/// `gitPrActor` — gh emits a bare login string or `{login}`.
+fn git_pr_actor_from_doc(raw: Option<&Value>) -> GitPrActor {
+    match raw {
+        Some(Value::String(s)) => GitPrActor {
+            login: Some(s.clone()),
+        },
+        Some(v) if v.is_object() => GitPrActor {
+            login: jstr(v, "login").map(str::to_string),
+        },
+        _ => GitPrActor { login: None },
+    }
+}
+
+/// `gitPrBaseFromDoc` — shared projection for `pr` documents:
+/// foreign contracts, a mismatched `command`/`action`, or a missing
+/// `pane_id` all reject.
+fn git_pr_base_from_doc(doc: &Value, action: &str) -> Option<GitPrBase> {
+    if !contract_allowed(doc) {
+        return None;
+    }
+    if jstr(doc, "command") != Some("pr") || jstr(doc, "action") != Some(action) {
+        return None;
+    }
+    let pane_id = jstr(doc, "pane_id")?;
+    Some(GitPrBase {
+        pane_id: pane_id.to_string(),
+        repo_root: jstr(doc, "repo_root").map(str::to_string),
+        repo: jstr(doc, "repo").map(str::to_string),
+        generated_at: jstr(doc, "generated_at").map(str::to_string),
+    })
+}
+
+/// `gitPrViewFromDoc` — bounded `pr view`/`pr status` projection.
+/// `number` is the only required field; checks ride
+/// `statusCheckRollup`, reviews `reviews` (both lenient arrays).
+fn git_pr_view_from_doc(raw: Option<&Value>) -> Option<GitPrView> {
+    let raw = raw?;
+    if !is_record(raw) {
+        return None;
+    }
+    let number = jnum(raw, "number")?;
+    let checks = raw
+        .get("statusCheckRollup")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter(|c| c.is_object())
+                .map(|c| GitPrCheck {
+                    name: jstr(c, "name").map(str::to_string),
+                    status: jstr(c, "status").map(str::to_string),
+                    conclusion: jstr(c, "conclusion").map(str::to_string),
+                    workflow: jstr(c, "workflow").map(str::to_string),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let reviews = raw
+        .get("reviews")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter(|r| r.is_object())
+                .map(|r| GitPrReview {
+                    author: jstr(r, "author").map(str::to_string),
+                    state: jstr(r, "state").map(str::to_string),
+                    submitted_at: jstr(r, "submittedAt").map(str::to_string),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Some(GitPrView {
+        number,
+        title: jstr(raw, "title").unwrap_or("").to_string(),
+        state: jstr(raw, "state").unwrap_or("").to_string(),
+        is_draft: jbool(raw, "isDraft"),
+        author: git_pr_actor_from_doc(raw.get("author")),
+        head_ref_name: jstr(raw, "headRefName").unwrap_or("").to_string(),
+        base_ref_name: jstr(raw, "baseRefName").unwrap_or("").to_string(),
+        mergeable: jstr(raw, "mergeable").map(str::to_string),
+        merge_state_status: jstr(raw, "mergeStateStatus").map(str::to_string),
+        review_decision: jstr(raw, "reviewDecision").map(str::to_string),
+        url: jstr(raw, "url").unwrap_or("").to_string(),
+        body: jstr(raw, "body").unwrap_or("").to_string(),
+        body_truncated: jbool(raw, "body_truncated"),
+        additions: jnum(raw, "additions"),
+        deletions: jnum(raw, "deletions"),
+        changed_files: jnum(raw, "changedFiles"),
+        created_at: jstr(raw, "createdAt").map(str::to_string),
+        updated_at: jstr(raw, "updatedAt").map(str::to_string),
+        checks,
+        checks_truncated: jbool(raw, "checks_truncated"),
+        reviews,
+    })
+}
+
+/// `gitPrStatusFromDoc` — `pr status` result document; `pr: null` is
+/// the normal no-open-PR state, an unparseable `pr` degrades to null
+/// rather than rejecting the document.
+pub fn git_pr_status_from_doc(doc: &Value) -> Option<GitPrStatusResult> {
+    let base = git_pr_base_from_doc(doc, "status")?;
+    let branch = jstr(doc, "branch")?;
+    let pr = match doc.get("pr") {
+        None | Some(Value::Null) => None,
+        Some(raw) => git_pr_view_from_doc(Some(raw)),
+    };
+    Some(GitPrStatusResult {
+        base,
+        action: "status".to_string(),
+        branch: branch.to_string(),
+        detached: jbool(doc, "detached"),
+        pr,
+    })
+}
+
 /* ---------------------------- mutations ------------------------------- */
 
 /// Mutation documents (git-v1 @d057830, issue #228) share
