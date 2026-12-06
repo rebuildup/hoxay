@@ -1584,8 +1584,8 @@ fn pane_actions_menu(
         // min-w-0`: shrink to the widest item, no floor.
         ui.column()
             .rounded(8.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .p(4.0)
             .children(|ui| {
                 let menu_state = cx.pane_menu.clone();
@@ -1932,8 +1932,8 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
         ui.column()
             .max_w(256.0)
             .rounded(6.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .px(8.0)
             .py(4.0)
             .gap(2.0)
@@ -1999,8 +1999,8 @@ fn tab_context_menu(
         ui.column()
             .min_w(160.0)
             .rounded(8.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .p(4.0)
             .children(|ui| {
                 let mut item =
@@ -2131,8 +2131,8 @@ fn pane_context_menu(
         ui.column()
             .min_w(160.0)
             .rounded(8.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .p(4.0)
             .children(|ui| {
                 let cm2 = ctx_menu.clone();
@@ -3938,8 +3938,8 @@ fn panel_add_menu(
         ui.column()
             .min_w(160.0)
             .rounded(8.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .p(4.0)
             .children(|ui| {
                 for action in panel_add_actions(focused_pane) {

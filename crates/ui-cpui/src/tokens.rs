@@ -41,6 +41,14 @@ pub struct Tokens {
     pub foreground: Color,
     pub card: Color,
     pub popover: Color,
+    /// `dropdown-glass` surface — `--popover` composited at the
+    /// utility's effective alpha (18% + 82%×`--glass-opacity` 80% =
+    /// 83.6%) over whatever is beneath; the backdrop blur/saturate is
+    /// unported (#1015).
+    pub dropdown_glass: Color,
+    /// `dropdown-glass` border — `--contrast-foreground` (= `--foreground`)
+    /// at 10%, not the opaque `--border` mix.
+    pub dropdown_glass_border: Color,
     pub primary: Color,
     pub primary_foreground: Color,
     pub secondary: Color,
@@ -131,6 +139,8 @@ pub fn tokens(dark: bool) -> Tokens {
             foreground: fg,
             card,
             popover: card,
+            dropdown_glass: card.alpha(0.836),
+            dropdown_glass_border: fg.alpha(0.10),
             primary: hex(0x346bf1), // oklch(0.571 0.21 264)
             primary_foreground: hex(0xffffff),
             secondary: white3,
@@ -186,6 +196,8 @@ pub fn tokens(dark: bool) -> Tokens {
             foreground: hex(0x18181b), // zinc-900
             card: hex(0xffffff),
             popover: hex(0xffffff),
+            dropdown_glass: hex(0xffffff).alpha(0.836),
+            dropdown_glass_border: hex(0x18181b).alpha(0.10),
             primary: hex(0x1b4ed8), // oklch(0.488 0.217 264)
             primary_foreground: hex(0xffffff),
             secondary: hex(0xfafafb),            // zinc-50

@@ -415,6 +415,18 @@ simplified renderings are not a reference.
     `ax_raise` activates via `NSRunningApplication.activateAllWindows`
     before the AX calls; the earlier on-screen-only probe failed
     outright when the active Space differed.
+  - 2026-12-06 `dropdown-glass` surface parity: floating menus,
+    tooltips, popovers and toasts approximated the utility as opaque
+    `--popover` + `--border`; canonical resolves `--popover` at an
+    effective 83.6% alpha (18% + 82%×`--glass-opacity` 80%) over the
+    backdrop with a `--contrast-foreground` 10% border (backdrop
+    blur/saturate remains unported). New `dropdown_glass` /
+    `dropdown_glass_border` tokens now back every glass surface
+    (shell menus ×5, sidebar menus ×4, `components/{menu,popover,
+    tooltip,toast}`); dialogs keep the opaque popover. The agent
+    hover card also gained its canonical `sideOffset=16` via the new
+    `Place::Anchored::gap`. Refreshed rows: `panel-add` 3.21 → 2.95,
+    `pane-menu` 3.01 → 2.89.
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context

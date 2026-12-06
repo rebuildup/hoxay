@@ -14,7 +14,8 @@
 //!
 //! Highlight/keyboard navigation, portal positioning, sub-menu open
 //! state and item activation are not wired — recorded diffs.
-//! `dropdown-glass` approximates to solid `--popover` + border, and
+//! `dropdown-glass` approximates to `--popover` @83.6% alpha +
+//! `--contrast-foreground` 10% border (backdrop blur unported), and
 //! per-child text color (destructive/accent) cannot be propagated to
 //! already-rendered children — recorded diffs.
 
@@ -52,7 +53,7 @@ fn popup(
     let menu_label = label_of(children);
     let mut build = |ui: &mut Ui<'_>| {
         surface(ui, Role::Menu, &menu_label, false, false, |ui| {
-            let mut panel = ui.column().rounded(8.0).border(1.0, t.border).bg(t.popover);
+            let mut panel = ui.column().rounded(8.0).border(1.0, t.dropdown_glass_border).bg(t.dropdown_glass);
             panel = if content_width {
                 panel
             } else {

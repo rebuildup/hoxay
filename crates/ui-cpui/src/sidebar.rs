@@ -835,8 +835,8 @@ fn folder_context_menu(
         ui.column()
             .min_w(160.0)
             .rounded(8.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
@@ -1011,8 +1011,8 @@ fn workspace_context_menu(
         ui.column()
             .min_w(160.0)
             .rounded(8.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
@@ -1520,9 +1520,9 @@ fn agent_row(
 }
 
 /// `AgentHoverCard` overlay — canonical `TooltipPopup side="right"
-/// align="start" sideOffset=16` (approximation: no offset, solid
-/// popover surface instead of glass — same recorded diff class as the
-/// menu overlays). Content reuses the component-harness renderer.
+/// align="start" sideOffset=16`; surface is `dropdown-glass`
+/// (popover @83.6% + fg 10% border — backdrop blur unported).
+/// Content reuses the component-harness renderer.
 fn agent_hover_card(
     ui: &mut Ui<'_>,
     anchor: cpui::Rect,
@@ -1534,13 +1534,13 @@ fn agent_hover_card(
         anchor,
         side: cpui::Side::Right,
         align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
+        gap: 16.0,
     })
     .children(|ui| {
         ui.column()
             .rounded(8.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .p(4.0)
             .children(|ui| {
                 shell_rows::render_agent_hover_card(ui, props, &[], cx);
@@ -1592,8 +1592,8 @@ fn agent_context_menu(
         ui.column()
             .min_w(160.0)
             .rounded(8.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,

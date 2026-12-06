@@ -683,8 +683,9 @@ pub(crate) fn render_toast_entries(
     card_rects
 }
 
-/// One `Toast.Root` card: `dropdown-glass` surface (`--popover` +
-/// border + shadow approximation) around `Toast.Content`. `height`
+/// One `Toast.Root` card: `dropdown-glass` surface (`--popover` @83.6%
+/// alpha + `--contrast-foreground` 10% border; blur unported, shadow
+/// approximated) around `Toast.Content`. `height`
 /// is `Some` only for collapsed-behind cards, whose Web leg clamps
 /// `--toast-calc-height` to the frontmost toast's height.
 fn render_card(
@@ -701,8 +702,8 @@ fn render_card(
         .column()
         .w(width)
         .rounded(8.0)
-        .border(1.0, t.border)
-        .bg(t.popover)
+        .border(1.0, t.dropdown_glass_border)
+        .bg(t.dropdown_glass)
         .shadow(24.0, 8.0, cpui::Color::hex(0x000000).alpha(0.25));
     if let Some(h) = height {
         card = card.h(h);
