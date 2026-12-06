@@ -87,8 +87,15 @@ fail() {
   exit 1
 }
 
+# CPUI_SKIP_LEASE=1 is used by capture-shell-matrix.sh, which holds the
+# machine-global lease for the whole matrix run; the per-leg watchdog still
+# enforces this leg's budget and reaps only this leg's recorded pids.
 LEASE_ARGS=()
-[[ -n "${UI_LEASE_FILE:-}" ]] && LEASE_ARGS=(--lease-file "$UI_LEASE_FILE")
+if [[ "${CPUI_SKIP_LEASE:-0}" == "1" ]]; then
+  LEASE_ARGS=(--no-lease)
+elif [[ -n "${UI_LEASE_FILE:-}" ]]; then
+  LEASE_ARGS=(--lease-file "$UI_LEASE_FILE")
+fi
 bun harness/ui/watchdog-cli.ts \
   --budget-ms "${UI_BUDGET_RUN:-600000}" \
   --pids-file "$PIDS_FILE" \

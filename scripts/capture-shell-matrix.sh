@@ -20,8 +20,11 @@
 #
 # Usage: scripts/capture-shell-matrix.sh [scenario ...]
 #   default: all scenarios below
-#   env: UI_SESSION (default ht3cpui), OUT (default
-#        docs/design/evidence/shell-matrix), UI_BUDGET_RUN,
+#   env: UI_SESSION (default: a run-unique ht3cpui-matrix-* session),
+#        OUT (default docs/design/evidence/shell-matrix),
+#        UI_BUDGET_RUN (per-leg CPUI watchdog budget, passthrough),
+#        MATRIX_BUDGET_MS (whole-run watchdog/lease budget, default 1h),
+#        MATRIX_READY_MS (per-service readiness deadline, default 30s),
 #        UI_LEASE_FILE (watchdog/lease passthrough to capture-cpui.sh),
 #        CPUI_APP_BIN (prebuilt hoxay-cpui binary — the CPUI leg skips
 #        its cargo build; used when the main checkout has unrelated
@@ -30,13 +33,23 @@ set -euo pipefail
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-SESSION="${UI_SESSION:-ht3cpui}"
+RUN_ID="$(date +%Y%m%d-%H%M%S)-$$"
+SESSION="${UI_SESSION:-ht3cpui-matrix-$RUN_ID}"
 SOCK="$HOME/.config/herdr/sessions/$SESSION/herdr.sock"
 OUT="${OUT:-docs/design/evidence/shell-matrix}"
 ISO_STATE="$(mktemp -d -t shell-matrix-state)"
 TMP="$(mktemp -d -t shell-matrix-spec)"
-DIAG_DIR="$TMP/diag"
+# Diagnostics must survive a failed run: keep them under the repo's .tmp
+# (transient, untracked) instead of inside the mktemp spec dir that cleanup
+# removes on success.
+DIAG_DIR="$REPO_ROOT/.tmp/shell-matrix-diag/$RUN_ID"
 mkdir -p "$DIAG_DIR"
+START_MS="$(python3 -c 'import time; print(int(time.time()*1000))')"
+STAGE="init"
+LAST_PROBE=""
+FAILED=0
+MATRIX_READY_MS="${MATRIX_READY_MS:-30000}"
+MATRIX_BUDGET_MS="${MATRIX_BUDGET_MS:-3600000}"
 
 # --- ports -------------------------------------------------------------
 free_port() {
@@ -54,16 +67,107 @@ for spec in "bridge:$BRIDGE_PORT" "vite:$VITE_PORT" "cdp:$CDP_PORT"; do
     exit 1
   fi
 done
-VITE_BASE="http://localhost:$VITE_PORT/"
+VITE_BASE="http://127.0.0.1:$VITE_PORT/"
 ELECTRON_PROFILE="$ISO_STATE/cdp-profile"
 
 # --- process bookkeeping ----------------------------------------------
 PIDS_FILE="$DIAG_DIR/pids.txt"
 : >"$PIDS_FILE"
+WATCHDOG_LOG="$DIAG_DIR/watchdog.log"
 BRIDGE_PID=""
 VITE_PID=""
 HERDR_PID=""
+WATCHDOG_PID=""
 record_pid() { echo "$1 $2" >>"$PIDS_FILE"; }
+
+now_ms() { python3 -c 'import time; print(int(time.time()*1000))'; }
+
+write_run_json() {
+  python3 - "$DIAG_DIR/run.json" <<'PY'
+import json, os, subprocess, sys
+path = sys.argv[1]
+def git(*args):
+    try:
+        return subprocess.check_output(["git", *args], text=True).strip()
+    except Exception:
+        return ""
+scenarios = os.environ.get("MATRIX_SCENARIOS", "").split()
+doc = {
+    "runId": os.environ.get("RUN_ID", ""),
+    "startedAt": os.environ.get("STARTED_AT", ""),
+    "repoRoot": os.environ.get("REPO_ROOT", ""),
+    "gitSha": git("rev-parse", "HEAD"),
+    "gitBranch": git("rev-parse", "--abbrev-ref", "HEAD"),
+    "session": os.environ.get("SESSION", ""),
+    "socket": os.environ.get("SOCK", ""),
+    "out": os.environ.get("OUT", ""),
+    "ports": {
+        "bridge": int(os.environ.get("BRIDGE_PORT", "0") or 0),
+        "vite": int(os.environ.get("VITE_PORT", "0") or 0),
+        "cdp": int(os.environ.get("CDP_PORT", "0") or 0),
+    },
+    "scenarios": scenarios,
+}
+json.dump(doc, open(path, "w"), indent=2)
+PY
+}
+
+write_failure_json() {
+  FAIL_MESSAGE="$*" \
+  FAIL_STAGE="$STAGE" \
+  FAIL_ELAPSED_MS="$(( $(now_ms) - START_MS ))" \
+  FAIL_LAST_PROBE="$LAST_PROBE" \
+  FAIL_PIDS_FILE="$PIDS_FILE" \
+  python3 - "$DIAG_DIR/failure.json" <<'PY'
+import json, os, subprocess, sys
+path = sys.argv[1]
+run_path = os.path.join(os.path.dirname(path), "run.json")
+doc = {}
+try:
+    doc = json.load(open(run_path))
+except Exception:
+    pass
+pids = []
+pids_file = os.environ.get("FAIL_PIDS_FILE", "")
+if pids_file and os.path.exists(pids_file):
+    for line in open(pids_file):
+        line = line.strip()
+        if not line:
+            continue
+        pid_s, _, label = line.partition(" ")
+        try:
+            pid = int(pid_s)
+        except ValueError:
+            continue
+        try:
+            out = subprocess.check_output(
+                ["ps", "-p", str(pid), "-o", "pid=,stat=,command="],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+        except Exception:
+            out = ""
+        alive = bool(out)
+        stat = ""
+        command = ""
+        if out:
+            parts = out.split(None, 2)
+            if len(parts) >= 2:
+                stat = parts[1]
+            if len(parts) >= 3:
+                command = parts[2]
+        pids.append({"pid": pid, "label": label.strip(), "alive": alive, "stat": stat, "command": command})
+doc.update({
+    "failedAt": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+    "stage": os.environ.get("FAIL_STAGE", ""),
+    "message": os.environ.get("FAIL_MESSAGE", ""),
+    "elapsedMs": int(os.environ.get("FAIL_ELAPSED_MS", "0") or 0),
+    "lastProbe": os.environ.get("FAIL_LAST_PROBE", ""),
+    "processes": pids,
+})
+json.dump(doc, open(path, "w"), indent=2)
+PY
+}
 
 cleanup() {
   for pid in "$BRIDGE_PID" "$VITE_PID"; do
@@ -72,21 +176,73 @@ cleanup() {
   if [[ -s "$PIDS_FILE" ]]; then
     bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 || true
   fi
-  # Leave the fixture session running (same convention as
-  # capture-cpui.sh): it is the dedicated ht3cpui session.
-  rm -rf "$ISO_STATE" "$TMP"
+  [[ -n "$WATCHDOG_PID" ]] && kill "$WATCHDOG_PID" 2>/dev/null || true
+  # Success removes the mktemp state/spec dirs; failure keeps DIAG_DIR (and
+  # the spec dir for postmortem) under stable paths.
+  if [[ "$FAILED" != "1" ]]; then
+    rm -rf "$ISO_STATE" "$TMP" "$DIAG_DIR"
+  else
+    rm -rf "$ISO_STATE" "$TMP"
+  fi
 }
 trap cleanup EXIT
 fail() {
+  FAILED=1
+  write_failure_json "$@" || true
   echo "capture-shell-matrix: $*" >&2
   echo "diagnostics kept at: $DIAG_DIR" >&2
   exit 1
 }
 
-# The matrix itself does NOT hold the machine-global UI verification
-# lease: each capture-cpui.sh leg acquires it for its own windowed
-# capture (legs run sequentially, so there is no self-contention), and
-# the Electron leg drives headless Chrome which needs no lease.
+# The matrix holds the machine-global UI verification lease for the whole
+# run (fixture seed/mutate + bridge restart are shared state), while each
+# capture-cpui.sh leg runs with CPUI_SKIP_LEASE=1 so it does not
+# self-contend on the lease it would otherwise acquire per window.
+LEASE_ARGS=()
+[[ -n "${UI_LEASE_FILE:-}" ]] && LEASE_ARGS=(--lease-file "$UI_LEASE_FILE")
+bun harness/ui/watchdog-cli.ts \
+  --budget-ms "$MATRIX_BUDGET_MS" \
+  --pids-file "$PIDS_FILE" \
+  --diag-dir "$DIAG_DIR" \
+  --label "capture-shell-matrix $SESSION" \
+  ${LEASE_ARGS[@]+"${LEASE_ARGS[@]}"} \
+  --owner "${USER:-?}@$(hostname)" \
+  --worktree "$REPO_ROOT" \
+  --session "$SESSION" \
+  --ports "bridge=$BRIDGE_PORT,vite=$VITE_PORT,cdp=$CDP_PORT" \
+  >"$WATCHDOG_LOG" 2>&1 &
+WATCHDOG_PID=$!
+sleep 0.5
+if ! kill -0 "$WATCHDOG_PID" 2>/dev/null; then
+  cat "$WATCHDOG_LOG" >&2
+  fail "watchdog/lease failed to start (see above)"
+fi
+
+# Bounded HTTP readiness: monotonic deadline, per-probe timeout capped by
+# the remaining budget, no re-probe after success. The helper prints one
+# JSON result; LAST_PROBE feeds failure.json.
+wait_http() { # $1 = url, $2 = label
+  STAGE="wait-$2"
+  LAST_PROBE="$(bun scripts/capture-matrix-readiness.ts wait-http "$1" \
+    --budget-ms "$MATRIX_READY_MS" --probe-timeout-ms 2000 --poll-ms 250)" || {
+    return 1
+  }
+}
+check_port() { # $1 = port, $2 = root pid, $3 = label
+  STAGE="check-$3"
+  LAST_PROBE="$(bun scripts/capture-matrix-readiness.ts check-port "$1" --root-pid "$2")" || {
+    return 1
+  }
+}
+kill_tree() { # $1 = pid, $2 = label — reap only this pid + descendants
+  local f="$DIAG_DIR/reap-$2-$$.txt"
+  echo "$1 $2" >"$f"
+  bun harness/ui/reap-cli.ts --pids-file "$f" >/dev/null 2>&1 || true
+  rm -f "$f"
+}
+
+export RUN_ID START_MS REPO_ROOT SESSION SOCK OUT BRIDGE_PORT VITE_PORT CDP_PORT \
+  STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # --- fixture session ---------------------------------------------------
 if [[ ! -S "$SOCK" ]]; then
@@ -101,33 +257,32 @@ done
 [[ -S "$SOCK" ]] || fail "herdr session socket did not appear: $SOCK"
 
 # --- Electron leg stack (bridge + vite, once per run) ------------------
+# All URLs use 127.0.0.1 and vite is pinned to that bind: `localhost` can
+# resolve to ::1 while the bridge binds IPv4, which produced the
+# connect-timeout readiness failure this ticket fixes.
 bridge_up() {
+  STAGE="bridge-spawn"
   PORT="$BRIDGE_PORT" HERDR_T3_PORT="$BRIDGE_PORT" HERDR_SOCKET="$SOCK" \
-    HERDR_T3_ALLOWED_ORIGINS="http://localhost:$VITE_PORT,http://127.0.0.1:$VITE_PORT" \
+    HERDR_T3_ALLOWED_ORIGINS="http://127.0.0.1:$VITE_PORT" \
     XDG_STATE_HOME="$ISO_STATE" \
     bun run server >"$DIAG_DIR/bridge.log" 2>&1 &
   BRIDGE_PID=$!
   record_pid "$BRIDGE_PID" bridge
-  # Wait on the bridge's own health route — on restart the vite server
-  # is already up and would mask a dead bridge.
-  for i in $(seq 1 60); do
-    curl -sf -m 5 "http://localhost:$BRIDGE_PORT/api/health" >/dev/null 2>&1 && return 0
-    sleep 0.5
-  done
-  return 1
+  wait_http "http://127.0.0.1:$BRIDGE_PORT/api/health" bridge || return 1
+  check_port "$BRIDGE_PORT" "$BRIDGE_PID" bridge || return 1
 }
-# vite only needs to be up once; the bridge is restarted for
-# multi-machine so endpoints.json is read fresh.
-HERDR_T3_PORT="$BRIDGE_PORT" bun --bun vite --port "$VITE_PORT" --strictPort \
-  >"$DIAG_DIR/vite.log" 2>&1 &
-VITE_PID=$!
-record_pid "$VITE_PID" vite
-bridge_up || fail "bridge/vite did not come up (logs in $DIAG_DIR)"
-for i in $(seq 1 60); do
-  curl -sf -m 5 "http://localhost:$VITE_PORT/" >/dev/null 2>&1 && break
-  sleep 0.5
-done
-curl -sf -m 5 "http://localhost:$VITE_PORT/" >/dev/null || fail "vite did not come up"
+vite_up() {
+  STAGE="vite-spawn"
+  HERDR_T3_PORT="$BRIDGE_PORT" bun --bun vite --host 127.0.0.1 --port "$VITE_PORT" --strictPort \
+    >"$DIAG_DIR/vite.log" 2>&1 &
+  VITE_PID=$!
+  record_pid "$VITE_PID" vite
+  wait_http "http://127.0.0.1:$VITE_PORT/" vite || return 1
+  check_port "$VITE_PORT" "$VITE_PID" vite || return 1
+}
+STAGE="electron-stack"
+vite_up || fail "vite did not come up (lastProbe in failure.json; logs in $DIAG_DIR)"
+bridge_up || fail "bridge did not come up (lastProbe in failure.json; logs in $DIAG_DIR)"
 echo "electron leg stack up: bridge=:$BRIDGE_PORT vite=:$VITE_PORT cdp=:$CDP_PORT"
 
 # --- fixture helpers ----------------------------------------------------
@@ -318,8 +473,10 @@ run_leg() { # $1 = scenario name (dashes ok), $2 = underscored fn suffix
   ELEC_SELECT_WORKSPACE="$SC_SELECT_WS" \
   UI_SESSION="$SESSION" \
     env CPUI_KEEP_FIXTURE=1 CPUI_SCENARIO="$sc" CPUI_WINDOW_SIZE="$SC_WIN" \
-      CPUI_XDG_STATE_HOME="$ISO_STATE" \
+      CPUI_XDG_STATE_HOME="$ISO_STATE" CPUI_SKIP_LEASE=1 \
+      STAGE="scenario-$sc-cpui" \
       ./scripts/capture-cpui.sh "$OUT/$sc/cpui" || fail "cpui leg failed: $sc"
+  STAGE="scenario-$sc-electron"
   ELEC_UI_STATE_JSON="$TMP/electron-state-$sc.json" \
   ELEC_VIEWPORT="$SC_VIEWPORT" \
   ELEC_CDP_PORT="$CDP_PORT" \
@@ -354,6 +511,8 @@ if [[ $# -gt 0 ]]; then
 else
   SCENARIOS=("${SCENARIOS_ALL[@]}")
 fi
+export MATRIX_SCENARIOS="${SCENARIOS[*]}"
+write_run_json
 
 for sc in "${SCENARIOS[@]}"; do
   # Per-scenario viewport/state/action knobs.
@@ -370,8 +529,9 @@ for sc in "${SCENARIOS[@]}"; do
     cat >"$ISO_STATE/herdr/client/endpoints.json" <<'JSON'
 {"ssh":[{"id":"m-matrix-fixture","label":"matrix-fixture","target":"matrix-fixture.invalid:22","session":"default","enabled":true}]}
 JSON
-    kill "$BRIDGE_PID" 2>/dev/null || true
-    sleep 1
+    kill_tree "$BRIDGE_PID" bridge-restart
+    BRIDGE_PID=""
+    STAGE="bridge-restart"
     bridge_up || fail "bridge restart for multi-machine failed"
     MATRIX_MULTI_DONE=1
   fi
