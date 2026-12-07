@@ -1,0 +1,87 @@
+name: cpui-scope
+
+# Trusted CPUI layer-freeze scope gate (issue #1071, #908:2026-12-04).
+#
+# Staged rollout on `pull_request`: since 2025-12-08 `pull_request_target`
+# always resolves the workflow definition from the repository *default*
+# branch, so a gate introduced on a release branch cannot fire there
+# until release->main lands. Under `pull_request` the YAML itself is
+# head-controlled — candidates could neuter this file — so the job keeps
+# the trusted parts out of band: it verifies the workflow file is
+# byte-identical to the base version (catches drift/lazy edits), then
+# checks out the PR *base* SHA for the gate script
+# (`scripts/check-cpui-scope.ts`) and contract state
+# (`docs/migration/cpui-layer-state.json`). Approvals only count when
+# they already exist in the trusted base state, so candidates cannot
+# approve their own hunks. Full workflow-definition trust arrives when
+# this file reaches the default branch and the trigger moves to
+# `pull_request_target`; until the `cpui-scope` check is promoted to a
+# required status check it stays advisory, and `integration-path` is
+# unchanged.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  cpui-scope:
+    name: cpui-scope
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate integration path
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          echo "base=$BASE head=$HEAD"
+          case "$BASE" in
+            release-*)
+              case "$HEAD" in
+                release-*)
+                  echo "OK: release-train sync; CPUI scope gate applies to ticket PRs"
+                  exit 0
+                  ;;
+                *)
+                  echo "OK: ticket PR candidate ($HEAD -> $BASE); scope gate follows"
+                  ;;
+              esac
+              ;;
+            *)
+              echo "SKIP: CPUI scope gate only applies to release-* bases; got '$BASE'"
+              exit 0
+              ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify workflow file matches trusted base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          if ! git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- .github/workflows/cpui-scope.yml; then
+            echo "FAIL: candidate modified .github/workflows/cpui-scope.yml; the gate definition is trusted-base only"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: oven-sh/setup-bun@v2
+      - name: Enforce trusted-base CPUI freeze
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          bun scripts/check-cpui-scope.ts "$BASE_SHA" "$HEAD_SHA"
