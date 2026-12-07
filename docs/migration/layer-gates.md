@@ -6,7 +6,12 @@ components required by L1b's actual product shell are part of #1015, not
 an excuse to defer its structure. Plugin-specific surfaces and #940/#1006
 application composition remain frozen until their prerequisites hold.
 `cpui-layer-state.json` records machine-readable acceptance and exact scope
-approvals. This narrative preserves implementation evidence; it does not
+approvals — hunk approvals for protected sources plus exact base/head blob
+`contentApprovals` for every CPUI product input (include_* targets and
+declared generation inputs) regardless of where the file lives.
+`scripts/cpui-scope-approvals.ts` is the reviewed bulk procedure that
+produces those records from an independently reviewed proposal.
+This narrative preserves implementation evidence; it does not
 issue acceptance, and an old PASS or recorded diff cannot lift a freeze.
 
 ## Gate rule

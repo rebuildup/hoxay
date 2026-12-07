@@ -363,8 +363,20 @@ records the CPUI-specific boundary.
   exact patch scopes. Unknown CPUI changes fail closed. An approval is
   tied to the base source blob, individual hunk and hashed canonical
   references, so a mixed file cannot acquire blanket permission. Scope
+  is not path-based alone: any direct or indirect CPUI product input —
+  `include_bytes!`/`include_str!`/`include!` targets of protected
+  sources scanned at both merge-base and head, plus `productInputs`
+  declared in the trusted state (generation sources such as
+  `scripts/gen-lucide-icons.ts`) — requires an exact base/head blob
+  `contentApprovals` entry wherever it lives in the repo; relocating an
+  unapproved binary outside the protected paths is not an escape, and
+  unrelated repository assets stay out of scope. Scope
   classification is independently reviewed before it becomes trusted base
-  state; it is not layer acceptance. A candidate cannot promote its own
+  state; it is not layer acceptance. `scripts/cpui-scope-approvals.ts
+  propose|install` is the bulk procedure: it enumerates the exact diff,
+  classifies against canonical sources, and installs only after
+  re-verifying every hunk digest, blob pair and canonical hash —
+  candidates still cannot mint approvals for themselves. A candidate cannot promote its own
   acceptance state or use gate edits, old PASS or port-ledger diffs to
   unfreeze itself. Layer acceptance needs a separate reviewed procedure
   with the #908 evidence; no automatic acceptance issuer exists.
