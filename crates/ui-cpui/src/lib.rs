@@ -40,3 +40,5 @@ pub mod tokens;
 pub mod usage;
 pub mod window_chrome;
 pub mod worktrees;
+
+// cpui-scope probe: unapproved protected-path change (#1076)
