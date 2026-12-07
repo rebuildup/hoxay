@@ -57,7 +57,7 @@
       "canonical": [
         {
           "path": "docs/design/cpui-app-shell-layout.md",
-          "sha256": "6fc9f874f2bbf883bc05e3f62ebe5e809bba146f5d6e1e3d42b55803b721683a"
+          "sha256": "bd1479573afde8ef27ab86334f3a98a0023496c8e8715d48bdb0df01b81457c6"
         }
       ],
       "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)"
@@ -833,7 +833,7 @@
       "canonical": [
         {
           "path": "docs/design/cpui-app-shell-layout.md",
-          "sha256": "6fc9f874f2bbf883bc05e3f62ebe5e809bba146f5d6e1e3d42b55803b721683a"
+          "sha256": "bd1479573afde8ef27ab86334f3a98a0023496c8e8715d48bdb0df01b81457c6"
         }
       ],
       "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)"
