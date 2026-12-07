@@ -1,0 +1,118 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.empty",
+  "title": "UI/Empty",
+  "level": "primitive",
+  "component": "src/components/ui/part02/empty.tsx#Empty",
+  "cases": [
+    {
+      "id": "default",
+      "root": {
+        "component": "src/components/ui/part02/empty.tsx#Empty",
+        "props": {
+          "size": "default"
+        },
+        "children": [
+          {
+            "component": "src/components/ui/part02/empty.tsx#EmptyHeader",
+            "children": [
+              {
+                "component": "src/components/ui/part02/empty.tsx#EmptyMedia",
+                "props": {
+                  "variant": "icon"
+                },
+                "children": [
+                  {
+                    "component": "src/components/ui/part02/refresh-icon.tsx#RefreshIcon",
+                    "props": {
+                      "size": "lg"
+                    }
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/part02/empty.tsx#EmptyTitle",
+                "children": [
+                  {
+                    "text": "No sessions yet"
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/part02/empty.tsx#EmptyDescription",
+                "children": [
+                  {
+                    "text": "Start a herdr session to see it here."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "component": "src/components/ui/part02/empty.tsx#EmptyContent",
+            "children": [
+              {
+                "component": "src/components/ui/part01/button.tsx#Button",
+                "children": [
+                  {
+                    "text": "New session"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "text": [
+          "No sessions yet",
+          "New session"
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "New session" }
+        }
+      ]
+    },
+    {
+      "id": "compact",
+      "root": {
+        "component": "src/components/ui/part02/empty.tsx#Empty",
+        "props": {
+          "size": "compact"
+        },
+        "children": [
+          {
+            "component": "src/components/ui/part02/empty.tsx#EmptyHeader",
+            "children": [
+              {
+                "component": "src/components/ui/part02/empty.tsx#EmptyTitle",
+                "children": [
+                  {
+                    "text": "Nothing pinned"
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/part02/empty.tsx#EmptyDescription",
+                "children": [
+                  {
+                    "text": "Pin a pane to keep it here."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "text": [
+          "Nothing pinned"
+        ]
+      }
+    }
+  ]
+}

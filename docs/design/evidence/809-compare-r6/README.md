@@ -7,13 +7,13 @@ Same isolated `ht3gpui` fixture, 1440x900@2x.
 - Electron leg: r5 captures reused (`docs/design/evidence/809-electron-r5/`)
   — Electron sources unchanged for these surfaces; the leg pins
   `herdr-t3:appearance=dark` for the 01–15 series.
-- GPUI leg: `scripts/capture-gpui-states.ts` →
+- GPUI leg: `scripts/gpui/capture-states.ts` →
   `docs/design/evidence/gpui-states-r6/` — 28 states, zero skips.
   **Harness fix**: the leg now pins `appearance.set dark` after app
   start (PR #878) — r5's GPUI leg ran persisted `system`, which made
   the settings-appearance active tile a state mismatch, not a code
   diff.
-- Pairing: `scripts/compare-evidence.py` → this dir's diff heatmaps,
+- Pairing: `scripts/evidence/compare.py` → this dir's diff heatmaps,
   side-by-sides and `manifest.json`.
 
 ## Metrics vs r5

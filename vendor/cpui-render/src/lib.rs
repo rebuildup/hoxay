@@ -4,18 +4,30 @@
 //! pixels, scaled by [`Renderer::scale`]. Colors are non-premultiplied sRGB, packed as
 //! `0xAARRGGBB`. Apple platforms present through `IOSurface`, others through a software buffer.
 
+#[path = "part01/cache.rs"]
 mod cache;
+#[path = "part01/color.rs"]
 mod color;
 #[doc(hidden)]
+#[path = "part01/doctest.rs"]
 pub mod doctest;
+#[path = "part01/draw/mod.rs"]
 mod draw;
+#[path = "part01/error.rs"]
 mod error;
+#[path = "part01/geometry.rs"]
 mod geometry;
+#[path = "part02/parallel.rs"]
 mod parallel;
+#[path = "part02/present/mod.rs"]
 mod present;
+#[path = "part02/region.rs"]
 mod region;
+#[path = "part02/renderer.rs"]
 mod renderer;
+#[path = "part02/text/mod.rs"]
 mod text;
+#[path = "part02/wallpaper.rs"]
 mod wallpaper;
 
 // `std::time::Instant::now` panics in a browser; `web-time` reads `performance.now()` there.

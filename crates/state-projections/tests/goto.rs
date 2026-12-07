@@ -1,4 +1,4 @@
-//! Ports of src/shell/goto.test.ts (issue #328).
+//! Ports of src/shell/part05/goto.test.ts (issue #328).
 
 use protocol_codec::{parse_session_snapshot, AgentInfo, MachineInfo, SessionSnapshot};
 use serde_json::{json, Value};

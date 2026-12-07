@@ -6,7 +6,7 @@
   "case": "variants",
   "theme": "dark",
   "web_evidence": "harness/story/evidence/web-fault-action/ui.button__variants__dark.json",
-  "cpui_evidence": "harness/story/evidence/cpui/ui.button__variants__dark.json",
+  "cpui_evidence": "harness/story/evidence/cpui/ui/button/variants-dark.json",
   "axes": {
     "asset": {
       "status": "PASS",

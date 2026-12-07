@@ -112,30 +112,53 @@ mod guides {
     mod versioning_zh {}
 }
 
+#[path = "part01/access.rs"]
 mod access;
+#[path = "part01/action.rs"]
 mod action;
+#[path = "part01/app.rs"]
 mod app;
+#[path = "part01/context.rs"]
 mod context;
+#[path = "part01/date.rs"]
 mod date;
 #[doc(hidden)]
+#[path = "part01/doctest.rs"]
 pub mod doctest;
+#[path = "part01/edit.rs"]
 mod edit;
+#[path = "part01/element.rs"]
 mod element;
+#[path = "part02/file_dialog.rs"]
 mod file_dialog;
 #[cfg(feature = "i18n")]
+#[path = "part02/i18n.rs"]
 pub mod i18n;
+#[path = "part02/id.rs"]
 mod id;
+#[path = "part02/inertia.rs"]
 mod inertia;
+#[path = "part02/input.rs"]
 mod input;
+#[path = "part02/layout.rs"]
 mod layout;
+#[path = "part02/locale.rs"]
 mod locale;
+#[path = "part03/offscreen.rs"]
 mod offscreen;
+#[path = "part03/paint.rs"]
 mod paint;
+#[path = "part03/platform.rs"]
 mod platform;
+#[path = "part03/style.rs"]
 mod style;
+#[path = "part03/theme.rs"]
 mod theme;
+#[path = "part03/ui.rs"]
 mod ui;
+#[path = "part03/window.rs"]
 mod window;
+#[path = "part03/wrap.rs"]
 mod wrap;
 
 pub use accesskit;

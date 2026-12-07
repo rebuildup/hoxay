@@ -1,0 +1,898 @@
+{
+  "format": "hoxay/plugin-contract-conformance",
+  "version": 1,
+  "pinned": {
+    "herdr_tag": "v0.9.5",
+    "herdr_plugins_commit": "359593d8",
+    "audited": "2026-11-27",
+    "note": "Recorded plugin_list/plugin_call exchanges at the ADR-0011 boundary. Replayed verbatim by server/part02/plugin-contract.test.ts (TS PluginService) and crates/herdr-bridge/tests/plugin_contract.rs (Rust PluginService) so both implementations must produce identical results for identical upstream bytes. See plugins-boundary.contract.json for the field-level spec these cases pin."
+  },
+  "cases": [
+    {
+      "id": "plugin-list-envelope-fields-and-skew",
+      "request": { "type": "plugin_list" },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "id": "req-1",
+            "result": {
+              "type": "plugin_list",
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "name": "Demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo",
+                  "description": "demo plugin",
+                  "min_herdr_version": "0.9.0",
+                  "platforms": ["macos", "windows", "linux"],
+                  "future_upstream_field": { "nested": true }
+                },
+                {
+                  "plugin_id": "herdr-plugins.legacy",
+                  "enabled": false,
+                  "plugin_root": "/plugins/legacy"
+                },
+                { "no_plugin_id": true, "plugin_root": "/plugins/skipped" }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "plugins": [
+            {
+              "plugin_id": "herdr-plugins.demo",
+              "name": "Demo",
+              "version": "1.2.3",
+              "enabled": true,
+              "plugin_root": "/plugins/demo",
+              "description": "demo plugin",
+              "min_herdr_version": "0.9.0",
+              "platforms": ["macos", "windows", "linux"]
+            },
+            {
+              "plugin_id": "herdr-plugins.legacy",
+              "name": "herdr-plugins.legacy",
+              "version": "",
+              "enabled": false,
+              "plugin_root": "/plugins/legacy"
+            }
+          ]
+        }
+      },
+      "skew": [
+        {
+          "plugin_id": "herdr-plugins.demo",
+          "host_version": "0.8.0",
+          "expect_detail": "requires herdr >= 0.9.0 (host reports 0.8.0)"
+        },
+        { "plugin_id": "herdr-plugins.demo", "host_version": "0.9.5", "expect_detail": null },
+        { "plugin_id": "herdr-plugins.demo", "host_version": "not-a-version", "expect_detail": null },
+        { "plugin_id": "herdr-plugins.legacy", "host_version": "0.8.0", "expect_detail": null }
+      ]
+    },
+    {
+      "id": "call-success-verbatim-document",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "args": [],
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "id": "req-1",
+            "result": {
+              "type": "plugin_list",
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "name": "Demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo",
+                  "min_herdr_version": "0.9.0",
+                  "platforms": ["macos"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status", "generate"],
+            "mutation_commands": ["generate"]
+          }
+        },
+        {
+          "argv_contains": ["status"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "ok": true,
+            "value": 42,
+            "uptime_ms": 1234
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "contract": "herdr-plugins.demo/v1",
+          "ok": true,
+          "value": 42,
+          "uptime_ms": 1234
+        }
+      },
+      "expect_execs": [
+        { "argv_contains": ["status"], "cwd": "/plugins/demo" },
+        { "argv_contains": ["capability"], "cwd": "/plugins/demo" }
+      ]
+    },
+    {
+      "id": "call-stdin-and-args-passthrough",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "generate",
+        "args": ["--model", "demo-model"],
+        "stdin": "{\"prompt\":\"hello\"}",
+        "timeout_ms": 30000
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status", "generate"],
+            "mutation_commands": ["run"]
+          }
+        },
+        {
+          "argv_contains": ["generate"],
+          "exit": 0,
+          "stdout": { "contract": "herdr-plugins.demo/v1", "ok": true, "text": "world" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "contract": "herdr-plugins.demo/v1", "ok": true, "text": "world" }
+      },
+      "expect_execs": [
+        {
+          "argv_contains": ["generate", "--model", "demo-model"],
+          "cwd": "/plugins/demo",
+          "stdin": "{\"prompt\":\"hello\"}"
+        }
+      ]
+    },
+    {
+      "id": "call-contract-error-kind-passthrough",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status"],
+            "mutation_commands": []
+          }
+        },
+        {
+          "argv_contains": ["status"],
+          "exit": 1,
+          "stderr": {
+            "contract": "herdr-plugins.demo/v1",
+            "ok": false,
+            "error": {
+              "code": "generic",
+              "kind": "not_found",
+              "message": "no such key",
+              "key": "missing-key",
+              "secret": "must-not-cross"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "not_found",
+          "message": "no such key",
+          "fields": { "key": "missing-key" }
+        }
+      }
+    },
+    {
+      "id": "call-usage-error-exit-2",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "args": ["--bogus"],
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status"],
+            "mutation_commands": []
+          }
+        },
+        {
+          "argv_contains": ["status"],
+          "exit": 2,
+          "stderr": {
+            "contract": "herdr-plugins.demo/v1",
+            "ok": false,
+            "error": { "code": "usage", "message": "unknown flag --bogus" }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": { "code": "usage", "message": "unknown flag --bogus" }
+      }
+    },
+    {
+      "id": "call-partial-failure-report-merge",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "save",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["save"],
+            "mutation_commands": ["save"]
+          }
+        },
+        {
+          "argv_contains": ["save"],
+          "exit": 1,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "ok": false,
+            "saved": ["/a"],
+            "failed": ["/b"],
+            "repos": [{ "root": "/b", "error": "dirty worktree" }]
+          },
+          "stderr": {
+            "contract": "herdr-plugins.demo/v1",
+            "ok": false,
+            "error": {
+              "code": "generic",
+              "kind": "partial_failure",
+              "message": "save incomplete: 1 repo failed"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "contract": "herdr-plugins.demo/v1",
+          "ok": false,
+          "saved": ["/a"],
+          "failed": ["/b"],
+          "repos": [{ "root": "/b", "error": "dirty worktree" }],
+          "error": {
+            "code": "generic",
+            "kind": "partial_failure",
+            "message": "save incomplete: 1 repo failed"
+          }
+        }
+      }
+    },
+    {
+      "id": "call-stdout-okfalse-report-exit-status",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "resolve",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["resolve"],
+            "mutation_commands": []
+          }
+        },
+        {
+          "argv_contains": ["resolve"],
+          "exit": 3,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "ok": false,
+            "bindings": [{ "name": "API_KEY", "status": "missing" }]
+          },
+          "stderr": ""
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "contract": "herdr-plugins.demo/v1",
+          "ok": false,
+          "bindings": [{ "name": "API_KEY", "status": "missing" }],
+          "error": {
+            "code": "plugin_exit",
+            "kind": "exit_3",
+            "message": "herdr-plugins.demo resolve exited 3 with an ok:false report"
+          }
+        }
+      }
+    },
+    {
+      "id": "call-plain-exit-error",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status"],
+            "mutation_commands": []
+          }
+        },
+        {
+          "argv_contains": ["status"],
+          "exit": 1,
+          "stdout": "",
+          "stderr": "fatal: something broke"
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "plugin_error",
+          "message": "herdr-plugins.demo status exited 1: fatal: something broke"
+        }
+      }
+    },
+    {
+      "id": "call-timeout",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status"],
+            "mutation_commands": []
+          }
+        },
+        { "argv_contains": ["status"], "timed_out": true }
+      ],
+      "expect": {
+        "ok": false,
+        "error": { "code": "plugin_timeout", "message": "herdr-plugins.demo status timed out" }
+      }
+    },
+    {
+      "id": "call-spawn-failure",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status"],
+            "mutation_commands": []
+          }
+        },
+        {
+          "argv_contains": ["status"],
+          "exit": null,
+          "spawn_error": "spawn bun ENOENT"
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "plugin_exec_failed",
+          "message": "herdr-plugins.demo status could not run: spawn bun ENOENT"
+        }
+      }
+    },
+    {
+      "id": "call-non-json-stdout",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status"],
+            "mutation_commands": []
+          }
+        },
+        { "argv_contains": ["status"], "exit": 0, "stdout": "this is not json" }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "plugin_bad_output",
+          "message": "herdr-plugins.demo status did not produce a JSON document on stdout"
+        }
+      }
+    },
+    {
+      "id": "call-non-object-document",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status"],
+            "mutation_commands": []
+          }
+        },
+        { "argv_contains": ["status"], "exit": 0, "stdout": "[1,2,3]" }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "plugin_bad_output",
+          "message": "herdr-plugins.demo status returned a non-object document"
+        }
+      }
+    },
+    {
+      "id": "call-not-installed",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "ghost",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "plugin_not_installed",
+          "message": "plugin ghost is not installed on this host"
+        }
+      },
+      "expect_execs": [{ "argv_contains": ["plugin", "list", "--json"] }]
+    },
+    {
+      "id": "call-disabled-plugin",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": false,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": { "code": "plugin_disabled", "message": "plugin herdr-plugins.demo is disabled" }
+      },
+      "expect_execs": [{ "argv_contains": ["plugin", "list", "--json"] }]
+    },
+    {
+      "id": "call-incompatible-capability",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": { "commands": ["status"] }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "plugin_incompatible",
+          "message": "plugin herdr-plugins.demo capability has no contract field"
+        }
+      }
+    },
+    {
+      "id": "call-unsupported-command",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "explode",
+        "timeout_ms": null
+      },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": {
+            "result": {
+              "plugins": [
+                {
+                  "plugin_id": "herdr-plugins.demo",
+                  "version": "1.2.3",
+                  "enabled": true,
+                  "plugin_root": "/plugins/demo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "argv_contains": ["capability"],
+          "exit": 0,
+          "stdout": {
+            "contract": "herdr-plugins.demo/v1",
+            "commands": ["status"],
+            "mutation_commands": []
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "plugin_unsupported_command",
+          "message": "plugin herdr-plugins.demo does not provide command \"explode\""
+        }
+      },
+      "expect_execs": [
+        { "argv_contains": ["plugin", "list", "--json"] },
+        { "argv_contains": ["capability"] }
+      ]
+    },
+    {
+      "id": "list-machine-unavailable",
+      "request": { "type": "plugin_list" },
+      "host_available": false,
+      "host_execs": [],
+      "expect": {
+        "ok": false,
+        "error": { "code": "machine_unavailable", "message": "machine m has no plugin host" }
+      }
+    },
+    {
+      "id": "call-machine-unavailable",
+      "request": {
+        "type": "plugin_call",
+        "plugin": "herdr-plugins.demo",
+        "command": "status",
+        "timeout_ms": null
+      },
+      "host_available": false,
+      "host_execs": [],
+      "expect": {
+        "ok": false,
+        "error": { "code": "machine_unavailable", "message": "machine m has no plugin host" }
+      }
+    },
+    {
+      "id": "list-envelope-missing-plugins",
+      "request": { "type": "plugin_list" },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 0,
+          "stdout": { "id": "req-1", "result": { "type": "plugin_list" } }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "plugin_bad_output",
+          "message": "herdr plugin list returned no plugins array"
+        }
+      }
+    },
+    {
+      "id": "list-discovery-exec-error",
+      "request": { "type": "plugin_list" },
+      "host_available": true,
+      "host_execs": [
+        {
+          "argv_contains": ["plugin", "list", "--json"],
+          "exit": 1,
+          "stdout": "",
+          "stderr": "herdr: socket gone"
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "plugin_error",
+          "message": "herdr plugin list exited 1: herdr: socket gone"
+        }
+      }
+    }
+  ]
+}

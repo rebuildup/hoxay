@@ -1,7 +1,7 @@
 /**
  * Synchronous loader for the protocol-codec wasm consumer artifact
- * (ADR-0025, issue #315). `shared/protocol-codec.wasm` is
- * `crates/protocol-codec` compiled to wasm32-unknown-unknown — a data
+ * (ADR-0025, issue #315). `./protocol-codec.wasm` is
+ * `../crates/protocol-codec` compiled to wasm32-unknown-unknown — a data
  * artifact like ghostty-vt.wasm / terminal-input.wasm, rebuilt by
  * scripts/protocol-codec/build-wasm.sh.
  *
@@ -42,7 +42,7 @@ function artifactCandidates(): string[] {
   return [
     ...(env ? [env] : []),
     join(here, "protocol-codec.wasm"), // shared/ under bun
-    join(here, "../shared/protocol-codec.wasm"), // desktop/ bundle -> shared/
+    join(here, "./protocol-codec.wasm"), // desktop/ bundle -> shared/
     join(here, "../../shared/protocol-codec.wasm"), // one level deeper
   ];
 }

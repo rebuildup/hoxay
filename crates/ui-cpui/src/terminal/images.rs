@@ -229,7 +229,7 @@ mod tests {
         GhosttyPixels {
             width: w,
             height: h,
-            rgba: vec![255, 0, 0, 255].repeat((w * h) as usize),
+            rgba: [255, 0, 0, 255].repeat((w * h) as usize),
         }
     }
 
@@ -264,7 +264,7 @@ mod tests {
         // Background is unset → None.
         assert!(src.rgba(&ImageRef::Background, None, 1.0).is_none());
         // Host-installed background pixels resolve like kitty ones.
-        src.set_background(2, 2, vec![0, 0, 255, 255].repeat(4));
+        src.set_background(2, 2, [0, 0, 255, 255].repeat(4));
         let (w, h, rgba) = src
             .rgba(&ImageRef::Background, None, 1.0)
             .expect("background");

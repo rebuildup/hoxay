@@ -1,0 +1,135 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.toast",
+  "title": "UI/Toast",
+  "level": "primitive",
+  "component": "src/components/ui/part04/toast.tsx#ToastFixture",
+  "cases": [
+    {
+      "id": "default",
+      "root": {
+        "component": "src/components/ui/part04/toast.tsx#ToastFixture",
+        "props": {
+          "position": "top-right",
+          "toasts": [
+            {
+              "type": "warning",
+              "title": "Agent needs input",
+              "description": "claude · refactor auth flow",
+              "context": "my-app · mbp · main",
+              "ageMs": 120000,
+              "actionLabel": "Open"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "text": [
+          "Agent needs input",
+          "claude · refactor auth flow",
+          "my-app · mbp · main · 2m ago",
+          "Open"
+        ],
+        "role": [
+          {
+            "role": "button",
+            "label": "Dismiss notification"
+          },
+          {
+            "role": "button",
+            "label": "Open"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Dismiss notification"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bare",
+      "root": {
+        "component": "src/components/ui/part04/toast.tsx#ToastFixture",
+        "props": {
+          "position": "top-right",
+          "toasts": [
+            {
+              "title": "Workspace archived"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "text": ["Workspace archived"],
+        "role": [
+          {
+            "role": "button",
+            "label": "Dismiss notification"
+          }
+        ],
+        "absent_text": [" · "]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Dismiss notification" }
+        }
+      ]
+    },
+    {
+      "id": "stacked",
+      "root": {
+        "component": "src/components/ui/part04/toast.tsx#ToastFixture",
+        "props": {
+          "position": "top-right",
+          "toasts": [
+            {
+              "type": "error",
+              "title": "Third notice",
+              "description": "Also collapsed"
+            },
+            {
+              "type": "info",
+              "title": "Second notice",
+              "description": "Collapsed behind"
+            },
+            {
+              "type": "success",
+              "title": "First notice",
+              "description": "Newest on top"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "text": [
+          "First notice",
+          "Newest on top",
+          "Second notice",
+          "Collapsed behind",
+          "Third notice",
+          "Also collapsed"
+        ],
+        "role": [
+          {
+            "role": "button",
+            "label": "Dismiss notification",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Dismiss notification" }
+        }
+      ]
+    }
+  ]
+}

@@ -5,8 +5,8 @@
   "level": "surface",
   "case": "ready",
   "theme": "light",
-  "web_evidence": "harness/story/evidence/web/surface.sessions__ready__light.json",
-  "cpui_evidence": "harness/story/evidence/cpui/surface.sessions__ready__light.json",
+  "web_evidence": "harness/story/evidence/web/surface/sessions/ready-light.json",
+  "cpui_evidence": "harness/story/evidence/cpui/surface/sessions/ready-light.json",
   "axes": {
     "asset": {
       "status": "PASS",

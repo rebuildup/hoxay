@@ -1,0 +1,49 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surfaces.command-menu",
+  "title": "Surfaces/CommandMenu",
+  "level": "surface",
+  "component": "src/shell/part01/CommandMenu.tsx#CommandMenu",
+  "fixture": "none",
+  "theme": ["dark", "light"],
+  "cases": [
+    {
+      "id": "open",
+      "root": {
+        "component": "src/components/ui/part03/sidebar.tsx#SidebarProvider",
+        "children": [
+          {
+            "component": "src/shell/part01/CommandMenu.tsx#CommandMenu",
+            "props": { "open": true }
+          }
+        ]
+      },
+      "expect": {
+        "text": [
+          "Actions",
+          "New workspace",
+          "Toggle sidebar",
+          "⌘B",
+          "Open settings",
+          "Go to workspace, tab or pane…",
+          "Appearance",
+          "Appearance: Dark",
+          "Appearance: Light",
+          "Appearance: System",
+          "Navigate",
+          "Select",
+          "Close",
+          "Enter",
+          "Esc"
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "combobox", "label": "Type a command or search workspaces\u2026" }
+        }
+      ]
+    }
+  ]
+}

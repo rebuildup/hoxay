@@ -9,13 +9,13 @@ import { join } from "node:path";
 import {
   createGhosttySessionWith,
   GhosttySession,
-} from "../../../src/lib/ghostty/session.ts";
+} from "../../../src/lib/ghostty/part03/session.ts";
 import {
   GhosttyScene,
   type SceneMetrics,
   type SceneTextMetrics,
   type SelectionFx,
-} from "../../../src/lib/ghostty/scene.ts";
+} from "../../../src/lib/ghostty/part02/scene.ts";
 import {
   bypassesKeyEncoder,
   CompositionTracker,
@@ -24,13 +24,13 @@ import {
   pointerDragKind,
   sendsHoverMotion,
   wheelButton,
-} from "../../../src/lib/ghostty/inputPolicy.ts";
-import { engineKeyFor } from "../../../src/lib/ghostty/keys.ts";
-import { SurfaceCore } from "../../../src/lib/ghostty/surfaceCore.ts";
+} from "../../../src/lib/ghostty/part01/inputPolicy.ts";
+import { engineKeyFor } from "../../../src/lib/ghostty/part02/keys.ts";
+import { SurfaceCore } from "../../../src/lib/ghostty/part03/surfaceCore.ts";
 import type { EngineKey, EngineModes, EngineMouse, ScreenRange } from "../../../shared/ghostty/engine.ts";
 import type { Adapter, Observation } from "../types.ts";
 
-const WASM = join(import.meta.dir, "../../../shared/ghostty/ghostty-vt.wasm");
+const WASM = join(import.meta.dir, "../../../shared/ghostty/libghostty-vt.wasm");
 
 interface SessionState {
   session: GhosttySession;

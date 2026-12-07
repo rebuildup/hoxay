@@ -1,0 +1,677 @@
+{
+ "format": "herdr-t3/story-manifest",
+ "version": 1,
+ "id": "surface.sidebar",
+ "title": "Surfaces/WorkspaceSidebar",
+ "level": "surface",
+ "component": "src/shell/part02/WorkspaceSidebar.tsx#SidebarFixture",
+ "cases": [
+  {
+   "id": "flat",
+   "root": {
+    "component": "src/shell/part02/WorkspaceSidebar.tsx#SidebarFixture",
+    "props": {
+     "machines": [
+      {
+       "id": "local",
+       "label": "Local Mac",
+       "kind": "local",
+       "enabled": true,
+       "status": "online"
+      }
+     ],
+     "snapshots": {
+      "local": {
+       "protocol": 1,
+       "version": "test",
+       "agents": [],
+       "layouts": [],
+       "panes": [],
+       "tabs": [],
+       "workspaces": [
+        {
+         "workspace_id": "w1",
+         "label": "my-app",
+         "agent_status": "working",
+         "focused": true,
+         "active_tab_id": "w1-t1",
+         "number": 1,
+         "pane_count": 2,
+         "tab_count": 1
+        },
+        {
+         "workspace_id": "w2",
+         "label": "api-service",
+         "agent_status": "done",
+         "focused": false,
+         "active_tab_id": "w2-t1",
+         "number": 2,
+         "pane_count": 3,
+         "tab_count": 2
+        },
+        {
+         "workspace_id": "w3",
+         "label": "docs-site",
+         "agent_status": "blocked",
+         "focused": false,
+         "active_tab_id": "w3-t1",
+         "number": 3,
+         "pane_count": 1,
+         "tab_count": 1
+        }
+       ]
+      }
+     },
+     "activeWorkspaceId": "w1",
+     "activeMachineId": "local"
+    }
+   },
+   "expect": {
+    "role": [
+     {
+      "role": "navigation",
+      "label": "Workspaces"
+     },
+     {
+      "role": "textbox",
+      "label": "Search workspaces"
+     },
+     {
+      "role": "button",
+      "label": "New workspace"
+     },
+     {
+      "role": "button",
+      "label": "Settings"
+     }
+    ]
+   },
+   "actions": [
+    {
+     "action": "click",
+     "target": {
+      "role": "button",
+      "label": "my-app"
+     },
+     "then": {
+      "role": [
+       {
+        "role": "button",
+        "label": "my-app"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "grouped",
+   "root": {
+    "component": "src/shell/part02/WorkspaceSidebar.tsx#SidebarFixture",
+    "props": {
+     "machines": [
+      {
+       "id": "local",
+       "label": "Local Mac",
+       "kind": "local",
+       "enabled": true,
+       "status": "online"
+      },
+      {
+       "id": "build",
+       "label": "build-server",
+       "kind": "ssh",
+       "target": "build@10.0.0.2",
+       "enabled": true,
+       "status": "online"
+      },
+      {
+       "id": "old",
+       "label": "old-laptop",
+       "kind": "ssh",
+       "target": "old@10.0.0.9",
+       "enabled": true,
+       "status": "offline"
+      }
+     ],
+     "snapshots": {
+      "local": {
+       "protocol": 1,
+       "version": "test",
+       "agents": [],
+       "layouts": [],
+       "panes": [],
+       "tabs": [],
+       "workspaces": [
+        {
+         "workspace_id": "w1",
+         "label": "my-app",
+         "agent_status": "working",
+         "focused": true,
+         "active_tab_id": "w1-t1",
+         "number": 1,
+         "pane_count": 1,
+         "tab_count": 1
+        }
+       ]
+      },
+      "build": {
+       "protocol": 1,
+       "version": "test",
+       "agents": [],
+       "layouts": [],
+       "panes": [],
+       "tabs": [],
+       "workspaces": [
+        {
+         "workspace_id": "b1",
+         "label": "ci-pipeline",
+         "agent_status": "idle",
+         "focused": false,
+         "active_tab_id": "b1-t1",
+         "number": 1,
+         "pane_count": 2,
+         "tab_count": 1
+        },
+        {
+         "workspace_id": "b2",
+         "label": "deploy",
+         "agent_status": "done",
+         "focused": false,
+         "active_tab_id": "b2-t1",
+         "number": 2,
+         "pane_count": 1,
+         "tab_count": 1
+        }
+       ]
+      }
+     },
+     "activeWorkspaceId": "w1",
+     "activeMachineId": "local"
+    }
+   },
+   "expect": {
+    "role": [
+     {
+      "role": "button",
+      "label": "Local Mac"
+     },
+     {
+      "role": "button",
+      "label": "build-server"
+     },
+     {
+      "role": "button",
+      "label": "old-laptop"
+     }
+    ]
+   }
+  },
+  {
+   "id": "agents",
+   "root": {
+    "component": "src/shell/part02/WorkspaceSidebar.tsx#SidebarFixture",
+    "props": {
+     "machines": [
+      {
+       "id": "local",
+       "label": "Local Mac",
+       "kind": "local",
+       "enabled": true,
+       "status": "online"
+      }
+     ],
+     "snapshots": {
+      "local": {
+       "protocol": 1,
+       "version": "test",
+       "layouts": [],
+       "workspaces": [
+        {
+         "workspace_id": "w1",
+         "label": "my-app",
+         "agent_status": "working",
+         "focused": true,
+         "active_tab_id": "w1-t1",
+         "number": 1,
+         "pane_count": 6,
+         "tab_count": 2
+        },
+        {
+         "workspace_id": "w2",
+         "label": "api-service",
+         "agent_status": "idle",
+         "focused": false,
+         "active_tab_id": "w2-t1",
+         "number": 2,
+         "pane_count": 4,
+         "tab_count": 1
+        }
+       ],
+       "tabs": [
+        {
+         "tab_id": "w1-t1",
+         "workspace_id": "w1",
+         "label": "main",
+         "agent_status": "working",
+         "focused": true,
+         "number": 1,
+         "pane_count": 4
+        },
+        {
+         "tab_id": "w1-t2",
+         "workspace_id": "w1",
+         "label": "feature/auth",
+         "agent_status": "idle",
+         "focused": false,
+         "number": 2,
+         "pane_count": 2
+        },
+        {
+         "tab_id": "w2-t1",
+         "workspace_id": "w2",
+         "label": "main",
+         "agent_status": "idle",
+         "focused": false,
+         "number": 1,
+         "pane_count": 4
+        }
+       ],
+       "panes": [
+        {
+         "pane_id": "w1:p1",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t1",
+         "agent": "codex",
+         "agent_status": "blocked",
+         "focused": false,
+         "revision": 1,
+         "terminal_title_stripped": "waiting for approval",
+         "title": "fix auth flow"
+        },
+        {
+         "pane_id": "w1:p2",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t2",
+         "agent": "claude",
+         "agent_status": "working",
+         "focused": true,
+         "revision": 1,
+         "terminal_title_stripped": "bun test src/"
+        },
+        {
+         "pane_id": "w1:p3",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t3",
+         "agent": "claude",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1,
+         "terminal_title_stripped": "bun test src/"
+        },
+        {
+         "pane_id": "w1:p4",
+         "workspace_id": "w1",
+         "tab_id": "w1-t2",
+         "terminal_id": "t4",
+         "agent": "claude",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1,
+         "terminal_title_stripped": "write docs"
+        },
+        {
+         "pane_id": "w2:p1",
+         "workspace_id": "w2",
+         "tab_id": "w2-t1",
+         "terminal_id": "t5",
+         "agent": "gemini",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1,
+         "terminal_title_stripped": "vitest watch"
+        },
+        {
+         "pane_id": "w2:p2",
+         "workspace_id": "w2",
+         "tab_id": "w2-t1",
+         "terminal_id": "t6",
+         "agent": "opencode",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1,
+         "title": "migrate store"
+        },
+        {
+         "pane_id": "w2:p3",
+         "workspace_id": "w2",
+         "tab_id": "w2-t1",
+         "terminal_id": "t7",
+         "agent": "codex",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1,
+         "terminal_title_stripped": "review PR #512"
+        },
+        {
+         "pane_id": "w1:p5",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t8",
+         "agent": "claude",
+         "agent_status": "done",
+         "focused": false,
+         "revision": 1,
+         "terminal_title_stripped": "PR #512 merged"
+        },
+        {
+         "pane_id": "w2:p4",
+         "workspace_id": "w2",
+         "tab_id": "w2-t1",
+         "terminal_id": "t9",
+         "agent": null,
+         "agent_status": "idle",
+         "focused": false,
+         "revision": 1,
+         "title": "scratch notes"
+        },
+        {
+         "pane_id": "w1:p6",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t10",
+         "agent": "claude",
+         "agent_status": "done",
+         "focused": false,
+         "revision": 1,
+         "terminal_title_stripped": "cleanup scripts"
+        }
+       ],
+       "agents": [
+        {
+         "pane_id": "w1:p1",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t1",
+         "agent": "codex",
+         "agent_status": "blocked",
+         "focused": false,
+         "revision": 1,
+         "title": "fix auth flow"
+        },
+        {
+         "pane_id": "w1:p2",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t2",
+         "agent": "claude",
+         "agent_status": "working",
+         "focused": true,
+         "revision": 1
+        },
+        {
+         "pane_id": "w1:p3",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t3",
+         "agent": "claude",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1
+        },
+        {
+         "pane_id": "w1:p4",
+         "workspace_id": "w1",
+         "tab_id": "w1-t2",
+         "terminal_id": "t4",
+         "agent": "claude",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1
+        },
+        {
+         "pane_id": "w2:p1",
+         "workspace_id": "w2",
+         "tab_id": "w2-t1",
+         "terminal_id": "t5",
+         "agent": "gemini",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1
+        },
+        {
+         "pane_id": "w2:p2",
+         "workspace_id": "w2",
+         "tab_id": "w2-t1",
+         "terminal_id": "t6",
+         "agent": "opencode",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1,
+         "title": "migrate store"
+        },
+        {
+         "pane_id": "w2:p3",
+         "workspace_id": "w2",
+         "tab_id": "w2-t1",
+         "terminal_id": "t7",
+         "agent": "codex",
+         "agent_status": "working",
+         "focused": false,
+         "revision": 1
+        },
+        {
+         "pane_id": "w1:p5",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t8",
+         "agent": "claude",
+         "agent_status": "done",
+         "focused": false,
+         "revision": 1
+        },
+        {
+         "pane_id": "w2:p4",
+         "workspace_id": "w2",
+         "tab_id": "w2-t1",
+         "terminal_id": "t9",
+         "agent": null,
+         "agent_status": "idle",
+         "focused": false,
+         "revision": 1,
+         "title": "scratch notes"
+        },
+        {
+         "pane_id": "w1:p6",
+         "workspace_id": "w1",
+         "tab_id": "w1-t1",
+         "terminal_id": "t10",
+         "agent": "claude",
+         "agent_status": "done",
+         "focused": false,
+         "revision": 1,
+         "state_change_seq": 7
+        }
+       ]
+      }
+     },
+     "organize": {
+      "local\nw1:p6": {
+       "kind": "settled",
+       "seq": 7
+      }
+     },
+     "shelves": {
+      "working": true
+     },
+     "activeWorkspaceId": "w1",
+     "activeMachineId": "local",
+     "routePaneId": "w1:p3"
+    }
+   },
+   "expect": {
+    "role": [
+     {
+      "role": "button",
+      "label": "Attention"
+     },
+     {
+      "role": "button",
+      "label": "Working"
+     },
+     {
+      "role": "button",
+      "label": "Settled"
+     }
+    ]
+   }
+  },
+  {
+   "id": "search",
+   "root": {
+    "component": "src/shell/part02/WorkspaceSidebar.tsx#SidebarFixture",
+    "props": {
+     "machines": [
+      {
+       "id": "local",
+       "label": "Local Mac",
+       "kind": "local",
+       "enabled": true,
+       "status": "online"
+      }
+     ],
+     "snapshots": {
+      "local": {
+       "protocol": 1,
+       "version": "test",
+       "agents": [],
+       "layouts": [],
+       "panes": [],
+       "tabs": [],
+       "workspaces": [
+        {
+         "workspace_id": "w1",
+         "label": "my-app",
+         "agent_status": "idle",
+         "focused": true,
+         "active_tab_id": "w1-t1",
+         "number": 1,
+         "pane_count": 1,
+         "tab_count": 1
+        },
+        {
+         "workspace_id": "w2",
+         "label": "api-service",
+         "agent_status": "idle",
+         "focused": false,
+         "active_tab_id": "w2-t1",
+         "number": 2,
+         "pane_count": 1,
+         "tab_count": 1
+        }
+       ]
+      }
+     },
+     "query": "api",
+     "activeWorkspaceId": "w2",
+     "activeMachineId": "local"
+    }
+   },
+   "expect": {
+    "role": [
+     {
+      "role": "textbox",
+      "label": "Search workspaces"
+     },
+     {
+      "role": "button",
+      "label": "Clear workspace search"
+     }
+    ]
+   }
+  },
+  {
+   "id": "empty",
+   "root": {
+    "component": "src/shell/part02/WorkspaceSidebar.tsx#SidebarFixture",
+    "props": {
+     "machines": [
+      {
+       "id": "local",
+       "label": "Local Mac",
+       "kind": "local",
+       "enabled": true,
+       "status": "online"
+      }
+     ],
+     "snapshots": {
+      "local": {
+       "protocol": 1,
+       "version": "test",
+       "agents": [],
+       "layouts": [],
+       "panes": [],
+       "tabs": [],
+       "workspaces": []
+      }
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "No workspaces yet"
+    ]
+   }
+  },
+  {
+   "id": "disconnected",
+   "root": {
+    "component": "src/shell/part02/WorkspaceSidebar.tsx#SidebarFixture",
+    "props": {
+     "machines": [
+      {
+       "id": "local",
+       "label": "Local Mac",
+       "kind": "local",
+       "enabled": true,
+       "status": "online"
+      }
+     ],
+     "snapshots": {
+      "local": {
+       "protocol": 1,
+       "version": "test",
+       "agents": [],
+       "layouts": [],
+       "panes": [],
+       "tabs": [],
+       "workspaces": [
+        {
+         "workspace_id": "w1",
+         "label": "my-app",
+         "agent_status": "idle",
+         "focused": true,
+         "active_tab_id": "w1-t1",
+         "number": 1,
+         "pane_count": 1,
+         "tab_count": 1
+        }
+       ]
+      }
+     },
+     "connection": "closed",
+     "activeWorkspaceId": "w1",
+     "activeMachineId": "local"
+    }
+   },
+   "expect": {
+    "text": [
+     "Bridge disconnected"
+    ]
+   }
+  }
+ ]
+}

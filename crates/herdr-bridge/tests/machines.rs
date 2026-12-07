@@ -1,8 +1,8 @@
 //! `machines.rs` contract tests (issue #619): the saved-machine
 //! registry parse, remote metadata, ssh failure classification, the
 //! `herdr machine …` output conventions and `MachineInfo` wire shape —
-//! mirroring `server/machines.test.ts` and the classify half of
-//! `server/ssh.test.ts`.
+//! mirroring `server/part01/machines.test.ts` and the classify half of
+//! `server/part02/ssh.test.ts`.
 
 use herdr_bridge::machines::{
     classify_ssh_failure, load_machine_metadata, load_saved_machines, machine_output_ok,

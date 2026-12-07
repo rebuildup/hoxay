@@ -1,5 +1,5 @@
 //! Transient notice store + attention diffing (issue #752) — the Rust
-//! port of `src/shell/notices.ts` and `src/shell/attention.ts`.
+//! port of `src/shell/part06/notices.ts` and `src/shell/part03/attention.ts`.
 //!
 //! herdr's TUI raises toasts for agent state changes; the JSON API has
 //! no notification list, so hoxay derives them from snapshot diffs —

@@ -1,5 +1,5 @@
 //! terminal-core: the runtime-independent terminal foundation — a faithful
-//! port of `shared/ghostty/engine.ts` + `src/lib/ghostty/session.ts` onto the
+//! port of `shared/ghostty/engine.ts` + `src/lib/ghostty/part03/session.ts` onto the
 //! native libghostty-vt C API (the WASM shim's ABI-equivalent native surface).
 //!
 //! The crate owns no VT parsing itself: all terminal semantics come from

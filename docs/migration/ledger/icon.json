@@ -1,0 +1,1430 @@
+{
+ "schema_version": 1,
+ "issue": 874,
+ "program": 801,
+ "recorded_at": "2026-12-01",
+ "source_sha": "747623e513ceebc55c7855f0beba1b6556e0daac",
+ "description": "Electron lucide/icon-component to GPUI icon ledger. Every lucide-react import under src/ must appear here; mapped entries must resolve to a UiIcon variant and a bundled assets/icons SVG. Type-only and composition entries are explicit non-glyph mappings.",
+ "icons": [
+  {
+   "electron": "ArrowDownIcon",
+   "lucide": "arrow-down",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ArrowDown",
+   "asset": "icons/arrow-down.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx"
+   ]
+  },
+  {
+   "electron": "ArrowDownToLineIcon",
+   "lucide": "arrow-down-to-line",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ArrowDownToLine",
+   "asset": "icons/arrow-down-to-line.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/GitSurface.tsx"
+   ]
+  },
+  {
+   "electron": "ArrowLeftIcon",
+   "lucide": "arrow-left",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ArrowLeft",
+   "asset": "icons/arrow-left.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/SidebarChrome.tsx"
+   ]
+  },
+  {
+   "electron": "ArrowLeftRightIcon",
+   "lucide": "arrow-left-right",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ArrowLeftRight",
+   "asset": "icons/arrow-left-right.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "ArrowRightIcon",
+   "lucide": "arrow-right",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ArrowRight",
+   "asset": "icons/arrow-right.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/NoticeToasts.tsx",
+    "src/shell/part02/SidebarChrome.tsx",
+    "src/shell/stories/noticeToasts.tsx"
+   ]
+  },
+  {
+   "electron": "ArrowUpFromLineIcon",
+   "lucide": "arrow-up-from-line",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ArrowUpFromLine",
+   "asset": "icons/arrow-up-from-line.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/GitSurface.tsx"
+   ]
+  },
+  {
+   "electron": "ArrowUpIcon",
+   "lucide": "arrow-up",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ArrowUp",
+   "asset": "icons/arrow-up.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx"
+   ]
+  },
+  {
+   "electron": "ArrowUpRightIcon",
+   "lucide": "arrow-up-right",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ArrowUpRight",
+   "asset": "icons/arrow-up-right.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/NoticeToasts.tsx",
+    "src/shell/part03/attention.ts",
+    "src/shell/stories/noticeToasts.tsx"
+   ]
+  },
+  {
+   "electron": "Bot",
+   "lucide": "bot",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Bot",
+   "asset": "icons/bot.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part04/agentIcons.tsx"
+   ]
+  },
+  {
+   "electron": "BotIcon",
+   "lucide": "bot",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Bot",
+   "asset": "icons/bot.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/components/part01/ControlsSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "CalendarClockIcon",
+   "lucide": "calendar-clock",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::CalendarClock",
+   "asset": "icons/calendar-clock.svg",
+   "status": "mapped",
+   "import_sites": 5,
+   "files": [
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "Check",
+   "lucide": "check",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Check",
+   "asset": "icons/check.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/components/part04/agentIdentityIcon.tsx",
+    "src/components/ui/part03/select.tsx"
+   ]
+  },
+  {
+   "electron": "CheckCheckIcon",
+   "lucide": "check-check",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::CheckCheck",
+   "asset": "icons/check-check.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part01/AgentRow.tsx"
+   ]
+  },
+  {
+   "electron": "CheckIcon",
+   "lucide": "check",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Check",
+   "asset": "icons/check.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/ui/part02/menu.tsx"
+   ]
+  },
+  {
+   "electron": "ChevronDown",
+   "lucide": "chevron-down",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ChevronDown",
+   "asset": "icons/chevron-down.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/ui/part03/select.tsx"
+   ]
+  },
+  {
+   "electron": "ChevronDownIcon",
+   "lucide": "chevron-down",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ChevronDown",
+   "asset": "icons/chevron-down.svg",
+   "status": "mapped",
+   "import_sites": 7,
+   "files": [
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/components/part01/ConversationsSurface.tsx",
+    "src/components/part01/GitSurface.tsx",
+    "src/components/ui/part01/collapsible_section_header.tsx",
+    "src/components/ui/part03/show_more_button.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron": "ChevronLeftIcon",
+   "lucide": "chevron-left",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ChevronLeft",
+   "asset": "icons/chevron-left.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/TabStrip.tsx"
+   ]
+  },
+  {
+   "electron": "ChevronRightIcon",
+   "lucide": "chevron-right",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ChevronRight",
+   "asset": "icons/chevron-right.svg",
+   "status": "mapped",
+   "import_sites": 5,
+   "files": [
+    "src/components/ui/part01/context-menu.tsx",
+    "src/components/ui/part02/menu.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/TabStrip.tsx"
+   ]
+  },
+  {
+   "electron": "ChevronsUpDownIcon",
+   "lucide": "chevrons-up-down",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ChevronsUpDown",
+   "asset": "icons/chevrons-up-down.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/ui/part01/autocomplete.tsx"
+   ]
+  },
+  {
+   "electron": "ChevronUpIcon",
+   "lucide": "chevron-up",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ChevronUp",
+   "asset": "icons/chevron-up.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/components/part01/GitSurface.tsx",
+    "src/components/ui/part03/show_more_button.tsx",
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "electron": "CircleAlertIcon",
+   "lucide": "circle-alert",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::CircleAlert",
+   "asset": "icons/circle-alert.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/ui/part04/toast.tsx"
+   ]
+  },
+  {
+   "electron": "CircleCheckIcon",
+   "lucide": "circle-check",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::CircleCheck",
+   "asset": "icons/circle-check.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/ui/part04/toast.tsx"
+   ]
+  },
+  {
+   "electron": "CircleStopIcon",
+   "lucide": "circle-stop",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::CircleStop",
+   "asset": "icons/circle-stop.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/ControlsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "CircleXIcon",
+   "lucide": "circle-x",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::CircleX",
+   "asset": "icons/circle-x.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/SidebarChrome.tsx"
+   ]
+  },
+  {
+   "electron": "Columns2",
+   "lucide": "columns-2",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Columns2",
+   "asset": "icons/columns-2.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx",
+    "src/shell/part02/WorkspaceCanvas.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "Copy",
+   "lucide": "copy",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Copy",
+   "asset": "icons/copy.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "electron": "CopyIcon",
+   "lucide": "copy",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Copy",
+   "asset": "icons/copy.svg",
+   "status": "mapped",
+   "import_sites": 5,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part03/TextGenSurface.tsx",
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part02/WorkspaceRow.tsx"
+   ]
+  },
+  {
+   "electron": "DatabaseIcon",
+   "lucide": "database",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Database",
+   "asset": "icons/database.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/ConversationsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "EllipsisIcon",
+   "lucide": "ellipsis",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Ellipsis",
+   "asset": "icons/ellipsis.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "EraserIcon",
+   "lucide": "eraser",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Eraser",
+   "asset": "icons/eraser.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "EyeIcon",
+   "lucide": "eye",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Eye",
+   "asset": "icons/eye.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part03/TextGenSurface.tsx"
+   ]
+  },
+  {
+   "electron": "FileTerminalIcon",
+   "lucide": "file-terminal",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::FileTerminal",
+   "asset": "icons/file-terminal.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "electron": "Focus",
+   "lucide": "focus",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Focus",
+   "asset": "icons/focus.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "FolderGit2Icon",
+   "lucide": "folder-git-2",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::FolderGit2",
+   "asset": "icons/folder-git-2.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "FolderKanbanIcon",
+   "lucide": "folder-kanban",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::FolderKanban",
+   "asset": "icons/folder-kanban.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "FolderOpenIcon",
+   "lucide": "folder-open",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::FolderOpen",
+   "asset": "icons/folder-open.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part01/AgentHoverCard.tsx",
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "electron": "FolderSearchIcon",
+   "lucide": "folder-search",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::FolderSearch",
+   "asset": "icons/folder-search.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part02/ProjectsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "GaugeIcon",
+   "lucide": "gauge",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Gauge",
+   "asset": "icons/gauge.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "GitBranchIcon",
+   "lucide": "git-branch",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::GitBranch",
+   "asset": "icons/git-branch.svg",
+   "status": "mapped",
+   "import_sites": 5,
+   "files": [
+    "src/components/part03/WorktreesSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "GitForkIcon",
+   "lucide": "git-fork",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::GitFork",
+   "asset": "icons/git-fork.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/HandoffsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "GitPullRequestIcon",
+   "lucide": "git-pull-request",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::GitPullRequest",
+   "asset": "icons/git-pull-request.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "electron": "HistoryIcon",
+   "lucide": "history",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::History",
+   "asset": "icons/history.svg",
+   "status": "mapped",
+   "import_sites": 5,
+   "files": [
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "HourglassIcon",
+   "lucide": "hourglass",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Hourglass",
+   "asset": "icons/hourglass.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/ControlsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "Info",
+   "lucide": "info",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Info",
+   "asset": "icons/info.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "electron": "InfoIcon",
+   "lucide": "info",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Info",
+   "asset": "icons/info.svg",
+   "status": "mapped",
+   "import_sites": 7,
+   "files": [
+    "src/components/part03/UsageSurface.tsx",
+    "src/components/ui/part04/toast.tsx",
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "KeyRoundIcon",
+   "lucide": "key-round",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::KeyRound",
+   "asset": "icons/key-round.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "LayoutGridIcon",
+   "lucide": "layout-grid",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::LayoutGrid",
+   "asset": "icons/layout-grid.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "electron": "LoaderCircleIcon",
+   "lucide": "loader-circle",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::LoaderCircle",
+   "asset": "icons/loader-circle.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/ui/part03/spinner.tsx"
+   ]
+  },
+  {
+   "electron": "LucideIcon",
+   "lucide": null,
+   "gpui": null,
+   "ui_icon": null,
+   "asset": null,
+   "status": "type-only",
+   "import_sites": 2,
+   "files": [
+    "src/components/ui/part04/toast.tsx",
+    "src/shell/part06/notices.ts"
+   ],
+   "note": "lucide-react type import only; no glyph is rendered by this symbol."
+  },
+  {
+   "electron": "MapPinIcon",
+   "lucide": "map-pin",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::MapPin",
+   "asset": "icons/map-pin.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part01/AgentHoverCard.tsx"
+   ]
+  },
+  {
+   "electron": "Maximize2",
+   "lucide": "maximize-2",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Maximize2",
+   "asset": "icons/maximize-2.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "Maximize2Icon",
+   "lucide": "maximize-2",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Maximize2",
+   "asset": "icons/maximize-2.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "electron": "MergeIcon",
+   "lucide": "merge",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Merge",
+   "asset": "icons/merge.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/HandoffsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "MessageSquareTextIcon",
+   "lucide": "message-square-text",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::MessageSquareText",
+   "asset": "icons/message-square-text.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "MessagesSquareIcon",
+   "lucide": "messages-square",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::MessagesSquare",
+   "asset": "icons/messages-square.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/components/part01/ConversationsSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "Minimize2",
+   "lucide": "minimize-2",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Minimize2",
+   "asset": "icons/minimize-2.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "MonitorIcon",
+   "lucide": "monitor",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Monitor",
+   "asset": "icons/monitor.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron": "MoonIcon",
+   "lucide": "moon",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Moon",
+   "asset": "icons/moon.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "electron": "MousePointerClick",
+   "lucide": "mouse-pointer-click",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::MousePointerClick",
+   "asset": "icons/mouse-pointer-click.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "electron": "MousePointerClickIcon",
+   "lucide": "mouse-pointer-click",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::MousePointerClick",
+   "asset": "icons/mouse-pointer-click.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceRow.tsx"
+   ]
+  },
+  {
+   "electron": "PackageIcon",
+   "lucide": "package",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Package",
+   "asset": "icons/package.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "PackagePlusIcon",
+   "lucide": "package-plus",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::PackagePlus",
+   "asset": "icons/package-plus.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "PaletteIcon",
+   "lucide": "palette",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Palette",
+   "asset": "icons/palette.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx"
+   ]
+  },
+  {
+   "electron": "PanelLeftCloseIcon",
+   "lucide": "panel-left-close",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::PanelLeftClose",
+   "asset": "icons/panel-left-close.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/components/ui/part03/sidebar.tsx",
+    "src/shell/part01/RightPanel.tsx"
+   ]
+  },
+  {
+   "electron": "PanelLeftIcon",
+   "lucide": "panel-left",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::PanelLeft",
+   "asset": "icons/panel-left.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/components/ui/part03/sidebar.tsx",
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "electron": "PencilIcon",
+   "lucide": "pencil",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Pencil",
+   "asset": "icons/pencil.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx",
+    "src/shell/part02/WorkspaceRow.tsx"
+   ]
+  },
+  {
+   "electron": "PlayIcon",
+   "lucide": "play",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Play",
+   "asset": "icons/play.svg",
+   "status": "mapped",
+   "import_sites": 5,
+   "files": [
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/components/part01/ControlsSurface.tsx",
+    "src/components/part01/HandoffsSurface.tsx",
+    "src/components/part03/SecretsSurface.tsx",
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "electron": "PlugIcon",
+   "lucide": "plug",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Plug",
+   "asset": "icons/plug.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "Plus",
+   "lucide": "plus",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Plus",
+   "asset": "icons/plus.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "electron": "PlusIcon",
+   "lucide": "plus",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Plus",
+   "asset": "icons/plus.svg",
+   "status": "mapped",
+   "import_sites": 6,
+   "files": [
+    "src/components/part03/SecretsSurface.tsx",
+    "src/components/part03/WorktreesSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron": "PowerIcon",
+   "lucide": "power",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Power",
+   "asset": "icons/power.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/AutomationsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "RefreshCw",
+   "lucide": "refresh-cw",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::RefreshCw",
+   "asset": "icons/refresh-cw.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "electron": "RefreshCwIcon",
+   "lucide": "refresh-cw",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::RefreshCw",
+   "asset": "icons/refresh-cw.svg",
+   "status": "mapped",
+   "import_sites": 6,
+   "files": [
+    "src/components/part01/ControlsSurface.tsx",
+    "src/components/part01/HandoffsSurface.tsx",
+    "src/components/part02/ProjectsSurface.tsx",
+    "src/components/part03/UsageSurface.tsx",
+    "src/components/ui/part02/refresh-icon.tsx",
+    "src/shell/part02/SettingsModal.tsx"
+   ]
+  },
+  {
+   "electron": "RotateCcwIcon",
+   "lucide": "rotate-ccw",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::RotateCcw",
+   "asset": "icons/rotate-ccw.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part01/NoticeToasts.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/stories/noticeToasts.tsx"
+   ]
+  },
+  {
+   "electron": "Rows2",
+   "lucide": "rows-2",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Rows2",
+   "asset": "icons/rows-2.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "SearchIcon",
+   "lucide": "search",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Search",
+   "asset": "icons/search.svg",
+   "status": "mapped",
+   "import_sites": 6,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part01/ConversationsSurface.tsx",
+    "src/components/ui/part01/command.tsx",
+    "src/components/ui/part02/menu.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron": "SendHorizontalIcon",
+   "lucide": "send-horizontal",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::SendHorizontal",
+   "asset": "icons/send-horizontal.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "SendIcon",
+   "lucide": "send",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Send",
+   "asset": "icons/send.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/components/part01/ControlsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "ServerIcon",
+   "lucide": "server",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Server",
+   "asset": "icons/server.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "Settings2Icon",
+   "lucide": "settings-2",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Settings2",
+   "asset": "icons/settings-2.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx"
+   ]
+  },
+  {
+   "electron": "SettingsIcon",
+   "lucide": "settings",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Settings",
+   "asset": "icons/settings.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part02/SidebarChrome.tsx"
+   ]
+  },
+  {
+   "electron": "ShieldCheckIcon",
+   "lucide": "shield-check",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::ShieldCheck",
+   "asset": "icons/shield-check.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part03/SecretsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "SlidersHorizontalIcon",
+   "lucide": "sliders-horizontal",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::SlidersHorizontal",
+   "asset": "icons/sliders-horizontal.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "electron": "SparklesIcon",
+   "lucide": "sparkles",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Sparkles",
+   "asset": "icons/sparkles.svg",
+   "status": "mapped",
+   "import_sites": 4,
+   "files": [
+    "src/components/part03/TextGenSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "SquarePenIcon",
+   "lucide": "square-pen",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::SquarePen",
+   "asset": "icons/square-pen.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part02/WorkspaceRow.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron": "SquarePlayIcon",
+   "lucide": "square-play",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::SquarePlay",
+   "asset": "icons/square-play.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "SquarePlusIcon",
+   "lucide": "square-plus",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::SquarePlus",
+   "asset": "icons/square-plus.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "electron": "SquareSplitHorizontalIcon",
+   "lucide": "square-split-horizontal",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::SquareSplitHorizontal",
+   "asset": "icons/square-split-horizontal.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron": "SquareTerminalIcon",
+   "lucide": "square-terminal",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::SquareTerminal",
+   "asset": "icons/square-terminal.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/shell/part01/AgentHoverCard.tsx",
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "electron": "SunIcon",
+   "lucide": "sun",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Sun",
+   "asset": "icons/sun.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "electron": "TerminalIcon",
+   "lucide": "terminal",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Terminal",
+   "asset": "icons/terminal.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx"
+   ]
+  },
+  {
+   "electron": "Trash2Icon",
+   "lucide": "trash-2",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Trash2",
+   "asset": "icons/trash-2.svg",
+   "status": "mapped",
+   "import_sites": 2,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part01/AutomationsSurface.tsx"
+   ]
+  },
+  {
+   "electron": "TriangleAlertIcon",
+   "lucide": "triangle-alert",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::TriangleAlert",
+   "asset": "icons/triangle-alert.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/components/part03/UsageSurface.tsx",
+    "src/components/part03/WorktreesSurface.tsx",
+    "src/components/ui/part04/toast.tsx"
+   ]
+  },
+  {
+   "electron": "UnplugIcon",
+   "lucide": "unplug",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Unplug",
+   "asset": "icons/unplug.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron": "WifiIcon",
+   "lucide": "wifi",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Wifi",
+   "asset": "icons/wifi.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron": "WifiOffIcon",
+   "lucide": "wifi-off",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::WifiOff",
+   "asset": "icons/wifi-off.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron": "WrenchIcon",
+   "lucide": "wrench",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Wrench",
+   "asset": "icons/wrench.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx"
+   ]
+  },
+  {
+   "electron": "X",
+   "lucide": "x",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::X",
+   "asset": "icons/x.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "electron": "XIcon",
+   "lucide": "x",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::X",
+   "asset": "icons/x.svg",
+   "status": "mapped",
+   "import_sites": 10,
+   "files": [
+    "src/components/ui/part01/autocomplete.tsx",
+    "src/components/ui/part02/dialog.tsx",
+    "src/components/ui/part03/sheet.tsx",
+    "src/components/ui/part04/toast.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx",
+    "src/shell/part02/WorkspaceRow.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron_component": "AgentIdentityIcon",
+   "gpui": "crates/herdr-ui/src/part01/agent_identity.rs",
+   "status": "mapped",
+   "note": "Unified agent brand/status glyph composer; provider marks resolve through AgentIconAssets and the UiIcon::Bot fallback.",
+   "files": [
+    "src/components/part01/AgentStatusBadge.tsx",
+    "src/components/part04/agentIdentityIcon.tsx",
+    "src/components/ui/part04/toast.tsx",
+    "src/shell/part01/AgentHoverCard.tsx",
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part01/GotoDialog.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceRow.tsx"
+   ]
+  },
+  {
+   "electron_component": "AgentProviderIcon",
+   "gpui": "crates/herdr-ui/src/part01/agent_identity.rs",
+   "status": "mapped",
+   "note": "Provider mark resolution (bundled SVG, T3 artwork, or generic Bot fallback) is owned by the shared agent-identity asset source.",
+   "files": [
+    "src/components/part04/agentIcons.tsx",
+    "src/components/part04/agentIdentityIcon.tsx",
+    "src/shell/part01/AgentHoverCard.tsx",
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "electron_component": "RefreshIcon",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::RefreshCw",
+   "asset": "icons/refresh-cw.svg",
+   "status": "mapped",
+   "note": "ui/refresh-icon.tsx wraps RefreshCwIcon with the shared refreshing state.",
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/components/part01/CheckpointsSurface.tsx",
+    "src/components/part01/ConversationsSurface.tsx",
+    "src/components/part01/GitSurface.tsx",
+    "src/components/part02/MachinesSurface.tsx",
+    "src/components/part02/McpSurface.tsx",
+    "src/components/part02/ProjectScriptsSurface.tsx",
+    "src/components/part02/ProjectsSurface.tsx",
+    "src/components/part03/SecretsSurface.tsx",
+    "src/components/part03/TextGenSurface.tsx"
+   ]
+  },
+  {
+   "electron_component": "Spinner",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::LoaderCircle",
+   "asset": "icons/loader-circle.svg",
+   "status": "mapped",
+   "note": "ui/spinner.tsx renders LoaderCircleIcon; GPUI chrome uses the shared loader asset where a spinner is required.",
+   "files": [
+    "src/components/ui/part02/menu.tsx",
+    "src/components/ui/part03/spinner.tsx"
+   ]
+  },
+  {
+   "electron_component": "HeaderIconButton",
+   "gpui": "crates/ui-kit/src/primitives.rs",
+   "status": "composition",
+   "note": "Composition wrapper, not a glyph: Electron pairs a ghost icon Button with a tooltip; GPUI uses Button::icon plus the same UiIcon assets.",
+   "files": [
+    "src/shell/part01/HeaderIconButton.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "electron_component": "SidebarHeaderIconButton",
+   "gpui": "crates/ui-kit/src/primitives.rs",
+   "status": "composition",
+   "note": "Composition wrapper, not a glyph: Electron pairs SidebarMenuButton icon sizing with a tooltip; GPUI uses Button::icon.",
+   "files": [
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "electron": "LayersIcon",
+   "lucide": "layers",
+   "gpui": "crates/herdr-ui/src/part02/icons.rs",
+   "ui_icon": "UiIcon::Layers",
+   "asset": "icons/layers.svg",
+   "status": "mapped",
+   "import_sites": 3,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  }
+ ]
+}

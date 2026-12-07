@@ -215,7 +215,7 @@ impl SurfaceSkeletonRows {
             .border_1()
             .border_color(p.border.opacity(0.6))
             .bg(p.card.opacity(0.4));
-        for i in 0..self.rows.min(4) {
+        for (i, &frac) in FRACTIONS.iter().enumerate().take(self.rows.min(4)) {
             group = group.child(
                 div()
                     .flex()
@@ -237,7 +237,7 @@ impl SurfaceSkeletonRows {
                             14.0,
                         )
                         .shape(SkeletonShape::Pill)
-                        .frac_width(FRACTIONS[i])
+                        .frac_width(frac)
                         .render(p),
                     ),
             );
@@ -353,60 +353,6 @@ impl MutationFeedback {
             .render(p)
             .into_any_element()
         })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::tokens;
-
-    #[test]
-    fn surface_note_tones_map_to_role_colors() {
-        let p = tokens::light();
-        fn note_color(el: &mut Stateful<gpui::Div>) -> Option<gpui::Hsla> {
-            el.style().text.as_ref().and_then(|t| t.color)
-        }
-        let mut muted = SurfaceNote::new("t", "x").render(&p);
-        assert_eq!(note_color(&mut muted), Some(p.muted_foreground));
-        let mut err = SurfaceNote::new("t", "x")
-            .tone(SurfaceNoteTone::Error)
-            .render(&p);
-        assert_eq!(note_color(&mut err), Some(p.destructive));
-        let mut warn = SurfaceNote::new("t", "x")
-            .tone(SurfaceNoteTone::Warning)
-            .render(&p);
-        assert_eq!(note_color(&mut warn), Some(p.warning_foreground));
-        let mut ok = SurfaceNote::new("t", "x")
-            .tone(SurfaceNoteTone::Success)
-            .render(&p);
-        assert_eq!(note_color(&mut ok), Some(p.success));
-    }
-
-    #[test]
-    fn mutation_feedback_error_wins_over_notice() {
-        let p = tokens::light();
-        let both = MutationFeedback::new("t")
-            .error("boom")
-            .notice("saved")
-            .render(&p)
-            .expect("feedback renders");
-        // Error tone wins — inspect via the note's text color is not
-        // reachable through AnyElement, so assert presence ordering by
-        // rendering the error-only and notice-only variants instead.
-        let _ = both;
-        assert!(MutationFeedback::new("t").render(&p).is_none());
-        assert!(MutationFeedback::new("t").notice("n").render(&p).is_some());
-        assert!(MutationFeedback::new("t").error("e").render(&p).is_some());
-    }
-
-    #[test]
-    fn skeleton_rows_clamp_to_four_lines() {
-        // SKELETON_LINES has exactly four entries; rows beyond clamp.
-        let s = SurfaceSkeletonRows::new("t").rows(9);
-        assert!(s.rows.min(4) == 4);
-        let d = SurfaceLoadingRows::new("t");
-        assert_eq!(d.rows, 4);
     }
 }
 
@@ -866,5 +812,59 @@ impl SurfaceGroupHeader {
             el = el.child(slot);
         }
         el.into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tokens;
+
+    #[test]
+    fn surface_note_tones_map_to_role_colors() {
+        let p = tokens::light();
+        fn note_color(el: &mut Stateful<gpui::Div>) -> Option<gpui::Hsla> {
+            el.style().text.as_ref().and_then(|t| t.color)
+        }
+        let mut muted = SurfaceNote::new("t", "x").render(&p);
+        assert_eq!(note_color(&mut muted), Some(p.muted_foreground));
+        let mut err = SurfaceNote::new("t", "x")
+            .tone(SurfaceNoteTone::Error)
+            .render(&p);
+        assert_eq!(note_color(&mut err), Some(p.destructive));
+        let mut warn = SurfaceNote::new("t", "x")
+            .tone(SurfaceNoteTone::Warning)
+            .render(&p);
+        assert_eq!(note_color(&mut warn), Some(p.warning_foreground));
+        let mut ok = SurfaceNote::new("t", "x")
+            .tone(SurfaceNoteTone::Success)
+            .render(&p);
+        assert_eq!(note_color(&mut ok), Some(p.success));
+    }
+
+    #[test]
+    fn mutation_feedback_error_wins_over_notice() {
+        let p = tokens::light();
+        let both = MutationFeedback::new("t")
+            .error("boom")
+            .notice("saved")
+            .render(&p)
+            .expect("feedback renders");
+        // Error tone wins — inspect via the note's text color is not
+        // reachable through AnyElement, so assert presence ordering by
+        // rendering the error-only and notice-only variants instead.
+        let _ = both;
+        assert!(MutationFeedback::new("t").render(&p).is_none());
+        assert!(MutationFeedback::new("t").notice("n").render(&p).is_some());
+        assert!(MutationFeedback::new("t").error("e").render(&p).is_some());
+    }
+
+    #[test]
+    fn skeleton_rows_clamp_to_four_lines() {
+        // SKELETON_LINES has exactly four entries; rows beyond clamp.
+        let s = SurfaceSkeletonRows::new("t").rows(9);
+        assert!(s.rows.min(4) == 4);
+        let d = SurfaceLoadingRows::new("t");
+        assert_eq!(d.rows, 4);
     }
 }

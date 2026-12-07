@@ -136,7 +136,7 @@ fn opt_num_ok(v: Option<&Value>) -> bool {
 /// f64 view so `5` and `5.0` agree with `JSON.parse` on the TS side.
 fn is_non_neg_safe_int(v: &Value) -> bool {
     v.as_f64()
-        .is_some_and(|f| f.fract() == 0.0 && f >= 0.0 && f <= 9_007_199_254_740_991.0)
+        .is_some_and(|f| f.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(&f))
 }
 
 fn opt_non_neg_safe_int(v: Option<&Value>) -> bool {

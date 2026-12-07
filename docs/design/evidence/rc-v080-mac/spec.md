@@ -25,8 +25,8 @@ same SHA.
 | `CFBundleIdentifier` | `com.github.rebuildup.herdr-t3` (upgrade identity, ADR-0038 §3) | `com.github.rebuildup.herdr-t3` | PASS |
 | `CFBundleShortVersionString` | `0.8.0` | `0.8.0` | PASS |
 | icon provenance | sha256 == `docs/brand/icon-manifest.json` → `build/icon.icns` | equal | PASS |
-| stable identifiers (`bun scripts/check-stable-identifiers.ts`) | 9/9 preserved | 9/9 | PASS |
-| migration readiness gate (`bun scripts/check-migration-readiness.ts`) | `READY-PENDING-RC` | `READY-PENDING-RC` (`os-real-device` deferred to this leg) | PASS |
+| stable identifiers (`bun scripts/check2/stable-ids.ts`) | 9/9 preserved | 9/9 | PASS |
+| migration readiness gate (`bun scripts/readiness/check-migration.ts`) | `READY-PENDING-RC` | `READY-PENDING-RC` (`os-real-device` deferred to this leg) | PASS |
 
 ## 3. User data continuity
 
@@ -72,7 +72,7 @@ reproduces the Electron behaviour instead of assuming an absent target.
 ## 5. #640 re-measurement at the candidate SHA
 
 Evidence: `docs/design/evidence/tui-parity/4db5ece8/` (`report.json`,
-`findings.json`). Shared baseline updated: `quality/tui-parity/baseline.json`.
+`findings.json`). Shared baseline updated: `quality/terminal-parity/baseline.json`.
 
 ### 5.1 Phases
 
@@ -82,7 +82,7 @@ Evidence: `docs/design/evidence/tui-parity/4db5ece8/` (`report.json`,
 | efficiency | PASS | static action-count comparison |
 | floor | PASS | shared herdr cost: `session.snapshot` p50 290 ms, `workspace.focus` p50 208 ms |
 | tui | PASS | herdr TUI leg: first frame 213 ms, workspace switch 572 ms, input 705 ms, scroll 666 ms |
-| gui | **FAIL** | `startup.operable`: spawn→operable exceeded the 5 s contract (sidebar ready 16 720 ms at loadavg ~30) — the documented Electron/Chromium spawn floor (`docs/design/migration-policy.md` §8, #609). Every interaction sample that ran after the app was up was inside its deadline: workspace switch 49 ms (TUI leg: 572 ms), scroll 391 ms, input 421 ms |
+| gui | **FAIL** | `startup.operable`: spawn→operable exceeded the 5 s contract (sidebar ready 16 720 ms at loadavg ~30) — the documented Electron/Chromium spawn floor (`docs/design/part01/migration-policy.md` §8, #609). Every interaction sample that ran after the app was up was inside its deadline: workspace switch 49 ms (TUI leg: 572 ms), scroll 391 ms, input 421 ms |
 | pane-ops | **FAIL** | the GUI leg of the canonical pane-op sequence did not complete (the TUI leg did) — same shape as the previous RC run |
 | workflow (gui) | **FAIL** | 5/6 tasks (see 5.2) |
 | workflow (tui) | **FAIL** | 5/6 tasks (see 5.2) |
@@ -104,7 +104,7 @@ client and is not a hoxay deficit; it is recorded as the open F-009 item.
 
 ### 5.3 Baseline
 
-`quality/tui-parity/baseline.json` now carries the RC measurement
+`quality/terminal-parity/baseline.json` now carries the RC measurement
 (`gitSha: 4db5ece`): five tasks pass on both clients,
 `terminal.scrollback.read` fails on the GUI client, and
 `agents.blocked.prompt` fails on the TUI client (with the note
@@ -115,7 +115,7 @@ cross-client standard the GPUI client is measured against.
 
 - **5 s spawn→operable contract under load** (#609): unchanged. The
   residual is the Electron/Chromium spawn floor; the GPUI migration
-  baseline in `docs/design/migration-policy.md` §8 is the acceptance
+  baseline in `docs/design/part01/migration-policy.md` §8 is the acceptance
   criterion, not more Electron tuning.
 - **scrollback 遡り** (#638): the one functional deficit against the TUI.
 - **pane-ops GUI leg**: the GUI leg of the canonical pane-op sequence does

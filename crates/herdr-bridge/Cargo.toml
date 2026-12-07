@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2021"
 publish = false
 license = "MIT"
-description = "herdr RPC client: unix-socket / named-pipe transport, one-request connections, events.subscribe stream (port of server/herdr.ts for the GPUI host, issue #329)"
+description = "herdr RPC client: unix-socket / named-pipe transport, one-request connections, events.subscribe stream (port of server/part01/herdr.ts for the GPUI host, issue #329)"
 
 [dependencies]
 serde_json = "1"
@@ -21,3 +21,7 @@ windows-sys = { version = "0.60", features = [
     "Win32_System_Threading",
     "Win32_System_IO",
 ] }
+
+[[bin]]
+name = "herdr-bridge-adapter"
+path = "src/bin/herdr_bridge_adapter.rs"

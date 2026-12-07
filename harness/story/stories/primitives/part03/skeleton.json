@@ -1,0 +1,23 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.skeleton",
+  "title": "UI/Skeleton",
+  "level": "primitive",
+  "component": "src/components/ui/part03/skeleton.tsx#Skeleton",
+  "cases": [
+    {
+      "id": "shapes",
+      "root": {
+        "layout": "column",
+        "gap": "md",
+        "children": [
+          { "component": "src/components/ui/part03/skeleton.tsx#Skeleton", "props": { "shape": "block", "style": { "width": "240px", "height": "16px" } } },
+          { "component": "src/components/ui/part03/skeleton.tsx#Skeleton", "props": { "shape": "card", "style": { "width": "240px", "height": "64px" } } },
+          { "component": "src/components/ui/part03/skeleton.tsx#Skeleton", "props": { "shape": "pill", "style": { "width": "120px", "height": "24px" } } }
+        ]
+      },
+      "expect": {}
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 # Migration ledger — capability registry and behavioral contracts
 
 Canonical home for the GPUI staged-migration program (issue #233,
-ADR-0013, policy: `docs/design/migration-policy.md`). Tickets #235
+ADR-0013, policy: `docs/design/part01/migration-policy.md`). Tickets #235
 (registry + contracts), #237–#240 (harnesses), #241 (CI/readiness).
 
 ## Files
@@ -13,10 +13,10 @@ ADR-0013, policy: `docs/design/migration-policy.md`). Tickets #235
 - `contracts/*.md` — behavioral contracts: implementation-independent
   observable specifications (operations, ordering, errors, negative
   cases). Where a canonical doc already exists it is referenced, not
-  duplicated (`docs/design/terminal-io.md`, ADRs, `docs/upstream.md`).
+  duplicated (`docs/design/part02/terminal-io.md`, ADRs, `docs/upstream.md`).
 - `story-contract.md` — framework-neutral shared story definitions
   (issue #911, program #908) consumed by `harness/story/stories/*.json`
-  and validated by `scripts/check-story-manifest.ts`; the component-level
+  and validated by `scripts/story/check-manifest.ts`; the component-level
   acceptance contract for the Web and CPUI story runners.
 - `layer-gates.md` — the #908 re-revision (2026-12-03) L0–L5 gate ledger:
   per-layer audit, status verdicts, and the child-issue decomposition
@@ -27,7 +27,7 @@ ADR-0013, policy: `docs/design/migration-policy.md`). Tickets #235
 `not-started` → `contract-defined` → `current-verified` →
 `rust-implemented` → `equivalence-verified` → `switched` → `removed`
 
-Evidence rules (enforced by `scripts/check-migration-registry.ts`):
+Evidence rules (enforced by `scripts/check2/migration-registry.ts`):
 
 - `current-verified` and beyond require at least one scenario or
   evidence reference — no evidence-less completion.
@@ -57,7 +57,7 @@ changes additionally need an ADR (protocol-frames contract).
 
 ## Adding a capability (including new #188 surfaces)
 
-1. Check `docs/design/t3-parity.md` for the feature's data-source
+1. Check `docs/design/parity/t3.md` for the feature's data-source
    class; excluded classes stay out (record as `excluded` only if the
    boundary itself needs visibility).
 2. Add or reuse a contract; write the behavioral spec before
@@ -65,11 +65,11 @@ changes additionally need an ADR (protocol-frames contract).
 3. Add the registry entry with stable id (`<area>.<name>`), owner,
    boundary (B1–B8 per migration-policy §3), OS coverage, and evidence
    refs as they appear.
-4. Run `bun scripts/check-migration-registry.ts` (also in `ci.sh`).
+4. Run `bun scripts/check2/migration-registry.ts` (also in `ci.sh`).
 
 ## Validation
 
-`bun scripts/check-migration-registry.ts` enforces schema version,
+`bun scripts/check2/migration-registry.ts` enforces schema version,
 unique ids, stage/contract/platform/boundary vocabularies, contract ref
 resolution, evidence-required stages, implemented/excluded consistency,
 and existence of referenced repo paths (`issue:`/`pr:`/`url:`/`note:`/

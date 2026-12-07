@@ -45,7 +45,7 @@ row/control metrics — resolves through the same hook. With no
 ascent + descent, wrapped advance `max(1.5·size, line)`).
 
 hoxay uses this to reproduce Tailwind `text-*`/`leading-*` line boxes:
-`crates/ui-cpui/src/story_app.rs::cpui_theme` installs a px→line-height
+`crates/ui-cpui/src/app/story.rs::cpui_theme` installs a px→line-height
 table for the `text-*` scale, and components set `line_height`
 explicitly where the Web source uses `leading-*`. Upstream report:
 <https://github.com/DEEIX-AI/cpui/issues/74> (filed with the opsz work;
@@ -84,7 +84,7 @@ before calling `Frame::shadow`, which has no spread parameter.
 hoxay uses this for `dialog-glass`'s
 `box-shadow: 0 24px 64px -24px rgb(0 0 0 / 65%)` (light) /
 `0 24px 72px -20px rgb(0 0 0 / 90%)` (dark) in
-`crates/ui-cpui/src/components/dialog.rs`.
+`crates/ui-cpui/src/components/part02/dialog.rs`.
 
 Upstream report for the theme API:
 <https://github.com/DEEIX-AI/cpui/issues/72>.
@@ -187,7 +187,7 @@ raster work to physical pixels and record DPI evidence; all layout
 stays in logical pixels.
 
 hoxay-local: the Electron-canonical chrome contract
-(`docs/design/cpui-window.md`) has no upstream equivalent, so this is
+(`docs/design/cpui/window.md`) has no upstream equivalent, so this is
 a deliberate divergence pending an upstream report; the vendored
 crate makes it a reviewable patch surface rather than a fork.
 
@@ -382,7 +382,7 @@ Twenty-sixth addition — canonical stroke icons (`Cmd::IconStrokes`,
 `IconName` set is a different stroke approximation family, so the
 Electron canonical's `lucide-react` glyphs could not be reproduced.
 `ui-cpui` now generates flattened lucide segment tables
-(`scripts/gen-lucide-icons.ts` → `lucide.rs`) and paints them through
+(`scripts/icons/gen-lucide.ts` → `lucide.rs`) and paints them through
 `Painter::icon_strokes`: the rect is pixel-snapped, each segment is
 emitted as a round-capped `Stroke::Line` scaled from the icon grid,
 and joins approximate lucide's round linejoin. Damage hashing uses

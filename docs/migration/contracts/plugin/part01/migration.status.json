@@ -1,0 +1,11 @@
+{
+  "status": "active",
+  "artifacts": [
+    "artifacts.md",
+    "automations.md",
+    "checkpoints.md",
+    "controls.md",
+    "conversations.md",
+    "handoff.md"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "format": "herdr-t3/perf-baseline",
+  "version": 1,
+  "recorded_at": "2026-11-26T14:23:17.279Z",
+  "git_sha": "932ce11d341385006a6389591a329f74a550d9d4",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "hostname": "UUU",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "cpu_count": 20,
+    "mem_total_bytes": 34078433280
+  },
+  "bun_version": "1.4.0",
+  "workload": {
+    "bench": "scripts/bench/perf-terminal.ts",
+    "seed": 42,
+    "ticks": 400,
+    "note": "ANSI streaming decode+frame, base64 bridge hop; fixed LCG seed 42 inside bench"
+  },
+  "bench": {
+    "command": "bun C:\\Users\\rebui\\AppData\\Local\\herdr-t3\\releases\\932ce11d341385006a6389591a329f74a550d9d4\\scripts\\perf-terminal-bench.ts",
+    "iterations": 5,
+    "totals_ms": [
+      334,
+      354,
+      356,
+      361,
+      373
+    ],
+    "p50_ms": 356,
+    "p95_ms": 373,
+    "min_ms": 334,
+    "max_ms": 373,
+    "cv": 0.035597845665796754,
+    "cells_decoded_total": 1912344
+  }
+}

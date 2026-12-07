@@ -19,11 +19,11 @@ import { pathToFileURL } from "node:url";
 import type { ClientFrame, ServerFrame, SessionSnapshot } from "../shared/protocol.ts";
 import { isClientFrame } from "../shared/protocol.ts";
 import { protocolCodecWasm } from "../shared/protocolWasm.ts";
-import { fetchSnapshot } from "../server/bridge-core.ts";
-import { MachineManager } from "../server/machine-manager.ts";
-import { GhosttyThemeWatcher, ghosttyImageDataUrl } from "../server/ghostty.ts";
-import { herdrSocketPath, socketAddress, HerdrError } from "../server/herdr.ts";
-import { metricsSnapshot } from "../server/metrics.ts";
+import { fetchSnapshot } from "../server/bridge/core.ts";
+import { MachineManager } from "../server/machine/manager.ts";
+import { GhosttyThemeWatcher, ghosttyImageDataUrl } from "../server/part01/ghostty.ts";
+import { herdrSocketPath, socketAddress, HerdrError } from "../server/part01/herdr.ts";
+import { metricsSnapshot } from "../server/part02/metrics.ts";
 import { diag, diagAttachApp, diagAttachWebContents, diagInit } from "./diagnostics.ts";
 import { adoptLegacyProfileDir } from "./profileMigration.ts";
 import pkg from "../package.json";
@@ -223,7 +223,7 @@ let lastMemory: {
   slopeMbPerMin: number;
   osAvailPct: number;
 } | null = null;
-let memoryHistory: { t: number; mb: number }[] = [];
+const memoryHistory: { t: number; mb: number }[] = [];
 let lastMemoryLevel: MemoryLevel = "ok";
 let lastMemoryReloadAt = 0;
 let memoryBreached = false;
@@ -665,7 +665,7 @@ app.whenReady().then(() => {
   });
 
   // Renderer-reported JS errors (window.onerror / unhandledrejection forwarded
-  // by the preload) plus stall-forensics reports from src/lib/diagProbe.ts
+  // by the preload) plus stall-forensics reports from src/lib/part01/diagProbe.ts
   // (issue #649). Shape-checked and truncated; never carries frame data.
   ipcMain.on("herdr-t3:diag", (event, payload: unknown) => {
     if (!win || win.isDestroyed() || event.sender !== win.webContents) return;

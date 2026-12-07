@@ -1,0 +1,204 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surface.sessions",
+  "title": "Surfaces/SessionsSurface",
+  "level": "surface",
+  "component": "src/components/part03/SessionsSurface.tsx#SessionsSurfaceFixture",
+  "cases": [
+    {
+      "id": "ready",
+      "root": {
+        "component": "src/components/part03/SessionsSurface.tsx#SessionsSurfaceFixture",
+        "props": {
+          "machine": "macbook",
+          "state": {
+            "status": {
+              "kind": "ready",
+              "contract": "herdr-plugins.session/v1",
+              "version": "0.1.0"
+            },
+            "sessions": [
+              {
+                "id": "ses_01J5XKQ8Z3N4P6R7S8T9V0W1X2",
+                "status": "active",
+                "revision": 4,
+                "origin": "adopt",
+                "parent": null,
+                "createdAt": "2026-02-01T00:00:00.000Z",
+                "updatedAt": "",
+                "bindings": 2,
+                "executions": 3,
+                "lastRuntime": "herdr"
+              },
+              {
+                "id": "ses_01J7ABCD23456789ABCDEFGHJK",
+                "status": "closed",
+                "revision": 9,
+                "origin": "create",
+                "parent": "ses_01J5XKQ8Z3N4P6R7S8T9V0W1X2",
+                "createdAt": "2026-01-15T08:00:00.000Z",
+                "updatedAt": "",
+                "bindings": 1,
+                "executions": 1,
+                "lastRuntime": "rex"
+              }
+            ],
+            "total": 2,
+            "listError": null
+          },
+          "expandedId": null,
+          "refreshing": false
+        }
+      },
+      "expect": {
+        "text": [
+          "Logical sessions from the rebuildup.sessions plugin",
+          "active",
+          "closed",
+          "ses_01J5XKQ8…",
+          "adopt",
+          "parent ses_01J5XKQ8…",
+          "2b/3e",
+          "contract herdr-plugins.session/v1"
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Refresh sessions"
+          },
+          "then": {
+            "role": [
+              {
+                "role": "button",
+                "label": "Refresh sessions"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ready-empty",
+      "root": {
+        "component": "src/components/part03/SessionsSurface.tsx#SessionsSurfaceFixture",
+        "props": {
+          "machine": "macbook",
+          "state": {
+            "status": {
+              "kind": "ready",
+              "contract": "herdr-plugins.session/v1",
+              "version": "0.1.0"
+            },
+            "sessions": [],
+            "total": 0,
+            "listError": null
+          },
+          "expandedId": null,
+          "refreshing": false
+        }
+      },
+      "expect": {
+        "text": [
+          "no logical sessions recorded on this host"
+        ]
+      }
+    },
+    {
+      "id": "loading",
+      "root": {
+        "component": "src/components/part03/SessionsSurface.tsx#SessionsSurfaceFixture",
+        "props": {
+          "machine": "macbook",
+          "state": {
+            "status": {
+              "kind": "loading"
+            },
+            "sessions": [],
+            "total": null,
+            "listError": null
+          },
+          "expandedId": null,
+          "refreshing": false
+        }
+      },
+      "expect": {
+        "text": [
+          "loading sessions"
+        ]
+      }
+    },
+    {
+      "id": "unavailable",
+      "root": {
+        "component": "src/components/part03/SessionsSurface.tsx#SessionsSurfaceFixture",
+        "props": {
+          "machine": "macbook",
+          "state": {
+            "status": {
+              "kind": "unavailable",
+              "reason": "not_installed"
+            },
+            "sessions": [],
+            "total": null,
+            "listError": null
+          },
+          "expandedId": null,
+          "refreshing": false
+        }
+      },
+      "expect": {
+        "text": [
+          "sessions plugin not installed"
+        ]
+      }
+    },
+    {
+      "id": "list-error",
+      "root": {
+        "component": "src/components/part03/SessionsSurface.tsx#SessionsSurfaceFixture",
+        "props": {
+          "machine": "macbook",
+          "state": {
+            "status": {
+              "kind": "ready",
+              "contract": "herdr-plugins.session/v1",
+              "version": "0.1.0"
+            },
+            "sessions": [
+              {
+                "id": "ses_01J5XKQ8Z3N4P6R7S8T9V0W1X2",
+                "status": "active",
+                "revision": 4,
+                "origin": "adopt",
+                "parent": null,
+                "createdAt": "2026-02-01T00:00:00.000Z",
+                "updatedAt": "",
+                "bindings": 2,
+                "executions": 3,
+                "lastRuntime": "herdr"
+              }
+            ],
+            "total": 1,
+            "listError": {
+              "summary": "timed out",
+              "detail": "rebuildup.sessions list timed out"
+            }
+          },
+          "expandedId": null,
+          "refreshing": false
+        }
+      },
+      "expect": {
+        "text": [
+          "refresh failed: timed out",
+          "rebuildup.sessions list timed out",
+          "ses_01J5XKQ8…"
+        ]
+      }
+    }
+  ]
+}

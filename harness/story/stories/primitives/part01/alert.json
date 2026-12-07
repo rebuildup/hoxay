@@ -1,0 +1,75 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.alert",
+  "title": "UI/Alert",
+  "level": "primitive",
+  "component": "src/components/ui/part01/alert.tsx#Alert",
+  "cases": [
+    {
+      "id": "variants",
+      "root": {
+        "layout": "column",
+        "gap": "md",
+        "children": [
+          {
+            "component": "src/components/ui/part01/alert.tsx#Alert",
+            "props": { "variant": "default" },
+            "children": [
+              { "component": "src/components/ui/part01/alert.tsx#AlertTitle", "children": [{ "text": "Default notice" }] },
+              { "component": "src/components/ui/part01/alert.tsx#AlertDescription", "children": [{ "text": "Neutral information for the user." }] }
+            ]
+          },
+          {
+            "component": "src/components/ui/part01/alert.tsx#Alert",
+            "props": { "variant": "info" },
+            "children": [
+              { "component": "src/components/ui/part01/alert.tsx#AlertTitle", "children": [{ "text": "Info" }] },
+              { "component": "src/components/ui/part01/alert.tsx#AlertDescription", "children": [{ "text": "Something useful happened." }] }
+            ]
+          },
+          {
+            "component": "src/components/ui/part01/alert.tsx#Alert",
+            "props": { "variant": "success" },
+            "children": [
+              { "component": "src/components/ui/part01/alert.tsx#AlertTitle", "children": [{ "text": "Success" }] },
+              { "component": "src/components/ui/part01/alert.tsx#AlertDescription", "children": [{ "text": "The operation completed." }] }
+            ]
+          },
+          {
+            "component": "src/components/ui/part01/alert.tsx#Alert",
+            "props": { "variant": "warning" },
+            "children": [
+              { "component": "src/components/ui/part01/alert.tsx#AlertTitle", "children": [{ "text": "Warning" }] },
+              { "component": "src/components/ui/part01/alert.tsx#AlertDescription", "children": [{ "text": "Review before continuing." }] }
+            ]
+          },
+          {
+            "component": "src/components/ui/part01/alert.tsx#Alert",
+            "props": { "variant": "error" },
+            "children": [
+              { "component": "src/components/ui/part01/alert.tsx#AlertTitle", "children": [{ "text": "Error" }] },
+              { "component": "src/components/ui/part01/alert.tsx#AlertDescription", "children": [{ "text": "The operation failed." }] },
+              { "component": "src/components/ui/part01/alert.tsx#AlertAction", "children": [{ "text": "Retry" }] }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "text": [
+          "Default notice",
+          "Neutral information for the user.",
+          "Info",
+          "Something useful happened.",
+          "Success",
+          "The operation completed.",
+          "Warning",
+          "Review before continuing.",
+          "Error",
+          "The operation failed.",
+          "Retry"
+        ]
+      }
+    }
+  ]
+}

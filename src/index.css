@@ -55,7 +55,7 @@
   --workspace-gutter-start: calc(env(safe-area-inset-left) + var(--workspace-gutter));
   --workspace-gutter-end: calc(env(safe-area-inset-right) + var(--workspace-gutter));
 
-  /* Motion tokens (issue #115, docs/design/interaction.md §2): the single
+  /* Motion tokens (issue #115, docs/design/part01/interaction.md §2): the single
      duration/easing scale surfaces reference instead of ad-hoc values.
      Color/opacity feedback stays on Tailwind's default transition
      duration; these cover entrances, highlights and positional motion. */
@@ -547,7 +547,7 @@
 }
 
 /* Window Controls Overlay geometry (ported from t3code index.css). The
-   `.wco` class is toggled by src/lib/windowControlsOverlay.ts when the
+   `.wco` class is toggled by src/lib/part05/windowControlsOverlay.ts when the
    Electron titlebar overlay reports control bounds. */
 .wco {
   --native-titlebar-height: env(titlebar-area-height, 0px);
@@ -719,7 +719,7 @@
   will-change: var(--visible-animation-will-change, auto);
 }
 
-/* Reduced motion (issue #115, docs/design/interaction.md §2): every
+/* Reduced motion (issue #115, docs/design/part01/interaction.md §2): every
    transition and animation collapses to an instant state change —
    position and color switch immediately instead of animating. The
    terminal cursor blink is JS-driven and unaffected (functional, not

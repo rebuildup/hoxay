@@ -1,0 +1,418 @@
+#!/usr/bin/env bun
+/**
+ * Bulk scope-approval procedure for the CPUI freeze gate (#1071/#1074).
+ *
+ * The gate (`check-cpui-scope.ts`) only trusts approvals recorded in the
+ * *trusted base* `../../docs/migration/cpui/layer-state.json`. This tool is the
+ * reviewed procedure that produces those records without requiring a
+ * human to approve hunks one by one:
+ *
+ *   1. `propose <base> <head> <out.json>` enumerates the exact base/head
+ *      diff, classifies every protected hunk and every product input
+ *      (binary assets, declared generation inputs) against the canonical
+ *      sources, and emits a proposal plus a readable review manifest.
+ *      Anything the classifier cannot place is emitted as `REVIEW` and
+ *      makes `install` fail — classification is evidence for review,
+ *      never self-authorization.
+ *   2. An independent reviewer inspects the manifest (per-file diff
+ *      summary, frozen-surface scan, canonical references), corrects
+ *      categories/reasons in the proposal JSON, and only then runs
+ *   3. `install <proposal.json> <state-file>` which re-derives the diff,
+ *      verifies every approval binds an exact hunk digest / blob pair,
+ *      verifies every canonical evidence hash against the merge-base
+ *      content, verifies complete coverage (no unapproved protected
+ *      hunk, no unapproved product input, no stale approval), and only
+ *      then writes the state file. The installed state reaches the
+ *      trusted base exclusively through the normal reviewed PR path —
+ *      candidates can never mint approvals for themselves.
+ *
+ * Usage:
+ *   bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json>
+ *   bun scripts/cpui/scope-approvals.ts install <proposal.json> <state-file>
+ */
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { inspectChanges, digest, validateState, type Change, type LayerState } from "../scope/check-cpui";
+
+const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const gitBytes = (...args: string[]) => execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
+const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
+const ZERO = "0".repeat(40);
+
+type Category = "canonical-layout" | "foundation" | "frozen-removal";
+type Canon = { path: string; sha256: string };
+
+/** Canonical evidence must live in the canonical product sources. */
+const CANON_ROOT = /^(src\/|docs\/design\/)/;
+
+/**
+ * Per-path classification reviewed against the #908 2026-12-04 contract
+ * and the canonical Electron sources. `null` category means the file
+ * needs explicit reviewer classification — install refuses REVIEW rows.
+ */
+const CLASSIFICATION: [RegExp, Category, string[], string][] = [
+  // --- canonical product shell (L1b re-acceptance, #1015) ---
+  [/crates\/ui-cpui\/src\/shell\.rs$/, "canonical-layout",
+    ["src/shell/part01/AppShell.tsx", "src/shell/part02/WorkspaceSidebar.tsx", "src/shell/part02/WorkspaceCanvas.tsx", "src/shell/part02/WorkspaceHeader.tsx", "src/shell/part02/TabStrip.tsx"],
+    "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas"],
+  [/crates\/ui-cpui\/src\/sidebar\.rs$/, "canonical-layout",
+    ["src/shell/part02/WorkspaceSidebar.tsx", "src/shell/part02/SidebarChrome.tsx"],
+    "Canonical workspace sidebar structure and rows"],
+  [/crates\/ui-cpui\/src\/components\/shell_rows\.rs$/, "canonical-layout",
+    ["src/shell/part02/WorkspaceRow.tsx", "src/shell/part01/AgentRow.tsx"],
+    "Canonical workspace/agent row metrics and content"],
+  [/crates\/ui-cpui\/src\/components\/workspace_sidebar\.rs$/, "canonical-layout",
+    ["src/shell/part02/WorkspaceSidebar.tsx"],
+    "Canonical workspace sidebar composition"],
+  [/crates\/ui-cpui\/src\/right_panel\.rs$/, "canonical-layout",
+    ["src/shell/part01/RightPanel.tsx"],
+    "Canonical right-panel surface registry, dock/resize/overlay structure"],
+  [/crates\/ui-cpui\/src\/surface_data\.rs$/, "canonical-layout",
+    ["src/shell/part01/RightPanel.tsx", "src/components/part01/AgentDetailsSurface.tsx"],
+    "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added"],
+  [/crates\/ui-cpui\/src\/product_app\.rs$/, "canonical-layout",
+    ["src/shell/part01/AppShell.tsx"],
+    "Canonical product shell composition and shell-grain parity"],
+  [/crates\/ui-cpui\/src\/pane_copy\.rs$/, "canonical-layout",
+    ["src/components/part02/PaneDuplicateDialog.tsx"],
+    "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit)"],
+  [/crates\/ui-cpui\/src\/palette\.rs$/, "canonical-layout",
+    ["src/shell/part01/CommandMenu.tsx"],
+    "Canonical command palette structure"],
+  [/crates\/ui-cpui\/src\/controls\.rs$/, "canonical-layout",
+    ["src/shell/part04/controls.ts"],
+    "Canonical controls helpers"],
+  [/crates\/ui-cpui\/src\/mount\.rs$/, "canonical-layout",
+    ["src/shell/part01/AppShell.tsx"],
+    "Canonical shell mount composition"],
+  [/crates\/ui-cpui\/src\/tokens\.rs$/, "canonical-layout",
+    ["src/index.css"],
+    "Canonical design tokens parity with src/index.css"],
+  [/crates\/ui-cpui\/src\/grain\.rs$/, "canonical-layout",
+    ["src/index.css"],
+    "Canonical --surface-grain parity (src/index.css surface-grain utility)"],
+  [/crates\/ui-cpui\/src\/lucide\.rs$/, "canonical-layout",
+    ["src/shell/part01/RightPanel.tsx", "src/components/ui/part02/menu.tsx"],
+    "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts"],
+  [/crates\/ui-cpui\/src\/components\/agent_status\.rs$/, "canonical-layout",
+    ["src/components/part01/AgentStatusBadge.tsx", "src/shell/part01/AgentRow.tsx"],
+    "Canonical agent status badge parity"],
+  [/crates\/ui-cpui\/src\/components\/menu\.rs$/, "canonical-layout",
+    ["src/components/ui/part02/menu.tsx", "src/components/ui/part01/context-menu.tsx"],
+    "Canonical MenuItem sm spec parity"],
+  [/crates\/ui-cpui\/src\/components\/popover\.rs$/, "canonical-layout",
+    ["src/components/ui/part02/popover.tsx"],
+    "Canonical popover surface contract"],
+  [/crates\/ui-cpui\/src\/components\/tooltip\.rs$/, "canonical-layout",
+    ["src/components/ui/part04/tooltip.tsx"],
+    "Canonical tooltip parity"],
+  [/crates\/ui-cpui\/src\/components\/toast\.rs$/, "canonical-layout",
+    ["src/components/ui/part04/toast.tsx", "src/shell/part01/NoticeToasts.tsx"],
+    "Canonical toast parity"],
+  [/crates\/ui-cpui\/src\/components\/settings_modal\.rs$/, "canonical-layout",
+    ["src/shell/part02/SettingsModal.tsx"],
+    "Canonical settings modal token/metric parity"],
+  // --- foundation: engine, bridge, terminal, build ---
+  [/crates\/ui-cpui\/src\/bridge_host\.rs$/, "foundation",
+    ["docs/design/parity/herdr.md"],
+    "Bridge host plumbing for the CPUI shell (foundation, not surface work)"],
+  [/crates\/ui-cpui\/src\/terminal\//, "foundation",
+    ["docs/design/part02/terminal-io.md"],
+    "Terminal attach/metrics/surface foundation (canonical terminal-io contract)"],
+  [/crates\/ui-cpui\/src\/terminal_host\.rs$/, "foundation",
+    ["docs/design/part02/terminal-io.md", "docs/design/cpui/window.md"],
+    "Terminal host foundation: font metrics ink-box parity, resize propagation"],
+  [/crates\/ui-cpui\/src\/lib\.rs$/, "foundation",
+    ["docs/design/cpui/app-shell-layout.md"],
+    "Crate surface/module wiring for the CPUI product"],
+  [/crates\/ui-cpui\/src\/bin\//, "foundation",
+    ["docs/design/cpui/window.md"],
+    "CPUI binary targets (product entry, paint repro diagnostic)"],
+  [/crates\/ui-cpui\/tests\//, "foundation",
+    ["docs/design/part02/terminal-io.md"],
+    "CPUI test targets (font probe)"],
+  [/crates\/state-projections\//, "foundation",
+    ["docs/design/parity/herdr.md", "docs/design/part02/report-copy.md"],
+    "State projection foundation shared by UI surfaces (report_copy move + conversations history doc port)"],
+  [/crates\/herdr-bridge\//, "foundation",
+    ["docs/design/parity/herdr.md"],
+    "Bridge foundation fixes required by the CPUI shell"],
+  [/vendor\/cpui(?:-render)?\//, "foundation",
+    ["docs/design/cpui/rendering-input.md"],
+    "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping)"],
+  [/^Cargo\.(toml|lock)$|^\.cargo\//, "foundation",
+    ["docs/design/cpui/app-shell-layout.md"],
+    "Workspace manifest changes for the CPUI product crate"],
+];
+
+/** Declared indirect product inputs (trusted-base contract content). */
+const DECLARED_INPUTS: { path: string; reason: string; canonical: string[] }[] = [
+  {
+    path: "scripts/icons/gen-lucide.ts",
+    reason: "Generation source for crates/ui-cpui/src/part02/lucide.rs — changes to the glyph pipeline must be reviewed like product code",
+    canonical: ["src/shell/part01/RightPanel.tsx", "src/components/ui/part02/menu.tsx"],
+  },
+];
+
+/** Product inputs needing exact content approval (proposed categories). */
+const CONTENT_CLASSIFICATION: [RegExp, Category, string[], string][] = [
+  [/^assets\/cpui\/surface-grain\.png$/, "canonical-layout",
+    ["src/index.css"],
+    "Canonical --surface-grain tile consumed via include_bytes! in crates/ui-cpui/src/part02/grain.rs"],
+  [/^scripts\/icons\/gen-lucide\.ts$/, "foundation",
+    ["src/shell/part01/RightPanel.tsx"],
+    "Generation source for crates/ui-cpui/src/part02/lucide.rs (declared product input)"],
+];
+
+function canonicalAt(rev: string, paths: string[]): Canon[] {
+  return paths.map((path) => {
+    if (!CANON_ROOT.test(path)) throw new Error(`canonical evidence outside src//docs/design/: ${path}`);
+    return { path, sha256: sha256(gitBytes("show", `${rev}:${path}`)) };
+  });
+}
+
+function classify(path: string): { category: Category; canonical: string[]; reason: string } | null {
+  for (const [re, category, canonical, reason] of CLASSIFICATION) {
+    if (re.test(path)) return { category, canonical, reason };
+  }
+  return null;
+}
+
+function contentClassify(path: string): { category: Category; canonical: string[]; reason: string } | null {
+  for (const [re, category, canonical, reason] of CONTENT_CLASSIFICATION) {
+    if (re.test(path)) return { category, canonical, reason };
+  }
+  return null;
+}
+
+const protectedPath = (path: string) => /^(crates\/(?!herdr-ui\/)|vendor\/cpui(?:-render)?\/|spikes\/cpui\/)/.test(path)
+  || /(^|\/)Cargo\.(toml|lock)$/.test(path) || path.startsWith(".cargo/")
+  || (path.endsWith(".rs") && !path.startsWith("crates/herdr-ui/"));
+
+type Proposal = {
+  base: string;
+  head: string;
+  mergeBase: string;
+  scopeApprovals: { path: string; baseBlob: string; hunkSha256: string; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
+  contentApprovals: { path: string; baseBlob: string | null; headBlob: string | null; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
+  productInputs: { path: string; reason: string; canonical: Canon[] }[];
+  review: string[];
+};
+
+function propose(base: string, head: string): Proposal {
+  const mergeBase = git("merge-base", base, head).trim();
+  const changes = inspectChanges(base, head);
+  const proposal: Proposal = { base, head, mergeBase, scopeApprovals: [], contentApprovals: [], productInputs: [], review: [] };
+
+  const declaredPaths = new Set(DECLARED_INPUTS.map((d) => d.path));
+  for (const change of changes) {
+    const prot = protectedPath(change.path);
+    const isInput = !prot && (change.productInput === true || declaredPaths.has(change.path));
+    if (!prot && !isInput) continue;
+    if (prot) {
+      if (change.binary || !change.hunks.length) {
+        // Protected binary/mode-only/empty changes are product inputs
+        // too — they need exact content approval, never hunk approval.
+        const cls = contentClassify(change.path) ?? classify(change.path);
+        if (!cls) {
+          proposal.review.push(`${change.path}: protected binary/mode-only/empty change needs content approval classification`);
+          continue;
+        }
+        proposal.contentApprovals.push({
+          path: change.path,
+          baseBlob: change.baseBlob === ZERO ? null : change.baseBlob,
+          headBlob: change.headBlob,
+          category: cls.category,
+          canonical: canonicalAt(mergeBase, cls.canonical),
+          reason: `${cls.reason} (#1015 L1b re-acceptance)`,
+        });
+        continue;
+      }
+      const cls = classify(change.path);
+      if (!cls) {
+        proposal.review.push(`${change.path}: no classification rule — reviewer must assign category/canonical/reason`);
+        for (const h of change.hunks) {
+          proposal.scopeApprovals.push({ path: change.path, baseBlob: change.baseBlob, hunkSha256: digest(h), category: "REVIEW", canonical: [], reason: "UNCLASSIFIED PATH" });
+        }
+        continue;
+      }
+      const canonical = canonicalAt(mergeBase, cls.canonical);
+      for (const h of change.hunks) {
+        proposal.scopeApprovals.push({ path: change.path, baseBlob: change.baseBlob, hunkSha256: digest(h), category: cls.category, canonical, reason: `${cls.reason} (#1015 L1b re-acceptance)` });
+      }
+      continue;
+    }
+    // Non-protected product input (include_* target).
+    const cls = contentClassify(change.path);
+    if (!cls) {
+      proposal.review.push(`${change.path}: product input without content classification — reviewer must assign`);
+      proposal.contentApprovals.push({
+        path: change.path,
+        baseBlob: change.baseBlob === ZERO ? null : change.baseBlob,
+        headBlob: change.headBlob,
+        category: "REVIEW", canonical: [], reason: "UNCLASSIFIED PRODUCT INPUT",
+      });
+      continue;
+    }
+    proposal.contentApprovals.push({
+      path: change.path,
+      baseBlob: change.baseBlob === ZERO ? null : change.baseBlob,
+      headBlob: change.headBlob,
+      category: cls.category,
+      canonical: canonicalAt(mergeBase, cls.canonical),
+      reason: `${cls.reason} (#1015 L1b re-acceptance)`,
+    });
+  }
+
+  // Declared indirect inputs are contract content, not diff content.
+  for (const input of DECLARED_INPUTS) {
+    proposal.productInputs.push({ path: input.path, reason: input.reason, canonical: canonicalAt(mergeBase, input.canonical) });
+  }
+  return proposal;
+}
+
+function verifyProposal(proposal: Proposal): string[] {
+  const errors: string[] = [];
+  const baseSha = git("rev-parse", "--verify", `${proposal.base}^{commit}`).trim();
+  const headSha = git("rev-parse", "--verify", `${proposal.head}^{commit}`).trim();
+  const mergeBase = git("merge-base", baseSha, headSha).trim();
+  if (mergeBase !== proposal.mergeBase) errors.push(`STALE_BASE: proposal mergeBase ${proposal.mergeBase} != current ${mergeBase}`);
+  const changes = inspectChanges(baseSha, headSha);
+  const prot = (p: string) => protectedPath(p);
+
+  // Exact coverage: every protected hunk and every product input must
+  // have exactly one matching approval; no approval may outlive its hunk.
+  const hunkKey = (a: { path: string; baseBlob: string; hunkSha256: string }) => `${a.path}${a.baseBlob}${a.hunkSha256}`;
+  const actualHunks = new Map<string, Change>();
+  for (const c of changes) {
+    if (!prot(c.path)) continue;
+    if (c.binary || !c.hunks.length) continue; // covered via contentApprovals below
+    for (const h of c.hunks) actualHunks.set(hunkKey({ path: c.path, baseBlob: c.baseBlob, hunkSha256: digest(h) }), c);
+  }
+  const seen = new Set<string>();
+  for (const a of proposal.scopeApprovals) {
+    const key = hunkKey(a);
+    if (a.category === "REVIEW") errors.push(`REVIEW_REQUIRED: ${a.path} hunk=${a.hunkSha256}`);
+    if (!actualHunks.has(key)) errors.push(`STALE_APPROVAL: ${a.path} hunk=${a.hunkSha256} baseBlob=${a.baseBlob} matches no diff hunk`);
+    if (seen.has(key)) errors.push(`DUPLICATE_APPROVAL: ${a.path} hunk=${a.hunkSha256}`);
+    seen.add(key);
+    for (const e of a.canonical) {
+      if (!CANON_ROOT.test(e.path)) errors.push(`CANONICAL_SCOPE: ${e.path}`);
+      else {
+        let actual = "";
+        try { actual = sha256(gitBytes("show", `${mergeBase}:${e.path}`)); } catch { errors.push(`CANONICAL_MISSING: ${e.path}`); }
+        if (actual && actual !== e.sha256) errors.push(`STALE_CANONICAL: ${e.path}`);
+      }
+    }
+    if (a.category === "frozen-removal") {
+      const hunk = actualHunks.get(key)?.hunks.find((h) => digest(h) === a.hunkSha256);
+      if (hunk?.split("\n").some((l) => l.startsWith("+") && !l.startsWith("+++"))) {
+        errors.push(`NOT_REMOVAL: ${a.path} hunk=${a.hunkSha256} adds lines under frozen-removal`);
+      }
+    }
+  }
+  for (const key of actualHunks.keys()) {
+    if (!seen.has(key)) errors.push(`UNCOVERED_HUNK: ${key}`);
+  }
+
+  // Content approvals: exact blob-pair coverage for product inputs.
+  const contentKey = (a: { path: string; baseBlob: string | null; headBlob: string | null }) => `${a.path}${a.baseBlob ?? "-"}${a.headBlob ?? "-"}`;
+  const actualInputs = new Map<string, Change>();
+  const declared = new Set(proposal.productInputs.map((p) => p.path));
+  for (const c of changes) {
+    const isInput = (prot(c.path) && (c.binary || !c.hunks.length))
+      || (!prot(c.path) && (c.productInput === true || declared.has(c.path)));
+    if (!isInput) continue;
+    actualInputs.set(contentKey({ path: c.path, baseBlob: c.baseBlob === ZERO ? null : c.baseBlob, headBlob: c.headBlob }), c);
+  }
+  const seenContent = new Set<string>();
+  for (const a of proposal.contentApprovals) {
+    const key = contentKey(a);
+    if (a.category === "REVIEW") errors.push(`REVIEW_REQUIRED: content ${a.path}`);
+    if (!actualInputs.has(key)) errors.push(`STALE_CONTENT_APPROVAL: ${a.path} base=${a.baseBlob} head=${a.headBlob}`);
+    if (seenContent.has(key)) errors.push(`DUPLICATE_CONTENT_APPROVAL: ${a.path}`);
+    seenContent.add(key);
+    for (const e of a.canonical) {
+      if (!CANON_ROOT.test(e.path)) errors.push(`CANONICAL_SCOPE: ${e.path}`);
+      else {
+        let actual = "";
+        try { actual = sha256(gitBytes("show", `${mergeBase}:${e.path}`)); } catch { errors.push(`CANONICAL_MISSING: ${e.path}`); }
+        if (actual && actual !== e.sha256) errors.push(`STALE_CANONICAL: ${e.path}`);
+      }
+    }
+  }
+  for (const key of actualInputs.keys()) {
+    if (!seenContent.has(key)) errors.push(`UNCOVERED_PRODUCT_INPUT: ${key}`);
+  }
+  for (const p of proposal.productInputs) {
+    if (prot(p.path)) errors.push(`PRODUCT_INPUT_PROTECTED: ${p.path} is already scope-covered`);
+    for (const e of p.canonical) {
+      if (!CANON_ROOT.test(e.path)) errors.push(`CANONICAL_SCOPE: ${e.path}`);
+      else {
+        let actual = "";
+        try { actual = sha256(gitBytes("show", `${mergeBase}:${e.path}`)); } catch { errors.push(`CANONICAL_MISSING: ${e.path}`); }
+        if (actual && actual !== e.sha256) errors.push(`STALE_CANONICAL: ${e.path}`);
+      }
+    }
+  }
+  return errors;
+}
+
+function install(proposalPath: string, statePath: string): void {
+  const proposal = JSON.parse(readFileSync(proposalPath, "utf8")) as Proposal;
+  const errors = verifyProposal(proposal);
+  if (errors.length) {
+    for (const e of errors) console.error(`cpui-approvals: ${e}`);
+    console.error(`cpui-approvals: FAIL (${errors.length} problem(s))`);
+    process.exit(1);
+  }
+  const state = JSON.parse(readFileSync(statePath, "utf8")) as LayerState;
+  state.scopeApprovals = proposal.scopeApprovals.map((a) => ({
+    path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256,
+    category: a.category as Category, canonical: a.canonical, reason: a.reason,
+  }));
+  state.contentApprovals = proposal.contentApprovals.map((a) => ({
+    path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob,
+    category: a.category as Category, canonical: a.canonical, reason: a.reason,
+  }));
+  state.productInputs = proposal.productInputs.map((p) => ({ path: p.path, reason: p.reason, canonical: p.canonical }));
+  const stateErrors = validateState(state);
+  if (stateErrors.length) {
+    for (const e of stateErrors) console.error(`cpui-approvals: ${e}`);
+    process.exit(1);
+  }
+  writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n");
+  console.log(`cpui-approvals: installed ${proposal.scopeApprovals.length} hunk approvals, ${proposal.contentApprovals.length} content approvals, ${proposal.productInputs.length} product inputs -> ${statePath}`);
+}
+
+const [cmd, ...args] = process.argv.slice(2);
+if (cmd === "propose" && args.length === 3) {
+  const proposal = propose(args[0]!, args[1]!);
+  writeFileSync(args[2]!, JSON.stringify(proposal, null, 2) + "\n");
+  const manifest = [
+    `# scope approval proposal`,
+    ``,
+    `base=${proposal.base} head=${proposal.head} mergeBase=${proposal.mergeBase}`,
+    `scopeApprovals=${proposal.scopeApprovals.length} contentApprovals=${proposal.contentApprovals.length} productInputs=${proposal.productInputs.length}`,
+    ``,
+    `## review items`,
+    ...(proposal.review.length ? proposal.review.map((r) => `- ${r}`) : ["- none"]),
+    ``,
+    `## per-file summary`,
+    ...Object.entries(
+      proposal.scopeApprovals.reduce<Record<string, { n: number; category: string }>>((acc, a) => {
+        acc[a.path] ??= { n: 0, category: String(a.category) };
+        acc[a.path]!.n += 1;
+        return acc;
+      }, {}),
+    ).map(([p, v]) => `- ${p}: ${v.n} hunks [${v.category}]`),
+  ].join("\n");
+  writeFileSync(args[2]!.replace(/\.json$/, ".manifest.md"), manifest + "\n");
+  console.log(manifest);
+} else if (cmd === "install" && args.length === 2) {
+  install(args[0]!, args[1]!);
+} else {
+  console.error("usage: bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json> | install <proposal.json> <state-file>");
+  process.exit(2);
+}

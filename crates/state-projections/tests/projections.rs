@@ -1,4 +1,4 @@
-//! Ports of src/lib/workspace.test.ts and src/shell/agents.test.ts plus
+//! Ports of src/lib/part05/workspace.test.ts and src/shell/part02/agents.test.ts plus
 //! property coverage for the state-projections crate (issue #281).
 
 use protocol_codec::{parse_session_snapshot, AgentInfo, MachineInfo, SessionSnapshot};
@@ -154,8 +154,8 @@ fn compare_agents_priority_seq_tiebreak() {
     let done_new = agent(json!({"pane_id":"d1","agent_status":"done","state_change_seq":9}));
     let done_old = agent(json!({"pane_id":"d2","agent_status":"done","state_change_seq":3}));
     let working = agent(json!({"pane_id":"w","agent_status":"working","state_change_seq":99}));
-    let mut v = vec![working.clone(), done_old.clone(), blocked.clone(), done_new.clone()];
-    v.sort_by(|a, b| compare_agents(a, b));
+    let mut v = [working.clone(), done_old.clone(), blocked.clone(), done_new.clone()];
+    v.sort_by(compare_agents);
     let ids: Vec<_> = v.iter().map(|a| a.pane_id.clone().unwrap()).collect();
     assert_eq!(ids, ["b", "d1", "d2", "w"]);
 }
@@ -297,7 +297,7 @@ fn collect_entries_resolves_context_and_skips() {
     let e = &entries[0];
     // label == repo name -> derived default; branch wins
     assert_eq!(e.workspace_title.as_deref(), Some("feature/x"));
-    assert_eq!(e.tab_label.as_deref(), Some("Tab 2"));
+    assert_eq!(e.tab_label, Some("Tab 2"));
 
     // stale machine contributes nothing
     let stale: HashSet<String> = ["local".to_string()].into_iter().collect();
@@ -484,7 +484,7 @@ proptest! {
             0..6,
         ),
     ) {
-        let fixtures: Vec<Fixture> = agents.iter().cloned().map(|a| fixture(a)).collect();
+        let fixtures: Vec<Fixture> = agents.iter().cloned().map(fixture).collect();
         let entries: Vec<AgentListEntry<'_>> = fixtures.iter().map(Fixture::entry).collect();
         let n = entries.len();
         let mut org = serde_json::Map::new();

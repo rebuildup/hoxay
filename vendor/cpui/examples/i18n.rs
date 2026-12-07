@@ -7,8 +7,8 @@ use cpui::{App, Options, Ui, t};
 /// The translations, embedded in the program. A test checks them (`tests/i18n.rs`).
 fn translations() -> Translations {
     Translations::new()
-        .add("en-US", include_str!("locales/en-US/app.ftl"))
-        .add("zh-CN", include_str!("locales/zh-CN/app.ftl"))
+        .add("en-US", include_str!("locales/en-US_app.ftl")))
+        .add("zh-CN", include_str!("locales/zh-CN_app.ftl")))
 }
 
 /// Each language under its own name, which is not translated.

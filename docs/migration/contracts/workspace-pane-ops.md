@@ -3,7 +3,7 @@
 Version: 1. Scope: the herdr RPC surface the client drives —
 `workspace.*`, `tab.*`, `pane.*`, `layout.*`, `agent.*`, `worktree.*`
 (`RPC_METHODS` in `shared/protocol.ts`) — and the snapshot-derived views
-the UI renders (`src/shell/*`, `src/lib/workspace.ts`).
+the UI renders (`src/shell/*`, `src/lib/part05/workspace.ts`).
 
 ## Operations
 
@@ -27,7 +27,7 @@ the UI renders (`src/shell/*`, `src/lib/workspace.ts`).
   success.
 - Ordering-sensitive operations (move/swap with `insert_index`, split
   ratios) must match herdr's semantics exactly — the client computes
-  pre-removal indices (`src/lib/reorder.ts`) and the result is verified
+  pre-removal indices (`src/lib/part03/reorder.ts`) and the result is verified
   against the returned snapshot.
 - Derived views are pure functions of the snapshot: agent shelves
   (Attention→Working→Done→Idle + organize overlays), workspace title
@@ -39,7 +39,7 @@ the UI renders (`src/shell/*`, `src/lib/workspace.ts`).
 
 ## Pane canvas model (issue #324)
 
-`paneCanvasView` (`src/lib/paneCanvas.ts` ↔ `state-projections
+`paneCanvasView` (`src/lib/part02/paneCanvas.ts` ↔ `state-projections
 pane_canvas_view`, op `canvas_view_model`) is the shared pane-frame
 contract both renderers consume:
 
@@ -103,7 +103,7 @@ this op set.
 
 ## Evidence today
 
-`src/shell/agents.test.ts`, `attention.test.ts`, `goto.test.ts`,
+`src/shell/part02/agents.test.ts`, `attention.test.ts`, `goto.test.ts`,
 `git.test.ts`, `worktrees.test.ts`, `view.test.ts`,
-`src/lib/workspace.test.ts`, `paneOrder.test.ts`, `reorder.test.ts`;
-`server/herdr.test.ts` for transport. UI-level scenarios: #238.
+`src/lib/part05/workspace.test.ts`, `paneOrder.test.ts`, `reorder.test.ts`;
+`server/part01/herdr.test.ts` for transport. UI-level scenarios: #238.

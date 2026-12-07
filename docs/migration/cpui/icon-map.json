@@ -1,0 +1,1090 @@
+{
+ "format": "herdr-t3/cpui-icon-map",
+ "version": 1,
+ "issue": 939,
+ "source_sha": "a42e4d661a75ede28426b860525dc7256ad7ee21",
+ "description": "CPUI leg of the #874 icon-parity ledger: per Electron lucide/component icon, the cpui::IconName variant (or custom renderer) that replaces it. variant = PascalCase name exists in cpui-icons 0.1.2 and is usable directly; approx = per-surface mapping arm or call-site substitution; custom = non-IconName renderer; deferred = Electron usage lives in unported app-shell chrome or unmounted context-menu popups (#940 application scope); not-observed = absent from both legs observed DOM.",
+ "icons": [
+  {
+   "icon": "ArrowDownIcon",
+   "lucide": "arrow-down",
+   "status": "approx",
+   "cpui": "IconName::ArrowDown",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx"
+   ]
+  },
+  {
+   "icon": "ArrowDownToLineIcon",
+   "lucide": "arrow-down-to-line",
+   "status": "approx",
+   "cpui": "IconName::ArrowDown",
+   "note": "git_surface.rs fetch/pull icon buttons",
+   "files": [
+    "src/components/part01/GitSurface.tsx"
+   ]
+  },
+  {
+   "icon": "ArrowLeftIcon",
+   "lucide": "arrow-left",
+   "status": "approx",
+   "cpui": "IconName::ArrowLeft",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/SidebarChrome.tsx"
+   ]
+  },
+  {
+   "icon": "ArrowLeftRightIcon",
+   "lucide": "arrow-left-right",
+   "status": "approx",
+   "cpui": "IconName::ArrowLeftRight",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "ArrowRightIcon",
+   "lucide": "arrow-right",
+   "status": "approx",
+   "cpui": "IconName::ArrowRight",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/NoticeToasts.tsx",
+    "src/shell/part02/SidebarChrome.tsx",
+    "src/shell/stories/noticeToasts.tsx"
+   ]
+  },
+  {
+   "icon": "ArrowUpFromLineIcon",
+   "lucide": "arrow-up-from-line",
+   "status": "approx",
+   "cpui": "IconName::ArrowUp",
+   "note": "git_surface.rs push icon button",
+   "files": [
+    "src/components/part01/GitSurface.tsx"
+   ]
+  },
+  {
+   "icon": "ArrowUpIcon",
+   "lucide": "arrow-up",
+   "status": "approx",
+   "cpui": "IconName::ArrowUp",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx"
+   ]
+  },
+  {
+   "icon": "ArrowUpRightIcon",
+   "lucide": "arrow-up-right",
+   "status": "variant",
+   "cpui": "IconName::ArrowUpRight",
+   "note": null,
+   "files": [
+    "src/shell/part01/NoticeToasts.tsx",
+    "src/shell/part03/attention.ts",
+    "src/shell/stories/noticeToasts.tsx"
+   ]
+  },
+  {
+   "icon": "Bot",
+   "lucide": "bot",
+   "status": "approx",
+   "cpui": "IconName::Cpu",
+   "note": null,
+   "files": [
+    "src/components/part04/agentIcons.tsx"
+   ]
+  },
+  {
+   "icon": "CalendarClockIcon",
+   "lucide": "calendar-clock",
+   "status": "approx",
+   "cpui": "IconName::Calendar",
+   "note": null,
+   "files": [
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "Check",
+   "lucide": "check",
+   "status": "variant",
+   "cpui": "IconName::Check",
+   "note": null,
+   "files": [
+    "src/components/part04/agentIdentityIcon.tsx",
+    "src/components/ui/part03/select.tsx"
+   ]
+  },
+  {
+   "icon": "CheckCheckIcon",
+   "lucide": "check-check",
+   "status": "deferred",
+   "cpui": "context-menu",
+   "note": "AgentRow settle/snooze items — popup unmounted in both legs",
+   "files": [
+    "src/shell/part01/AgentRow.tsx"
+   ]
+  },
+  {
+   "icon": "ChevronDown",
+   "lucide": "chevron-down",
+   "status": "approx",
+   "cpui": "IconName::ChevronDown",
+   "note": null,
+   "files": [
+    "src/components/ui/part03/select.tsx"
+   ]
+  },
+  {
+   "icon": "ChevronLeftIcon",
+   "lucide": "chevron-left",
+   "status": "approx",
+   "cpui": "IconName::ChevronLeft",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/TabStrip.tsx"
+   ]
+  },
+  {
+   "icon": "ChevronRightIcon",
+   "lucide": "chevron-right",
+   "status": "approx",
+   "cpui": "IconName::ChevronRight",
+   "note": null,
+   "files": [
+    "src/components/ui/part01/context-menu.tsx",
+    "src/components/ui/part02/menu.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/TabStrip.tsx"
+   ]
+  },
+  {
+   "icon": "ChevronsUpDownIcon",
+   "lucide": "chevrons-up-down",
+   "status": "not-observed",
+   "cpui": null,
+   "note": "autocomplete trigger indicator absent from observed DOM; ui.autocomplete asset axis PASS",
+   "files": [
+    "src/components/ui/part01/autocomplete.tsx"
+   ]
+  },
+  {
+   "icon": "ChevronUpIcon",
+   "lucide": "chevron-up",
+   "status": "approx",
+   "cpui": "IconName::ChevronUp",
+   "note": null,
+   "files": [
+    "src/components/part01/GitSurface.tsx",
+    "src/components/ui/part03/show_more_button.tsx",
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "icon": "CircleAlertIcon",
+   "lucide": "circle-alert",
+   "status": "approx",
+   "cpui": "IconName::Alert",
+   "note": "toast.rs error-kind icon",
+   "files": [
+    "src/components/ui/part04/toast.tsx"
+   ]
+  },
+  {
+   "icon": "CircleCheckIcon",
+   "lucide": "circle-check",
+   "status": "approx",
+   "cpui": "IconName::Success",
+   "note": "toast.rs success-kind icon",
+   "files": [
+    "src/components/ui/part04/toast.tsx"
+   ]
+  },
+  {
+   "icon": "CircleStopIcon",
+   "lucide": "circle-stop",
+   "status": "approx",
+   "cpui": "IconName::Power",
+   "note": null,
+   "files": [
+    "src/components/part01/ControlsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "CircleXIcon",
+   "lucide": "circle-x",
+   "status": "approx",
+   "cpui": "IconName::Close",
+   "note": "chrome close/dismiss glyphs",
+   "files": [
+    "src/shell/part02/SidebarChrome.tsx"
+   ]
+  },
+  {
+   "icon": "Columns2",
+   "lucide": "columns-2",
+   "status": "approx",
+   "cpui": "IconName::Compare",
+   "note": "command_menu.rs icon_name \"columns2\" arm; goto_picker",
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx",
+    "src/shell/part02/WorkspaceCanvas.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "Copy",
+   "lucide": "copy",
+   "status": "approx",
+   "cpui": "IconName::Copy",
+   "note": null,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "icon": "DatabaseIcon",
+   "lucide": "database",
+   "status": "approx",
+   "cpui": "IconName::Server",
+   "note": null,
+   "files": [
+    "src/components/part01/ConversationsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "EllipsisIcon",
+   "lucide": "ellipsis",
+   "status": "approx",
+   "cpui": "IconName::GripVertical",
+   "note": null,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "EraserIcon",
+   "lucide": "eraser",
+   "status": "approx",
+   "cpui": "IconName::Eraser",
+   "note": null,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "EyeIcon",
+   "lucide": "eye",
+   "status": "approx",
+   "cpui": "IconName::Eye",
+   "note": null,
+   "files": [
+    "src/components/part03/TextGenSurface.tsx"
+   ]
+  },
+  {
+   "icon": "FileTerminalIcon",
+   "lucide": "file-terminal",
+   "status": "deferred",
+   "cpui": "app-shell",
+   "note": "PaneContextCard — no CPUI component (#940 scope)",
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "icon": "Focus",
+   "lucide": "focus",
+   "status": "deferred",
+   "cpui": "app-shell",
+   "note": "WorkspaceHeader focus button — no CPUI component (#940 scope)",
+   "files": [
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "FolderGit2Icon",
+   "lucide": "folder-git-2",
+   "status": "approx",
+   "cpui": "IconName::FileGit",
+   "note": "command_menu.rs \"folder-git\" arm; PaneContextCard/RightPanel sites deferred",
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "FolderKanbanIcon",
+   "lucide": "folder-kanban",
+   "status": "approx",
+   "cpui": "IconName::Table",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "FolderOpenIcon",
+   "lucide": "folder-open",
+   "status": "variant",
+   "cpui": "IconName::FolderOpen",
+   "note": null,
+   "files": [
+    "src/shell/part01/AgentHoverCard.tsx",
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "icon": "FolderSearchIcon",
+   "lucide": "folder-search",
+   "status": "approx",
+   "cpui": "IconName::Search",
+   "note": null,
+   "files": [
+    "src/components/part02/ProjectsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "GaugeIcon",
+   "lucide": "gauge",
+   "status": "approx",
+   "cpui": "IconName::Zap",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "GitBranchIcon",
+   "lucide": "git-branch",
+   "status": "approx",
+   "cpui": "IconName::GitBranch",
+   "note": null,
+   "files": [
+    "src/components/part03/WorktreesSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "GitForkIcon",
+   "lucide": "git-fork",
+   "status": "approx",
+   "cpui": "IconName::GitBranch",
+   "note": null,
+   "files": [
+    "src/components/part01/HandoffsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "GitPullRequestIcon",
+   "lucide": "git-pull-request",
+   "status": "deferred",
+   "cpui": "app-shell",
+   "note": "PaneContextCard — no CPUI component (#940 scope)",
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "icon": "HistoryIcon",
+   "lucide": "history",
+   "status": "approx",
+   "cpui": "IconName::History",
+   "note": null,
+   "files": [
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "HourglassIcon",
+   "lucide": "hourglass",
+   "status": "approx",
+   "cpui": "IconName::Hourglass",
+   "note": null,
+   "files": [
+    "src/components/part01/ControlsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "Info",
+   "lucide": "info",
+   "status": "approx",
+   "cpui": "IconName::Info",
+   "note": null,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "icon": "KeyRoundIcon",
+   "lucide": "key-round",
+   "status": "approx",
+   "cpui": "IconName::Key",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "LayoutGridIcon",
+   "lucide": "layout-grid",
+   "status": "deferred",
+   "cpui": "app-shell",
+   "note": "PaneContextCard — no CPUI component (#940 scope)",
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "icon": "LoaderCircleIcon",
+   "lucide": "loader-circle",
+   "status": "custom",
+   "cpui": "components/spinner.rs",
+   "note": "shared loader arc; assets_icon bump, recorded animation approximation",
+   "files": [
+    "src/components/ui/part03/spinner.tsx"
+   ]
+  },
+  {
+   "icon": "LucideIcon",
+   "lucide": null,
+   "status": "type-only",
+   "cpui": null,
+   "note": "lucide-react type import; no glyph rendered",
+   "files": [
+    "src/components/ui/part04/toast.tsx",
+    "src/shell/part06/notices.ts"
+   ]
+  },
+  {
+   "icon": "MapPinIcon",
+   "lucide": "map-pin",
+   "status": "variant",
+   "cpui": "IconName::MapPin",
+   "note": null,
+   "files": [
+    "src/shell/part01/AgentHoverCard.tsx"
+   ]
+  },
+  {
+   "icon": "Maximize2",
+   "lucide": "maximize-2",
+   "status": "approx",
+   "cpui": "IconName::WindowMaximize",
+   "note": null,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "MergeIcon",
+   "lucide": "merge",
+   "status": "approx",
+   "cpui": "IconName::GitBranch",
+   "note": null,
+   "files": [
+    "src/components/part01/HandoffsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "MessageSquareTextIcon",
+   "lucide": "message-square-text",
+   "status": "deferred",
+   "cpui": "app-shell",
+   "note": "PaneContextCard/WorkspaceHeader — no CPUI component (#940 scope)",
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "MessagesSquareIcon",
+   "lucide": "messages-square",
+   "status": "approx",
+   "cpui": "IconName::MessageSquare",
+   "note": null,
+   "files": [
+    "src/components/part01/ConversationsSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "Minimize2",
+   "lucide": "minimize-2",
+   "status": "deferred",
+   "cpui": "app-shell",
+   "note": "WorkspaceHeader — no CPUI component (#940 scope)",
+   "files": [
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "MonitorIcon",
+   "lucide": "monitor",
+   "status": "approx",
+   "cpui": "IconName::Monitor",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "icon": "MoonIcon",
+   "lucide": "moon",
+   "status": "approx",
+   "cpui": "IconName::Moon",
+   "note": null,
+   "files": [
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "icon": "MousePointerClick",
+   "lucide": "mouse-pointer-click",
+   "status": "deferred",
+   "cpui": "context-menu",
+   "note": "Focus context-menu items (AgentRow/TabStrip/WorkspaceRow/WorkspaceCanvas) — popup unmounted",
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "icon": "PackageIcon",
+   "lucide": "package",
+   "status": "approx",
+   "cpui": "IconName::Package",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "PackagePlusIcon",
+   "lucide": "package-plus",
+   "status": "approx",
+   "cpui": "IconName::Package",
+   "note": null,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "PaletteIcon",
+   "lucide": "palette",
+   "status": "approx",
+   "cpui": "IconName::Palette",
+   "note": null,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx"
+   ]
+  },
+  {
+   "icon": "PanelLeftCloseIcon",
+   "lucide": "panel-left-close",
+   "status": "approx",
+   "cpui": "IconName::SidebarCollapsed",
+   "note": "SidebarControl trigger open-state glyph (SidebarTrigger swaps PanelLeft/PanelLeftClose with isOpen); closest cpui-icons variant — no dedicated panel-left-close path",
+   "files": [
+    "src/components/ui/part03/sidebar.tsx",
+    "src/shell/part01/RightPanel.tsx"
+   ]
+  },
+  {
+   "icon": "PanelLeftIcon",
+   "lucide": "panel-left",
+   "status": "approx",
+   "cpui": "IconName::Sidebar",
+   "note": null,
+   "files": [
+    "src/components/ui/part03/sidebar.tsx",
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "icon": "PencilIcon",
+   "lucide": "pencil",
+   "status": "deferred",
+   "cpui": "context-menu",
+   "note": "Rename context-menu items (TabStrip/WorkspaceRow/WorkspaceHeader/PaneContextCard)",
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx",
+    "src/shell/part02/WorkspaceRow.tsx"
+   ]
+  },
+  {
+   "icon": "PlayIcon",
+   "lucide": "play",
+   "status": "approx",
+   "cpui": "IconName::Play",
+   "note": null,
+   "files": [
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/components/part01/ControlsSurface.tsx",
+    "src/components/part01/HandoffsSurface.tsx",
+    "src/components/part03/SecretsSurface.tsx",
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "icon": "PlugIcon",
+   "lucide": "plug",
+   "status": "approx",
+   "cpui": "IconName::Usb",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "Plus",
+   "lucide": "plus",
+   "status": "approx",
+   "cpui": "IconName::Plus",
+   "note": null,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "icon": "PowerIcon",
+   "lucide": "power",
+   "status": "approx",
+   "cpui": "IconName::Power",
+   "note": null,
+   "files": [
+    "src/components/part01/AutomationsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "RefreshCw",
+   "lucide": "refresh-cw",
+   "status": "approx",
+   "cpui": "IconName::Refresh",
+   "note": null,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "icon": "RotateCcwIcon",
+   "lucide": "rotate-ccw",
+   "status": "approx",
+   "cpui": "IconName::RotateCcw",
+   "note": null,
+   "files": [
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part01/NoticeToasts.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/stories/noticeToasts.tsx"
+   ]
+  },
+  {
+   "icon": "Rows2",
+   "lucide": "rows-2",
+   "status": "deferred",
+   "cpui": "app-shell",
+   "note": "WorkspaceCanvas/WorkspaceHeader — no CPUI component (#940 scope)",
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "SearchIcon",
+   "lucide": "search",
+   "status": "approx",
+   "cpui": "IconName::Search",
+   "note": null,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part01/ConversationsSurface.tsx",
+    "src/components/ui/part01/command.tsx",
+    "src/components/ui/part02/menu.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "icon": "SendHorizontalIcon",
+   "lucide": "send-horizontal",
+   "status": "approx",
+   "cpui": "IconName::Send",
+   "note": null,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "SendIcon",
+   "lucide": "send",
+   "status": "approx",
+   "cpui": "IconName::Send",
+   "note": null,
+   "files": [
+    "src/components/part01/ControlsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "ServerIcon",
+   "lucide": "server",
+   "status": "approx",
+   "cpui": "IconName::Server",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "Settings2Icon",
+   "lucide": "settings-2",
+   "status": "approx",
+   "cpui": "IconName::Settings",
+   "note": null,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx"
+   ]
+  },
+  {
+   "icon": "SettingsIcon",
+   "lucide": "settings",
+   "status": "approx",
+   "cpui": "IconName::Settings",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part02/SidebarChrome.tsx"
+   ]
+  },
+  {
+   "icon": "ShieldCheckIcon",
+   "lucide": "shield-check",
+   "status": "approx",
+   "cpui": "IconName::ShieldCheck",
+   "note": null,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part03/SecretsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "SlidersHorizontalIcon",
+   "lucide": "sliders-horizontal",
+   "status": "deferred",
+   "cpui": "app-shell",
+   "note": "PaneContextCard — no CPUI component (#940 scope)",
+   "files": [
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "icon": "SparklesIcon",
+   "lucide": "sparkles",
+   "status": "approx",
+   "cpui": "IconName::Sparkle",
+   "note": null,
+   "files": [
+    "src/components/part03/TextGenSurface.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "SquarePenIcon",
+   "lucide": "square-pen",
+   "status": "approx",
+   "cpui": "IconName::Edit",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part02/WorkspaceRow.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "icon": "SquarePlayIcon",
+   "lucide": "square-play",
+   "status": "approx",
+   "cpui": "IconName::PlaySquare",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "SquarePlusIcon",
+   "lucide": "square-plus",
+   "status": "approx",
+   "cpui": "IconName::PlusCircle",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "icon": "SquareSplitHorizontalIcon",
+   "lucide": "square-split-horizontal",
+   "status": "deferred",
+   "cpui": "app-shell",
+   "note": "WorkspaceHeader swap-pane + CommandMenu pane-swap items (fixture has no focused pane)",
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "SquareTerminalIcon",
+   "lucide": "square-terminal",
+   "status": "approx",
+   "cpui": "IconName::Terminal",
+   "note": null,
+   "files": [
+    "src/shell/part01/AgentHoverCard.tsx",
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "icon": "SunIcon",
+   "lucide": "sun",
+   "status": "approx",
+   "cpui": "IconName::Sun",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx"
+   ]
+  },
+  {
+   "icon": "TerminalIcon",
+   "lucide": "terminal",
+   "status": "approx",
+   "cpui": "IconName::Terminal",
+   "note": null,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx"
+   ]
+  },
+  {
+   "icon": "Trash2Icon",
+   "lucide": "trash-2",
+   "status": "approx",
+   "cpui": "IconName::Trash",
+   "note": null,
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part01/AutomationsSurface.tsx"
+   ]
+  },
+  {
+   "icon": "TriangleAlertIcon",
+   "lucide": "triangle-alert",
+   "status": "approx",
+   "cpui": "IconName::Warning",
+   "note": "usage_surface.rs \"alert-triangle\" arm + toast warning kind; WorktreesSurface site deferred (#940)",
+   "files": [
+    "src/components/part03/UsageSurface.tsx",
+    "src/components/part03/WorktreesSurface.tsx",
+    "src/components/ui/part04/toast.tsx"
+   ]
+  },
+  {
+   "icon": "UnplugIcon",
+   "lucide": "unplug",
+   "status": "deferred",
+   "cpui": "context-menu",
+   "note": "WorkspaceSidebar Disconnect context-menu item",
+   "files": [
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "icon": "WifiIcon",
+   "lucide": "wifi",
+   "status": "variant",
+   "cpui": "IconName::Wifi",
+   "note": null,
+   "files": [
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "icon": "WifiOffIcon",
+   "lucide": "wifi-off",
+   "status": "variant",
+   "cpui": "IconName::WifiOff",
+   "note": null,
+   "files": [
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "icon": "WrenchIcon",
+   "lucide": "wrench",
+   "status": "approx",
+   "cpui": "IconName::Wrench",
+   "note": null,
+   "files": [
+    "src/shell/part02/SettingsModal.tsx"
+   ]
+  },
+  {
+   "icon": "X",
+   "lucide": "x",
+   "status": "approx",
+   "cpui": "IconName::Close",
+   "note": null,
+   "files": [
+    "src/shell/part02/WorkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "icon": "AgentIdentityIcon",
+   "lucide": null,
+   "status": "component",
+   "cpui": null,
+   "note": "crates/ui-cpui/src/components/part01/agent_status.rs identity composer",
+   "files": [
+    "src/components/part01/AgentStatusBadge.tsx",
+    "src/components/part04/agentIdentityIcon.tsx",
+    "src/components/ui/part04/toast.tsx",
+    "src/shell/part01/AgentHoverCard.tsx",
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part01/GotoDialog.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceRow.tsx"
+   ]
+  },
+  {
+   "icon": "AgentProviderIcon",
+   "lucide": null,
+   "status": "component",
+   "cpui": null,
+   "note": "agent_status.rs provider marks via IconName/SVG assets",
+   "files": [
+    "src/components/part04/agentIcons.tsx",
+    "src/components/part04/agentIdentityIcon.tsx",
+    "src/shell/part01/AgentHoverCard.tsx",
+    "src/shell/part01/PaneContextCard.tsx"
+   ]
+  },
+  {
+   "icon": "RefreshIcon",
+   "lucide": null,
+   "status": "component",
+   "cpui": null,
+   "note": "crates/ui-cpui/src/components/part03/refresh_icon.rs",
+   "files": [
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/components/part01/CheckpointsSurface.tsx",
+    "src/components/part01/ConversationsSurface.tsx",
+    "src/components/part01/GitSurface.tsx",
+    "src/components/part02/MachinesSurface.tsx",
+    "src/components/part02/McpSurface.tsx",
+    "src/components/part02/ProjectScriptsSurface.tsx",
+    "src/components/part02/ProjectsSurface.tsx",
+    "src/components/part03/SecretsSurface.tsx",
+    "src/components/part03/TextGenSurface.tsx"
+   ]
+  },
+  {
+   "icon": "Spinner",
+   "lucide": null,
+   "status": "component",
+   "cpui": null,
+   "note": "crates/ui-cpui/src/components/part04/spinner.rs loader arc",
+   "files": [
+    "src/components/ui/part02/menu.tsx",
+    "src/components/ui/part03/spinner.tsx"
+   ]
+  },
+  {
+   "icon": "HeaderIconButton",
+   "lucide": null,
+   "status": "component",
+   "cpui": null,
+   "note": "ui.button icon sizes (icon-micro/icon-tiny/icon-sm/icon-xs)",
+   "files": [
+    "src/shell/part01/HeaderIconButton.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  },
+  {
+   "icon": "SidebarHeaderIconButton",
+   "lucide": null,
+   "status": "component",
+   "cpui": null,
+   "note": "ui.button + ui.sidebar header composition",
+   "files": [
+    "src/shell/part02/WorkspaceSidebar.tsx"
+   ]
+  },
+  {
+   "icon": "LayersIcon",
+   "lucide": "layers",
+   "status": "variant",
+   "cpui": "IconName::Layers",
+   "note": null,
+   "files": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ]
+  }
+ ]
+}

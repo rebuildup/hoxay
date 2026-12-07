@@ -4,7 +4,9 @@
 //! A background thread owns the connection, serving our text and receiving others'. Incremental
 //! transfer of text over the X11 request limit is not supported.
 
+#[path = "linux/appearance.rs"]
 pub(crate) mod appearance;
+#[path = "linux/file_dialog.rs"]
 mod file_dialog;
 
 pub(crate) use file_dialog::show as show_file_dialog;

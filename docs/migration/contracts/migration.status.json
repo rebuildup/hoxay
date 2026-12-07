@@ -1,0 +1,13 @@
+{
+  "status": "active",
+  "artifacts": [
+    "agent-inbox.md",
+    "design-system.md",
+    "distribution.md",
+    "machines-transport.md",
+    "protocol-frames.md",
+    "settings-persistence.md",
+    "ui-shell.md",
+    "workspace-pane-ops.md"
+  ]
+}

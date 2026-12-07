@@ -5,8 +5,8 @@
   "level": "surface",
   "case": "unavailable",
   "theme": "light",
-  "web_evidence": "harness/story/evidence/web/surface.sessions__unavailable__light.json",
-  "cpui_evidence": "harness/story/evidence/cpui/surface.sessions__unavailable__light.json",
+  "web_evidence": "harness/story/evidence/web/surface/sessions/unavailable-light.json",
+  "cpui_evidence": "harness/story/evidence/cpui/surface/sessions/unavailable-light.json",
   "axes": {
     "asset": {
       "status": "PASS",

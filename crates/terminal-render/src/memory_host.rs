@@ -5,7 +5,7 @@
 //! any native) product host drives them through, mirroring the two TS
 //! call sites without copying them:
 //!
-//! - `src/lib/memoryBudget.ts` + `src/components/PaneTerminal.tsx` —
+//! - `src/lib/part02/memoryBudget.ts` + `src/components/part02/PaneTerminal.tsx` —
 //!   per-session probe registration on surface mount, shedder
 //!   registration per scene + decoded-image cache, `evaluate` on
 //!   register/dispose and on a ~30 s cadence ([`WATCH_INTERVAL_MS`]).
@@ -255,7 +255,7 @@ impl<T> Default for BoundedOpQueue<T> {
     }
 }
 
-/// Byte-budgeted LRU — port of `src/lib/ghostty/imageCache.ts`
+/// Byte-budgeted LRU — port of `src/lib/ghostty/part01/imageCache.ts`
 /// `GhosttyImageCache`. Entries are `(payload, byte_cost)`; `get`
 /// refreshes recency, `put` evicts oldest-first until under budget.
 /// Used by the GPUI painter for decoded RGBA image copies; lossless —

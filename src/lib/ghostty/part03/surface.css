@@ -1,0 +1,52 @@
+.ghostty-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: inherit;
+}
+
+.ghostty-surface .ghostty-canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+}
+
+/* the input method's textarea: transparent and click-through, focused programmatically so the
+   surface's own pointer handling decides what a press means */
+.ghostty-surface .ghostty-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  opacity: 0;
+  pointer-events: none;
+  font: inherit;
+  color: transparent;
+  caret-color: transparent;
+  background: transparent;
+}
+
+/* the in-progress IME composition string, drawn at the cursor cell while the
+   hidden textarea owns the real input-method events (docs/design/part02/terminal-io.md §3.2) */
+.ghostty-surface .ghostty-composition {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  white-space: pre;
+}
+
+.ghostty-surface.is-focused {
+  cursor: text;
+}
+
+/* the host resolved a pane link under the pointer (issue #113): pointer
+   affordance wins over the text cursor while the link is hovered */
+.ghostty-surface.is-link {
+  cursor: pointer;
+}

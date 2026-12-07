@@ -4,21 +4,21 @@
   "id": "components.breadcrumb",
   "title": "Components/WorkspaceBreadcrumb",
   "level": "component",
-  "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumb",
+  "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumb",
   "cases": [
     {
       "id": "default",
       "root": {
-        "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumb",
+        "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumb",
         "props": {
           "ariaLabel": "Workspace path"
         },
         "children": [
           {
-            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
+            "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
             "children": [
               {
-                "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
+                "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
                 "children": [
                   {
                     "text": "mbp"
@@ -28,19 +28,19 @@
             ]
           },
           {
-            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbSeparator"
+            "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbSeparator"
           },
           {
-            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
+            "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
             "props": {
               "current": true
             },
             "children": [
               {
-                "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
+                "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
                 "children": [
                   {
-                    "component": "src/components/ui/middle-truncate.tsx#MiddleTruncate",
+                    "component": "src/components/ui/part02/middle-truncate.tsx#MiddleTruncate",
                     "props": {
                       "value": "auth-refactor \u00b7 main"
                     }
@@ -76,16 +76,16 @@
     {
       "id": "long-title",
       "root": {
-        "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumb",
+        "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumb",
         "props": {
           "ariaLabel": "Workspace path"
         },
         "children": [
           {
-            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
+            "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
             "children": [
               {
-                "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
+                "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
                 "children": [
                   {
                     "text": "work-laptop-02"
@@ -95,19 +95,19 @@
             ]
           },
           {
-            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbSeparator"
+            "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbSeparator"
           },
           {
-            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
+            "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
             "props": {
               "current": true
             },
             "children": [
               {
-                "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
+                "component": "src/components/part03/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
                 "children": [
                   {
-                    "component": "src/components/ui/middle-truncate.tsx#MiddleTruncate",
+                    "component": "src/components/ui/part02/middle-truncate.tsx#MiddleTruncate",
                     "props": {
                       "value": "feature/very-long-workspace-name-that-overflows \u00b7 topic/agent-status-indicator-unification"
                     }

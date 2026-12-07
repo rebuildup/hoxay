@@ -3,7 +3,7 @@
 //! capability gating, contract error classification with bounded
 //! `fields`, single-flight coalescing, the per-machine exec semaphore,
 //! host unavailability and the version-skew helpers — mirroring
-//! `server/plugins.test.ts`.
+//! `server/part02/plugins.test.ts`.
 
 use herdr_bridge::plugins::{
     compare_versions, plugin_herdr_skew, plugin_child_env, LocalPluginHost, PluginCallRequest,
@@ -18,9 +18,12 @@ use std::time::Duration;
 
 /// Scripted `PluginHost`: each exec is recorded and answered by a
 /// responder closure keyed on the argv.
+/// Scripted exec responder — argv → outcome.
+type ExecResponder = Box<dyn Fn(&[String]) -> PluginExecOutcome + Send + Sync>;
+
 struct FakeHost {
     execs: Mutex<Vec<(Vec<String>, PluginExecOptions)>>,
-    responder: Box<dyn Fn(&[String]) -> PluginExecOutcome + Send + Sync>,
+    responder: ExecResponder,
 }
 
 impl FakeHost {
@@ -171,11 +174,10 @@ fn list_plugins_failures_are_never_cached() {
     let calls = Arc::new(AtomicUsize::new(0));
     let calls2 = calls.clone();
     let host = Arc::new(FakeHost::new(move |argv| {
-        if argv.windows(3).any(|w| w == ["plugin", "list", "--json"]) {
-            if calls2.fetch_add(1, Ordering::SeqCst) == 0 {
+        if argv.windows(3).any(|w| w == ["plugin", "list", "--json"])
+            && calls2.fetch_add(1, Ordering::SeqCst) == 0 {
                 return fail(1, "herdr exploded");
             }
-        }
         standard_responder(argv)
     }));
     let service = service_with(host.clone());
@@ -706,7 +708,7 @@ fn compare_versions_and_skew_match_ts_semantics() {
 
 /// A plugin emitting more than OUTPUT_CAP on stdout must not grow bridge
 /// memory without limit — same tail-cap contract as the TS
-/// `appendOutputCapped` path (`server/plugins.test.ts` "stdout is
+/// `appendOutputCapped` path (`server/part02/plugins.test.ts` "stdout is
 /// tail-capped at OUTPUT_CAP").
 #[cfg(unix)]
 #[test]
@@ -733,7 +735,7 @@ fn local_exec_stdout_is_capped_at_output_cap() {
 /// Timeout must reap the whole process group: the child is spawned in
 /// its own session (`setsid`), so `kill(-pid)` reaches grandchildren —
 /// a direct-child-only kill would leave the `sleep 30` orphaned
-/// (`server/plugins.test.ts` "timeout kills the whole process group,
+/// (`server/part02/plugins.test.ts` "timeout kills the whole process group,
 /// including grandchildren").
 #[cfg(unix)]
 #[test]

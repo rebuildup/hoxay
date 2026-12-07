@@ -3,8 +3,11 @@
 // Scope: this module and its children. Every `unsafe` block has a `// SAFETY:` comment.
 #![allow(unsafe_code)] // Win32 clipboard, dialog and registry APIs
 
+#[path = "windows/appearance.rs"]
 pub(crate) mod appearance;
+#[path = "windows/file_dialog.rs"]
 mod file_dialog;
+#[path = "windows/title_bar.rs"]
 pub(crate) mod title_bar;
 
 pub(crate) use file_dialog::{raise as raise_file_dialog, show as show_file_dialog};

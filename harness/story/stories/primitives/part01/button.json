@@ -1,0 +1,84 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.button",
+  "title": "UI/Button",
+  "level": "primitive",
+  "component": "src/components/ui/part01/button.tsx#Button",
+  "cases": [
+    {
+      "id": "variants",
+      "root": {
+        "layout": "row",
+        "gap": "md",
+        "align": "center",
+        "children": [
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "variant": "default" }, "children": [{ "text": "Default" }] },
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "variant": "secondary" }, "children": [{ "text": "Secondary" }] },
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "variant": "outline" }, "children": [{ "text": "Outline" }] },
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "variant": "ghost" }, "children": [{ "text": "Ghost" }] },
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "variant": "destructive" }, "children": [{ "text": "Destructive" }] }
+        ]
+      },
+      "expect": {
+        "role": [
+          { "role": "button", "label": "Default" },
+          { "role": "button", "label": "Secondary" },
+          { "role": "button", "label": "Outline" },
+          { "role": "button", "label": "Ghost" },
+          { "role": "button", "label": "Destructive" }
+        ],
+        "text": ["Default", "Secondary", "Outline", "Ghost", "Destructive"]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Default" }
+        }
+      ]
+    },
+    {
+      "id": "sizes",
+      "root": {
+        "layout": "row",
+        "gap": "md",
+        "align": "end",
+        "children": [
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "size": "xs" }, "children": [{ "text": "XS" }] },
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "size": "sm" }, "children": [{ "text": "SM" }] },
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "size": "default" }, "children": [{ "text": "MD" }] },
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "size": "lg" }, "children": [{ "text": "LG" }] },
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "size": "xl" }, "children": [{ "text": "XL" }] }
+        ]
+      },
+      "expect": {
+        "role": [{ "role": "button", "count": 5 }],
+        "text": ["XS", "SM", "MD", "LG", "XL"]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "XL" }
+        }
+      ]
+    },
+    {
+      "id": "disabled",
+      "root": {
+        "layout": "row",
+        "gap": "md",
+        "align": "center",
+        "children": [
+          { "component": "src/components/ui/part01/button.tsx#Button", "props": { "disabled": true }, "children": [{ "text": "Disabled" }] }
+        ]
+      },
+      "expect": {
+        "role": [{ "role": "button", "label": "Disabled" }],
+        "text": ["Disabled"]
+      },
+      "actions": [
+        { "action": "click", "target": { "role": "button", "label": "Disabled" } }
+      ]
+    }
+  ]
+}

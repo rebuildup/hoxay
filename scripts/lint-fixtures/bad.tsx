@@ -1,12 +1,11 @@
-import { Badge } from "../../src/components/ui/badge";
-import { Button } from "../../src/components/ui/button";
-import { Input } from "../../src/components/ui/input";
-import { SurfacePanelHeader } from "../../src/components/surfaceLayout";
-import { cn } from "../../src/lib/utils";
+import { Badge } from "../../src/components/ui/part01/badge";
+import { Button } from "../../src/components/ui/part01/button";
+import { SurfacePanelHeader } from "../../src/components/part04/surfaceLayout";
+import { cn } from "../../src/lib/part04/shared";
 
 // This fixture intentionally violates every UI lint rule. It is excluded from
 // the product lint run (`oxlint src`) and only exercised by
-// scripts/lint-ui.test.ts, which asserts each rule fires.
+// scripts/ui/lint.test.ts, which asserts each rule fires.
 export function BadFixture({ color }: { color: string }) {
   const observer = new ResizeObserver(() => {});
   observer.disconnect();

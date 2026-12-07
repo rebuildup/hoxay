@@ -19,7 +19,7 @@ panes) at 1440x900@2x, dark-pinned where applicable.
 > 4 fixed the capture method itself: `screencapture -R` grabs whatever
 > is on screen — an Adobe After Effects floating panel occluded the
 > canvas mid-run — so both GPUI legs now capture the window directly
-> (`screencapture -l<windowid>` via `scripts/gpui-window-id.swift`,
+> (`screencapture -l<windowid>` via `scripts/window/gpui-id.swift`,
 > resolved by owner PID). All pairs + `manifest.json` regenerated.
 > Prior rounds preserved under `reviews-r1-contaminated/`
 > (machine-list asymmetry), `reviews-r2-session-drift/`
@@ -32,13 +32,13 @@ panes) at 1440x900@2x, dark-pinned where applicable.
 > the known GPUI terminal-canvas defect (#853: attach/data flow but
 > no glyphs paint) plus renderer-inherent text rasterization.
 
-- Electron leg: `scripts/capture-evidence.ts` (extended this leg) →
+- Electron leg: `scripts/evidence/capture.ts` (extended this leg) →
   `docs/design/evidence/809-electron/` — 20 PNGs, every state DOM-
   or session-asserted before capture.
-- GPUI leg: `scripts/capture-gpui-states.ts` via `HOXAY_UI_RPC` →
+- GPUI leg: `scripts/gpui/capture-states.ts` via `HOXAY_UI_RPC` →
   `docs/design/evidence/gpui-states/` — 28 states, zero skips
   (see its README for method and baseline groups).
-- Pairing: `scripts/compare-evidence.py` → this dir's diff heatmaps,
+- Pairing: `scripts/evidence/compare.py` → this dir's diff heatmaps,
   side-by-sides and `manifest.json` (committed; PNGs gitignored).
 
 ## Pair inventory (20 pairs)
@@ -172,7 +172,7 @@ analysis is recorded as such, not treated as the full Pass A/B gate.
 
 ## Next
 
-Pass B visual review per `docs/design/verification.md` on the
+Pass B visual review per `docs/design/part02/verification.md` on the
 side-by-side sheets; fix tickets #859–#864 proceed under #801
 independently of Pass B. RC retains the comprehensive final visual
 evaluation.

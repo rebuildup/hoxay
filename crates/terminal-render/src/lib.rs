@@ -1,5 +1,5 @@
 //! Runtime-independent terminal paint scene — the Rust mirror of
-//! `src/lib/ghostty/scene.ts` under contract `terminal-render@1`.
+//! `src/lib/ghostty/part02/scene.ts` under contract `terminal-render@1`.
 //!
 //! [`GhosttyScene`] owns a [`GhosttySession`], caches the engine's styled
 //! runs, and turns `collect()`/`render()` into an ordered [`PaintOp`] list
@@ -120,7 +120,7 @@ impl SelectionFx {
 }
 
 fn clamp01(v: f64) -> f64 {
-    v.max(0.0).min(1.0)
+    v.clamp(0.0, 1.0)
 }
 
 /// ease-out cubic — the enter fade-in curve
@@ -449,7 +449,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
     }
 
     pub fn set_background_opacity(&mut self, alpha: f64) {
-        self.bg_opacity = alpha.max(0.0).min(1.0);
+        self.bg_opacity = alpha.clamp(0.0, 1.0);
         self.invalidate();
     }
 
@@ -531,11 +531,11 @@ impl<M: TextMetrics> GhosttyScene<M> {
             // set the background color only shows through where the image
             // lets it.
             let image_alpha = match &self.bg_image {
-                Some(spec) => (spec.opacity * self.bg_opacity).max(0.0).min(1.0),
+                Some(spec) => (spec.opacity * self.bg_opacity).clamp(0.0, 1.0),
                 None => 0.0,
             };
             let bg_alpha = self.bg_opacity
-                * (1.0 - self.bg_image.as_ref().map(|s| s.opacity).unwrap_or(0.0).max(0.0).min(1.0));
+                * (1.0 - self.bg_image.as_ref().map(|s| s.opacity).unwrap_or(0.0).clamp(0.0, 1.0));
             frame.text.push(PaintOp::FillRect {
                 rect: band,
                 color: self.options.background.clone(),

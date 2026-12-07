@@ -1,0 +1,720 @@
+{
+ "format": "herdr-t3/story-manifest",
+ "version": 1,
+ "id": "surface.textgen",
+ "title": "Surfaces/TextGenSurface",
+ "level": "surface",
+ "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+ "cases": [
+  {
+   "id": "loading",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "status": {
+      "kind": "loading"
+     },
+     "capability": null
+    }
+   },
+   "expect": {
+    "text": [
+     "loading textgen…"
+    ],
+    "absent_text": [
+     "GENERATE",
+     "TASK REGISTRY"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "unavailable-not-installed",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "status": {
+      "kind": "unavailable",
+      "reason": "not_installed"
+     },
+     "capability": null
+    }
+   },
+   "expect": {
+    "text": [
+     "textgen plugin not installed"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "unavailable-error-detail",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "status": {
+      "kind": "unavailable",
+      "reason": "error",
+      "detail": "plugin_call exited 1"
+     },
+     "capability": null
+    }
+   },
+   "expect": {
+    "text": [
+     "textgen unavailable — plugin_call exited 1"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "unavailable-stale-capability",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "status": {
+      "kind": "unavailable",
+      "reason": "disabled"
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "textgen plugin disabled (showing last known capability)"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "capability-error",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "capabilityError": "plugin_call timed out"
+    }
+   },
+   "expect": {
+    "text": [
+     "capability failed: plugin_call timed out"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "ready-default",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {}
+   },
+   "expect": {
+    "text": [
+     "GENERATE",
+     "mutation",
+     "auto",
+     "required: prompt",
+     "TASK REGISTRY",
+     "thread_title",
+     "Short thread title",
+     "Conventional branch name",
+     "Commit message candidates",
+     "Pull request title and body",
+     "opt-in",
+     "requires: prompt",
+     "requires: diff",
+     "input fields: prompt, conventions",
+     "input fields: diff, commits, candidates",
+     "input fields: prompt, pr_context, instructions",
+     "output: text (≤120 chars)",
+     "output: text (≤80 chars)",
+     "output: text_list",
+     "output: pr_content",
+     "PROVIDERS",
+     "manifest",
+     "kind claude",
+     "kind openai",
+     "credential ok",
+     "no credential",
+     "model gpt-4o-mini",
+     "per-token billing",
+     "https://api.openai.com",
+     "cli path: unsupported — ADR-0017",
+     "GUARDS",
+     "expensiveTaskOptIn on",
+     "quota check enabled",
+     "blocks at ≥90% used",
+     "via claude",
+     "agent manifests: rebuildup/hoxay-plugins@d23205af",
+     "GIT / FORGE CONTEXT",
+     "resolved",
+     "rebuildup.git",
+     "/plugins/git",
+     "via sibling",
+     "tasks: branch_name, commit_message, pr_content",
+     "GIT CONTEXT PREVIEW",
+     "Preview",
+     "branch_name",
+     "contract herdr-plugins.textgen/v1 · plugin rebuildup.textgen v0.9.0"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "no-capability",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "status": {
+      "kind": "ready"
+     },
+     "capability": null
+    }
+   },
+   "expect": {
+    "text": [
+     "capability document unavailable on this host"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-gated-off",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "capability": {
+      "contractOk": true,
+      "contract": "herdr-plugins.textgen/v1",
+      "version": "0.9.0",
+      "plugin": "rebuildup.textgen",
+      "tasks": [],
+      "guards": null,
+      "agentProviders": [],
+      "apiProviders": [],
+      "cliProvider": null,
+      "agentManifests": null,
+      "gitIntegration": null,
+      "commands": [
+       "capability",
+       "generate"
+      ],
+      "mutationCommands": [],
+      "configWarnings": [],
+      "generatedAt": null
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "gated off",
+     "generate is not in this host's mutation_commands (or not allowlisted client-side)",
+     "no tasks advertised"
+    ],
+    "absent_text": [
+     "Run generate?"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-no-command",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "capability": {
+      "contractOk": true,
+      "contract": "herdr-plugins.textgen/v1",
+      "version": "0.9.0",
+      "plugin": "rebuildup.textgen",
+      "tasks": [],
+      "guards": null,
+      "agentProviders": [],
+      "apiProviders": [],
+      "cliProvider": null,
+      "agentManifests": null,
+      "gitIntegration": null,
+      "commands": [
+       "capability"
+      ],
+      "mutationCommands": [],
+      "configWarnings": [],
+      "generatedAt": null
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "no tasks advertised by this plugin build",
+     "no providers advertised"
+    ],
+    "absent_text": [
+     "GENERATE",
+     "GIT CONTEXT PREVIEW"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-task-fields",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "generate": {
+      "taskKind": "commit_message",
+      "fields": {
+       "diff": "src/a.ts",
+       "commits": "abc123",
+       "candidates": "3"
+      }
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "diff *",
+     "commits",
+     "candidates"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-git-pane",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "generate": {
+      "taskKind": "branch_name",
+      "paneId": "w1:p1",
+      "gitRoot": "/plugins/git",
+      "fields": {
+       "prompt": "add retry"
+      }
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "branch_name",
+     "prompt *",
+     "conventions"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-confirm-dialog",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "generate": {
+      "taskKind": "pr_content",
+      "provider": "openai",
+      "fields": {
+       "prompt": "ship it"
+      },
+      "confirmOpen": true
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "Run generate?",
+     "Runs generate --task pr_content --provider openai on fixture.",
+     "The result appears here once and is not retained — copy it if you need it.",
+     "Cancel",
+     "GENERATE",
+     "pr_content can leak repository context to the agent path"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-running",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "generate": {
+      "running": true,
+      "confirmOpen": true
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "Generating…"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-report-string",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "generate": {
+      "report": {
+       "task": "thread_title",
+       "provider": "agent",
+       "path": "agent",
+       "model": "claude-x",
+       "result": "My Thread Title",
+       "elapsedMs": 1234,
+       "warnings": [],
+       "gitContext": null
+      }
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "My Thread Title",
+     "thread_title",
+     "agent · claude-x · agent",
+     "1.2s",
+     "not retained"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-report-list",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "generate": {
+      "report": {
+       "task": "commit_message",
+       "provider": "api",
+       "path": "api",
+       "model": null,
+       "result": [
+        "first candidate",
+        "second candidate"
+       ],
+       "elapsedMs": null,
+       "warnings": [],
+       "gitContext": null
+      }
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "first candidate",
+     "second candidate"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-report-pr",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "generate": {
+      "report": {
+       "task": "pr_content",
+       "provider": "agent",
+       "path": "agent",
+       "model": null,
+       "result": {
+        "title": "Add feature",
+        "body": "line one\nline two"
+       },
+       "elapsedMs": 2500,
+       "warnings": [
+        "truncated"
+       ],
+       "gitContext": {
+        "paneId": "w1:p1",
+        "repoRoot": "/repo",
+        "branch": "main",
+        "sources": [
+         "diff"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "Add feature",
+     "line one",
+     "line two",
+     "2.5s",
+     "git context: pane w1:p1 · main · /repo",
+     "warning: truncated"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-report-json",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "generate": {
+      "report": {
+       "task": "t",
+       "provider": null,
+       "path": null,
+       "model": null,
+       "result": {
+        "foo": "bar"
+       },
+       "elapsedMs": null,
+       "warnings": [],
+       "gitContext": null
+      }
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "\"foo\": \"bar\""
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "generate-error",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "generate": {
+      "error": "quota exceeded"
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "generate failed: quota exceeded"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "git-context-report",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "gitContext": {
+      "task": "branch_name",
+      "paneId": "w1:p1",
+      "gitRoot": "/plugins/git",
+      "report": {
+       "task": "branch_name",
+       "paneId": "w1:p1",
+       "gitPluginRoot": "/plugins/git",
+       "repoRoot": "/repo",
+       "branch": "main",
+       "input": {
+        "diff": "...",
+        "commits": "..."
+       },
+       "sources": [
+        "git.diff",
+        "git.commits"
+       ],
+       "warnings": [
+        "partial diff"
+       ]
+      },
+      "copied": false
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "branch_name · pane w1:p1",
+     "branch main",
+     "/repo",
+     "git plugin: /plugins/git",
+     "\"diff\": \"...\"",
+     "sources: git.diff, git.commits",
+     "warning: partial diff"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "git-context-loading",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "gitContext": {
+      "loading": true,
+      "paneId": "w1:p1"
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "Collecting…"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "git-context-error",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "gitContext": {
+      "error": "pane not found"
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "git-context failed: pane not found"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "git-unresolved",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "capability": {
+      "contractOk": true,
+      "contract": "herdr-plugins.textgen/v1",
+      "version": "0.9.0",
+      "plugin": "rebuildup.textgen",
+      "tasks": [],
+      "guards": null,
+      "agentProviders": [],
+      "apiProviders": [],
+      "cliProvider": null,
+      "agentManifests": null,
+      "gitIntegration": {
+       "status": "unresolved",
+       "pluginId": "rebuildup.git",
+       "pluginRoot": null,
+       "resolvedVia": null,
+       "contract": "herdr-plugins.git/v1",
+       "gitTasks": [],
+       "error": "plugin not found"
+      },
+      "commands": [
+       "capability",
+       "generate",
+       "git-context"
+      ],
+      "mutationCommands": [
+       "generate"
+      ],
+      "configWarnings": [],
+      "generatedAt": null
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "unresolved",
+     "git context unavailable — plugin not found; git tasks fall back to manual input"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "no-providers",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "capability": {
+      "contractOk": true,
+      "contract": "herdr-plugins.textgen/v1",
+      "version": "0.9.0",
+      "plugin": "rebuildup.textgen",
+      "tasks": [],
+      "guards": null,
+      "agentProviders": [],
+      "apiProviders": [],
+      "cliProvider": null,
+      "agentManifests": null,
+      "gitIntegration": null,
+      "commands": [
+       "capability",
+       "generate",
+       "git-context"
+      ],
+      "mutationCommands": [
+       "generate"
+      ],
+      "configWarnings": [],
+      "generatedAt": null
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "no providers advertised"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "config-warnings",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "capability": {
+      "contractOk": true,
+      "contract": "herdr-plugins.textgen/v1",
+      "version": "0.9.0",
+      "plugin": "rebuildup.textgen",
+      "tasks": [],
+      "guards": null,
+      "agentProviders": [],
+      "apiProviders": [],
+      "cliProvider": null,
+      "agentManifests": null,
+      "gitIntegration": null,
+      "commands": [
+       "capability",
+       "generate",
+       "git-context"
+      ],
+      "mutationCommands": [
+       "generate"
+      ],
+      "configWarnings": [
+       "guards.expensiveTaskOptIn is off",
+       "quota provider missing"
+      ],
+      "generatedAt": null
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "CONFIG WARNINGS",
+     "guards.expensiveTaskOptIn is off",
+     "quota provider missing"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "refreshing",
+   "root": {
+    "component": "src/components/part03/TextGenSurface.tsx#TextGenSurfaceFixture",
+    "props": {
+     "refreshing": true
+    }
+   },
+   "expect": {
+    "role": [
+     {
+      "role": "button",
+      "label": "Refresh textgen"
+     }
+    ]
+   },
+   "actions": []
+  }
+ ]
+}

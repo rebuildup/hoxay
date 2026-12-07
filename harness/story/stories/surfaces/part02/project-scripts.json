@@ -1,0 +1,1300 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surfaces.project-scripts",
+  "title": "Surfaces/ProjectScriptsSurface",
+  "level": "surface",
+  "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+  "theme": [
+    "dark",
+    "light"
+  ],
+  "cases": [
+    {
+      "id": "ready",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [
+              "list",
+              "scripts"
+            ],
+            "mutationCommands": [
+              "scripts run",
+              "scripts stop"
+            ],
+            "readOnly": false
+          },
+          "projects": {
+            "result": {
+              "projects": [
+                {
+                  "id": "web-app",
+                  "title": "Web App",
+                  "repos": [
+                    {
+                      "root": "/repos/web-app",
+                      "remote": null
+                    },
+                    {
+                      "root": "/repos/web-admin",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": true,
+                  "archived": false
+                },
+                {
+                  "id": "api",
+                  "title": "API Service",
+                  "repos": [
+                    {
+                      "root": "/repos/api-service",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": false,
+                  "archived": false
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "scripts": {
+            "result": {
+              "project_id": "web-app",
+              "repo_root": "/repos/web-app",
+              "scripts": [
+                {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "icon": null,
+                  "runOnWorktreeCreate": true,
+                  "runOnSettle": false,
+                  "stopOnSettle": false,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "t3.json",
+                  "asyncRun": false
+                },
+                {
+                  "id": "s2",
+                  "name": "test",
+                  "command": "bun test",
+                  "icon": null,
+                  "runOnWorktreeCreate": false,
+                  "runOnSettle": false,
+                  "stopOnSettle": false,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "builtin"
+                },
+                {
+                  "id": "s3",
+                  "name": "lint",
+                  "command": "bun run lint",
+                  "icon": null,
+                  "runOnWorktreeCreate": false,
+                  "runOnSettle": true,
+                  "stopOnSettle": true,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "override"
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "runs": {
+            "runs": [
+              {
+                "run_id": "run-9f2c",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "source": "t3.json"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": "bun run dev\n__HERDR_DONE_run-9f2c__=0",
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": null,
+                "result": "running",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              },
+              {
+                "run_id": "run-81ab",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s2",
+                  "name": "test",
+                  "command": "bun test",
+                  "source": "builtin"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": null,
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": null,
+                "result": "stopping",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              },
+              {
+                "run_id": "run-44de",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s3",
+                  "name": "lint",
+                  "command": "bun run lint",
+                  "source": "override"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": null,
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": 1,
+                "result": "failed",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": "lint found 3 problems"
+              },
+              {
+                "run_id": "run-12aa",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "source": "t3.json"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": null,
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": 0,
+                "result": "stopped",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              }
+            ],
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Project-defined scripts from the rebuildup.projects plugin",
+          "Projects",
+          "Runs",
+          "Pinned",
+          "web-app",
+          "Web App",
+          "api",
+          "API Service",
+          "/repos/web-app",
+          "Repo",
+          "Shell",
+          "dev",
+          "bun run dev",
+          "Auto: worktree create · not wired",
+          "test",
+          "bun test",
+          "builtin",
+          "lint",
+          "bun run lint",
+          "override",
+          "Auto: settle, stop on settle · not wired",
+          "Run",
+          "running",
+          "stopping",
+          "failed",
+          "stopped",
+          "exit 1",
+          "exit 0"
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Refresh projects"
+          }
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Refresh runs"
+          }
+        }
+      ]
+    },
+    {
+      "id": "run-selected",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [
+              "list",
+              "scripts"
+            ],
+            "mutationCommands": [
+              "scripts run",
+              "scripts stop"
+            ],
+            "readOnly": false
+          },
+          "projects": {
+            "result": {
+              "projects": [
+                {
+                  "id": "web-app",
+                  "title": "Web App",
+                  "repos": [
+                    {
+                      "root": "/repos/web-app",
+                      "remote": null
+                    },
+                    {
+                      "root": "/repos/web-admin",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": true,
+                  "archived": false
+                },
+                {
+                  "id": "api",
+                  "title": "API Service",
+                  "repos": [
+                    {
+                      "root": "/repos/api-service",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": false,
+                  "archived": false
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "scripts": {
+            "result": {
+              "project_id": "web-app",
+              "repo_root": "/repos/web-app",
+              "scripts": [
+                {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "icon": null,
+                  "runOnWorktreeCreate": true,
+                  "runOnSettle": false,
+                  "stopOnSettle": false,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "t3.json",
+                  "asyncRun": false
+                },
+                {
+                  "id": "s2",
+                  "name": "test",
+                  "command": "bun test",
+                  "icon": null,
+                  "runOnWorktreeCreate": false,
+                  "runOnSettle": false,
+                  "stopOnSettle": false,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "builtin"
+                },
+                {
+                  "id": "s3",
+                  "name": "lint",
+                  "command": "bun run lint",
+                  "icon": null,
+                  "runOnWorktreeCreate": false,
+                  "runOnSettle": true,
+                  "stopOnSettle": true,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "override"
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "runs": {
+            "runs": [
+              {
+                "run_id": "run-9f2c",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "source": "t3.json"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": "bun run dev\n__HERDR_DONE_run-9f2c__=0",
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": null,
+                "result": "running",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              },
+              {
+                "run_id": "run-81ab",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s2",
+                  "name": "test",
+                  "command": "bun test",
+                  "source": "builtin"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": null,
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": null,
+                "result": "stopping",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              },
+              {
+                "run_id": "run-44de",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s3",
+                  "name": "lint",
+                  "command": "bun run lint",
+                  "source": "override"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": null,
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": 1,
+                "result": "failed",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": "lint found 3 problems"
+              },
+              {
+                "run_id": "run-12aa",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "source": "t3.json"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": null,
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": null,
+                "result": "stopped",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              }
+            ],
+            "loading": false,
+            "error": null
+          },
+          "selectedRunId": "run-9f2c",
+          "runLogs": {
+            "result": {
+              "run_id": "run-9f2c",
+              "run": {
+                "run_id": "run-9f2c",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "source": "t3.json"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": "bun run dev\n__HERDR_DONE_run-9f2c__=0",
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": null,
+                "result": "running",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              },
+              "log_path": "/logs/run-9f2c.log",
+              "log": "$ bun run dev\nready - started server on :3000\nGET / 200 4ms\n",
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "run-9f2c",
+          "running",
+          "Stop",
+          "Script",
+          "Repo",
+          "Started",
+          "Finished",
+          "Shell",
+          "Host",
+          "detected from pane",
+          "sess-1",
+          "bun run dev",
+          "Log",
+          "ready - started server on :3000"
+        ]
+      }
+    },
+    {
+      "id": "single-repo",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [
+              "list",
+              "scripts"
+            ],
+            "mutationCommands": [
+              "scripts run",
+              "scripts stop"
+            ],
+            "readOnly": false
+          },
+          "projects": {
+            "result": {
+              "projects": [
+                {
+                  "id": "api",
+                  "title": "API Service",
+                  "repos": [
+                    {
+                      "root": "/repos/api-service",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": false,
+                  "archived": false
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "selectedProjectId": "api",
+          "scripts": {
+            "result": {
+              "project_id": "api",
+              "repo_root": "/repos/api-service",
+              "scripts": [
+                {
+                  "id": "a1",
+                  "name": "build",
+                  "command": "cargo build",
+                  "icon": null,
+                  "runOnWorktreeCreate": false,
+                  "runOnSettle": false,
+                  "stopOnSettle": false,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "t3.json"
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "runs": {
+            "runs": [],
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "api",
+          "API Service",
+          "/repos/api-service",
+          "build",
+          "cargo build",
+          "No script runs recorded"
+        ]
+      }
+    },
+    {
+      "id": "loading",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [
+              "list",
+              "scripts"
+            ],
+            "mutationCommands": [
+              "scripts run",
+              "scripts stop"
+            ],
+            "readOnly": false
+          },
+          "projects": {
+            "result": null,
+            "loading": true,
+            "error": null
+          },
+          "scripts": {
+            "result": null,
+            "loading": true,
+            "error": null
+          },
+          "runs": {
+            "runs": null,
+            "loading": true,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Projects",
+          "Runs",
+          "Select a project to list its scripts"
+        ]
+      }
+    },
+    {
+      "id": "probing",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "projects": {
+            "result": null,
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Checking plugin capabilities…"
+        ]
+      }
+    },
+    {
+      "id": "unavailable",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": null,
+          "projects": {
+            "result": null,
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Projects plugin unavailable",
+          "Install or enable rebuildup.projects on this host and reopen."
+        ]
+      }
+    },
+    {
+      "id": "unsupported",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [],
+            "mutationCommands": [],
+            "readOnly": true
+          },
+          "projects": {
+            "result": null,
+            "loading": false,
+            "error": null
+          },
+          "runs": {
+            "runs": [],
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "not supported by this plugin version",
+          "(list)",
+          "(scripts)",
+          "Runs"
+        ]
+      }
+    },
+    {
+      "id": "read-only",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [
+              "list",
+              "scripts"
+            ],
+            "mutationCommands": [],
+            "readOnly": true
+          },
+          "projects": {
+            "result": {
+              "projects": [
+                {
+                  "id": "web-app",
+                  "title": "Web App",
+                  "repos": [
+                    {
+                      "root": "/repos/web-app",
+                      "remote": null
+                    },
+                    {
+                      "root": "/repos/web-admin",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": true,
+                  "archived": false
+                },
+                {
+                  "id": "api",
+                  "title": "API Service",
+                  "repos": [
+                    {
+                      "root": "/repos/api-service",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": false,
+                  "archived": false
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "scripts": {
+            "result": {
+              "project_id": "web-app",
+              "repo_root": "/repos/web-app",
+              "scripts": [
+                {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "icon": null,
+                  "runOnWorktreeCreate": true,
+                  "runOnSettle": false,
+                  "stopOnSettle": false,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "t3.json",
+                  "asyncRun": false
+                },
+                {
+                  "id": "s2",
+                  "name": "test",
+                  "command": "bun test",
+                  "icon": null,
+                  "runOnWorktreeCreate": false,
+                  "runOnSettle": false,
+                  "stopOnSettle": false,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "builtin"
+                },
+                {
+                  "id": "s3",
+                  "name": "lint",
+                  "command": "bun run lint",
+                  "icon": null,
+                  "runOnWorktreeCreate": false,
+                  "runOnSettle": true,
+                  "stopOnSettle": true,
+                  "async": false,
+                  "previewUrl": null,
+                  "autoOpenPreview": false,
+                  "source": "override"
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "runs": {
+            "runs": [
+              {
+                "run_id": "run-9f2c",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "source": "t3.json"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": "bun run dev\n__HERDR_DONE_run-9f2c__=0",
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": null,
+                "result": "running",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              },
+              {
+                "run_id": "run-81ab",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s2",
+                  "name": "test",
+                  "command": "bun test",
+                  "source": "builtin"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": null,
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": null,
+                "result": "stopping",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              },
+              {
+                "run_id": "run-44de",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s3",
+                  "name": "lint",
+                  "command": "bun run lint",
+                  "source": "override"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": null,
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": 1,
+                "result": "failed",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": "lint found 3 problems"
+              },
+              {
+                "run_id": "run-12aa",
+                "project_id": "web-app",
+                "script": {
+                  "id": "s1",
+                  "name": "dev",
+                  "command": "bun run dev",
+                  "source": "t3.json"
+                },
+                "repo": {
+                  "root": "/repos/web-app",
+                  "remote": null
+                },
+                "pane_id": "pane-1",
+                "workspace_id": "ws-1",
+                "tab_id": "tab-1",
+                "cwd": "/repos/web-app",
+                "command_line": null,
+                "script_path": null,
+                "started_at": null,
+                "finished_at": null,
+                "exit_code": null,
+                "result": "stopped",
+                "host": "local",
+                "session_key": "sess-1",
+                "stop_requested_at": null,
+                "shell_family": "sh",
+                "shell_source": "process_info",
+                "log_path": null,
+                "error": null
+              }
+            ],
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "dev",
+          "bun run dev",
+          "not supported by this plugin version",
+          "(scripts run)",
+          "(scripts stop)"
+        ]
+      }
+    },
+    {
+      "id": "empty",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [
+              "list",
+              "scripts"
+            ],
+            "mutationCommands": [
+              "scripts run",
+              "scripts stop"
+            ],
+            "readOnly": false
+          },
+          "projects": {
+            "result": {
+              "projects": [],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "runs": {
+            "runs": [],
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "No projects registered",
+          "Register a repo below or discover repos from session panes."
+        ]
+      }
+    },
+    {
+      "id": "scripts-error",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [
+              "list",
+              "scripts"
+            ],
+            "mutationCommands": [
+              "scripts run",
+              "scripts stop"
+            ],
+            "readOnly": false
+          },
+          "projects": {
+            "result": {
+              "projects": [
+                {
+                  "id": "web-app",
+                  "title": "Web App",
+                  "repos": [
+                    {
+                      "root": "/repos/web-app",
+                      "remote": null
+                    },
+                    {
+                      "root": "/repos/web-admin",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": true,
+                  "archived": false
+                },
+                {
+                  "id": "api",
+                  "title": "API Service",
+                  "repos": [
+                    {
+                      "root": "/repos/api-service",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": false,
+                  "archived": false
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "scripts": {
+            "result": null,
+            "loading": false,
+            "error": "unknown_script — plugin error detail"
+          },
+          "runs": {
+            "runs": [],
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Scripts unavailable",
+          "unknown_script — plugin error detail"
+        ]
+      }
+    },
+    {
+      "id": "no-repos",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [
+              "list",
+              "scripts"
+            ],
+            "mutationCommands": [
+              "scripts run",
+              "scripts stop"
+            ],
+            "readOnly": false
+          },
+          "projects": {
+            "result": {
+              "projects": [
+                {
+                  "id": "empty-proj",
+                  "title": "Empty Project",
+                  "repos": [],
+                  "pinned": false,
+                  "archived": false
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "scripts": {
+            "result": null,
+            "loading": false,
+            "error": null
+          },
+          "runs": {
+            "runs": [],
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Empty Project",
+          "This project has no repos",
+          "No script runs recorded"
+        ]
+      }
+    },
+    {
+      "id": "no-scripts",
+      "root": {
+        "component": "src/components/part02/ProjectScriptsSurface.tsx#ProjectScriptsSurfaceFixture",
+        "props": {
+          "machine": "local",
+          "cap": {
+            "contractOk": true,
+            "contract": "herdr-plugins.projects/v1",
+            "commands": [
+              "list",
+              "scripts"
+            ],
+            "mutationCommands": [
+              "scripts run",
+              "scripts stop"
+            ],
+            "readOnly": false
+          },
+          "projects": {
+            "result": {
+              "projects": [
+                {
+                  "id": "web-app",
+                  "title": "Web App",
+                  "repos": [
+                    {
+                      "root": "/repos/web-app",
+                      "remote": null
+                    },
+                    {
+                      "root": "/repos/web-admin",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": true,
+                  "archived": false
+                },
+                {
+                  "id": "api",
+                  "title": "API Service",
+                  "repos": [
+                    {
+                      "root": "/repos/api-service",
+                      "remote": null
+                    }
+                  ],
+                  "pinned": false,
+                  "archived": false
+                }
+              ],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "scripts": {
+            "result": {
+              "project_id": "web-app",
+              "repo_root": "/repos/web-app",
+              "scripts": [],
+              "generated_at": null
+            },
+            "loading": false,
+            "error": null
+          },
+          "runs": {
+            "runs": [],
+            "loading": false,
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "No scripts resolved",
+          "The plugin resolved no scripts for this project/repo."
+        ]
+      }
+    }
+  ]
+}

@@ -166,6 +166,12 @@ impl MemHubOwned {
     }
 }
 
+impl Default for MemHubOwned {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Establish one in-memory duplex pair without a hub: the returned
 /// `Connection` is the client side (what `Connector::connect` yields)
 /// and the `MemEnd` is the server peer the other side scripts. Pairing

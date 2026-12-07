@@ -1,0 +1,2263 @@
+{
+ "schema_version": 3,
+ "description": "GPUI port-source ledger (issues #803/#823, program #801). For every UI-facing capability: the Electron src/ files it was ported from, the per-capability source_sha baseline, the visual-comparison state (comparison), and the persisted evaluation state of every known diff (diffs[]). Open diffs are data, not recomputed from git: source_sha updates or git history loss cannot erase them. scripts/ledger/check-port.ts reports drift-suspects and open diffs; a failed drift inspection is a check error, never a clean pass. Baseline SHAs recorded retroactively at ledger introduction; ported_at is the ledger recording date, not a per-file port commit.",
+ "recorded_at": "2026-11-30",
+ "shared_src_paths": [
+  "src/components/ui",
+  "src/index.css",
+  "src/components/part04/surfaceLayout.tsx"
+ ],
+ "entries": [
+  {
+   "capability": "inbox.organize",
+   "src_paths": [
+    "src/shell/part05/inbox.ts",
+    "src/shell/part02/agentOrganizeStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "inbox.organize.host-wiring",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "inbox.rs ports the full store + pure projections on herdr-bridge types (same begin/apply step API as the GPUI leg): refresh chain, organize map, throttle/prune sweeps, legacy-migration helpers, organize argv, snooze-until formatting; 8 unit tests mirror the TS/GPUI cases. Host scope stays open: PluginService call issuance driving the steps, plugin_herdr_skew verdict between apply_list and apply_capability, the persisted LEGACY_ORGANIZE_KEY read/write, migrateLegacy/inboxOrganize orchestration with pushNotice on failure, and initInbox lifecycle subscription (#940 application scope).",
+     "evidence": "crates/ui-cpui/src/part02/inbox.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part02/inbox.rs",
+     "src/shell/part05/inbox.ts",
+     "src/shell/part02/agentOrganizeStore.ts"
+    ],
+    "source_sha": "13bbd02de5a86fba7f346b3c089b65bd5d0cdeae",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "attention.notices",
+   "src_paths": [
+    "src/shell/part03/attention.ts",
+    "src/shell/part06/notices.ts",
+    "src/shell/part01/NoticeToasts.tsx"
+   ],
+   "gpui_paths": [
+    "crates/state-projections/src/notices.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "attention.notices.geometry-enter-animation",
+     "kind": "visual",
+     "status": "resolved",
+     "summary": "attention+stacked geometry FAIL is Web-leg enter-animation translateX residue (~66px observed on the heading x) plus the program-wide #936 font-advance divergence on the Open action chip; CPUI renders the final layout position. plain case PASSes all axes.",
+     "evidence": "harness/story/evidence/eval/dark/attention/notices-axes.json",
+     "recorded_at": "2026-12-02",
+     "resolution": "All attention.notices pairs PASS geometry on the refreshed eval — the Web-leg enter-animation translateX residue cleared with the #912 web evidence re-capture (e49a47fd) and the #936 font-advance divergence is resolved. Fresh 692-pair eval regenerated at git_sha 1dca803c (post-#984 vendored font stack, #1024 Class-B sweep, #936 Button border/weight + theme scoping, #912 web evidence re-capture): the recorded FAIL no longer reproduces.",
+     "resolved_at": "2026-12-04"
+    },
+    {
+     "id": "attention.notices.runtime",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "Live toast pipeline landed on the CPUI leg (#954): ToastState in shell.rs composes AttentionTracker.observe per snapshot_seq batch -> NoticeStore.push (notice-{seq}) -> toast_entry_for_notice -> ToastManager -> render_toast_entries on every route; ToastAutoDismiss ticks with ui.window_active() (vendored patch: Renderer foreground/occluded -> Ui::window_active) and MountCx.hovered_toasts hit-tested from card rects; orb dismiss and action-chip click:toast-action:* dispatch run focusAgent parity (select_workspace + route navigate + pane.focus) then dismiss; WorktreeIndex (worktrees.ts port) feeds branch context into notice lines; toast position reads herdr-t3:settings:notifications through the shared LocalStorage each frame; exit transitions keep dismissed toasts mounted for TOAST_EXIT_MS=500ms fading via MountCx.ending_started (Base UI data-ending-style parity, fixture ending marks stay un-faded). Remaining open: real-device interactive verification of fire/hover-pause/action/exit on a live session.",
+     "evidence": "crates/ui-cpui/src/components/part02/notice_toasts.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/components/part02/notice_toasts.rs",
+     "crates/ui-cpui/src/components/part05/toast.rs",
+     "crates/state-projections/src/notices.rs",
+     "src/shell/part01/NoticeToasts.tsx",
+     "src/shell/part06/notices.ts",
+     "src/shell/part03/attention.ts"
+    ],
+    "source_sha": "8cca5c87354e56be923c404132ea7a8b8c06b910",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "git.surface",
+   "src_paths": [
+    "src/shell/part05/git.ts",
+    "src/components/part01/GitSurface.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part02/git.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "git.surface.geometry-pixel",
+     "kind": "visual",
+     "status": "open",
+     "summary": "Geometry now PASS on all 30 verifiable pairs (2 no-pane legs UNVERIFIED — empty tree both legs); pixel PASS 32/32. The #936 geometry cascade was component-level, not vendor font stack: git_surface.rs btn() now carries the web Button's always-present 1px border (transparent for Secondary/Ghost, t.primary for Primary) and renders its label at font-medium via overlay::text_medium, matching buttonVariants border+font-medium — this resolved the sync/changes-ready w residuals. The Commit message textarea intrinsic h residual (68 vs 64) is within tolerance or absorbed. structure/semantic/asset/token PASS on all verifiable pairs; interaction PASS on the 4 action legs; performance PASS on all pairs.",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-03"
+    },
+    {
+     "id": "git.surface.store-bound",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "GitSurfaceFixture splits GitSurface into view/container/fixture and mounts the real view with every fetch/mutation slot prop-driven via an injectable GitSurfaceIo (status tri-state, cap fixture normalized to the capability document, per-section files/diff/log/compare/remote/fetch/push/unstage/stage/commit/branchCreate/branchSwitch/upstream/prStatus/prList/prView/prCreate result|error|pending specs); the git.ts plugin_call status/files/diff/log/compare/remote/forge fetches, useGitMutation submissions, capability probe and RightPanel mount are bypassed — #940 application scope. crates/ui-cpui/src/part01/git.rs ports the state layer (snake_case status/files/log/compare/capability/mutation doc parsers with the contract field optional and pane_id required, camelCase PR projection parsing, classify_git_error/classify_forge_error boundary mapping, argv builders, supports/supports_mutation tri-state gating, GitStore per-machine status machine). components/git_surface.rs renders the view and keeps real fixture interaction state in MountCx.git (React useState stand-in) because the manifest asserts post-click mutation notices and PR detail selection — unlike sibling fixtures whose clicks are evidence-only. Recorded approximations: Textarea maps to a real ui.textarea (3 rows ≈ min-h-16, intrinsic height 68 vs 64px — 4px residual, recorded rather than degraded to the static surrogate because the commit action types into it); SelectTrigger drops aria-label so the combobox name resolves to the value text like the Web observed tree; Switch aria-label (proper name) is separated from the lowercase visible Label text; hidden Base UI checkbox inputs park at the window origin via overlay; Tooltip/title popups, select popups, flex-wrap, truncate and scroll clips are unported; mono font on compact Inputs is not expressible on ui.text_input.",
+     "evidence": "crates/ui-cpui/src/components/surface/part01/git.rs",
+     "recorded_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part01/git.rs",
+     "crates/ui-cpui/src/components/surface/part01/git.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "crates/ui-cpui/src/lib.rs",
+     "crates/ui-cpui/src/part03/mount.rs",
+     "src/components/part01/GitSurface.tsx",
+     "harness/story/stories/surfaces/part01/git.json"
+    ],
+    "source_sha": "19e471e329f6a5155a6717645ba0aee825ff82bb",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "projects.registry",
+   "src_paths": [
+    "src/shell/part06/projects.ts",
+    "src/components/part02/ProjectsSurface.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "projects.registry.geometry-pixel",
+     "kind": "visual",
+     "status": "resolved",
+     "summary": "surfaces.projects-registry FAILs geometry on all 16 pairs — width-only #936 font-metrics residuals (Projects/Discover/Register-project/Web-App/Rename/Repos/Settings headings, Show-archived switch, Unpin/Archive/Rename/Add-repos/Remove-repos/Unset/Register buttons; all positions and heights match). structure/semantic/asset/token PASS on all 16 pairs; ready legs PASS interaction (Refresh projects click delivery parity). Pixel FAIL on ready__light only — marginal changed_fraction 0.0204 vs the 0.02 threshold. Performance FAIL on 4 legs (probing both themes + list-loading both themes, frame_ms ~4.9-6.5 vs the 3.0ms budget — skeleton/first-mount residual class consistent with sibling surfaces).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-03",
+     "resolution": "surfaces.projects-registry PASSes every axis on all 16 pairs on the refreshed eval — geometry, structure, semantic, asset, token, pixel, performance all PASS (ready legs keep interaction PASS via Refresh projects click parity; action-less legs stay UNVERIFIED by design). The earlier width-only residuals are gone with the #936 font-advance fix, and the claimed ready__light pixel FAIL / 4-leg performance FAILs never reproduced — pixel was previously UNVERIFIED for want of web captures, which this refresh supplied. Fresh 692-pair eval regenerated at git_sha 1dca803c (post-#984 vendored font stack, #1024 Class-B sweep, #936 Button border/weight + theme scoping, #912 web evidence re-capture): the recorded FAIL no longer reproduces.",
+     "resolved_at": "2026-12-04"
+    },
+    {
+     "id": "projects.registry.store-bound",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "ProjectsSurfaceFixture splits ProjectsSurface into container + ProjectsSurfaceView + ProjectsDetailView/ProjectsDiscoverView/ProjectsRegisterView and mounts the real views with every fetch/mutation slot prop-driven (cap tri-state with commands/mutationCommands normalized to Sets, list/listError/listLoading/showArchived/selectedId, detail repos/reposError/reposLoading/settings/settingsError/settingsLoading/titleDraft/repoPaths/settingKey/settingValue/busy, discover result/loading/busyRoot, register path/title/id/busy); the projects.ts plugin_call capability probe, projects list/show/repos/settings/discover fetches, update/pin/unpin/archive/unarchive/repos/settings/register mutations and RightPanel mount are bypassed — #940 application scope. crates/ui-cpui/src/part03/projects.rs ports the state layer (capability document parsing, supports/supportsMutation tri-state gating where probing=None/unavailable=Some(false)/ready=set-membership, argv builders). components/projects_surface.rs renders the view directly from the same fixture props. Recorded approximations: cap keeps its absent-vs-null tri-state via the raw manifest value; SurfaceSection's action slot emits the action cluster inline; SurfaceGroup/SurfaceRow composites with custom classNames are hand-rendered; register-form Inputs carry no aria-label so accessible names fall back to placeholder, matching the Web labelOf order (aria-label > labelledby > textContent > placeholder); Textarea gets a dedicated render_textarea whose name falls back to textContent (the value) per the same Web rule; Switch/Select/Tooltip popups stay closed; toLocaleString avoided via ISO fixtures.",
+     "evidence": "crates/ui-cpui/src/components/surface/part02/projects.rs",
+     "recorded_at": "2026-12-03"
+    },
+    {
+     "id": "projects.surface.store-bound",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "ProjectsSurfaceFixture + seedProjectsPluginCallForStory stub plugin_call per machine (callProjects/projectsCapability funnel through it) so manifests render ready-list/ready-empty/list-error/unsupported/unavailable chrome; the capability and list documents ARE stub-seeded. DetailSection needs component-local selectedId and never mounts statically; skeleton probe transient, discover results, register submission and all mutation callbacks are interaction-layer (#940). FolderSearch approximates to Folder; font-mono ids/paths and tabular-nums flatten; list-error reproduces the fixture's thrown story: message; overflow_hidden() on a children-sized column collapses height in this UI layer (omitted, recorded). Residual geometry FAILs are shrink-wrap widths under theme-tokens.font-metrics.",
+     "evidence": "crates/ui-cpui/src/components/surface/part02/projects.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part03/projects.rs",
+     "crates/ui-cpui/src/components/surface/part02/projects.rs",
+     "crates/ui-cpui/src/components/part02/input.rs",
+     "crates/ui-cpui/src/components/part01/button.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "crates/ui-cpui/src/lib.rs",
+     "src/components/part02/ProjectsSurface.tsx",
+     "harness/story/stories/surfaces/part02/projects-registry.json"
+    ],
+    "source_sha": "cdaae986dc6f27e4ecbddac0dddf710cc9d18a31",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "projects.scripts",
+   "src_paths": [
+    "src/shell/part06/projectScripts.ts",
+    "src/components/part02/ProjectScriptsSurface.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "projects.scripts.geometry-pixel",
+     "kind": "visual",
+     "status": "resolved",
+     "summary": "surfaces.project-scripts FAILs geometry on 20/24 pairs — width-only #936 font-metrics residuals (Projects/Runs headings and Run/Stop xs button label widths; all positions and heights match). structure/semantic/asset/token/pixel PASS on all 24 pairs; ready legs PASS interaction (click delivery parity); probing/unavailable legs are UNVERIFIED overall because the manifest declares no actions there. Performance FAILs on the 2 loading legs (frame_ms ~5.8 vs the 3.0ms budget — three animated SurfaceSkeletonRows groups; same skeleton-repaint residual class as automations/usage loading legs).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-03",
+     "resolution": "surfaces.project-scripts PASSes geometry, pixel and performance on all verifiable pairs on the refreshed eval (interaction stays UNVERIFIED where the manifest declares no actions). The earlier width-only residuals and the loading-leg frame_ms budget misses are gone on the release-build evidence. Fresh 692-pair eval regenerated at git_sha 1dca803c (post-#984 vendored font stack, #1024 Class-B sweep, #936 Button border/weight + theme scoping, #912 web evidence re-capture): the recorded FAIL no longer reproduces.",
+     "resolved_at": "2026-12-04"
+    },
+    {
+     "id": "projects.scripts.store-bound",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "ProjectScriptsSurfaceFixture splits ProjectScriptsSurface into container + ProjectScriptsSurfaceView and mounts the real view with every fetch/mutation slot prop-driven (cap tri-state with commands/mutationCommands normalized to Sets, projects/scripts/runs/runLogs slots, selectedProjectId/repoRoot/shell/selectedRunId, busyName/stopBusy); the projectScripts.ts plugin_call capability probe, list/scripts/results/logs fetches, scripts run/stop submissions and RightPanel mount are bypassed — #940 application scope. crates/ui-cpui/src/part03/project_scripts.rs ports the state layer (capability document parsing, supports/supportsMutation gating, argv builders for list/scripts list|run|stop|results|logs with explicit-only --shell emission, schema-v2 run-record parsing, repo_ambiguous candidate extraction, honest-state rules). components/project_scripts_surface.rs renders the view directly from the same fixture props. Recorded approximations: DialogPanel = p-6 space-y-4 padded column; grid sm:grid-cols-2 = two Sizing::FILL columns with items_start on both levels and the right column's border-l/pl-4 as a 1px hairline + 16px inset; SurfaceSection's action slot is not modeled — sections with a refresh action emit SurfacePanelHeader nodes whose children are the action buttons; SurfaceGroup/SurfaceRow composites with custom classNames are hand-rendered; Tooltip/select popups stay closed (SelectTrigger drops aria-label on the Web leg and SelectValue renders the raw value, so the shell trigger shows auto not Auto (detect)); formatTime keeps an ISO-slice fallback; tabular-nums flattens; pre log/command blocks wrap via normal text layout; SurfaceLoadingRow now puts role=status on the text line box like the Web p element.",
+     "evidence": "crates/ui-cpui/src/components/part03/project_scripts_surface.rs",
+     "recorded_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part03/project_scripts.rs",
+     "crates/ui-cpui/src/components/part03/project_scripts_surface.rs",
+     "crates/ui-cpui/src/components/part04/surface.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "crates/ui-cpui/src/lib.rs",
+     "src/components/part02/ProjectScriptsSurface.tsx",
+     "harness/story/stories/surfaces/part02/project-scripts.json"
+    ],
+    "source_sha": "332e2ad96a0bf562058e0ebde3e29ff18ff920ec",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "checkpoints.surface",
+   "src_paths": [
+    "src/shell/part04/checkpoints.ts",
+    "src/components/part01/CheckpointsSurface.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/cards.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "checkpoints.surface.geometry-pixel",
+     "kind": "visual",
+     "status": "open",
+     "summary": "Geometry PASS on all verifiable pairs (the 2 unavailable legs stay UNVERIFIED — empty tree both legs) after the button border-box fix — checkpoints_surface.rs btn() carries the web Button's always-present 1px border like every web variant (its labels were already medium via Tx{medium:true}); the @md two-column create/save-group grid also matches after the earlier flex_1->w_fill fix. Pixel evaluates on all 30 pairs after this refresh's web captures and FAILs on 20 — marginal changed_fraction 0.0201-0.0497 vs the 0.02 threshold (baseline drift plus the glyph raster floor recorded under theme-tokens.font-metrics; old-vs-new CPUI diff ~0.4% mean). asset/token/structure/semantic PASS on all pairs; interaction PASS on the 8 action legs; performance PASS.",
+     "evidence": "harness/story/evidence/eval/dark/surface/checkpoints/ready-axes.json",
+     "recorded_at": "2026-12-03"
+    },
+    {
+     "id": "checkpoints.surface.store-bound",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "CheckpointsSurfaceFixture splits CheckpointsSurface into container + CheckpointsSurfaceView and mounts the real view with every fetch/mutation slot prop-driven via a CheckpointsSurfaceIo bag (capability/list/show/diff/plan/gc/prune/create/save/restore/restore-group/delete; pending mounts the real loading branch, error classifies through the real path, result is normalized back into a command document — command/ok injected, plan fields nested, gc protected_ids->protected, group-restore error.fields flattened — and parsed by the same *_from_doc functions the bridge uses); paneId/cap/entries/selectedId/maintenanceOpen/confirmDeleteId/restoreId/restoreGroupId seed the fixture; the checkpoints.ts plugin_call capability probe, all fetches/mutations, store refresh and RightPanel mount are bypassed — #940 application scope. crates/ui-cpui/src/part01/checkpoints.rs ports the state layer (flat-word plugin_call argv builders, commands/mutation_commands gating via supports/supports_mutation, UNSUPPORTED_TEXT gated-off notes, CheckpointsUnavailableReason + classify/error_text boundary mapping, honest-state parsers preserving ref.exists:false, idempotent delete and partial group ok:false+error.fields outcomes, auto-capture report descriptions, 30s/10s capability-probe TTLs and CheckpointsStore; 17 unit tests). components/checkpoints_surface.rs renders the view from the same fixture props; MountCx.checkpoints holds the fixture useState slots because the story asserts post-click state (then.text). Recorded approximations: toLocaleString approximates as the ISO YYYY-MM-DD HH:MM slice; Textarea renders ui.textarea; Tooltip trigger/popup collapse to the trigger text; Select popups render in-flow under the trigger (no anchored overlay, no outside-click dismiss); font-mono maps to the mono face except inside ui.text_input/ui.textarea; truncate, flex-wrap spacing, max-h-* scroll clipping, Switch visuals and the @2xl/@md/@sm container breakpoints are approximations; pre blocks keep their text but lose scroll clipping.",
+     "evidence": "crates/ui-cpui/src/components/surface/part01/checkpoints.rs",
+     "recorded_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part01/checkpoints.rs",
+     "crates/ui-cpui/src/components/surface/part01/checkpoints.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "crates/ui-cpui/src/lib.rs",
+     "crates/ui-cpui/src/part03/mount.rs",
+     "src/components/part01/CheckpointsSurface.tsx",
+     "harness/story/stories/surfaces/part01/checkpoints.json"
+    ],
+    "source_sha": "eb4efcf033ae2ae6f993f308afee59d38a3fc469",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "automations.surface",
+   "src_paths": [
+    "src/shell/part03/automations.ts",
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "ec6ad14ce9f73d8695d98e036f0b13a9d1208dbb",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "automations.surface.geometry-pixel",
+     "kind": "visual",
+     "status": "resolved",
+     "summary": "surface.automations FAILs geometry on all 18 pairs (the #936 font-metrics cascade: text-2xs 16px web line box vs ~13px cpui text); pixel/semantic/structure/asset/token PASS on all pairs. Recorded approximations: formatTime fixtures keep timestamps null -> em-dash (Web toLocaleString has no CPUI analogue; ISO-slice fallback), collapsed-chevron -rotate-90 -> ChevronRight, lucide -> IconName mappings (CalendarClock->Calendar, Trash2->Trash), ghost-muted/ghost-destructive hover fg swap unmodeled, animate-pulse/animate-spin, tracking-wide, tooltips (driver detail hover, reconcile title), flex-wrap rows, DialogContent max-w-md vs fixed 512px popup, StatusBadge title tooltips. One marginal performance residual: ready-expanded__light web frame_ms 0.1013 vs the 0.1ms reflow budget (noise class shared with usage.surface).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-05",
+     "resolution": "surface.automations PASSes geometry and pixel on all pairs on the refreshed eval (interaction UNVERIFIED on legs without declared actions). The #936 font-metrics cascade residuals are resolved; the recorded approximations (formatTime em-dash, collapsed chevron, lucide->IconName mappings, unmodeled hover fg swap, animation, tooltips, flex-wrap, dialog max-w, StatusBadge title) remain accepted divergences. Fresh 692-pair eval regenerated at git_sha 1dca803c (post-#984 vendored font stack, #1024 Class-B sweep, #936 Button border/weight + theme scoping, #912 web evidence re-capture): the recorded FAIL no longer reproduces.",
+     "resolved_at": "2026-12-04"
+    },
+    {
+     "id": "automations.surface.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "AutomationsSurfaceFixture splits AutomationsSurface into container + AutomationsSurfaceView and mounts the real view with prop-driven AutomationsMachineState, the standalone automationsCapability probe (cap absent/null renders no mutation UI, matching the Web undefined/null legs), expandedTasks (array->Set), runsByTask and the pending-mutation dialog; the automations.ts store, plugin_call fetches/mutations, capability probe, refresh scheduling, runs lazy-fetch and pushNotice toasts are bypassed. crates/ui-cpui/src/part01/automations.rs ports the state layer verbatim from herdr-ui/src/automations.rs (AUTOMATIONS_MUTATION_COMMANDS allowlist intersect advertised commands gating, automationsScheduleSummary, classifyAutomationsError via the shared pluginBoundaryReason table, capability-probe cache, store refresh chain with SNAPSHOT_REFRESH_MIN_MS); components/automations_surface.rs renders the view via shared surfaceLayout/ui.dialog/button/badge primitives; button.rs gained ghost-muted/ghost-destructive variants and the icon-xs (24px) size rung. Live store refresh, plugin_call mutations, expansion/run fetches and toast dispatch are #940 application scope.",
+     "evidence": "crates/ui-cpui/src/components/surface/part01/automations.rs",
+     "recorded_at": "2026-12-05"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part01/automations.rs",
+     "crates/ui-cpui/src/components/surface/part01/automations.rs",
+     "crates/ui-cpui/src/components/part01/button.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "src/components/part01/AutomationsSurface.tsx",
+     "harness/story/stories/surfaces/part01/automations.json"
+    ],
+    "source_sha": "a100f665f5ace583ad7a75f73731efdee259c379",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "conversations.surface",
+   "src_paths": [
+    "src/shell/part04/conversations.ts",
+    "src/components/part01/ConversationsSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/conversations.rs"
+   ],
+   "source_sha": "ec6ad14ce9f73d8695d98e036f0b13a9d1208dbb",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "conversations.surface.geometry-pixel",
+     "kind": "visual",
+     "status": "resolved",
+     "summary": "surface.conversations FAILs geometry on all 34 pairs (the #936 font-metrics cascade: text-2xs 16px web line box vs ~13px cpui text, plus lucide->IconName approximations inside buttons); structure/pixel/semantic/asset/token PASS on all pairs. Recorded approximations: formatTime fixtures keep timestamps null -> em-dash (Web toLocaleString has no CPUI analogue; ISO-slice fallback), collapsed-chevron -rotate-90 -> ChevronRight, Search/Play/History/Refresh lucide -> IconName mappings, min-w-0 truncation vs cpui truncate, border-b hairlines as 1px divs, form role=form labelled by textContent. Marginal performance residuals on the heaviest legs (frame_ms 3.1-5.6 vs the 3.0ms budget, same noise class as automations.surface).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-02",
+     "resolution": "surface.conversations PASSes geometry and pixel on all pairs on the refreshed eval (interaction UNVERIFIED on legs without declared actions). The #936 font-metrics cascade residuals are resolved; the recorded approximations (formatTime em-dash, collapsed chevron, lucide->IconName mappings, min-w-0 truncation, border-b hairlines, form role) remain accepted divergences. Fresh 692-pair eval regenerated at git_sha 1dca803c (post-#984 vendored font stack, #1024 Class-B sweep, #936 Button border/weight + theme scoping, #912 web evidence re-capture): the recorded FAIL no longer reproduces.",
+     "resolved_at": "2026-12-04"
+    },
+    {
+     "id": "conversations.surface.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "ConversationsSurfaceFixture splits ConversationsSurface into container + ConversationsSurfaceView and mounts the real view with prop-driven state, the cap probe (commands/mutation_commands/conversations slots; absent/null legs render identically), expandedSessions/expandedEvents (array->Set), historyBySession/showByEvent/search slots and local disclosure toggles only; the conversations.ts store, plugin_call index/search/show fetches, capability probes, machine-namespaced caches and RightPanel wiring are bypassed. crates/ui-cpui/src/part01/conversations.rs ports the state layer verbatim from herdr-ui/src/conversations.rs (REQUIRED_COMMANDS sessions/history/search, CONVERSATIONS_MUTATION_COMMANDS index/refresh allowlist intersect advertised commands gating, HISTORY_PAGE_LIMIT=100 / SEARCH_PAGE_LIMIT=50, cursors verbatim, show gated on commands only, usage unconsumed, rebuildup.conversations contract herdr-plugins.conversations/ v0.9.0 read-time verdicts rendered verbatim); components/conversations_surface.rs renders the view via shared surfaceLayout/ui.input/ui.button/ui.badge primitives and row_button disclosure surrogates. Live store refresh, plugin_call fetches, expansion state and notice toasts are #940 application scope.",
+     "evidence": "crates/ui-cpui/src/components/surface/part01/conversations.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part01/conversations.rs",
+     "crates/ui-cpui/src/components/surface/part01/conversations.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "src/components/part01/ConversationsSurface.tsx",
+     "harness/story/stories/surfaces/part01/conversations.json"
+    ],
+    "source_sha": "5bda4e977e047c9c76f23b523f16d285dc823186",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "usage.surface",
+   "src_paths": [
+    "src/shell/part08/usage.ts",
+    "src/components/part03/UsageSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part04/usage.rs"
+   ],
+   "source_sha": "ec6ad14ce9f73d8695d98e036f0b13a9d1208dbb",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "usage.surface.geometry-pixel-residuals",
+     "kind": "visual",
+     "status": "open",
+     "summary": "surface.usage PASSes geometry on all 12 pairs on the refreshed eval — the #936 heading-width cascade is resolved. Pixel still FAILs on 4 legs (changed_fraction 0.0206-0.0320 vs the 0.02 threshold): the swash-vs-CoreText glyph raster floor recorded under theme-tokens.font-metrics. asset/token/structure/semantic PASS 12/12; interaction UNVERIFIED 12 (manifest declares no actions).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-05"
+    },
+    {
+     "id": "usage.surface.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "UsageSurfaceFixture splits UsageSurface into container + UsageSurfaceView and mounts the real view with prop-driven UsageSurfaceState (status/quota/usage/cost/divergence reports, capability, filters, quotaError); the usage.ts store, plugin_call fetches, 60s aggregation timeouts, rpc_result correlation, refresh scheduling and filter dispatch are bypassed. CPUI usage_surface.rs synthesizes the fixture element tree and delegates to the shared surface/alert/select/input/button/badge primitives; src/usage.rs ports the document projections, argv builders, capability gating and per-machine status machine (mirroring herdr-ui/src/usage.rs). Live fetch/refresh/filter select dispatch and store wiring are #940 application scope. Recorded approximations: table hairlines as 1px divs (Web border-collapse emits no separator nodes), lucide->IconName glyph mapping, Select listbox popup unmounted (trigger-only static evidence), hub-id truncate approximated.",
+     "evidence": "crates/ui-cpui/src/components/surface/part02/usage.rs",
+     "recorded_at": "2026-12-05"
+    },
+    {
+     "id": "usage.surface.performance-residuals",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "surface.usage ctx.frame costs 4.6-9.3ms on the data-heavy cases (ready ~9ms, index-unavailable ~4.6ms, unavailable-stale ~5ms) vs the 3.0ms seed-derived budget; empty/loading-light/section-errors PASS. The Web leg's frame_ms is forced-reflow only while ctx.frame additionally builds the element tree, runs wrap::measure on legitimately wrapping texts (alert/section descriptions), emits AccessKit and software-rasterizes ~1200 elements on ready — a pipeline-stage difference story-evaluation.md already declares informational-only for cross-leg ratio. Skeleton cases repaint+raster every frame by design (request_repaint drives the opacity pulse); the same fix that gave them full-width bounds raised surface.loading-rows frame_ms ~2->9ms — the previously-cheap number measured collapsed 50px skeletons.",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-05"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/components/surface/part02/usage.rs",
+     "crates/ui-cpui/src/part05/usage.rs",
+     "crates/ui-cpui/src/components/part04/surface.rs",
+     "crates/ui-cpui/src/components/part03/overlay.rs",
+     "crates/ui-cpui/src/components/part01/alert.rs",
+     "crates/ui-cpui/src/components/part01/button.rs",
+     "crates/ui-cpui/src/components/part03/select.rs",
+     "crates/ui-cpui/src/components/part02/input.rs",
+     "crates/ui-cpui/src/components/part03/scroll_area.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "crates/ui-cpui/src/part03/mount.rs",
+     "crates/ui-cpui/src/lib.rs",
+     "crates/ui-cpui/src/bin/ui_story-runner.rs",
+     "src/components/part03/UsageSurface.tsx",
+     "harness/story/stories/surfaces/part03/usage.json"
+    ],
+    "source_sha": "3be0f2e82787b98a71c1926977d0abc523c26075",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "artifacts.surface",
+   "src_paths": [
+    "src/shell/part03/artifacts.ts",
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "5ccd6dbe8b933767aef889b31aa6c35a4986dc1b",
+   "ported_at": "2026-12-02",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "artifacts.surface.geometry-pixel",
+     "kind": "visual",
+     "status": "open",
+     "summary": "surface.artifacts PASSes geometry on all verifiable pairs on the refreshed eval (the #936 font-metrics cascade and the Select/Switch/Textarea hidden-input surrogate drift are resolved; the 2 unavailable legs stay UNVERIFIED — empty tree both legs). Pixel now evaluates on all 54 pairs (web captures supplied by this refresh) and FAILs on 20 legs — all marginal changed_fraction 0.0207-0.0303 vs the 0.02 threshold: cumulative y-drift plus dialog glass/backdrop-blur approximations and the glyph raster floor recorded under theme-tokens.font-metrics. structure/semantic/asset/token PASS on all pairs; interaction UNVERIFIED on legs without declared actions. Recorded approximations unchanged: formatTime approximates toLocaleString with an ISO slice, datetime-local validity approximated by a length check, SelectValue renders the raw value like the Web leg, the gc datetime Input w-full basis wraps the Dry-run row via flex_wrap + Sizing::Percent(1.0), action buttons unmount once a result/report/record lands.",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-02"
+    },
+    {
+     "id": "artifacts.surface.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "ArtifactsSurfaceFixture splits ArtifactsSurface into container + ArtifactsSurfaceView and mounts the real view with prop-driven status/report/reportError/cap/filters/searchFilters and the registry/search/verify fetch sections plus registerDialog/gcDialog/mutationDialog slots only; the artifacts.ts store, plugin_call export/search/verify/register/delete/deliver/gc fetches, mutation dispatch and RightPanel wiring are bypassed. crates/ui-cpui/src/part01/artifacts.rs ports the state layer (REQUIRED_COMMANDS export/search/verify, ARTIFACTS_MUTATION_COMMANDS register/delete/deliver/gc, artifactsSupportsMutation allowlist intersect commands intersect mutation_commands when present, plugin rebuildup.artifacts contract herdr-plugins.artifacts/v1 pinned at hoxay-plugins); components/artifacts_surface.rs renders the view via shared surfaceLayout/ui.input/ui.select/ui.button/ui.badge/ui.switch/ui.dialog primitives, registered MutationDialogBody/RegisterDialogBody/GcDialogBody components for the serialized dialog forms, a Textarea def on the ui.input port, and the search <form role=form> carrier labelled by textContent. Live store refresh, plugin_call fetches, mutation dispatch and notice toasts are #940 application scope.",
+     "evidence": "crates/ui-cpui/src/components/surface/part01/artifacts.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part01/artifacts.rs",
+     "crates/ui-cpui/src/components/surface/part01/artifacts.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "src/components/part01/ArtifactsSurface.tsx",
+     "harness/story/stories/surfaces/part01/artifacts.json"
+    ],
+    "source_sha": "5ccd6dbe8b933767aef889b31aa6c35a4986dc1b",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "handoffs.surface",
+   "src_paths": [
+    "src/shell/part05/handoffs.ts",
+    "src/components/part01/HandoffsSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part02/handoffs.rs"
+   ],
+   "source_sha": "5529b6a8e250fda8f8771ef87105cc89df56c75f",
+   "ported_at": "2026-12-02",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "handoffs.surface.geometry-pixel",
+     "kind": "visual",
+     "status": "open",
+     "summary": "surface.handoffs PASSes geometry on all 46 pairs on the refreshed eval — the #936 font-metrics cascade and the Select/Switch hidden-input surrogate drift are resolved. Pixel still FAILs on 5 legs (changed_fraction 0.0245-0.0356 vs the 0.02 threshold): cumulative y-drift plus dialog glass/backdrop-blur approximations and the glyph raster floor recorded under theme-tokens.font-metrics. asset/token/structure/semantic PASS on all pairs; interaction UNVERIFIED 46 (manifest declares no actions).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-02"
+    },
+    {
+     "id": "handoffs.surface.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "HandoffsSurfaceFixture splits HandoffsSurface into container + HandoffsSurfaceView and mounts the real view with prop-driven state, detail/resume/filtered/cap slots (array->Set cap normalization) and local selectedId/statusFilter/mutationAction/resumeOpen state only; the handoffs.ts store, plugin_call list/detail/resume fetches, mutation dispatch and RightPanel wiring are bypassed. crates/ui-cpui/src/part02/handoffs.rs ports the state layer (handoffsSupportsMutation = undefined->null probing / null->false / HANDOFF_MUTATION_COMMANDS allowlist intersect commands intersect mutation_commands when present, plugin rebuildup.handoff contract herdr-plugins.handoff/); components/handoffs_surface.rs renders the view via shared surfaceLayout/ui.input/ui.select/ui.button/ui.badge/ui.dialog primitives, a registered MutationDialogBody component for the serialized dialog form, and row_button/inline_button disclosure surrogates. select.rs gained a fill prop for w-full triggers. Live store refresh, plugin_call fetches, mutation dispatch and notice toasts are #940 application scope.",
+     "evidence": "crates/ui-cpui/src/components/surface/part01/handoffs.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part02/handoffs.rs",
+     "crates/ui-cpui/src/components/surface/part01/handoffs.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "crates/ui-cpui/src/components/part03/select.rs",
+     "src/components/part01/HandoffsSurface.tsx",
+     "harness/story/stories/surfaces/part01/handoffs.json"
+    ],
+    "source_sha": "5529b6a8e250fda8f8771ef87105cc89df56c75f",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "controls.surface",
+   "src_paths": [
+    "src/shell/part04/controls.ts",
+    "src/components/part01/ControlsSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "8719cb0f8183543c24085c440aa7f8320fff238f",
+   "ported_at": "2026-12-02",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "controls.surface.geometry-pixel",
+     "kind": "visual",
+     "status": "open",
+     "summary": "Geometry PASS on all 48 pairs (surface.controls 44 + ui.input 4) — the #936 cascade residuals are resolved: dialog-button w residuals closed by the always-on 1px border + font-medium button labels (components/button.rs, and scoped widgets moved from ui.set_theme to ui.with_theme in input.rs so dialog inputs paint tokens.background rather than a theme-faded blend). structure/semantic/asset/token PASS on all pairs. Pixel still FAILs on 9 legs — all surface.controls dialog legs (changed_fraction ~0.020-0.025) — from the remaining approximations: dialog glass/backdrop-filter blur composited by alpha only, muted footer tint, and the swash-vs-CoreText glyph raster floor. Recorded approximations unchanged: ui.input/ui.select 1x1 hidden-input surrogates park at the mount origin; Tooltip/select popups, truncate and scroll clips unported.",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-02"
+    },
+    {
+     "id": "controls.surface.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "ControlsSurfaceFixture splits ControlsSurface into container + ControlsSurfaceView and mounts the real view with prop-driven status/cap/agents/panes/selectedPaneId/outcome/busyAction and the commandDialog/interruptDialog/waitDialog/startDialog field slots only; the controls.ts store, plugin_call capability probe and command/wait/interrupt/start submissions and RightPanel wiring are bypassed. crates/ui-cpui/src/part01/controls.rs ports the state layer (herdr-plugins.controls/v1 capability doc parsers — commands/mutation_commands/providers/dialogs/upstream_gaps, argv builders for agent.command/agent.wait/agent.interrupt/agent.start, classify_controls_error boundary reasons, ControlsStore status machine with 30s/10s probe TTLs); components/controls_surface.rs renders the view via shared surfaceLayout/ui.input/ui.select/ui.button/ui.badge/ui.switch/ui.dialog primitives, registered CommandDialogBody/InterruptDialogBody/WaitDialogBody/StartDialogBody components for the serialized dialog forms, and provider slash-command chips as inline buttons. Live store refresh, plugin_call submissions and RightPanel mount are #940 application scope.",
+     "evidence": "crates/ui-cpui/src/components/surface/part01/controls.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part01/controls.rs",
+     "crates/ui-cpui/src/components/surface/part01/controls.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "crates/ui-cpui/src/components/part02/dialog.rs",
+     "src/components/part01/ControlsSurface.tsx",
+     "harness/story/stories/surfaces/part01/controls.json"
+    ],
+    "source_sha": "8719cb0f8183543c24085c440aa7f8320fff238f",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "textgen.surface",
+   "src_paths": [
+    "src/shell/part08/textgen.ts",
+    "src/components/part03/TextGenSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "4ab0cd14b1fdbc73e36d5902c7e2e52d7b48233d",
+   "ported_at": "2026-12-03",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "textgen.surface.geometry-pixel",
+     "kind": "visual",
+     "status": "open",
+     "summary": "surface.textgen PASSes geometry on all 50 pairs on the refreshed eval — the #936 font-metrics cascade (uppercase heading widths, Textarea rows=4 height, dialog and copy-button residuals) is resolved. Pixel still FAILs on 31 legs (changed_fraction 0.0201-0.0440 vs the 0.02 threshold) — the largest remaining raster-floor residual, recorded under theme-tokens.font-metrics. structure/semantic/asset/token PASS on all pairs; interaction UNVERIFIED 50 (manifest declares no actions).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-03"
+    },
+    {
+     "id": "textgen.surface.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "TextGenSurfaceFixture splits TextGenSurface into container + TextGenSurfaceView and mounts the real view with prop-driven status/capability/capabilityError/refreshing plus generate/gitContext section slots only; the textgen.ts store, plugin_call capability probe, generate/git-context submissions and RightPanel wiring are bypassed. crates/ui-cpui/src/part05/textgen.rs ports the state layer (herdr-plugins.textgen/v1 capability doc parsers — commands/mutation_commands/tasks/guards/agent+api+cli providers/gitIntegration/configWarnings, textgenSupports/textgenSupportsMutation gating with the generate-only local allowlist, unavailable-reason labels, formatTime, TextgenStore status machine with 30s/10s probe TTLs); components/textgen_surface.rs renders the view via shared surface/input/select/switch/dialog/badge primitives — Generate section with dynamic per-task fields and confirm dialog, transient result card, read-only task/provider/guards/git sections, git-context preview form and contract footer. Live store refresh, plugin_call submissions and RightPanel mount are #940 application scope.",
+     "evidence": "crates/ui-cpui/src/components/surface/part02/textgen.rs",
+     "recorded_at": "2026-12-03"
+    },
+    {
+     "id": "textgen.surface.store-bound",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "TextGenSurfaceFixture + seedTextgenStateForStory install a per-machine seedPluginCallForStory stub (generic seam in src/lib/part01/api.ts consulted by pluginCall) so refreshTextgen/textgenCapability resolve canned capability docs; the fixture awaits the async probe so the skeleton transient never mounts statically. Closed-select triggers approximate popups (interaction #940); the git-context <form> maps to a role=form surface accNamed by the selected task; form inputs mount the real ui.text_input/ui.textarea widgets via input::render/render_textarea (LONG_INPUT_FIELDS get rows=4 like the Web Textarea) with per-field editing state in MountCx; per-widget size rungs ride vendored Ui::with_theme (vendor/cpui) and text gets per-size opsz tracking via vendored cpui-render (vendor/cpui-render), keeping ready-full at ~1.6-2.0ms (median-of-11) inside the 3ms budget; header description wraps to the web two-line box now that advances are CTLine-accurate and wrapping is exact-width; generate stays disabled without allowlisted commands+mutationCommands. Residual geometry FAILs are shrink-wrap heading widths; pixel PASSes after opsz + trak tracking reached CTLine advance parity (~0.001px) and exact-width wrapping (vendor/cpui PATCH.md sixth addition) reproduced the web line breaks — remaining raster diff is swash-vs-CoreText glyph-edge antialiasing under theme-tokens.font-metrics.",
+     "evidence": "crates/ui-cpui/src/components/surface/part02/textgen.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part05/textgen.rs",
+     "crates/ui-cpui/src/components/surface/part02/textgen.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "src/components/part03/TextGenSurface.tsx",
+     "harness/story/stories/surfaces/part03/textgen.json"
+    ],
+    "source_sha": "4ab0cd14b1fdbc73e36d5902c7e2e52d7b48233d",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "secrets.surface",
+   "src_paths": [
+    "src/shell/part07/secrets.ts",
+    "src/components/part03/SecretsSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "ec6ad14ce9f73d8695d98e036f0b13a9d1208dbb",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "secrets.surface.geometry-pixel",
+     "kind": "visual",
+     "status": "open",
+     "summary": "surface.secrets PASSes geometry on all 18 pairs on the refreshed eval — the #936 font-metrics cascade (heading/button widths, cumulative y drift) is resolved. Pixel still FAILs on 4 legs (changed_fraction 0.0208-0.0255 vs the 0.02 threshold): the glyph raster floor recorded under theme-tokens.font-metrics. structure/semantic/asset/token PASS on all 18 pairs; interaction UNVERIFIED 18 (manifest declares no actions).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-03"
+    },
+    {
+     "id": "secrets.surface.store-bound",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "SecretsSurfaceFixture splits SecretsSurface into container + SecretsSurfaceView and mounts the real view with every fetch/mutation slot prop-driven (status tri-state, capabilityError, cap fixture with commands/mutationCommands normalized to Sets, selected seeding, provider probe slot, resolve report slot, mutations form/pending/busy/notice/error/injectResult slots); the secrets.ts plugin_call capability probe, capability --probe/resolve/inject/run submissions, store refresh and RightPanel mount are bypassed — #940 application scope. crates/ui-cpui/src/part04/secrets.rs ports the state layer (capability/resolve/inject document parsers under the ADR-0027 value guarantee, classify_secrets_error boundary mapping + error kind/hint composition, secrets_resolve_args/secrets_run_args/secrets_inject_args argv builders, secretsSupports/secretsSupportsMutation fail-closed gating, capability_ok required-commands gate, SecretsStore status machine with 30s/10s probe TTLs; 9 unit tests). components/secrets_surface.rs renders the view directly from the same fixture props. Recorded approximations: binding card accessible name is the Web textContent concatenation with no separator; `ref` is a Rust keyword so the surface serde field uses a rename; formatTime approximates toLocaleString with an ISO YYYY-MM-DD HH:MM slice; SelectTrigger drops aria-label and SelectValue renders the raw value on the Web leg so inject-surface/direction triggers show workspace/right verbatim; Tooltip/title, select popups, flex-wrap rows, truncate and scroll clipping are unported.",
+     "evidence": "crates/ui-cpui/src/components/surface/part02/secrets.rs",
+     "recorded_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part04/secrets.rs",
+     "crates/ui-cpui/src/components/surface/part02/secrets.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "crates/ui-cpui/src/lib.rs",
+     "src/components/part03/SecretsSurface.tsx",
+     "harness/story/stories/surfaces/part02/secrets.json"
+    ],
+    "source_sha": "63936abb6e40fa75f1db8c491693f3d586d1ef29",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "machines.surface",
+   "src_paths": [
+    "src/shell/part05/machines.ts",
+    "src/components/part02/MachinesSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "ec6ad14ce9f73d8695d98e036f0b13a9d1208dbb",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "machines.surface.host-wiring",
+     "kind": "behavioral",
+     "status": "resolved",
+     "summary": "machines.rs ports the machines.ts state layer verbatim from herdr-ui/machines.rs on serde_json docs (capability/list/probe parsers with contract guards, classifyMachinesError via the shared pluginBoundaryReason table, argv builders, MachinesStore begin/apply refresh chain with throttle/prune, MachinesSurfaceState row-probe slots; 11 unit tests mirror the TS/GPUI cases). components/machines_surface.rs renders MachinesSurfaceView (split from the MachinesSurface container) — header explainer + Probe all/Refresh ghost-xs buttons, status/error lines, Saved machines/Contract notes headings, machine cards with StatusBadges + per-row Probe, ProbeBlock verbatim, contract footer; surface.machines evidence: 6 cases x 2 themes, all axes PASS except geometry (recorded #936 font-advance cascade). Open host scope (#940): MachinesStore frame issuance against plugin_call, useMachinesState subscription lifecycle, probe/refresh dispatch, RightPanel mounting, formatTime/toLocaleString timestamps (fixtures keep probed_at/generated_at null), header <code> mono run, tracking-wide letter-spacing, flex-wrap probe lines.",
+     "evidence": "crates/ui-cpui/src/part02/machines.rs",
+     "recorded_at": "2026-12-04",
+     "resolution": "#1006 (07af61c5) wired the product path: SurfaceDataHost ensure_machines/machines_props/machines_action drive the plugin_list -> capability -> list -> probe chain and the shell right-panel 'machines' arm renders live props with Refresh/Probe click routing.",
+     "resolved_at": "2026-12-04"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part02/machines.rs",
+     "crates/ui-cpui/src/components/surface/part02/machines.rs",
+     "src/shell/part05/machines.ts",
+     "src/components/part02/MachinesSurface.tsx"
+    ],
+    "source_sha": "bbea32e1a6a0ed9c58d8cf9db276a3d3d103a064",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "mcp.surface",
+   "src_paths": [
+    "src/shell/part06/mcp.ts",
+    "src/components/part02/McpSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part03/plugins.rs"
+   ],
+   "source_sha": "ec6ad14ce9f73d8695d98e036f0b13a9d1208dbb",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "mcp.surface.host-wiring",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "mcp.rs ports the mcp.ts state layer verbatim from herdr-ui/mcp.rs on serde_json docs (mcpCapabilityFromDoc contract-guarded parser, classifyMcpError via the shared pluginBoundaryReason table, McpStore begin/apply refresh chain with SNAPSHOT_REFRESH_MIN_MS throttle/prune, capability-probe cache slots, McpSurfaceState; 14 unit tests mirror the TS/GPUI cases). components/mcp_surface.rs renders McpSurfaceView (split from the McpSurface container) — header explainer + Refresh ghost-xs button (aria-label precedence), loading/unavailable/capability-error lines, Session/Access/Tool-table/Plugins/Diagnostics sections with StatusBadges via the accessStatus/toolStatus mappings, contract footer; surface.mcp evidence: 6 cases x 2 themes, all axes PASS except geometry+pixel on the two content cases (recorded #936 font-metrics cascade: text-2xs 16px web line box vs ~13px cpui text, cumulative y-drift). Open host scope (#940): McpStore frame issuance against plugin_call, useMcpState subscription lifecycle, refreshMcp dispatch, RightPanel mounting, StatusBadge title tooltips, tracking-wide letter-spacing, flex-wrap rows, t3_mapping/surfaces map ordering (cpui sorts; web keeps doc insertion order).",
+     "evidence": "crates/ui-cpui/src/part03/mcp.rs",
+     "recorded_at": "2026-12-04"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part03/mcp.rs",
+     "crates/ui-cpui/src/components/surface/part02/mcp.rs",
+     "src/shell/part06/mcp.ts",
+     "src/components/part02/McpSurface.tsx"
+    ],
+    "source_sha": "43257fda5dc4dd518f1a3b7074b5e97776871fcc",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "sessions.surface",
+   "src_paths": [
+    "src/shell/part07/sessions.ts",
+    "src/components/part03/SessionsSurface.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part07/rightPanelStore.ts"
+   ],
+   "gpui_paths": [],
+   "source_sha": "ad349173efd7d80b8ee4db2bea64fd4d737502ae",
+   "ported_at": "2026-12-03",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "sessions.surface.host-wiring",
+     "kind": "behavioral",
+     "status": "resolved",
+     "summary": "sessions.rs ports the sessions.ts state layer (capability/list/show doc parsers behind the herdr-plugins.session/ contract guard, classifySessionsError via the shared pluginBoundaryReason table, sessionsSupports/sessionsSupportsMutation tri-state gating with the local close/fork allowlist intersected with advertised mutation_commands and commands, herdrAgentSessionFromBinding + resolveSessionBindingTarget agents-first/panes-fallback snapshot resolution, list/show/close/fork argv builders including the CAS --expected-revision flag, and SessionsStore — per-machine status machine where a list failure keeps ready + listError + previous rows, inflight dedup, SNAPSHOT_REFRESH_MIN_MS throttle, machine prune, lazy show detail cache keyed machine\\nsession_id; 12 unit tests). components/sessions_surface.rs renders SessionsSurfaceView (split from the SessionsSurface container) — header explainer + Refresh ghost-xs button (aria-label=\"Refresh sessions\" precedence), loading/unavailable centered lines, listError box, empty/N-of-M-shown copy, SessionRow composite buttons with the raw textContent accessible name, the expanded DetailSection (objective/parent/bindings with Open-pane resolution/executions/external refs/capability-gated Fork-Close buttons/rev footer) and the fork/close confirm Dialogs via the shared ui.dialog port with a registered SessionDialogBody. Fixture props extend the shared manifest with details (lazy show cache), snapshot (binding resolution) and dialog (pinned open mutation dialog) slots — untriggered by the manifest, kept for #940 parity rather than story simplification. The #981-authored sessions.json manifest was repaired: ses_01J5XKQ8Z/parent ses_01J5XKQ8Z expectations never matched the real shortId truncation (ses_01J5XKQ8…), and non-empty updatedAt fixtures embedded a locale-dependent toLocaleString in the row accessible name the CPUI leg cannot reproduce — corrected to the canonical rendered output (updatedAt \"\" -> — on both legs, the same constraint sibling fixtures follow). Recorded approximations: detail border-t renders as a 1px divider sibling (cpui 0.1.2 has no per-side borders), flex-wrap rows unwrapped, hover/uppercase/tracking-wide/spin cosmetics unported, formatTime ISO-slice fallback. No GPUI leg exists — sessions.surface is Electron-canonical only; this CPUI port is the first native port (gpui_paths empty).",
+     "evidence": "crates/ui-cpui/src/part04/sessions.rs",
+     "recorded_at": "2026-12-03",
+     "resolution": "#990 (845eb8b5) wired the product path on top of the ported state layer: SurfaceDataHost runs the plugin_list -> capability -> list chain plus lazy per-row show details, sessions_sync_machines carries initSessions parity (departed/offline/disabled prune, online-transition refresh), the shell right-panel 'sessions' arm renders live props and routes click events (Refresh, row expand, Fork/Close dialogs, Open pane binding resolution via select_workspace + route navigate + pane.focus). Close mutations send CAS --expected-revision and both mutations fail closed through sessionsSupportsMutation; stale_revision/session_closed conflicts reload the detail and list.",
+     "resolved_at": "2026-12-04"
+    },
+    {
+     "id": "sessions.surface.evidence",
+     "kind": "visual",
+     "status": "open",
+     "summary": "surface.sessions: 5 cases x 2 themes — asset/token/geometry/structure/pixel/semantic/performance all PASS; interaction PASS on the ready case (Refresh click delivery parity both legs) and UNVERIFIED on the 4 static legs by design. The fully-clean axis profile is partly a consequence of the manifest repair (locale-dependent timestamps removed from fixture data); residual risk concentrates in the unexercised expandedId/details/dialog fixture paths which have no story coverage until #940 wires real show/mutation dispatch.",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part04/sessions.rs",
+     "crates/ui-cpui/src/components/surface/part02/sessions.rs",
+     "crates/ui-cpui/src/components/mod.rs",
+     "crates/ui-cpui/src/lib.rs",
+     "src/components/part03/SessionsSurface.tsx",
+     "harness/story/stories/surfaces/part03/sessions.json"
+    ],
+    "source_sha": "ad349173efd7d80b8ee4db2bea64fd4d737502ae",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.scene",
+   "src_paths": [
+    "src/lib/ghostty/part02/scene.ts",
+    "src/lib/ghostty/part02/renderer.ts"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/painter.rs",
+     "crates/ui-cpui/src/terminal/style.rs",
+     "crates/ui-cpui/src/terminal/metrics.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.input",
+   "src_paths": [
+    "src/lib/ghostty/part01/inputPolicy.ts",
+    "src/lib/ghostty/part02/keys.ts",
+    "src/lib/ghostty/part01/inputRuntime.ts",
+    "src/lib/ghostty/part02/inputWasm.ts",
+    "src/lib/ghostty/part02/terminal-input.wasm"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/input.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.surface",
+   "src_paths": [
+    "src/lib/ghostty/part03/surfaceCore.ts",
+    "src/lib/ghostty/part03/surface.ts"
+   ],
+   "gpui_paths": [
+    "crates/terminal-surface/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/surface.rs",
+     "crates/ui-cpui/src/terminal/canvas.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.attach",
+   "src_paths": [
+    "src/lib/ghostty/part03/session.ts",
+    "src/components/part02/PaneTerminal.tsx",
+    "src/lib/part05/windowActivity.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part03/pane_terminal.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "terminal.attach.view-wiring",
+     "kind": "behavioral",
+     "status": "resolved",
+     "summary": "CPUI leg has the framework-free per-pane binding (AttachChannel/TerminalAttach feeds, bounded outbox ledger) AND the mounted view path: TerminalHost mounts per visible pane, consumes feed_*/pump() per frame, SessionHub routing via bridge_host, subscribe/unsubscribe on visibility, click-to-focus. Live isolated-pane evidence landed (#1029 terminal_live.rs, docs/design/evidence/938-live/). Pane links landed (#1032): 120 ms hover-probe debounce -> pane.link.resolve, lnk-res-/lnk-act- rpc_result correlation with the TS link.token staleness guard, set_link_regions install/clear, press->pane.focus + release-on-same-cell->pane.link.activate, OS-browser open via platform opener, pointer-capture retargeting so out-of-grid releases reach pointer_up (GPUI on_mouse_up_out parity), and the is-link pointer cursor via ui.set_cursor.",
+     "evidence": "crates/ui-cpui/src/terminal/attach.rs",
+     "recorded_at": "2026-12-03",
+     "resolution": "Full #751 gesture ported to the CPUI leg in #1032: AttachChannel::link_resolve/link_activate emit lnk-res-/lnk-act- RPCs; TerminalHost debounces hover probes 120 ms per mount, correlates rpc_result frames routed through SurfaceDataHost::poll's lnk- passthrough, installs regions behind the link.token staleness guard, clears on probe-leave/resolve-miss/unmount, opens activate-result URLs through a platform opener (vendored cpui has no open_url), retargets pointer capture so out-of-grid releases end link gestures, and sets CursorIcon::Pointer while regions are active (the TS is-link affordance — ui.set_cursor is the vendored cursor API).",
+     "resolved_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/attach.rs",
+     "crates/ui-cpui/src/terminal/surface.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.render",
+   "src_paths": [
+    "src/lib/ghostty/part02/renderer.ts",
+    "src/lib/ghostty/part03/session.ts"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/painter.rs",
+     "crates/ui-cpui/src/terminal/canvas.rs",
+     "crates/ui-cpui/src/terminal/images.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.input-keys",
+   "src_paths": [
+    "src/lib/ghostty/part02/keys.ts",
+    "src/lib/ghostty/part03/session.ts"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/input.rs",
+     "crates/ui-cpui/src/terminal/surface.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.input-ime",
+   "src_paths": [
+    "src/lib/ghostty/part01/inputPolicy.ts",
+    "src/lib/ghostty/part03/surface.ts"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "terminal.input-ime.view-wiring",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "Engine composition (composition_start/end/before_input_insert_text) and ImeAnchor/ImeView/ImeViewHide HostRequests exist. The OS-IME surface landed in L1c: vendored CustomOptions::ime() makes the focused ui.custom mount the frame's IME target; commits/preedit flow through input.text/preedit -> feed_input, which now drives the composition lifecycle (preedit appearance -> composition_start, preedit clear -> composition_end carrying the commit, echo-window dedup keeps single-send). Marked-text overlay + cell-grid caret anchor ported in #1034: ImeView/ImeViewHide latch per mount and paint draws the preedit mirror above the cell grid (GPUI .ghostty-composition parity); ImeAnchor latches the surface-local caret rect and mount_element passes it as CustomOptions::ime_caret (vendored PATCH.md seventeenth addition) so the candidate window opens at the composition cell. Still open: real-device composition verification (hardware-dependent).",
+     "evidence": "crates/ui-cpui/src/host/terminal.rs",
+     "recorded_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/surface.rs",
+     "crates/ui-cpui/src/terminal/attach.rs",
+     "crates/ui-cpui/src/host/terminal.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.mouse",
+   "src_paths": [
+    "src/lib/ghostty/part03/surface.ts",
+    "src/lib/ghostty/part01/inputPolicy.ts"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/input.rs",
+     "crates/ui-cpui/src/terminal/surface.rs",
+     "crates/ui-cpui/src/terminal/attach.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.focus-report",
+   "src_paths": [
+    "src/lib/ghostty/part01/inputPolicy.ts"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/surface.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.clipboard",
+   "src_paths": [
+    "src/lib/ghostty/part03/session.ts",
+    "src/lib/ghostty/part03/surface.ts"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "terminal.clipboard.host-sink",
+     "kind": "behavioral",
+     "status": "resolved",
+     "summary": "SelectionCommit reaches an injected write_clipboard sink and paste_text emits the mode-aware pane.send_input RPC; the platform clipboard binding and OSC52 write path are view/app scope (#940).",
+     "evidence": "crates/ui-cpui/src/terminal/attach.rs",
+     "recorded_at": "2026-12-02",
+     "resolution": "Platform clipboard binding landed in L1c (selection commit -> ui.copy_text; paste chord -> paste_text/pane.send_input). OSC 52 write path now wired: session_options sets on_clipboard_write, decoding the first text/* mime into AttachSessionParts.clip_writes; TerminalHost drains it into pending_clipboard -> ui.copy_text each frame (PaneTerminal onClipboardWrite parity).",
+     "resolved_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/surface.rs",
+     "crates/ui-cpui/src/terminal/attach.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.resize-authority",
+   "src_paths": [
+    "src/lib/ghostty/part03/session.ts",
+    "src/components/part02/PaneTerminal.tsx"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/attach.rs",
+     "crates/ui-cpui/src/terminal/surface.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.mirror",
+   "src_paths": [
+    "src/lib/ghostty/part03/session.ts",
+    "src/components/part02/PaneTerminal.tsx"
+   ],
+   "gpui_paths": [
+    "crates/terminal-render/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "terminal.mirror.no-consumer",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "Mirror (pane.read-backed render for non-attachable panes) scope determined per canonical docs: docs/design/parity/herdr.md records pane.read as '✅(制限) mirror pane のみの限定用途。現状 UI から未使用' and AGENTS.md §3 makes the attach stream the truth — mirror applies ONLY to panes that cannot be attached (mirrored panes on hosts without a PTY bridge). Every product-path pane is attachable today (local + remote machines both attach through the bridge SessionHub), so the applicable set is empty on all legs; the 'never rebuild an attachable pane from pane.read' invariant holds by construction. The leg stays not-started until a real non-attachable-pane scenario defines the contract — this is a recorded scope determination, not a port gap.",
+     "evidence": "docs/design/parity/herdr.md",
+     "recorded_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "status": "not-started",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "terminal.scheduling",
+   "src_paths": [
+    "src/components/part02/PaneTerminal.tsx",
+    "src/lib/ghostty/part03/session.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part03/pane_terminal.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "terminal.scheduling.frame-clock",
+     "kind": "behavioral",
+     "status": "resolved",
+     "summary": "tick_frame(now_ms)/paint_frame drive fx+blink+repaint; the CPUI TerminalHost pumps sync+tick_frame+paint_frame once per frame per visible mount (issue #1006), and the bell-dot drain landed via #1031 (900 ms indicator per BEL delta).",
+     "evidence": "crates/ui-cpui/src/host/terminal.rs",
+     "recorded_at": "2026-12-02",
+     "resolution": "Bell-dot drain implemented: Mounted keeps the engine on_bell AtomicU64 counter; the per-frame pump diffs it (each delta re-arms a 900 ms window, PaneTerminal onBell parity) and requests repaint while lit; TerminalHost::paint draws an 8px rounded primary dot at (8,8) inside the mount rect (left-2/top-2 h-2 w-2 rounded-full bg-primary). Pixel-level verification rides the #938 live-evidence/RC path.",
+     "resolved_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/terminal/surface.rs",
+     "crates/ui-cpui/src/terminal/attach.rs",
+     "crates/ui-cpui/src/terminal/canvas.rs"
+    ],
+    "source_sha": "b4da17bd8c64529bcb8b2c97dcd73aba8cfcd0a0",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "ui.sidebar",
+   "src_paths": [
+    "src/shell/part02/WorkspaceSidebar.tsx",
+    "src/shell/part02/SidebarChrome.tsx",
+    "src/shell/part01/AgentHoverCard.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "ui.sidebar.geometry-residuals",
+     "kind": "behavioral",
+     "status": "resolved",
+     "summary": "surface.sidebar empty case FAILs geometry by 6.4px on the empty-state 'New workspace' CTA width (web 120.39 vs cpui 114, tol 6.02) — the known #936 SF Pro font-advance fallback cascade on the text-2xs label. All other cases PASS all 8 axes on both themes (asset/token/geometry/structure/pixel/semantic/performance; flat interaction PASS via workspace-row click delivery parity). Notable parity fixes this slice: position:fixed sidebar escapes the #story-root p-6 padding on both legs (VIEWPORT_FIXED_COMPONENTS in mount.rs), SidebarContent first-group pt-0 override, display:none SidebarTrigger lucide still counted by the Web svg.lucide asset query, and SvgAssetIcon mark bounds split from the identity slot canvas.",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-04",
+     "resolution": "surface.sidebar PASSes geometry on all pairs on the refreshed eval — the empty-state CTA width residual (web 120.39 vs cpui 114) is gone with the #936 font-advance fix. Fresh 692-pair eval regenerated at git_sha 1dca803c (post-#984 vendored font stack, #1024 Class-B sweep, #936 Button border/weight + theme scoping, #912 web evidence re-capture): the recorded FAIL no longer reproduces.",
+     "resolved_at": "2026-12-04"
+    },
+    {
+     "id": "ui.sidebar.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "SidebarFixture mounts the real Sidebar/SidebarChromeHeader/SidebarContent/WorkspaceRow/MachineFolderHeader/AgentRow/shelf-dock component tree with prop-driven machines, SessionSnapshots, connection state, query, collapsedMachines, active selection, routePaneId, shelf expansion and organize data (bridge/router, real SidebarInput editing, context menus, AgentHoverCard tooltips, drag-reorder, machine pill, attention utility item and hover-reveal styling bypassed — the attention aggregate reads the real bridge which is empty in the harness, matching the Web leg). CPUI workspace_sidebar.rs renders chrome header, search row, workspace list (flat + machine-folder grouped), agent shelves via shared state-projections shelfRows and the footer; recorded approximations: no scroll clipping, static hover '+' affordance, 1px right border folded into the 244px content width, lucide->IconName glyph mapping. Live selection/rename/close/new-workspace dispatch, search editing, shelf show-more paging state and all rpc are #940 application scope.",
+     "evidence": "crates/ui-cpui/src/components/part05/workspace_sidebar.rs",
+     "recorded_at": "2026-12-04"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/components/part05/workspace_sidebar.rs",
+     "crates/ui-cpui/src/components/part01/agent_status.rs",
+     "crates/ui-cpui/src/components/part04/show_more.rs",
+     "crates/ui-cpui/src/part03/mount.rs",
+     "crates/state-projections/src/lib.rs",
+     "src/shell/part02/WorkspaceSidebar.tsx"
+    ],
+    "source_sha": "74210ca742d640562c1cd878a4d2c25c9cd0c5fb",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "ui.tabstrip",
+   "src_paths": [
+    "src/shell/part02/WorkspaceCanvas.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part01/HeaderIconButton.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "daf548246b61cd3cc2fcd0168e840f8e454e8e6e",
+   "ported_at": "2026-12-02",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/components/part04/tab_strip.rs",
+     "src/shell/part02/TabStrip.tsx"
+    ],
+    "source_sha": "daf548246b61cd3cc2fcd0168e840f8e454e8e6e",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   },
+   "diffs": [
+    {
+     "id": "ui.tabstrip.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "TabStripFixture mounts the real TabStrip with stubbed rpc/rename plumbing. CPUI leg renders the static strip (pills, agent icons, close/new-tab buttons, in-flow close approximation of the absolute overlay); drag-reorder, ContextMenu popup, inline rename input, overflow scroll/mask, hover-reveal close gating, focus handoff and rpc dispatch are unported (#940 application scope).",
+     "evidence": "crates/ui-cpui/src/components/part04/tab_strip.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ]
+  },
+  {
+   "capability": "ui.panegrid",
+   "src_paths": [
+    "src/shell/part02/WorkspaceCanvas.tsx",
+    "src/lib/part02/paneCanvas.ts",
+    "src/lib/part03/paneOrder.ts",
+    "src/lib/part03/reorder.ts",
+    "src/hooks/useResizeDrag.ts",
+    "src/lib/part02/observeResize.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/components/part03/pane_grid.rs",
+     "crates/state-projections/src/lib.rs",
+     "src/shell/part02/WorkspaceCanvas.tsx"
+    ],
+    "source_sha": "5133a8948d0855b780f3ed296a17c70423fa2b63",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   },
+   "diffs": [
+    {
+     "id": "ui.panegrid.geometry-residuals",
+     "kind": "behavioral",
+     "status": "resolved",
+     "summary": "surface.pane-grid stale/no-workspaces/disabled cases FAIL geometry by ~7-13px on status/button text widths and one 18px y offset, and the error case FAILs by 4.36px on the Retry button width (web 73.36 vs cpui 69, tol 3.67) — the known #936 SF Pro font-advance fallback cascade, same root cause as ui.tabstrip; the error-case delta surfaced at the tolerance edge after the sm-button gap-1.5 (6px) correction made the port more faithful. All other axes PASS on both themes (asset/token/structure/pixel/semantic/performance; stale interaction PASS via click delivery parity).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-05",
+     "resolution": "surface.pane-grid PASSes geometry on all pairs on the refreshed eval — the stale/no-workspaces/disabled status-text and Retry-button width residuals are gone with the #936 font-advance fix. Fresh 692-pair eval regenerated at git_sha 1dca803c (post-#984 vendored font stack, #1024 Class-B sweep, #936 Button border/weight + theme scoping, #912 web evidence re-capture): the recorded FAIL no longer reproduces.",
+     "resolved_at": "2026-12-04"
+    },
+    {
+     "id": "ui.panegrid.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "PaneGridFixture builds prop-driven PaneInfo/PaneLayoutSnapshot inputs and calls the shared paneCanvasView projection (bridge, drag/resize via useResizeDrag/observeResize, zoom, pane attach and context menus bypassed). CPUI renders all canvas session states and live panes as fixed-size offset cells (CPUI has no absolute positioning; percent-inset frames approximated) with PaneFrameEmphasis hairline borders and a Role::TextInput canvas per terminal interior. Live-pane pixel content is a placeholder fill — real terminal pixels come from TerminalSurface (#938) mounted by the #940 application. Pane focus/select, drag-reorder, resize handles, zoom controls and all rpc dispatch are unported (#940 application scope).",
+     "evidence": "crates/ui-cpui/src/components/part03/pane_grid.rs",
+     "recorded_at": "2026-12-04"
+    }
+   ]
+  },
+  {
+   "capability": "ui.command-palette",
+   "src_paths": [
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx",
+    "src/shell/part05/goto.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part03/palette.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/components/part01/command_menu.rs",
+     "src/shell/part01/CommandMenu.tsx"
+    ],
+    "source_sha": "36d41dad67d9962e481301e00acd87cf38143797",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   },
+   "diffs": [
+    {
+     "id": "ui.command-palette.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "CommandMenuFixture mounts the real palette chrome from prop-driven groups (bridge state, label/keywords query filtering, action dispatch, GotoDialog drill-in and keyboard navigation bypassed). CPUI leg renders the static composition through the shared command/menu/kbd renders; live filtering, action run/rpc dispatch, refocus-pane and open state are unported (#940 application scope). Recorded approximations: lucide→IconName glyph mapping, footer gap-x-3→8px rung, footer Kbd color/font overrides→default Kbd metrics, label truncation not expressible, ms-auto shortcut→right-aligned cluster.",
+     "evidence": "crates/ui-cpui/src/components/part01/command_menu.rs",
+     "recorded_at": "2026-12-03"
+    }
+   ]
+  },
+  {
+   "capability": "ui.dialogs",
+   "src_paths": [
+    "src/components/part03/RenameDialog.tsx",
+    "src/components/part02/MachineDialog.tsx",
+    "src/components/part02/PaneDetailsDialog.tsx",
+    "src/components/part02/PaneMessageDialog.tsx",
+    "src/components/part01/GitSurface.tsx",
+    "src/components/part03/WorktreesSurface.tsx",
+    "src/components/part03/ThemeModeTiles.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/dialogs.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/components/part02/dialogs.rs",
+     "crates/ui-cpui/src/components/part05/theme_tiles.rs"
+    ],
+    "source_sha": "36d41dad67d9962e481301e00acd87cf38143797",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   },
+   "diffs": [
+    {
+     "id": "ui.dialogs.geometry-font-cascade",
+     "kind": "visual",
+     "status": "resolved",
+     "summary": "components.product-dialogs (rename/machine-add/machine-remove/pane-details/pane-message-agent/pane-message-plain/pane-copy) renders on both legs via dialogs.rs; all pairs FAIL geometry on the #936 SF Pro font-fallback cascade (heading line boxes and button label widths run narrow, dialog height accumulates the delta). Root cause and tolerance story ledgered under ui.theme-tokens / theme-tokens.font-metrics.",
+     "evidence": "harness/story/evidence/eval/rename/dark-axes.json",
+     "recorded_at": "2026-12-03",
+     "resolution": "All 14 components.product-dialogs pairs PASS every axis on the refreshed eval — the #936 SF Pro fallback cascade is resolved by the vendored cpui-render opsz/trak font stack (#984), the Button 1px-border + font-medium modeling (2c78b443) and the #1024 layout-defect sweep. Fresh 692-pair eval regenerated at git_sha 1dca803c (post-#984 vendored font stack, #1024 Class-B sweep, #936 Button border/weight + theme scoping, #912 web evidence re-capture): the recorded FAIL no longer reproduces.",
+     "resolved_at": "2026-12-04"
+    },
+    {
+     "id": "ui.dialogs.surfaces-ownership",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "GitSurface/WorktreesSurface/ThemeModeTiles appear in this capability's src_paths but are owned by git.surface / the plugin-surfaces capabilities / ui.theme-tokens respectively; their CPUI legs land with those slices, not here.",
+     "evidence": "docs/migration/ledger/port.json",
+     "recorded_at": "2026-12-03"
+    }
+   ]
+  },
+  {
+   "capability": "ui.theme-tokens",
+   "src_paths": [
+    "src/lib/part04/theme.ts",
+    "src/index.css",
+    "src/components/part03/ThemeModeTiles.tsx"
+   ],
+   "gpui_paths": [
+    "crates/ui-kit/src"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "theme-tokens.font-metrics",
+     "kind": "visual",
+     "status": "open",
+     "summary": "Web stories render text in -apple-system (SF Pro); the CPUI leg resolves SF Pro advances via the vendored cpui-render opsz+trak patch (vendor/cpui-render/PATCH.md) so FontSystem::measure matches CTLine advances within ~0.01px — geometry FAIL is now 0 across all 652 refreshed pairs. Residuals recorded per-surface: the glyph rasterization floor (swash vs CoreText anti-aliasing) drives the remaining marginal pixel FAILs — surface.textgen 31 legs (0.0201-0.0440), surface.checkpoints 20 (0.0201-0.0497), surface.artifacts 20 (0.0207-0.0303), surface.settings 12 (0.0258-0.0352), surface.controls 9 (0.0204-0.0247), surface.usage 4 (0.0206-0.0320), surface.handoffs 5 (0.0245-0.0356), surface.secrets 4 (0.0208-0.0255), surface.mcp 2 (0.0243-0.0248), surfaces.settings-modal 1 (0.0291); tracking-wide/letter-spacing has no text-run API and stays unmodeled; dialog glass/backdrop-filter blur is approximated by alpha compositing in dialog.rs/command.rs/overlay.rs. Component-level fixes already landed: every web Button variant carries a 1px border plus font-medium labels (components/button.rs, git_surface.rs, checkpoints_surface.rs); scoped widgets use ui.with_theme (input.rs, git_surface.rs, checkpoints_surface.rs).",
+     "evidence": "harness/story/evidence/eval/summary.json",
+     "recorded_at": "2026-12-01"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part05/tokens.rs"
+    ],
+    "source_sha": "2ccb06e8cf38751067d7e55b8501ca4bc71006c9",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "ui.shortcuts",
+   "src_paths": [
+    "src/lib/part04/shortcuts.ts",
+    "src/hooks/useShortcuts.ts",
+    "src/shell/part01/CommandMenu.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part04/shortcuts.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "ui.shortcuts.dispatch",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "shortcuts.rs ports the matchShortcut/modKey model and all four Electron chords (palette meta||ctrl+k, sidebar meta+b, pane-focus platform arrows, pane find chord) plus the CommandMenu hint labels, unit-tested against the TS predicates. Dispatch is wired in the CPUI product app (issue #1006): palette_chord toggles the palette overlay, sidebar_chord toggles the sidebar, pane_focus_chord sends pane.focus_direction for the focused pane (palette-open guard = the [data-command-palette] DOM analogue), find_chord suppresses terminal input pending the find bar. FocusTarget producer landed (#908/L1c): Ui::focused_text/focused_in_popup probes (vendored cpui PATCH.md Fourteenth addition) + TerminalHost::focused map framework/host focus to EditableText/Terminal/Other, captured post-paint and applied one frame later; the pane-focus chord now skips editable targets, open dialogs/menus and the palette with Web parity (window blur needs no producer — OS key delivery is the boundary). Still open: the find UI itself is terminal-surface scope (#940 application scope).",
+     "evidence": "crates/ui-cpui/src/part04/shortcuts.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part04/shortcuts.rs",
+     "src/lib/part04/shortcuts.ts",
+     "src/hooks/useShortcuts.ts"
+    ],
+    "source_sha": "4f499e6bb58b8c1314115f338b2b26e314821649",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "ui.motion-a11y",
+   "src_paths": [
+    "src/lib/part05/visibleAnimation.ts",
+    "src/lib/part04/sidebarListMotion.ts",
+    "src/lib/part01/accessibility.ts",
+    "src/hooks/useMediaQuery.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part01/app_view.rs",
+    "crates/herdr-ui/src/part03/motion.rs",
+    "crates/ui-kit/src/metrics.rs",
+    "crates/ui-kit/src/primitives.rs",
+    "crates/herdr-ui/src/part01/agent_identity.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "motion-a11y.exit-fade",
+     "kind": "behavioral",
+     "status": "accepted",
+     "summary": "sidebarListMotion removed-row exit clone-fade has no GPUI equivalent: the FLIP port animates enter (fade + rowTravel slide) and index-delta moves via margin-compensated translate, but a removed row cannot be kept rendered as a fading clone. Removed rows disappear immediately.",
+     "resolution": "Accepted: GPUI element trees have no detached-node overlay; the enter/move coverage plus the reduced-motion gate carry the user-facing contract. Revisit if a retained-row overlay primitive lands.",
+     "recorded_at": "2026-12-01"
+    },
+    {
+     "id": "ui.motion-a11y.dom-runtime",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "motion_a11y.rs ports the portable logic: media-query parse/evaluate, os_reduced_motion, the visible-animation running gate, sidebar motion timing constants and the live-announcement state machine (10 unit tests). DOM/host scope stays open: IntersectionObserver observation and --visible-animation-* CSS vars, the WAAPI FLIP engine in sidebarListMotion (enter/move/fade clones), matchMedia change subscription, accesskit live-region emission for SidebarAnnouncer output, and the #420 visibleAnimationDiagnostics snapshot (#940 application scope).",
+     "evidence": "crates/ui-cpui/src/part03/motion_a11y.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part03/motion_a11y.rs",
+     "src/lib/part05/visibleAnimation.ts",
+     "src/lib/part04/sidebarListMotion.ts",
+     "src/lib/part01/accessibility.ts",
+     "src/hooks/useMediaQuery.ts"
+    ],
+    "source_sha": "446d35a82e29375551f7873bd542ccd001a0b429",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "os.window-chrome",
+   "src_paths": [
+    "src/lib/part05/windowControlsOverlay.ts",
+    "src/workspaceTitlebar.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/lib.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "os.window-chrome.host-wiring",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "window_chrome.rs ports the geometry decisions (topbar height, controls insets, titlebar-content-left, native titlebar height, platform classes) as pure functions over a host-supplied OverlayGeometry. The DOM halves — navigator.windowControlsOverlay, documentElement class toggles, env(titlebar-area-*)/env(safe-area-inset-*) CSS vars, drag-region CSS — have no cpui analogue; the host must produce OverlayGeometry from the real window and feed WindowChrome into layout (#940 application scope).",
+     "evidence": "crates/ui-cpui/src/part05/window_chrome.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part05/window_chrome.rs",
+     "src/lib/part05/windowControlsOverlay.ts",
+     "src/workspaceTitlebar.ts"
+    ],
+    "source_sha": "15f672f9ea765d8aaebcb130628994df51ae8b11",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "settings.general",
+   "src_paths": [
+    "src/lib/part04/settings.ts",
+    "src/shell/part02/SettingsModal.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part04/settings.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "settings.general.modal-ui",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "settings.ts store semantics are ported (state-projections/src/settings.rs) and the SettingsModal general-section chrome is ported with two-leg story evidence (surfaces.settings-modal: section nav, breadcrumb header, Application + Notifications rows, Switch/select controls). Still open: the other five sections (appearance/connections/terminal/diagnostics/about), settings search, route-driven section selection, persisted-settings wiring and all setters — they need the store/route fixtures planned for #940.",
+     "evidence": "docs/migration/cpui/components.md",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part04/settings.rs",
+     "crates/ui-cpui/src/components/part03/settings_modal.rs",
+     "src/lib/part04/settings.ts",
+     "src/shell/part02/SettingsModal.tsx"
+    ],
+    "source_sha": "389e99262f68c9b2a2f07b8adbff282b3954b6bc",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "settings.terminal",
+   "src_paths": [
+    "src/lib/part04/settings.ts",
+    "src/lib/part04/selectionClipboard.ts",
+    "src/lib/ghostty/part03/surfaceCore.ts",
+    "src/components/part02/PaneTerminal.tsx",
+    "src/shell/part02/SettingsModal.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part04/settings.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "settings.terminal.modal-ui",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "settings.ts + the terminal-settings consumers (selectionCopy.ts, ghostty surfaceCore, PaneTerminal wiring) are store/terminal-layer concerns; the SettingsModal terminal section UI is unported pending #940 fixtures. The Rust settings store covers parse/clamp/merge semantics.",
+     "evidence": "docs/migration/cpui/components.md",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part04/settings.rs",
+     "crates/ui-cpui/src/components/part03/settings_modal.rs",
+     "src/lib/part04/settings.ts",
+     "src/shell/part02/SettingsModal.tsx"
+    ],
+    "source_sha": "389e99262f68c9b2a2f07b8adbff282b3954b6bc",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "settings.launch-login",
+   "src_paths": [
+    "src/lib/part04/settings.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part04/settings.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "settings.launch-login.os-ipc",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "settings.ts parse/merge/store semantics are ported to crates/state-projections/src/settings.rs (launch-at-login itself is OS-owned and only touched via desktop IPC on Web — nothing to port). Persistence (localStorage) and the useSyncExternalStore listener fan-out land with the CPUI app shell (#940).",
+     "evidence": "crates/state-projections/src/settings.rs",
+     "recorded_at": "2026-12-02"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/part04/settings.rs",
+     "crates/ui-cpui/src/components/part03/settings_modal.rs",
+     "src/lib/part04/settings.ts",
+     "src/shell/part02/SettingsModal.tsx"
+    ],
+    "source_sha": "389e99262f68c9b2a2f07b8adbff282b3954b6bc",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  },
+  {
+   "capability": "ui.goto-picker",
+   "src_paths": [
+    "src/shell/part05/goto.ts",
+    "src/shell/part01/GotoDialog.tsx"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part03/palette.rs"
+   ],
+   "source_sha": "075fca0e4ec41af6a804057db726cf06aae7c6a2",
+   "ported_at": "2026-11-30",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "cpui": {
+    "paths": [
+     "crates/ui-cpui/src/components/goto/picker.rs",
+     "src/shell/part01/GotoDialog.tsx"
+    ],
+    "source_sha": "a731d9bb47de09c4297e1160b7899f304bf82e49",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   },
+   "diffs": [
+    {
+     "id": "ui.goto-picker.interaction",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "GotoDialogFixture mounts the real goto-picker chrome from prop-driven groups (bridge state, query filtering via goto.ts, jump rpc, Escape/close focus handoff bypassed). CPUI leg renders the static composition through the shared command/menu/kbd/agent_status renders; live filtering, selection/jump dispatch, dialog open state and keyboard navigation are unported (#940 application scope). Recorded approximations: Columns2→Compare glyph, mt-1.5 group gap→6px spacer, footer gap-x-3→8px rung, footer Kbd color overrides→default Kbd metrics, ms-4/ms-8 icon indents→fixed-width cell, text-2xs meta/detail→11px without truncation.",
+     "evidence": "crates/ui-cpui/src/components/goto/picker.rs",
+     "recorded_at": "2026-12-03"
+    }
+   ]
+  },
+  {
+   "capability": "ui.icons",
+   "src_paths": [
+    "src/components/part01/AgentStatusBadge.tsx",
+    "src/components/part01/ArtifactsSurface.tsx",
+    "src/components/part01/AutomationsSurface.tsx",
+    "src/components/part01/CheckpointsSurface.tsx",
+    "src/components/part01/ControlsSurface.tsx",
+    "src/components/part01/ConversationsSurface.tsx",
+    "src/components/part01/GitSurface.tsx",
+    "src/components/part01/HandoffsSurface.tsx",
+    "src/components/part02/MachinesSurface.tsx",
+    "src/components/part02/McpSurface.tsx",
+    "src/components/part02/ProjectScriptsSurface.tsx",
+    "src/components/part02/ProjectsSurface.tsx",
+    "src/components/part03/SecretsSurface.tsx",
+    "src/components/part03/TextGenSurface.tsx",
+    "src/components/part03/UsageSurface.tsx",
+    "src/components/part03/WorktreesSurface.tsx",
+    "src/components/part04/agentIcons.tsx",
+    "src/components/part04/agentIdentityIcon.tsx",
+    "src/components/ui/part01/autocomplete.tsx",
+    "src/components/ui/part01/collapsible_section_header.tsx",
+    "src/components/ui/part01/command.tsx",
+    "src/components/ui/part01/context-menu.tsx",
+    "src/components/ui/part02/dialog.tsx",
+    "src/components/ui/part02/menu.tsx",
+    "src/components/ui/part02/refresh-icon.tsx",
+    "src/components/ui/part03/select.tsx",
+    "src/components/ui/part03/sheet.tsx",
+    "src/components/ui/part03/show_more_button.tsx",
+    "src/components/ui/part03/sidebar.tsx",
+    "src/components/ui/part03/spinner.tsx",
+    "src/components/ui/part04/toast.tsx",
+    "src/shell/part01/AgentHoverCard.tsx",
+    "src/shell/part01/AgentRow.tsx",
+    "src/shell/part01/CommandMenu.tsx",
+    "src/shell/part01/GotoDialog.tsx",
+    "src/shell/part01/HeaderIconButton.tsx",
+    "src/shell/part01/PaneContextCard.tsx",
+    "src/shell/part01/RightPanel.tsx",
+    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/part02/SidebarChrome.tsx",
+    "src/shell/part02/TabStrip.tsx",
+    "src/shell/part02/WorkspaceCanvas.tsx",
+    "src/shell/part02/WorkspaceHeader.tsx",
+    "src/shell/part02/WorkspaceRow.tsx",
+    "src/shell/part02/WorkspaceSidebar.tsx",
+    "src/shell/part03/attention.ts",
+    "src/shell/part06/notices.ts"
+   ],
+   "gpui_paths": [
+    "crates/herdr-ui/src/part02/icons.rs",
+    "crates/herdr-ui/src/part01/app_view.rs",
+    "crates/herdr-ui/src/context/menu.rs",
+    "crates/herdr-ui/src/part04/right_panel.rs",
+    "crates/herdr-ui/assets/icons",
+    "crates/ui-kit/src/primitives.rs"
+   ],
+   "source_sha": "747623e513ceebc55c7855f0beba1b6556e0daac",
+   "ported_at": "2026-12-01",
+   "comparison": {
+    "status": "pending",
+    "electron_sha": null,
+    "gpui_sha": null,
+    "evidence": [],
+    "compared_at": null
+   },
+   "diffs": [
+    {
+     "id": "ui.icons.brand-artwork",
+     "kind": "visual",
+     "status": "open",
+     "summary": "T3/official-SVG agent brand families resolve through shared/agent-icons.json but CPUI has no SVG renderer — every brand mark is a Sparkle approximation (asset buckets still match). AgentHoverCard approximates lucide SquareTerminal with the Terminal glyph; AgentProviderIcon honors className size-N.",
+     "evidence": "docs/migration/cpui/components.md",
+     "recorded_at": "2026-12-02"
+    },
+    {
+     "id": "ui.icons.deferred-scope",
+     "kind": "behavioral",
+     "status": "open",
+     "summary": "docs/migration/cpui/icon-map.json resolves every #874 icon-ledger entry onto the CPUI leg: 66 icons render through per-surface lucide-key→IconName approximation arms or direct call-site substitutions (command_menu icon_name table, each surface's glyph match, git_surface icon_btn calls), 7 PascalCase names exist as cpui-icons 0.1.2 variants usable directly, spinner.rs paints the loader arc as a custom glyph (assets_icon bump), 6 non-lucide wrapper components map to agent_status/refresh_icon/spinner/ui.button compositions, 14 icons are deferred because their Electron usage lives in unported app-shell chrome (WorkspaceHeader/PaneContextCard/RightPanel/WorkspaceCanvas/WorktreesSurface — #940 application scope) or unmounted context-menu popups (AgentRow/TabStrip/WorkspaceRow Focus/Rename/Settle items — popups closed in both legs), and chevrons-up-down is not-observed (autocomplete trigger indicator absent from both legs' DOM, ui.autocomplete asset axis PASS). Zero unresolved gaps; per-surface pixel/asset evidence lives in each surface's story pairs.",
+     "evidence": "docs/migration/cpui/icon-map.json",
+     "recorded_at": "2026-12-03"
+    }
+   ],
+   "cpui": {
+    "paths": [
+     "docs/migration/cpui/icon-map.json",
+     "docs/migration/ledger/icon.json",
+     "crates/ui-cpui/src/components"
+    ],
+    "source_sha": "0900a7dffc8f563a97d636bf668261c4ed934684",
+    "status": "ported",
+    "comparison": {
+     "status": "pending",
+     "electron_sha": null,
+     "cpui_sha": null,
+     "evidence": [],
+     "compared_at": null
+    }
+   }
+  }
+ ]
+}

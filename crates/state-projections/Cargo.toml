@@ -4,7 +4,7 @@ version = "0.0.0"
 edition.workspace = true
 rust-version.workspace = true
 publish = false
-description = "Product-intended Rust state projections for herdr-t3 (issue #281): pure derivations over SessionSnapshot mirroring src/lib/workspace.ts and src/shell/agents.ts — deriveWorkspace/workspaceTitle/paneTitle and the agent shelf projection (collectAgentEntries/partitionAgents and helpers). Depends on protocol-codec types."
+description = "Product-intended Rust state projections for herdr-t3 (issue #281): pure derivations over SessionSnapshot mirroring src/lib/part05/workspace.ts and src/shell/part03/agents.ts — deriveWorkspace/workspaceTitle/paneTitle and the agent shelf projection (collectAgentEntries/partitionAgents and helpers). Depends on protocol-codec types."
 
 [dependencies]
 protocol-codec = { path = "../protocol-codec" }

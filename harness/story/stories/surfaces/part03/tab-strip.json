@@ -1,0 +1,70 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surface.tab-strip",
+  "title": "Surfaces/TabStrip",
+  "level": "surface",
+  "component": "src/shell/part02/TabStrip.tsx#TabStripFixture",
+  "cases": [
+    {
+      "id": "default",
+      "root": {
+        "component": "src/shell/part02/TabStrip.tsx#TabStripFixture",
+        "props": {
+          "activeTabId": "tab-2",
+          "tabs": [
+            { "tab_id": "tab-1", "label": "editor", "agent_status": "working" },
+            { "tab_id": "tab-2", "label": "Refactor auth", "agent_status": "idle" },
+            { "tab_id": "tab-3", "label": "Deploy pipeline", "agent_status": "done" }
+          ]
+        }
+      },
+      "expect": {
+        "role": [
+          { "role": "button", "label": "editor" },
+          { "role": "button", "label": "Refactor auth" },
+          { "role": "button", "label": "Deploy pipeline" },
+          { "role": "button", "label": "Close tab", "count": 3 },
+          { "role": "button", "label": "New tab", "count": 1 }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "New tab" },
+          "then": {
+            "role": [
+              { "role": "button", "label": "Close tab", "count": 3 },
+              { "role": "button", "label": "New tab", "count": 1 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "single-tab",
+      "root": {
+        "component": "src/shell/part02/TabStrip.tsx#TabStripFixture",
+        "props": {
+          "activeTabId": "tab-1",
+          "tabs": [
+            { "tab_id": "tab-1", "number": 4, "agent_status": "idle" }
+          ]
+        }
+      },
+      "expect": {
+        "role": [
+          { "role": "button", "label": "Tab 4" },
+          { "role": "button", "label": "Close tab", "count": 1 },
+          { "role": "button", "label": "New tab", "count": 1 }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "New tab" }
+        }
+      ]
+    }
+  ]
+}

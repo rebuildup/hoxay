@@ -1,0 +1,442 @@
+//! Product application shell root (issue #1003/#1004, parent #940).
+//!
+//! `ProductApp` is the `cpui::App` the `hoxay-cpui` binary drives: one
+//! native window hosting the hoxay shell. This slice owns the
+//! entry/window lifecycle, theme application, the startup marks, the
+//! shell router (`router.rs`, port of `src/shell/part07/router.ts`), the
+//! composed shell (`shell.rs`, #1006), live terminal mounts
+//! (`terminal_host.rs`, #1006) and the command palette overlay
+//! (`palette.rs`, #1006).
+//!
+//! Global chords follow `shortcuts.rs` (the ported `App.tsx` /
+//! `AppShell.tsx` predicates): ⌘K toggles the palette, ⌘B toggles the
+//! sidebar. Every keystroke lands in `input.shortcuts`, so app chords
+//! are detected by predicate — and while the palette is open or a
+//! chord matched, `TerminalHost::suppress_input` keeps keys/pointer
+//! from leaking into the focused terminal.
+//!
+//! Bridge lifecycle (issue #1005, ported from the GPUI `AppView`):
+//! a 50 ms [`Waker`] tick drives [`Self::poll_bridge`] — the
+//! `poll_bridge` analogue that drains server frames, declares the
+//! selected machine (`machine_select`, issue #705 parity — without it
+//! every session stays summary-detail and delivers no canvas data),
+//! and feeds the stall-forensics probe (`forensics.rs`, issue #715).
+//! The probe dumps to `<config>/logs/diag.jsonl`.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use cpui::{App, Frame, Rect, Ui, Waker, Window};
+use serde_json::json;
+
+use crate::forensics::{self, Forensics};
+use crate::router::{Router, ShellRoute};
+
+/// UI poll cadence — the GPUI host's 50 ms `poll_bridge` tick
+/// (issue #688 cadence).
+const UI_TICK: Duration = Duration::from_millis(50);
+
+/// Forensics heartbeat cadence — `forensics::HEARTBEAT_MS` (the TS
+/// `HEARTBEAT_MS` = 250 ms). The tick thread wakes the UI every
+/// [`UI_TICK`]; `heartbeat()` itself runs on this cadence so the
+/// measured gap is real UI-thread lag, not the poll interval.
+const FORENSICS_HEARTBEAT: Duration = Duration::from_millis(forensics::HEARTBEAT_MS);
+
+/// The product root view. Owns shell state that later slices populate:
+/// `router` (#1004, live), bridge-driven stores (#1005), composed
+/// surfaces (#1006).
+pub struct ProductApp {
+    router: Router,
+    /// Shell composition state (#1006) — sidebar machine pick,
+    /// sidebar visibility.
+    shell: crate::shell::ShellView,
+    /// Live terminal mounts (#1006) — one `TerminalAttach` per visible
+    /// pane, painted through `App::paint` on host-assigned tags.
+    terminals: crate::terminal_host::TerminalHost,
+    /// Command palette overlay state (#1006).
+    palette: crate::palette::PaletteState,
+    /// herdr-bridge host — started lazily on the first frame so
+    /// `bridge.hostStart` lands after `window.open` in the startup
+    /// marks (issue #609 ordering).
+    bridge: Option<crate::bridge_host::BridgeHost>,
+    /// Stall-forensics probe (issue #715 port) — shared with the
+    /// bridge so correlated sends/results and inbound frame types land
+    /// in the same ledger the heartbeat/dump reads. Dumps append to
+    /// `<config>/logs/diag.jsonl`.
+    forensics: Arc<Mutex<Forensics>>,
+    /// Machine last declared to the hub via `machine_select` — the
+    /// `declared_machine` half of the view's selection bookkeeping
+    /// (issue #705 parity); `None` until the first declaration lands.
+    declared_machine: Option<String>,
+    /// Last frame's `FocusTarget` classification — captured after the
+    /// widgets paint (the `editables`/`menu_items` registries only
+    /// fill during the pass) and read by the chord guard next frame.
+    /// One frame of lag, same as the IME target claim.
+    focus_target: crate::shortcuts::FocusTarget,
+    /// Last frame's popup-focus probe (`Ui::focused_in_popup`) — the
+    /// `[role="dialog"],[role="menu"]` half of the Web pane-focus
+    /// chord guard.
+    focus_in_popup: bool,
+    first_frame: bool,
+    /// Stop flag for the UI-tick waker thread; `Some` once the first
+    /// `ui()` pass captured the waker.
+    ticker: Option<Arc<AtomicBool>>,
+    /// Last forensics heartbeat instant — heartbeat runs on
+    /// [`FORENSICS_HEARTBEAT`] cadence, not per UI pass.
+    last_heartbeat: Instant,
+}
+
+impl ProductApp {
+    pub fn new() -> Self {
+        // Forensics dump log mirrors the GPUI host: `<config>/logs/
+        // diag.jsonl` under the shared `herdr-t3` profile dir
+        // (`startup::config_dir` — `HERDR_T3_CONFIG_DIR` wins). `None`
+        // keeps the probe hermetic (dumps still count, no file).
+        let forensics = Arc::new(Mutex::new(Forensics::new(
+            crate::startup::config_dir()
+                .map(|d| d.join("logs").join(forensics::DIAG_LOG_FILE)),
+        )));
+        ProductApp {
+            router: Router::new_default(),
+            shell: crate::shell::ShellView::new(),
+            terminals: crate::terminal_host::TerminalHost::new(cpui::FontSet::default()),
+            palette: crate::palette::PaletteState::new(),
+            bridge: None,
+            forensics,
+            declared_machine: None,
+            focus_target: crate::shortcuts::FocusTarget::Other,
+            focus_in_popup: false,
+            first_frame: false,
+            ticker: None,
+            last_heartbeat: Instant::now(),
+        }
+    }
+
+    /// The shell router — actions call `navigate`; the view reads
+    /// `route()`/`current_hash()` each frame.
+    pub fn router(&self) -> &Router {
+        &self.router
+    }
+
+    /// Mutable router access for navigation actions.
+    pub fn router_mut(&mut self) -> &mut Router {
+        &mut self.router
+    }
+
+    /// Current shell route.
+    pub fn route(&self) -> &ShellRoute {
+        self.router.route()
+    }
+
+    /// The bridge host — read-only accessor for tests/diagnostics.
+    /// `None` until the first `ui()` pass starts it.
+    pub fn bridge(&self) -> Option<&crate::bridge_host::BridgeHost> {
+        self.bridge.as_ref()
+    }
+
+    /// The shared stall-forensics probe (issue #715 port).
+    pub fn forensics(&self) -> &Arc<Mutex<Forensics>> {
+        &self.forensics
+    }
+
+    /// Offscreen/live-evidence access to the terminal host (issue
+    /// #938): mount probes read attach ledgers, selection state and
+    /// paint rects between `ctx.frame` calls. Not part of the product
+    /// surface — diagnostics only.
+    #[doc(hidden)]
+    pub fn terminals_mut(&mut self) -> &mut crate::terminal_host::TerminalHost {
+        &mut self.terminals
+    }
+
+    /// Spawn the UI-tick waker thread once — CPUI's `App` trait has no
+    /// background executor, so a plain thread wakes the window every
+    /// [`UI_TICK`] (the GPUI host's 50 ms poll cadence). The flag stops
+    /// it on window close; an already-queued wake after exit is a
+    /// harmless no-op redraw request.
+    fn start_ticker(&mut self, waker: Waker) {
+        if self.ticker.is_some() {
+            return;
+        }
+        let running = Arc::new(AtomicBool::new(true));
+        let flag = Arc::clone(&running);
+        std::thread::spawn(move || loop {
+            std::thread::sleep(UI_TICK);
+            if !flag.load(Ordering::Relaxed) {
+                break;
+            }
+            waker.wake();
+        });
+        self.ticker = Some(running);
+    }
+
+    /// One UI-tick bridge pass — the `poll_bridge` analogue. Drains
+    /// server frames into host state and feeds the probe's
+    /// render/heartbeat clocks. `rpc_result` frames are drained by
+    /// `surface_data` (the #1006 consumer) and terminal inbound by
+    /// `TerminalHost`, so this pass deliberately does not re-drain
+    /// them — a second drain would steal frames from those owners.
+    fn poll_bridge(&mut self) {
+        let Some(bridge) = self.bridge.as_mut() else {
+            return;
+        };
+        let model_changed = bridge.poll();
+
+        // Frame-due marks bridge/poll work that should have rendered —
+        // cleared by `note_render` below; a due that outlives
+        // `FRAME_STALL_MS` becomes a `frame_stall` event.
+        {
+            let mut f = self.forensics.lock().unwrap();
+            if model_changed {
+                f.note_frame_due();
+            }
+            f.note_render();
+        }
+
+        // Heartbeat on its own cadence — the gap between calls is the
+        // UI-thread-lag measurement (a blocked UI thread delays the
+        // next heartbeat exactly like the TS `setInterval` analogue).
+        if self.last_heartbeat.elapsed() >= FORENSICS_HEARTBEAT {
+            self.last_heartbeat = Instant::now();
+            self.forensics.lock().unwrap().heartbeat();
+        }
+    }
+
+    /// Declare the effective machine to the hub — `useMachineSelection`
+    /// parity (issue #705): without `machine_select` every session,
+    /// `local` included, stays summary-detail and delivers no canvas
+    /// data. Runs after `shell.ui` so `shell.machine()` carries this
+    /// frame's resolved selection (route → sidebar pick → registry →
+    /// `"local"`). Codec-guarded like every client→bridge frame; only
+    /// declare once the frame is actually accepted.
+    fn declare_machine(&mut self) {
+        let Some(bridge) = self.bridge.as_mut() else {
+            return;
+        };
+        let desired = self.shell.machine().to_string();
+        if self.declared_machine.as_deref() == Some(desired.as_str()) {
+            return;
+        }
+        if bridge
+            .send_client_frame(json!({
+                "type": "machine_select",
+                "machine": desired,
+            }))
+            .is_ok()
+        {
+            self.declared_machine = Some(desired);
+        }
+    }
+}
+
+impl Default for ProductApp {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl App for ProductApp {
+    /// `ui.custom` paint dispatch — terminal surfaces paint here on
+    /// their host-assigned tags (issue #1006).
+    fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
+        if tag == crate::grain::SIDEBAR_TAG || tag == crate::grain::CONTENT_TAG {
+            crate::grain::paint(frame, rect);
+        } else {
+            self.terminals.paint(tag, frame, rect);
+        }
+    }
+
+    fn ui(&mut self, ui: &mut Ui<'_>) {
+        if !self.first_frame {
+            self.first_frame = true;
+            crate::startup::mark("view.firstFrame");
+            // DPI contract evidence (L1a §5): the display scale factor
+            // at first frame, recorded in the smoke's mark stream.
+            crate::startup::mark(&format!("window.scale={}", ui.scale_factor()));
+            self.start_ticker(ui.waker());
+        }
+        if self.bridge.is_none() {
+            // `BridgeHost::start` marks `bridge.hostStart`, builds the
+            // production `ConnectFactory` (local → `ensure_local_server`
+            // + socket connectors; others → ssh) and defers `SessionHub::
+            // start` to a worker so registry IO never blocks first frame.
+            let mut bridge = crate::bridge_host::BridgeHost::start();
+            bridge.set_forensics(self.forensics.clone());
+            self.terminals.set_forensics(self.forensics.clone());
+            self.bridge = Some(bridge);
+        }
+        self.poll_bridge();
+
+        // ---- global input: chords + palette keystrokes ---------------
+        // Snapshot the input fields so the `Ui` borrow ends before
+        // render. `input.shortcuts` carries every key press with its
+        // modifiers — chord predicates decide what the app owns.
+        let (shortcuts, keys, text) = {
+            let input = ui.input();
+            (
+                input.shortcuts.clone(),
+                input.keys.clone(),
+                input.text.clone(),
+            )
+        };
+        let mut app_chord = false;
+        for s in &shortcuts {
+            if crate::shortcuts::palette_chord(s.key, &s.mods) {
+                self.palette.toggle();
+                app_chord = true;
+            }
+            if crate::shortcuts::sidebar_chord(s.key, &s.mods) {
+                self.shell.toggle_sidebar();
+                app_chord = true;
+            }
+            if let Some(direction) = crate::shortcuts::pane_focus_chord(s.key, &s.mods) {
+                // WorkspaceCanvas.tsx capture-phase handler:
+                // ⌘/Ctrl+Alt+Arrow → `pane.focus_direction` on the
+                // focused pane. The DOM guard skips editable targets
+                // (the `.ghostty-input` terminal exemption maps to
+                // `FocusTarget::Terminal`), open dialogs/menus and the
+                // command palette — the palette-open check plus the
+                // previous frame's focus probes are those guards here.
+                if !self.palette.open
+                    && !self.focus_in_popup
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                {
+                    if let Some(bridge) = self.bridge.as_ref() {
+                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                            let _ = bridge.rpc(
+                                &machine,
+                                "pane.focus_direction",
+                                serde_json::json!({
+                                    "pane_id": pane_id,
+                                    "direction": direction,
+                                }),
+                            );
+                            app_chord = true;
+                        }
+                    }
+                }
+            }
+            if crate::shortcuts::find_chord(s.key, &s.mods) {
+                // The find chord belongs to the focused pane's
+                // terminal find bar — suppressing keeps the chord out
+                // of the pty like the Electron preventDefault; the
+                // find UI itself is terminal-surface scope.
+                app_chord = true;
+            }
+        }
+        self.palette.handle_input(&keys, &text);
+        self.terminals.suppress_input = self.palette.open || app_chord;
+
+        let theme = ui.theme();
+        let mut bridge = self.bridge.as_mut();
+
+        // Root stack: body first, palette overlay last so it paints
+        // and hit-tests on top. No full-width topbar — the contract's
+        // 52px header rows live inside the sidebar and content
+        // regions (`docs/design/cpui/app-shell-layout.md` §1).
+        ui.stack().fill().children(|ui| {
+            // `surface-grain` parity: the canonical `SidebarInset`
+            // layers the same turbulence tile over `bg-background`;
+            // paint it under the whole body so header/gap areas match
+            // while opaque surfaces (sidebar, terminals, panels)
+            // cover it exactly like the web render.
+            ui.stack()
+                .fill()
+                .bg(theme.background)
+                .text_color(theme.foreground)
+                .children(|ui| {
+                    ui.custom(
+                        crate::grain::CONTENT_TAG,
+                        cpui::Sizing::FILL,
+                        cpui::Sizing::FILL,
+                        cpui::CustomOptions::new(),
+                    );
+                    ui.column().fill().children(|ui| {
+                    // Body: composed shell (#1006) — sidebar + canvas
+                    // driven by live bridge snapshots once the host is
+                    // up; honest empty states before the first snapshot.
+                    match bridge.as_mut() {
+                        Some(bridge) => {
+                            self.shell.ui(
+                                ui,
+                                bridge,
+                                &mut self.router,
+                                &mut self.terminals,
+                            );
+                        }
+                        None => {
+                            ui.row().w_fill().h_fill().p(24.0).children(|ui| {
+                                ui.text("Starting bridge…")
+                                    .text_sm()
+                                    .text_color(theme.muted_foreground);
+                            });
+                        }
+                    }
+                    });
+                });
+
+            // Command palette overlay — actions come from the same
+            // live snapshot the sidebar renders.
+            if self.palette.open {
+                if let Some(bridge) = bridge.as_mut() {
+                    let machine = self.shell.machine().to_string();
+                    let snapshot = bridge.snapshots.get(&machine);
+                    let actions =
+                        crate::palette::PaletteState::actions(&machine, snapshot);
+                    crate::palette::palette_overlay(ui, &mut self.palette, &actions);
+                }
+            }
+        });
+
+        // Declare this frame's effective machine — after `shell.ui`
+        // resolved it (route → sidebar pick → registry → `"local"`).
+        self.declare_machine();
+
+        // Execute a picked palette action after render — navigate +
+        // bridge call for routes, panel store for surfaces.
+        if let Some(action) = self.palette.take_pending() {
+            match &action.run {
+                crate::palette::PaletteRun::Panel { surface } => {
+                    if let Some(bridge) = self.bridge.as_mut() {
+                        let machine = self.shell.machine().to_string();
+                        let ws = bridge
+                            .snapshots
+                            .get(&machine)
+                            .and_then(|s| s.focused_workspace_id.clone())
+                            .unwrap_or_default();
+                        let scope =
+                            crate::right_panel::scope_key(&machine, &ws);
+                        self.shell.panel.store.open_surface(&scope, surface.clone());
+                        self.shell.panel.store.set_panel_open(&scope, true);
+                    }
+                }
+                _ => {
+                    if let Some(bridge) = self.bridge.as_mut() {
+                        crate::palette::run_action(&action, bridge, &mut self.router);
+                    }
+                }
+            }
+        }
+
+        // Capture this frame's focus classification for next frame's
+        // chord guard — the `editables`/`menu_items`/`modal` registries
+        // only fill while the widgets above painted.
+        self.focus_target = if ui.focused_text() {
+            crate::shortcuts::FocusTarget::EditableText
+        } else if self.terminals.focused().is_some() {
+            crate::shortcuts::FocusTarget::Terminal
+        } else {
+            crate::shortcuts::FocusTarget::Other
+        };
+        self.focus_in_popup = ui.focused_in_popup();
+    }
+
+    /// Stop the UI-tick waker thread when the window closes — `App`
+    /// exits after the last `close_requested` returns true.
+    fn close_requested(&mut self, _window: Window) -> bool {
+        if let Some(flag) = &self.ticker {
+            flag.store(false, Ordering::Relaxed);
+        }
+        true
+    }
+}

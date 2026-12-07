@@ -1,0 +1,51 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.popover",
+  "title": "UI/Popover",
+  "level": "primitive",
+  "component": "src/components/ui/part02/popover.tsx#Popover",
+  "cases": [
+    {
+      "id": "default",
+      "root": {
+        "layout": "row",
+        "gap": "lg",
+        "children": [
+          {
+            "component": "src/components/ui/part02/popover.tsx#Popover",
+            "props": { "open": true },
+            "children": [
+              {
+                "component": "src/components/ui/part02/popover.tsx#PopoverPopup",
+                "props": { "width": "sm" },
+                "children": [
+                  { "component": "src/components/ui/part02/popover.tsx#PopoverTitle", "children": [{ "text": "Notifications" }] },
+                  { "text": "Two agents finished their runs." }
+                ]
+              }
+            ]
+          },
+          {
+            "component": "src/components/ui/part02/popover.tsx#Popover",
+            "props": { "open": true },
+            "children": [
+              {
+                "component": "src/components/ui/part02/popover.tsx#PopoverPopup",
+                "props": { "width": "md", "padding": "compact" },
+                "children": [
+                  { "component": "src/components/ui/part02/popover.tsx#PopoverTitle", "children": [{ "text": "Filters" }] },
+                  { "text": "Status, provider, branch." }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "text": ["Notifications", "Two agents finished their runs.", "Filters", "Status, provider, branch."],
+        "role": [{ "role": "heading", "count": 2 }]
+      }
+    }
+  ]
+}

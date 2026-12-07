@@ -30,10 +30,10 @@ Reused material:
   titlebar/window-controls geometry, announcements).
 - Design rules — composition, styling, and React Compiler conventions follow
   `t3code/docs/internals/web-ui.md` and `t3code/AGENTS.md`.
-- `lint-plugin/rules/no-native-title-tooltip.ts` and
-  `lint-plugin/rules/require-suppression-reason.ts` — ported from
+- `lint-plugin/rules/no_native_title_tooltip.ts` and
+  `lint-plugin/rules/require_suppression_reason.ts` — ported from
   `oxlint-plugin-t3code/rules/` (same MIT license).
-- `src/components/agentIconData.ts`, `src/components/agentIcons.tsx` —
+- `src/components/part03/agentIconData.ts`, `src/components/part04/agentIcons.tsx` —
   provider/harness brand icon path data extracted verbatim from
   `packages/provider-*/src/client.ts` (`ProviderIcon` artwork) and the
   bundled `OpenAI`/`ClaudeAI` SVGs in `apps/web/src/components/Icons.tsx`,
@@ -50,7 +50,7 @@ and product belong to their owners; this project is a separate personal tool.
 
 Reused material:
 
-- `server/herdr.ts` — the herdr wire protocol knowledge (NDJSON RPC envelope,
+- `server/part01/herdr.ts` — the herdr wire protocol knowledge (NDJSON RPC envelope,
   one connection per call, `events.subscribe` long-lived connection, Windows
   named-pipe addressing, reply framing limits) is reimplemented from scratch
   for this repository's narrower bridge, following the semantics proven in
@@ -59,17 +59,17 @@ Reused material:
   rebuild an attached terminal from `pane.read`, drafts survive disconnects,
   prompt answers go through the API) are carried over as project invariants.
 - `shared/ghostty/engine.ts`, `shared/ghostty/engine.test.ts`,
-  `shared/ghostty/ghostty-vt.wasm`, `scripts/ghostty-vt/` — the
+  `shared/ghostty/libghostty-vt.wasm`, `scripts/ghostty-vt/` — the
   libghostty-vt terminal engine wrapper, its tests and the pinned
   build script/patch, ported from Ovis `shared/ghostty/` (ADR-0007). Ovis's
   `tui/emulator/` layer is not carried: the browser session in
-  `src/lib/ghostty/session.ts` is this repository's per-pane emulator. The
+  `src/lib/ghostty/part03/session.ts` is this repository's per-pane emulator. The
   wasm itself is libghostty-vt from ghostty (MIT), built by
   `scripts/ghostty-vt/build.sh`.
-- `src/lib/ghostty/session.ts`, `src/lib/ghostty/surface.ts`,
-  `src/lib/ghostty/renderer.ts`, `src/lib/ghostty/keys.ts`,
-  `src/lib/ghostty/colors.ts`, `src/lib/ghostty/surface.css`,
-  `src/lib/ghostty/session.test.ts`, `src/lib/ghostty/keys.test.ts` — the
+- `src/lib/ghostty/part03/session.ts`, `src/lib/ghostty/part03/surface.ts`,
+  `src/lib/ghostty/part02/renderer.ts`, `src/lib/ghostty/part02/keys.ts`,
+  `src/lib/ghostty/part01/colors.ts`, `src/lib/ghostty/part03/surface.css`,
+  `src/lib/ghostty/part03/session.test.ts`, `src/lib/ghostty/part02/keys.test.ts` — the
   browser terminal surface (per-pane session, canvas renderer,
   key/mouse/IME input, selection, scrollback, search), ported from Ovis
   `src/lib/ghostty/` and adapted for full xterm.js replacement: the xterm
@@ -79,8 +79,8 @@ Reused material:
 
 Kind → icon-source mapping and provenance pins live in
 `shared/agent-icons.json` (single source of truth; the GPUI renderer
-consumes the same file). Rendered by `src/components/agentKind.ts` and
-`src/components/agentIcons.tsx` (issues #311, #335).
+consumes the same file). Rendered by `src/components/part04/agentKind.ts` and
+`src/components/part04/agentIcons.tsx` (issues #311, #335).
 
 ### ACP Registry — agent brand icons
 
@@ -111,7 +111,7 @@ The marks remain the property of their respective owners.
 
 - Upstream: <https://github.com/can1357/oh-my-pi>
 - Pinned commit: `2be354322dee0cdd95bc42fc61c72ef9767b653b`
-- `src/components/agent-icons/omp.svg` — `assets/icon.svg` vendored
+- `src/components/agent-icons/part02/omp.svg` — `assets/icon.svg` vendored
   verbatim (the project's official app icon: pi symbol with plugin
   connector). Repository license: MIT. The mark is rendered through the
   same currentColor recolor filter as the registry glyphs, which
@@ -121,7 +121,7 @@ The marks remain the property of their respective owners.
 
 - Upstream: <https://github.com/mastra-ai/mastra>
 - Pinned commit: `7707dd7fe9cdd24f693ceed7b9732e00365ea574`
-- `src/components/agent-icons/mastracode.svg` — the `LogoWithoutText`
+- `src/components/agent-icons/part02/mastracode.svg` — the `LogoWithoutText`
   mark from
   `packages/playground-ui/src/ds/components/Logo/MastraLogo.tsx`, the
   same glyph the Mastra Code TUI renders in its header. Repository

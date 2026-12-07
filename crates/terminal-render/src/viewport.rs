@@ -8,7 +8,7 @@
 //! and never touches the pane-global offset, the TUI, or other clients.
 //!
 //! [`ClientViewport`] is the per-connection state machine. It is a port
-//! of the `hostScroll` tracking in `src/lib/ghostty/surfaceCore.ts`
+//! of the `hostScroll` tracking in `src/lib/ghostty/part03/surfaceCore.ts`
 //! (`hostScrollChanged`, issue #436) generalized from one host-reported
 //! offset to one offset *per client*:
 //!

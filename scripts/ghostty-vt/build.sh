@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds shared/ghostty/ghostty-vt.wasm: libghostty-vt from ghostty (MIT) at a pinned commit, with
+# Rebuilds shared/ghostty/libghostty-vt.wasm: libghostty-vt from ghostty (MIT) at a pinned commit, with
 # kitty-on-wasm.patch, which turns the Kitty graphics protocol on for wasm32-freestanding (upstream
 # leaves it off there: no file medium and no PNG decoder). The patch refuses the file, temporary
 # file and shared memory media, which have no meaning in a browser, and links ghostty's bundled

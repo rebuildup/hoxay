@@ -1,0 +1,86 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surface.command-palette",
+  "title": "Surfaces/CommandPalette",
+  "level": "surface",
+  "component": "src/shell/part01/CommandMenu.tsx#CommandMenuFixture",
+  "cases": [
+    {
+      "id": "groups",
+      "root": {
+        "component": "src/shell/part01/CommandMenu.tsx#CommandMenuFixture",
+        "props": {
+          "groups": [
+            {
+              "name": "Actions",
+              "items": [
+                { "id": "new-workspace", "label": "New workspace", "icon": "square-pen" },
+                { "id": "toggle-sidebar", "label": "Toggle sidebar", "icon": "panel-left", "shortcut": "⌘B" },
+                { "id": "settings", "label": "Open settings", "icon": "settings" },
+                { "id": "goto", "label": "Go to workspace, tab or pane…", "icon": "square-terminal", "drillIn": true },
+                { "id": "panel-git", "label": "Source Control", "icon": "folder-git" }
+              ]
+            },
+            {
+              "name": "Workspaces",
+              "items": [
+                { "id": "ws-1", "label": "hoxay — local", "icon": "monitor" },
+                { "id": "ws-2", "label": "dotfiles — local", "icon": "monitor" }
+              ]
+            },
+            {
+              "name": "Appearance",
+              "items": [
+                { "id": "theme-dark", "label": "Appearance: Dark", "icon": "moon" },
+                { "id": "theme-light", "label": "Appearance: Light", "icon": "sun" }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "role": [
+          { "role": "textbox", "count": 1 },
+          { "role": "option", "count": 9 },
+          { "role": "listbox", "count": 1 }
+        ],
+        "text": [
+          "Actions",
+          "Workspaces",
+          "Appearance",
+          "Source Control",
+          "Navigate",
+          "Select",
+          "Close"
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "option", "label": "Open settings" },
+          "then": {
+            "role": [
+              { "role": "option", "count": 9 },
+              { "role": "listbox", "count": 1 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "root": {
+        "component": "src/shell/part01/CommandMenu.tsx#CommandMenuFixture",
+        "props": { "groups": [] }
+      },
+      "expect": {
+        "role": [
+          { "role": "textbox", "count": 1 },
+          { "role": "listbox", "count": 1 }
+        ],
+        "text": ["No results found.", "Close"]
+      }
+    }
+  ]
+}

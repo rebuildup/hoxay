@@ -1,4 +1,4 @@
-//! Port of `src/lib/settings.ts` parse/merge semantics (issue #939).
+//! Port of `src/lib/part04/settings.ts` parse/merge semantics (issue #939).
 //!
 //! The Web module is a typed localStorage-backed store; this port
 //! covers the observable semantics — defaults, per-field validation

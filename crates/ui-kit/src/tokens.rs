@@ -45,7 +45,7 @@ pub struct Palette {
     pub terminal_selection_background: Hsla,
     /// The 16-slot ANSI colour ramp for terminal surfaces (issue #644).
     /// Ports the non-Ghostty fallback ramps `getTerminalSurfaceColors`
-    /// uses in `src/lib/theme.ts`: `FALLBACK_ANSI` (xterm.js hues,
+    /// uses in `src/lib/part04/theme.ts`: `FALLBACK_ANSI` (xterm.js hues,
     /// dark) for the dark scheme and `FALLBACK_ANSI_LIGHT` (same hues
     /// re-leveled for a light background, issue #480) for light.
     /// Index 0-7 normal, 8-15 bright — the order `SurfaceColors.ansi`
@@ -99,7 +99,7 @@ pub struct Palette {
     /// alpha in light, opaque `#111111` in dark).
     pub surface_raised: Hsla,
     /// `[data-app-sidebar]` scoped roles that diverge from the global
-    /// palette (issue #804 audit, `docs/design/ui-kit-token-audit.md`).
+    /// palette (issue #804 audit, `docs/design/part02/ui-kit-token-audit.md`).
     pub sidebar_control_surface: Hsla,
     pub sidebar_stage_fade: Hsla,
     pub sidebar_secondary_label: Hsla,
@@ -166,7 +166,7 @@ pub fn light() -> Palette {
         terminal_foreground: hx(0x18181b),
         terminal_cursor: hx(0x26384e),
         terminal_selection_background: with_alpha(hx(0x253f63), 0.20),
-        // `FALLBACK_ANSI_LIGHT` (src/lib/theme.ts, issue #480).
+        // `FALLBACK_ANSI_LIGHT` (src/lib/part04/theme.ts, issue #480).
         terminal_ansi: [
             hx(0x2e3436), hx(0xcc0000), hx(0x4e9a06), hx(0xa08000),
             hx(0x3465a4), hx(0x75507b), hx(0x06989a), hx(0x767676),
@@ -248,7 +248,7 @@ pub fn dark() -> Palette {
         terminal_foreground: hx(0xf5f5f5),
         terminal_cursor: hx(0xb4cbff),
         terminal_selection_background: with_alpha(hx(0xb4cbff), 0.25),
-        // `FALLBACK_ANSI` (src/lib/theme.ts) — the xterm.js default hues.
+        // `FALLBACK_ANSI` (src/lib/part04/theme.ts) — the xterm.js default hues.
         terminal_ansi: [
             hx(0x2e3436), hx(0xcc0000), hx(0x4e9a06), hx(0xc4a000),
             hx(0x3465a4), hx(0x75507b), hx(0x06989a), hx(0xd3d7cf),

@@ -108,4 +108,5 @@ pub(crate) fn move_end(cursor: Cursor, end: usize, pos: usize) -> Cursor {
 }
 
 #[cfg(test)]
+#[path = "touch_tests.rs"]
 mod tests;

@@ -17,7 +17,7 @@
 //! ## Platform status
 //!
 //! - macOS: `gpui::Application` window with `appears_transparent`
-//!   titlebar + traffic-light inset per `docs/design/app-shell.md` §1.3
+//!   titlebar + traffic-light inset per `docs/design/part01/app-shell.md` §1.3
 //!   (hiddenInset equivalent). Verified by build; visual/OS evidence
 //!   is collected at RC freeze (`os-real-device` gate).
 //! - Windows 11: gpui 0.2.2 ships a Windows platform
@@ -28,52 +28,92 @@
 //! - Linux: not a target (AGENTS.md §1); gpui would run headless/X11
 //!   but nothing here is validated for it.
 
+#[path = "part01/agent_identity.rs"]
 pub mod agent_identity;
+#[path = "part01/app_view.rs"]
 pub mod app_view;
+#[path = "part01/artifacts.rs"]
 pub mod artifacts;
+#[path = "part01/automations.rs"]
 pub mod automations;
+#[path = "part01/bridge_host.rs"]
 pub mod bridge_host;
+#[path = "part01/cards.rs"]
 pub mod cards;
+#[path = "part01/checkpoints.rs"]
 pub mod checkpoints;
+#[path = "context/card.rs"]
 pub mod context_card;
+#[path = "context/menu.rs"]
 pub mod context_menu;
+#[path = "part01/controls.rs"]
 pub mod controls;
+#[path = "part01/conversations.rs"]
 pub mod conversations;
+#[path = "part01/dialogs.rs"]
 pub mod dialogs;
+#[path = "part02/drag.rs"]
 pub mod drag;
+#[path = "part02/forensics.rs"]
 pub mod forensics;
+#[path = "part02/ghostty_theme.rs"]
 pub mod ghostty_theme;
+#[path = "part02/git.rs"]
 pub mod git;
+#[path = "part02/handoffs.rs"]
 pub mod handoffs;
+#[path = "part02/icons.rs"]
 pub mod icons;
+#[path = "part02/inbox.rs"]
 pub mod inbox;
+#[path = "part02/machines.rs"]
 pub mod machines;
+#[path = "part03/mcp.rs"]
 pub mod mcp;
+#[path = "part03/model.rs"]
 pub mod model;
+#[path = "part03/motion.rs"]
 pub mod motion;
 // notices/attention live in state-projections (shared with ui-cpui);
 // re-exported so `crate::notices::` paths keep working.
 pub use state_projections::notices;
+#[path = "part03/palette.rs"]
 pub mod palette;
+#[path = "part03/pane_terminal.rs"]
 pub mod pane_terminal;
+#[path = "perf/driver.rs"]
 pub mod perf_driver;
+#[path = "perf/report.rs"]
 pub mod perf_report;
+#[path = "part03/persist.rs"]
 pub mod persist;
+#[path = "part03/plugins.rs"]
 pub mod plugins;
+#[path = "part03/project_scripts.rs"]
 pub mod project_scripts;
+#[path = "part03/projects.rs"]
 pub mod projects;
 // Structured copy candidates (issue #429) — shared with the CPUI
 // shell; `crate::report_copy::` paths keep working through the
 // re-export, same pattern as `notices` above.
 pub use state_projections::report_copy;
+#[path = "part04/right_panel.rs"]
 pub mod right_panel;
+#[path = "part04/secrets.rs"]
 pub mod secrets;
+#[path = "part04/settings.rs"]
 pub mod settings;
+#[path = "part04/shortcuts.rs"]
 pub mod shortcuts;
+#[path = "part04/startup.rs"]
 pub mod startup;
+#[path = "part04/textgen.rs"]
 pub mod textgen;
+#[path = "part04/ui_rpc.rs"]
 pub mod ui_rpc;
+#[path = "part04/usage.rs"]
 pub mod usage;
+#[path = "part04/worktrees.rs"]
 pub mod worktrees;
 
 use gpui::{
@@ -106,7 +146,7 @@ fn window_bounds() -> Bounds<Pixels> {
     Bounds::new(point(px(x), px(y)), gpui::size(px(w), px(h)))
 }
 
-/// Window chrome per `docs/design/app-shell.md` §1.3: the T3 desktop
+/// Window chrome per `docs/design/part01/app-shell.md` §1.3: the T3 desktop
 /// uses `titleBarStyle: "hiddenInset"` on macOS with traffic lights at
 /// `x:16, y: topbar/2 - radius`. GPUI's `appears_transparent` +
 /// `traffic_light_position` is the equivalent mechanism; the 52px

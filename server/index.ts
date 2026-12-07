@@ -11,11 +11,11 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { isClientFrame } from "../shared/protocol.ts";
 import { protocolCodecWasm } from "../shared/protocolWasm.ts";
-import { HerdrError, herdrSocketPath, socketAddress } from "./herdr.ts";
-import { controlRequestAllowed, extraAllowedHosts, extraAllowedOrigins } from "./guard.ts";
-import { fetchSnapshot } from "./bridge-core.ts";
-import { MachineManager } from "./machine-manager.ts";
-import { metricsSnapshot } from "./metrics.ts";
+import { HerdrError, herdrSocketPath, socketAddress } from "./part01/herdr.ts";
+import { controlRequestAllowed, extraAllowedHosts, extraAllowedOrigins } from "./part01/guard.ts";
+import { fetchSnapshot } from "./bridge/core.ts";
+import { MachineManager } from "./machine/manager.ts";
+import { metricsSnapshot } from "./part02/metrics.ts";
 
 const HOST = process.env["HOST"] ?? "127.0.0.1";
 const PORT = Number(process.env["PORT"] ?? 4737);

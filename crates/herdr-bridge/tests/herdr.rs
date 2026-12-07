@@ -1,5 +1,5 @@
 //! Behavioral tests for the herdr RPC client (issue #329), mirroring
-//! `server/herdr.test.ts` line-reader cases plus rpc/subscribe flows over
+//! `server/part01/herdr.test.ts` line-reader cases plus rpc/subscribe flows over
 //! the in-memory transport.
 
 use herdr_bridge::mem::MemHubOwned;

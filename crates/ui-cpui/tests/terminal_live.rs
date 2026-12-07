@@ -21,7 +21,7 @@
 //!
 //! The test only runs when `HERDR_UI_LIVE_SESSION` names an isolated
 //! herdr session already running (`herdr --session <name> server`) —
-//! the same convention as `crates/herdr-ui/tests/pane_ops_live.rs`.
+//! the same convention as `crates/herdr-ui/tests/pane/ops-live.rs`.
 //! Without it the test returns immediately. The session socket,
 //! `XDG_STATE_HOME` and `HERDR_T3_CONFIG_DIR` are redirected to temp
 //! dirs before `ProductApp` starts its bridge.
@@ -813,8 +813,8 @@ fn live_terminal_foundation_acceptance() {
         let rect = p.rect?;
         let m = p.metrics?;
         Some((
-            (f64::from(rect.x) + (col as f64 + 0.5) * f64::from(m.cell_w)) as f32,
-            (f64::from(rect.y) + (f64::from(row_y) + 0.5) * f64::from(m.cell_h)) as f32,
+            (f64::from(rect.x) + (col as f64 + 0.5) * m.cell_w) as f32,
+            (f64::from(rect.y) + (f64::from(row_y) + 0.5) * m.cell_h) as f32,
         ))
     });
     let mut link_resolve = false;

@@ -9,7 +9,7 @@ application composition remain frozen until their prerequisites hold.
 approvals — hunk approvals for protected sources plus exact base/head blob
 `contentApprovals` for every CPUI product input (include_* targets and
 declared generation inputs) regardless of where the file lives.
-`scripts/cpui-scope-approvals.ts` is the reviewed bulk procedure that
+`scripts/cpui/scope-approvals.ts` is the reviewed bulk procedure that
 produces those records from an independently reviewed proposal.
 CI enforcement lives in `.github/workflows/cpui-scope.yml`. It is
 staged on `pull_request` (since 2025-12-08 `pull_request_target` only
@@ -49,10 +49,10 @@ issue acceptance, and an old PASS or recorded diff cannot lift a freeze.
 
 | Piece | State | Evidence |
 | --- | --- | --- |
-| Story manifest contract | exists, enforced | `story-contract.md`, `scripts/check-story-manifest.ts` |
+| Story manifest contract | exists, enforced | `story-contract.md`, `scripts/story/check-manifest.ts` |
 | Two-leg story runner (web + cpui) | exists | `harness/story/`, ui-story-runner |
 | Multi-axis evaluator | exists | `scripts/` eval axes: asset/token/geometry/structure/pixel/semantic/performance/interaction |
-| Port ledger + icon ledger | exists, enforced in CI | `port-ledger.json`, `icon-ledger.json`, `scripts/check-port-ledger.ts` |
+| Port ledger + icon ledger | exists, enforced in CI | `port-ledger.json`, `icon-ledger.json`, `scripts/ledger/check-port.ts` |
 | Evidence corpus | 500+ pairs | `docs/design/evidence/*/summary.json` |
 
 **Verdict: PARTIAL — mechanisms exist; full #908 acceptance is not issued.**
@@ -70,16 +70,16 @@ blur approximated by alpha compositing — all open diffs under
 
 ## L1a — Native Window
 
-Contract: `docs/design/cpui-window.md` (issue #1014). Smoke evidence:
-`scripts/cpui-window-smoke.sh` → `docs/design/evidence/1014-window/`.
+Contract: `docs/design/cpui/window.md` (issue #1014). Smoke evidence:
+`scripts/window/cpui-smoke.sh` → `docs/design/evidence/1014-window/`.
 
 | Requirement | State | Evidence / gap |
 | --- | --- | --- |
 | Real CPUI window opens | yes | `hoxay-cpui` bin, `product_app.rs`; smoke: firstFrame ~81 ms, bridge.ready ~123 ms (darwin-arm64) |
 | Window metrics = Electron contract | yes | `Options`: 1440×900, min 960×600, title `hoxay`, resizable, `Appearance::System` (`desktop/main.ts` parity) |
 | Startup ordering | yes | smoke asserts `app.init`→`window.open`→`view.firstFrame`→`bridge.*` marks |
-| Native frame / titlebar / client-area contract | **established — ADR-0042 both OS legs; Windows hidden-caption defect found on real hardware, fixed (#1045/#1046) and re-verified interactively** | cpui vendored + patched (`vendor/cpui`, ADR-0042): `TitleBarStyle` + `Container::window_drag()` + `Ui::{minimize_window,toggle_maximized,is_maximized}`. macOS `hiddenInset` at (16,19) + drag regions + chrome re-sync established. Windows `HiddenOverlay`: `WS_CAPTION` kept (DWM frame/shadow/snap survive) + `GWLP_WNDPROC` `WM_NCCALCSIZE` subclass returning the window rect as the client rect — zero caption inset; DWM glass + **theme-following** caption/text colors (`Option<Color>` → live `Theme` surface/foreground); app-drawn caption buttons on the header drag strip. **Runtime evidence**: `windows-native.yml` smoke PASSED on windows-latest (run 47073097005); real-hardware interactive probe on Windows 11 build 26320.10022 (DESKTOP-C61FV95) via `scripts/cpui-windows-verify.ps1` → `docs/design/evidence/938-windows/verify-1046-nccalcsize.json` — **13/13 PASS**: `no_caption_inset` (client origin == window origin), thick-frame/minmax/sysmenu kept, DWM immersive dark, app-drawn maximize/restore/minimize all fire, header drag region moves the window ({156,156}→{276,236}) |
-| Window operations (min/max/zoom/fullscreen, resize) | **established — both OSes verified on real hardware** | Windows caption buttons verified firing minimize/restore/maximize on real hardware (evidence above); `Ui::close_window` wired; resize reaches `ui.window_size()` per frame; min-size enforced by `Options`. **macOS real-hardware probe** (`scripts/cpui-macos-verify.swift` → `docs/design/evidence/938-macos/verify-traffic-light-fix.txt`): synthetic CGEvent **click on the zoom traffic light toggles window zoom**, AXPress zoom/restore round-trips with traffic lights re-centering via `sync_title_bar` (positions `(269,202)`↔`(8,14)` track the frame), all 3 buttons present via AX. **Real defect found + fixed**: `position_traffic_lights` measured the titlebar container against full window height, leaving the buttons ~one window-height offscreen (invisible, unclickable; AXPress masked it) — corrected to GPUI's `titlebar_height = frame.h - contentLayoutRect.h` algorithm (PATCH.md Twentieth) |
+| Native frame / titlebar / client-area contract | **established — ADR-0042 both OS legs; Windows hidden-caption defect found on real hardware, fixed (#1045/#1046) and re-verified interactively** | cpui vendored + patched (`vendor/cpui`, ADR-0042): `TitleBarStyle` + `Container::window_drag()` + `Ui::{minimize_window,toggle_maximized,is_maximized}`. macOS `hiddenInset` at (16,19) + drag regions + chrome re-sync established. Windows `HiddenOverlay`: `WS_CAPTION` kept (DWM frame/shadow/snap survive) + `GWLP_WNDPROC` `WM_NCCALCSIZE` subclass returning the window rect as the client rect — zero caption inset; DWM glass + **theme-following** caption/text colors (`Option<Color>` → live `Theme` surface/foreground); app-drawn caption buttons on the header drag strip. **Runtime evidence**: `windows-native.yml` smoke PASSED on windows-latest (run 47073097005); real-hardware interactive probe on Windows 11 build 26320.10022 (DESKTOP-C61FV95) via `scripts/verify/cpui-windows.ps1` → `docs/design/evidence/938_windows_verify_1046_nccalcsize.json` — **13/13 PASS**: `no_caption_inset` (client origin == window origin), thick-frame/minmax/sysmenu kept, DWM immersive dark, app-drawn maximize/restore/minimize all fire, header drag region moves the window ({156,156}→{276,236}) |
+| Window operations (min/max/zoom/fullscreen, resize) | **established — both OSes verified on real hardware** | Windows caption buttons verified firing minimize/restore/maximize on real hardware (evidence above); `Ui::close_window` wired; resize reaches `ui.window_size()` per frame; min-size enforced by `Options`. **macOS real-hardware probe** (`scripts/verify/cpui-macos.swift` → `docs/design/evidence/938_macos_verify_traffic_light_fix.txt`): synthetic CGEvent **click on the zoom traffic light toggles window zoom**, AXPress zoom/restore round-trips with traffic lights re-centering via `sync_title_bar` (positions `(269,202)`↔`(8,14)` track the frame), all 3 buttons present via AX. **Real defect found + fixed**: `position_traffic_lights` measured the titlebar container against full window height, leaving the buttons ~one window-height offscreen (invisible, unclickable; AXPress masked it) — corrected to GPUI's `titlebar_height = frame.h - contentLayoutRect.h` algorithm (PATCH.md Twentieth) |
 | Focus / lifecycle events | partial | `App::close_requested` default-allow = Electron parity (no app-quit confirm); focus/blur not exposed to `App` by cpui — open only if a contract needs it |
 | Reveal timing / menu bar | divergence (recorded) | no `show:false`-until-ready equivalent (no async page load); cpui has no app menu to auto-hide |
 | DPI / scale | partial | logical-px layout + `Ui::scale_factor()` established; smoke asserts real `scale_factor` — macOS 2.0 (Retina), Windows 1.0 (windows-latest, run 47073097005); **owned by #1014, not deferred to #1007** (the #1014↔#1007 verification cycle is broken; see `cpui-window.md` §7) |
@@ -113,16 +113,16 @@ strip, a text-only panel tab bar, no agent shelves, no search/new-
 workspace chrome, no canvas session states) that does not match the
 Electron canonical. Region dimensions and per-story PASSes are not a
 substitute for the real product layout. The canonical diff inventory
-and dependency order live in `docs/design/cpui-shell-inventory.md`;
+and dependency order live in `docs/design/cpui/shell-inventory.md`;
 the 仮UI approach is abolished — only canonical-faithful product
 implementation lands from here.
 
 | Requirement | State | Evidence / gap |
 | --- | --- | --- |
 | Engine (cpui/taffy) | present | all surfaces lay out through `Ui` |
-| Canonical region contract | established (PR #1020) | `docs/design/cpui-app-shell-layout.md` — necessary, not sufficient |
+| Canonical region contract | established (PR #1020) | `docs/design/cpui/app-shell-layout.md` — necessary, not sufficient |
 | Real product shell structure | **in progress** | sidebar (`sidebar.rs`) + workspace header/tab strip + canvas session states rebuilt per `cpui-shell-inventory.md` §2 on `1015-shell`; right-panel chrome canonical (52px chip tabs, 17-kind `agent-details`-inclusive store, "+" 17-action menu, `PanelEmptyState` launcher, keep-mounted pumps); ⋯ pane-actions and pane context menus at canonical order incl. Details…/Copy output…; `PaneCopyDialog` ported (`pane_copy.rs` + shared `state-projections::report_copy`). Same-state Electron↔CPUI capture matrix re-run landed at `docs/design/evidence/shell-matrix/` (11 scenarios × both legs; 2026-12-06 refresh after terminal 13px metrics, `surface-grain` tile, panel `bg-background`, terminal-baseline `ink_box("Mg")` + phantom header-divider removal, traffic-light comparator mask, and canonical `MenuItem` metrics, plus a first-terminal-paint readiness gate in `capture-cpui.sh` — `compare-shell-matrix.py` mean-abs 0.17–2.19, worst rows `panel-add`/`panel-open` are dense surface-text + popup glyph/icon rasterization residuals). 2026-12-07 canonical lucide glyph pipeline (`f301c20c` — generated lucide-react segment tables + vendored `Painter::icon_strokes`, all product-shell icons at canonical names): matrix re-run mean-abs 0.17–2.04. Interaction layer landed since: all four context menus with icons + clipboard items, `AgentHoverCard`, `RenameDialog`/`PaneMessageDialog`/`PaneCopyDialog`, `SidebarControl`, connection note, canvas session states, inbox organize wiring (`inbox_view.rs` live driver + agent-menu organize section + snoozed `until` meta), workspace close-confirm dialog, horizontal tab-strip scrolling (`ui.scroll().flex_row()`), T3 accent-token fixes. Surface contents landed for machines/sessions/agent-details/worktrees/mcp; `ContextCardTrigger` wired (card body open). Remaining: 12 surface contents, `WorkspaceContextCard`/`PaneContextCard` composites, drag/DnD, overflow chevrons |
-| Real-window evidence harness | exists | `scripts/capture-cpui.sh` — isolated `ht3cpui` fixture, real 1440×900 window, `-l` capture → `docs/design/evidence/cpui/`; `scripts/capture-shell-matrix.sh` drives the same-state Electron↔CPUI scenario matrix → `docs/design/evidence/shell-matrix/` |
+| Real-window evidence harness | exists | `scripts/capture22/cpui.sh` — isolated `ht3cpui` fixture, real 1440×900 window, `-l` capture → `docs/design/evidence/cpui/`; `scripts/matrix/capture-shell.sh` drives the same-state Electron↔CPUI scenario matrix → `docs/design/evidence/shell-matrix/` |
 | Split/resize propagation | established (code path; live evidence rides #938) | shell-level split resize works; pane rects are herdr-owned fractions — the Web canonical has **no interactive split-drag** |
 
 **Verdict: blocked — re-acceptance required (#908, 2026-12-04).**
@@ -156,7 +156,7 @@ not invent interactive split-drag. Child issue: #1015.
 pointer-button coverage and the font stack are established on the
 vendored line; font-residual defect fixes (settings/git/artifacts
 layout collapses found by re-triage) and IME device verification
-remain.** Contract: `docs/design/cpui-rendering-input.md`.
+remain.** Contract: `docs/design/cpui/rendering-input.md`.
 Child issue: L1c rendering/input foundation (PR #1021).
 
 ## L1d — Terminal Foundation (#938)

@@ -3,7 +3,7 @@
 Version: 1. Scope: the wire contract between bridge and UI —
 `shared/protocol.ts` (`ClientFrame`, `ServerFrame`, `SessionSnapshot`,
 `RPC_METHODS`, plugin boundary types) and the binary attach codec in
-`server/client-link.ts`. Implementation-independent: any future bridge
+`server/client/link.ts`. Implementation-independent: any future bridge
 (Rust or otherwise) must satisfy this contract, not the TypeScript types.
 
 ## Operations
@@ -105,6 +105,6 @@ Version: 1. Scope: the wire contract between bridge and UI —
 
 ## Evidence today
 
-`shared/protocol.test.ts`, `server/client-link.test.ts`,
-`server/guard.test.ts` (dev-server request guard), live attach exercised
-by `scripts/verify-terminal-input.ts`. Differential replay: #237.
+`shared/protocol.test.ts`, `server/client/link.test.ts`,
+`server/part01/guard.test.ts` (dev-server request guard), live attach exercised
+by `scripts/verify2/terminal-input.ts`. Differential replay: #237.

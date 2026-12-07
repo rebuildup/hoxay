@@ -1,0 +1,383 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surface.pane-grid",
+  "title": "Surfaces/WorkspaceCanvas",
+  "level": "surface",
+  "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+  "cases": [
+    {
+      "id": "live-split",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "live",
+          "machine": "local",
+          "machineLabel": "Local Mac",
+          "width": 720,
+          "height": 420,
+          "panes": [
+            {
+              "pane_id": "%1",
+              "title": "editor",
+              "agent_status": "working",
+              "agent": "claude",
+              "focused": true
+            },
+            {
+              "pane_id": "%2",
+              "title": "shell",
+              "agent_status": "idle",
+              "focused": false
+            }
+          ],
+          "layout": {
+            "area": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 40
+            },
+            "focused_pane_id": "%1",
+            "zoomed": false,
+            "tab_id": "tab-1",
+            "workspace_id": "ws-1",
+            "panes": [
+              {
+                "pane_id": "%1",
+                "focused": true,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 60,
+                  "height": 40
+                }
+              },
+              {
+                "pane_id": "%2",
+                "focused": false,
+                "rect": {
+                  "x": 60,
+                  "y": 0,
+                  "width": 60,
+                  "height": 40
+                }
+              }
+            ],
+            "splits": []
+          }
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "textbox",
+            "label": "terminal editor"
+          },
+          {
+            "role": "textbox",
+            "label": "terminal shell"
+          }
+        ]
+      }
+    },
+    {
+      "id": "live-single",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "live",
+          "machine": "local",
+          "machineLabel": "Local Mac",
+          "width": 720,
+          "height": 420,
+          "panes": [
+            {
+              "pane_id": "%1",
+              "terminal_title_stripped": "zsh — project",
+              "agent_status": "idle",
+              "focused": true
+            }
+          ],
+          "layout": {
+            "area": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 40
+            },
+            "focused_pane_id": "%1",
+            "zoomed": false,
+            "tab_id": "tab-1",
+            "workspace_id": "ws-1",
+            "panes": [
+              {
+                "pane_id": "%1",
+                "focused": true,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 120,
+                  "height": 40
+                }
+              }
+            ],
+            "splits": []
+          }
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "textbox",
+            "label": "terminal zsh — project"
+          }
+        ]
+      }
+    },
+    {
+      "id": "live-zoomed",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "live",
+          "machine": "local",
+          "machineLabel": "Local Mac",
+          "width": 720,
+          "height": 420,
+          "panes": [
+            {
+              "pane_id": "%1",
+              "title": "editor",
+              "agent_status": "working",
+              "focused": true
+            },
+            {
+              "pane_id": "%2",
+              "title": "shell",
+              "agent_status": "idle",
+              "focused": false
+            }
+          ],
+          "layout": {
+            "area": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 40
+            },
+            "focused_pane_id": "%1",
+            "zoomed": true,
+            "tab_id": "tab-1",
+            "workspace_id": "ws-1",
+            "panes": [
+              {
+                "pane_id": "%1",
+                "focused": true,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 60,
+                  "height": 40
+                }
+              },
+              {
+                "pane_id": "%2",
+                "focused": false,
+                "rect": {
+                  "x": 60,
+                  "y": 0,
+                  "width": 60,
+                  "height": 40
+                }
+              }
+            ],
+            "splits": []
+          }
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "textbox",
+            "label": "terminal editor"
+          }
+        ]
+      }
+    },
+    {
+      "id": "connecting",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "connecting",
+          "machine": "local",
+          "machineLabel": "Local Mac"
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "status"
+          }
+        ],
+        "text": [
+          "Connecting to Local Mac…"
+        ]
+      }
+    },
+    {
+      "id": "loading",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "loading",
+          "machine": "local",
+          "machineLabel": "Local Mac"
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "status"
+          }
+        ],
+        "text": [
+          "Loading session…"
+        ]
+      }
+    },
+    {
+      "id": "no-panes",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "no-panes",
+          "machine": "local",
+          "machineLabel": "Local Mac"
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "status"
+          }
+        ],
+        "text": [
+          "No panes in this tab."
+        ]
+      }
+    },
+    {
+      "id": "stale",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "stale",
+          "machine": "local",
+          "machineLabel": "Local Mac",
+          "status": "unreachable",
+          "detail": "Last seen 4m ago."
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "button",
+            "label": "Reconnect"
+          }
+        ],
+        "text": [
+          "Local Mac is unreachable",
+          "Last seen 4m ago."
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Reconnect"
+          },
+          "then": {
+            "role": [
+              {
+                "role": "button",
+                "label": "Reconnect"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "disabled",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "disabled",
+          "machine": "local",
+          "machineLabel": "Office PC"
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "button",
+            "label": "Open Connections"
+          }
+        ],
+        "text": [
+          "Office PC is disabled"
+        ]
+      }
+    },
+    {
+      "id": "error",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "error",
+          "machine": "local",
+          "machineLabel": "Office PC",
+          "message": "ssh handshake timed out"
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "button",
+            "label": "Retry"
+          }
+        ],
+        "text": [
+          "Could not reach Office PC",
+          "ssh handshake timed out"
+        ]
+      }
+    },
+    {
+      "id": "no-workspaces",
+      "root": {
+        "component": "src/shell/part02/WorkspaceCanvas.tsx#PaneGridFixture",
+        "props": {
+          "session": "no-workspaces",
+          "machine": "local",
+          "machineLabel": "Local Mac"
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "button",
+            "label": "New workspace"
+          }
+        ],
+        "text": [
+          "No workspaces",
+          "Local Mac has no workspaces in this herdr session."
+        ]
+      }
+    }
+  ]
+}

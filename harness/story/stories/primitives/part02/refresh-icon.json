@@ -1,0 +1,73 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.refresh-icon",
+  "title": "UI/RefreshIcon",
+  "level": "primitive",
+  "component": "src/components/ui/part02/refresh-icon.tsx#RefreshIcon",
+  "cases": [
+    {
+      "id": "sizes",
+      "root": {
+        "layout": "row",
+        "gap": "md",
+        "children": [
+          {
+            "component": "src/components/ui/part02/refresh-icon.tsx#RefreshIcon",
+            "props": {
+              "size": "xs"
+            }
+          },
+          {
+            "component": "src/components/ui/part02/refresh-icon.tsx#RefreshIcon",
+            "props": {
+              "size": "sm"
+            }
+          },
+          {
+            "component": "src/components/ui/part02/refresh-icon.tsx#RefreshIcon",
+            "props": {
+              "size": "md"
+            }
+          },
+          {
+            "component": "src/components/ui/part02/refresh-icon.tsx#RefreshIcon",
+            "props": {
+              "size": "lg"
+            }
+          }
+        ],
+        "align": "center"
+      },
+      "expect": {
+        "absent_text": [
+          "zzz-no-such-text-zzz"
+        ]
+      }
+    },
+    {
+      "id": "refreshing",
+      "root": {
+        "layout": "row",
+        "gap": "md",
+        "children": [
+          {
+            "component": "src/components/ui/part02/refresh-icon.tsx#RefreshIcon",
+            "props": {
+              "refreshing": true
+            }
+          },
+          {
+            "component": "src/components/ui/part02/refresh-icon.tsx#RefreshIcon"
+          }
+        ],
+        "align": "center"
+      },
+      "expect": {
+        "absent_text": [
+          "zzz-no-such-text-zzz"
+        ]
+      }
+    }
+  ]
+}

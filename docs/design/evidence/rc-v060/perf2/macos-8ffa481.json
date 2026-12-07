@@ -1,0 +1,40 @@
+{
+  "format": "herdr-t3/perf-baseline",
+  "version": 1,
+  "recorded_at": "2026-11-25T12:25:45.603Z",
+  "git_sha": "8ffa4818ad533def6d80b76ae36f76738fab1f9a",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "hostname": "mac",
+    "cpu_model": "Apple M5",
+    "cpu_count": 10,
+    "mem_total_bytes": 25769803776
+  },
+  "bun_version": "1.4.4",
+  "workload": {
+    "bench": "scripts/bench/perf-terminal.ts",
+    "seed": 42,
+    "ticks": 400,
+    "note": "ANSI streaming decode+frame, base64 bridge hop; fixed LCG seed 42 inside bench"
+  },
+  "bench": {
+    "command": "bun /Users/rebui/work/herdr-t3-rc/scripts/perf-terminal-bench.ts",
+    "iterations": 7,
+    "totals_ms": [
+      345,
+      356,
+      364,
+      375,
+      401,
+      410,
+      486
+    ],
+    "p50_ms": 375,
+    "p95_ms": 486,
+    "min_ms": 345,
+    "max_ms": 486,
+    "cv": 0.1136063239968625,
+    "cells_decoded_total": 1912344
+  }
+}

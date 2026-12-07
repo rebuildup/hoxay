@@ -1,0 +1,545 @@
+{
+  "format": "hoxay/tui-parity-report",
+  "version": 1,
+  "git_sha": "4132635047862703cf1d07bd2c505da280f594e6",
+  "recorded_at": "2026-11-28T16:31:22.930Z",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "loadavg": [
+      35.11328125,
+      30.47265625,
+      36.84912109375
+    ],
+    "cpus": 10
+  },
+  "herdr_version": "herdr 0.9.5",
+  "phases": [
+    {
+      "phase": "tui",
+      "pass": true,
+      "failures": [],
+      "details": {
+        "session": "ht3paritytui",
+        "panes": 2,
+        "samples": [
+          {
+            "label": "startup.first-frame",
+            "ms": 83.866
+          },
+          {
+            "label": "workspace.switch via prefix+w → Down → Enter",
+            "ms": 315
+          },
+          {
+            "label": "terminal.input-delivery",
+            "ms": 276
+          },
+          {
+            "label": "scroll via prefix+[ (copy mode) → PageUp",
+            "ms": 317
+          }
+        ]
+      }
+    },
+    {
+      "phase": "gui",
+      "pass": false,
+      "failures": [
+        "startup.operable: stuck at observe-unavailable — spawn→operable exceeded 5000ms",
+        "workspace.switch(ui-a→ui-b): workspace.switch(w0): no state change within 5000ms",
+        "terminal.scroll: terminal.scroll(10): no state change within 5000ms"
+      ],
+      "details": {
+        "cdpPort": 49993,
+        "session": "ht3paritygui",
+        "sidebar.readyMs": 10842,
+        "samples": [
+          {
+            "operation": "workspace.switch(wZ)",
+            "ms": 59,
+            "deadlineMs": 5000,
+            "detail": {
+              "workspaceId": "wZ"
+            }
+          },
+          {
+            "operation": "terminal.input-delivery",
+            "ms": 214,
+            "deadlineMs": 5000,
+            "detail": {
+              "paneId": "wZ:p1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "phase": "floor",
+      "pass": true,
+      "failures": [],
+      "details": {
+        "socketPath": "/Users/rebui/.config/herdr/sessions/ht3parityfloor/herdr.sock",
+        "results": [
+          {
+            "method": "session.snapshot",
+            "iterations": 20,
+            "p50": 197.23,
+            "p95": 215.69,
+            "max": 218.06,
+            "errors": 0
+          },
+          {
+            "method": "workspace.focus",
+            "iterations": 20,
+            "p50": 162.88,
+            "p95": 206.4,
+            "max": 296.57,
+            "errors": 0
+          }
+        ]
+      }
+    },
+    {
+      "phase": "workflow.tui",
+      "pass": false,
+      "failures": [
+        "terminal.editor.roundtrip: tui could not focus pane w4:p1 (focused=)",
+        "terminal.scrollback.read: tui could not focus pane w5:p1 (focused=)",
+        "agents.visibility: agents not visible in the client: alpha, beta, gamma",
+        "agents.blocked.prompt: tui could not focus pane w6:p3 (focused=)",
+        "workspace.switch.continuity: Command failed: herdr --session ht3wftui pane process-info w4:p1\nunknown option: w4:p1\n",
+        "client.restart.continuity: agents did not survive the client restart: alpha, beta, gamma"
+      ],
+      "details": {
+        "report": {
+          "side": "tui",
+          "session": "ht3wftui",
+          "startedAt": "2026-11-28T16:20:56.593Z",
+          "finishedAt": "2026-11-28T16:21:43.159Z",
+          "host": {
+            "loadavg": [
+              26.53857421875,
+              35.0009765625,
+              45.03271484375
+            ],
+            "cpus": 10,
+            "platform": "darwin",
+            "arch": "arm64"
+          },
+          "results": [
+            {
+              "id": "terminal.editor.roundtrip",
+              "dimension": "terminal-compatibility",
+              "title": "Edit and save a file with Neovim through the client",
+              "side": "tui",
+              "pass": false,
+              "failure": "tui could not focus pane w4:p1 (focused=)",
+              "ms": 10599
+            },
+            {
+              "id": "terminal.scrollback.read",
+              "dimension": "information-visibility",
+              "title": "Scroll back through a long output and read earlier rows",
+              "side": "tui",
+              "pass": false,
+              "failure": "tui could not focus pane w5:p1 (focused=)",
+              "ms": 10699
+            },
+            {
+              "id": "agents.visibility",
+              "dimension": "agent-management",
+              "title": "See every agent and its state at a glance",
+              "side": "tui",
+              "pass": false,
+              "failure": "agents not visible in the client: alpha, beta, gamma",
+              "ms": 1893,
+              "detail": {
+                "missing": [
+                  "alpha",
+                  "beta",
+                  "gamma"
+                ],
+                "visibleStates": [],
+                "screenSample": " spaces                  │   1      +\n                         │mac:~ rebui$ gwf-edit\n · wf-edit               │-sh: gwf-edit: command not found\n · wf-scroll             │mac:~ rebui$\n · wf-agents             │\n · wf-edit               │\n · wf-scroll             │\n · wf-agents             │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n new                 menu│\n─────────────────────────│\n agents           grouped│\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                        «│",
+                "serverSample": "{\"id\":\"cli:agent:list\",\"result\":{\"agents\":[],\"type\":\"agent_list\"}}\n"
+              }
+            },
+            {
+              "id": "agents.blocked.prompt",
+              "dimension": "agent-management",
+              "title": "Answer an agent that is blocked and waiting",
+              "side": "tui",
+              "pass": false,
+              "failure": "tui could not focus pane w6:p3 (focused=)",
+              "ms": 10441
+            },
+            {
+              "id": "workspace.switch.continuity",
+              "dimension": "response-performance",
+              "title": "Move between workspaces without losing work or agent state",
+              "side": "tui",
+              "pass": false,
+              "failure": "Command failed: herdr --session ht3wftui pane process-info w4:p1\nunknown option: w4:p1\n",
+              "ms": 6622
+            },
+            {
+              "id": "client.restart.continuity",
+              "dimension": "reconnect",
+              "title": "Restart the client without losing sessions, agents or processes",
+              "side": "tui",
+              "pass": false,
+              "failure": "agents did not survive the client restart: alpha, beta, gamma",
+              "ms": 3289,
+              "detail": {
+                "missing": [
+                  "alpha",
+                  "beta",
+                  "gamma"
+                ],
+                "screenSample": " spaces                  │   1      +\n                         │mac:~ rebui$ gwf-edit\n · wf-edit               │-sh: gwf-edit: command not found\n · wf-scroll             │mac:~ rebui$\n · wf-agents             │\n · wf-edit               │\n · wf-scroll             │\n · wf-agents             │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n new                 menu│\n─────────────────────────│\n agents           grouped│\n                         │\n                         │\n           "
+              }
+            }
+          ],
+          "pass": false,
+          "failures": [
+            "terminal.editor.roundtrip: tui could not focus pane w4:p1 (focused=)",
+            "terminal.scrollback.read: tui could not focus pane w5:p1 (focused=)",
+            "agents.visibility: agents not visible in the client: alpha, beta, gamma",
+            "agents.blocked.prompt: tui could not focus pane w6:p3 (focused=)",
+            "workspace.switch.continuity: Command failed: herdr --session ht3wftui pane process-info w4:p1\nunknown option: w4:p1\n",
+            "client.restart.continuity: agents did not survive the client restart: alpha, beta, gamma"
+          ]
+        }
+      }
+    },
+    {
+      "phase": "capability",
+      "pass": true,
+      "failures": [],
+      "details": {
+        "herdrVersion": "herdr 0.9.5",
+        "herdrMethods": 102,
+        "hoxayMethods": 39,
+        "checks": [
+          {
+            "id": "bridge-methods-exist-in-herdr",
+            "pass": true,
+            "failures": []
+          },
+          {
+            "id": "implemented-methods-are-classified",
+            "pass": true,
+            "failures": []
+          },
+          {
+            "id": "herdr-methods-are-classified-or-implemented",
+            "pass": true,
+            "failures": []
+          },
+          {
+            "id": "tui-features-are-mapped",
+            "pass": true,
+            "failures": []
+          }
+        ]
+      }
+    },
+    {
+      "phase": "efficiency",
+      "pass": true,
+      "failures": [],
+      "details": {
+        "tasks": [
+          {
+            "id": "switch-workspace",
+            "task": "switch to another workspace",
+            "tuiActions": 3,
+            "hoxayActions": 1,
+            "delta": 2,
+            "pass": true
+          },
+          {
+            "id": "create-workspace",
+            "task": "create a workspace",
+            "tuiActions": 2,
+            "hoxayActions": 2,
+            "delta": 0,
+            "pass": true
+          },
+          {
+            "id": "rename-workspace",
+            "task": "rename a workspace",
+            "tuiActions": 2,
+            "hoxayActions": 2,
+            "delta": 0,
+            "pass": true
+          },
+          {
+            "id": "close-workspace",
+            "task": "close a workspace",
+            "tuiActions": 2,
+            "hoxayActions": 2,
+            "delta": 0,
+            "pass": true
+          },
+          {
+            "id": "new-tab",
+            "task": "open a new tab",
+            "tuiActions": 2,
+            "hoxayActions": 1,
+            "delta": 1,
+            "pass": true
+          },
+          {
+            "id": "switch-tab",
+            "task": "switch to another tab",
+            "tuiActions": 2,
+            "hoxayActions": 1,
+            "delta": 1,
+            "pass": true
+          },
+          {
+            "id": "split-pane",
+            "task": "split the focused pane",
+            "tuiActions": 2,
+            "hoxayActions": 1,
+            "delta": 1,
+            "pass": true
+          },
+          {
+            "id": "close-pane",
+            "task": "close the focused pane",
+            "tuiActions": 2,
+            "hoxayActions": 1,
+            "delta": 1,
+            "pass": true
+          },
+          {
+            "id": "zoom-pane",
+            "task": "zoom / unzoom the focused pane",
+            "tuiActions": 2,
+            "hoxayActions": 1,
+            "delta": 1,
+            "pass": true
+          },
+          {
+            "id": "focus-pane",
+            "task": "move focus to the neighbouring pane",
+            "tuiActions": 2,
+            "hoxayActions": 1,
+            "delta": 1,
+            "pass": true
+          },
+          {
+            "id": "resize-pane",
+            "task": "resize a pane",
+            "tuiActions": 3,
+            "hoxayActions": 1,
+            "delta": 2,
+            "pass": true
+          },
+          {
+            "id": "goto-search",
+            "task": "jump to a workspace, tab or pane by name",
+            "tuiActions": 4,
+            "hoxayActions": 4,
+            "delta": 0,
+            "pass": true
+          },
+          {
+            "id": "new-worktree",
+            "task": "create a worktree-backed workspace",
+            "tuiActions": 2,
+            "hoxayActions": 2,
+            "delta": 0,
+            "pass": true
+          },
+          {
+            "id": "search-scrollback",
+            "task": "search inside the focused pane's scrollback",
+            "tuiActions": 2,
+            "hoxayActions": 2,
+            "delta": 0,
+            "pass": true
+          },
+          {
+            "id": "help-overlay",
+            "task": "look up the available keybindings",
+            "tuiActions": 2,
+            "hoxayActions": 2,
+            "delta": 0,
+            "pass": true
+          }
+        ]
+      }
+    }
+  ],
+  "catalog": [
+    {
+      "id": "capability.rpc-surface",
+      "dimension": "capability",
+      "evidence": "measured"
+    },
+    {
+      "id": "capability.tui-only-features",
+      "dimension": "capability",
+      "evidence": "measured"
+    },
+    {
+      "id": "startup.packaged-5s",
+      "dimension": "startup",
+      "evidence": "measured",
+      "reference": "#601/#603 established the measurement path; #640 re-runs it on the current candidate"
+    },
+    {
+      "id": "response.workspace-switch",
+      "dimension": "response-performance",
+      "evidence": "measured"
+    },
+    {
+      "id": "response.scroll",
+      "dimension": "response-performance",
+      "evidence": "measured"
+    },
+    {
+      "id": "terminal.input-delivery",
+      "dimension": "terminal-input",
+      "evidence": "measured",
+      "reference": "#434/#478 covered bracketed-paste delivery on the GUI side; #640 adds the TUI side of the same check"
+    },
+    {
+      "id": "terminal.paste-multiline",
+      "dimension": "terminal-input",
+      "evidence": "contract",
+      "reference": "#434/#478 (GUI side, PASS); the TUI side is covered by the same contract in the upstream client"
+    },
+    {
+      "id": "terminal.ime-composition",
+      "dimension": "terminal-input",
+      "evidence": "contract",
+      "reference": "src/lib/ghostty/part01/inputPolicy.test.ts (deterministic half) + docs/design/part02/verification.md row 1 (real IME leg)"
+    },
+    {
+      "id": "mouse.capture-reporting",
+      "dimension": "mouse",
+      "evidence": "contract",
+      "reference": "docs/design/part02/verification.md rows 4–6 (real-machine checklist)"
+    },
+    {
+      "id": "mouse.shift-drag-select",
+      "dimension": "mouse",
+      "evidence": "contract",
+      "reference": "docs/design/part02/verification.md row 5; #427 (inverse drag), #433 (edge auto-scroll), #436 (scroll follow), #440/#441 (copy-on-select, overlay motion)"
+    },
+    {
+      "id": "scroll.selection-and-copy",
+      "dimension": "scroll",
+      "evidence": "contract",
+      "reference": "#427/#433/#436/#440/#441 (GUI side, PASS); the TUI's copy mode is the baseline behaviour"
+    },
+    {
+      "id": "pane-ops.equivalence",
+      "dimension": "pane-ops",
+      "evidence": "measured"
+    },
+    {
+      "id": "agent.management",
+      "dimension": "agent-management",
+      "evidence": "contract",
+      "reference": "#151 (agent shelves), #113 (agent actions), docs/design/part02/verification.md row 7"
+    },
+    {
+      "id": "reconnect.draft-preserved",
+      "dimension": "reconnect",
+      "evidence": "contract",
+      "reference": "#5 / scripts/verify2/reconnect-draft.ts (GUI side, PASS on both OS)"
+    },
+    {
+      "id": "reconnect.resume-session",
+      "dimension": "reconnect",
+      "evidence": "contract",
+      "reference": "#5 (session survival), AGENTS.md §3"
+    },
+    {
+      "id": "efficiency.actions-per-task",
+      "dimension": "operational-efficiency",
+      "evidence": "measured"
+    },
+    {
+      "id": "stability.long-run",
+      "dimension": "long-run-stability",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.continuous-development",
+      "dimension": "response-performance",
+      "evidence": "measured"
+    }
+  ],
+  "open_items": [
+    {
+      "id": "startup.packaged-5s",
+      "dimension": "startup",
+      "evidence": "measured"
+    },
+    {
+      "id": "response.workspace-switch",
+      "dimension": "response-performance",
+      "evidence": "measured",
+      "note": "the shared herdr round trip is measured separately (engine floor) so the comparison is client overhead, not wire time"
+    },
+    {
+      "id": "response.scroll",
+      "dimension": "response-performance",
+      "evidence": "measured"
+    },
+    {
+      "id": "terminal.input-delivery",
+      "dimension": "terminal-input",
+      "evidence": "measured"
+    },
+    {
+      "id": "pane-ops.equivalence",
+      "dimension": "pane-ops",
+      "evidence": "measured",
+      "note": "run.ts pane-ops drives the same 12-step op sequence twice — herdr TUI prefix bindings in a pty vs the packaged app's pointer surfaces over CDP — and diffs the normalized `herdr api snapshot` signature after every step (ids and geometry stripped; split directions, ratios, labels, focus and zoom must match)"
+    },
+    {
+      "id": "stability.long-run",
+      "dimension": "long-run-stability",
+      "evidence": "measured",
+      "note": "the soak legs keep each client attached under fixture output and probe on a fixed cadence; the memory-budget half is measured separately by scripts/bench/perf-memory.ts (#499)"
+    },
+    {
+      "id": "workflow.continuous-development",
+      "dimension": "response-performance",
+      "evidence": "measured",
+      "note": "run.ts workflow runs the tasks.ts corpus — real Neovim edit/save, scrollback read, agent visibility, blocked-agent prompt, workspace continuity, client restart — on each client and judges outcomes against the herdr server, not the client's own rendering. Live agent-CLI cognition (a real Codex/Claude Code task) remains covered by the contract references on agent.management; the TUI fallback judgement is what this row automates"
+    }
+  ],
+  "comparisons": [
+    {
+      "operation": "workspace.switch",
+      "tuiMs": 315,
+      "hoxayMs": 59,
+      "floorMs": 162.88,
+      "hoxayOverheadMs": -104,
+      "ratio": 0.19,
+      "overheadBudgetMs": 1000,
+      "ratioBudget": 3,
+      "pass": true
+    },
+    {
+      "operation": "terminal.input-delivery",
+      "tuiMs": 276,
+      "hoxayMs": 214,
+      "floorMs": 0,
+      "hoxayOverheadMs": 214,
+      "ratio": 0.78,
+      "overheadBudgetMs": 1000,
+      "ratioBudget": 3,
+      "pass": true
+    }
+  ]
+}

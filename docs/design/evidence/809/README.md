@@ -1,19 +1,19 @@
 # Evidence — #809 first Electron↔GPUI comparison run
 
-Program #801. First pass of the `docs/design/verification.md` state
+Program #801. First pass of the `docs/design/part02/verification.md` state
 matrix against the current `release-0-9-0` + `804` ui-kit branch.
 Raw PNGs are gitignored; `manifest.json` is the committed record.
 
 ## Captures (isolated session `ht3cmp`, same two-workspace
 scrollback fixture on both sides)
 
-Electron (`scripts/capture-evidence.ts`, headless Chrome CDP,
+Electron (`scripts/evidence/capture.ts`, headless Chrome CDP,
 2880x1800): `01-sidebar-populated`, `02-sidebar-collapsed`,
 `03-command-palette`, `04-sidebar-context-menu`,
 `05-pane-context-menu`, `07-pane-split`, `08-pane-zoomed`,
 `09-dark`, `10-light`, `11-narrow`, `12-narrow-sheet` — 10 states.
 
-GPUI (`scripts/capture-gpui.sh`, real `herdr-ui` window,
+GPUI (`scripts/gpui/capture.sh`, real `herdr-ui` window,
 screencapture region): `01-fixture-initial`, `02-fixture-settled` —
 fixture initial state only.
 
@@ -58,9 +58,9 @@ not isolated to one surface.
 
 ```sh
 herdr --session ht3cmp server &
-# seed fixture (same commands as scripts/capture-gpui.sh)
+# seed fixture (same commands as scripts/gpui/capture.sh)
 HERDR_SOCKET=~/.config/herdr/sessions/ht3cmp/herdr.sock scripts/dev.sh &
 HERDR_SOCKET=~/.config/herdr/sessions/ht3cmp/herdr.sock \
-  bun scripts/capture-evidence.ts /tmp/electron
-UI_SESSION=ht3cmp scripts/capture-gpui.sh /tmp/gpui
+  bun scripts/evidence/capture.ts /tmp/electron
+UI_SESSION=ht3cmp scripts/gpui/capture.sh /tmp/gpui
 ```

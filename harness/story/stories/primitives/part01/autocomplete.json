@@ -1,0 +1,95 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.autocomplete",
+  "title": "UI/Autocomplete",
+  "level": "primitive",
+  "component": "src/components/ui/part01/autocomplete.tsx#Autocomplete",
+  "cases": [
+    {
+      "id": "list",
+      "root": {
+        "component": "src/components/ui/part01/autocomplete.tsx#Autocomplete",
+        "props": {
+          "open": true
+        },
+        "children": [
+          {
+            "layout": "column",
+            "gap": "md",
+            "children": [
+              {
+                "component": "src/components/ui/part01/autocomplete.tsx#AutocompleteInput",
+                "props": {
+                  "placeholder": "Search panes\u2026"
+                }
+              },
+              {
+                "component": "src/components/ui/part01/autocomplete.tsx#AutocompletePopup",
+                "children": [
+                  {
+                    "component": "src/components/ui/part01/autocomplete.tsx#AutocompleteList",
+                    "children": [
+                      {
+                        "component": "src/components/ui/part01/autocomplete.tsx#AutocompleteGroup",
+                        "children": [
+                          {
+                            "component": "src/components/ui/part01/autocomplete.tsx#AutocompleteGroupLabel",
+                            "children": [
+                              {
+                                "text": "Panes"
+                              }
+                            ]
+                          },
+                          {
+                            "component": "src/components/ui/part01/autocomplete.tsx#AutocompleteItem",
+                            "children": [
+                              {
+                                "text": "editor \u2014 zed"
+                              }
+                            ]
+                          },
+                          {
+                            "component": "src/components/ui/part01/autocomplete.tsx#AutocompleteItem",
+                            "children": [
+                              {
+                                "text": "shell \u2014 zsh"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "combobox",
+            "count": 1
+          },
+          {
+            "role": "option",
+            "count": 2
+          }
+        ],
+        "text": [
+          "Panes",
+          "editor \u2014 zed",
+          "shell \u2014 zsh"
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Dismiss" }
+        }
+      ]
+    }
+  ]
+}

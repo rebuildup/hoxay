@@ -1,7 +1,7 @@
 /**
  * TS adapter for bridge attach-session ops (issue #600, H-NI-6).
  *
- * Drives the real `createBridgeSession` (server/bridge-core.ts) over fake
+ * Drives the real `createBridgeSession` (server/bridge/core.ts) over fake
  * transports — the same JSON-lines api connector and bincode client
  * connector the bridge-core contract tests use — so scenarios observe the
  * production attach/mode-negotiation/delivery code, not a re-implementation.
@@ -13,16 +13,16 @@
  *
  * Ops are deliberately language-neutral (JSON in, normalized JSON out —
  * wire variant numbers, decoded ClientInput texts, frame types, herdr
- * request methods). `crates/herdr-bridge` implements the same op family
+ * request methods). `../../../crates/herdr-bridge` implements the same op family
  * against its session state machine so the scenario files under
  * harness/scenarios/bridge/ run differentially; see harness/README.md.
  */
 import type { ClientFrame, ServerFrame, SessionSnapshot } from "../../../shared/protocol.ts";
-import { createBridgeSession, type BridgeEndpoint, type BridgeSession, type SnapshotDetail } from "../../../server/bridge-core.ts";
-import { decodeVarint } from "../../../server/client-link.ts";
-import { metricsSnapshot } from "../../../server/metrics.ts";
-import type { ByteStream, Connector, SocketHandlers } from "../../../server/socket.ts";
-import type { Adapter, Observation } from "../types.ts";
+import { createBridgeSession, type BridgeEndpoint, type BridgeSession, type SnapshotDetail } from "../../../server/bridge/core.ts";
+import { decodeVarint } from "../../../server/client/link.ts";
+import { metricsSnapshot } from "../../../server/part02/metrics.ts";
+import type { ByteStream, Connector, SocketHandlers } from "../../../server/part02/socket.ts";
+import type { Adapter } from "../types.ts";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

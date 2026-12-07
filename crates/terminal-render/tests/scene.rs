@@ -57,7 +57,7 @@ fn scene(cols: u16, rows: u16) -> GhosttyScene<FakeMetrics> {
     GhosttyScene::new(session, options(), FakeMetrics { cell_w: 8.0 })
 }
 
-fn texts<'a>(ops: &'a [PaintOp]) -> Vec<&'a str> {
+fn texts(ops: &[PaintOp]) -> Vec<&str> {
     ops.iter()
         .filter_map(|op| match op {
             PaintOp::FillText { text, .. } => Some(text.as_str()),
@@ -280,8 +280,7 @@ fn background_image_geometry_modes() {
         .text
         .iter()
         .find_map(|o| match o {
-            PaintOp::DrawImage { image, repeat, alpha, .. }
-                if matches!(image, terminal_render::ImageRef::Background) =>
+            PaintOp::DrawImage { image: terminal_render::ImageRef::Background, repeat, alpha, .. } =>
             {
                 Some((*repeat, *alpha))
             }
