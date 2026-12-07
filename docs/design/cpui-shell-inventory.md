@@ -526,6 +526,21 @@ simplified renderings are not a reference.
     components and `*_surface.rs` internals — outside the
     product-shell capture path; recorded as follow-up, not
     substituted.
+  - 2026-12-07 narrow sheet mode landed (#1015 unproven contract):
+    `RIGHT_PANEL_NARROW_QUERY` (980px) now switches the right panel
+    from the docked column to the canonical `Sheet side="right"` —
+    `panel_block = 0`, `bg-background/60` scrim with outside-press
+    light-dismiss, `narrow_sheet_width` = `min(42vw,28rem)` floored
+    320px / `min(88vw,24rem)` under 760px, slim title row
+    (`narrow && activeSurface`) above the shared tab bar, `bg-popover`
+    sheet surface (canonical `SheetPopup` tone — the docked
+    `bg-background` does not apply), docked resize handle skipped.
+    Recorded diffs: backdrop blur unported, `SheetHeader sr-only`
+    unported, `keepMounted`-while-closed unmounted (state lives in the
+    store). The `narrow` capture scenario now seeds the open panel;
+    masked mean-abs `narrow` 3.49 (scrim + sheet overlay residual —
+    glyph AA / unported blur class), lit% 1.5 vs 2.0; evidence WebP +
+    manifest regenerated.
 
 Still open per §1: §1.3 workspace drag-reorder (connection
 note landed; `closed`→retrying leg recorded; all three sidebar context
@@ -710,7 +725,7 @@ detail polish.
 | Tab bar = 52px row: scrollable chip tabs (`h-6` chips, icon+`max-w-36 truncate` title, active accent+ring, × `icon-xs`), overflow chevrons, "+" add `Menu` (17 surfaces, git/agent-details pane-scoped + disabled), "Hide panel" `icon-xs` | 52px tab bar — canonical chip metrics (h-6, pl-1/pr-1.5, gap-0.5, inner px-1.5 py-0.5, icon 14, title 12px max-w-36 clip, × 24px/12px hover-gated on inactive chips via `panel_chip_hover`), "+"/hide 24px `icon-xs` boxes, canonical paddings; "+" `panel_add_menu` (17-order, anchored, light-dismiss) + "Hide panel" `SidebarCollapsed` glyph | implemented — chip strip is `ui.scroll_tracked().flex_row()`; overflow chevron group (ghost icon-xs, `max(120, viewport*0.75)` paging, `TAB_SCROLL_EDGE_TOLERANCE=1` disable) + active-chip scrollIntoView nearest landed on the vendored tracked-scroll patch; inactive-chip × hover-reveal landed via `panel_chip_hover`; tab drag-reorder remains (no CPUI DnD primitive) |
 | All surfaces stay mounted (hidden inactive) — scroll/selection survives | data pumps stay live for every open surface; only the active surface paints | implemented |
 | `ownsDesktopTitleBar` on Electron wide → drag region + WCO inset + fixed controls strip | n/a decision needed for CPUI window chrome (L1a) | contract decision — record |
-| Narrow sheet mode (`max-width: 980px`) | deferred divergence already recorded | keep recorded |
+| Narrow sheet mode (`max-width: 980px`) | `narrow_panel_sheet` — below `NARROW_PANEL_QUERY` (980px) the panel leaves layout flow (`panel_block = 0`) and renders as a `Sheet side="right"` overlay: `bg-background/60` scrim with outside-press light-dismiss (backdrop blur recorded diff — no cpui backdrop-filter), right-edge sheet at `narrow_sheet_width` = `min(42vw,28rem)` floored 320px, `min(88vw,24rem)` under 760px; slim title row (`narrow && activeSurface`) + same tab bar/surfaces via `right_panel(sheet_w)`; docked resize handle skipped (canonical sheet has none); `SheetHeader sr-only`/`keepMounted`-while-closed unported (cpui has no sr-only; panel state lives in the store) | implemented — `narrow` scenario seeds the open panel; evidence WebP regenerated |
 | Resize handle: absolute left-edge 4px strip, `role=separator`, drag + ArrowLeft/Right ±16 (Shift ±48), `aria-valuemin/max/now`, persist on release | custom `panel_resize_handle` — 5px grab strip + 1px line, `CursorIcon::ResizeHorizontal`, drag (panel on right → left-drag grows) + ArrowLeft/Right ±16 / Shift ±48 while focused, persist on release | implemented — `ui.resizable` was replaced by the custom handle so Shift ±48 landed; ARIA separator semantics unported (no row-level a11y API) |
 | Width cap `min(0.7·window, row−360)`, min 360, default 540, persisted | `panel_max_w` per frame; stored width read-clamped ≥360, rendered column + layout block clamp to `[360, panel_max_w]` every frame (`clampedWidth` parity — cap never rewrites stored width, panel restores on regrow); drag/keyboard clamp to same | verified — render-time clamp gap fixed (`panel_render_w`) |
 
@@ -740,7 +755,7 @@ nothing ships as a stand-in.
 Recorded non-goals for this gate (tracked, not substituted): context
 menus, rename/close/message/copy dialogs, hover tooltips/cards, drag
 reorder/swap (HTML5 DnD), inline rename inputs, agent organize mutations
-(inbox plugin projection), narrow sheet mode, mobile sheet.
+(inbox plugin projection), mobile sheet.
 
 ## 3. Ledger corrections required
 

@@ -105,9 +105,11 @@ slice. `wco:`/`drag-region` reservations are L1a scope.
 - Overlays (command palette, dialogs, toasts) render last in the root
   stack — above every region, unclipped.
 - Narrow-viewport right-panel *sheet* mode (`RightPanel` `narrow`
-  breakpoint, `w-[min(42vw,28rem)]`) is desktop-deferred: the CPUI
-  target is macOS/Windows desktop windows; recorded as a known
-  divergence until a narrow layout is required.
+  breakpoint at `max-width: 980px`) is implemented: below the query the
+  panel leaves layout flow and renders as a right-edge `Sheet` overlay
+  (`bg-background/60` scrim + light-dismiss, `min(42vw,28rem)` width
+  floored at 320px, `min(88vw,24rem)` under 760px) over the full-width
+  content column. Backdrop blur is a recorded diff.
 
 ## 6. L1a handoff
 

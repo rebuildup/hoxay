@@ -433,7 +433,10 @@ PY
 spec_split_right()      { SPEC_SET='{}'; }
 spec_zoomed()     { SPEC_SET='{}'; }
 spec_overflow()   { SPEC_SET='{}'; }
-spec_narrow()     { SPEC_SET='{}'; }
+# `narrow` (900px ≤ RIGHT_PANEL_NARROW_QUERY) seeds the same open
+# panel as `panel-open` — the capture proves the canonical `Sheet`
+# overlay branch, not the docked column.
+spec_narrow()     { spec_panel_open; }
 spec_multi_machine() { SPEC_SET='{}'; }
 spec_pane_menu() {
   # Interaction leg (#1015 §2.6): the ⋯ pane-actions DropdownMenu open.

@@ -21,19 +21,19 @@
   "file": "narrow/cpui/01-narrow-initial.webp",
   "width": 1800,
   "height": 1280,
-  "bytes": 36750
+  "bytes": 59032
  },
  {
   "file": "narrow/cpui/02-narrow-settled.webp",
   "width": 1800,
   "height": 1280,
-  "bytes": 36750
+  "bytes": 44976
  },
  {
   "file": "narrow/electron.webp",
   "width": 1800,
   "height": 1280,
-  "bytes": 34404
+  "bytes": 54494
  },
  {
   "file": "overflow/cpui/01-overflow-initial.webp",

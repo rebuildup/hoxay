@@ -52,6 +52,14 @@ const PANEL_DEFAULT_WIDTH: f32 = 540.0;
 const PANEL_MIN_WIDTH: f32 = 360.0;
 const PANEL_MAX_FRACTION: f32 = 0.7;
 const PANEL_SIBLING_MIN_WIDTH: f32 = 360.0;
+/// `RIGHT_PANEL_NARROW_QUERY` (`(max-width: 980px)` in
+/// `src/shell/rightPanelStore.ts`) — below this window width the
+/// docked panel is replaced by the canonical `Sheet` overlay
+/// (see `narrow_panel_sheet`).
+const NARROW_PANEL_QUERY: f32 = 980.0;
+/// Sheet width: `w-[min(42vw,28rem)] min-w-80 max-w-[28rem]`, with
+/// `max-[760px]:w-[min(88vw,24rem)] max-[760px]:min-w-0`.
+const NARROW_SHEET_MOBILE_QUERY: f32 = 760.0;
 const SIDEBAR_WIDTH_KEY: &str = "herdr-t3:sidebar-width";
 const SIDEBAR_OPEN_KEY: &str = "herdr-t3:sidebar-open";
 const PANEL_WIDTH_KEY: &str = "herdr-t3:right-panel-width";
@@ -683,7 +691,15 @@ impl ShellView {
         // The resize handle overlays the panel's left edge (canonical
         // `absolute` strip) — it adds no layout width, so the block is
         // just the clamped panel width.
-        let panel_block = if panel_open { panel_render_w } else { 0.0 };
+        // Canonical: at or below `RIGHT_PANEL_NARROW_QUERY` the panel
+        // leaves layout flow entirely — `RightPanel` renders a `Sheet`
+        // overlay instead of the docked column, so no block width.
+        let narrow_panel = win_w <= NARROW_PANEL_QUERY;
+        let panel_block = if panel_open && !narrow_panel {
+            panel_render_w
+        } else {
+            0.0
+        };
         let content_w = (win_w - sidebar_block - panel_block).max(0.0);
         // Content column = 52px header + canvas; the canvas pads 8px,
         // so the frame area is what remains.
@@ -759,6 +775,7 @@ impl ShellView {
                     is_settings,
                     dark,
                     panel_max_w,
+                    narrow_panel,
                     frame_area_w,
                     frame_area_h,
                     router,
@@ -778,6 +795,7 @@ impl ShellView {
                     is_settings,
                     dark,
                     panel_max_w,
+                    narrow_panel,
                     frame_area_w,
                     frame_area_h,
                     router,
@@ -1165,6 +1183,7 @@ fn content_region(
     is_settings: bool,
     dark: bool,
     panel_max_w: f32,
+    narrow_panel: bool,
     frame_area_w: f32,
     frame_area_h: f32,
     router: &mut Router,
@@ -1207,18 +1226,34 @@ fn content_region(
         // Canonical: render whenever `is_open` — an empty surface list
         // shows the "Open a surface" launcher (RightPanelEmptyState).
         if state.is_open {
-            right_panel(
-                ui,
-                panel,
-                bridge,
-                machine,
-                snapshot,
-                workspace_id,
-                scope,
-                dark,
-                panel_max_w,
-                router,
-            );
+            if narrow_panel {
+                narrow_panel_sheet(
+                    ui,
+                    panel,
+                    bridge,
+                    machine,
+                    snapshot,
+                    workspace_id,
+                    scope,
+                    dark,
+                    panel_max_w,
+                    router,
+                );
+            } else {
+                right_panel(
+                    ui,
+                    panel,
+                    bridge,
+                    machine,
+                    snapshot,
+                    workspace_id,
+                    scope,
+                    dark,
+                    panel_max_w,
+                    router,
+                    None,
+                );
+            }
         }
     });
 }
@@ -3432,6 +3467,75 @@ fn sidebar_resize_rail(
     }
 }
 
+/// Canonical narrow-mode panel (`RightPanel.tsx` `narrow` branch):
+/// the docked column is replaced by `Sheet side="right"` — a
+/// `bg-background/60 backdrop-blur-xs` scrim with light-dismiss over a
+/// right-edge `bg-popover` sheet whose width is
+/// `min(42vw,28rem)` floored at `min-w-80`, switching to
+/// `min(88vw,24rem)` under 760px. The sheet keeps the same tab bar and
+/// surface content; the stored docked width does not apply.
+fn narrow_panel_sheet(
+    ui: &mut Ui<'_>,
+    panel: &mut PanelState,
+    bridge: &BridgeHost,
+    machine: &str,
+    snapshot: Option<&SessionSnapshot>,
+    workspace_id: Option<&str>,
+    scope: &str,
+    dark: bool,
+    panel_max_w: f32,
+    router: &mut Router,
+) {
+    let (win_w, win_h) = ui.window_size();
+    let sheet_w = narrow_sheet_width(win_w);
+    let theme = ui.theme();
+    // Scrim: `bg-background/60` — blur is a recorded diff (cpui has no
+    // backdrop-filter). A press anywhere on it light-dismisses, the
+    // canonical `Sheet`/`Dialog` outside-press close.
+    ui.overlay(cpui::Place::Fill).children(|ui| {
+        let (_, r) = ui
+            .column()
+            .w_fill()
+            .h_fill()
+            .bg(theme.background.alpha(0.60))
+            .children_with_response(|_| {});
+        if r.clicked() {
+            panel.store.set_panel_open(scope, false);
+        }
+    });
+    ui.overlay(cpui::Place::Exact(win_w - sheet_w, 0.0)).children(|ui| {
+        // Explicit window height — `h_fill` inside an `Exact` overlay
+        // resolves against the overlay's own (unbounded) box, not the
+        // window, so the sheet would collapse to content height.
+        ui.column().w(sheet_w).h(win_h).children(|ui| {
+            right_panel(
+                ui,
+                panel,
+                bridge,
+                machine,
+                snapshot,
+                workspace_id,
+                scope,
+                dark,
+                panel_max_w,
+                router,
+                Some(sheet_w),
+            );
+        });
+    });
+}
+
+/// `RightPanel` narrow sheet width — `w-[min(42vw,28rem)] min-w-80`
+/// (320px floor, 448px cap), `max-[760px]:w-[min(88vw,24rem)]
+/// max-[760px]:min-w-0` (384px cap, no floor).
+fn narrow_sheet_width(win_w: f32) -> f32 {
+    if win_w <= NARROW_SHEET_MOBILE_QUERY {
+        (win_w * 0.88).min(384.0)
+    } else {
+        (win_w * 0.42).min(448.0).max(320.0)
+    }
+}
+
 /// Docked right panel — the Electron `RightPanel` column: the 52px
 /// chip tab bar (surface icon + title, active accent/ring, close ×,
 /// "+" add menu, "Hide panel") over the surface host. Canonical keeps
@@ -3452,6 +3556,10 @@ fn right_panel(
     dark: bool,
     max_w: f32,
     router: &mut Router,
+    // `Some(w)` renders the panel at a caller-fixed sheet width
+    // (narrow `Sheet` mode) instead of the stored/clamped docked
+    // width, and skips the docked-only resize handle.
+    sheet_w: Option<f32>,
 ) {
     let state = panel.store.get(scope);
     // Canonical renders the column whenever `isOpen`, including with
@@ -3473,6 +3581,18 @@ fn right_panel(
         .iter()
         .find(|s| Some(s.id().to_string()) == active_id)
         .cloned();
+    // Canonical narrow sheet adds a slim title row above the tab bar —
+    // only when `activeSurface` (a strict `activeSurfaceId` match, not
+    // the first-surface fallback `active` uses) resolves.
+    let narrow_title_surface = if sheet_w.is_some() {
+        state
+            .active_surface_id
+            .as_deref()
+            .and_then(|id| state.surfaces.iter().find(|s| s.id() == id))
+            .cloned()
+    } else {
+        None
+    };
     // `focusedPane` — the pane scope for `git`/`agent-details`/
     // `checkpoints` add actions (canonical `RightPanel` resolves the
     // layout-focused pane across all snapshot panes, then the view
@@ -3486,7 +3606,16 @@ fn right_panel(
     // Canonical `clampedWidth`: the stored width is never rewritten by
     // the cap — only the painted column clamps, so the panel restores
     // when the window grows back.
-    let panel_w = panel.panel_width.clamp(PANEL_MIN_WIDTH, max_w);
+    let panel_w = sheet_w.unwrap_or_else(|| panel.panel_width.clamp(PANEL_MIN_WIDTH, max_w));
+    // Canonical surface tone differs by chrome: the docked column root
+    // is `bg-background` (#000), while the narrow `SheetPopup` surface
+    // is `bg-popover` (the frame is a transparent fragment, so the
+    // popover token shows through the whole sheet).
+    let panel_bg = if sheet_w.is_some() {
+        crate::tokens::tokens(dark).popover
+    } else {
+        theme.background
+    };
     ui.stack().h_fill().children(|ui| {
         ui.row().h_fill().children(|ui| {
             // Canonical `border-l border-border`: 1px inside the
@@ -3498,9 +3627,41 @@ fn right_panel(
                 .h_fill()
                 // Canonical `RightPanel` root is `bg-background` (#000), not
                 // the raised `surface`/`card` tone — the panel sits flush on
-                // the inset canvas.
-                .bg(theme.background)
+                // the inset canvas. Narrow sheet mode uses `bg-popover`
+                // (see `panel_bg`).
+                .bg(panel_bg)
                 .children(|ui| {
+                    // Canonical narrow sheet title row — `narrow &&
+                    // activeSurface !== null`: a 52px `border-b` strip
+                    // with the surface icon (size-3.5 muted) and the
+                    // `text-sm font-medium` truncated title.
+                    if let Some(surface) = narrow_title_surface.as_ref() {
+                        ui.row()
+                            .w_fill()
+                            .h(52.0)
+                            .pl(8.0)
+                            .pr(8.0)
+                            .gap(6.0)
+                            .items_center()
+                            .children(|ui| {
+                                icon(
+                                    ui,
+                                    surface_icon(surface.kind()),
+                                    14.0,
+                                    theme.muted_foreground,
+                                );
+                                ui.row()
+                                    .w_fill()
+                                    .overflow_hidden()
+                                    .children(|ui| {
+                                        ui.text(surface_tab_title(surface, snapshot))
+                                            .text_size(14.0)
+                                            .font_medium()
+                                            .truncate();
+                                    });
+                            });
+                        ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
+                    }
                     // Tab bar — canonical 52px row (`--workspace-topbar-height`,
                     // border-b border-border/60): scrollable chip tabs (surface
                     // icon + title, active accent+ring, hover ×), "+" add
@@ -3793,7 +3954,11 @@ fn right_panel(
                         });
             });
         });
-        panel_resize_handle(ui, panel, max_w);
+        if sheet_w.is_none() {
+            // The resize handle is docked-panel chrome only — the
+            // canonical narrow `Sheet` has no drag affordance.
+            panel_resize_handle(ui, panel, max_w);
+        }
     });
 
     // Drain component click events — route by the active surface kind:
