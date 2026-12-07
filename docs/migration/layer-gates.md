@@ -145,7 +145,7 @@ not invent interactive split-drag. Child issue: #1015.
 | --- | --- | --- |
 | Tokens/theme | established | `tokens.rs` resolved from `src/index.css`; token axis in evaluator |
 | Icons | established | `cpui-icon-map.json`: 96 ledger icons classified, zero unresolved |
-| Font resolution/metrics/shaping/CJK | **resolved on vendored line; residuals triaged** | #984 merged the vendored cpui stack (font candidates + `opsz`/`wght` axes); SF Pro variable font loads and `font_probe` guards `opsz` on macOS. 692-pair re-triage split geometry FAILs into font-advance residuals vs layout defects; **#1024 fixed the entire layout-defect class** (stretch/shrink-wrap, heading overlap, dialog `:has()` chrome, `sm:`-cascade font sizes, skeleton/empty-state geometry, textarea `min-h`) — geometry FAIL is now 4 pairs, all ~2.5–3px text-advance width deltas on small buttons (the remaining font-advance class, deferred to the cpui-render metrics investigation) |
+| Font resolution/metrics/shaping/CJK | **resolved on vendored line; residuals triaged** | #984 merged the vendored cpui stack (font candidates + `opsz`/`wght` axes); SF Pro variable font loads and `font_probe` guards `opsz` on macOS. #1024 re-triaged the geometry residuals and fixed the entire layout-defect class (stretch/shrink-wrap, heading overlap, dialog `:has()` chrome, `sm:`-cascade font sizes, skeleton/empty-state geometry, textarea `min-h`); the refreshed 652-pair eval (`harness/story/evidence/eval/summary.json`, #1051) shows **geometry FAIL 0** (608 PASS / 44 UNVERIFIED). Remaining recorded residuals are the glyph rasterization floor (swash vs CoreText anti-aliasing, pixel FAILs at `changed_fraction` ~0.02–0.05 vs the 0.02 threshold), `tracking-wide` having no text-run API, and dialog glass/backdrop-filter approximations — open diff `theme-tokens.font-metrics`, none an evaluator defect |
 | Hit-testing / pointer | established | cpui pointer pipeline; vendored `Input` patch adds middle/secondary edges + held state + raw ctrl/alt (PATCH.md Fifteenth); `feed_pointer` sequences all buttons and drag-held buttons into `pointer_*`/`wheel`; live SGR encoding verification rides #938 evidence |
 | Keyboard / focus | established | chords dispatch wired (#1006); `FocusTarget` producer landed — `Ui::focused_text`/`focused_in_popup` probes + host terminal-focus flag guard the pane-focus chord with the Web editable/dialog/menu/palette semantics (one-frame lag, same as IME); host-side single-owner focus flag is the focus action; window blur = OS key-delivery boundary |
 | IME | **wired; real-OS verified on macOS + Windows** | vendored `CustomOptions::ime()` + `ime_caret` patches (PATCH.md eighth/seventeenth) let the focused `ui.custom` mount be the frame's IME target with a **cell-grid caret anchor** (`ImeAnchor` → `ime_caret`, one-frame lag); `feed_input` drives `composition_start`/`composition_end` and the host latches `ImeView`/`ImeViewHide` into a marked-text overlay drawn over the cell grid (#1037, GPUI `.ghostty-composition` parity). Commits/preedit flow through `input.text`/`preedit`. **Real-OS composition verified on both targets**: macOS (Kotoeri RomajiTyping, isolated `hoximeime` session, `cat` pane, `scripts/cpui-ime-verify.swift`) and Windows 11 (MS-IME, isolated `hox938ime` session, line-echo pane, `scripts/cpui-ime-verify.ps1` via interactive scheduled task) — `Ime::Enabled` → `Preedit` sequence → `Commit` in the `CPUI_TRACE` stream on both, marked-text pixels drawn (652 px macOS / 8154–10893 px Windows window diff), zero pty output during composition, committed text echoed by the pane and read back via `herdr pane read`. Evidence: `docs/design/evidence/938-ime/{macos,windows}/` |
@@ -154,9 +154,10 @@ not invent interactive split-drag. Child issue: #1015.
 
 **Verdict: PARTIAL — pointer capture, clipboard, keyboard/focus,
 pointer-button coverage and the font stack are established on the
-vendored line; font-residual defect fixes (settings/git/artifacts
-layout collapses found by re-triage) remain; IME device verification is
-done on both real OS targets.** Contract:
+vendored line; the only remaining font residuals are the glyph
+rasterization floor and unmodeled `tracking-wide`/dialog-blur
+approximations (open diff `theme-tokens.font-metrics`); IME device
+verification is done on both real OS targets.** Contract:
 `docs/design/cpui/rendering-input.md`.
 Child issue: L1c rendering/input foundation (PR #1021).
 
