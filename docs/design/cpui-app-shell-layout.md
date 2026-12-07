@@ -4,13 +4,19 @@ Canonical region contract for the CPUI product shell, derived from the
 app-shell 正本 (`docs/design/app-shell.md`) and the Electron sources it
 cites (`src/shell/AppShell.tsx`, `src/shell/WorkspaceHeader.tsx`,
 `src/shell/WorkspaceCanvas.tsx`, `src/shell/RightPanel.tsx`,
-`src/lib/paneCanvas.ts`, `src/index.css`). This document fixes *sizes,
-stretch, min/max, overflow and stacking*; content inside each region is
-surface scope (#939/#940).
+`src/lib/paneCanvas.ts`, `src/index.css`). **L1b is unestablished and this
+region-only contract is insufficient for acceptance** (#908, 2026-12-04).
+#1015 must first inventory the actual Electron component/state structure,
+including `WorkspaceSidebar`, `SidebarChrome`, `WorkspaceRow`, `AgentRow`,
+header/tabs, simultaneous multiple panes/zoom and panel dock/overlay/resize.
+Single-machine lists are flat; multiple machines use canonical folder
+grouping, never invented Machines/Workspaces headings. Necessary lower
+components are final product components within L1b; only plugin-specific
+content and full application integration remain #939/#1006 frozen scope.
 
-Window chrome (titlebar, traffic lights, WCO) is L1a scope (#1014) and
-intentionally absent here: until it lands, content origin = window
-origin and no top inset is reserved.
+Window chrome (titlebar, traffic lights, WCO) follows the L1a contract
+(#1014, ADR-0042), including its actual content-area and inset rules.
+No approximate chrome or alternate rendering path may substitute for it.
 
 ## 1. Region tree
 
@@ -42,10 +48,9 @@ topbar (`product_app.rs`) was scaffold, not contract, and is removed.
 | Right panel | default 540px | min 360px; max `min(floor(0.7 * window_w), content_row_w - 360)` (`MAX_WIDTH_FRACTION`, `SIBLING_MIN_WIDTH`) | `herdr-t3:right-panel-width` |
 | Panel resize handle | 5px strip | drag on left edge; ArrowLeft/Right ±16px, Shift ±48px | writes on release/commit like TS |
 
-Sidebar brand-width minimum (`SidebarBrandWidthProbe`) has no CPUI
-analogue — the 208px floor stands in; recorded approximation.
-Rail double-click width reset is not expressible through the engine's
-`resizable` primitive (no dbl-click hook) — recorded gap.
+Sidebar brand-width probing and rail double-click width reset are open
+canonical requirements, not approved approximations. An engine API gap
+does not waive them or establish L1b.
 
 ## 3. Workspace header (52px row)
 
@@ -57,9 +62,11 @@ Single row, `items_center`, left-to-right:
 3. Spacer.
 4. Focused pane identity: title + `· agent_status` (muted).
 
-Overflow actions menu / pane action buttons / drag regions are later
-#1006 slices; zoom/split commands land as header buttons in the pane
-slice. `wco:`/`drag-region` reservations are L1a scope.
+The list above preserves an earlier region description, not the accepted
+header inventory. #1015 must reconstruct the actual `WorkspaceHeader`
+structure and its canonical operations, without inventing header buttons
+or deferring basic shell layout to #1006. `wco:`/`drag-region` reservations
+follow L1a. Plugin-specific contents remain frozen.
 
 ## 4. Canvas and pane frames
 
@@ -104,10 +111,11 @@ slice. `wco:`/`drag-region` reservations are L1a scope.
   are tabs, the terminal stays live.
 - Overlays (command palette, dialogs, toasts) render last in the root
   stack — above every region, unclipped.
-- Narrow-viewport right-panel *sheet* mode (`RightPanel` `narrow`
-  breakpoint, `w-[min(42vw,28rem)]`) is desktop-deferred: the CPUI
-  target is macOS/Windows desktop windows; recorded as a known
-  divergence until a narrow layout is required.
+- Narrow-viewport right-panel sheet mode is required wherever the current
+  Electron `RightPanel` selects `narrow`. Derive the exact breakpoint and
+  geometry from the source inventory; desktop targeting does not waive
+  canonical responsive behavior. Dock/open/close/resize/overlay and
+  simultaneous region placement must all be demonstrated.
 
 ## 6. L1a handoff
 

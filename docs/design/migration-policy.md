@@ -341,6 +341,45 @@ records the CPUI-specific boundary.
   surface is not "correct" because it matches GPUI — it must match the
   same canonical spec. `port-ledger.json` extends to a three-way
   comparison (Electron canonical / GPUI current / CPUI target).
+- **The #908 2026-12-04 revision takes precedence over milestone completion.**
+  L1b is unestablished pending #1015 real-product re-acceptance. Rebuild the
+  canonical Electron sidebar/list, workspace header/tabs, multi-pane canvas,
+  right-panel dock/open/close/resize/overlay and simultaneous region layout.
+  Formal lower components needed by that structure belong to L1b; the rest
+  of L2/L3 follows later. Plugin-specific content and #1006 upper integration
+  stay frozen. Preserve existing WIP without extending the remaining eight
+  surfaces. No invented headings, click-cycle substitutes, placeholder
+  controls/panels or separate product/fixture rendering paths are allowed.
+  Compare real Electron and CPUI product windows at the same SHA, OS,
+  viewport/DPI/theme and equivalent isolated herdr snapshot/PTY. Cover
+  single/multiple machines, single/split/zoomed panes, open/closed sidebar
+  and panel, resize, overflow and canonical narrow mode. Region-only or
+  story-only proofs cannot establish L1b. Windows IME remains independently
+  unaccepted; investigate against Electron on the same OS/input method,
+  without treating a GPUI limitation as a waiver.
+- **Acceptance is distinct from implementation and recorded diffs.**
+  `docs/migration/cpui-layer-state.json` is the machine-readable state;
+  `scripts/check-cpui-scope.ts <base> <head>` uses trusted base state and
+  exact patch scopes. Unknown CPUI changes fail closed. An approval is
+  tied to the base source blob, individual hunk and hashed canonical
+  references, so a mixed file cannot acquire blanket permission. Scope
+  is not path-based alone: any direct or indirect CPUI product input —
+  `include_bytes!`/`include_str!`/`include!` targets of protected
+  sources scanned at both merge-base and head, plus `productInputs`
+  declared in the trusted state (generation sources such as
+  `scripts/gen-lucide-icons.ts`) — requires an exact base/head blob
+  `contentApprovals` entry wherever it lives in the repo; relocating an
+  unapproved binary outside the protected paths is not an escape, and
+  unrelated repository assets stay out of scope. Scope
+  classification is independently reviewed before it becomes trusted base
+  state; it is not layer acceptance. `scripts/cpui-scope-approvals.ts
+  propose|install` is the bulk procedure: it enumerates the exact diff,
+  classifies against canonical sources, and installs only after
+  re-verifying every hunk digest, blob pair and canonical hash —
+  candidates still cannot mint approvals for themselves. A candidate cannot promote its own
+  acceptance state or use gate edits, old PASS or port-ledger diffs to
+  unfreeze itself. Layer acceptance needs a separate reviewed procedure
+  with the #908 evidence; no automatic acceptance issuer exists.
 - **Verification precedes porting.** Product UI migration starts only
   after the shared story/fixture manifest (#911) runs on the Web
   runner (#912) and the CPUI native runner (#913), with the multi-axis

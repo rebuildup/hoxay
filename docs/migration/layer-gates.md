@@ -1,10 +1,25 @@
 # CPUI migration layer gates — L0/L1 audit and execution ledger
 
-Canonical tracking for the #908 re-revision (2026-12-03): L1a→L1b→L1c→L1d
-must each reach 100 % on the real product path before L2+ mass production
-resumes, and #940 application composition stays frozen until L1–L4 hold.
-This file is the Git-side execution ledger the revision requires; child
-issues decompose the gates.
+Tracking for #908's 2026-12-04 revision: L1a→L1b→L1c→L1d must hold
+on the real product path before L2+ mass production resumes. Formal lower
+components required by L1b's actual product shell are part of #1015, not
+an excuse to defer its structure. Plugin-specific surfaces and #940/#1006
+application composition remain frozen until their prerequisites hold.
+`cpui-layer-state.json` records machine-readable acceptance and exact scope
+approvals — hunk approvals for protected sources plus exact base/head blob
+`contentApprovals` for every CPUI product input (include_* targets and
+declared generation inputs) regardless of where the file lives.
+`scripts/cpui-scope-approvals.ts` is the reviewed bulk procedure that
+produces those records from an independently reviewed proposal.
+CI enforcement lives in `.github/workflows/cpui-scope.yml`
+(`pull_request_target`): the gate script, contract state and workflow
+itself all resolve from the PR *base* SHA, so candidates cannot weaken
+the gate or approve their own hunks. It is staged — the check runs on
+every ticket PR once #1072 lands but stays advisory until the repo
+ruleset promotes `cpui-scope` to a required status check; the
+`integration-path` required check is unchanged.
+This narrative preserves implementation evidence; it does not
+issue acceptance, and an old PASS or recorded diff cannot lift a freeze.
 
 ## Gate rule
 
@@ -13,9 +28,15 @@ issues decompose the gates.
 - "既存 PASS の妥当性" is re-audited per layer: a story-eval PASS does not
   prove the layer holds (static surrogates, fixture≠product paths, missing
   cases all count as failures).
-- #1006 (shell composition) remaining scope — 14 surface data wirings,
-  settings product view, dialogs, `terminal.mirror` ledger — is frozen
-  work-in-progress. Existing WIP is protected (PR #1013), not extended.
+- #1006 is BLOCKED; its remaining eight surfaces must not be started.
+  PR #1013 is already merged historical work, not an active-work boundary.
+  Branch `1006` at `3ef92237` and the `1015-shell` Secrets wiring at
+  `5bc3f665` are preserved, unaccepted work. The latter is not on the
+  release trunk and must not be imported as L1b acceptance. The checkpoint
+  in `cpui-layer-state.json` preserves the shell/terminal-host WIP without
+  changing its original worktree. #1071 owns freeze correction; #1015 / PR
+  #1070 owns canonical layout re-acceptance, not plugin content. No second
+  #1006 implementation stream is authorized.
 - Minimal host wiring needed *for the real terminal* belongs to #938 (L1d),
   not to upper-layer composition.
 
@@ -29,7 +50,8 @@ issues decompose the gates.
 | Port ledger + icon ledger | exists, enforced in CI | `port-ledger.json`, `icon-ledger.json`, `scripts/check-port-ledger.ts` |
 | Evidence corpus | 500+ pairs | `docs/design/evidence/*/summary.json` |
 
-**Verdict: established.** The #936 font-metrics cascade is resolved — the
+**Verdict: PARTIAL — mechanisms exist; full #908 acceptance is not issued.**
+The #936 font-metrics cascade is resolved — the
 vendored cpui-render stack (#984) loads the SF Pro variable font with
 `opsz`/`wght` axes and `FontSystem::measure` matches CTLine advances within
 ~0.01 px; refreshed 692-pair eval at `1dca803c` shows **geometry FAIL 0**
@@ -85,11 +107,19 @@ traffic-light defect: found by #938 L1a probe, fixed in this branch.
 | Product regions on real layout | established (PR #1020) | `shell.rs`: sidebar resizable 208..window-640 (default 256, persisted `herdr-t3:sidebar-width`), header fixed at the 52 px contract row, right panel drag-resizable 360..70 % window (persisted `herdr-t3:right-panel-width`), pane canvas renders `pane_canvas_view` normalized frames with `CANVAS_PAD` + emphasis hairlines; fixed 320×200 cells / fixed 340 px panel / dev topbar removed |
 | Split/resize propagation | established (code path; live evidence rides #938) | shell-level split resize (sidebar/right-panel drag + arrow keys → layout → persist) works; pane rects are herdr-owned fractions — the Web canonical has **no interactive split-drag** (`layout.set_split_ratio`/`pane.resize` have no TS caller; splits change via herdr keybindings/RPC inside the terminal). Window/pane resize propagates through the real path: paint rect → `TerminalHost::paint` → `measure_host` on size/dpr change → `HostAction::Resize` → `terminal_resize` attach frame (`terminal_host.rs`, `terminal/attach.rs`). Live `terminal_resize` observation is part of the #938 isolated-session evidence |
 
-**Verdict: established — region contract documented, product chrome is
-real resizable layout, and pane resize propagates to the pty through
-the paint→measure→attach path; the earlier "pane split-tree resize"
-row was premised on a Web feature that does not exist (no split-drag
-caller in `src/`).** Child issue: #1015.
+**Verdict: blocked — re-acceptance required (#908, 2026-12-04).**
+The rows above describe retained mechanisms from PR #1020, not accepted
+product structure. Sidebar/list content, simultaneous multiple panes,
+header/tabs and right-panel dock/open/close/resize/overlay must be compared
+against Electron's actual product path. Independent Machines/Workspaces
+headings and placeholder structures are defects. The source inventory and
+formal-component dependency order belong to #1015 before implementation;
+required narrow mode and overflow are not optional desktop deferrals.
+Acceptance needs same-SHA, same-OS/viewport/DPI/theme, same isolated
+snapshot/PTY product-window side-by-side and region/element comparisons.
+Story rectangles, numeric region checks and average similarity cannot
+substitute. Existing canonical herdr operations remain the contract; do
+not invent interactive split-drag. Child issue: #1015.
 
 ## L1c — Rendering & Input
 
@@ -132,8 +162,10 @@ any leg — maintainer disposition). Gate owner: **#938**.
 
 ## L2–L5 — frozen
 
-Per the gate, L2 Primitives re-audit, L3 Composite, L4 Surfaces re-fit and
-L5 Application integration do not start until L1a–d hold. The #939 surface
+L2/L3 components strictly necessary for the real L1b shell are built as
+formal lower components within #1015, in dependency order. Remaining L2
+Primitives re-audit, L3 Composite and L4 surface re-fit wait for accepted
+prerequisites; L5 application integration waits for accepted L1–L4. The #939 surface
 ports remain valid *staged reference ports* (prop-driven fixtures, story
 evidence) but their product-path equivalence is exactly what L2–L4 must
 re-judge — existing story PASSes are not layer-gate evidence.
