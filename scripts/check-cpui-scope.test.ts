@@ -7,10 +7,29 @@ const canonicalPath = "src/shell/RightPanel.tsx";
 const canonical = "const MIN_WIDTH = 360;";
 const layoutHunk = "@@\n-const PANEL_MIN_WIDTH: f32 = 340.0;\n+const PANEL_MIN_WIDTH: f32 = 360.0;\n";
 const state = (): LayerState => JSON.parse(readFileSync(join(import.meta.dir, "../docs/migration/cpui-layer-state.json"), "utf8"));
-const change = (hunk: string, path = "crates/ui-cpui/src/shell.rs"): Change => ({ path, baseBlob: "a".repeat(40), hunks: [hunk], binary: false });
+const change = (hunk: string, path = "crates/ui-cpui/src/shell.rs"): Change => ({ path, baseBlob: "a".repeat(40), headBlob: "b".repeat(40), hunks: [hunk], binary: false });
 const approve = (base: LayerState, hunk: string, category: "canonical-layout" | "foundation" | "frozen-removal" = "canonical-layout", path = "crates/ui-cpui/src/shell.rs") => {
   base.scopeApprovals.push({ path, baseBlob: "a".repeat(40), hunkSha256: digest(hunk), category, reason: "Match the canonical right-panel minimum width", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] });
 };
+const approveContent = (base: LayerState, path: string, opts: { baseBlob?: string | null; headBlob?: string | null; category?: "canonical-layout" | "foundation" | "frozen-removal" } = {}) => {
+  base.contentApprovals = base.contentApprovals ?? [];
+  base.contentApprovals.push({
+    path,
+    baseBlob: opts.baseBlob === undefined ? null : opts.baseBlob,
+    headBlob: opts.headBlob === undefined ? "b".repeat(40) : opts.headBlob,
+    category: opts.category ?? "canonical-layout",
+    reason: "Exact content approved by independent review",
+    canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+  });
+};
+const binaryChange = (path: string, opts: { baseBlob?: string; headBlob?: string | null; productInput?: boolean } = {}): Change => ({
+  path,
+  baseBlob: opts.baseBlob ?? "0".repeat(40),
+  headBlob: opts.headBlob === undefined ? "c".repeat(40) : opts.headBlob,
+  hunks: [],
+  binary: true,
+  productInput: opts.productInput,
+});
 const check = (base: LayerState, head: LayerState, changes: Change[]) => checkChanges(base, head, changes, () => canonical);
 
 describe("CPUI freeze scope", () => {
@@ -108,5 +127,59 @@ describe("CPUI freeze scope", () => {
     const s = state();
     s.quarantine = { ...s.quarantine, preservedHeads: ["5bc3f665"] };
     expect(validateState(s).join()).toContain("STATE_QUARANTINE");
+  });
+  // #1074 counterexamples: an unapproved binary relocated outside the
+  // protected paths and consumed via include_bytes! must still fail.
+  test("unapproved binary relocated to an unprotected path fails closed", () => {
+    const base = state();
+    const relocated = binaryChange("assets/cpui/surface-grain.png", { productInput: true });
+    expect(check(base, base, [relocated]).join()).toContain("UNCLASSIFIED");
+    // Same bytes under the old protected path are equally unapproved.
+    expect(check(base, base, [binaryChange("crates/ui-cpui/assets/surface-grain.png")]).join()).toContain("UNCLASSIFIED");
+  });
+  test("exact content approval passes an approved binary product input", () => {
+    const base = state();
+    approveContent(base, "assets/cpui/surface-grain.png", { headBlob: "c".repeat(40) });
+    const relocated = binaryChange("assets/cpui/surface-grain.png", { productInput: true });
+    expect(check(base, base, [relocated])).toEqual([]);
+  });
+  test("post-approval byte change and blob replay are rejected", () => {
+    const base = state();
+    approveContent(base, "assets/cpui/surface-grain.png");
+    // Different head blob (bytes changed after approval).
+    expect(check(base, base, [binaryChange("assets/cpui/surface-grain.png", { headBlob: "d".repeat(40), productInput: true })]).join()).toContain("UNCLASSIFIED");
+    // Approval for an added file cannot be replayed on a modified file.
+    expect(check(base, base, [binaryChange("assets/cpui/surface-grain.png", { baseBlob: "e".repeat(40), productInput: true })]).join()).toContain("UNCLASSIFIED");
+  });
+  test("deletion needs the base-side blob approval; frozen-removal cannot modify", () => {
+    const base = state();
+    approveContent(base, "assets/cpui/surface-grain.png", { baseBlob: "f".repeat(40), headBlob: null, category: "frozen-removal" });
+    expect(check(base, base, [binaryChange("assets/cpui/surface-grain.png", { baseBlob: "f".repeat(40), headBlob: null, productInput: true })])).toEqual([]);
+    // frozen-removal label on a modification is NOT_REMOVAL.
+    approveContent(base, "assets/cpui/surface-grain.png", { baseBlob: "f".repeat(40), headBlob: "c".repeat(40), category: "frozen-removal" });
+    const modified = binaryChange("assets/cpui/surface-grain.png", { baseBlob: "f".repeat(40), headBlob: "c".repeat(40), productInput: true });
+    expect(check(base, base, [modified]).join()).toContain("NOT_REMOVAL");
+  });
+  test("unrelated repository assets stay out of scope", () => {
+    const base = state();
+    // A binary nowhere referenced by the product and not declared is ignored.
+    expect(check(base, base, [binaryChange("docs/design/evidence/shell-matrix/x/cpui/y.webp")])).toEqual([]);
+    expect(check(base, base, [binaryChange("assets/cpui/unreferenced.bin")])).toEqual([]);
+  });
+  test("declared product inputs require exact content approval even as text", () => {
+    const base = state();
+    base.productInputs = [{ path: "scripts/gen-lucide-icons.ts", reason: "generates crates/ui-cpui/src/lucide.rs", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }];
+    const genChange: Change = { ...change("@@\n-old\n+new\n", "scripts/gen-lucide-icons.ts") };
+    expect(check(base, base, [genChange]).join()).toContain("PRODUCT_INPUT_UNCLASSIFIED");
+    approveContent(base, "scripts/gen-lucide-icons.ts", { baseBlob: "a".repeat(40), headBlob: "b".repeat(40) });
+    expect(check(base, base, [genChange])).toEqual([]);
+  });
+  test("candidate-side product inputs and content approvals are inert", () => {
+    const base = state();
+    const head = state();
+    head.productInputs = [{ path: "assets/cpui/surface-grain.png", reason: "self-declared", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }];
+    approveContent(head, "assets/cpui/surface-grain.png");
+    const relocated = binaryChange("assets/cpui/surface-grain.png", { productInput: true });
+    expect(check(base, head, [relocated]).join()).toContain("UNCLASSIFIED");
   });
 });

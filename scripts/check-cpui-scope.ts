@@ -18,6 +18,13 @@ import { execFileSync, spawnSync } from "node:child_process";
  *    for its own diff.
  *  - Each approval binds one exact hunk digest to one base blob and to
  *    hashed canonical-source content — canonical drift stales approvals.
+ *  - Scope is not path-based alone: any file that is a direct or indirect
+ *    input of the CPUI product (include_bytes!/include_str!/include!
+ *    targets of protected sources, declared generation inputs) is a
+ *    product input wherever it lives in the repo. New, changed, renamed
+ *    or deleted product inputs — binary or text — require an exact
+ *    base/head blob content approval; relocating an asset outside the
+ *    protected paths is not an escape.
  *  - Layer acceptance cannot be changed by a candidate at all; it is a
  *    separately reviewed procedure against #908 evidence. Old PASS,
  *    ledger diffs and gate edits are not unfreeze grounds.
@@ -46,14 +53,40 @@ type Approval = {
   canonical: Evidence[];
   reason: string;
 };
+/**
+ * Exact-content approval for a product input that cannot be judged as
+ * text hunks (binary assets) or that lives outside the protected paths
+ * (declared generation inputs, include_* targets). Binds the git blob
+ * id of the file at the merge-base and at the candidate head; `null`
+ * marks the absent side (added/deleted). Any byte change produces a
+ * different blob id, so post-approval edits fail closed.
+ */
+type ContentApproval = {
+  path: string;
+  baseBlob: string | null;
+  headBlob: string | null;
+  category: Category;
+  canonical: Evidence[];
+  reason: string;
+};
+/**
+ * An indirect product input declared in the trusted base contract:
+ * generation sources/scripts whose output lands in protected product
+ * code, vendored inputs, or fixtures consumed by the CPUI product.
+ * Declared paths are scope targets even when no protected file
+ * references them by an include_* macro.
+ */
+type ProductInput = { path: string; reason: string; canonical: Evidence[] };
 export type LayerState = {
   schemaVersion: number;
   authority: string;
   layers: Record<string, { status: string; issue: number; evidence: Evidence[] }>;
   scopeApprovals: Approval[];
+  contentApprovals?: ContentApproval[];
+  productInputs?: ProductInput[];
   quarantine: { issue: number; status: string; remainingSurfaces: number; preservedHeads: string[]; wipCheckpoint: string; integrationEvidence: boolean };
 };
-export type Change = { path: string; baseBlob: string; hunks: string[]; binary: boolean };
+export type Change = { path: string; baseBlob: string; headBlob: string | null; hunks: string[]; binary: boolean; productInput?: boolean };
 export const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 const protectedPath = (path: string) => /^(crates\/(?!herdr-ui\/)|vendor\/cpui(?:-render)?\/|spikes\/cpui\/)/.test(path)
   || /(^|\/)Cargo\.(toml|lock)$/.test(path) || path.startsWith(".cargo/")
@@ -93,6 +126,22 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
       || !CATEGORIES.includes(a.category) || !a.reason?.trim() || !a.canonical?.length
       || a.canonical.some((e) => !/^(src\/|docs\/design\/)/.test(e.path) || !/^[a-f0-9]{64}$/.test(e.sha256))) errors.push(`STATE_SCOPE: invalid approval for ${a.path}`);
   }
+  const blobOrNull = (b: unknown) => b === null || (typeof b === "string" && /^[a-f0-9]{40}$/.test(b));
+  const validCanonical = (c: unknown) => Array.isArray(c) && c.length > 0
+    && c.every((e) => e && /^(src\/|docs\/design\/)/.test(e.path) && /^[a-f0-9]{64}$/.test(e.sha256));
+  if (state.contentApprovals !== undefined) {
+    if (!Array.isArray(state.contentApprovals)) errors.push("STATE_CONTENT: contentApprovals must be an array");
+    else for (const a of state.contentApprovals) {
+      if (!a.path || !blobOrNull(a.baseBlob) || !blobOrNull(a.headBlob) || a.baseBlob === null && a.headBlob === null
+        || !CATEGORIES.includes(a.category) || !a.reason?.trim() || !validCanonical(a.canonical)) errors.push(`STATE_CONTENT: invalid content approval for ${a?.path}`);
+    }
+  }
+  if (state.productInputs !== undefined) {
+    if (!Array.isArray(state.productInputs)) errors.push("STATE_INPUTS: productInputs must be an array");
+    else for (const p of state.productInputs) {
+      if (!p.path || protectedPath(p.path) || !p.reason?.trim() || !validCanonical(p.canonical)) errors.push(`STATE_INPUTS: invalid product input ${p?.path}`);
+    }
+  }
   if (state.quarantine?.issue !== 1006 || state.quarantine.status !== "blocked" || state.quarantine.integrationEvidence !== false) errors.push("STATE_QUARANTINE: #1006 is blocked, not integration evidence");
   if (state.quarantine && (!Array.isArray(state.quarantine.preservedHeads) || state.quarantine.preservedHeads.some((h) => !/^[a-f0-9]{40}$/.test(h)))) errors.push("STATE_QUARANTINE: preserved heads must be full commit SHAs");
   return errors;
@@ -105,15 +154,48 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
   // approval can be trusted — every protected hunk fails closed until
   // the state file itself is accepted into the base.
   const approvals = options.bootstrap ? [] : trusted.scopeApprovals;
-  for (const approval of approvals) {
-    for (const evidence of approval.canonical) {
-      if (digest(readBase(evidence.path)) !== evidence.sha256) errors.push(`STALE_CANONICAL: ${evidence.path}`);
-    }
+  const contentApprovals = options.bootstrap ? [] : trusted.contentApprovals ?? [];
+  const declaredInputs = new Set((options.bootstrap ? [] : trusted.productInputs ?? []).map((p) => p.path));
+  const canonicalEvidence = [
+    ...approvals.flatMap((a) => a.canonical),
+    ...contentApprovals.flatMap((a) => a.canonical),
+    ...(options.bootstrap ? [] : trusted.productInputs ?? []).flatMap((p) => p.canonical),
+  ];
+  for (const evidence of canonicalEvidence) {
+    if (digest(readBase(evidence.path)) !== evidence.sha256) errors.push(`STALE_CANONICAL: ${evidence.path}`);
   }
+  const ZERO = "0".repeat(40);
+  const contentApproved = (change: Change) => {
+    const baseBlob = change.baseBlob === ZERO ? null : change.baseBlob;
+    const approval = contentApprovals.find((a) => a.path === change.path && a.baseBlob === baseBlob && a.headBlob === change.headBlob);
+    if (!approval) return false;
+    if (approval.category === "frozen-removal" && change.headBlob !== null) {
+      errors.push(`NOT_REMOVAL: ${change.path}`);
+      return true;
+    }
+    return true;
+  };
   for (const change of changes) {
-    if (!protectedPath(change.path)) continue;
+    const isProtected = protectedPath(change.path);
+    const isProductInput = !isProtected && (change.productInput === true || declaredInputs.has(change.path));
+    if (!isProtected && !isProductInput) continue;
     if (change.binary || !change.hunks.length) {
-      errors.push(`UNCLASSIFIED: ${change.path}: binary, mode-only or empty patch`);
+      // Binary assets, mode-only and empty patches cannot be judged as
+      // text hunks; they pass only via an exact base/head blob content
+      // approval in the trusted base (#1074 counterexample: relocating
+      // an unapproved binary outside the protected paths is not an
+      // escape).
+      if (contentApproved(change)) continue;
+      errors.push(`UNCLASSIFIED: ${change.path}: binary, mode-only or empty patch; product inputs require an exact base/head blob content approval in the trusted base state`);
+      continue;
+    }
+    if (!isProtected) {
+      // A text product input outside the protected paths (declared
+      // generation input or include_* target) changes as a whole —
+      // hunk-level scope approval does not apply; exact content
+      // approval is required.
+      if (contentApproved(change)) continue;
+      errors.push(`PRODUCT_INPUT_UNCLASSIFIED: ${change.path}: product input outside protected paths requires an exact base/head blob content approval in the trusted base state`);
       continue;
     }
     for (const hunk of change.hunks) {
@@ -132,16 +214,73 @@ function git(...args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 }
 
+const ZERO_BLOB = "0".repeat(40);
+const blobAt = (rev: string, path: string): string | null => {
+  const out = spawnSync("git", ["rev-parse", "--verify", `${rev}:${path}`], { encoding: "utf8" });
+  return out.status === 0 ? out.stdout.trim() : null;
+};
+const treePaths = (rev: string): Set<string> => new Set(
+  git("ls-tree", "-r", "--name-only", "-z", rev).split("\0").filter(Boolean),
+);
+
+/**
+ * Repo paths referenced by protected sources through include_* macros.
+ * Scanned at both the merge-base and the candidate head so that added,
+ * changed and *removed* reference targets are all scope-visible —
+ * a changed include_bytes! target is a changed product input even when
+ * the referencing hunk itself is approved.
+ */
+function referencedProductInputs(rev: string, tree: Set<string>): Set<string> {
+  const out = new Set<string>();
+  // One git grep per rev keeps this to a single spawn; candidates are
+  // filtered through protectedPath so herdr-ui and non-Rust files drop out.
+  const grep = spawnSync("git", [
+    "grep", "-l", "-E", "include_(bytes|str)!|include!", rev,
+  ], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+  if (grep.status !== 0 && grep.status !== 1) return out;
+  const candidates = (grep.stdout ?? "").split("\n").map((l) => l.replace(/^[^:]*:/, "")).filter((p) => protectedPath(p));
+  for (const file of candidates) {
+    let content: string;
+    try { content = git("show", `${rev}:${file}`); } catch { continue; }
+    const dir = file.split("/").slice(0, -1);
+    for (const m of content.matchAll(/(?:include_(?:bytes|str)?|include)!\s*\(\s*"([^"]+)"/g)) {
+      const parts = [...dir];
+      for (const seg of m[1]!.split("/")) {
+        if (seg === "" || seg === ".") continue;
+        if (seg === "..") parts.pop();
+        else parts.push(seg);
+      }
+      const resolved = parts.join("/");
+      if (tree.has(resolved)) out.add(resolved);
+    }
+  }
+  return out;
+}
+
 export function inspectChanges(base: string, head: string): Change[] {
   // PR diffs are three-dot: judge the candidate against the common
   // ancestor, so unrelated base-side advancement never enters the check.
   const mergeBase = git("merge-base", base, head).trim();
   const paths = git("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--name-only", "-z", mergeBase, head).split("\0").filter(Boolean);
+  const baseTree = treePaths(mergeBase);
+  const headTree = treePaths(head);
+  const inputs = new Set<string>([
+    ...referencedProductInputs(mergeBase, baseTree),
+    ...referencedProductInputs(head, headTree),
+  ]);
   return paths.map((path) => {
     const patch = git("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=3", mergeBase, head, "--", path);
     const hunks = patch.split(/(?=^@@ )/m).slice(1).map((h) => h.replace(/^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/, "@@"));
     const listing = git("ls-tree", mergeBase, "--", path);
-    return { path, baseBlob: listing.match(/^[0-9]+ blob ([a-f0-9]{40})\t/)?.[1] ?? "0".repeat(40), hunks, binary: /^(Binary files|GIT binary patch)/m.test(patch) };
+    const baseBlob = listing.match(/^[0-9]+ blob ([a-f0-9]{40})\t/)?.[1] ?? ZERO_BLOB;
+    return {
+      path,
+      baseBlob,
+      headBlob: blobAt(head, path),
+      hunks,
+      binary: /^(Binary files|GIT binary patch)/m.test(patch),
+      productInput: inputs.has(path),
+    };
   });
 }
 
@@ -161,7 +300,7 @@ export function run(base: string, head: string): string[] {
     // the only state, but its approvals are inert and it may not declare
     // acceptance (see validateState bootstrap rules) — fail closed.
     bootstrap = true;
-    trusted = { ...candidate, scopeApprovals: [] };
+    trusted = { ...candidate, scopeApprovals: [], contentApprovals: [], productInputs: [] };
   }
   const mergeBase = git("merge-base", baseSha, headSha).trim();
   console.log(`cpui-scope: authority=${trusted.authority} base=${baseSha} head=${headSha} mergeBase=${mergeBase}${bootstrap ? " (bootstrap: base has no state; approvals inert)" : ""}`);
