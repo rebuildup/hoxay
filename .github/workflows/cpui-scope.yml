@@ -10,8 +10,8 @@ name: cpui-scope
 # the trusted parts out of band: it verifies the workflow file is
 # byte-identical to the base version (catches drift/lazy edits), then
 # checks out the PR *base* SHA for the gate script
-# (`scripts/scope/check-cpui.ts`) and contract state
-# (`docs/migration/cpui/layer-state.json`). Approvals only count when
+# (`scripts/check-cpui-scope.ts`) and contract state
+# (`docs/migration/cpui-layer-state.json`). Approvals only count when
 # they already exist in the trusted base state, so candidates cannot
 # approve their own hunks. Full workflow-definition trust arrives when
 # this file reaches the default branch and the trigger moves to
@@ -84,4 +84,4 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
           test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
-          bun scripts/scope/check-cpui.ts "$BASE_SHA" "$HEAD_SHA"
+          bun scripts/check-cpui-scope.ts "$BASE_SHA" "$HEAD_SHA"

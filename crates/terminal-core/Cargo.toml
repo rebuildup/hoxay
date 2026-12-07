@@ -4,6 +4,7 @@ version = "0.0.0"
 edition.workspace = true
 rust-version.workspace = true
 publish = false
+autobins = false
 description = "Product-intended Rust terminal core for herdr-t3 (issue #286): a faithful port of shared/ghostty/engine.ts + src/lib/ghostty/part03/session.ts onto the native libghostty-vt C API. Runtime-agnostic — no Electron/DOM dependencies — so the same engine can later back the GPUI terminal surface."
 
 [dependencies]
@@ -16,3 +17,12 @@ proptest = { version = "=1.11.0", default-features = false, features = ["std"] }
 [[test]]
 name = "engine"
 path = "tests.rs"
+
+[[bin]]
+name = "terminal-bench"
+path = "src/bin/terminal-bench.rs"
+
+[[bin]]
+name = "terminal-core-adapter"
+path = "src/bin/terminal_core_adapter.rs"
+

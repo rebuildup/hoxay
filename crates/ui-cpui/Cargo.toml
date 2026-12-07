@@ -6,6 +6,7 @@ edition.workspace = true
 # predates this dependency and is updated when CPUI is adopted.
 rust-version = "1.89"
 publish = false
+autobins = false
 
 [dependencies]
 cpui = "=0.1.2"
@@ -25,3 +26,20 @@ objc = "0.2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows-sys = { version = "0.60", features = ["Win32_UI_WindowsAndMessaging"] }
+
+[[bin]]
+name = "cpui-paint-repro"
+path = "src/bin/cpui_paint_repro.rs"
+
+[[bin]]
+name = "hoxay-cpui"
+path = "src/bin/hoxay-cpui.rs"
+
+[[bin]]
+name = "ui-cpui-host"
+path = "src/bin/ui_cpui_host.rs"
+
+[[bin]]
+name = "ui-story-runner"
+path = "src/bin/ui_story-runner.rs"
+
