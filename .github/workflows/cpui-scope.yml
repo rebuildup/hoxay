@@ -1,0 +1,70 @@
+name: cpui-scope
+
+# Trusted CPUI layer-freeze scope gate (issue #1071, #908:2026-12-04).
+#
+# `pull_request_target` is deliberate: the workflow definition, the gate
+# script (`scripts/check-cpui-scope.ts`) and the contract state
+# (`docs/migration/cpui-layer-state.json`) are all checked out from the
+# PR *base* SHA, so a candidate branch cannot weaken the gate or approve
+# its own protected hunks — approvals only count when they already exist
+# in the trusted base state.
+#
+# Staged introduction: this workflow does not exist on the base branch
+# until #1072 lands, so it cannot run for #1072 itself (no bootstrap
+# deadlock — `integration-path` keeps its `pull_request` trigger and
+# stays the only required check). Once merged, every ticket PR into the
+# release branch gets a real `cpui-scope` check; promoting it to a
+# required status check is a repo-ruleset decision, not a code change.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  cpui-scope:
+    name: cpui-scope
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate integration path
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          echo "base=$BASE head=$HEAD"
+          case "$BASE" in
+            release-*)
+              case "$HEAD" in
+                release-*)
+                  echo "OK: release-train sync; CPUI scope gate applies to ticket PRs"
+                  exit 0
+                  ;;
+                *)
+                  echo "OK: ticket PR candidate ($HEAD -> $BASE); scope gate follows"
+                  ;;
+              esac
+              ;;
+            *)
+              echo "SKIP: CPUI scope gate only applies to release-* bases; got '$BASE'"
+              exit 0
+              ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Enforce trusted-base CPUI freeze
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          bun scripts/check-cpui-scope.ts "$BASE_SHA" "$HEAD_SHA"

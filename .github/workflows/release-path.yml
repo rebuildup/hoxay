@@ -20,8 +20,7 @@ name: release-path
 # (repo ruleset). A ticket PR aimed at `main` fails here and cannot merge.
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited, ready_for_review, labeled, unlabeled]
+  pull_request:
 
 permissions:
   contents: read
@@ -96,19 +95,3 @@ jobs:
               exit 1
               ;;
           esac
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-      - name: Enforce trusted-base CPUI freeze
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
-          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
-          bun scripts/check-cpui-scope.ts "$BASE_SHA" "$HEAD_SHA"

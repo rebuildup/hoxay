@@ -11,6 +11,13 @@ approvals — hunk approvals for protected sources plus exact base/head blob
 declared generation inputs) regardless of where the file lives.
 `scripts/cpui-scope-approvals.ts` is the reviewed bulk procedure that
 produces those records from an independently reviewed proposal.
+CI enforcement lives in `.github/workflows/cpui-scope.yml`
+(`pull_request_target`): the gate script, contract state and workflow
+itself all resolve from the PR *base* SHA, so candidates cannot weaken
+the gate or approve their own hunks. It is staged — the check runs on
+every ticket PR once #1072 lands but stays advisory until the repo
+ruleset promotes `cpui-scope` to a required status check; the
+`integration-path` required check is unchanged.
 This narrative preserves implementation evidence; it does not
 issue acceptance, and an old PASS or recorded diff cannot lift a freeze.
 
