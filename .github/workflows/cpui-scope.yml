@@ -2,22 +2,25 @@ name: cpui-scope
 
 # Trusted CPUI layer-freeze scope gate (issue #1071, #908:2026-12-04).
 #
-# `pull_request_target` is deliberate: the workflow definition, the gate
-# script (`scripts/check-cpui-scope.ts`) and the contract state
-# (`docs/migration/cpui-layer-state.json`) are all checked out from the
-# PR *base* SHA, so a candidate branch cannot weaken the gate or approve
-# its own protected hunks — approvals only count when they already exist
-# in the trusted base state.
-#
-# Staged introduction: this workflow does not exist on the base branch
-# until #1072 lands, so it cannot run for #1072 itself (no bootstrap
-# deadlock — `integration-path` keeps its `pull_request` trigger and
-# stays the only required check). Once merged, every ticket PR into the
-# release branch gets a real `cpui-scope` check; promoting it to a
-# required status check is a repo-ruleset decision, not a code change.
+# Staged rollout on `pull_request`: since 2025-12-08 `pull_request_target`
+# always resolves the workflow definition from the repository *default*
+# branch, so a gate introduced on a release branch cannot fire there
+# until release->main lands. Under `pull_request` the YAML itself is
+# head-controlled — candidates could neuter this file — so the job keeps
+# the trusted parts out of band: it verifies the workflow file is
+# byte-identical to the base version (catches drift/lazy edits), then
+# checks out the PR *base* SHA for the gate script
+# (`scripts/check-cpui-scope.ts`) and contract state
+# (`docs/migration/cpui-layer-state.json`). Approvals only count when
+# they already exist in the trusted base state, so candidates cannot
+# approve their own hunks. Full workflow-definition trust arrives when
+# this file reaches the default branch and the trigger moves to
+# `pull_request_target`; until the `cpui-scope` check is promoted to a
+# required status check it stays advisory, and `integration-path` is
+# unchanged.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review, labeled, unlabeled]
 
 permissions:
@@ -54,9 +57,23 @@ jobs:
           esac
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
-          persist-credentials: false
+      - name: Verify workflow file matches trusted base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          if ! git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- .github/workflows/cpui-scope.yml; then
+            echo "FAIL: candidate modified .github/workflows/cpui-scope.yml; the gate definition is trusted-base only"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
       - uses: oven-sh/setup-bun@v2
       - name: Enforce trusted-base CPUI freeze
         env:

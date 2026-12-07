@@ -11,13 +11,18 @@ approvals — hunk approvals for protected sources plus exact base/head blob
 declared generation inputs) regardless of where the file lives.
 `scripts/cpui-scope-approvals.ts` is the reviewed bulk procedure that
 produces those records from an independently reviewed proposal.
-CI enforcement lives in `.github/workflows/cpui-scope.yml`
-(`pull_request_target`): the gate script, contract state and workflow
-itself all resolve from the PR *base* SHA, so candidates cannot weaken
-the gate or approve their own hunks. It is staged — the check runs on
-every ticket PR once #1072 lands but stays advisory until the repo
-ruleset promotes `cpui-scope` to a required status check; the
-`integration-path` required check is unchanged.
+CI enforcement lives in `.github/workflows/cpui-scope.yml`. It is
+staged on `pull_request` (since 2025-12-08 `pull_request_target` only
+resolves workflow definitions from the default branch, so it cannot
+fire for a release-branch-introduced gate until release->main lands):
+the job verifies the workflow file is byte-identical to the base
+version, then checks out the PR *base* SHA for the gate script and
+contract state — candidates cannot weaken the gate or approve their
+own hunks, though workflow-definition trust fully arrives only with
+`pull_request_target` after the file reaches the default branch. The
+check runs on every ticket PR once #1072 lands but stays advisory
+until the repo ruleset promotes `cpui-scope` to a required status
+check; the `integration-path` required check is unchanged.
 This narrative preserves implementation evidence; it does not
 issue acceptance, and an old PASS or recorded diff cannot lift a freeze.
 
