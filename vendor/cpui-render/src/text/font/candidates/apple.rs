@@ -44,9 +44,13 @@ pub(super) fn defaults() -> Candidates {
     let (mut mono, mut ui_paths): (Vec<FontFile>, Vec<FontFile>) = (Vec::new(), Vec::new());
     let paths =
         |list: &[&str]| -> Vec<FontFile> { list.iter().copied().map(FontFile::first).collect() };
+    // hoxay (#1015): Menlo leads, matching the canonical `--font-mono`
+    // stack (`ui-monospace, "SF Mono", …, Menlo, …`) as Chromium resolves
+    // it on macOS — "SF Mono" never matches ".SF NS Mono", so the web
+    // leg lands on Menlo. SFNSMono/Monaco stay as fallbacks.
     mono.extend(paths(&[
-        "/System/Library/Fonts/SFNSMono.ttf",
         "/System/Library/Fonts/Menlo.ttc",
+        "/System/Library/Fonts/SFNSMono.ttf",
         "/System/Library/Fonts/Monaco.ttf",
     ]));
     ui_paths.extend(paths(&[

@@ -20,7 +20,8 @@
 //! `AgentStatusBadge` = `inline-flex items-center gap-1 text-2xs`
 //! with the `sm` icon and a status-colored label.
 
-use cpui::{Font, IconName, Painter, Rect, Ui};
+use cpui::{Font, Painter, Rect, Ui};
+use crate::lucide::Icon;
 use serde_json::Value;
 use std::sync::OnceLock;
 
@@ -186,11 +187,10 @@ pub fn render_identity(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &
         let c = slot / 2.0;
         // Brand mark — generic Sparkle approximation for every family.
         let m = mark / 2.0;
-        p.icon(
-            IconName::Sparkle,
-            Rect::new(c - m, c - m, mark, mark),
-            muted,
-        );
+        // Generic agent glyph — canonical `Bot` (agentIcons.tsx
+        // `GenericAgentIcon`), replacing the Sparkle approximation.
+        let (data, width) = Icon::Bot.strokes();
+        p.icon_strokes(data, width, Rect::new(c - m, c - m, mark, mark), muted);
         // Status ring — viewBox 20, r 8.75, stroke 1.5 (2.0 blocked).
         let r = slot * 0.4375;
         let unit = slot / 20.0;
@@ -255,11 +255,9 @@ pub fn render_identity(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &
                 let bx = slot - badge * 0.7;
                 let by = slot - badge * 0.7;
                 p.rounded(Rect::new(bx, by, badge, badge), badge / 2.0, success);
-                p.icon(
-                    IconName::Check,
-                    Rect::new(bx + badge * 0.2, by + badge * 0.2, badge * 0.6, badge * 0.6),
-                    white,
-                );
+                // Canonical badge `Check` renders strokeWidth 3.5.
+                let (data, _) = Icon::Check.strokes();
+                p.icon_strokes(data, 3.5, Rect::new(bx + badge * 0.2, by + badge * 0.2, badge * 0.6, badge * 0.6), white);
             }
             "idle" | "working" => {}
             _ => {
@@ -357,6 +355,9 @@ pub fn render_provider_icon(ui: &mut Ui<'_>, props: &Value, _children: &[Node], 
         canvas
     };
     canvas.paint(move |p| {
-        p.icon(IconName::Sparkle, Rect::new(1.0, 1.0, 12.0, 12.0), muted);
+        {
+            let (data, width) = Icon::Bot.strokes();
+            p.icon_strokes(data, width, Rect::new(1.0, 1.0, 12.0, 12.0), muted);
+        }
     });
 }

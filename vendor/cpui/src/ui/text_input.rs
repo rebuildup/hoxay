@@ -39,6 +39,8 @@ pub struct TextInput<'v> {
     autofocus: bool,
     /// No frame or padding: the editable part of a combobox, which draws the frame.
     bare: bool,
+    /// No frame or padding, but still a plain text field (hoxay #1015 patch).
+    unstyled: bool,
     password: bool,
     revealable: bool,
     read_only: bool,
@@ -46,6 +48,9 @@ pub struct TextInput<'v> {
     icon: Option<IconName>,
     icon_end: Option<IconName>,
     clearable: bool,
+    /// Escape clears the text and keeps focus instead of blurring
+    /// (hoxay #1015 patch — canonical search `onSearchKeyDown`).
+    escape_clears: bool,
     size: Size,
 }
 
@@ -91,6 +96,7 @@ impl<'a> Ui<'a> {
             min_h: None,
             autofocus: false,
             bare: false,
+            unstyled: false,
             password: false,
             revealable: false,
             read_only: false,
@@ -98,6 +104,7 @@ impl<'a> Ui<'a> {
             icon: None,
             icon_end: None,
             clearable: false,
+            escape_clears: false,
             size: Size::Medium,
         };
         Element::new(self, input)
@@ -240,6 +247,22 @@ impl Element<'_, '_, TextInput<'_>> {
         self.with(|i| i.bare = true)
     }
 
+    /// Drops the frame and the padding while keeping the plain
+    /// text-input role — the `unstyled` SidebarInput analogue (hoxay
+    /// #1015 patch).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # let mut query = String::new();
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.text_input(&mut query).placeholder("Search").unstyled();
+    /// # });
+    /// ```
+    pub fn unstyled(self) -> Self {
+        self.with(|i| i.unstyled = true)
+    }
+
     /// Draws every character as a dot.
     ///
     /// Copy and cut are blocked, assistive technology gets dots, and it is always single-line.
@@ -348,6 +371,22 @@ impl Element<'_, '_, TextInput<'_>> {
     pub fn clearable(self) -> Self {
         self.with(|i| i.clearable = true)
     }
+
+    /// Escape clears the text and keeps focus instead of blurring
+    /// (hoxay #1015 patch — canonical search `onSearchKeyDown` Escape →
+    /// `setQuery("")` leaves the input focused).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # let mut query = String::new();
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.text_input(&mut query).placeholder("Search").escape_clears();
+    /// # });
+    /// ```
+    pub fn escape_clears(self) -> Self {
+        self.with(|i| i.escape_clears = true)
+    }
 }
 
 impl Widget for TextInput<'_> {
@@ -360,6 +399,7 @@ impl Widget for TextInput<'_> {
             min_h,
             autofocus,
             bare,
+            unstyled,
             password,
             revealable,
             read_only,
@@ -367,6 +407,7 @@ impl Widget for TextInput<'_> {
             icon,
             icon_end,
             clearable,
+            escape_clears,
             size: control,
         } = self;
         let rows = if password { None } else { rows };
@@ -383,7 +424,7 @@ impl Widget for TextInput<'_> {
             control.padding(&theme) * 10.0 / 14.0,
             ((control.height(&theme) - line) / 2.0).max(2.0),
         );
-        let pad = if bare { (0.0, 0.0) } else { pad };
+        let pad = if bare || unstyled { (0.0, 0.0) } else { pad };
         let multiline = rows.is_some();
         // Icons or a clear button move the border to the outer row and drop the side padding.
         let revealable = password && revealable;
@@ -449,6 +490,7 @@ impl Widget for TextInput<'_> {
             multiline,
             read_only,
             max_length,
+            escape_clears,
         };
         let set_by_access = ctx.access_value.take_if(|(target, _)| *target == id);
         if let Some((_, text)) = set_by_access.filter(|_| !read_only) {
@@ -541,7 +583,7 @@ impl Widget for TextInput<'_> {
                 .field_frame(&theme, (hover, ring, ring), invalid)
                 .dimmed(&theme, disabled)
         };
-        let style = if bare {
+        let style = if bare || unstyled {
             Style::default().w(width).h(height)
         } else if grouped {
             Style::default().w(Sizing::FILL).h(height + 2.0 * pad.1).py(pad.1)

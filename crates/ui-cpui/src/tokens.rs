@@ -41,6 +41,14 @@ pub struct Tokens {
     pub foreground: Color,
     pub card: Color,
     pub popover: Color,
+    /// `dropdown-glass` surface — `--popover` composited at the
+    /// utility's effective alpha (18% + 82%×`--glass-opacity` 80% =
+    /// 83.6%) over whatever is beneath; the backdrop blur/saturate is
+    /// unported (#1015).
+    pub dropdown_glass: Color,
+    /// `dropdown-glass` border — `--contrast-foreground` (= `--foreground`)
+    /// at 10%, not the opaque `--border` mix.
+    pub dropdown_glass_border: Color,
     pub primary: Color,
     pub primary_foreground: Color,
     pub secondary: Color,
@@ -81,6 +89,22 @@ pub struct Tokens {
     pub sidebar_row_selected: Color,
     /// `--sidebar-border` (= `--border`).
     pub sidebar_border: Color,
+    /// Global-scope `--sidebar` surface — the value *outside*
+    /// `[data-app-sidebar]` (settings modal nav): dark resolves to
+    /// `--card` (#111), not the scoped true-black app sidebar.
+    pub sidebar_global: Color,
+    /// Global `--sidebar-foreground`.
+    pub sidebar_global_foreground: Color,
+    /// Global `--sidebar-muted-foreground`.
+    pub sidebar_global_muted_foreground: Color,
+    /// Global `--sidebar-control-surface`.
+    pub sidebar_global_control_surface: Color,
+    /// Global `--sidebar-row-hover` (= `--accent`).
+    pub sidebar_global_row_hover: Color,
+    /// Global `--sidebar-row-selected` (= `--muted`).
+    pub sidebar_global_row_selected: Color,
+    /// Global `--sidebar-border`.
+    pub sidebar_global_border: Color,
 }
 
 fn hex(v: u32) -> Color {
@@ -115,6 +139,8 @@ pub fn tokens(dark: bool) -> Tokens {
             foreground: fg,
             card,
             popover: card,
+            dropdown_glass: card.alpha(0.836),
+            dropdown_glass_border: fg.alpha(0.10),
             primary: hex(0x346bf1), // oklch(0.571 0.21 264)
             primary_foreground: hex(0xffffff),
             secondary: white3,
@@ -138,13 +164,30 @@ pub fn tokens(dark: bool) -> Tokens {
             skeleton: hex(0xa1a1a1).alpha(0.15), // muted-foreground/15
             placeholder: hex(0xa1a1a1),          // --placeholder = muted-foreground
             icon_muted: hex(0xa1a1a1),           // --icon-muted = muted-foreground
-            sidebar: card,                       // --sidebar: var(--card)
-            sidebar_foreground: fg,
-            sidebar_muted_foreground: hex(0xa1a1a1),
-            sidebar_control_surface: white3, // --muted
-            sidebar_row_hover: white4,       // --accent
-            sidebar_row_selected: white3,    // --muted
-            sidebar_border: white8,          // --border
+            // Sidebar chrome resolves inside `[data-app-sidebar]`, whose
+            // dark scope redefines the surface stack to true black so the
+            // sidebar matches the canvas tone (index.css:441-463) — not
+            // the global `--card` (#111) the rest of the app uses.
+            sidebar: bg,                             // scoped --card: #000
+            sidebar_foreground: hex(0xf1f3f7),       // scoped --foreground
+            sidebar_muted_foreground: hex(0xa3a3a3), // scoped --muted-foreground
+            sidebar_control_surface: hex(0x0a0a0a),  // scoped --muted
+            // `sidebar_row_selected` backs the active-row fill at call
+            // sites, so it carries the scoped `--sidebar-row-active`
+            // 11% mix; the 7% `--sidebar-row-selected` state has no
+            // CPUI consumer yet.
+            sidebar_row_hover: mix(hex(0xf1f3f7), bg, 0.08), // contrast-fg 8%
+            sidebar_row_selected: mix(hex(0xf1f3f7), bg, 0.11), // row-active 11%
+            sidebar_border: white8,                          // scoped --border = white/8%
+            // Global scope (settings modal nav): --sidebar = --card,
+            // rows resolve --accent/--muted as alpha-white over card.
+            sidebar_global: card,
+            sidebar_global_foreground: fg,
+            sidebar_global_muted_foreground: hex(0xa1a1a1),
+            sidebar_global_control_surface: mix(hex(0xffffff), card, 0.03),
+            sidebar_global_row_hover: mix(hex(0xffffff), card, 0.04),
+            sidebar_global_row_selected: mix(hex(0xffffff), card, 0.03),
+            sidebar_global_border: mix(hex(0xffffff), card, 0.08),
         }
     } else {
         let bg = hex(0xfcfcfc); // zinc-25
@@ -153,6 +196,8 @@ pub fn tokens(dark: bool) -> Tokens {
             foreground: hex(0x18181b), // zinc-900
             card: hex(0xffffff),
             popover: hex(0xffffff),
+            dropdown_glass: hex(0xffffff).alpha(0.836),
+            dropdown_glass_border: hex(0x18181b).alpha(0.10),
             primary: hex(0x1b4ed8), // oklch(0.488 0.217 264)
             primary_foreground: hex(0xffffff),
             secondary: hex(0xfafafb),            // zinc-50
@@ -183,6 +228,15 @@ pub fn tokens(dark: bool) -> Tokens {
             sidebar_row_hover: hex(0xfcfcfc),       // zinc-25
             sidebar_row_selected: hex(0xffffff),    // --sidebar-row-selected: white
             sidebar_border: hex(0xe4e4e7),          // --border: zinc-200
+            // Light scope is identical inside and outside
+            // `[data-app-sidebar]` (same zinc scale).
+            sidebar_global: hex(0xfafafa),
+            sidebar_global_foreground: hex(0x18181b),
+            sidebar_global_muted_foreground: hex(0x27272a),
+            sidebar_global_control_surface: hex(0xf4f4f5),
+            sidebar_global_row_hover: hex(0xfcfcfc),
+            sidebar_global_row_selected: hex(0xffffff),
+            sidebar_global_border: hex(0xe4e4e7),
         }
     }
 }

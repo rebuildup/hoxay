@@ -357,10 +357,14 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                             .rounded(6.0)
                             .items_center()
                             .justify_between()
+                            // Canonical CommandItem: selected =
+                            // `bg-foreground/[0.09]`, hover = subtle
+                            // accent — `ui.theme().accent` is primary,
+                            // so use foreground alphas directly.
                             .when(selected_row, |r| {
-                                r.bg(theme.accent.alpha(0.15))
+                                r.bg(theme.foreground.alpha(0.09))
                             })
-                            .hover(|s| s.bg(theme.accent.alpha(0.08)));
+                            .hover(|s| s.bg(theme.foreground.alpha(0.04)));
                         let (_, response) = row.children_with_response(|ui| {
                             ui.text(action.label.clone()).text_sm();
                             ui.text(action.hint.clone())

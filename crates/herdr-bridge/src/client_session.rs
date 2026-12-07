@@ -1042,6 +1042,25 @@ impl SessionHub {
         self.ctx.inner.lock().unwrap().selected.clone()
     }
 
+    /// Machines with a connect attempt in flight (`connecting` set —
+    /// the `pendingMachines` analogue the canvas session resolver
+    /// needs; issue #1015 re-acceptance).
+    pub fn connecting(&self) -> Vec<String> {
+        self.ctx
+            .inner
+            .lock()
+            .unwrap()
+            .connecting
+            .iter()
+            .cloned()
+            .collect()
+    }
+
+    /// Whether `machine` has a live `ClientSession` installed.
+    pub fn has_session(&self, machine: &str) -> bool {
+        self.ctx.inner.lock().unwrap().sessions.contains_key(machine)
+    }
+
     /// Real input intent on `pane_id` of `machine` (issue #584): grants
     /// the operator role — promotes the pane's live attach slot to
     /// writable via `negotiate_mode`, demoting the previous operator.

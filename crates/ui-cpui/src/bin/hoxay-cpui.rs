@@ -17,10 +17,26 @@ fn main() -> Result<(), cpui::Error> {
 
     // Window metrics mirror the shipping Electron contract
     // (`desktop/main.ts`: 1440x900, min 960x600) rather than the GPUI
-    // host's dev defaults.
+    // host's dev defaults. `HOXAY_CPUI_WINDOW_SIZE=WxH` overrides both
+    // for capture scenarios (e.g. the narrow-sheet proof leg) and drops
+    // the contract floor so sub-960 widths stay reachable; unset keeps
+    // the contract size and minimum.
+    let size_env = std::env::var("HOXAY_CPUI_WINDOW_SIZE").ok();
+    let (win_w, win_h) = size_env
+        .as_deref()
+        .and_then(|v| {
+            let (w, h) = v.split_once('x')?;
+            Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?))
+        })
+        .unwrap_or((1440.0, 900.0));
+    let (min_w, min_h) = if size_env.is_some() {
+        (480.0_f32, 320.0_f32)
+    } else {
+        (960.0_f32, 600.0_f32)
+    };
     let options = cpui::Options::new("hoxay")
-        .size(1440.0, 900.0)
-        .min_size(960.0, 600.0)
+        .size(win_w, win_h)
+        .min_size(min_w.min(win_w), min_h.min(win_h))
         .themes(cpui_theme(false), cpui_theme(true));
 
     // ADR-0042 / #1018: macOS `titleBarStyle: "hiddenInset"` — the

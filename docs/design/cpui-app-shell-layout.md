@@ -116,6 +116,12 @@ follow L1a. Plugin-specific contents remain frozen.
   geometry from the source inventory; desktop targeting does not waive
   canonical responsive behavior. Dock/open/close/resize/overlay and
   simultaneous region placement must all be demonstrated.
+  Implementation: below `RIGHT_PANEL_NARROW_QUERY` (`max-width: 980px`)
+  the panel leaves layout flow and renders as a right-edge `Sheet`
+  overlay (`bg-background/60` scrim + light-dismiss, `min(42vw,28rem)`
+  width floored at 320px, `min(88vw,24rem)` under 760px, slim title row,
+  `bg-popover` surface) over the full-width content column. Backdrop
+  blur is a recorded diff.
 
 ## 6. L1a handoff
 

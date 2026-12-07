@@ -24,7 +24,9 @@
 //!   (`decode_client_frame`) — the same acceptance set the WS ingress
 //!   applies.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
@@ -295,6 +297,40 @@ pub struct BridgeHost {
     /// acts on the post-mutation snapshot, not the stale pre-RPC canvas
     /// (issue #684).
     snapshot_seq: u64,
+    /// Active rename target — `(kind, id, label, machine)` where kind is
+    /// `workspace`/`tab`/`pane` (the `RenameDialog` port, #1015). Set by
+    /// a menu's Rename… item; the shell renders the dialog and clears
+    /// on submit/cancel. `Rc<RefCell>` so menu closures and the dialog
+    /// share open-state without `&mut` borrow chains.
+    pub rename: Rc<RefCell<Option<(String, String, String, String)>>>,
+    /// Editable draft for the rename dialog's `ui.text_input` — seeded
+    /// from the target label on open, read on submit.
+    pub rename_draft: Rc<RefCell<String>>,
+    /// Active pane-message target — `(pane_id, is_agent, agent, machine)`
+    /// for the `PaneMessageDialog` port (#1015). Set by the ⋯ menu's
+    /// Prompt agent…/Send text to pane… item; cleared on send/cancel.
+    pub message: Rc<RefCell<Option<(String, bool, String, String)>>>,
+    /// Editable draft for the message dialog's `ui.textarea`.
+    pub message_text: Rc<RefCell<String>>,
+    /// Inline tab-rename target — `tab_id` while a `TabStrip` pill's
+    /// label is swapped for a `ui.text_input` (the canonical
+    /// double-click rename, issue #1015). `None` = no inline rename.
+    pub tab_rename: Rc<RefCell<Option<String>>>,
+    /// Editable draft for the inline tab-rename `ui.text_input`.
+    pub tab_rename_draft: Rc<RefCell<String>>,
+    /// Pending right-panel surface open — set by menu items (the ⋯
+    /// pane-actions surface list, Details…, the panel "+" menu and
+    /// `PanelEmptyState` rows); the shell drains it into
+    /// `RightPanelStore::open_surface` for the active scope (#1015).
+    pub open_surface: Rc<RefCell<Option<crate::right_panel::RightPanelSurface>>>,
+    /// Pending `PaneCopyDialog` target `(machine, pane_id)` — set by
+    /// the pane context menu's "Copy output…" item; the shell drains
+    /// it into [`Self::copy_session`] (#1015).
+    pub copy_pane: Rc<RefCell<Option<(String, String)>>>,
+    /// Live `PaneCopyDialog` session — candidates load once on open
+    /// (bounded transcript paging + scrollback + agent.read fallback);
+    /// `cpc-` rpc_results advance it through the passthrough drain.
+    pub copy_session: Rc<RefCell<Option<crate::pane_copy::PaneCopySession>>>,
 }
 
 impl BridgeHost {
@@ -400,6 +436,15 @@ impl BridgeHost {
             ready_marked: false,
             forensics: None,
             snapshot_seq: 0,
+            rename: Rc::new(RefCell::new(None)),
+            rename_draft: Rc::new(RefCell::new(String::new())),
+            message: Rc::new(RefCell::new(None)),
+            message_text: Rc::new(RefCell::new(String::new())),
+            tab_rename: Rc::new(RefCell::new(None)),
+            tab_rename_draft: Rc::new(RefCell::new(String::new())),
+            open_surface: Rc::new(RefCell::new(None)),
+            copy_pane: Rc::new(RefCell::new(None)),
+            copy_session: Rc::new(RefCell::new(None)),
         }
     }
 
@@ -636,6 +681,33 @@ impl BridgeHost {
     }
 
     /// The machine the hub currently runs in full detail, if any.
+    /// Whether the bridge has delivered its first `ready` frame — the
+    /// signal behind the sidebar connection note (`Connecting to
+    /// herdr…` / `Bridge disconnected — retrying…`, #1015).
+    pub fn bridge_ready(&self) -> bool {
+        self.ready_marked
+    }
+
+    /// Canonical `bridge.connection` analogue (`"connecting" | "open" |
+    /// "closed"`, api.ts `onStatus`) for the sidebar connection note
+    /// (#1015): the local machine's `machine_status` is the CPUI
+    /// bridge's reachability signal — `online` maps to `open`,
+    /// `connecting`/`reconnecting` to `connecting`, every other status
+    /// (offline/error/auth/unreachable/disabled) to `closed`.
+    pub fn bridge_connection(&self) -> &'static str {
+        let status = self
+            .machines
+            .iter()
+            .find(|m| m.id.as_deref() == Some(LOCAL_MACHINE))
+            .and_then(|m| m.status.as_deref())
+            .unwrap_or("connecting");
+        match status {
+            "online" => "open",
+            "connecting" | "reconnecting" => "connecting",
+            _ => "closed",
+        }
+    }
+
     pub fn selected_machine(&self) -> Option<String> {
         self.hub.selected()
     }
@@ -658,6 +730,29 @@ impl BridgeHost {
             "workspace.focus",
             json!({ "workspace_id": workspace_id }),
         );
+    }
+
+    /// `machine_connect` client frame — lazily brings an enabled
+    /// machine's session up so its summary snapshot (workspace list)
+    /// reaches `snapshots[id]`. The hub dedups in-flight connects and
+    /// existing sessions, so repeated calls are cheap no-ops; callers
+    /// still track their own "requested" set to avoid frame spam after
+    /// a failed attempt.
+    pub fn machine_connect(&self, machine: &str) {
+        let _ = self.send_client_frame(json!({
+            "type": "machine_connect",
+            "machine": machine,
+        }));
+    }
+
+    /// `machine_disconnect` client frame — canonical
+    /// `machineDisconnect` (`src/lib/api.ts`); the hub drops the
+    /// machine's session and summary snapshot.
+    pub fn machine_disconnect(&self, machine: &str) {
+        let _ = self.send_client_frame(json!({
+            "type": "machine_disconnect",
+            "machine": machine,
+        }));
     }
 
     /// `tab.focus` for the content tab strip.
@@ -694,6 +789,18 @@ impl BridgeHost {
     /// delivery, so the view must not subscribe their panes.
     pub fn is_summary(&self, machine: &str) -> bool {
         self.summary_machines.contains(machine)
+    }
+
+    /// Machines with a connect attempt in flight — the
+    /// `pendingMachines` analogue for the canvas session resolver
+    /// (`resolveCanvasSession`, issue #1015 re-acceptance).
+    pub fn pending_machines(&self) -> Vec<String> {
+        self.hub.connecting()
+    }
+
+    /// Whether `machine` has a live `ClientSession` installed.
+    pub fn has_session(&self, machine: &str) -> bool {
+        self.hub.has_session(machine)
     }
 
     /// The session hub — pane-terminal egress closures capture the
@@ -1186,6 +1293,15 @@ mod tests {
             ready_marked: false,
             forensics: None,
             snapshot_seq: 0,
+            rename: Rc::new(RefCell::new(None)),
+            rename_draft: Rc::new(RefCell::new(String::new())),
+            message: Rc::new(RefCell::new(None)),
+            message_text: Rc::new(RefCell::new(String::new())),
+            tab_rename: Rc::new(RefCell::new(None)),
+            tab_rename_draft: Rc::new(RefCell::new(String::new())),
+            open_surface: Rc::new(RefCell::new(None)),
+            copy_pane: Rc::new(RefCell::new(None)),
+            copy_session: Rc::new(RefCell::new(None)),
         }
     }
 

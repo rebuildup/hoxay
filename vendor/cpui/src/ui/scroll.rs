@@ -12,6 +12,30 @@ const BAR: f32 = 6.0;
 const BAR_INSET: f32 = 2.0;
 const BAR_MIN: f32 = 24.0;
 
+/// Stable identity for a scroll area whose offset or overflow the app
+/// reads or drives (hoxay #1015 patch — tab-strip overflow chevrons,
+/// scroll-into-view). Create it in the same parent scope as the
+/// [`Ui::scroll_tracked`] call: the id slot is consumed up front so
+/// the area's own `Kind::Scroll` sequence stays consistent, and the
+/// tracked area uses this id directly instead of allocating another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ScrollHandle(pub(crate) Id);
+
+/// Last frame's scroll metrics along a tracked area's scroll axis.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ScrollMetrics {
+    /// Scrolled distance in logical pixels.
+    pub offset: f32,
+    /// Visible length in logical pixels.
+    pub viewport: f32,
+    /// Content length in logical pixels.
+    pub extent: f32,
+    /// Content overflows the viewport (`extent > viewport`).
+    pub overflow: bool,
+    /// The scroll axis is horizontal (`ui.scroll().flex_row()`).
+    pub horizontal: bool,
+}
+
 /// The thumb's offset and length and the track length; `None` if the content fits.
 fn thumb_of(state: &ScrollState) -> Option<(f32, f32, f32)> {
     let (view, extent) = (state.viewport, state.extent);
@@ -30,8 +54,47 @@ fn thumb_of(state: &ScrollState) -> Option<(f32, f32, f32)> {
 }
 
 impl<'a> Ui<'a> {
+    /// A handle naming the next [`Ui::scroll_tracked`] area in this
+    /// parent scope (hoxay #1015 patch).
+    pub fn scroll_handle(&mut self) -> ScrollHandle {
+        ScrollHandle(self.next_id(Kind::Scroll))
+    }
+
+    /// Last frame's metrics for the area bound to `handle`, or `None`
+    /// before the area has laid out once. Reads are one frame behind,
+    /// like every other retained-state probe.
+    pub fn scroll_metrics(&self, handle: ScrollHandle) -> Option<ScrollMetrics> {
+        let s = self.ctx.scroll.get(&handle.0)?;
+        Some(ScrollMetrics {
+            offset: s.offset,
+            viewport: s.viewport,
+            extent: s.extent,
+            overflow: s.extent > s.viewport,
+            horizontal: s.horizontal,
+        })
+    }
+
+    /// Requests `offset` for the area bound to `handle`. The request is
+    /// consumed when the area next opens, so it lands on the following
+    /// build pass — call it in response to a click or a selection
+    /// change; do not expect same-frame movement.
+    pub fn set_scroll_offset(&mut self, handle: ScrollHandle, offset: f32) {
+        self.ctx.scroll_pending.insert(handle.0, offset);
+    }
+
     pub(crate) fn scroll_area<R>(&mut self, style: Style, f: impl FnOnce(&mut Ui<'a>) -> R) -> R {
         let id = self.next_id(Kind::Scroll);
+        self.scroll_area_as(id, style, f)
+    }
+
+    /// [`Ui::scroll_area`] with an explicit id — the tracked variant
+    /// binds the caller's [`ScrollHandle`] id instead of allocating.
+    pub(crate) fn scroll_area_as<R>(
+        &mut self,
+        id: Id,
+        style: Style,
+        f: impl FnOnce(&mut Ui<'a>) -> R,
+    ) -> R {
         let state = self.scroll_state(id);
         let node = self.open(
             Style {
@@ -52,9 +115,19 @@ impl<'a> Ui<'a> {
     pub(super) fn scroll_state(&mut self, id: Id) -> ScrollState {
         let thumb = id.with("thumb");
         let ctx = &mut *self.ctx;
+        // A `set_scroll_offset` request lands here, as the area opens —
+        // `node.scroll` below carries it into this frame's layout.
+        let pending = ctx.scroll_pending.remove(&id);
         let Some(state) = ctx.scroll.get_mut(&id) else {
-            return ScrollState::default();
+            let mut fresh = ScrollState::default();
+            if let Some(offset) = pending {
+                fresh.offset = offset;
+            }
+            return fresh;
         };
+        if let Some(offset) = pending {
+            state.offset = offset;
+        }
         let (Some((start, len, track)), Some((x, y))) = (thumb_of(state), ctx.input.pointer) else {
             return *state;
         };

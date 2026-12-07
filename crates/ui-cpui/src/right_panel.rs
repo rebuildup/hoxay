@@ -34,6 +34,8 @@ pub fn scope_key(machine: &str, workspace_id: &str) -> String {
 pub enum RightPanelSurface {
     #[serde(rename = "git")]
     Git { id: String, pane_id: String },
+    #[serde(rename = "agent-details")]
+    AgentDetails { id: String, pane_id: String },
     #[serde(rename = "projects")]
     Projects { id: String },
     #[serde(rename = "scripts")]
@@ -74,7 +76,7 @@ impl RightPanelSurface {
     /// The persisted `id` — upstream surface ids are stable strings.
     pub fn id(&self) -> &str {
         match self {
-            RightPanelSurface::Git { id, .. } => id,
+            RightPanelSurface::Git { id, .. } | RightPanelSurface::AgentDetails { id, .. } => id,
             RightPanelSurface::Projects { id }
             | RightPanelSurface::Scripts { id }
             | RightPanelSurface::Checkpoints { id, .. }
@@ -98,6 +100,7 @@ impl RightPanelSurface {
     pub fn kind(&self) -> &'static str {
         match self {
             RightPanelSurface::Git { .. } => "git",
+            RightPanelSurface::AgentDetails { .. } => "agent-details",
             RightPanelSurface::Projects { .. } => "projects",
             RightPanelSurface::Scripts { .. } => "scripts",
             RightPanelSurface::Checkpoints { .. } => "checkpoints",
@@ -120,6 +123,7 @@ impl RightPanelSurface {
     pub fn title(&self) -> &'static str {
         match self.kind() {
             "git" => "Source Control",
+            "agent-details" => "Agent details",
             "projects" => "Projects",
             "scripts" => "Project Scripts",
             "checkpoints" => "Checkpoints",
@@ -139,10 +143,47 @@ impl RightPanelSurface {
         }
     }
 
+    /// The pane this surface is scoped to (`git`, `agent-details`,
+    /// pane-bound `checkpoints`) — `None` for workspace surfaces.
+    pub fn pane_id(&self) -> Option<&str> {
+        match self {
+            RightPanelSurface::Git { pane_id, .. }
+            | RightPanelSurface::AgentDetails { pane_id, .. } => Some(pane_id),
+            RightPanelSurface::Checkpoints { pane_id, .. } => pane_id.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// `gitSurface` in `RightPanel.tsx` — `git:{paneId}` scoped to the
+    /// focused pane's repo.
+    pub fn git(pane_id: &str) -> RightPanelSurface {
+        RightPanelSurface::Git {
+            id: format!("git:{pane_id}"),
+            pane_id: pane_id.to_string(),
+        }
+    }
+
+    /// `agentDetailsSurface` in `RightPanel.tsx` — one tab per pane.
+    pub fn agent_details(pane_id: &str) -> RightPanelSurface {
+        RightPanelSurface::AgentDetails {
+            id: format!("agent-details:{pane_id}"),
+            pane_id: pane_id.to_string(),
+        }
+    }
+
+    /// `checkpointsSurface` in `RightPanel.tsx` — carries the focused
+    /// pane id (its create form defaults to "Focused pane").
+    pub fn checkpoints(pane_id: Option<&str>) -> RightPanelSurface {
+        RightPanelSurface::Checkpoints {
+            id: "checkpoints".into(),
+            pane_id: pane_id.map(str::to_string),
+        }
+    }
+
     /// The canonical openable surface for a kind that needs no
-    /// per-instance data (the `id == kind` persisted shapes). `git`
-    /// and pane-scoped `checkpoints` are excluded — they need a pane
-    /// id the palette does not carry yet.
+    /// per-instance data (the `id == kind` persisted shapes). `git`,
+    /// `agent-details` and pane-scoped `checkpoints` are excluded —
+    /// they need a pane id the palette does not carry yet.
     pub fn for_kind(kind: &str) -> Option<RightPanelSurface> {
         Some(match kind {
             "projects" => RightPanelSurface::Projects { id: "projects".into() },
@@ -185,6 +226,7 @@ fn is_surface(value: &Value) -> Option<RightPanelSurface> {
     let pane_id_null = pane_id.map(Value::is_null).unwrap_or(false);
     let valid = match kind {
         "git" => id.starts_with("git:") && pane_id_str.is_some(),
+        "agent-details" => id.starts_with("agent-details:") && pane_id_str.is_some(),
         "checkpoints" => id == "checkpoints" && (pane_id_null || pane_id_str.is_some()),
         "projects" | "scripts" | "worktrees" | "automations" | "conversations" | "usage"
         | "artifacts" | "handoffs" | "sessions" | "controls" | "textgen" | "secrets"

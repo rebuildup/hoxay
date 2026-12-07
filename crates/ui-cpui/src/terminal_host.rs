@@ -39,6 +39,7 @@
 //! token/fallback ramp is the honest equivalent of
 //! `getTerminalSurfaceColors` without sync.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -369,6 +370,15 @@ pub struct TerminalHost {
     /// Host-side focused pane (click-to-focus); `None` = no terminal
     /// owns keys this frame.
     focused: Option<String>,
+    /// Pane context-menu anchor + `pane_id` while open — the
+    /// `WorkspaceCanvas` `ContextMenu` port (issue #113 parity, #1015).
+    /// `Rc<RefCell>` so the cell trigger, dismiss overlay and item
+    /// closures share open-state without `&mut` borrow chains.
+    pub ctx_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
+    /// `(machine, pane_id)` a context-menu Focus item asked to activate —
+    /// drained by the shell each frame so `&mut TerminalHost` stays out
+    /// of the `FnOnce` item closures.
+    pub pending_activate: Rc<RefCell<Option<(String, String)>>>,
     /// Set by the app each frame: an overlay (command palette) or a
     /// matched app chord owns the keyboard, so terminal surfaces get
     /// no `feed_input` this frame. Every keystroke lands in
@@ -436,6 +446,8 @@ impl TerminalHost {
             fonts,
             pending_clipboard: Arc::new(Mutex::new(Vec::new())),
             focused: None,
+            ctx_menu: Rc::new(RefCell::new(None)),
+            pending_activate: Rc::new(RefCell::new(None)),
             suppress_input: false,
             dpr: 1.0,
             metrics: None,
@@ -543,24 +555,27 @@ impl TerminalHost {
             if self.metrics.is_none() {
                 self.metrics = CpuiTextMetrics::new(&self.fonts, FontKind::Mono).ok();
             }
-            let spec = "12px mono".to_string();
+            let spec = "13px mono".to_string();
             let advance = self
                 .metrics
                 .as_ref()
                 .map(|m| {
                     let w = m.measure("0123456789abcdef", &spec);
-                    if w > 0.0 { w / 16.0 } else { 7.2 }
+                    if w > 0.0 { w / 16.0 } else { 7.8 }
                 })
-                .unwrap_or(7.2);
+                .unwrap_or(7.8);
             let probe = self
                 .metrics
                 .as_ref()
                 .map(|m| {
-                    let (a, d) = m.font_box(12.0, "mono");
-                    let lh = if d < 0.0 { a - d } else { a + d };
-                    if lh > 0.0 { lh } else { 14.4 }
+                    // The canonical probe is a DOM line box, which
+                    // Chromium reports in whole pixels; flooring the
+                    // font's line height reproduces it (Menlo 13px
+                    // hhea 15.13 -> 15, #1015).
+                    let lh = m.line_height(13.0);
+                    if lh > 0.0 { lh.floor() } else { 15.0 }
                 })
-                .unwrap_or(14.4);
+                .unwrap_or(15.0);
             self.advance_probe = Some((advance, probe));
         }
         self.advance_probe.unwrap()
@@ -1199,6 +1214,73 @@ impl TerminalHost {
         let pane_key = key(machine, pane_id);
         self.focused = Some(pane_key);
         bridge.focus_pane(machine, pane_id);
+    }
+
+    /// `pane_scrollback_input` (GPUI `app_view.rs`) — `text_of` over
+    /// the mounted terminal's kept history for `PaneCopyDialog`'s
+    /// scrollback candidates. `None` fields + a verbatim note when the
+    /// surface is unmounted or the read fails (never fabricated text).
+    pub fn scrollback_input(
+        &mut self,
+        machine: &str,
+        pane_id: &str,
+    ) -> state_projections::report_copy::ScrollbackInput {
+        use state_projections::report_copy::ScrollbackInput;
+        use terminal_core::{ScreenPoint, ScreenRange};
+
+        let pane_key = key(machine, pane_id);
+        let Some(mount) = self.mounts.get_mut(&pane_key) else {
+            return ScrollbackInput {
+                all: None,
+                viewport: None,
+                unavailable_note: Some("terminal surface not mounted".to_string()),
+            };
+        };
+        let metrics = mount.attach.surface.metrics();
+        let cols = metrics.map(|m| m.cols).unwrap_or(0).max(1);
+        let rows = metrics.map(|m| m.rows).unwrap_or(0).max(1);
+        mount.attach.surface.with_session(|s| match s.history() {
+            Ok(h) if h.total > 0 => {
+                let end_x = cols.saturating_sub(1).min(u16::MAX as u32) as u16;
+                let all = s.text_of(ScreenRange {
+                    start: ScreenPoint { x: 0, y: 0 },
+                    end: ScreenPoint {
+                        x: end_x,
+                        y: (h.total - 1) as u32,
+                    },
+                });
+                let vp_end = (h.viewport_top + rows as u64 - 1).min(h.total - 1);
+                let viewport = if vp_end >= h.viewport_top {
+                    s.text_of(ScreenRange {
+                        start: ScreenPoint {
+                            x: 0,
+                            y: h.viewport_top as u32,
+                        },
+                        end: ScreenPoint { x: end_x, y: vp_end as u32 },
+                    })
+                    .ok()
+                } else {
+                    None
+                };
+                match all {
+                    Ok(all) => ScrollbackInput {
+                        all: Some(all),
+                        viewport,
+                        unavailable_note: None,
+                    },
+                    Err(e) => ScrollbackInput {
+                        all: None,
+                        viewport: None,
+                        unavailable_note: Some(format!("scrollback read failed: {e}")),
+                    },
+                }
+            }
+            _ => ScrollbackInput {
+                all: None,
+                viewport: None,
+                unavailable_note: None,
+            },
+        })
     }
 
     /// Pane keys this host currently tracks (mounted or awaiting first

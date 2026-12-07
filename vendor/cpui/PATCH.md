@@ -318,3 +318,73 @@ close.origin.x`) instead of a fixed pitch. Verified on macOS real
 hardware: AX frames now report on-screen positions (e.g. `zoom` at
 window + ~(61,18)) and a synthetic CGEvent click on the zoom button
 toggles window zoom.
+
+Twenty-first addition — `TextInput::escape_clears` (hoxay #1015 L1b
+search parity): the editor's `Key::Escape` arm unconditionally dropped
+focus (`ctx.focus = None`), so an app-level "Escape clears the query"
+handler could never observe the key without also losing focus. The new
+opt-in flag clears the value, resets the caret, relayouts, reports
+`changed`, and keeps focus — matching the canonical sidebar search
+`onSearchKeyDown` (`Escape → setQuery("")`, input stays focused).
+Default (`false`) preserves the stock blur-on-Escape for every other
+input.
+
+Twenty-second addition — tracked scroll areas (hoxay #1015 L1b
+overflow-chevron / scroll-into-view unblock): `Ui::scroll` allocates
+its `Kind::Scroll` id internally, so app code could never observe a
+scroll area's offset, viewport or content extent — the canonical tab
+strips' overflow chevrons and active-tab scrollIntoView had no data
+source. `Ui::scroll_handle()` pre-allocates the area's id slot;
+`Ui::scroll_tracked(handle)` binds the area to it (`Mode::ScrollId` →
+`scroll_area_as` skips its own `next_id`, keeping the positional id
+sequence consistent); `Ui::scroll_metrics(handle)` reads last frame's
+`ScrollState` as `ScrollMetrics { offset, viewport, extent, overflow,
+horizontal }`; `Ui::set_scroll_offset(handle, px)` queues a request in
+`Context::scroll_pending`, consumed by `scroll_state` as the area next
+opens so it lands on the following build pass. Pending entries are
+dropped with their scroll state in the per-frame retain sweep.
+
+Twenty-third addition — unstyled text input (`TextInput::unstyled`,
+hoxay #1015 L1b search parity): the sidebar search row is a styled
+hover surface with a chromeless `SidebarInput` inside it, not a framed
+`ui.text_input`. `unstyled` drops the frame and padding like the
+combobox-only `bare` path but keeps the plain `TextInput` AccessKit
+role, so the search field stays a text field instead of being
+misreported as a combobox.
+
+Twenty-fourth addition — custom-aware base hoisting
+(`Context::declare_hints`, `src/context/damage.rs`, hoxay #1015 L1b
+panel-grain parity): the base-rect optimization hoists every plain
+opaque background into `frame.base`, which the renderer paints before
+all nodes. `ui.custom` elements paint arbitrary content in tree order
+and can act as an underlay — the surface-grain layer is exactly that —
+but a hoisted background always lands *under* the custom regardless of
+document order, so later opaque fills (e.g. the right panel's
+`bg-background`) were being covered by the grain instead of covering
+it. `declare_hints` now finds the first base-layer `Content::Custom`
+node and only allows hoisting for nodes before it; later backgrounds
+paint inline at their tree position. Frames without base-layer
+customs are bit-identical to upstream.
+
+Twenty-fifth addition — per-placement anchor gap
+(`Place::Anchored { gap }`, `src/layout.rs`, hoxay #1015 L1b menu
+parity): the anchored-placement `beside` helper hardcoded `FLOAT_GAP`
+between the anchor and the float, but the canonical Web menus carry a
+`sideOffset` prop — `MenuPopup`/`ContextMenuContent` default to 4
+(`FLOAT_GAP`), while the right-panel "+" add menu uses 6. `Anchored`
+gains a `gap` field threaded through `float_origin`/`beside` (window
+edge margins stay at `FLOAT_GAP`); `FLOAT_GAP` is exported so product
+code can name the default. `Place::Below` is unchanged at 4px.
+
+Twenty-sixth addition — canonical stroke icons (`Cmd::IconStrokes`,
+`Painter::icon_strokes`, `src/element.rs`/`src/paint.rs`/
+`src/ui/painter.rs`, hoxay #1015 L1b glyph parity): cpui-icons'
+`IconName` set is a different stroke approximation family, so the
+Electron canonical's `lucide-react` glyphs could not be reproduced.
+`ui-cpui` now generates flattened lucide segment tables
+(`scripts/gen-lucide-icons.ts` → `lucide.rs`) and paints them through
+`Painter::icon_strokes`: the rect is pixel-snapped, each segment is
+emitted as a round-capped `Stroke::Line` scaled from the icon grid,
+and joins approximate lucide's round linejoin. Damage hashing uses
+pointer+length identity of the static segment table — a given icon
+always hashes identically, so repaints stay stable.

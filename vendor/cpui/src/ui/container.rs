@@ -2,8 +2,10 @@
 
 use cpui_render::Color;
 
+use super::scroll::ScrollHandle;
 use super::{Kind, Response, Ui};
 use crate::element::Content;
+use crate::id::Id;
 use crate::layout::Place;
 use crate::style::{Edges, Length, Look, Sizing, Style};
 
@@ -11,6 +13,9 @@ use crate::style::{Edges, Length, Look, Sizing, Style};
 enum Mode {
     Plain,
     Scroll,
+    /// A scroll area bound to a caller-issued [`ScrollHandle`] id
+    /// (hoxay #1015 patch — `Ui::scroll_tracked`).
+    ScrollId(Id),
     Overlay(Place),
 }
 
@@ -623,6 +628,10 @@ impl<'u, 'a> Container<'u, 'a> {
                 let response = ui.respond(id);
                 (ui.scroll_area(self.style, f), response)
             }
+            Mode::ScrollId(id) => {
+                let response = ui.respond(id);
+                (ui.scroll_area_as(id, self.style, f), response)
+            }
             Mode::Overlay(place) => {
                 let (result, id, _) = ui.float_layer(place, self.style, true, f);
                 (result, ui.respond(id))
@@ -788,6 +797,28 @@ impl<'a> Ui<'a> {
     /// ```
     pub fn scroll(&mut self) -> Container<'_, 'a> {
         Container::new(self, Style::column(), Mode::Scroll)
+    }
+
+    /// A scroll area bound to `handle` — identical layout to
+    /// [`Ui::scroll`], but its offset/overflow stay addressable through
+    /// [`Ui::scroll_metrics`] and [`Ui::set_scroll_offset`] (hoxay
+    /// #1015 patch). The handle must come from [`Ui::scroll_handle`]
+    /// in this same parent scope.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # cpui::doctest::show(move |ui| {
+    /// let tabs = ui.scroll_handle();
+    /// ui.scroll_tracked(tabs).w_fill().h(32).flex_row().children(|ui| {
+    ///     for i in 0..40 {
+    ///         ui.text(format_args!("Tab {i}"));
+    ///     }
+    /// });
+    /// # });
+    /// ```
+    pub fn scroll_tracked(&mut self, handle: ScrollHandle) -> Container<'_, 'a> {
+        Container::new(self, Style::column(), Mode::ScrollId(handle.0))
     }
 
     /// A full-width column with the theme's card padding, gap, surface, border, radius and shadow.

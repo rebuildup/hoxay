@@ -35,6 +35,17 @@ impl CpuiTextMetrics {
             kind,
         })
     }
+
+    /// The font's recommended line height at `font_size` — the OS/2
+    /// typographic line box, matching what a DOM `line-height: normal`
+    /// probe reports on the canonical leg (#1015).
+    pub fn line_height(&self, font_size: f64) -> f64 {
+        f64::from(
+            self.fonts
+                .metrics(Font::new(self.kind, font_size as f32))
+                .line_height,
+        )
+    }
 }
 
 impl TextMetrics for CpuiTextMetrics {
@@ -50,12 +61,18 @@ impl TextMetrics for CpuiTextMetrics {
         f64::from(self.fonts.measure(parsed.font, text))
     }
 
-    /// (ascent, descent) of the terminal font at `font_size` — font-level
-    /// metrics of the registered stack, no glyph shaping involved.
-    /// `font_family` is unused: CPUI families live in `FontSet` stacks,
-    /// selected by `kind`, not by name.
+    /// (ascent, descent) of the terminal font at `font_size` — the ink
+    /// box of "Mg", matching the canonical canvas
+    /// `measureText("Mg").actualBoundingBox*` probe the scene centers
+    /// its line box on (#1015). `font_family` is unused: CPUI families
+    /// live in `FontSet` stacks, selected by `kind`, not by name.
     fn font_box(&self, font_size: f64, _font_family: &str) -> (f64, f64) {
-        let m = self.fonts.metrics(Font::new(self.kind, font_size as f32));
+        let font = Font::new(self.kind, font_size as f32);
+        let (a, d) = self.fonts.ink_box(font, "Mg");
+        if a > 0.0 || d > 0.0 {
+            return (f64::from(a), f64::from(d));
+        }
+        let m = self.fonts.metrics(font);
         (f64::from(m.ascent), f64::from(m.descent))
     }
 }

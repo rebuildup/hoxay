@@ -152,7 +152,7 @@ pub use date::Date;
 pub use file_dialog::{FileDialog, FileDialogKind, FileFilter};
 pub use id::Id;
 pub use input::{CursorIcon, Input, Key, KeyCode, Mods, Shortcut};
-pub use layout::{Place, Side};
+pub use layout::{FLOAT_GAP, Place, Side};
 pub use locale::{Locale, preferred_languages};
 
 /// Looks up a message of the installed [translations](i18n::Translations) in the current
@@ -195,9 +195,9 @@ pub use ui::{
     Combobox, Container, ContextMenu, CustomOptions, DatePicker, DateRangePicker, Dialog, Drawer,
     DropdownMenu, Element, Empty, Field, Form, Icon, IconCategory, IconName, Image, Ime, Kbd, List,
     Menu, MenuBar, MenuItem, Num, NumberInput, Painter, Popover, Progress, Radio, RangeSlider,
-    Resizable, ResizableSecond, Response, Select, Sheet, SidebarItem, Slider, Sort, SortDirection,
-    Spinner, Switch, Table, TableColumn, TableResponse, TableRow, Tabs, Text, TextInput, Toast,
-    ToastPosition, Toggle, ToggleGroup, ToggleGroupUi, ToggleItem, Tone, Tree, TreeItem, TreeUi,
-    Ui, Widget,
+    Resizable, ResizableSecond, Response, ScrollHandle, ScrollMetrics, Select, Sheet, SidebarItem,
+    Slider, Sort, SortDirection, Spinner, Switch, Table, TableColumn, TableResponse, TableRow,
+    Tabs, Text, TextInput, Toast, ToastPosition, Toggle, ToggleGroup, ToggleGroupUi, ToggleItem,
+    Tone, Tree, TreeItem, TreeUi, Ui, Widget,
 };
 pub use window::Window;

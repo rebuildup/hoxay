@@ -18,7 +18,8 @@
 //! table is the same `shared/agent-icons.json` the icon port consumes.
 
 use cpui::accesskit::Role;
-use cpui::{IconName, Rect, Sizing, Ui};
+use cpui::{Rect, Sizing, Ui};
+use crate::lucide::Icon;
 use serde_json::Value;
 
 use crate::manifest::Node;
@@ -482,11 +483,12 @@ fn detail_row(
 
 /// Small lucide glyph cell — `[&>svg]:size-3` (12px) inside the
 /// `size-3` detail-row slot; counts as one `svg.lucide` asset.
-fn detail_glyph(ui: &mut Ui<'_>, icon: IconName, cx: &mut MountCx) {
+fn detail_glyph(ui: &mut Ui<'_>, icon: Icon, cx: &mut MountCx) {
     cx.assets_icon += 1;
     let color = cx.tokens.muted_foreground;
     ui.canvas(12.0, 12.0).paint(move |p| {
-        p.icon(icon, Rect::new(1.0, 1.0, 10.0, 10.0), color);
+        let (data, width) = icon.strokes();
+        p.icon_strokes(data, width, Rect::new(1.0, 1.0, 10.0, 10.0), color);
     });
 }
 
@@ -624,7 +626,7 @@ pub fn render_agent_hover_card(
                 if !location.is_empty() {
                     detail_row(
                         ui,
-                        |ui, cx| detail_glyph(ui, IconName::MapPin, cx),
+                        |ui, cx| detail_glyph(ui, Icon::MapPin, cx),
                         &location,
                         cx,
                     );
@@ -632,7 +634,7 @@ pub fn render_agent_hover_card(
                 if let Some(dir) = directory {
                     detail_row(
                         ui,
-                        |ui, cx| detail_glyph(ui, IconName::FolderOpen, cx),
+                        |ui, cx| detail_glyph(ui, Icon::FolderOpen, cx),
                         dir,
                         cx,
                     );
@@ -640,7 +642,7 @@ pub fn render_agent_hover_card(
                 let pane_id = jstr(&agent, "pane_id").unwrap_or("").to_string();
                 detail_row(
                     ui,
-                    |ui, cx| detail_glyph(ui, IconName::Terminal, cx),
+                    |ui, cx| detail_glyph(ui, Icon::SquareTerminal, cx),
                     &pane_id,
                     cx,
                 );

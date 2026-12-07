@@ -131,6 +131,30 @@ pub struct MountCx {
     /// the fixture's `useState` slots (issue #939 checkpoints port).
     pub checkpoints:
         HashMap<usize, Rc<RefCell<crate::components::checkpoints_surface::CheckpointsFixtureState>>>,
+    /// `⋯` pane-actions dropdown anchor rect while open — the
+    /// `WorkspaceHeader` `DropdownMenu` port (issue #1015). Set by the
+    /// trigger's click to its bounds; cleared on item activation or an
+    /// outside press. `Rc<RefCell>` so the trigger, item closures and
+    /// dismiss overlay share open-state without `&mut` borrow chains.
+    pub pane_menu: Rc<RefCell<Option<cpui::Rect>>>,
+    /// Tab context-menu anchor + `tab_id` while open — the `TabStrip`
+    /// `ContextMenu` port (issue #152 parity, #1015). Set by a pill's
+    /// secondary click; cleared on item activation or outside press.
+    pub tab_menu: Option<(cpui::Rect, String)>,
+    /// `tab_id` of the pill under the pointer last frame — drives the
+    /// canonical hover-reveal × close on inactive tabs (issue #1015).
+    /// Plain field (not `Rc`): `tab_strip` holds `&mut MountCx`.
+    pub tab_hover: Option<String>,
+    /// Right-panel "+" add-surface `Menu` anchor rect while open — the
+    /// `RightPanel` `MenuPopup` port (issue #1015). Set by the "+"
+    /// trigger's click; cleared on item activation or outside press.
+    pub panel_add_menu: Rc<RefCell<Option<cpui::Rect>>>,
+    /// Pending capture-scenario action (#1015 §2.6 interaction legs) —
+    /// seeded once from the `hoxay-cpui:capture-action` ui-state key.
+    /// Trigger sites compare against it and fire the same open-state a
+    /// click would (real anchor rect); cleared on fire. `None` in
+    /// stories/tests — product behavior is unchanged without the key.
+    pub capture_action: Rc<RefCell<Option<String>>>,
 }
 
 impl MountCx {
@@ -170,6 +194,11 @@ impl MountCx {
             hovered_toasts: std::collections::HashSet::new(),
             git: HashMap::new(),
             checkpoints: HashMap::new(),
+            pane_menu: Rc::new(RefCell::new(None)),
+            tab_menu: None,
+            tab_hover: None,
+            panel_add_menu: Rc::new(RefCell::new(None)),
+            capture_action: Rc::new(RefCell::new(None)),
         }
     }
 }

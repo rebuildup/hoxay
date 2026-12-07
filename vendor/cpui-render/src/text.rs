@@ -83,6 +83,13 @@ pub struct Metrics {
     /// The advance of the character `0` in logical pixels: the cell width of a monospaced font,
     /// and the width of a digit in most others.
     pub cell: f32,
+    /// The font's recommended line height in logical pixels: the OS/2
+    /// typographic line box (`sTypoAscender - sTypoDescender +
+    /// sTypoLineGap`), or `ascent + descent + leading` when OS/2 is
+    /// absent. This is the height a browser reports for
+    /// `line-height: normal` — hoxay's terminal measure probe consumes it
+    /// to reproduce the canonical DOM line-box cell height (#1015).
+    pub line_height: f32,
     /// The height of the lowercase `x` in logical pixels.
     pub x_height: f32,
     /// The height of capital letters in logical pixels.

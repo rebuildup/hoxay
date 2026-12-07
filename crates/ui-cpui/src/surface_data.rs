@@ -30,15 +30,14 @@ use crate::machines::{
     MachinesMachineState, MachinesMachineStatus, MachinesStore, MachinesSurfaceState,
     MACHINES_PLUGIN_ID,
 };
+use crate::router::Router;
 use crate::sessions::{
     classify_sessions_error, describe_sessions_error, resolve_session_binding_target,
-    session_show_args, sessions_capability_from_doc,
-    sessions_close_args, sessions_fork_args, sessions_list_args, sessions_list_from_doc,
-    sessions_supports_mutation, SessionDetail, SessionDetailState,
-    SessionsDialog, SessionsMachineStatus, SessionsStore, SESSIONS_CONTRACT_PREFIX,
-    SESSIONS_PLUGIN_ID,
+    session_show_args, sessions_capability_from_doc, sessions_close_args, sessions_fork_args,
+    sessions_list_args, sessions_list_from_doc, sessions_supports_mutation, SessionDetail,
+    SessionDetailState, SessionsDialog, SessionsMachineStatus, SessionsStore,
+    SESSIONS_CONTRACT_PREFIX, SESSIONS_PLUGIN_ID,
 };
-use crate::router::Router;
 use protocol_codec::SessionSnapshot;
 
 /// One in-flight bridge call awaiting its `rpc_result`.
@@ -61,10 +60,7 @@ enum PendingCall {
     /// `list` step — terminal read of the sessions refresh chain.
     SessionsList { machine: String },
     /// Lazy `show` for one expanded session row.
-    SessionsShow {
-        machine: String,
-        session_id: String,
-    },
+    SessionsShow { machine: String, session_id: String },
     /// `close`/`fork` mutation awaiting its verdict — the dialog's
     /// busy flag clears and success/error/conflict lands here.
     SessionsMutation {
@@ -72,6 +68,45 @@ enum PendingCall {
         session_id: String,
         command: &'static str,
     },
+    /// `pane.process_info` for an `agent-details` surface.
+    AgentDetailsProcess { key: String },
+    /// `agent.explain` for an `agent-details` surface.
+    AgentDetailsExplain { key: String },
+    /// `agent.read` (30 lines) for an `agent-details` surface.
+    AgentDetailsRead { key: String },
+}
+
+/// `usePaneDiagnostics` slot for one `agent-details:{pane}` surface
+/// (issue #390 hook, #922 surface) — the four fetch results plus the
+/// issued flags. The canonical effect fires once per
+/// `(paneId, machine, isAgent)` dependency change; the surface stays
+/// mounted while open, so results persist until the dep flips.
+#[derive(Debug, Default)]
+pub struct AgentDetailsDiag {
+    /// `pane.process_info` doc (`process_info` field) once resolved.
+    pub process_info: Option<Value>,
+    /// `pane.process_info` failure message — the independent failure
+    /// arm the TSX renders as `process info unavailable: …`.
+    pub process_error: Option<String>,
+    /// `agent.explain` scalar entries (`String(value)` semantics).
+    pub explain: Vec<(String, String)>,
+    /// `agent.read` recent output (`read.text`).
+    pub recent_output: Option<String>,
+    /// `agent.read` `truncated` flag.
+    pub output_truncated: bool,
+    /// `isAgent` the fetch ran for — a flip re-issues like the
+    /// canonical effect deps.
+    is_agent: Option<bool>,
+    /// Which of the three RPCs already went out.
+    issued_process: bool,
+    issued_explain: bool,
+    issued_read: bool,
+}
+
+/// Diagnostics map key — `"{machine}\n{pane_id}"`, one slot per open
+/// agent-details surface.
+pub fn agent_details_key(machine: &str, pane_id: &str) -> String {
+    format!("{machine}\n{pane_id}")
 }
 
 /// Surface-local UI state for the sessions surface — the component's
@@ -140,12 +175,14 @@ impl SessionsDrive {
 /// Parse `HOXAY_CPUI_SESSIONS_DRIVE` once — unset/unknown disables.
 fn sessions_drive_mode() -> Option<SessionsDriveMode> {
     static MODE: std::sync::OnceLock<Option<SessionsDriveMode>> = std::sync::OnceLock::new();
-    *MODE.get_or_init(|| match std::env::var("HOXAY_CPUI_SESSIONS_DRIVE").as_deref() {
-        Ok("fork") => Some(SessionsDriveMode::Fork),
-        Ok("close") => Some(SessionsDriveMode::Close),
-        Ok("close-stale") => Some(SessionsDriveMode::CloseStale),
-        _ => None,
-    })
+    *MODE.get_or_init(
+        || match std::env::var("HOXAY_CPUI_SESSIONS_DRIVE").as_deref() {
+            Ok("fork") => Some(SessionsDriveMode::Fork),
+            Ok("close") => Some(SessionsDriveMode::Close),
+            Ok("close-stale") => Some(SessionsDriveMode::CloseStale),
+            _ => None,
+        },
+    )
 }
 
 /// Contract verdict carried between the capability and list steps —
@@ -187,6 +224,9 @@ pub struct SurfaceDataHost {
     /// `now_ms` from the latest `poll` — mutation results need a
     /// timestamp for the post-mutation `refreshSessions` stamp.
     frame_now_ms: u64,
+    /// `usePaneDiagnostics` slots for open `agent-details` surfaces,
+    /// keyed by [`agent_details_key`].
+    agent_details: HashMap<String, AgentDetailsDiag>,
 }
 
 impl SurfaceDataHost {
@@ -226,8 +266,7 @@ impl SurfaceDataHost {
     /// the TS surface's mount effect: refresh when due and not already
     /// in flight.
     pub fn ensure_machines(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
-        if !self.machines.refresh_due(machine, now_ms) || self.machines.is_refreshing(machine)
-        {
+        if !self.machines.refresh_due(machine, now_ms) || self.machines.is_refreshing(machine) {
             return;
         }
         if !self.machines.begin_refresh(machine, now_ms) {
@@ -268,7 +307,13 @@ impl SurfaceDataHost {
     /// User actions from the rendered surface's click events.
     /// `click:Refresh machines` re-runs the chain; `click:Probe all`
     /// and row `click:Probe` issue live probes.
-    pub fn machines_action(&mut self, bridge: &BridgeHost, machine: &str, event: &str, now_ms: u64) {
+    pub fn machines_action(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        event: &str,
+        now_ms: u64,
+    ) {
         match event {
             "click:Refresh machines" => {
                 self.machines.end_refresh(machine);
@@ -385,6 +430,172 @@ impl SurfaceDataHost {
             } => {
                 self.sessions_mutation_result(&machine, &session_id, command, frame, bridge);
             }
+            PendingCall::AgentDetailsProcess { key } => {
+                self.agent_details_process_result(&key, frame);
+            }
+            PendingCall::AgentDetailsExplain { key } => {
+                self.agent_details_explain_result(&key, frame);
+            }
+            PendingCall::AgentDetailsRead { key } => {
+                self.agent_details_read_result(&key, frame);
+            }
+        }
+    }
+
+    /* ------------------- agent-details diagnostics (#922) ------------ */
+
+    /// `usePaneDiagnostics` ensure — issues the whitelisted
+    /// `pane.process_info` / `agent.explain` / `agent.read` RPCs once
+    /// per `(machine, paneId, isAgent)` signature, exactly the hook's
+    /// mount + dep-change semantics. Each fetch fails independently.
+    pub fn ensure_agent_details(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        pane_id: &str,
+        is_agent: bool,
+    ) {
+        let key = agent_details_key(machine, pane_id);
+        // Collect the calls to issue inside the entry borrow, then
+        // send after it drops (`call_id`/`pending` need `&mut self`).
+        let mut issue: Vec<(&'static str, Value, PendingCall)> = Vec::new();
+        {
+            let entry = self.agent_details.entry(key.clone()).or_default();
+            let agent_calls_done = !is_agent || (entry.issued_explain && entry.issued_read);
+            let need = entry.is_agent != Some(is_agent)
+                || !entry.issued_process
+                || (is_agent && !agent_calls_done);
+            if !need {
+                return;
+            }
+            if entry.is_agent != Some(is_agent) {
+                // Dep flip — the effect cleanup resets every slot.
+                *entry = AgentDetailsDiag::default();
+            }
+            entry.is_agent = Some(is_agent);
+            if !entry.issued_process {
+                entry.issued_process = true;
+                issue.push((
+                    "pane.process_info",
+                    json!({ "pane_id": pane_id }),
+                    PendingCall::AgentDetailsProcess { key: key.clone() },
+                ));
+            }
+            if is_agent && !entry.issued_explain {
+                entry.issued_explain = true;
+                issue.push((
+                    "agent.explain",
+                    json!({ "target": pane_id }),
+                    PendingCall::AgentDetailsExplain { key: key.clone() },
+                ));
+            }
+            if is_agent && !entry.issued_read {
+                entry.issued_read = true;
+                issue.push((
+                    "agent.read",
+                    json!({
+                        "target": pane_id,
+                        "lines": 30,
+                        "format": "text",
+                        "strip_ansi": true,
+                    }),
+                    PendingCall::AgentDetailsRead { key: key.clone() },
+                ));
+            }
+        }
+        for (method, params, pending) in issue {
+            let id = self.call_id("ad");
+            self.pending.insert(id.clone(), pending);
+            let _ = bridge.rpc_with_id(machine, method, params, &id);
+        }
+    }
+
+    /// `paneId === null` arm of the canonical effect — the hook resets
+    /// every slot when the tracked pane leaves the snapshot, so a
+    /// later reopen refetches instead of showing stale diagnostics.
+    pub fn reset_agent_details(&mut self, machine: &str, pane_id: &str) {
+        self.agent_details
+            .remove(&agent_details_key(machine, pane_id));
+    }
+
+    /// Diagnostics slot for the render pass — `None` until the first
+    /// `ensure` creates it.
+    pub fn agent_details_diag(&self, key: &str) -> Option<&AgentDetailsDiag> {
+        self.agent_details.get(key)
+    }
+
+    /// `pane.process_info` reply — ok lands the doc's `process_info`
+    /// field; failure records the message (the TSX error arm).
+    fn agent_details_process_result(&mut self, key: &str, frame: &RpcResultFrame) {
+        let Some(entry) = self.agent_details.get_mut(key) else {
+            return;
+        };
+        if frame.ok {
+            entry.process_info = frame
+                .result
+                .as_ref()
+                .and_then(|v| v.get("process_info"))
+                .cloned();
+        } else {
+            entry.process_error = Some(
+                frame
+                    .error_message()
+                    .map(str::to_string)
+                    .unwrap_or_else(|| "request failed".to_string()),
+            );
+        }
+    }
+
+    /// `agent.explain` reply — scalar entries only, `String(value)`
+    /// semantics like the TSX `explainEntries` filter.
+    fn agent_details_explain_result(&mut self, key: &str, frame: &RpcResultFrame) {
+        let Some(entry) = self.agent_details.get_mut(key) else {
+            return;
+        };
+        if !frame.ok {
+            return;
+        }
+        let Some(explain) = frame
+            .result
+            .as_ref()
+            .and_then(|v| v.get("explain"))
+            .and_then(Value::as_object)
+        else {
+            return;
+        };
+        entry.explain = explain
+            .iter()
+            .filter(|(_, v)| {
+                v.is_null() || matches!(v, Value::String(_) | Value::Number(_) | Value::Bool(_))
+            })
+            .map(|(k, v)| {
+                let s = match v {
+                    Value::Null => "null".to_string(),
+                    Value::String(s) => s.clone(),
+                    Value::Number(n) => n.to_string(),
+                    Value::Bool(b) => b.to_string(),
+                    _ => String::new(),
+                };
+                (k.clone(), s)
+            })
+            .collect();
+    }
+
+    /// `agent.read` reply — `read.text`/`read.truncated`; failures are
+    /// swallowed like the canonical `.catch(() => {})`.
+    fn agent_details_read_result(&mut self, key: &str, frame: &RpcResultFrame) {
+        let Some(entry) = self.agent_details.get_mut(key) else {
+            return;
+        };
+        if !frame.ok {
+            return;
+        }
+        if let Some(read) = frame.result.as_ref().and_then(|v| v.get("read")) {
+            if let Some(text) = read.get("text").and_then(Value::as_str) {
+                entry.recent_output = Some(text.to_string());
+                entry.output_truncated =
+                    read.get("truncated").and_then(Value::as_bool) == Some(true);
+            }
         }
     }
 
@@ -494,10 +705,8 @@ impl SurfaceDataHost {
                     version.clone(),
                     capability,
                 );
-                self.machines_flow.insert(
-                    machine.to_string(),
-                    MachinesFlow { contract, version },
-                );
+                self.machines_flow
+                    .insert(machine.to_string(), MachinesFlow { contract, version });
                 let id = self.call_id("machines-list2");
                 self.pending.insert(
                     id.clone(),
@@ -544,12 +753,8 @@ impl SurfaceDataHost {
         let doc = frame.result.clone().unwrap_or(Value::Null);
         match machines_list_from_doc(&doc) {
             Some(report) => {
-                self.machines.apply_list(
-                    machine,
-                    flow.contract,
-                    flow.version,
-                    report,
-                );
+                self.machines
+                    .apply_list(machine, flow.contract, flow.version, report);
             }
             None => {
                 // `badOutput("list")` — unrecognized document.
@@ -614,8 +819,7 @@ impl SurfaceDataHost {
     /// often than the throttle, so a per-frame call while the surface
     /// is open approximates the 800 ms-debounced schedule.
     pub fn ensure_sessions(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
-        if !self.sessions.refresh_due(machine, now_ms) || self.sessions.is_refreshing(machine)
-        {
+        if !self.sessions.refresh_due(machine, now_ms) || self.sessions.is_refreshing(machine) {
             return;
         }
         self.start_sessions_chain(bridge, machine, now_ms);
@@ -663,8 +867,7 @@ impl SurfaceDataHost {
         for m in &bridge.machines {
             let Some(id) = m.id.clone() else { continue };
             let status = m.status.clone().unwrap_or_default();
-            let departed_status =
-                matches!(status.as_str(), "offline" | "disabled");
+            let departed_status = matches!(status.as_str(), "offline" | "disabled");
             if departed_status {
                 self.sessions_status.insert(id.clone(), status);
                 continue;
@@ -859,19 +1062,14 @@ impl SurfaceDataHost {
                 // `Ready` precedes the first `list` rows — wait for a
                 // resolved round-trip (`list_loaded`) before picking.
                 let ready = state.is_some_and(|s| {
-                    s.list_loaded
-                        && matches!(s.status, SessionsMachineStatus::Ready { .. })
+                    s.list_loaded && matches!(s.status, SessionsMachineStatus::Ready { .. })
                 });
                 if !ready {
                     self.drive_wait_or_bust(scope, machine, "list-not-ready", 1800);
                     return;
                 }
                 if let Some(err) = state.and_then(|s| s.list_error.as_ref()) {
-                    self.drive_finish(
-                        scope,
-                        machine,
-                        &format!("list-error:{}", err.summary),
-                    );
+                    self.drive_finish(scope, machine, &format!("list-error:{}", err.summary));
                     return;
                 }
                 let target = state.and_then(|s| {
@@ -969,20 +1167,25 @@ impl SurfaceDataHost {
             5 => {
                 let dialog = self.sessions_ui.get(scope).and_then(|u| {
                     u.dialog.as_ref().map(|d| match d {
-                        SessionsDialog::Fork { busy, error, conflict, .. }
-                        | SessionsDialog::Close { busy, error, conflict, .. } => {
-                            (*busy, error.is_some(), *conflict)
+                        SessionsDialog::Fork {
+                            busy,
+                            error,
+                            conflict,
+                            ..
                         }
+                        | SessionsDialog::Close {
+                            busy,
+                            error,
+                            conflict,
+                            ..
+                        } => (*busy, error.is_some(), *conflict),
                     })
                 });
                 let (busy, has_error, conflict) = dialog.unwrap_or((false, false, false));
                 if busy {
                     self.sessions_drive.as_mut().unwrap().saw_busy = true;
                 }
-                let saw_busy = self
-                    .sessions_drive
-                    .as_ref()
-                    .is_some_and(|d| d.saw_busy);
+                let saw_busy = self.sessions_drive.as_ref().is_some_and(|d| d.saw_busy);
                 let dialog_open = self
                     .sessions_ui
                     .get(scope)
@@ -1049,13 +1252,26 @@ impl SurfaceDataHost {
         };
         let dialog = self.sessions_ui.get(scope).and_then(|u| {
             u.dialog.as_ref().map(|d| match d {
-                SessionsDialog::Fork { busy, error, conflict, .. }
-                | SessionsDialog::Close { busy, error, conflict, .. } => json!({
+                SessionsDialog::Fork {
+                    busy,
+                    error,
+                    conflict,
+                    ..
+                }
+                | SessionsDialog::Close {
+                    busy,
+                    error,
+                    conflict,
+                    ..
+                } => json!({
                     "busy": busy, "error": error, "conflict": conflict,
                 }),
             })
         });
-        let expanded = self.sessions_ui.get(scope).and_then(|u| u.expanded_id.clone());
+        let expanded = self
+            .sessions_ui
+            .get(scope)
+            .and_then(|u| u.expanded_id.clone());
         let detail_state = drive
             .session_id
             .as_ref()
@@ -1100,10 +1316,8 @@ impl SurfaceDataHost {
             "detail_state": detail_state,
             "sessions": sessions,
         });
-        let path = std::env::temp_dir().join(format!(
-            "hoxay-sessions-drive-{}.json",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("hoxay-sessions-drive-{}.json", std::process::id()));
         if let Ok(text) = serde_json::to_string_pretty(&doc) {
             let _ = std::fs::write(&path, text);
         }
@@ -1141,18 +1355,18 @@ impl SurfaceDataHost {
             // `sessionsSupportsMutation(capability, command) !== true`
             // → the TS throw surfaces as the dialog's verbatim error.
             let (command, relationship, note) = match ui.dialog.as_ref() {
-                Some(SessionsDialog::Fork { relationship, note, busy, .. }) if !*busy => {
-                    ("fork", Some(relationship.clone()), note.clone())
-                }
+                Some(SessionsDialog::Fork {
+                    relationship,
+                    note,
+                    busy,
+                    ..
+                }) if !*busy => ("fork", Some(relationship.clone()), note.clone()),
                 Some(SessionsDialog::Close { note, busy, .. }) if !*busy => {
                     ("close", None, note.clone())
                 }
                 _ => return,
             };
-            let lookup = self
-                .sessions
-                .state(machine)
-                .map(|s| s.capability.as_ref());
+            let lookup = self.sessions.state(machine).map(|s| s.capability.as_ref());
             if sessions_supports_mutation(lookup, command) != Some(true) {
                 if let Some(dialog) = ui.dialog.as_mut() {
                     match dialog {
@@ -1170,11 +1384,7 @@ impl SurfaceDataHost {
             // same value the dialog description prints. Fork carries
             // no CAS guard.
             let args = if command == "fork" {
-                sessions_fork_args(
-                    &session_id,
-                    relationship.as_deref(),
-                    Some(note.as_str()),
-                )
+                sessions_fork_args(&session_id, relationship.as_deref(), Some(note.as_str()))
             } else {
                 let revision = match self.sessions.detail(machine, &session_id) {
                     Some(SessionDetailState::Ready { session }) => session.revision,
@@ -1223,7 +1433,11 @@ impl SurfaceDataHost {
         router: &mut Router,
         current_machine: &str,
     ) {
-        let session_id = match self.sessions_ui.get(scope).and_then(|u| u.expanded_id.clone()) {
+        let session_id = match self
+            .sessions_ui
+            .get(scope)
+            .and_then(|u| u.expanded_id.clone())
+        {
             Some(id) => id,
             None => return,
         };
@@ -1232,11 +1446,7 @@ impl SurfaceDataHost {
         else {
             return;
         };
-        let Some(binding) = session
-            .bindings
-            .iter()
-            .find(|b| b.binding_id == binding_id)
-        else {
+        let Some(binding) = session.bindings.iter().find(|b| b.binding_id == binding_id) else {
             return;
         };
         // `agentSession !== null` gate — `resolve_session_binding_target`
@@ -1247,7 +1457,10 @@ impl SurfaceDataHost {
             return;
         };
         bridge.select_workspace(&target.machine, &target.workspace_id, current_machine);
-        router.navigate(&Router::workspace_hash(&target.machine, &target.workspace_id));
+        router.navigate(&Router::workspace_hash(
+            &target.machine,
+            &target.workspace_id,
+        ));
         bridge.focus_pane(&target.machine, &target.pane_id);
     }
 
@@ -1344,7 +1557,10 @@ impl SurfaceDataHost {
         let doc = frame.result.clone().unwrap_or(Value::Null);
         let cap = sessions_capability_from_doc(&doc);
         if !cap.contract_ok {
-            let detail = doc.get("contract").and_then(Value::as_str).map(str::to_string);
+            let detail = doc
+                .get("contract")
+                .and_then(Value::as_str)
+                .map(str::to_string);
             self.sessions.apply_unavailable(
                 machine,
                 crate::sessions::SessionsUnavailableReason::Incompatible,
@@ -1357,7 +1573,8 @@ impl SurfaceDataHost {
             machine.to_string(),
             (cap.contract.clone(), cap.version.clone()),
         );
-        self.sessions.apply_ready(machine, cap.contract.clone(), cap.version.clone(), cap);
+        self.sessions
+            .apply_ready(machine, cap.contract.clone(), cap.version.clone(), cap);
         let id = self.call_id("sessions-list");
         self.pending.insert(
             id.clone(),
@@ -1379,11 +1596,7 @@ impl SurfaceDataHost {
     /// Step 3 — `list`; a failure keeps `ready` + `listError` with
     /// the previous rows (the honest-outage rule).
     fn sessions_list_result(&mut self, machine: &str, frame: &RpcResultFrame) {
-        let (contract, version) = self
-            .sessions_flow
-            .get(machine)
-            .cloned()
-            .unwrap_or_default();
+        let (contract, version) = self.sessions_flow.get(machine).cloned().unwrap_or_default();
         if !frame.ok {
             let classified = classify_sessions_error(
                 frame.error_code(),
@@ -1401,7 +1614,8 @@ impl SurfaceDataHost {
         let doc = frame.result.clone().unwrap_or(Value::Null);
         match sessions_list_from_doc(&doc) {
             Some((sessions, total)) => {
-                self.sessions.apply_list_ok(machine, sessions, total, &contract, &version);
+                self.sessions
+                    .apply_list_ok(machine, sessions, total, &contract, &version);
             }
             None => {
                 self.sessions.apply_list_error(
@@ -1444,8 +1658,11 @@ impl SurfaceDataHost {
                 );
             }
             None => {
-                self.sessions
-                    .set_detail(machine, session_id, SessionsStore::malformed_show_error());
+                self.sessions.set_detail(
+                    machine,
+                    session_id,
+                    SessionsStore::malformed_show_error(),
+                );
             }
         }
         self.sessions.end_detail(machine, session_id);
@@ -1494,9 +1711,7 @@ impl SurfaceDataHost {
                 // message including the command word.
                 self.sessions_mutation_error(
                     scope.as_deref(),
-                    &format!(
-                        "sessions plugin returned an unrecognized {command} document"
-                    ),
+                    &format!("sessions plugin returned an unrecognized {command} document"),
                 );
                 return;
             }
@@ -1658,11 +1873,7 @@ impl SurfaceDataHost {
                 ui.refreshing = false;
             }
         }
-        let state = self
-            .sessions
-            .state(machine)
-            .cloned()
-            .unwrap_or_default();
+        let state = self.sessions.state(machine).cloned().unwrap_or_default();
         let status = match &state.status {
             SessionsMachineStatus::Loading => json!({ "kind": "loading" }),
             SessionsMachineStatus::Ready { contract, version } => json!({
@@ -1679,8 +1890,7 @@ impl SurfaceDataHost {
         let capability = state.capability.as_ref().map(|c| {
             let mut commands: Vec<String> = c.commands.iter().cloned().collect();
             commands.sort();
-            let mut mutation_commands: Vec<String> =
-                c.mutation_commands.iter().cloned().collect();
+            let mut mutation_commands: Vec<String> = c.mutation_commands.iter().cloned().collect();
             mutation_commands.sort();
             json!({
                 "commands": commands,
@@ -1705,9 +1915,10 @@ impl SurfaceDataHost {
                 })
             })
             .collect();
-        let list_error = state.list_error.as_ref().map(|e| {
-            json!({ "summary": e.summary, "detail": e.detail })
-        });
+        let list_error = state
+            .list_error
+            .as_ref()
+            .map(|e| json!({ "summary": e.summary, "detail": e.detail }));
         let details: Map<String, Value> = self
             .sessions
             .machine_details(machine)
@@ -1858,19 +2069,14 @@ fn session_dialog_json(dialog: &SessionsDialog) -> Value {
 /// `plugin_boundary_reason` vocabulary classifies on `code`.
 fn rpc_error_parts(frame: &RpcResultFrame) -> (String, String) {
     let code = frame.error_code().unwrap_or("plugin_error").to_string();
-    let detail = frame
-        .error_message()
-        .unwrap_or(code.as_str())
-        .to_string();
+    let detail = frame.error_message().unwrap_or(code.as_str()).to_string();
     (code, detail)
 }
 
 /// `plugin_list` result doc → entries (the `herdr-ui` PluginEntry
 /// parse rule: skip rows missing `plugin_id`/`plugin_root`).
 fn plugin_entries_from_doc(doc: Option<&Value>) -> Vec<PluginListEntry> {
-    let plugins = doc
-        .and_then(|d| d.get("plugins"))
-        .and_then(Value::as_array);
+    let plugins = doc.and_then(|d| d.get("plugins")).and_then(Value::as_array);
     let Some(plugins) = plugins else {
         return Vec::new();
     };
@@ -1957,7 +2163,6 @@ fn probe_json(p: &crate::machines::MachinesProbe) -> Value {
     })
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2011,6 +2216,9 @@ mod tests {
         let mut f = frame(false, Value::Null);
         f.error = Some(json!({"code": "machine_unavailable", "message": "ssh down"}));
         let err = probe_frame_error(&f).unwrap();
-        assert!(err.contains("machine_unavailable") || err.contains("ssh down"), "{err}");
+        assert!(
+            err.contains("machine_unavailable") || err.contains("ssh down"),
+            "{err}"
+        );
     }
 }

@@ -49,7 +49,8 @@ use std::collections::{HashMap, HashSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cpui::accesskit::Role;
-use cpui::{Color, IconName, Place, Rect, Sizing, Ui};
+use cpui::{Color, Place, Rect, Sizing, Ui};
+use crate::lucide::Icon;
 use serde_json::Value;
 
 use super::overlay::{prop_f32, prop_str};
@@ -233,13 +234,14 @@ impl ToastKind {
         })
     }
 
-    /// `TOAST_ICONS` mapping → cpui-icons equivalents of the lucide glyphs.
-    fn icon(self) -> IconName {
+    /// `TOAST_ICONS` mapping — canonical lucide glyphs
+    /// (`CircleAlertIcon`/`InfoIcon`/`CircleCheckIcon`/`TriangleAlertIcon`).
+    fn icon(self) -> Icon {
         match self {
-            Self::Error => IconName::Alert,
-            Self::Info => IconName::Info,
-            Self::Success => IconName::Success,
-            Self::Warning => IconName::Warning,
+            Self::Error => Icon::CircleAlert,
+            Self::Info => Icon::Info,
+            Self::Success => Icon::CircleCheck,
+            Self::Warning => Icon::TriangleAlert,
         }
     }
 
@@ -683,8 +685,9 @@ pub(crate) fn render_toast_entries(
     card_rects
 }
 
-/// One `Toast.Root` card: `dropdown-glass` surface (`--popover` +
-/// border + shadow approximation) around `Toast.Content`. `height`
+/// One `Toast.Root` card: `dropdown-glass` surface (`--popover` @83.6%
+/// alpha + `--contrast-foreground` 10% border; blur unported, shadow
+/// approximated) around `Toast.Content`. `height`
 /// is `Some` only for collapsed-behind cards, whose Web leg clamps
 /// `--toast-calc-height` to the frontmost toast's height.
 fn render_card(
@@ -701,8 +704,8 @@ fn render_card(
         .column()
         .w(width)
         .rounded(8.0)
-        .border(1.0, t.border)
-        .bg(t.popover)
+        .border(1.0, t.dropdown_glass_border)
+        .bg(t.dropdown_glass)
         .shadow(24.0, 8.0, cpui::Color::hex(0x000000).alpha(0.25));
     if let Some(h) = height {
         card = card.h(h);
@@ -784,7 +787,8 @@ fn render_card_content(ui: &mut Ui<'_>, entry: &ToastEntry, cx: &mut MountCx, sc
                         let s = 24.0 * scale;
                         ui.canvas(s, s).paint(move |p| {
                             if !suppressed {
-                                p.icon(kind.icon(), Rect::new(0.0, 0.0, s, s), color);
+                                let (data, width) = kind.icon().strokes();
+                                p.icon_strokes(data, width, Rect::new(0.0, 0.0, s, s), color);
                             }
                         });
                     }
@@ -959,11 +963,8 @@ fn render_dismiss_orb(
                 p.circle((r, r), r - 0.5, 1.0, fade_color(t.border.alpha(0.6)));
                 // X glyph: 12px inside a 24px orb → quarter-inset.
                 let g = size / 4.0;
-                p.icon(
-                    IconName::Close,
-                    Rect::new(g, g, size / 2.0, size / 2.0),
-                    fade_color(t.muted_foreground),
-                );
+                let (data, width) = Icon::X.strokes();
+                p.icon_strokes(data, width, Rect::new(g, g, size / 2.0, size / 2.0), fade_color(t.muted_foreground));
             });
         if canvas.clicked() {
             cx.ending_toasts.insert(id.clone());

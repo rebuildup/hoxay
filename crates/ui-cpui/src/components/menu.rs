@@ -14,12 +14,14 @@
 //!
 //! Highlight/keyboard navigation, portal positioning, sub-menu open
 //! state and item activation are not wired — recorded diffs.
-//! `dropdown-glass` approximates to solid `--popover` + border, and
+//! `dropdown-glass` approximates to `--popover` @83.6% alpha +
+//! `--contrast-foreground` 10% border (backdrop blur unported), and
 //! per-child text color (destructive/accent) cannot be propagated to
 //! already-rendered children — recorded diffs.
 
 use cpui::accesskit::Role;
-use cpui::{IconName, Place, Rect, Sizing, Ui};
+use cpui::{Place, Rect, Sizing, Ui};
+use crate::lucide::Icon;
 use serde_json::Value;
 
 use crate::manifest::Node;
@@ -52,7 +54,7 @@ fn popup(
     let menu_label = label_of(children);
     let mut build = |ui: &mut Ui<'_>| {
         surface(ui, Role::Menu, &menu_label, false, false, |ui| {
-            let mut panel = ui.column().rounded(8.0).border(1.0, t.border).bg(t.popover);
+            let mut panel = ui.column().rounded(8.0).border(1.0, t.dropdown_glass_border).bg(t.dropdown_glass);
             panel = if content_width {
                 panel
             } else {
@@ -161,11 +163,8 @@ fn chevron(ui: &mut Ui<'_>, cx: &mut MountCx) {
         if suppressed {
             return;
         }
-        p.icon(
-            IconName::ChevronRight,
-            Rect::new(2.0, 2.0, 14.0, 14.0),
-            color,
-        );
+        let (data, width) = Icon::ChevronRight.strokes();
+        p.icon_strokes(data, width, Rect::new(2.0, 2.0, 14.0, 14.0), color);
     });
 }
 
@@ -340,7 +339,11 @@ fn check_indicator(ui: &mut Ui<'_>, cx: &mut MountCx) {
         if suppressed {
             return;
         }
-        p.icon(IconName::Check, Rect::new(3.5, 3.5, 9.0, 9.0), color);
+        // Canonical checkbox indicator is a hand-written svg
+        // (`M5.252 12.7 10.2 18.63 18.748 5.37`, strokeWidth 1.75) —
+        // not a lucide glyph; segments on the same 24 grid.
+        const CHECK: [f32; 8] = [5.252, 12.7, 10.2, 18.63, 10.2, 18.63, 18.748, 5.37];
+        p.icon_strokes(&CHECK, 1.75, Rect::new(3.5, 3.5, 9.0, 9.0), color);
     });
 }
 
@@ -393,6 +396,7 @@ pub fn render_radio_indicator(
         if suppressed {
             return;
         }
-        p.icon(IconName::Check, Rect::new(1.0, 1.0, 12.0, 12.0), color);
+        let (data, width) = Icon::Check.strokes();
+        p.icon_strokes(data, width, Rect::new(1.0, 1.0, 12.0, 12.0), color);
     });
 }

@@ -26,6 +26,10 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 pub mod notices;
+/// Structured copy candidates (issue #429) — ported from
+/// `src/lib/reportCopy.ts` for the GPUI/CPUI copy dialogs; shared
+/// between `herdr-ui` and `ui-cpui`.
+pub mod report_copy;
 
 /* --------------------------- JS semantics helpers ---------------------- */
 
@@ -208,6 +212,30 @@ pub fn derive_workspace<'a>(
         layout,
         focused_pane,
     }
+}
+
+/// `focusedPane` resolution in `RightPanel.tsx` for pane-scoped surfaces
+/// (`git`, `agent-details`, `checkpoints`, the "+" add menu): the active
+/// tab layout's `focused_pane_id` looked up across **all** snapshot panes
+/// — not just the tab's — then `view.focusedPane`. Unlike
+/// `derive_workspace().focused_pane` alone this matches a layout-focused
+/// pane that currently sits in another tab (transient layout lag), and
+/// it has no `snapshot.focused_pane_id` fallback: canonical yields
+/// `null` (unscoped pane targets) when the view has no focused pane.
+pub fn panel_focused_pane<'a>(
+    snapshot: Option<&'a SessionSnapshot>,
+    workspace_id: Option<&str>,
+) -> Option<&'a PaneInfo> {
+    let view = derive_workspace(snapshot, workspace_id);
+    let layout_fid = view
+        .layout
+        .and_then(|l| l.focused_pane_id.as_deref());
+    snapshot
+        .and_then(|s| s.panes.as_deref())
+        .unwrap_or(&[])
+        .iter()
+        .find(|p| opt_str(&p.pane_id) == layout_fid)
+        .or(view.focused_pane)
 }
 
 /* --------------------- pane canvas (issue #324) ------------------------- */

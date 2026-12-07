@@ -2,7 +2,7 @@
 //!
 //! Spec source: `TooltipPopup` = `rounded-md` + variant surfaces:
 //! `default` = `border bg-popover shadow-md/5`, `glass` =
-//! `dropdown-glass` (approximated to the same solid popover surface),
+//! `dropdown-glass` (popover @83.6% alpha + fg 10% border; blur unported),
 //! `code` = `font-mono text-[11px] text-left max-w-120`; inner
 //! viewport `px-2 py-1`, popup text `text-xs` (12px), `max-w-80`
 //! (320px) wrap. `side`/`align`/`sideOffset` positioning, the provider
@@ -34,8 +34,8 @@ pub fn render_popup(ui: &mut Ui<'_>, props: &Value, children: &[Node], cx: &mut 
         ui.column()
             .max_w(if code { 480.0 } else { 320.0 })
             .rounded(6.0)
-            .border(1.0, t.border)
-            .bg(t.popover)
+            .border(1.0, t.dropdown_glass_border)
+            .bg(t.dropdown_glass)
             .children(|ui| {
                 ui.column().px(8.0).py(4.0).children(|ui| {
                     let (size, lh) = if code { (11.0, 17.875) } else { (12.0, 16.5) };

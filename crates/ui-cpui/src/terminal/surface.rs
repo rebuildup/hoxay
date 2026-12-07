@@ -21,6 +21,8 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 
 use cpui::{FontKind, FontSet, Frame};
 use terminal_core::{GhosttySession, ScreenPoint, ScreenRange, SessionOptions};
@@ -71,7 +73,7 @@ impl Default for SurfaceConfig {
                 ansi: DEFAULT_ANSI.iter().map(|c| c.to_string()).collect(),
             },
             font_family: terminal_surface::default_font_family().into(),
-            font_size: 12.0,
+            font_size: 13.0,
             line_height: None,
             read_only: false,
             has_on_mouse: false,
@@ -174,6 +176,26 @@ const FX_ENTER_MS: f64 = 180.0;
 const FX_CLEAR_MS: f64 = 220.0;
 const FX_COMMIT_MS: f64 = 260.0;
 const FX_COPY_MS: f64 = 420.0;
+
+/// Capture-harness readiness hook (#1015): when
+/// `HOXAY_CPUI_READY_FILE` is set, the first terminal text paint
+/// creates the file so `scripts/capture-cpui.sh` can wait for real
+/// pixels instead of racing a fixed settle sleep. Diagnostics only —
+/// never affects rendering, and a no-op when the env var is unset.
+fn note_terminal_painted() {
+    static READY_FILE: OnceLock<Option<String>> = OnceLock::new();
+    static WROTE: AtomicBool = AtomicBool::new(false);
+    let Some(path) = READY_FILE
+        .get_or_init(|| std::env::var("HOXAY_CPUI_READY_FILE").ok())
+        .as_deref()
+    else {
+        return;
+    };
+    if WROTE.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let _ = std::fs::write(path, b"painted\n");
+}
 
 fn fx_duration_ms(kind: FxKind) -> f64 {
     match kind {
@@ -665,12 +687,16 @@ impl TerminalSurface {
         base: (f32, f32),
         cell_h: f64,
     ) -> Result<PaintStats, String> {
-        self.text_ops_painted += self
+        let painted = self
             .frame
             .text
             .iter()
             .filter(|op| matches!(op, terminal_render::PaintOp::FillText { .. }))
             .count() as u64;
+        self.text_ops_painted += painted;
+        if painted > 0 {
+            note_terminal_painted();
+        }
         Ok(painter::paint_frame(
             frame,
             &self.frame,

@@ -24,10 +24,13 @@ use crate::style::{Align, Direction, Sizing, Style};
 pub enum Place {
     /// 4 logical pixels below the rectangle, left-aligned; above it if only that side has room.
     Below(Rect),
-    /// 4 logical pixels from `side` of the rectangle `anchor`, on the opposite side if only that
-    /// one has room. Along that side it starts where the rectangle starts, is centered on it or
-    /// ends where it ends, as `align` is [`Align::Start`], [`Align::Center`] or [`Align::End`];
-    /// any other alignment is the start.
+    /// `gap` logical pixels from `side` of the rectangle `anchor`, on the
+    /// opposite side if only that one has room. Along that side it starts
+    /// where the rectangle starts, is centered on it or ends where it ends,
+    /// as `align` is [`Align::Start`], [`Align::Center`] or [`Align::End`];
+    /// any other alignment is the start. hoxay: `gap` mirrors the Web
+    /// `sideOffset` prop (menus default to [`FLOAT_GAP`]; e.g. the
+    /// right-panel add menu uses 6, #1015).
     Anchored {
         /// The rectangle to stay beside, in window logical pixels.
         anchor: Rect,
@@ -35,6 +38,8 @@ pub enum Place {
         side: Side,
         /// Where along that side.
         align: Align,
+        /// Logical pixels between the anchor and the float.
+        gap: f32,
     },
     /// Top left at `(x, y)`, in window logical pixels, kept [`FLOAT_GAP`]
     /// inside the window edges.
@@ -95,7 +100,7 @@ impl Pin {
 }
 
 /// Gap from a float to its anchor and the window edges, in logical pixels.
-pub(crate) const FLOAT_GAP: f32 = 4.0;
+pub const FLOAT_GAP: f32 = 4.0;
 
 pub(crate) const NONE: u32 = u32::MAX;
 
@@ -921,12 +926,13 @@ fn float_origin(place: Place, rect: Rect, (dx, dy): (f32, f32), window: Rect) ->
             window.x + (window.w - w) / 2.0,
             window.y + (window.h - h) / 2.0,
         ),
-        Place::Below(anchor) => beside(anchor, Side::Bottom, Align::Start, (w, h), window),
+        Place::Below(anchor) => beside(anchor, Side::Bottom, Align::Start, FLOAT_GAP, (w, h), window),
         Place::Anchored {
             anchor,
             side,
             align,
-        } => beside(anchor, side, align, (w, h), window),
+            gap,
+        } => beside(anchor, side, align, gap, (w, h), window),
     };
     let clamp = |v: f32, len: f32, start: f32, size: f32| {
         v.min(start + size - FLOAT_GAP - len).max(start + FLOAT_GAP)
@@ -937,9 +943,16 @@ fn float_origin(place: Place, rect: Rect, (dx, dy): (f32, f32), window: Rect) ->
     )
 }
 
-/// Origin of a float `(w, h)` on `side` of `anchor`, or on the opposite side when only that one
-/// has room in `window`.
-fn beside(anchor: Rect, side: Side, align: Align, (w, h): (f32, f32), window: Rect) -> (f32, f32) {
+/// Origin of a float `(w, h)` `gap` pixels on `side` of `anchor`, or on the
+/// opposite side when only that one has room in `window`.
+fn beside(
+    anchor: Rect,
+    side: Side,
+    align: Align,
+    gap: f32,
+    (w, h): (f32, f32),
+    window: Rect,
+) -> (f32, f32) {
     // Along the side: from the anchor's start `from`, `len` long, for a float `size` long.
     let along = |from: f32, len: f32, size: f32| match align {
         Align::Center => from + (len - size) / 2.0,
@@ -947,8 +960,9 @@ fn beside(anchor: Rect, side: Side, align: Align, (w, h): (f32, f32), window: Re
         _ => from,
     };
     // Across it: `before` the anchor's start if asked and there is room, or after its end.
+    // `gap` is the anchor offset; the window margins stay at FLOAT_GAP.
     let across = |start: f32, end: f32, size: f32, (low, high): (f32, f32), before: bool| {
-        let (ahead, behind) = (start - FLOAT_GAP - size, end + FLOAT_GAP);
+        let (ahead, behind) = (start - gap - size, end + gap);
         let fits_ahead = ahead >= low + FLOAT_GAP;
         let fits_behind = behind + size <= high - FLOAT_GAP;
         match before {

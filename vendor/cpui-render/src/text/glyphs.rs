@@ -454,9 +454,43 @@ impl GlyphCache {
             ascent: metrics.ascent,
             descent: metrics.descent,
             cell,
+            line_height: line_height(font, &metrics, size),
             x_height,
             cap_height,
         }
+    }
+
+    /// Ink box of `text` in logical pixels: the union of the scaled
+    /// outline bounds, `(ascent, descent)` measured from the baseline —
+    /// what a canvas `measureText(...).actualBoundingBox*` reports. The
+    /// primary (upright) face answers for every style, matching how a
+    /// browser measures a font string without a weight. `(0, 0)` when
+    /// the face or every glyph lacks outlines.
+    pub(crate) fn ink_box(&self, kind: FontKind, size: f32, text: &str) -> (f32, f32) {
+        let Some(face) = self.fonts.primary_face(kind) else {
+            return (0.0, 0.0);
+        };
+        let font = face.font();
+        let coords = face.coords_for(size);
+        let mut context = ScaleContext::new();
+        let mut scaler = context
+            .builder(font)
+            .size(size)
+            .normalized_coords(coords.as_ref())
+            .build();
+        let (mut top, mut bottom) = (f32::MIN, f32::MAX);
+        for c in text.chars() {
+            let Some(outline) = scaler.scale_outline(font.charmap().map(c)) else {
+                continue;
+            };
+            let b = outline.bounds();
+            top = top.max(b.max.y);
+            bottom = bottom.min(b.min.y);
+        }
+        if top == f32::MIN {
+            return (0.0, 0.0);
+        }
+        (top.max(0.0), (-bottom).max(0.0))
     }
 
     /// Resolves a glyph using its neighbours for ambiguous-width punctuation, except in
@@ -571,6 +605,34 @@ impl GlyphCache {
 /// weight units.
 pub(crate) fn widening(hundreds: u8) -> f32 {
     f32::from(hundreds) * BOLD_RATIO / 3.0
+}
+
+/// The OS/2 table tag for typographic line metrics.
+const OS2: swash::Tag = swash::tag_from_bytes(b"OS/2");
+
+/// Returns the recommended line height in logical pixels: the OS/2
+/// typographic line box (`sTypoAscender - sTypoDescender + sTypoLineGap`)
+/// when the font has one — the height a browser reports for
+/// `line-height: normal` — else `ascent + descent + leading`.
+fn line_height(font: FontRef<'_>, metrics: &swash::Metrics, size: f32) -> f32 {
+    use swash::TableProvider;
+    let typo = (|| {
+        let data = font.table_by_tag(OS2)?;
+        if data.len() < 74 || metrics.units_per_em == 0 {
+            return None;
+        }
+        // fsSelection bit 7 (USE_TYPO_METRICS) at offset 62: only fonts
+        // that opt in treat the typo metrics as their line box.
+        let fs_selection = u16::from_be_bytes([data[62], data[63]]);
+        if fs_selection & 0x0080 == 0 {
+            return None;
+        }
+        let asc = f32::from(i16::from_be_bytes([data[68], data[69]]));
+        let desc = f32::from(i16::from_be_bytes([data[70], data[71]]));
+        let gap = f32::from(i16::from_be_bytes([data[72], data[73]]));
+        Some((asc - desc + gap) / f32::from(metrics.units_per_em) * size)
+    })();
+    typo.unwrap_or(metrics.ascent + metrics.descent + metrics.leading)
 }
 
 /// Returns x-height and cap height in logical pixels, measured from `x` and `H` if the OS/2 table

@@ -24,8 +24,9 @@ pub use render_passthrough as render_trigger;
 pub use render_passthrough as render_close;
 
 /// `PopoverPopup` — `dropdown-glass` panel approximation
-/// (`--popover` surface + border, `rounded-lg`), viewport padding and
-/// width props honored; positioning props recorded as a diff.
+/// (`--popover` @83.6% alpha + `--contrast-foreground` 10% border,
+/// `rounded-lg`; backdrop blur unported), viewport padding and width
+/// props honored; positioning props recorded as a diff.
 pub fn render_popup(ui: &mut Ui<'_>, props: &Value, children: &[Node], cx: &mut MountCx) {
     let t = cx.tokens;
     let padding = prop_str(props, "padding").unwrap_or("default");
@@ -48,7 +49,7 @@ pub fn render_popup(ui: &mut Ui<'_>, props: &Value, children: &[Node], cx: &mut 
 
     ui.overlay(Place::At(0.0, 0.0)).children(|ui| {
         surface(ui, Role::Dialog, &dialog_label, false, false, |ui| {
-            let panel = ui.column().rounded(8.0).border(1.0, t.border).bg(t.popover);
+            let panel = ui.column().rounded(8.0).border(1.0, t.dropdown_glass_border).bg(t.dropdown_glass);
             let panel = match w {
                 Some(w) => panel.w(w),
                 None => panel,

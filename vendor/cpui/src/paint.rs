@@ -502,6 +502,30 @@ fn replay(frame: &mut Frame<'_>, cmd: &Cmd, strings: &str, (ox, oy): (f32, f32),
             let shapes = Shapes::of(name, rect);
             frame.stroke(shapes.as_slice(), shapes.width(), color, clip);
         }
+        Cmd::IconStrokes {
+            data,
+            width,
+            rect,
+            color,
+        } => {
+            // Canonical lucide glyphs arrive pre-flattened on a 24x24
+            // grid; each segment becomes a round-capped line stroke.
+            let scale = frame.scale();
+            let snap = |v: f32| (v * scale).round() / scale;
+            let rect = Rect::new(snap(rect.x + ox), snap(rect.y + oy), rect.w, rect.h);
+            let unit = rect.w / 24.0;
+            let pen = width * unit;
+            let mut strokes = Vec::with_capacity(data.len() / 4);
+            for q in data.chunks_exact(4) {
+                strokes.push(Stroke::Line(
+                    rect.x + q[0] * unit,
+                    rect.y + q[1] * unit,
+                    rect.x + q[2] * unit,
+                    rect.y + q[3] * unit,
+                ));
+            }
+            frame.stroke(&strokes, pen, color, clip);
+        }
     }
 }
 

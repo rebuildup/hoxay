@@ -2317,7 +2317,7 @@ mod tests {
     /* --------------------------- view state ------------------------- */
 
     fn dialog_with_agents() -> (ControlsDialog, Vec<AgentInfo>) {
-        let mut d = ControlsDialog::new("local");
+        let d = ControlsDialog::new("local");
         let mut second = agent_info();
         second.pane_id = Some("w1:p2".to_string());
         second.name = Some("worker-2".to_string());

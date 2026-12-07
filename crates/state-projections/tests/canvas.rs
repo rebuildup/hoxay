@@ -201,3 +201,71 @@ fn canvas_view_model_null_frame_without_layout_rect() {
     assert_eq!(panes[0]["emphasis"], "none");
     assert_eq!(panes[0]["focused"], true); // no layout -> pane.focused flag
 }
+
+/* --------------------- RightPanel.tsx focusedPane ----------------------- */
+
+#[test]
+fn panel_focused_pane_prefers_layout_focus_across_tabs() {
+    // Canonical `snapshot.panes.find(pane_id === layout.focused_pane_id)`
+    // searches ALL panes — a layout-focused pane sitting in another tab
+    // (transient layout lag) still wins over the view model's
+    // `focusedPane`, which is tab-scoped.
+    let snapshot = snap(json!({
+        "version": "1", "protocol": 1,
+        "focused_workspace_id": "w1",
+        "workspaces": [{ "workspace_id": "w1", "focused": true,
+                         "active_tab_id": "t1" }],
+        "tabs": [
+            { "tab_id": "t1", "workspace_id": "w1" },
+            { "tab_id": "t2", "workspace_id": "w1" },
+        ],
+        "panes": [
+            { "pane_id": "a", "tab_id": "t1", "workspace_id": "w1",
+              "focused": true },
+            { "pane_id": "b", "tab_id": "t2", "workspace_id": "w1" },
+        ],
+        "layouts": [{
+            "tab_id": "t1", "workspace_id": "w1",
+            "focused_pane_id": "b",
+            "panes": [], "splits": [],
+        }],
+        "agents": [],
+    }));
+    // view.focused_pane would resolve "a" (tab-scoped); canonical picks "b".
+    assert_eq!(
+        panel_focused_pane(Some(&snapshot), None)
+            .and_then(|p| p.pane_id.clone())
+            .as_deref(),
+        Some("b")
+    );
+}
+
+#[test]
+fn panel_focused_pane_has_no_snapshot_focus_fallback() {
+    // Canonical yields `null` when the view has no focused pane — the
+    // old port fell back to `snapshot.focused_pane_id`, which can name a
+    // pane in a different workspace entirely.
+    let snapshot = snap(json!({
+        "version": "1", "protocol": 1,
+        "focused_workspace_id": "w1",
+        "focused_pane_id": "ghost",
+        "workspaces": [{ "workspace_id": "w1", "focused": true,
+                         "active_tab_id": "t1" }],
+        "tabs": [{ "tab_id": "t1", "workspace_id": "w1" }],
+        "panes": [],
+        "layouts": [],
+        "agents": [],
+    }));
+    assert!(panel_focused_pane(Some(&snapshot), None).is_none());
+}
+
+#[test]
+fn panel_focused_pane_normal_case() {
+    let snapshot = canvas_snapshot(false, "b");
+    assert_eq!(
+        panel_focused_pane(Some(&snapshot), None)
+            .and_then(|p| p.pane_id.clone())
+            .as_deref(),
+        Some("b")
+    );
+}

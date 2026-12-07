@@ -239,7 +239,11 @@ impl App for ProductApp {
     /// `ui.custom` paint dispatch — terminal surfaces paint here on
     /// their host-assigned tags (issue #1006).
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
-        self.terminals.paint(tag, frame, rect);
+        if tag == crate::grain::SIDEBAR_TAG || tag == crate::grain::CONTENT_TAG {
+            crate::grain::paint(frame, rect);
+        } else {
+            self.terminals.paint(tag, frame, rect);
+        }
     }
 
     fn ui(&mut self, ui: &mut Ui<'_>) {
@@ -331,11 +335,23 @@ impl App for ProductApp {
         // 52px header rows live inside the sidebar and content
         // regions (`docs/design/cpui-app-shell-layout.md` §1).
         ui.stack().fill().children(|ui| {
-            ui.column()
+            // `surface-grain` parity: the canonical `SidebarInset`
+            // layers the same turbulence tile over `bg-background`;
+            // paint it under the whole body so header/gap areas match
+            // while opaque surfaces (sidebar, terminals, panels)
+            // cover it exactly like the web render.
+            ui.stack()
                 .fill()
                 .bg(theme.background)
                 .text_color(theme.foreground)
                 .children(|ui| {
+                    ui.custom(
+                        crate::grain::CONTENT_TAG,
+                        cpui::Sizing::FILL,
+                        cpui::Sizing::FILL,
+                        cpui::CustomOptions::new(),
+                    );
+                    ui.column().fill().children(|ui| {
                     // Body: composed shell (#1006) — sidebar + canvas
                     // driven by live bridge snapshots once the host is
                     // up; honest empty states before the first snapshot.
@@ -356,6 +372,7 @@ impl App for ProductApp {
                             });
                         }
                     }
+                    });
                 });
 
             // Command palette overlay — actions come from the same

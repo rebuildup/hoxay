@@ -1272,7 +1272,7 @@ fn render_nav(ui: &mut Ui<'_>, s: &Settings, cx: &mut MountCx) {
         .w(240.0)
         .h_fill()
         .gap(4.0)
-        .bg(t.sidebar)
+        .bg(t.sidebar_global)
         .px(8.0)
         .pt(8.0)
         .pb(12.0)
@@ -1287,7 +1287,7 @@ fn render_nav(ui: &mut Ui<'_>, s: &Settings, cx: &mut MountCx) {
                 .px(8.0)
                 .py(6.0)
                 .children(|ui| {
-                    paint_glyph(ui, cx, IconName::Search, 16.0, t.sidebar_muted_foreground);
+                    paint_glyph(ui, cx, IconName::Search, 16.0, t.sidebar_global_muted_foreground);
                     render_node(
                         ui,
                         &component(
@@ -1327,7 +1327,7 @@ fn render_nav(ui: &mut Ui<'_>, s: &Settings, cx: &mut MountCx) {
                         ui,
                         "No settings found",
                         12.0,
-                        t.sidebar_muted_foreground,
+                        t.sidebar_global_muted_foreground,
                         None,
                         false,
                         false,
@@ -1346,7 +1346,7 @@ fn render_nav(ui: &mut Ui<'_>, s: &Settings, cx: &mut MountCx) {
                             ui,
                             "Settings",
                             11.0,
-                            t.sidebar_muted_foreground.alpha(0.7),
+                            t.sidebar_global_muted_foreground.alpha(0.7),
                             Some(FontWeight::MEDIUM),
                             false,
                             false,
@@ -1389,7 +1389,7 @@ fn nav_button(
             .pr(8.0)
             .rounded(8.0);
         if active {
-            row = row.bg(t.sidebar_row_selected);
+            row = row.bg(t.sidebar_global_row_selected);
         }
         row.children(|ui| {
             paint_glyph(
@@ -1398,15 +1398,15 @@ fn nav_button(
                 icon,
                 16.0,
                 if active {
-                    t.sidebar_foreground
+                    t.sidebar_global_foreground
                 } else {
-                    t.sidebar_muted_foreground.alpha(0.8)
+                    t.sidebar_global_muted_foreground.alpha(0.8)
                 },
             );
             let color = if active {
-                t.sidebar_foreground
+                t.sidebar_global_foreground
             } else {
-                t.sidebar_muted_foreground.alpha(0.8)
+                t.sidebar_global_muted_foreground.alpha(0.8)
             };
             styled_text(ui, label, 14.0, color, active.then_some(FontWeight::MEDIUM), false, true);
         });
@@ -1428,13 +1428,13 @@ fn search_result_button(ui: &mut Ui<'_>, cx: &mut MountCx, label: &str, section_
             .pr(8.0)
             .rounded(8.0)
             .children(|ui| {
-                paint_glyph(ui, cx, IconName::Settings, 16.0, t.sidebar_muted_foreground.alpha(0.8));
+                paint_glyph(ui, cx, IconName::Settings, 16.0, t.sidebar_global_muted_foreground.alpha(0.8));
                 ui.row().w(Sizing::FILL).min_w(0.0).children(|ui| {
                     styled_text(
                         ui,
                         label,
                         14.0,
-                        t.sidebar_muted_foreground.alpha(0.8),
+                        t.sidebar_global_muted_foreground.alpha(0.8),
                         None,
                         false,
                         true,
@@ -1444,7 +1444,7 @@ fn search_result_button(ui: &mut Ui<'_>, cx: &mut MountCx, label: &str, section_
                     ui,
                     section_label,
                     12.0,
-                    t.sidebar_muted_foreground.alpha(0.7),
+                    t.sidebar_global_muted_foreground.alpha(0.7),
                     None,
                     false,
                     false,
