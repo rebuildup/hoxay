@@ -105,8 +105,8 @@ traffic-light defect: found by #938 L1a probe, fixed in this branch.
 
 ## L1b — Layout Engine
 
-**Verdict: blocked — re-acceptance in progress (2026-12-04
-#908 revision).** The earlier "established" grading is withdrawn: the
+Re-acceptance is in progress under the 2026-12-04 #908 revision; the
+earlier "established" grading is withdrawn: the
 product shell shipped interim structure (invented "Machines" /
 "Workspaces" sidebar sections, one-line workspace rows, a bare tab
 strip, a text-only panel tab bar, no agent shelves, no search/new-
