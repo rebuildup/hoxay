@@ -74,5 +74,10 @@ bun scripts/check-icon-ledger.ts --self-test
 printf 'Checking CPUI layer-gate ledger (issue #1017)...\n'
 bun scripts/check-layer-gates.ts
 bun scripts/check-layer-gates.ts --self-test
+# The freeze scope gate itself (issue #1071) is NOT executed here on the
+# candidate checkout: it must run from the trusted base (workflow
+# release-path.yml) so a candidate cannot approve its own diff. ci.sh
+# keeps its self-contained validator suite.
+bun test scripts/check-cpui-scope.test.ts
 
 printf 'All repository checks passed.\n'

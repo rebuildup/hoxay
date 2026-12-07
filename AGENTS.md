@@ -113,6 +113,17 @@ path until CPUI surfaces pass the same equivalence evidence. New GPUI-only
 UI port tickets pause once the #908 slices land; framework-independent
 bridge/terminal/protocol work continues normally.
 
+#908's 2026-12-04 revision governs CPUI execution: L1b is **not
+established** until #1015 re-accepts the canonical Electron product shell.
+Build the final sidebar/list, workspace header/tab strip, multi-pane canvas
+and dock/overlay/resize structure with formal lower components, not substitute
+UI. Plugin-specific surfaces and #1006 application/data integration remain
+frozen; preserve existing commits/WIP, and do not start the remaining eight
+surfaces. `docs/migration/cpui-layer-state.json` records acceptance and exact
+change-scope approvals; `scripts/check-cpui-scope.ts` checks base/head changes
+using the trusted base, never candidate-supplied permission. Old story PASS,
+ledger diffs, or gate edits do not authorize acceptance or unfreezing.
+
 ## 6. Delivery workflow
 
 Follow `organization/profiles/release-driven-solo.md`:
