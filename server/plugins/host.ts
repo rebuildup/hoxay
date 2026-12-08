@@ -884,20 +884,20 @@ export class PluginService {
     const plugins: PluginListEntry[] = [];
     for (const entry of pluginsRaw) {
       if (!isRecord(entry)) continue;
-      const { plugin_id, name, version, enabled, plugin_root, description, min_herdr_version, platforms } = entry;
-      if (typeof plugin_id !== "string" || typeof plugin_root !== "string") continue;
+      const { plugin_id: pluginId, name, version, enabled, plugin_root: pluginRoot, description, min_herdr_version: minHerdrVersion, platforms } = entry;
+      if (typeof pluginId !== "string" || typeof pluginRoot !== "string") continue;
       const item: PluginListEntry = {
-        plugin_id,
-        name: typeof name === "string" ? name : plugin_id,
+        plugin_id: pluginId,
+        name: typeof name === "string" ? name : pluginId,
         version: typeof version === "string" ? version : "",
         enabled: enabled !== false,
-        plugin_root,
+        plugin_root: pluginRoot,
       };
       if (typeof description === "string") item.description = description;
       // herdr >= 0.9.x reports these (issue #539); absent on older hosts —
       // forward only well-formed values, never fabricate.
-      if (typeof min_herdr_version === "string" && min_herdr_version.length > 0) {
-        item.min_herdr_version = min_herdr_version;
+      if (typeof minHerdrVersion === "string" && minHerdrVersion.length > 0) {
+        item.min_herdr_version = minHerdrVersion;
       }
       if (
         Array.isArray(platforms) &&

@@ -88,9 +88,9 @@ function statusSubscriptions(snapshot: SessionSnapshot): Record<string, unknown>
  * highlights onto the rows the attach blit actually shows.
  */
 function scrollSubscriptions(state: SessionState): Record<string, unknown>[] {
-  return [...state.terminals.keys()].map((pane_id) => ({
+  return [...state.terminals.keys()].map((paneId) => ({
     type: "pane.scroll_changed",
-    pane_id,
+    pane_id: paneId,
   }));
 }
 

@@ -185,14 +185,14 @@ function connMode(variants: number[]): string {
 
 /* ------------------------------ default snapshot ------------------------ */
 
-function pane(pane_id: string, terminal_id: string) {
+function pane(paneId: string, terminalId: string) {
   return {
     agent_status: "idle",
     focused: false,
-    pane_id,
+    pane_id: paneId,
     revision: 1,
     tab_id: "t1",
-    terminal_id,
+    terminal_id: terminalId,
     workspace_id: "w1",
   };
 }
