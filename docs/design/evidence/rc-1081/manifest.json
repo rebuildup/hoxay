@@ -135,5 +135,8 @@
    "verdict": "The reviewer concern is REFUTED; the CPUI capture is valid independent product evidence."
   },
   "issue": "1088"
- }
+ },
+ "host": "macOS darwin arm64, 10 CPUs",
+ "candidate_sha": "e48190dc (release-0-9-0)",
+ "base_note": "The candidate was measured at release-0-9-0 HEAD e48190dc. This work is stacked on #1080 (the guard-convention remediation), so the commits that carry it sit on a later base; the measured product behaviour is the same product code."
 }
