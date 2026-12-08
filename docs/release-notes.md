@@ -75,6 +75,11 @@ Windows 11 hardware.
   PaneDetails dialog on local entry points (#922).
 - **Sessions** is a new plugin-backed right-panel tab with close and
   fork mutations, wired into the app on startup (#981, #990).
+- A second hoxay instance against the same herdr session now refuses
+  to start with a clear message instead of silently fighting the first
+  one for the operator role. The guard is keyed by the session and
+  shared across the Electron and native backends and across install
+  profiles (#1085).
 
 ### Plugins
 
@@ -84,7 +89,9 @@ Windows 11 hardware.
 - **This release also restores the legacy `src/cli.ts` fallback** for
   installs that still carry the TypeScript layout (#1082). Without it,
   every capability probe fails and all plugin surfaces report
-  unavailable for those installs.
+  unavailable for those installs. The Electron host carries the
+  fallback; the native (GPUI) host's equivalent fix is in review
+  (PR #1100, pending scope approval).
 - Plugin contract reads are TTL-cached and single-flighted (#424);
   contract documents declare their own read/mutation split.
 
