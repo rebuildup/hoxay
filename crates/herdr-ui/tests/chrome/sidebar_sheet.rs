@@ -84,9 +84,9 @@ fn click(vcx: &mut gpui::VisualTestContext, selector: &str) {
 #[test]
 fn narrow_viewport_moves_sidebar_into_sheet() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // Desktop default: docked sidebar + resize rail, no sheet.
     view.read_with(&vcx.cx, |v, _| assert!(v.sidebar_docked_for_test()));
@@ -94,7 +94,7 @@ fn narrow_viewport_moves_sidebar_into_sheet() {
 
     // 680px — under the 767px `SIDEBAR_MOBILE_QUERY`.
     vcx.simulate_resize(gpui::size(gpui::px(680.0), gpui::px(800.0)));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // The docked column and its resize rail leave the layout; the
     // sheet stays closed until toggled (`openMobile` defaults false).
@@ -108,7 +108,7 @@ fn narrow_viewport_moves_sidebar_into_sheet() {
     assert!(vcx.debug_bounds(sel("nav.sidebar-toggle")).is_some());
 
     // Topbar toggle opens the sheet — backdrop + panel + close button.
-    click(&mut vcx, "nav.sidebar-toggle");
+    click(vcx, "nav.sidebar-toggle");
     view.read_with(&vcx.cx, |v, _| assert!(v.sidebar_open_mobile_for_test()));
     assert!(vcx.debug_bounds(sel("sidebar.sheet")).is_some());
     assert!(vcx.debug_bounds(sel("sidebar.sheet.backdrop")).is_some());
@@ -131,13 +131,13 @@ fn narrow_viewport_moves_sidebar_into_sheet() {
         Modifiers::none(),
     );
     vcx.run_until_parked();
-    redraw(&mut vcx);
+    redraw(vcx);
     view.read_with(&vcx.cx, |v, _| assert!(!v.sidebar_open_mobile_for_test()));
 
     // Reopen and close via the sheet's own X (`SheetPrimitive.Close`).
-    click(&mut vcx, "nav.sidebar-toggle");
+    click(vcx, "nav.sidebar-toggle");
     view.read_with(&vcx.cx, |v, _| assert!(v.sidebar_open_mobile_for_test()));
-    click(&mut vcx, "sidebar.sheet.close");
+    click(vcx, "sidebar.sheet.close");
     view.read_with(&vcx.cx, |v, _| {
         assert!(!v.sidebar_open_mobile_for_test());
         // Mobile toggles never moved the persisted desktop flag.
@@ -147,7 +147,7 @@ fn narrow_viewport_moves_sidebar_into_sheet() {
     // Widening back restores the dock — `openMobile` is independent
     // state, so the desktop `open` flag still governs the layout.
     vcx.simulate_resize(gpui::size(gpui::px(1024.0), gpui::px(800.0)));
-    redraw(&mut vcx);
+    redraw(vcx);
     view.read_with(&vcx.cx, |v, _| {
         assert!(v.sidebar_docked_for_test());
         assert!(!v.sidebar_open_mobile_for_test());
