@@ -71,12 +71,11 @@ macOS の native 経路は v0.9.0 で正規化され、herdr 未起動状態か�
 
 ### 既知の制約
 
-- **macOS の Electron 経路は 5 秒の起動契約を満たさない** (実測 17.3 秒、
-  負荷や host 構成に依存しない)。そのため macOS では明示 opt-in として
-  扱う。Windows 11 の Electron は同契約を満たす (Issue #1083)。
-- **Windows 11 の起動応答と corpus 挙動は未検証** — packaged app が
-  Windows 実機で CDP ポートを開かず、workspace 切替・terminal scroll・
-  workflow の測定が未実施 (Issue #1090)。
+- macOS の Electron 経路は明示 opt-in (既定は native/GPUI)。5 秒の
+  起動契約は実測で満たす (packaged 実測 3.8 秒、負荷依存の変動あり)。
+- Windows 11 の Electron 経路は既定。起動契約・corpus (gui/workflow) は
+  実機で検証済み。IME・clipboard の実機検証と `tui`/`native` corpus
+  leg は未実施 (POSIX 依存のため Windows 未対応)。
 
 ## ドキュメント
 

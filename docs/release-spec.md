@@ -126,6 +126,25 @@ outcomes; only the first blocks.
     legs are therefore **not measured**. Windows IME and clipboard are
     likewise unmeasured. These are recorded as unverified, not as
     passes.
+
+  - **Amendment (2026-12-08, `1081-release` @ `f91b5cad`):** the
+    unmeasured/FAIL cells above are superseded by clean re-measurement.
+    Both earlier anomalies were environmental, not product defects:
+    (a) the Windows "CDP won't bind" / ~6 s boot was a zombie packaged
+    instance holding the `hoxay-dev` profile storage lock — first
+    `localStorage` access stalled ~5 s (#1083, #1099); (b) the macOS
+    17,334 ms figure was recorded at loadavg ~50. Clean results:
+    Windows 11 installed NSIS build, isolated session → operable
+    **1,077–2,001 ms** (bootprobe, spawn-anchored); macOS arm64
+    packaged `run.ts gui` leg → **PASS**, operable **3,818 ms**,
+    switch 314/490 ms, scroll 50 ms, input 101 ms at loadavg ~13.5
+    (`docs/design/evidence/tui-parity/652faf12/`). Windows corpus legs
+    (`seed`, `gui`, `seed-workflow`, `workflow --side gui`) PASS on
+    device-windows (#1089,
+    `docs/design/evidence/rc-1081/windows-corpus-1089/`). Still
+    unverified: Windows IME/clipboard, `tui`/`workflow --side tui`
+    and `--side native` on Windows (POSIX-only harness paths),
+    `agents.blocked.prompt` nondeterminism on Windows.
 - Terminal input, IME, paste, scroll and selection work in a real
   editor session (Neovim) in a real agent session — the `#640` corpus.
 - workspace / tab / pane create, switch, move, split, zoom and close
