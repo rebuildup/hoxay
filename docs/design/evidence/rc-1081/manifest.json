@@ -119,13 +119,14 @@
   }
  },
  "not_verified": [
-  "Windows 11 — the packaged app does not bind a CDP port (GPU process crash), so startup is not reproducible and no corpus leg (workspace switch / terminal scroll / workflow) can be driven. Issues #1089 and #1090.",
-  "600s soak — the Electron (macOS) and native (GPUI) legs are now measured and PASS; the Windows leg is not, for the reason above",
+  "Windows 11 — RESOLVED since this manifest: the CDP-bind failure did not reproduce (#1090 closed); corpus legs pass (#1089), packaged startup passes the 5 s contract (#1083 closed), the packaged gui leg passes at 46a54db1 (docs/design/evidence/tui-parity/46a54db1-win/), and the 600 s packaged soak passes 119/119 (docs/design/evidence/rc-1081/soak-gui-win-46a54db1/). Still unmeasured on Windows: IME, clipboard, and the POSIX-only tui/native corpus legs.",
+  "600s soak — PASS on macOS packaged Electron (re-verified at d7850d48, 76/76), macOS GPUI native (82/82 above), and Windows packaged Electron (119/119 at 46a54db1). The TUI soak leg was not run.",
   "remote / SSH machine leg — not run",
   "managed install -> update -> rollback — not run (distribution defects unresolved, issue #1085)",
   "IME on a real OS input method — not run",
   "CPUI plugin surfaces — 14 of 16 kinds are placeholders (issue #1084)"
  ],
+ "not_verified_updates": "Entries above were refreshed after the manifest's candidate_sha measurement to reflect later verified evidence; the measurements/corpus sections remain the point-in-time record at e48190dc.",
  "visual_review": {
   "method": "Independent reviewer read the actual rendered images (Electron packaged product and the real CPUI window) against the canonical Electron/T3 reference, and reported structure, icons, typography, colour/surface, terminal surface, and operability defects with pixel coordinates.",
   "verdict": "NOT visually equivalent — 8 defects found, in priority order",
