@@ -37,7 +37,14 @@ async function pageWs(): Promise<string> {
   for (let i = 0; i < 240; i++) {
     try {
       const list = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()) as any[];
-      const page = list.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
+      // Electron briefly exposes a placeholder page target before the app
+      // window navigates; only the index.html target carries the renderer.
+      const page = list.find(
+        (t) =>
+          t.type === "page" &&
+          t.webSocketDebuggerUrl &&
+          /index\.html|app\.asar/.test(t.url ?? ""),
+      );
       if (page) return page.webSocketDebuggerUrl;
     } catch {}
     await sleep(250);
