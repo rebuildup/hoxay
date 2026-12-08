@@ -56,7 +56,7 @@ export function connectSocket(path: string, handlers: SocketHandlers): Promise<S
 /**
  * The minimal byte-stream surface the herdr clients need once a transport is
  * established: `net.Socket` satisfies it directly; SSH child-process stdio is
- * adapted to it by server/ssh.ts.
+ * adapted to it by server/machine/ssh.ts.
  */
 export interface ByteStream {
   write(data: string | Uint8Array): unknown;

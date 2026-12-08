@@ -8,7 +8,7 @@ headings, sections, rows, actions or pseudo-panels. This document is the
 requires before L1b can be re-established.
 
 正本 (canonical): the Electron product sources —
-`src/shell/AppShell.tsx`, `SidebarChrome.tsx`, `WorkspaceSidebar.tsx`,
+`src/AppShell.tsx`, `SidebarChrome.tsx`, `WorkspaceSidebar.tsx`,
 `WorkspaceRow.tsx`, `AgentRow.tsx`, `agents.ts`, `WorkspaceHeader.tsx`,
 `TabStrip.tsx`, `WorkspaceCanvas.tsx`, `canvasState.ts`, `view.ts`,
 `rightPanelStore.ts`, `RightPanel.tsx`, `src/components/ui/layout/sidebar.tsx`,

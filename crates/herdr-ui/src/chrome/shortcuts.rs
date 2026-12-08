@@ -1,6 +1,6 @@
 //! Keyboard-shortcut model (issue #645) — port of `src/lib/prefs/shortcuts.ts`
 //! plus the shell bindings that consume it (`src/App.tsx` ⌘K,
-//! `src/shell/AppShell.tsx` ⌘B).
+//! `src/AppShell.tsx` ⌘B).
 //!
 //! Semantics preserved from the TS implementation:
 //!

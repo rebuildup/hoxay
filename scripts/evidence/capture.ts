@@ -1,5 +1,5 @@
 /*
- * State-by-state screenshot capture for docs/design/verification.md.
+ * State-by-state screenshot capture for docs/design/conformance/verification.md.
  * Drives the dev build (vite :5737 proxying the bridge) through headless
  * Chrome via CDP. Never point this at the maintainer's live herdr session —
  * run it against an isolated HERDR_SOCKET (e.g. ht3probe).

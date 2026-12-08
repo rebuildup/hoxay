@@ -1,6 +1,6 @@
 /*
  * Ported from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/collapsible-section-header.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/layout/collapsible_section_header.tsx @ 9cc4018c.
  * Local changes: `chevron` variant — T3's trailing chevron leaves the count
  * ~20px left of the row right rail; leading placement lets the count sit
  * flush with row content (issue #204 review). Default stays verbatim.

@@ -1,6 +1,6 @@
 /*
  * Vendored from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/scroll-area.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/layout/scroll-area.tsx @ 9cc4018c.
  * Local change: header comment only.
  */
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";

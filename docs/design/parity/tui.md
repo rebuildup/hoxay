@@ -15,7 +15,7 @@ v0.7.0 最終受入に先立つ、herdr TUI を実用ベースラインとした
 ## 1. 判定の構造 — 5 つの独立軸
 
 「日常利用で代替可能か」は単一の数値ではない。**互いに独立に判定する
-5 つの評価軸**で評価する (正本: `quality/tui-parity/lib/axes.ts`、
+5 つの評価軸**で評価する (正本: `quality/terminal-parity/lib/catalog/axes.ts`、
 報告: `report.json` の `axes[]`)。
 
 | 軸 | 問うこと | この軸を閉じるもの | **この軸で結論してはいけないこと** |
@@ -33,13 +33,13 @@ v0.7.0 最終受入に先立つ、herdr TUI を実用ベースラインとした
 各軸の open/closed は `report.json` の `axes[]` に Scenario 別の状態で
 残る。総合判定は**開いた軸の数と内容**で述べる。
 
-ワークフロー成立性 (workflow) は `quality/tui-parity/tasks.ts` の
+ワークフロー成立性 (workflow) は `quality/terminal-parity/tasks.ts` の
 workload corpus (Neovim の実編集・scrollback・実 agent・client 再起動) を
 `workflow.sh` で機械実行する (§9)。探索的レビュー (§9.5) がこれを補う。
 
 ## 2. 比較シナリオ (catalog.ts)
 
-`quality/tui-parity/catalog.ts` が全シナリオの正本。各行は
+`quality/terminal-parity/catalog.ts` が全シナリオの正本。各行は
 
 - **axis** (上の 5 軸のどれに属するか) / dimension / capability
 - TUI 側・hoxay 側それぞれの driver (pty / cdp / cli / static / manual)
@@ -70,11 +70,11 @@ workload corpus (Neovim の実編集・scrollback・実 agent・client 再起動
 
 | phase | 内容 | 実行 |
 |---|---|---|
-| `capability` | herdr JSON API 102 method の分類網羅 + TUI 機能 inventory との対応 | `bun quality/tui-parity/run.ts capability` |
-| `efficiency` | タスクあたり操作数の静的比較 | `bun quality/tui-parity/run.ts efficiency` |
-| `floor` | 両クライアントが共有する herdr RPC 往復コスト | `bun quality/tui-parity/run.ts floor --session NAME` |
-| `tui` | TUI を pty で駆動: 起動・workspace 切替・入力配送・scroll | `quality/tui-parity/tui.sh <session> -- bun quality/tui-parity/run.ts tui --session <session>` |
-| `gui` | packaged app を CDP で駆動: 起動 5 秒契約・切替・scroll・入力配送 | `quality/tui-parity/packaged.sh <app> <session> -- bun quality/tui-parity/run.ts gui --session <session>` |
+| `capability` | herdr JSON API 102 method の分類網羅 + TUI 機能 inventory との対応 | `bun quality/terminal-parity/run.ts capability` |
+| `efficiency` | タスクあたり操作数の静的比較 | `bun quality/terminal-parity/run.ts efficiency` |
+| `floor` | 両クライアントが共有する herdr RPC 往復コスト | `bun quality/terminal-parity/run.ts floor --session NAME` |
+| `tui` | TUI を pty で駆動: 起動・workspace 切替・入力配送・scroll | `quality/terminal-parity/tui.sh <session> -- bun quality/terminal-parity/run.ts tui --session <session>` |
+| `gui` | packaged app を CDP で駆動: 起動 5 秒契約・切替・scroll・入力配送 | `quality/terminal-parity/packaged.sh <app> <session> -- bun quality/terminal-parity/run.ts gui --session <session>` |
 | `soak-tui` / `soak-gui` | 長時間 soak (既定 600s、5s 間隔で probe) | 同上 wrapper + `run.ts soak-*` |
 | `seed` | fixture のみ作成 | `run.ts seed --session NAME` |
 
@@ -103,7 +103,7 @@ watchdog リース + 「自分が spawn したものだけ回収」の規則を�
 `--remote-debugging-port` を付けて起動し、CDP で実入力
 (`Input.dispatchMouseEvent` / `dispatchKeyEvent` / `insertText`) を
 合成する。状態観測はアプリ自身の read-only bridge
-`window.__herdrT3Ui.observe()` (`src/lib/uiObserve.ts`)。
+`window.__herdrT3Ui.observe()` (`src/lib/desktop/uiState.ts`)。
 入力配送の検証は **herdr `pane read` による帯域外確認** で行い、
 クライアント自身の画面を根拠にしない (AGENTS.md §3: attach stream
 が正本、`pane.read` で端末を再構築しない)。
@@ -129,7 +129,7 @@ CDP discovery 時間も契約に含まれる。期限超過は失敗であり、
 
 ## 5. TUI 機能 → hoxay 対応表
 
-`quality/tui-parity/tui/inventory.json` (herdr 0.9.5 から導出) の
+`quality/terminal-parity/tui/inventory.json` (herdr 0.9.5 から導出) の
 TUI 可視機能と hoxay の対応。分類: ✅ 実装済 / ≈ 別パラダイムで同等
 / ⏸ 保留 (理由は `herdr-parity.md`) / ❌ 劣位 (未実装・要 Issue)。
 
@@ -196,7 +196,7 @@ herdr TUI なしで完遂できるかを人手で確認し、結果を本節に�
 
 **手順** (所要 30–60 分を目安):
 
-1. packaged hoxay を隔離セッション (`quality/tui-parity/packaged.sh`
+1. packaged hoxay を隔離セッション (`quality/terminal-parity/packaged.sh`
    または通常起動 + `HERDR_SOCKET` 指定) で起動し、fixture 相当の
    2 workspace 構成を用意する
 2. workspace A で Neovim (または任意のエージェント CLI) を起動し、
@@ -258,10 +258,10 @@ macOS (darwin/arm64, 10 CPU)。**この宿主は他プロジェクトの Rust/TS
 
 証拠は 2 run に分かれる:
 
-- `docs/design/evidence/tui-parity/41326350/report.json` — loadavg 33〜92。
+- `docs/design/evidence/tui-parity/41326350_report.json` — loadavg 33〜92。
   GUI 脚は operable には到達 (5.6 秒) し、workspace 切替・入力配送を
   実測できたが、wheel scroll は offset 不変で不合格、起動契約は違反
-- `docs/design/evidence/tui-parity/9cda4058/report.json` — loadavg 65。
+- `docs/design/evidence/tui-parity/9cda4058_report.json` — loadavg 65。
   TUI 脚は全 PASS (switch 392ms / input 268ms)、GUI 脚は 20 秒
   -grace 内に operable に到達できず (「app did not report a route」)、
   起動契約違反
@@ -342,9 +342,9 @@ key binding の対応表、1 タスクあたりの操作回数、起動時間。
 
 ### 9.2 新しい判定の単位: 開発ワークフロー
 
-正本は `quality/tui-parity/tasks.ts` (corpus)、実行は
-`quality/tui-parity/lib/workflow.ts`、wrapper は
-`quality/tui-parity/workflow.sh`。1 タスク = 1 つの開発状況。
+正本は `quality/terminal-parity/tasks.ts` (corpus)、実行は
+`quality/terminal-parity/lib/drivers/workflow.ts`、wrapper は
+`quality/terminal-parity/workflow.sh`。1 タスク = 1 つの開発状況。
 
 | task id | 問うこと | 判定の根拠 |
 |---|---|---|
@@ -380,20 +380,20 @@ key binding の対応表、1 タスクあたりの操作回数、起動時間。
 
 ### 9.4 共通品質基準 (baseline)
 
-`quality/tui-parity/baseline.json` が**Electron 版と Rust/GPUI 版の
+`quality/terminal-parity/baseline.json` が**Electron 版と Rust/GPUI 版の
 共通基準**になる。corpus は client-agnostic なので、GPUI 側は
 同じ task を自分の driver で実行し、同じ基準に対して測る。
 
-- `bun quality/tui-parity/run.ts baseline` — 今回の測定を基準へ取り込む
+- `bun quality/terminal-parity/run.ts baseline` — 今回の測定を基準へ取り込む
   (改善・退行の差分も出る)
-- `bun quality/tui-parity/run.ts verify` — 基準に対して検証し、
+- `bun quality/terminal-parity/run.ts verify` — 基準に対して検証し、
   失った能力を落とす (退行は失敗)
 
 ### 9.5 探索的操作レビュー
 
 スクリプト済みシナリオは「予想できた failure」しか検出できない。
 未知の欠陥は探索で見出す。手順は
-`quality/tui-parity/explore/PROTOCOL.md` に固定し、36 probe を
+`quality/terminal-parity/explore/PROTOCOL.md` に固定し、36 probe を
 8 次元 (端末互換性・情報視認性・エージェント管理・作業継続性・
 操作性・信頼性・応答性能) に割り当てる。期待結果は書かない —
 書けば手順が検閲になり、探索でなくなる。
@@ -403,7 +403,7 @@ finding は**観測**であり、verdict は比較結果。両者を混ぜない
 
 ### 9.6 native (GPUI) 脚 (issue #705)
 
-3 本目の脚。`quality/tui-parity/native.sh` が隔離セッション +
+3 本目の脚。`quality/terminal-parity/native.sh` が隔離セッション +
 watchdog リースを用意し、`run.ts workflow --side native` を実行する。
 
 - **駆動対象は製品そのもの**: `crates/herdr-parity-host` が
@@ -458,7 +458,7 @@ watchdog リースを用意し、`run.ts workflow --side native` を実行する
 
 Electron 固有の構造問題に対して製品コード側での延命修正を重ねるのでは
 なく、原因がどの層にあるかを以下に固定する。GPUI/Rust 移行
-(`docs/design/migration-policy.md`) の受入条件への接続も明記する。
+(`docs/migration/gpui-policy.md`) の受入条件への接続も明記する。
 
 | deficit | 症状 (実測) | 原因レイヤー | 接続先 |
 |---|---|---|---|
@@ -483,7 +483,7 @@ TS パリティも修正した。Electron 脚は撤去対象のため、issue #6
 - **品質基準の正本は `quality/tui-parity/`**。統合セッション
   (release への取り込み) とリファクタリングセッション (構造変更) の
   双方が、変更後に `run.ts baseline` / `verify` で
-  `quality/tui-parity/baseline.json` に対して検証する。corpus
+  `quality/terminal-parity/baseline.json` に対して検証する。corpus
   (`tasks.ts`) と baseline は client-agnostic であり、GPUI 側実装も
   同じ task を自分の driver で実行して同じ基準にかける。
 - **比較ハーネスの再実装・重複検証をしない**。pane 操作の同等性は
@@ -660,7 +660,7 @@ v0.7.0 upgrade / herdr continuity) は
   を確定 + scrollback の誤検出) と判明し、修正後 TUI 5/5・native 3/3
   で再現しない。
 - **pane-ops GUI 脚**は本 RC でも完了せず (§10.2 と同じ形)。
-- 共有 baseline (`quality/tui-parity/baseline.json`) は本 RC の実測で
+- 共有 baseline (`quality/terminal-parity/baseline.json`) は本 RC の実測で
   更新済み (`gitSha: 4db5ece`)。GPUI 側は同じ基準に対して測れる。
 
 ## 13. F-009 の切り分け (2026-12-01, `c269ead`)
@@ -681,7 +681,7 @@ blocked agent への回答が TUI 脚で断続的に FAIL していた件 (F-009
   を誤判定し得た。prompt 判定は `visible` (画面のみ) を正本 signal
   とし、`recent` は fallback とした。
 
-修正: `quality/tui-parity/tasks.ts` — picker の選択肢 (`❯`/`›`) を
+修正: `quality/terminal-parity/tasks.ts` — picker の選択肢 (`❯`/`›`) を
 読んで reject 系 ("No, exit" / "Review hooks" / "Continue without
 trusting" 等) を確定しない selection-aware な回答 loop、prompt 判定の
 visible 化、失敗時の TUI 画面記録 (`lib/workflow.ts`)。

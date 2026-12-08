@@ -1,6 +1,6 @@
 /*
  * Ported from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/closing-positioner.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/overlays/closing-positioner.tsx @ 9cc4018c.
  * Local change: header comment only.
  */
 import { useState, type ComponentProps, type CSSProperties } from "react";

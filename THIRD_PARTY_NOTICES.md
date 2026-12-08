@@ -88,7 +88,7 @@ consumes the same file). Rendered by `src/components/agent/kind.ts` and
 - Pinned commit: `b150ba592b85f8ee5f9f3457ce080197e3a1922e`
   (`<agent>/icon.svg` per agent directory; licenses per `agent.json`).
 
-Reused material — `src/components/agent-icons/*.svg`, official
+Reused material — `src/components/agent/icons/*.svg`, official
 monochrome glyphs (`currentColor` paths) vendored verbatim:
 
 | File | Registry entry | Agent | License (per `agent.json`) |

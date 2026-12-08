@@ -1,6 +1,6 @@
 /*
  * Vendored from T3 Code (MIT, (c) 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/button.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/actions/button.tsx @ 9cc4018c.
  * Local change: header comment only; `surface-glass` utility is defined in
  * T3's index.css and is not yet ported (glass variant degrades to base).
  */

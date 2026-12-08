@@ -2245,7 +2245,7 @@
     "src/lib/ghostty/input/keys.test.ts",
     "crates/terminal-input/tests.rs",
     "harness/scenarios/terminal/input-policy.json",
-    "src/lib/ghostty/input/wasm.test.ts"
+    "src/lib/ghostty/input/vt/wasm.test.ts"
    ],
    "evidence": [
     "src/lib/ghostty/input/policy.ts",
@@ -2256,10 +2256,10 @@
     "harness/scenarios/terminal/input-policy.json",
     "docs/migration/contracts/terminal/input.md",
     "src/lib/ghostty/input/runtime.ts",
-    "src/lib/ghostty/input/wasm.ts",
+    "src/lib/ghostty/input/vt/wasm.ts",
     "src/lib/ghostty/terminal-input.wasm",
     "scripts/terminal_input_build_wasm.sh",
-    "src/lib/ghostty/input/wasm.test.ts",
+    "src/lib/ghostty/input/vt/wasm.test.ts",
     "docs/adr/ADR-0025.md",
     "crates/terminal-view/src/gpui_input.rs"
    ],

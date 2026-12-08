@@ -19,7 +19,7 @@
     "note": "ANSI streaming decode+frame, base64 bridge hop; fixed LCG seed 42 inside bench"
   },
   "bench": {
-    "command": "bun /Users/rebui/work/herdr-t3-final/scripts/perf-terminal-bench.ts",
+    "command": "bun /Users/rebui/work/herdr-t3-final/scripts/bench/perf-terminal.ts",
     "iterations": 7,
     "totals_ms": [
       1891,
@@ -38,7 +38,7 @@
     "cells_decoded_total": 1912344
   },
   "scene": {
-    "command": "bun /Users/rebui/work/herdr-t3-final/scripts/perf-scene-bench.ts",
+    "command": "bun /Users/rebui/work/herdr-t3-final/scripts/bench/perf-scene.ts",
     "iterations": 7,
     "totals_ms": [
       1389,

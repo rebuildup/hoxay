@@ -254,7 +254,7 @@ and classifications that carry meaning.
   `McpSurface.tsx` (9), `ProjectsSurface.tsx` (8), `SettingsModal.tsx`
   (7), `MachinesSurface.tsx` (4), plus smaller counts elsewhere
 
-T3 reference (`apps/web/src/components/ui/badge.tsx` + call sites):
+T3 reference (`apps/web/src/components/ui/feedback/badge.tsx` + call sites):
 Badge marks *status/classification* — "Linked", "Credential rejected",
 run status, "Default", environment identification pill, "Coming Soon".
 Plain metadata renders as muted text; T3's badge call-site count is an
@@ -336,7 +336,7 @@ content; today the probe measures ~123 px, below the 208 px
 future wordmark wider than the floor silently over-constrains the
 sidebar minimum, and the duplicated markup invites further drift.
 
-**Evidence.** `src/shell/AppShell.tsx` `SidebarBrandWidthProbe`
+**Evidence.** `src/AppShell.tsx` `SidebarBrandWidthProbe`
 (~lines 122–125) hardcodes `<span …>herdr</span><span …>-t3</span>`;
 `src/shell/chrome/sidebarFrame.tsx` `SidebarBrand` (~lines 137–141) renders
 `hoxay`. DOM probe on the RC build (vite dev, 1440×900): probe width

@@ -1,6 +1,6 @@
 //! Keyboard-shortcut model — port of `src/lib/prefs/shortcuts.ts` and the
 //! shell chords that consume it (`src/App.tsx` palette toggle,
-//! `src/shell/AppShell.tsx` sidebar toggle,
+//! `src/AppShell.tsx` sidebar toggle,
 //! `src/shell/canvas/workspace.tsx` pane-focus arrows,
 //! `src/components/pane/terminal.tsx` find chord, and the
 //! `src/shell/overlays/CommandMenu.tsx` hint labels).

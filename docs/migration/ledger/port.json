@@ -1043,7 +1043,7 @@
     "src/lib/ghostty/input/policy.ts",
     "src/lib/ghostty/input/keys.ts",
     "src/lib/ghostty/input/runtime.ts",
-    "src/lib/ghostty/input/wasm.ts",
+    "src/lib/ghostty/input/vt/wasm.ts",
     "src/lib/ghostty/terminal-input.wasm"
    ],
    "gpui_paths": [
@@ -1951,13 +1951,13 @@
      "kind": "behavioral",
      "status": "open",
      "summary": "window_chrome.rs ports the geometry decisions (topbar height, controls insets, titlebar-content-left, native titlebar height, platform classes) as pure functions over a host-supplied OverlayGeometry. The DOM halves — navigator.windowControlsOverlay, documentElement class toggles, env(titlebar-area-*)/env(safe-area-inset-*) CSS vars, drag-region CSS — have no cpui analogue; the host must produce OverlayGeometry from the real window and feed WindowChrome into layout (#940 application scope).",
-     "evidence": "crates/ui-cpui/src/chrome/window_chrome.rs",
+     "evidence": "crates/ui-cpui/src/chrome/window_state.rs",
      "recorded_at": "2026-12-02"
     }
    ],
    "cpui": {
     "paths": [
-     "crates/ui-cpui/src/chrome/window_chrome.rs",
+     "crates/ui-cpui/src/chrome/window_state.rs",
      "src/lib/desktop/controlsOverlay.ts",
      "src/workspaceTitlebar.ts"
     ],

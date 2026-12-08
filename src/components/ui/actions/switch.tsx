@@ -1,4 +1,4 @@
-/* Ported from t3code apps/web/src/components/ui/switch.tsx (MIT), verbatim. */
+/* Ported from t3code apps/web/src/components/ui/actions/switch.tsx (MIT), verbatim. */
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 
 import { cn } from "~/lib/prefs/shared.ts";

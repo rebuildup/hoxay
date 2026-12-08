@@ -15,7 +15,7 @@
           {
             "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
             "props": {
-              "value": "/Users/example/work/hoxay/crates/ui-cpui/src/components/toggle.rs"
+              "value": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rs"
             }
           },
           {

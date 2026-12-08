@@ -1,6 +1,6 @@
 /*
  * Ported from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/lib/visibleAnimation.ts @ 9cc4018c.
+ * Source: apps/web/src/lib/animate/visibleAnimation.ts @ 9cc4018c.
  * Local changes: header comment; `running` tracking on observed
  * animations and the #420 diagnostics snapshot/formatter (Settings →
  * Diagnostics reports the gating inputs on real devices).

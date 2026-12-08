@@ -1,6 +1,6 @@
 /*
  * Vendored from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/input.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/fields/input.tsx @ 9cc4018c.
  * Local change: header comment only; Textarea and Label keep their previous
  * hoxay definitions in this file (T3 ships them as separate primitives).
  */

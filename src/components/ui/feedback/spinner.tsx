@@ -1,6 +1,6 @@
 /*
  * Ported from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/spinner.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/feedback/spinner.tsx @ 9cc4018c.
  * Local changes: header comment; `gt()` string replaced by a literal
  * (hoxay has no i18n runtime).
  */

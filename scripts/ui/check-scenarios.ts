@@ -4,7 +4,7 @@
  * action/assert vocabularies, target registry membership, unique ids,
  * and per-OS coverage declarations. Execution adapters live in
  * harness/ui/adapters/ (Electron CDP + GPUI test host); see
- * docs/migration/ui-conformance.md.
+ * docs/migration/ui/conformance.md.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";

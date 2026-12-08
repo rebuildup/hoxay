@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /*
  * Ported from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/lib/windowControlsOverlay.ts @ 9cc4018c.
+ * Source: apps/web/src/lib/desktop/controlsOverlay.ts @ 9cc4018c.
  * Local change: `~/env` import path only.
  */
 

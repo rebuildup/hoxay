@@ -6,7 +6,7 @@
  * checkpoints through the `herdr-plugins.checkpoints/v1` contract,
  * pinned at rebuildup/hoxay-plugins@ae4f214 (release-0-4-0, re-pin per
  * ADR-0017/ADR-0021/ADR-0024). The contract doc is
- * docs/migration/contracts/plugin-checkpoints.md.
+ * docs/migration/contracts/plugin/activity/checkpoints.md.
  *
  * Commands are flat words (`create`, `save`, `list`, `show`, `diff`,
  * `plan`, `restore`, `restore-group`, `delete`, `gc`, `prune`) carried

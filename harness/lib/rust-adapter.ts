@@ -19,7 +19,7 @@ import type { Adapter, Observation } from "./types.ts";
  *   libghostty-vt via FFI.
  * - `../../crates/terminal-render` (`terminal-render-adapter` bin) — the
  *   product-intended paint scene (issue #294), port of
- *   src/lib/ghostty/scene.ts.
+ *   src/lib/ghostty/canvas/scene.ts.
  *
  * Both read a batch of steps as JSON and emit observations in the same
  * shape as the TS adapters, so the same fixtures and the same comparator

@@ -177,7 +177,7 @@ mkdir -p "$OUT"
 # Occlusion-proof capture (issue #809 r4): `-R` grabs whatever is on
 # screen — a floating dialog from any app silently replaces canvas
 # pixels. `-l<windowid>` captures only the herdr-ui window surface.
-WIN_ID="$(swift "$REPO_ROOT/scripts/gpui-window-id.swift" "$APP_PID" | head -1)"
+WIN_ID="$(swift "$REPO_ROOT/scripts/window/gpui-id.swift" "$APP_PID" | head -1)"
 [[ "$WIN_ID" =~ ^[0-9]+$ ]] || fail "could not resolve herdr-ui window id"
 shot() {
   local name="$1"

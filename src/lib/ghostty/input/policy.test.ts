@@ -121,7 +121,7 @@ describe("bypassesKeyEncoder", () => {
   // committed text must arrive exactly once through the composition/beforeinput
   // path. This pins the event ORDER contract the OS IME produces; it does not
   // (and cannot) prove the OS IME itself behaves this way — that remains the
-  // human-acceptance item in docs/design/verification.md.
+  // human-acceptance item in docs/design/conformance/verification.md.
   it("composition-start keystroke: keydown precedes compositionstart and emits nothing", () => {
     const noKitty = () => false;
     // 1. keydown 'k' — isComposing still false, composition not yet started
