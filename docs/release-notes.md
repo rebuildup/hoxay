@@ -62,13 +62,13 @@ Windows 11 hardware.
   (#1089); the earlier CDP-bind failure did not reproduce (#1090).
   Windows IME and clipboard remain unmeasured, and the `tui`/`native`
   corpus legs are POSIX-only.
-- **Partial soak coverage.** 600 s GUI soaks passed on macOS for both
-  the packaged Electron app (76/76 probes, flat heap, clean teardown —
-  `docs/design/evidence/rc-1081/soak-gui-d7850d48/`) and the native GPUI
-  path (`06_native_soak_report.json`), and on Windows 11 for the
-  packaged Electron app (119/119 —
-  `docs/design/evidence/rc-1081/soak-gui-win-46a54db1/`). The TUI soak
-  leg was not run. No remote/SSH leg, no managed
+- **Soak coverage is complete for the shipped surfaces.** 600 s soaks
+  passed on macOS for the packaged Electron app (76/76 —
+  `docs/design/evidence/rc-1081/soak-gui-d7850d48/`), the native GPUI
+  path (`06_native_soak_report.json`), and the herdr TUI baseline
+  (117/117 — `soak-tui-449e6034/`), and on Windows 11 for the packaged
+  Electron app (119/119 — `soak-gui-win-46a54db1/`). No remote/SSH leg,
+  no managed
   install → update → rollback leg, and no real-OS IME verification were
   run for this candidate. The full list is in
   `docs/design/evidence/rc-1081/manifest.json` → `not_verified`.
