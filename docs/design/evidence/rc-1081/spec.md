@@ -178,7 +178,10 @@ The eight defects are tracked in issue #1088.
 
 ## What is NOT in this evidence set
 
-Stated explicitly so nothing here reads as a pass that was not run:
+Stated explicitly so nothing here reads as a pass that was not run.
+This is the point-in-time record for the `e48190dc` session; for the
+current unverified list see `manifest.json` → `not_verified`, which has
+been refreshed with later evidence (Windows legs, 600 s soaks):
 
 - **Windows 11** — no leg was run on Windows in this session. The
   `device-windows` host was reachable but no Windows leg was executed.
