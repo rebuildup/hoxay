@@ -12,16 +12,24 @@ const SOCKET =
 const OUT = process.env.BOOTPROBE_OUT ?? "bootprobe.jsonl";
 
 const spawnMs = Date.now();
-const proc = Bun.spawn([EXE, `--remote-debugging-port=${PORT}`], {
-  env: {
-    ...process.env,
-    HERDR_SOCKET: SOCKET,
-    HERDR_T3_PROFILE: process.env.HOXAY_PROFILE ?? "dev",
-    HERDR_T3_APP_SPAWN_MS: String(spawnMs),
+const proc = Bun.spawn(
+  [
+    EXE,
+    `--remote-debugging-port=${PORT}`,
+    ...(process.env.HOXAY_ARGS ? process.env.HOXAY_ARGS.split(" ") : []),
+  ],
+  {
+    cwd: process.env.HOXAY_CWD,
+    env: {
+      ...process.env,
+      HERDR_SOCKET: SOCKET,
+      HERDR_T3_PROFILE: process.env.HOXAY_PROFILE ?? "dev",
+      HERDR_T3_APP_SPAWN_MS: String(spawnMs),
+    },
+    stdout: "ignore",
+    stderr: "ignore",
   },
-  stdout: "ignore",
-  stderr: "ignore",
-});
+);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
