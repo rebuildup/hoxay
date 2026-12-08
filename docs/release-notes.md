@@ -116,6 +116,15 @@ Windows 11 hardware.
   sequences (#908).
 - Terminal diagnostics are included in forensics stall dumps (#1047).
 
+### Reliability
+
+- Pane focus chords (⌘/Ctrl+Alt + Arrow), splits, zoom, swap and the
+  command-menu pane actions now resolve their target against herdr's
+  live focus instead of the last-rendered snapshot, so rapid successive
+  actions can no longer aim from a stale pane (#1081).
+- "Rename tab" from the pane-actions menu no longer cancels itself
+  before the inline field appears (#1081).
+
 ### Windows
 
 - The hidden caption and app-drawn window controls are in place, with
