@@ -1,6 +1,6 @@
 //! herdr RPC client for the GPUI host (issue #329).
 //!
-//! Port of `server/herdr.ts` semantics onto the `io` transport layer:
+//! Port of `server/herdr/client.ts` semantics onto the `io` transport layer:
 //!
 //! - Wire protocol: newline-delimited JSON over a unix socket (Windows:
 //!   named pipe behind the `herdr.sock` marker file). One request per
@@ -15,9 +15,11 @@
 //!   16 MiB otherwise.
 
 pub mod attach;
+#[path = "client/session.rs"]
 pub mod client_session;
 
 pub use client_session::{base64_decode, base64_encode};
+#[path = "client/link.rs"]
 pub mod client_link;
 pub mod egress;
 pub mod io;
@@ -163,10 +165,7 @@ impl LineReader {
             return lines;
         }
         self.pending.extend_from_slice(chunk);
-        loop {
-            let Some(nl) = self.pending.iter().position(|b| *b == b'\n') else {
-                break;
-            };
+        while let Some(nl) = self.pending.iter().position(|b| *b == b'\n') {
             if nl > self.max_bytes {
                 self.overflowed = true;
                 return lines;

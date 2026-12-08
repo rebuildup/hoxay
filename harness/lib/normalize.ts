@@ -1,4 +1,4 @@
-import { clone, deletePath } from "./paths.ts";
+import { deletePath } from "./paths.ts";
 import type { Scenario, ScenarioStep } from "./types.ts";
 
 /**

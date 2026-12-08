@@ -1,0 +1,77 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.context-menu",
+  "title": "UI/ContextMenu",
+  "level": "primitive",
+  "component": "src/components/ui/overlays/context-menu.tsx#ContextMenu",
+  "cases": [
+    {
+      "id": "items",
+      "root": {
+        "component": "src/components/ui/overlays/context-menu.tsx#ContextMenu",
+        "props": {
+          "open": true
+        },
+        "children": [
+          {
+            "component": "src/components/ui/overlays/context-menu.tsx#ContextMenuContent",
+            "children": [
+              {
+                "component": "src/components/ui/overlays/context-menu.tsx#ContextMenuItem",
+                "children": [
+                  {
+                    "text": "Copy path"
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/overlays/context-menu.tsx#ContextMenuItem",
+                "children": [
+                  {
+                    "text": "Reveal in Finder"
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/overlays/context-menu.tsx#ContextMenuSeparator"
+              },
+              {
+                "component": "src/components/ui/overlays/context-menu.tsx#ContextMenuSub",
+                "children": [
+                  {
+                    "component": "src/components/ui/overlays/context-menu.tsx#ContextMenuSubTrigger",
+                    "children": [
+                      {
+                        "text": "More"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "menuitem",
+            "count": 3
+          }
+        ],
+        "text": [
+          "Copy path",
+          "Reveal in Finder",
+          "More"
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "menuitem", "label": "Copy path" }
+        }
+      ]
+    }
+  ]
+}

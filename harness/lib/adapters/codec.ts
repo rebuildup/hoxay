@@ -1,6 +1,6 @@
 /**
  * TS adapter for the attach codec ops (issue #237). Wraps the current
- * implementation in server/client-link.ts — the same functions the
+ * implementation in server/client/link.ts — the same functions the
  * bridge uses — so scenarios observe real behavior, not a re-implementation.
  */
 import {
@@ -14,7 +14,7 @@ import {
   encodeVarint,
   msgAttachTerminal,
   terminalHello,
-} from "../../../server/client-link.ts";
+} from "../../../server/client/link.ts";
 import { isClientFrame } from "../../../shared/protocol.ts";
 import type { Adapter, Observation } from "../types.ts";
 

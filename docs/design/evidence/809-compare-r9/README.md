@@ -10,9 +10,9 @@ Same isolated `ht3gpui` fixture, 1440x900@2x.
   new `29-narrow-sheet` mobile-sheet state on both legs; Electron
   sources unchanged vs r5 (`26-narrow-viewport` pixel-identical
   across legs).
-- GPUI leg: `scripts/capture-gpui-states.ts` →
+- GPUI leg: `scripts/gpui/capture-states.ts` →
   `docs/design/evidence/gpui-states-r9/` — 29 states, zero skips.
-- Pairing: `scripts/compare-evidence.py` → this dir's diff heatmaps,
+- Pairing: `scripts/evidence/compare.py` → this dir's diff heatmaps,
   side-by-sides and `manifest.json`.
 
 ## Metrics vs r8

@@ -637,4 +637,5 @@ fn map(file: &File) -> Option<memmap2::Mmap> {
 }
 
 #[cfg(test)]
+#[path = "face_tests.rs"]
 mod tests;

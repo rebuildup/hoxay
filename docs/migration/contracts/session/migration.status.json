@@ -1,0 +1,8 @@
+{
+  "status": "active",
+  "artifacts": [
+    "bridge.md",
+    "plugin.md",
+    "terminal.md"
+  ]
+}

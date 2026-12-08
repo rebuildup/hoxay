@@ -6,7 +6,7 @@
  * hoxay's own light/dark token approximations — the wireframe is a
  * stylized preview, not a live theme render.
  */
-import { cn } from "~/lib/utils";
+import { cn } from "~/lib/prefs/shared.ts";
 
 interface PreviewColors {
   canvas: string;

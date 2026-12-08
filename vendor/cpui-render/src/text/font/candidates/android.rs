@@ -99,4 +99,5 @@ fn fallback_fonts(list: &str, directory: &str) -> Vec<FontFile> {
 }
 
 #[cfg(test)]
+#[path = "android_tests.rs"]
 mod tests;

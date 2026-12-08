@@ -1,13 +1,13 @@
 //! Plugin contract conformance suite (issue #555, ADR-0011).
 //!
-//! Replays `docs/migration/contracts/plugins-boundary.conformance.json`
+//! Replays `docs/migration/contracts/boundary/plugins-conformance.json`
 //! — recorded plugin_list/plugin_call exchanges at the upstream
 //! boundary (herdr v0.9.5 + hoxay-plugins @ 359593d8) — through the
 //! Rust `PluginService`. The TS counterpart
-//! (`server/plugin-contract.test.ts`) replays the same file, so both
+//! (`server/plugins/contract.test.ts`) replays the same file, so both
 //! implementations must produce identical results for identical
 //! upstream bytes. Field-level drift is separately pinned by
-//! `scripts/plugin-contract-check.ts` against
+//! `scripts/check/plugin-contract.ts` against
 //! `plugins-boundary.contract.json`.
 
 use herdr_bridge::plugins::{
@@ -19,7 +19,7 @@ use serde_json::Value;
 use std::sync::{Arc, Mutex};
 
 const CONF_JSON: &str =
-    include_str!("../../../docs/migration/contracts/plugins-boundary.conformance.json");
+    include_str!("../../../docs/migration/contracts/boundary/plugins-conformance.json");
 
 /* ------------------------------ fixture model -------------------------- */
 
@@ -248,7 +248,7 @@ fn parse_cases() -> Vec<Case> {
 
 /// Scripted `PluginHost`: records every exec and answers by the first
 /// step whose `argv_contains` tokens all appear as argv elements —
-/// the same matching rule as `server/plugin-contract.test.ts`.
+/// the same matching rule as `server/plugins/contract.test.ts`.
 struct ScriptedHost {
     steps: Vec<ExecStep>,
     execs: Mutex<Vec<(Vec<String>, PluginExecOptions)>>,

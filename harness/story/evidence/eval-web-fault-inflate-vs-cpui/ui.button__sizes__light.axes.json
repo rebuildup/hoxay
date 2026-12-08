@@ -6,7 +6,7 @@
   "case": "sizes",
   "theme": "light",
   "web_evidence": "harness/story/evidence/web-fault-inflate/ui.button__sizes__light.json",
-  "cpui_evidence": "harness/story/evidence/cpui/ui.button__sizes__light.json",
+  "cpui_evidence": "harness/story/evidence/cpui/ui/button/sizes-light.json",
   "axes": {
     "asset": {
       "status": "PASS",

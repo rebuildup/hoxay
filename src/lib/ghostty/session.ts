@@ -11,8 +11,8 @@
  * renderer. A host that cannot offer a feature the engine lacks (iTerm2 or sixel pictures, which
  * libghostty does not take) must say so rather than hide it.
  */
-import wasmUrl from "../../../shared/ghostty/ghostty-vt.wasm?url";
-import { wasmAssetBytes } from "../wasmAsset.ts";
+import wasmUrl from "../../../shared/ghostty/libghostty-vt.wasm?url";
+import { wasmAssetBytes } from "../client/wasmAsset.ts";
 import {
   GhosttyEngine,
   GhosttyModule,
@@ -113,7 +113,7 @@ export function onGhosttyEngineStatus(listener: () => void): () => void {
  * The engine file, compiled once for the page; each session gets an instance of its own so a trap
  * in one pane's parse reaches no other pane's memory. `?url` resolves to a real asset URL in
  * dev; the production build emits it as a dist/assets file the packaged app reads through the
- * IPC asset channel (src/lib/wasmAsset.ts) because fetch() of a file:// URL is refused.
+ * IPC asset channel (src/lib/client/wasmAsset.ts) because fetch() of a file:// URL is refused.
  */
 export function compileGhostty(): Promise<WebAssembly.Module> {
   compiled ??= wasmAssetBytes(wasmUrl).then((bytes) => WebAssembly.compile(bytes));

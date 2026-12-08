@@ -52,7 +52,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Bundle hoxay-windows-x64
         shell: bash
-        run: bun scripts/build-native.ts
+        run: bun scripts/build/native.ts
       - name: Verify bundle layout
         shell: bash
         run: |
@@ -64,7 +64,7 @@ jobs:
       # is the tracked platform-gap signal this job exists to surface.
       - name: Bundle hoxay-cpui-windows-x64
         shell: bash
-        run: bun scripts/build-native.ts --ui cpui
+        run: bun scripts/build/native.ts --ui cpui
       - name: Verify cpui bundle layout
         shell: bash
         run: |

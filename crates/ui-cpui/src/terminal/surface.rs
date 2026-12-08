@@ -39,7 +39,7 @@ use super::input;
 use super::metrics::CpuiTextMetrics;
 use super::painter::{self, ImageSource, PaintStats};
 
-/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/theme.ts`,
+/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/prefs/theme.ts`,
 /// same as the GPUI surface's default.
 const DEFAULT_ANSI: [&str; 16] = [
     "#2e3436", "#cc0000", "#4e9a06", "#c4a000", "#3465a4", "#75507b", "#06989a", "#d3d7cf",
@@ -78,6 +78,20 @@ impl Default for SurfaceConfig {
             read_only: false,
             has_on_mouse: false,
             has_on_wheel: false,
+        }
+    }
+}
+
+impl From<&SurfaceConfig> for terminal_surface::SurfaceParams {
+    fn from(config: &SurfaceConfig) -> Self {
+        Self {
+            colors: config.colors.clone(),
+            font_family: config.font_family.clone(),
+            font_size: config.font_size,
+            line_height: config.line_height,
+            read_only: config.read_only,
+            has_on_mouse: config.has_on_mouse,
+            has_on_wheel: config.has_on_wheel,
         }
     }
 }
@@ -179,7 +193,7 @@ const FX_COPY_MS: f64 = 420.0;
 
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_READY_FILE` is set, the first terminal text paint
-/// creates the file so `scripts/capture-cpui.sh` can wait for real
+/// creates the file so `scripts/capture22/cpui.sh` can wait for real
 /// pixels instead of racing a fixed settle sleep. Diagnostics only —
 /// never affects rendering, and a no-op when the env var is unset.
 fn note_terminal_painted() {
@@ -349,16 +363,7 @@ impl TerminalSurface {
         let provider = SceneSession {
             scene: Rc::clone(&scene),
         };
-        let core = SurfaceCore::new(
-            provider,
-            config.colors.clone(),
-            config.font_family.clone(),
-            config.font_size,
-            config.line_height,
-            config.read_only,
-            config.has_on_mouse,
-            config.has_on_wheel,
-        );
+        let core = SurfaceCore::new(provider, terminal_surface::SurfaceParams::from(&config));
         Ok(Self {
             scene,
             core,

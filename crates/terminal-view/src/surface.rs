@@ -44,7 +44,7 @@ impl<M: TextMetrics> SessionProvider for SceneProvider<M> {
     }
 }
 
-/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/theme.ts`
+/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/prefs/theme.ts`
 /// (the xterm.js hues the TS surface falls back to without Ghostty
 /// sync). Dark-background tuned, same as the TS default.
 const DEFAULT_ANSI: [&str; 16] = [
@@ -79,7 +79,7 @@ impl Default for SurfaceConfig {
                 cursor: "#ffcc00".into(),
                 cursor_text: None,
                 // The xterm.js default hues — `FALLBACK_ANSI` in
-                // src/lib/theme.ts — so a host that never sets colors
+                // src/lib/prefs/theme.ts — so a host that never sets colors
                 // still gets a real 16-color ramp, not 16 blacks
                 // (issue #644). Palette-driven hosts override via
                 // `SurfaceConfig::colors` / `set_colors`.
@@ -92,6 +92,20 @@ impl Default for SurfaceConfig {
             has_on_mouse: false,
             has_on_wheel: false,
             terminal_id: "terminal".into(),
+        }
+    }
+}
+
+impl From<&SurfaceConfig> for terminal_surface::SurfaceParams {
+    fn from(config: &SurfaceConfig) -> Self {
+        Self {
+            colors: config.colors.clone(),
+            font_family: config.font_family.clone(),
+            font_size: config.font_size,
+            line_height: config.line_height,
+            read_only: config.read_only,
+            has_on_mouse: config.has_on_mouse,
+            has_on_wheel: config.has_on_wheel,
         }
     }
 }
@@ -158,16 +172,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         let provider = SceneProvider {
             scene: Arc::clone(&scene),
         };
-        let core = SurfaceCore::new(
-            provider,
-            config.colors.clone(),
-            config.font_family.clone(),
-            config.font_size,
-            config.line_height,
-            config.read_only,
-            config.has_on_mouse,
-            config.has_on_wheel,
-        );
+        let core = SurfaceCore::new(provider, terminal_surface::SurfaceParams::from(&config));
         Ok(Self {
             scene,
             core,
@@ -823,7 +828,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
 
     /// Register this surface with the [`MemoryHost`]: session byte probe
     /// + scene shedder (the `scene_probe`/`scene_shedder` helpers over
-    /// the shared scene) + decoded-image shedder.
+    ///   the shared scene) + decoded-image shedder.
     pub fn register_memory(&self, host: &mut MemoryHost, id: impl Into<String>) {
         let id = id.into();
         host.register_probe(

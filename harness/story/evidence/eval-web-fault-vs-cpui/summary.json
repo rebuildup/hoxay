@@ -1,7 +1,7 @@
 {
   "format": "herdr-t3/story-eval",
   "version": 1,
-  "generated_by": "scripts/evaluate-story-axes.py",
+  "generated_by": "scripts/story/evaluate-axes.py",
   "web_dir": "/Users/rebui/work/hoxay-914/harness/story/evidence/web-fault",
   "cpui_dir": "/Users/rebui/work/hoxay-914/harness/story/evidence/cpui",
   "labels": null,

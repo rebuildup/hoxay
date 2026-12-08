@@ -1,0 +1,141 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "attention.notices",
+  "title": "Attention/Notices",
+  "level": "surface",
+  "component": "src/shell/overlays/NoticeToasts.tsx#NoticesFixture",
+  "cases": [
+    {
+      "id": "attention",
+      "root": {
+        "component": "src/shell/overlays/NoticeToasts.tsx#NoticesFixture",
+        "props": {
+          "position": "top-right",
+          "notices": [
+            {
+              "kind": "attention",
+              "status": "blocked",
+              "agent": "claude",
+              "title": "Agent needs input",
+              "body": "claude · refactor auth flow",
+              "context": "my-app · mbp · main",
+              "actionLabel": "Open",
+              "ageMs": 120000
+            }
+          ]
+        }
+      },
+      "expect": {
+        "text": [
+          "Agent needs input",
+          "claude · refactor auth flow",
+          "my-app · mbp · main · 2m ago",
+          "Open"
+        ],
+        "role": [
+          {
+            "role": "button",
+            "label": "Dismiss notification"
+          },
+          {
+            "role": "button",
+            "label": "Open"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Dismiss notification"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stacked",
+      "root": {
+        "component": "src/shell/overlays/NoticeToasts.tsx#NoticesFixture",
+        "props": {
+          "position": "top-right",
+          "notices": [
+            {
+              "kind": "attention",
+              "status": "done",
+              "agent": "codex",
+              "title": "Agent finished",
+              "body": "codex · fix flaky test",
+              "context": "my-app · mbp · main",
+              "actionLabel": "Open",
+              "ageMs": 120000
+            },
+            {
+              "kind": "info",
+              "title": "Workspace archived",
+              "body": "Old workspace moved to archive",
+              "ageMs": 30000
+            },
+            {
+              "kind": "error",
+              "title": "Sync failed",
+              "body": "Could not reach the host",
+              "ageMs": 60000
+            }
+          ]
+        }
+      },
+      "expect": {
+        "text": [
+          "Sync failed",
+          "Could not reach the host",
+          "1m ago",
+          "Workspace archived",
+          "Old workspace moved to archive",
+          "just now",
+          "Agent finished",
+          "codex · fix flaky test",
+          "my-app · mbp · main · 2m ago",
+          "Open"
+        ],
+        "role": [
+          {
+            "role": "button",
+            "label": "Dismiss notification",
+            "count": 3
+          },
+          {
+            "role": "button",
+            "label": "Open"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plain",
+      "root": {
+        "component": "src/shell/overlays/NoticeToasts.tsx#NoticesFixture",
+        "props": {
+          "position": "top-right",
+          "notices": [
+            {
+              "kind": "info",
+              "title": "Workspace created"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "text": ["Workspace created"],
+        "role": [
+          {
+            "role": "button",
+            "label": "Dismiss notification"
+          }
+        ],
+        "absent_text": [" · "]
+      }
+    }
+  ]
+}

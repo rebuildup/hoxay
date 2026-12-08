@@ -50,7 +50,7 @@ machine-level install/verify/rollback procedure (`docs/development.md`).
 
 ## Evidence today
 
-`scripts/build-desktop.ts`, `package.json` build config,
+`scripts/build/desktop.ts`, `package.json` build config,
 `desktop/main.ts`, `desktop/diagnostics.ts`, `docs/development.md`,
 issue #146 (v0.4.0 packaged verification). Both-OS artifact + install
 verification aggregates at RC freeze (#241).

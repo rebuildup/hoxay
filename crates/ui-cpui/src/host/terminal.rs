@@ -1,0 +1,1520 @@
+//! Product terminal host (issue #1006, parent #940, slice D).
+//!
+//! Owns the live [`TerminalAttach`]s the composed shell mounts: one
+//! attach per visible pane, created lazily on first render, fed by
+//! [`BridgeHost::drain_terminal_inbound`], pumped into attach frames
+//! through the `SessionHub` send path (`decode_client_frame` +
+//! `handle_frame`, the same guard the GPUI `PaneLink::send` applies).
+//!
+//! Paint goes through `ui.custom(tag, ..)` elements whose tags this
+//! host assigns; [`TerminalHost::paint`] is called from
+//! `App::paint(tag, ..)` and forwards to `TerminalSurface::paint_frame`.
+//! Input is routed per frame from `ui.input()`: pointer/wheel to the
+//! pane under the pointer (cached paint rect, the documented one-frame
+//! lag), keys/text only to the pane the user clicked into — app
+//! shortcuts (`input.shortcuts`) are never forwarded.
+//!
+//! Input contract (L1c, `docs/design/cpui/rendering-input.md`):
+//! pointer capture latches on `HostRequest::PointerCapture` and
+//! re-asserts `ui.grab` every frame until primary release; the platform
+//! paste chord reroutes `input.text` through `paste_text` (the
+//! mode-aware `pane.send_input` channel) while `feed_keys` drops the
+//! chord's own key event. IME is wired through the vendored
+//! `CustomOptions::ime()` patch (vendor/cpui/PATCH.md eighth entry):
+//! the focused mount is the frame's IME target, so composition commits
+//! and preedit arrive via `input.text`/`input.preedit` into
+//! `feed_input`, which drives the engine's `composition_start`/
+//! `composition_end` lifecycle (issue #1034). `ImeView`/`ImeViewHide`
+//! latch per mount and `paint` draws the marked text above the cell
+//! grid (the GPUI leg's `.ghostty-composition` div); `ImeAnchor`
+//! latches the cell-grid caret rect which `mount_element` passes to
+//! `CustomOptions::ime_caret` (PATCH.md seventeenth entry) so the
+//! candidate window opens at the composition cell, not the element
+//! bounds.
+//! `HostRequest::Focus` sets the host-side focus flag, which *is* the
+//! focus action in this input model (keys route by `focused`, there
+//! is no OS-level focus to move). Surface colors follow the active
+//! theme via [`surface_colors`] — the Ghostty appearance-sync path
+//! (`cursorAccent`, synced palette) has no CPUI analogue yet, so the
+//! token/fallback ramp is the honest equivalent of
+//! `getTerminalSurfaceColors` without sync.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use cpui::{FontKind, FontSet, Frame, Rect, Response, Ui};
+use herdr_bridge::egress::ScrollInfo;
+use protocol_codec::decode_client_frame;
+use serde_json::{json, Map, Value};
+use terminal_core::ScreenRange;
+use terminal_render::TextMetrics;
+use terminal_surface::{
+    HostScrollInfo, LinkRegion, MeasureInput, SurfaceColors, SurfaceMetrics, SurfaceRect,
+};
+
+use crate::bridge_host::{BridgeHost, RpcResultFrame, TerminalInbound};
+use crate::terminal::attach::{
+    session_options, AttachChannel, AttachProbes, TerminalAttach, LINK_ACTIVATE_PREFIX,
+};
+use crate::terminal::metrics::CpuiTextMetrics;
+use crate::terminal::surface::{HostRequest, SurfaceConfig, TerminalSurface};
+
+/// `getTerminalSurfaceColors` without Ghostty appearance sync (the
+/// Electron sync bridge has no CPUI analogue yet): token-derived
+/// foreground/background/cursor plus the `FALLBACK_ANSI` /
+/// `FALLBACK_ANSI_LIGHT` ramps from `src/lib/prefs/theme.ts` — the same
+/// non-synced colours the TS client draws. `cursor_text` stays `None`
+/// (it only exists while sync is active, issue #382/#807).
+fn surface_colors(dark: bool) -> SurfaceColors {
+    /// `FALLBACK_ANSI` — xterm.js hues for the dark terminal.
+    const ANSI_DARK: [&str; 16] = [
+        "#2e3436", "#cc0000", "#4e9a06", "#c4a000", "#3465a4", "#75507b", "#06989a", "#d3d7cf",
+        "#555753", "#ef2929", "#8ae234", "#fce94f", "#729fcf", "#ad7fa8", "#34e2e2", "#eeeeec",
+    ];
+    /// `FALLBACK_ANSI_LIGHT` — same hues re-leveled for a light
+    /// background (issue #480).
+    const ANSI_LIGHT: [&str; 16] = [
+        "#2e3436", "#cc0000", "#4e9a06", "#a08000", "#3465a4", "#75507b", "#06989a", "#767676",
+        "#888a85", "#ef2929", "#3e7c00", "#967000", "#4a7ab5", "#8a5a91", "#0a7d7d", "#555753",
+    ];
+    // `--terminal-*` resolve to `--background`/`--foreground` plus the
+    // scheme cursor overrides (`src/index.css`): light cursor
+    // rgb(38 56 78), dark rgb(180 203 255); backgrounds/foregrounds
+    // match `tokens()` — dark #000/#f5f5f5, light #fcfcfc/#18181b.
+    let (fg, bg, cursor, ansi) = if dark {
+        ("#f5f5f5", "#000000", "#b4cbff", &ANSI_DARK[..])
+    } else {
+        ("#18181b", "#fcfcfc", "#26384e", &ANSI_LIGHT[..])
+    };
+    SurfaceColors {
+        foreground: fg.into(),
+        background: bg.into(),
+        cursor: cursor.into(),
+        cursor_text: None,
+        ansi: ansi.iter().map(|c| c.to_string()).collect(),
+    }
+}
+
+/// Latched `HostRequest::ImeView` payload (issue #1034) — the
+/// composition overlay's surface-local origin, font spec and colour,
+/// plus the marked text. `text` is mirrored from `input.preedit` each
+/// frame by the host (the GPUI leg's view-side marked-text mirror —
+/// the engine's `ImeView.text` only ever carries the empty start
+/// payload).
+#[derive(Debug, Clone)]
+struct ImeViewState {
+    text: String,
+    left: f64,
+    top: f64,
+    font: String,
+    color: String,
+}
+
+/// Debounce state for the `pane.link.resolve` hover probe (issue
+/// #751) — the TS `PaneTerminal.tsx` 120 ms timer: the cell under the
+/// pointer and when it was first seen. `sent` latches once the RPC is
+/// on the wire so a still pointer does not re-resolve every tick; a
+/// cell change or a `None` probe resets it.
+#[derive(Debug, Clone, Copy)]
+struct LinkProbe {
+    col: i64,
+    row: i64,
+    since: Instant,
+    sent: bool,
+}
+
+/// `LINK_RESOLVE_DEBOUNCE` — `AppView`'s 120 ms (the TS `setTimeout`).
+const LINK_RESOLVE_DEBOUNCE: Duration = Duration::from_millis(120);
+
+/// `PaneIo::set_link_probe` parity — a repeat of the current cell keeps
+/// the running debounce; any other cell restarts it; `None` (pointer
+/// leave / suppressed input) clears it.
+fn set_link_probe(probe: &mut Option<LinkProbe>, cell: Option<(i64, i64)>) {
+    match cell {
+        Some((col, row)) if probe.is_some_and(|p| p.col == col && p.row == row) => {}
+        Some((col, row)) => {
+            *probe = Some(LinkProbe {
+                col,
+                row,
+                since: Instant::now(),
+                sent: false,
+            });
+        }
+        None => *probe = None,
+    }
+}
+
+/// `parse_link_regions` parity (`AppView`, issue #751) — the
+/// `pane.link.resolve` payload's `regions` array → viewport-row link
+/// regions for `SurfaceCore::set_link_regions`.
+fn parse_link_regions(payload: &Value) -> Vec<LinkRegion> {
+    payload
+        .get("regions")
+        .and_then(Value::as_array)
+        .map(|rs| {
+            rs.iter()
+                .filter_map(|r| {
+                    Some(LinkRegion {
+                        row: r.get("row")?.as_i64()?,
+                        start_col: r.get("start_col")?.as_i64()?,
+                        end_col: r.get("end_col")?.as_i64()?,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// `window.open(url)` / GPUI `App::open_url` parity (issue #751) —
+/// the vendored cpui exposes no URL-open API, so spawn the platform
+/// opener. Fire-and-forget: a failed open leaves the link inert like
+/// the TS `window.open` returning null.
+fn open_url(url: &str) {
+    // Test hook (issue #938 live evidence): `HOXAY_CPUI_URL_OPENER`
+    // replaces the platform opener so the link-activation chain is
+    // observable end-to-end without launching a real browser.
+    // `HOXAY_CPUI_URL_OPENER_ARGS` (whitespace-split) precedes the URL
+    // argument — Windows legs route through `cmd.exe /c <script>`.
+    if let Ok(opener) = std::env::var("HOXAY_CPUI_URL_OPENER") {
+        if !opener.is_empty() {
+            let mut cmd = std::process::Command::new(opener);
+            if let Ok(args) = std::env::var("HOXAY_CPUI_URL_OPENER_ARGS") {
+                cmd.args(args.split_whitespace());
+            }
+            let _ = cmd.arg(url).spawn();
+            return;
+        }
+    }
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("open");
+        c.arg(url);
+        c
+    };
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("cmd");
+        c.args(["/C", "start", "", url]);
+        c
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut cmd = {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(url);
+        c
+    };
+    let _ = cmd.spawn();
+}
+
+/// One mounted pane's attach, plus the view-side bookkeeping the
+/// framework-free [`TerminalAttach`] deliberately leaves to the host.
+struct Mounted {
+    attach: TerminalAttach,
+    /// `(machine, pane_id)` — the forensics attach-ledger keys
+    /// (`note_frame_sent`/`note_attach`/`note_detach`).
+    machine: String,
+    pane_id: String,
+    /// `ui.custom` tag → key reverse lookup lives on the host.
+    tag: u32,
+    /// Last painted interior rect (window coordinates) — `feed_pointer`
+    /// and `measure_host` consume it with the documented one-frame lag.
+    rect: Option<Rect>,
+    /// Painted size last fed to `measure_host` — re-measure only on
+    /// change (the `measure_host_if_changed` role the GPUI leg has).
+    measured: Option<(f64, f64, f64)>,
+    /// Pointer was inside `rect` last frame — drives leave synthesis.
+    pointer_inside: bool,
+    /// Last `mount_element` response — `ui.grab` needs it while the
+    /// engine holds pointer capture (L1c contract).
+    response: Option<Response>,
+    /// Latched by `HostRequest::PointerCapture`, cleared on primary
+    /// release — DOM pointer-capture parity (`ui.grab` is per-frame,
+    /// so the host re-asserts it every frame while latched).
+    capture: bool,
+    /// Last surface pipeline error (measure/tick/paint/feed) — the
+    /// `let _ =` call sites record here so live-evidence probes can
+    /// see a silently failing surface instead of a black mount.
+    last_surface_error: Option<String>,
+    /// Hex of the first `terminal_data` payload — live-evidence runs
+    /// (#938) inspect the real attach stream's leading bytes (mode
+    /// sets, clears, screen dumps) when the painted grid disagrees
+    /// with `pane.read`.
+    first_data_hex: Option<String>,
+    /// Whether the attach stream ever emitted mode-2026 ESU
+    /// (`\x1b[?2026l`) — ghostty-vt buffers the whole screen between
+    /// BSU/ESU, so a missing terminator leaves the grid blank.
+    saw_esu: bool,
+    /// `terminal_data` payload count for this mount.
+    data_frames: u64,
+    /// Last attach-link lifecycle stage reported through
+    /// `terminal_link_stage` frames (`none` until the first stage
+    /// arrives) — issue #1047 forensics.
+    link_stage: String,
+    /// Concatenated inbound payload (capped) — live-evidence runs
+    /// replay the real attach stream offline when the painted grid
+    /// disagrees with `pane.read`.
+    data_log: Vec<u8>,
+    /// BEL counter shared with the engine's `on_bell` callback
+    /// (issue #752) — a count delta rings the 900 ms bell dot.
+    bells: Arc<AtomicU64>,
+    /// Last consumed bell count.
+    bell_seen: u64,
+    /// Frame-clock ms until which the bell dot stays lit.
+    bell_until: f64,
+    /// Bell dot visible this frame — `paint` draws it.
+    bell_on: bool,
+    /// OSC 52 clipboard writes queued by the engine's
+    /// `on_clipboard_write` — drained into `pending_clipboard`.
+    clip_writes: Arc<Mutex<Vec<String>>>,
+    /// Latest `HostRequest::ImeView` — drawn as the marked-text
+    /// overlay over the cell grid in `paint` (issue #1034).
+    ime_view: Option<ImeViewState>,
+    /// Latest `HostRequest::ImeAnchor` — the cell-grid caret rect in
+    /// surface-local coordinates, fed to `CustomOptions::ime_caret`
+    /// for the focused mount's IME target (one-frame lag, same as the
+    /// paint-rect cache).
+    ime_anchor: Option<Rect>,
+    /// Cumulative marked-text `frame.text` calls — live-evidence runs
+    /// (#1034) prove the overlay path executed, not just that state
+    /// latched.
+    ime_draws: u64,
+    /// Pane-link hover probe (issue #751) — the cell under the pointer
+    /// feeding the debounced `pane.link.resolve`.
+    link_probe: Option<LinkProbe>,
+    /// Resolved link regions are installed on the surface — cleared
+    /// when the probe goes away (`clearLinkHover` parity).
+    link_regions_active: bool,
+}
+
+/// Diagnostics view of one mounted pane — see
+/// [`TerminalHost::probe`].
+#[derive(Debug)]
+pub struct MountProbe {
+    /// `subscribe_terminal` currently armed for this attach.
+    pub subscribed: bool,
+    /// Engine/attach death reason once `terminal_closed` lands.
+    pub dead: Option<String>,
+    /// Host-side keyboard-focus flag (click-to-focus model).
+    pub focused: bool,
+    /// Last painted interior rect in window logical pixels.
+    pub rect: Option<Rect>,
+    /// Measured cell grid + cell pixel size.
+    pub metrics: Option<SurfaceMetrics>,
+    /// Live selection range in screen coordinates, when any.
+    pub selection: Option<ScreenRange>,
+    /// Committed selection text (`None` when the read fails).
+    pub selection_text: Option<String>,
+    /// Attach outbox ledger — every client frame this pane sent,
+    /// oldest first (`subscribe_terminal`, `terminal_input`,
+    /// `terminal_resize`, `terminal_scroll`, `terminal_mouse`, `rpc`).
+    pub outbox: Vec<Value>,
+    /// `(text, overlay)` op counts of the surface's last
+    /// `RenderFrame` — cpui renders full frames (`render_full`), so a
+    /// healthy grid reports hundreds of text ops.
+    pub frame_ops: (usize, usize),
+    /// Cumulative `FillText` ops handed to the cpui painter — nonzero
+    /// proves the cell grid emitted glyphs at least once.
+    pub text_ops_painted: u64,
+    /// Scene's rendered screen text (issue #705 accessor) — the
+    /// engine-side truth a pixel check is judged against.
+    pub visible_text: String,
+    /// `(viewport_y, text)` per visible row — lets the live check aim
+    /// the selection drag at a row that actually holds glyphs.
+    pub visible_rows: Vec<(u16, String)>,
+    /// Last surface pipeline error, when the `let _ =` path recorded
+    /// one — distinguishes a dead surface from an unpainted one.
+    pub surface_error: Option<String>,
+    /// Hex of the first `terminal_data` payload (≤600 bytes) — the
+    /// raw attach-stream head for diagnosing blank-grid evidence.
+    pub first_data_hex: Option<String>,
+    /// Mode-2026 ESU seen on the wire + inbound data frame count.
+    pub saw_esu: bool,
+    pub data_frames: u64,
+    /// Concatenated inbound payload (≤256 KiB) — replayable attach
+    /// stream for offline diagnosis.
+    pub data_log: Vec<u8>,
+    /// Latched composition-overlay marked text (issue #1034) — the
+    /// `input.preedit` mirror `paint` draws; `None` outside IME
+    /// composition.
+    pub ime_text: Option<String>,
+    /// Latched `ImeAnchor` caret rect in surface-local coordinates —
+    /// the `CustomOptions::ime_caret` source.
+    pub ime_anchor: Option<Rect>,
+    /// Cumulative marked-text overlay draws handed to the painter.
+    pub ime_draws_painted: u64,
+    /// Resolved link regions are installed on this mount's surface —
+    /// the `pane.link.resolve` → `set_link_regions` half of the
+    /// hover/click chain (issue #751/#938 evidence).
+    pub link_regions_active: bool,
+}
+
+/// The product terminal registry. Single-owner state like the rest of
+/// the shell: `ProductApp` calls [`Self::frame`] once per `ui()` pass
+/// and [`Self::paint`] from `App::paint`.
+pub struct TerminalHost {
+    mounts: HashMap<String, Mounted>,
+    /// pane key → custom tag for this frame's elements.
+    tags: HashMap<u32, String>,
+    next_tag: u32,
+    /// Pane keys rendered this frame — anything absent gets
+    /// `unsubscribe_terminal` (demand-driven delivery, issue #572).
+    seen: HashSet<String>,
+    fonts: FontSet,
+    /// Selection commits waiting for `ui.copy_text` — the clipboard
+    /// sink cannot touch `Ui` from inside the attach, so it queues.
+    pending_clipboard: Arc<Mutex<Vec<String>>>,
+    /// Host-side focused pane (click-to-focus); `None` = no terminal
+    /// owns keys this frame.
+    focused: Option<String>,
+    /// Pane context-menu anchor + `pane_id` while open — the
+    /// `WorkspaceCanvas` `ContextMenu` port (issue #113 parity, #1015).
+    /// `Rc<RefCell>` so the cell trigger, dismiss overlay and item
+    /// closures share open-state without `&mut` borrow chains.
+    pub ctx_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
+    /// `(machine, pane_id)` a context-menu Focus item asked to activate —
+    /// drained by the shell each frame so `&mut TerminalHost` stays out
+    /// of the `FnOnce` item closures.
+    pub pending_activate: Rc<RefCell<Option<(String, String)>>>,
+    /// Set by the app each frame: an overlay (command palette) or a
+    /// matched app chord owns the keyboard, so terminal surfaces get
+    /// no `feed_input` this frame. Every keystroke lands in
+    /// `input.shortcuts`, so chord detection — not stream emptiness —
+    /// is the correct gate (issue #1006 input slice).
+    pub suppress_input: bool,
+    /// Device pixel ratio learned from `Frame::scale()` in paint —
+    /// `Ui` does not expose it during layout.
+    dpr: f64,
+    /// Font metrics for `measure_host` advance/line-height probes —
+    /// built lazily on first mount.
+    metrics: Option<CpuiTextMetrics>,
+    advance_probe: Option<(f64, f64)>,
+    /// HostRequests collected from the last pump round, for the
+    /// diagnostics pass — IME/pointer-capture wiring lands with the
+    /// input slice of #1006.
+    pub pending_requests: Vec<(String, HostRequest)>,
+    /// Theme the mounts were last colour-synced with — `frame`
+    /// re-applies [`surface_colors`] to every live surface on change.
+    theme_dark: Option<bool>,
+    /// Stall-forensics probe (issue #715 port) — shared with the app
+    /// so attach subscribe/unsubscribe transitions and inbound
+    /// data/close resolve the pending-frame ledger.
+    forensics: Option<Arc<Mutex<crate::forensics::Forensics>>>,
+    /// `App::paint` dispatch count — live-evidence runs (#938) confirm
+    /// the custom-tag paint path actually fires offscreen.
+    paint_calls: u64,
+    /// Last `now_ms` a terminal-diagnostics snapshot was pushed to
+    /// forensics (issue #1047) — throttles the ~4 Hz push.
+    diag_last_push_ms: f64,
+    /// `lnk-res-` id → `(pane_key, col, row)` — in-flight
+    /// `pane.link.resolve` correlation (issue #751).
+    link_resolve_pending: HashMap<String, (String, i64, i64)>,
+    /// URLs from `lnk-act-` results awaiting `open_url` — the poll
+    /// caller owns the platform open like GPUI's `link_open_urls`.
+    link_open_urls: Vec<String>,
+    started: Instant,
+}
+
+fn key(machine: &str, pane_id: &str) -> String {
+    format!("{machine}\u{1f}{pane_id}")
+}
+
+/// The platform paste chord (Cmd on macOS, Ctrl elsewhere — cpui's
+/// `Mods::command`, which is `pub(crate)` so replicated here): returns
+/// the matching [`cpui::Shortcut`] so the host can drop its key event
+/// while rerouting `input.text` through the paste channel.
+fn paste_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
+    let apple = cfg!(any(target_os = "macos", target_os = "ios"));
+    input.shortcuts.iter().copied().find(|s| {
+        s.key == cpui::KeyCode::Char('v')
+            && if apple { s.mods.cmd } else { s.mods.ctrl }
+            && !s.mods.shift
+            && !s.mods.alt
+    })
+}
+
+impl TerminalHost {
+    pub fn new(fonts: FontSet) -> Self {
+        Self {
+            mounts: HashMap::new(),
+            tags: HashMap::new(),
+            next_tag: 1,
+            seen: HashSet::new(),
+            fonts,
+            pending_clipboard: Arc::new(Mutex::new(Vec::new())),
+            focused: None,
+            ctx_menu: Rc::new(RefCell::new(None)),
+            pending_activate: Rc::new(RefCell::new(None)),
+            suppress_input: false,
+            dpr: 1.0,
+            metrics: None,
+            advance_probe: None,
+            pending_requests: Vec::new(),
+            theme_dark: None,
+            forensics: None,
+            paint_calls: 0,
+            diag_last_push_ms: 0.0,
+            link_resolve_pending: HashMap::new(),
+            link_open_urls: Vec::new(),
+            started: Instant::now(),
+        }
+    }
+
+    /// Total `App::paint` dispatches across all tags — diagnostics.
+    pub fn paint_calls(&self) -> u64 {
+        self.paint_calls
+    }
+
+    /// Attach the shared stall-forensics probe (issue #715) — the app
+    /// hands the same `Arc` it gives the bridge so attach-ledger,
+    /// inbound and heartbeat marks land in one ledger.
+    pub fn set_forensics(&mut self, forensics: Arc<Mutex<crate::forensics::Forensics>>) {
+        self.forensics = Some(forensics);
+    }
+
+    /// Pane key for `(machine, pane_id)` — shared with the shell's
+    /// mount/focus bookkeeping.
+    pub fn pane_key(machine: &str, pane_id: &str) -> String {
+        key(machine, pane_id)
+    }
+
+    /// The host-side focused pane key — the `.ghostty-input` focus
+    /// analogue for app-level chord guards (L1c `FocusTarget`).
+    pub fn focused(&self) -> Option<&str> {
+        self.focused.as_deref()
+    }
+
+    pub fn is_dead(&self, pane_key: &str) -> bool {
+        self.mounts
+            .get(pane_key)
+            .map(|m| m.attach.dead.is_some())
+            .unwrap_or(false)
+    }
+
+    pub fn dead_reason(&self, pane_key: &str) -> Option<String> {
+        self.mounts.get(pane_key).and_then(|m| m.attach.dead.clone())
+    }
+
+    /// The custom-element tag for a pane mount, assigning one on first
+    /// use. Called while rendering the pane interior.
+    pub fn tag_for(&mut self, pane_key: &str) -> u32 {
+        if let Some(m) = self.mounts.get(pane_key) {
+            return m.tag;
+        }
+        let tag = self.next_tag;
+        self.next_tag += 1;
+        tag
+    }
+
+    /// Register this frame's element for `pane_key` and return the tag
+    /// `ui.custom` should carry. Also records the element's paint rect
+    /// for measure/input once layout resolves — call
+    /// [`Self::note_rect`] with the `Response::rect()`.
+    pub fn mount_element(&mut self, ui: &mut Ui<'_>, pane_key: &str) -> Response {
+        let tag = self.tag_for(pane_key);
+        self.seen.insert(pane_key.to_string());
+        // IME target (L1c): only the focused mount claims `ctx.ime` —
+        // last `.ime()` element of the frame wins, and `self.focused`
+        // is the previous frame's value (one frame of lag on focus
+        // change, same as the paint-rect cache). The cell-grid caret
+        // anchor (#1034) latches from `HostRequest::ImeAnchor` during
+        // composition — also one frame behind, the same host-data lag
+        // convention. The custom element has no padding or border, so
+        // the surface-local anchor rect *is* the content-box-relative
+        // `ImeTarget.caret` space.
+        let ime_caret = if self.focused.as_deref() == Some(pane_key) {
+            self.mounts.get(pane_key).and_then(|m| m.ime_anchor)
+        } else {
+            None
+        };
+        let mut options = if self.focused.as_deref() == Some(pane_key) {
+            cpui::CustomOptions::new().opaque().ime()
+        } else {
+            cpui::CustomOptions::new().opaque()
+        };
+        if let Some(caret) = ime_caret {
+            options = options.ime_caret(caret);
+        }
+        let response = ui.custom(tag, cpui::Sizing::FILL, cpui::Sizing::FILL, options);
+        self.tags.insert(tag, pane_key.to_string());
+        if let Some(m) = self.mounts.get_mut(pane_key) {
+            m.tag = tag;
+            m.response = Some(response);
+        }
+        response
+    }
+
+    /// Lazily build the standalone font system and derive the
+    /// `measure_host` advance / line-height probes from the same
+    /// `FontSet` the app registered (the `CpuiTextMetrics` contract).
+    fn font_probes(&mut self) -> (f64, f64) {
+        if self.advance_probe.is_none() {
+            if self.metrics.is_none() {
+                self.metrics = CpuiTextMetrics::new(&self.fonts, FontKind::Mono).ok();
+            }
+            let spec = "13px mono".to_string();
+            let advance = self
+                .metrics
+                .as_ref()
+                .map(|m| {
+                    let w = m.measure("0123456789abcdef", &spec);
+                    if w > 0.0 { w / 16.0 } else { 7.8 }
+                })
+                .unwrap_or(7.8);
+            let probe = self
+                .metrics
+                .as_ref()
+                .map(|m| {
+                    // The canonical probe is a DOM line box, which
+                    // Chromium reports in whole pixels; flooring the
+                    // font's line height reproduces it (Menlo 13px
+                    // hhea 15.13 -> 15, #1015).
+                    let lh = m.line_height(13.0);
+                    if lh > 0.0 { lh.floor() } else { 15.0 }
+                })
+                .unwrap_or(15.0);
+            self.advance_probe = Some((advance, probe));
+        }
+        self.advance_probe.unwrap()
+    }
+
+    /// Create the attach for a pane that entered the visible set.
+    /// Mirrors `AppView::mount_terminal`: hub send path, operator /
+    /// writable probes, scroll seed, clipboard + operator-intent
+    /// closures.
+    pub fn ensure(&mut self, bridge: &BridgeHost, machine: &str, pane_id: &str) {
+        let pane_key = key(machine, pane_id);
+        if self.mounts.contains_key(&pane_key) || pane_id.is_empty() {
+            return;
+        }
+        let hub = bridge.hub();
+        let m = machine.to_string();
+        let p = pane_id.to_string();
+
+        // Frames carry their `machine` field; the hub routes them to
+        // the owning session — `handleFrame` parity with the GPUI
+        // `PaneLink::send` path.
+        let send_hub = Arc::clone(&hub);
+        let send = Arc::new(move |frame: Value| {
+            if let Ok(decoded) = decode_client_frame(&frame) {
+                send_hub.handle_frame(&decoded);
+            }
+        });
+        let probes = AttachProbes {
+            writable: {
+                let hub = Arc::clone(&hub);
+                let m = m.clone();
+                let p = p.clone();
+                Arc::new(move || hub.pane_writable(&m, &p))
+            },
+            operator: {
+                let hub = Arc::clone(&hub);
+                let m = m.clone();
+                let p = p.clone();
+                Arc::new(move || hub.pane_is_operator(&m, &p))
+            },
+        };
+        let channel = AttachChannel::new(m.clone(), p.clone(), send, probes);
+
+        let (options, parts) = session_options(10_000);
+        let config = SurfaceConfig {
+            colors: surface_colors(self.theme_dark.unwrap_or(true)),
+            // Every mounted surface is attach-bound: wheel/mouse must
+            // reach the host (`HostAction::Wheel` → `terminal_scroll` /
+            // `pane.scroll`; `HostAction::MouseReport` → `terminal_mouse`)
+            // instead of the engine's local fallbacks — the
+            // `pane_terminal.rs` contract (issues #638/#706 parity).
+            // With the flags unset the core silently fell through to
+            // `scroll_by`/engine-encoded reports, so the server's
+            // authoritative scroll offset never moved and
+            // mouse-reporting programs saw no structured reports.
+            has_on_wheel: true,
+            has_on_mouse: true,
+            ..SurfaceConfig::default()
+        };
+        let surface = match TerminalSurface::new(options, config, &self.fonts, FontKind::Mono) {
+            Ok(s) => s,
+            Err(_) => return,
+        };
+        let (offset, max) = bridge.pane_scroll(machine, pane_id).unwrap_or((0, 0));
+        let scroll = ScrollInfo { offset, max };
+        let clip_queue = Arc::clone(&self.pending_clipboard);
+        let write_clipboard = Some(Rc::new(move |text: String| {
+            clip_queue.lock().unwrap().push(text);
+        }) as Rc<dyn Fn(String)>);
+        let intent_hub = Arc::clone(&hub);
+        let intent_machine = m.clone();
+        let intent_pane = p.clone();
+        let operator_intent = Some(Arc::new(move || {
+            intent_hub.operator_intent(&intent_machine, &intent_pane);
+        }) as Arc<dyn Fn() + Send + Sync>);
+
+        let attach = TerminalAttach::new(
+            surface,
+            channel,
+            scroll,
+            parts.replies,
+            write_clipboard,
+            operator_intent,
+        );
+        let tag = self.next_tag;
+        self.next_tag += 1;
+        self.mounts.insert(
+            pane_key.clone(),
+            Mounted {
+                attach,
+                machine: m,
+                pane_id: p,
+                tag,
+                rect: None,
+                measured: None,
+                pointer_inside: false,
+                response: None,
+                capture: false,
+                last_surface_error: None,
+                first_data_hex: None,
+                saw_esu: false,
+                link_stage: "none".to_string(),
+                data_frames: 0,
+                data_log: Vec::new(),
+                bells: parts.bells,
+                bell_seen: 0,
+                bell_until: 0.0,
+                bell_on: false,
+                clip_writes: parts.clip_writes,
+                ime_view: None,
+                ime_anchor: None,
+                ime_draws: 0,
+                link_probe: None,
+                link_regions_active: false,
+            },
+        );
+        self.tags.insert(tag, pane_key);
+    }
+
+    /// Per-frame host pass — call once per `ui()` after the shell has
+    /// rendered (mounts exist, rects are fresh):
+    /// 1. drain bridge terminal inbound → feed the matching attach,
+    /// 2. unsubscribe mounts that left the visible set,
+    /// 3. subscribe newly visible mounts,
+    /// 4. feed pointer/keys to the relevant surfaces,
+    /// 5. `sync` + `tick_frame` + `pump` every mount,
+    /// 6. flush the clipboard queue through `ui.copy_text`,
+    /// 7. correlate `lnk-*` rpc_results (pane links, issue #751).
+    ///    `link_results` arrives pre-drained from `SurfaceDataHost::poll`
+    ///    — the surface pump owns the `rpc_result` channel and routes
+    ///    link-prefixed frames here.
+    pub fn frame(
+        &mut self,
+        ui: &mut Ui<'_>,
+        bridge: &mut BridgeHost,
+        link_results: Vec<RpcResultFrame>,
+    ) {
+        let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+
+        // Theme sync — `getTerminalSurfaceColors` re-read per render in
+        // the TS client; here `frame` re-applies on change so mounts
+        // created before the first `frame` pass (or across a theme
+        // flip) converge before paint.
+        let dark = ui.theme().is_dark();
+        if self.theme_dark != Some(dark) {
+            self.theme_dark = Some(dark);
+            let colors = surface_colors(dark);
+            for m in self.mounts.values_mut() {
+                let _ = m.attach.surface.set_colors(colors.clone());
+            }
+        }
+
+        // 1. inbound server frames — forensics resolves the attach
+        // ledger on data/close (the GPUI `AppView` inbound pass).
+        let mut inbound_any = false;
+        for inbound in bridge.drain_terminal_inbound() {
+            inbound_any = true;
+            let (machine, pane_id) = match &inbound {
+                TerminalInbound::Data { machine, pane_id, .. }
+                | TerminalInbound::MouseCapture { machine, pane_id, .. }
+                | TerminalInbound::ScrollChanged { machine, pane_id, .. }
+                | TerminalInbound::Closed { machine, pane_id, .. }
+                | TerminalInbound::LinkStage { machine, pane_id, .. } => (machine, pane_id),
+            };
+            if let Some(f) = &self.forensics {
+                let mut f = f.lock().unwrap();
+                match &inbound {
+                    TerminalInbound::Data { .. } => f.note_terminal_data(machine, pane_id),
+                    TerminalInbound::Closed { .. } => f.note_terminal_closed(machine, pane_id),
+                    _ => {}
+                }
+            }
+            let pane_key = key(machine, pane_id);
+            let Some(m) = self.mounts.get_mut(&pane_key) else {
+                continue;
+            };
+            match inbound {
+                TerminalInbound::Data { bytes, .. } => {
+                    m.data_frames += 1;
+                    const LOG_CAP: usize = 1 << 18;
+                    if m.data_log.len() < LOG_CAP {
+                        let take = (LOG_CAP - m.data_log.len()).min(bytes.len());
+                        m.data_log.extend_from_slice(&bytes[..take]);
+                    }
+                    if !m.saw_esu
+                        && bytes
+                            .windows(8)
+                            .any(|w| w == b"\x1b[?2026l")
+                    {
+                        m.saw_esu = true;
+                    }
+                    if m.first_data_hex.is_none() {
+                        let n = bytes.len().min(600);
+                        m.first_data_hex = Some(
+                            bytes[..n]
+                                .iter()
+                                .map(|b| format!("{b:02x}"))
+                                .collect::<String>(),
+                        );
+                    }
+                    if let Err(e) = m.attach.feed_data(&bytes) {
+                        m.last_surface_error = Some(e);
+                    }
+                }
+                TerminalInbound::MouseCapture { enabled, .. } => {
+                    let _ = m.attach.feed_mouse_capture(enabled);
+                }
+                TerminalInbound::ScrollChanged {
+                    offset,
+                    max,
+                    viewport_rows,
+                    ..
+                } => {
+                    m.attach.set_scroll(ScrollInfo { offset, max });
+                    let rows = if viewport_rows > 0 {
+                        viewport_rows as i64
+                    } else {
+                        m.attach
+                            .surface
+                            .metrics()
+                            .map(|s| i64::from(s.rows))
+                            .unwrap_or(0)
+                    };
+                    if rows > 0 {
+                        let _ = m.attach.feed_host_scroll(HostScrollInfo {
+                            offset_from_bottom: offset,
+                            max_offset_from_bottom: max,
+                            viewport_rows: rows,
+                        });
+                    }
+                }
+                TerminalInbound::Closed { reason, .. } => {
+                    m.attach.feed_closed(Some(reason));
+                }
+                TerminalInbound::LinkStage { stage, .. } => {
+                    // Forensics-only lifecycle marker (issue #1047):
+                    // the mount diag reports the last stage so a stall
+                    // is locatable (`connecting` vs `welcomed` vs
+                    // post-`mode_sent` silence).
+                    m.link_stage = stage.clone();
+                }
+            }
+        }
+        if inbound_any {
+            if let Some(f) = &self.forensics {
+                f.lock().unwrap().note_frame_due();
+            }
+        }
+
+        // 2/3. demand-driven subscribe lifecycle — forensics notes the
+        // subscribe/unsubscribe transitions (the GPUI `PaneTerminal`
+        // attach-ledger producers).
+        let visible: HashSet<String> = self.seen.iter().cloned().collect();
+        for (pane_key, m) in self.mounts.iter_mut() {
+            let was_subscribed = m.attach.is_subscribed();
+            if visible.contains(pane_key) {
+                m.attach.subscribe();
+            } else {
+                m.attach.unsubscribe();
+            }
+            let subscribed = m.attach.is_subscribed();
+            if was_subscribed != subscribed {
+                if let Some(f) = &self.forensics {
+                    let mut f = f.lock().unwrap();
+                    if subscribed {
+                        f.note_frame_sent("subscribe_terminal", &m.machine, &m.pane_id);
+                        f.note_attach();
+                    } else {
+                        f.note_detach();
+                    }
+                }
+            }
+        }
+        self.seen.clear();
+
+        // 4. input routing — pointer to hovered mounts, keys to focus
+        let input = ui.input();
+        let pointer = if self.suppress_input {
+            // An overlay (palette) or app chord owns input this frame:
+            // the scrim still reports hover geometrically, but the
+            // terminal must not see pointer/scroll/keys behind it.
+            None
+        } else {
+            input.pointer.map(|(x, y)| (f64::from(x), f64::from(y)))
+        };
+        let mut hovered_key: Option<String> = None;
+        // Pointer capture (L1c): a latched mount receives every pointer
+        // event until primary release — DOM retargeting parity, which
+        // is also what lets a link press released outside the grid
+        // reach `pointer_up` (the GPUI `on_mouse_up_out` path, issue
+        // #751). While one mount holds capture it is the exclusive
+        // pointer recipient.
+        let captured_key = self
+            .mounts
+            .iter()
+            .find(|(_, m)| m.capture)
+            .map(|(k, _)| k.clone());
+        for (pane_key, m) in self.mounts.iter_mut() {
+            let Some(rect) = m.rect else { continue };
+            let surface_rect = SurfaceRect {
+                left: f64::from(rect.x),
+                top: f64::from(rect.y),
+            };
+            let inside = pointer.is_some_and(|(x, y)| {
+                x >= f64::from(rect.x)
+                    && x < f64::from(rect.x + rect.w)
+                    && y >= f64::from(rect.y)
+                    && y < f64::from(rect.y + rect.h)
+            });
+            let deliver = match &captured_key {
+                Some(captured) => pane_key == captured,
+                None => inside,
+            };
+            if deliver {
+                let _ = m.attach.surface.feed_pointer(input, surface_rect);
+            }
+            if inside {
+                hovered_key = Some(pane_key.clone());
+                if !m.pointer_inside {
+                    m.pointer_inside = true;
+                }
+                // pane-link hover probe (issue #751): the cell under
+                // the pointer feeds the debounced `pane.link.resolve`
+                // — the TS `on_link_probe` handler parity. `inside`
+                // implies `pointer` is `Some`.
+                if let Some((x, y)) = pointer {
+                    let cell = m.attach.surface.link_probe_cell(x, y, surface_rect);
+                    set_link_probe(&mut m.link_probe, cell);
+                }
+            } else if m.pointer_inside {
+                m.pointer_inside = false;
+                let _ = m.attach.surface.pointer_leave();
+                m.link_probe = None;
+            }
+        }
+        if let Some(focused) = self.focused.clone() {
+            // App overlays/chords own the keyboard this frame — the
+            // surface still sees pointer/scroll, just no keys/text.
+            if !self.suppress_input {
+                if let Some(m) = self.mounts.get_mut(&focused) {
+                    // Platform paste chord (L1c clipboard contract):
+                    // cpui merges clipboard text into `input.text`, so
+                    // reroute it through the mode-aware `pane.send_input`
+                    // channel (issue #434 bracketed-paste parity) and
+                    // feed the remaining key events minus the chord.
+                    if let Some(paste) = paste_shortcut(input) {
+                        if !input.text.is_empty() {
+                            m.attach.paste_text(&input.text);
+                        }
+                        let _ = m.attach.surface.feed_keys(input, &paste);
+                    } else {
+                        let _ = m.attach.surface.feed_input(input);
+                    }
+                }
+            }
+        }
+
+        // 4b. pane-link hover resolve (issue #751) — `sync_terminal_links`
+        // parity: fire the debounced `pane.link.resolve` once a probe
+        // cell has been stable for 120 ms, and clear installed regions
+        // when the probe goes away. Mounts outside the visible set
+        // cannot be hovered — their probes reset here too.
+        let mut link_changed = false;
+        for (pane_key, m) in self.mounts.iter_mut() {
+            if !visible.contains(pane_key) {
+                m.link_probe = None;
+            }
+            match m.link_probe {
+                None => {
+                    if m.link_regions_active {
+                        m.link_regions_active = false;
+                        let _ = m.attach.surface.set_link_regions(Vec::new());
+                        link_changed = true;
+                    }
+                }
+                Some(probe) => {
+                    if !probe.sent && probe.since.elapsed() >= LINK_RESOLVE_DEBOUNCE {
+                        let id = m.attach.link_resolve(probe.col, probe.row);
+                        if let Some(p) = m.link_probe.as_mut() {
+                            p.sent = true;
+                        }
+                        self.link_resolve_pending
+                            .insert(id, (pane_key.clone(), probe.col, probe.row));
+                    }
+                }
+            }
+        }
+
+        // 5. per-mount pump
+        self.pending_requests.clear();
+        let mut repaint = false;
+        let pending_clip = Arc::clone(&self.pending_clipboard);
+        for (pane_key, m) in self.mounts.iter_mut() {
+            m.attach.sync();
+            if let Err(e) = m.attach.surface.tick_frame(now_ms) {
+                m.last_surface_error = Some(e);
+            }
+            let pump = m.attach.pump();
+            repaint |= pump.repaint || pump.blink_arm_ms.is_some();
+            // BEL → 900 ms dot (PaneTerminal `onBell` parity, #752):
+            // each count delta re-arms the window; the dot needs a
+            // repaint every frame while lit.
+            let bells = m.bells.load(Ordering::Relaxed);
+            if bells != m.bell_seen {
+                m.bell_seen = bells;
+                m.bell_until = now_ms + 900.0;
+            }
+            m.bell_on = now_ms < m.bell_until;
+            repaint |= m.bell_on;
+            // OSC 52 writes ride the same platform-clipboard drain as
+            // selection commits (`ui.copy_text`, step 6).
+            pending_clip
+                .lock()
+                .unwrap()
+                .append(&mut m.clip_writes.lock().unwrap());
+            for req in pump.requests {
+                if matches!(req, HostRequest::Focus) {
+                    self.focused = Some(pane_key.clone());
+                }
+                if matches!(req, HostRequest::PointerCapture) {
+                    // Latch — the grab below re-asserts every frame
+                    // until the primary button releases (DOM parity).
+                    m.capture = true;
+                }
+                // IME view-wiring (issue #1034): latch the composition
+                // overlay payload and the cell-grid caret anchor per
+                // mount — `paint` draws the overlay, `mount_element`
+                // feeds the anchor to `CustomOptions::ime_caret`.
+                // Every request also stays in `pending_requests` for
+                // the diagnostics pass.
+                match &req {
+                    HostRequest::ImeView {
+                        text,
+                        left,
+                        top,
+                        font,
+                        color,
+                    } => {
+                        m.ime_view = Some(ImeViewState {
+                            text: text.clone(),
+                            left: *left,
+                            top: *top,
+                            font: font.clone(),
+                            color: color.clone(),
+                        });
+                        repaint = true;
+                    }
+                    HostRequest::ImeViewHide => {
+                        m.ime_view = None;
+                        repaint = true;
+                    }
+                    HostRequest::ImeAnchor { rect } => {
+                        m.ime_anchor = rect.as_ref().map(|r| {
+                            Rect::new(
+                                r.left as f32,
+                                r.top as f32,
+                                r.width as f32,
+                                r.height as f32,
+                            )
+                        });
+                        repaint = true;
+                    }
+                    _ => {}
+                }
+                self.pending_requests.push((pane_key.clone(), req));
+            }
+            // Marked-text mirror (the GPUI leg's
+            // `replace_and_mark_text_in_range`): the engine's `ImeView`
+            // carries only the overlay origin/font/color — the marked
+            // text itself is the platform preedit, mirrored per frame
+            // onto the latched payload.
+            if self.focused.as_deref() == Some(pane_key.as_str())
+                && !input.preedit.is_empty()
+            {
+                if let Some(iv) = m.ime_view.as_mut() {
+                    iv.text = input.preedit.clone();
+                }
+            }
+        }
+        // Pointer capture (L1c): `ui.grab` is per-frame, so every
+        // latched mount re-asserts it; primary release ends capture.
+        let released = input.released;
+        for m in self.mounts.values_mut() {
+            if released {
+                m.capture = false;
+            }
+            if m.capture {
+                if let Some(response) = m.response {
+                    ui.grab(&response);
+                }
+            }
+        }
+        if repaint || link_changed {
+            ui.request_repaint();
+        }
+
+        // 6. clipboard drain
+        let texts: Vec<String> = std::mem::take(&mut *self.pending_clipboard.lock().unwrap());
+        for text in texts {
+            ui.copy_text(text);
+        }
+
+        // 7. pane-link rpc_result correlation (issue #751) — `lnk-res-`
+        // installs regions on the pane surface, `lnk-act-` queues the
+        // URL for the OS browser.
+        for result in &link_results {
+            if self.handle_link_result(result) {
+                ui.request_repaint();
+            }
+        }
+        for url in std::mem::take(&mut self.link_open_urls) {
+            open_url(&url);
+        }
+
+        // Pointer-cursor affordance (TS `is-link`): while the pointer
+        // rests on a mount with resolved link regions installed, show
+        // the pointer hand — `ui.set_cursor` is the vendored cpui
+        // cursor API, called every frame it applies (issue #1032).
+        if hovered_key
+            .as_deref()
+            .and_then(|k| self.mounts.get(k))
+            .is_some_and(|m| m.link_regions_active)
+        {
+            ui.set_cursor(cpui::CursorIcon::Pointer);
+        }
+
+        // 8. terminal diagnostics → forensics (issue #1047) — a ~4 Hz
+        // compact per-mount snapshot so stall dumps show whether
+        // subscribe frames left the client and whether inbound data
+        // ever arrived, without needing a live probe.
+        if let Some(f) = &self.forensics {
+            if now_ms - self.diag_last_push_ms >= 250.0 {
+                self.diag_last_push_ms = now_ms;
+                let mut f = f.lock().unwrap();
+                f.note_terminal_diag(self.diagnostics_json());
+            }
+        }
+    }
+
+    /// Compact per-mount diagnostics for the forensics dump (issue
+    /// #1047): subscribe state, inbound data counters, surface errors,
+    /// and the tail of the attach outbox — enough to distinguish
+    /// "subscribe never sent" from "sent but no reply" from "data
+    /// arrived but never painted".
+    fn diagnostics_json(&self) -> Value {
+        let mounts: Map<String, Value> = self
+            .mounts
+            .iter()
+            .map(|(key, m)| {
+                let frames = m.attach.frames();
+                let outbox_tail: Vec<Value> = frames
+                    .iter()
+                    .rev()
+                    .take(6)
+                    .filter_map(|f| f.get("type").cloned())
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
+                let (frame_ops, _) = m.attach.surface.frame_op_counts();
+                (
+                    key.clone(),
+                    json!({
+                        "machine": m.machine,
+                        "paneId": m.pane_id,
+                        "subscribed": m.attach.is_subscribed(),
+                        "dead": m.attach.dead.is_some(),
+                        "hasRect": m.rect.is_some(),
+                        "measured": m.attach.surface.metrics().is_some(),
+                        "dataFrames": m.data_frames,
+                        "sawEsu": m.saw_esu,
+                        "linkStage": m.link_stage,
+                        "surfaceError": m.last_surface_error,
+                        "outboxTail": outbox_tail,
+                        "outboxLen": frames.len(),
+                        "frameOps": frame_ops,
+                        "textOpsPainted": m.attach.surface.text_ops_painted(),
+                    }),
+                )
+            })
+            .collect();
+        json!({
+            "paintCalls": self.paint_calls,
+            "mountCount": self.mounts.len(),
+            "mounts": Value::Object(mounts),
+        })
+    }
+
+    /// Route one `rpc_result` for the pane-link ids (issue #751) —
+    /// `AppView::handle_link_rpc_result` parity. Returns true when link
+    /// regions changed and a repaint is needed.
+    fn handle_link_result(&mut self, result: &RpcResultFrame) -> bool {
+        if let Some((pane_key, col, row)) = self.link_resolve_pending.remove(&result.id) {
+            if !result.ok {
+                return false;
+            }
+            let Some(payload) = result.result.as_ref() else {
+                return false;
+            };
+            // Staleness guard — the TS `link.token` check: regions only
+            // install while the probe cell that asked is still current.
+            let current = self.mounts.get(&pane_key).is_some_and(|m| {
+                m.link_probe
+                    .is_some_and(|p| p.col == col && p.row == row && p.sent)
+            });
+            let Some(m) = current
+                .then(|| self.mounts.get_mut(&pane_key))
+                .flatten()
+            else {
+                return false;
+            };
+            let regions = parse_link_regions(payload);
+            m.link_regions_active = !regions.is_empty();
+            let _ = m.attach.surface.set_link_regions(regions);
+            return true;
+        }
+        if result.id.starts_with(LINK_ACTIVATE_PREFIX) && result.ok {
+            // TS `onLinkPointerUp` → `window.open(url)`; the URL queues
+            // for the frame-end `open_url` drain.
+            if let Some(url) = result
+                .result
+                .as_ref()
+                .and_then(|r| r.get("url"))
+                .and_then(Value::as_str)
+            {
+                if !url.is_empty() {
+                    self.link_open_urls.push(url.to_string());
+                }
+            }
+        }
+        false
+    }
+
+    /// Click-to-focus + bridge focus for a pane cell.
+    pub fn activate(&mut self, bridge: &BridgeHost, machine: &str, pane_id: &str) {
+        let pane_key = key(machine, pane_id);
+        self.focused = Some(pane_key);
+        bridge.focus_pane(machine, pane_id);
+    }
+
+    /// `pane_scrollback_input` (GPUI `app_view.rs`) — `text_of` over
+    /// the mounted terminal's kept history for `PaneCopyDialog`'s
+    /// scrollback candidates. `None` fields + a verbatim note when the
+    /// surface is unmounted or the read fails (never fabricated text).
+    pub fn scrollback_input(
+        &mut self,
+        machine: &str,
+        pane_id: &str,
+    ) -> state_projections::report_copy::ScrollbackInput {
+        use state_projections::report_copy::ScrollbackInput;
+        use terminal_core::{ScreenPoint, ScreenRange};
+
+        let pane_key = key(machine, pane_id);
+        let Some(mount) = self.mounts.get_mut(&pane_key) else {
+            return ScrollbackInput {
+                all: None,
+                viewport: None,
+                unavailable_note: Some("terminal surface not mounted".to_string()),
+            };
+        };
+        let metrics = mount.attach.surface.metrics();
+        let cols = metrics.map(|m| m.cols).unwrap_or(0).max(1);
+        let rows = metrics.map(|m| m.rows).unwrap_or(0).max(1);
+        mount.attach.surface.with_session(|s| match s.history() {
+            Ok(h) if h.total > 0 => {
+                let end_x = cols.saturating_sub(1).min(u16::MAX as u32) as u16;
+                let all = s.text_of(ScreenRange {
+                    start: ScreenPoint { x: 0, y: 0 },
+                    end: ScreenPoint {
+                        x: end_x,
+                        y: (h.total - 1) as u32,
+                    },
+                });
+                let vp_end = (h.viewport_top + rows as u64 - 1).min(h.total - 1);
+                let viewport = if vp_end >= h.viewport_top {
+                    s.text_of(ScreenRange {
+                        start: ScreenPoint {
+                            x: 0,
+                            y: h.viewport_top as u32,
+                        },
+                        end: ScreenPoint { x: end_x, y: vp_end as u32 },
+                    })
+                    .ok()
+                } else {
+                    None
+                };
+                match all {
+                    Ok(all) => ScrollbackInput {
+                        all: Some(all),
+                        viewport,
+                        unavailable_note: None,
+                    },
+                    Err(e) => ScrollbackInput {
+                        all: None,
+                        viewport: None,
+                        unavailable_note: Some(format!("scrollback read failed: {e}")),
+                    },
+                }
+            }
+            _ => ScrollbackInput {
+                all: None,
+                viewport: None,
+                unavailable_note: None,
+            },
+        })
+    }
+
+    /// Pane keys this host currently tracks (mounted or awaiting first
+    /// paint) — live-evidence runs (#938) use it to find the mount
+    /// before probing.
+    pub fn mounted_pane_keys(&self) -> Vec<String> {
+        self.mounts.keys().cloned().collect()
+    }
+
+    /// Diagnostics snapshot of one mount — the isolated-session live
+    /// evidence leg (#938) reads the attach outbox ledger, measured
+    /// grid, selection state and last paint rect between frames.
+    /// Read-only w.r.t. product behavior; `get_selection_text` may
+    /// queue a copy-fx repaint like any selection read.
+    pub fn probe(&mut self, pane_key: &str) -> Option<MountProbe> {
+        let focused = self.focused.clone();
+        let m = self.mounts.get_mut(pane_key)?;
+        let selection = m.attach.surface.selection_range();
+        let selection_text = m.attach.surface.get_selection_text().ok();
+        Some(MountProbe {
+            subscribed: m.attach.is_subscribed(),
+            dead: m.attach.dead.clone(),
+            focused: focused.as_deref() == Some(pane_key),
+            rect: m.rect,
+            metrics: m.attach.surface.metrics(),
+            selection,
+            selection_text,
+            outbox: m.attach.frames(),
+            frame_ops: m.attach.surface.frame_op_counts(),
+            text_ops_painted: m.attach.surface.text_ops_painted(),
+            visible_text: m.attach.surface.visible_text(),
+            visible_rows: m.attach.surface.visible_rows(),
+            surface_error: m.last_surface_error.clone(),
+            first_data_hex: m.first_data_hex.clone(),
+            saw_esu: m.saw_esu,
+            data_frames: m.data_frames,
+            data_log: m.data_log.clone(),
+            ime_text: m.ime_view.as_ref().map(|iv| iv.text.clone()),
+            ime_anchor: m.ime_anchor,
+            ime_draws_painted: m.ime_draws,
+            link_regions_active: m.link_regions_active,
+        })
+    }
+
+    /// `App::paint(tag, ..)` entry — forward to the mounted surface.
+    pub fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
+        self.paint_calls += 1;
+        self.dpr = f64::from(frame.scale());
+        let Some(pane_key) = self.tags.get(&tag).cloned() else {
+            return;
+        };
+        // Probes before the mounts borrow — `font_probes` needs &mut self.
+        let probes = self.font_probes();
+        let Some(m) = self.mounts.get_mut(&pane_key) else {
+            return;
+        };
+        // The painted rect is the authoritative surface bounds — cache
+        // it for `feed_pointer`/`measure_host` (the documented
+        // one-frame lag) and re-measure on size/dpr change.
+        m.rect = Some(rect);
+        let w = f64::from(rect.w);
+        let h = f64::from(rect.h);
+        let dpr = self.dpr;
+        if m.measured != Some((w, h, dpr)) {
+            m.measured = Some((w, h, dpr));
+            let (advance, probe) = probes;
+            if let Err(e) = m.attach.surface.measure_host(MeasureInput {
+                host_width: w,
+                host_height: h,
+                advance,
+                probe_line_height: probe,
+                dpr,
+            }) {
+                m.last_surface_error = Some(e);
+            }
+        }
+        let base = (rect.x, rect.y);
+        let cell_h = m
+            .attach
+            .surface
+            .metrics()
+            .map(|s| s.cell_h)
+            .unwrap_or(14.4);
+        if let Err(e) = m.attach.surface.paint_frame(frame, base, cell_h) {
+            m.last_surface_error = Some(e);
+        }
+        // IME composition overlay (issue #1034) — the GPUI leg's
+        // `.ghostty-composition` div: marked text at the
+        // engine-reported surface-local origin, drawn after
+        // `paint_frame` so it lands above the cell grid.
+        let font_kind = m.attach.surface.font_kind();
+        if let Some(iv) = m.ime_view.as_ref() {
+            if !iv.text.is_empty() {
+                if let Some(parsed) =
+                    crate::terminal::style::parse_font_spec(&iv.font, font_kind)
+                {
+                    // GPUI leg falls back to rgb(0xeeeeee) on an
+                    // unparseable colour; same here.
+                    let color = crate::terminal::style::parse_color(&iv.color)
+                        .unwrap_or(cpui::Color {
+                            r: 0xee as f32 / 255.0,
+                            g: 0xee as f32 / 255.0,
+                            b: 0xee as f32 / 255.0,
+                            a: 1.0,
+                        });
+                    let clip = frame.bounds();
+                    // `top` is the overlay's line-box top; `frame.text`
+                    // wants a baseline — approximate it as
+                    // `top + font_size`, matching the GPUI div whose
+                    // text box starts at `top`.
+                    let baseline = base.1 + iv.top as f32 + parsed.size;
+                    frame.text(
+                        parsed.font,
+                        (base.0 + iv.left as f32, baseline),
+                        iv.text.as_str(),
+                        color,
+                        clip,
+                    );
+                    m.ime_draws += 1;
+                }
+            }
+        }
+        // Bell dot — `absolute left-2 top-2 h-2 w-2 rounded-full
+        // bg-primary` (PaneTerminal), 900 ms per BEL.
+        if m.bell_on {
+            let dot = Rect::new(rect.x + 8.0, rect.y + 8.0, 8.0, 8.0);
+            let primary = crate::tokens::tokens(self.theme_dark.unwrap_or(true)).primary;
+            frame.rounded(dot, 4.0, primary);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn surface_colors_follow_theme_fallback_ramps() {
+        let dark = surface_colors(true);
+        let light = surface_colors(false);
+        assert_eq!(dark.ansi.len(), 16);
+        assert_eq!(light.ansi.len(), 16);
+        // Token-derived chrome matches `tokens()` backgrounds.
+        assert_eq!(dark.background, "#000000");
+        assert_eq!(dark.foreground, "#f5f5f5");
+        assert_eq!(light.background, "#fcfcfc");
+        assert_eq!(light.foreground, "#18181b");
+        // Scheme cursor overrides (`src/index.css`).
+        assert_eq!(dark.cursor, "#b4cbff");
+        assert_eq!(light.cursor, "#26384e");
+        // Ramps differ between schemes (issue #480 re-level).
+        assert_ne!(dark.ansi, light.ansi);
+        assert_eq!(dark.cursor_text, None);
+        assert_eq!(light.cursor_text, None);
+    }
+
+    #[test]
+    fn link_probe_dedupes_restarts_and_clears() {
+        let mut probe = None;
+        set_link_probe(&mut probe, Some((3, 7)));
+        let first = probe.unwrap();
+        assert_eq!((first.col, first.row, first.sent), (3, 7, false));
+        // Same cell keeps the running debounce — `since` unchanged.
+        std::thread::sleep(Duration::from_millis(2));
+        set_link_probe(&mut probe, Some((3, 7)));
+        assert_eq!(probe.unwrap().since, first.since);
+        // A different cell restarts the debounce.
+        set_link_probe(&mut probe, Some((4, 7)));
+        let second = probe.unwrap();
+        assert!(second.since > first.since);
+        assert_eq!((second.col, second.row, second.sent), (4, 7, false));
+        // `None` (pointer leave) clears.
+        set_link_probe(&mut probe, None);
+        assert!(probe.is_none());
+    }
+
+    #[test]
+    fn parse_link_regions_reads_payload() {
+        let payload = serde_json::json!({
+            "regions": [
+                {"row": 2, "start_col": 0, "end_col": 9},
+                {"row": 5, "start_col": 3},
+                "junk",
+            ]
+        });
+        let regions = parse_link_regions(&payload);
+        assert_eq!(regions.len(), 1);
+        assert_eq!(
+            regions[0],
+            LinkRegion {
+                row: 2,
+                start_col: 0,
+                end_col: 9
+            }
+        );
+        assert!(parse_link_regions(&serde_json::json!({})).is_empty());
+        assert!(parse_link_regions(&serde_json::json!({"regions": "x"})).is_empty());
+    }
+
+    #[test]
+    fn link_rpc_results_correlate_and_queue_urls() {
+        let mut host = TerminalHost::new(cpui::FontSet::default());
+        // `lnk-act-` result → URL queued for `open_url`.
+        let act = RpcResultFrame {
+            id: "lnk-act-1".to_string(),
+            machine: "local".to_string(),
+            ok: true,
+            result: Some(serde_json::json!({"url": "https://example.com"})),
+            error: None,
+        };
+        assert!(!host.handle_link_result(&act));
+        assert_eq!(host.link_open_urls, vec!["https://example.com".to_string()]);
+        // Failed activate queues nothing.
+        let act_fail = RpcResultFrame {
+            id: "lnk-act-2".to_string(),
+            machine: "local".to_string(),
+            ok: false,
+            result: None,
+            error: Some(serde_json::json!({"code": "no_link"})),
+        };
+        assert!(!host.handle_link_result(&act_fail));
+        assert_eq!(host.link_open_urls.len(), 1);
+        // `lnk-res-` for an unmounted pane consumes the pending entry
+        // and reports no repaint.
+        host.link_resolve_pending
+            .insert("lnk-res-9".to_string(), ("ghost".to_string(), 1, 2));
+        let res = RpcResultFrame {
+            id: "lnk-res-9".to_string(),
+            machine: "local".to_string(),
+            ok: true,
+            result: Some(serde_json::json!({"regions": []})),
+            error: None,
+        };
+        assert!(!host.handle_link_result(&res));
+        assert!(host.link_resolve_pending.is_empty());
+    }
+}

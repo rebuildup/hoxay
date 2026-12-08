@@ -1,7 +1,7 @@
 //! Per-pane terminal attach slots + demand-driven snapshot detail —
-//! port of the terminal half of `server/bridge-core.ts` `SessionState`
+//! port of the terminal half of `server/bridge/core.ts` `SessionState`
 //! (issues #571/#584/#585/#499, program #568; contract:
-//! `docs/migration/contracts/terminal-noninterference.md`).
+//! `docs/migration/contracts/terminal/noninterference.md`).
 //!
 //! What this module owns:
 //!

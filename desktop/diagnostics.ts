@@ -9,7 +9,7 @@
  * truncated before it hits disk.
  */
 import { app } from "electron";
-import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const MAX_FILE_BYTES = 512 * 1024;

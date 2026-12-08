@@ -135,7 +135,7 @@ Two common-foundation changes for Electron↔CPUI terminal parity:
 run as `(ascent, descent)` from the baseline — the same value a canvas
 `measureText(...).actualBoundingBoxAscent/Descent` probe reports.
 hoxay's terminal scene centers each line box on the "Mg" ink box (the
-canonical `src/lib/ghostty/scene.ts` `baselineFor` contract), not on
+canonical `src/lib/ghostty/canvas/scene.ts` `baselineFor` contract), not on
 font ascent/descent; without it every terminal baseline sat ~1.2px low
 at 13px Menlo. Styles share the upright face's box, matching a browser
 font string measured without a weight; `(0, 0)` when the face or

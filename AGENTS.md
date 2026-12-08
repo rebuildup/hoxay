@@ -97,14 +97,14 @@ Worktrunk UI, Infisical integration, Agent Router settings UI, new provider
 execution, thread/checkpoint lifecycle ownership, mobile apps, cloud sync,
 changes to dotfiles/herdr/Agent Router/Worktrunk. T3 Code features that do
 not conflict with the herdr boundary are in scope per ADR-0009 and the
-parity inventory in `docs/design/t3-parity.md` (issue #188). Consuming
+parity inventory in `docs/design/parity/t3.md` (issue #188). Consuming
 published `hoxay-plugins` contracts through the ADR-0011 boundary
 (`plugin_list`/`plugin_call`) is in scope; direct CLI implementations must
 not duplicate plugin-owned capabilities.
 
 GPUI staged-migration program (issue #233, ADR-0013): contract,
 verification, CI and readiness groundwork is in scope; product porting to
-Rust/GPUI requires the readiness gate in `docs/design/migration-policy.md`
+Rust/GPUI requires the readiness gate in `docs/migration/gpui-policy.md`
 and starts only via a dedicated ticket after it passes.
 
 CPUI migration program (issue #908, ADR-0041): CPUI is the target native
@@ -119,8 +119,8 @@ Build the final sidebar/list, workspace header/tab strip, multi-pane canvas
 and dock/overlay/resize structure with formal lower components, not substitute
 UI. Plugin-specific surfaces and #1006 application/data integration remain
 frozen; preserve existing commits/WIP, and do not start the remaining eight
-surfaces. `docs/migration/cpui-layer-state.json` records acceptance and exact
-change-scope approvals; `scripts/check-cpui-scope.ts` checks base/head changes
+surfaces. `docs/migration/cpui/layer-state.json` records acceptance and exact
+change-scope approvals; `scripts/scope/check-cpui.ts` checks base/head changes
 using the trusted base, never candidate-supplied permission. Old story PASS,
 ledger diffs, or gate edits do not authorize acceptance or unfreezing.
 

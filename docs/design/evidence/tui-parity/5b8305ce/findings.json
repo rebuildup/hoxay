@@ -11,7 +11,7 @@
       "severity": "minor",
       "symptom": "接続直後の最初の prefix chord が client に飲まれ、action key が focus 中の pane に漏れる (Go to picker は開かず、'g' がシェルに入る)",
       "repro": "herdr TUI に attach した直後に ctrl+b → g。2 回目で picker は開く",
-      "evidence": "docs/design/evidence/tui-parity/9963a41d/report.json",
+      "evidence": "docs/design/evidence/tui-parity/9963a41d_report.json",
       "verdict": "equivalent",
       "note": "baseline 側の欠陥。harness は picker が開いたことを screen で proof するまでは chord を送らない"
     },
@@ -33,7 +33,7 @@
       "severity": "major",
       "symptom": "herdr の pane.report_agent は agent session を先に作らない限り no-op (ok を返すが agent として現れない)。さらに session なしの報告は既存の agent を消す",
       "repro": "herdr pane report-agent <pane> --source x --agent a --state working を agent session なしで叩く → agent list は空。以後同じ報告で既存 agent が消える",
-      "existingIssue": "docs/design/herdr-parity.md §1.1 に 2026-11-29 追記",
+      "existingIssue": "docs/design/parity/herdr.md §1.1 に 2026-11-29 追記",
       "verdict": "equivalent",
       "note": "hoxay の欠陥ではなく herdr API の挙動。harness は herdr agent start (実プロセス) を使う",
       "evidence": "docs/design/evidence/tui-parity/4db5ece8/report.json"
@@ -102,7 +102,7 @@
       "symptom": "blocked 状態の agent への回答は両クライアントで成立する。v0.8.0 RC (4db5ece) で観測された TUI 脚 FAIL の根本原因は harness 側の欠陥だった: pane 切替直後の盲目的 Enter が trust gate の既定選択肢 \"No, exit\" を確定して agent を kill していたこと、および `pane read --source recent` が scrollback の dismiss 済み dialog を拾い続ける false-positive。c269ead で selection-aware answering + visible-screen 判定に修正し、TUI 脚 5/5 run・native 脚 3/3 run で agents.blocked.prompt を含む全 task PASS を確認 (evidence: c269ead3/, 75f6c9c0/)。",
       "repro": "agents.blocked.prompt を両脚で実行 (最終ペア: TUI 6/6, hoxay 5/6)",
       "verdict": "equivalent",
-      "note": "harness defect, not a client gap — resolved in c269ead; see docs/design/tui-parity.md §13",
+      "note": "harness defect, not a client gap — resolved in c269ead; see docs/design/parity/tui.md §13",
       "evidence": "docs/design/evidence/tui-parity/c269ead3/, docs/design/evidence/tui-parity/75f6c9c0/"
     },
     {
@@ -133,10 +133,10 @@
       "client": "tui",
       "severity": "major",
       "symptom": "herdr TUI は 88KB (1200行) の一括貼り付けの先頭 ~14 行しか pane に届けない (byte-exact capture で 14/1200 を確認)。native (hoxay) 脚は pane.send_input 経由で 1200/1200 を完全配送する",
-      "repro": "quality/tui-parity/explore/terminal-probes.ts --side {tui|native} — P8 probe (cat|tee capture で byte-exact 計測)",
+      "repro": "quality/terminal-parity/explore/terminal-probes.ts --side {tui|native} — P8 probe (cat|tee capture で byte-exact 計測)",
       "verdict": "hoxay-better",
       "note": "TUI 側の欠陥であり hoxay の優位。損失は client 側 (TUI の stdin 転送) と推定 — client 無しの `herdr pane send-text` 同一 payload は 1199/1200 を配送することを別途確認済み。実ユーザーの大きな貼り付け (log dump・一括コード等) で TUI は silent に大部分を失う",
-      "evidence": "docs/design/evidence/tui-parity/95ff8a75/terminal-probes-tui.json, docs/design/evidence/tui-parity/95ff8a75/terminal-probes-native.json"
+      "evidence": "docs/design/evidence/tui-parity/95ff8a75/terminal_probes_tui.json, docs/design/evidence/tui-parity/95ff8a75/terminal_probes-native.json"
     },
     {
       "id": "F-013",
@@ -144,10 +144,10 @@
       "client": "native",
       "severity": "major",
       "symptom": "native 脚の日本語入力 (IME composition commit) が run により配送されないことがある (観測: 5 run 中 3 fail / 2 pass)。成功時は deliverMs=38-387ms で pane echo を確認。bare insertText の CJK は input engine が仕様上 drop するため composition 経路のみが正当な入力路",
-      "repro": "quality/tui-parity/explore/terminal-probes.ts --side native — P3 probe (input.ime act → replace_and_mark_text_in_range + composition_end)",
+      "repro": "quality/terminal-parity/explore/terminal-probes.ts --side native — P3 probe (input.ime act → replace_and_mark_text_in_range + composition_end)",
       "verdict": "open",
       "note": "AttachEgress の observe→writable promotion (issue #584) との競合が疑わしい: 初回 input は buffer され writable subscribe 完了まで flush されない設計で、demotion/discard が挟まると op が失われる。実ユーザーの「pane focus 直後の最初の入力が消える」症状と同型の可能性。harness の act timing 由来の可能性も残るため open — 実機での再現確認が必要",
-      "evidence": "docs/design/evidence/tui-parity/95ff8a75/terminal-probes-native.json"
+      "evidence": "docs/design/evidence/tui-parity/95ff8a75/terminal_probes-native.json"
     },
     {
       "id": "F-014",
@@ -155,10 +155,10 @@
       "client": "native",
       "severity": "nit",
       "symptom": "初回観測 (74bdda8a) では native 脚で paneB focus 後の input.text が paneA に配送されるように見えたが、原因は probe harness の過剰 pin と判明: sendText が params.id に probe pane (paneA) を常時指定していたため、focus(paneB) 後も text は paneA 固定配送され、focus 経路の pressEnter のみ paneB に届く混在配送となっていた。bcf05b6e で pin 無しの focus-routed send (sendTextFocused) に修正すると、parity_insert_text の is_focused 探索は正しく focus 中の pane entity を選び (picked=local:w5:p2 / w5:p1)、serverIsolated=true・clientIsolation 完全一致を両脚で確認。製品の focus-based配送に欠陥なし",
-      "repro": "quality/tui-parity/explore/terminal-probes.ts --side native — P6 probe (pane split → pane 毎に focus+sendText → server read / client grid で帰属確認)",
+      "repro": "quality/terminal-parity/explore/terminal-probes.ts --side native — P6 probe (pane split → pane 毎に focus+sendText → server read / client grid で帰属確認)",
       "verdict": "equivalent",
-      "note": "harness defect, not a client gap — resolved in bcf05b6; see docs/design/tui-parity.md §16",
-      "evidence": "docs/design/evidence/tui-parity/bcf05b6e/terminal-probes-tui.json, docs/design/evidence/tui-parity/bcf05b6e/terminal-probes-native.json"
+      "note": "harness defect, not a client gap — resolved in bcf05b6; see docs/design/parity/tui.md §16",
+      "evidence": "docs/design/evidence/tui-parity/bcf05b6e/terminal_probes_tui.json, docs/design/evidence/tui-parity/bcf05b6e/terminal_probes-native.json"
     }
   ]
 }

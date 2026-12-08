@@ -18,11 +18,11 @@
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { connectCdp, waitFor, type CdpClient } from "./lib/cdp.ts";
+import { connectCdp, waitFor, type CdpClient } from "./lib_cdp.ts";
 
 const ROOT = join(import.meta.dir, "../..");
-const STORIES_DIR = join(ROOT, "harness/story/stories");
-const EVIDENCE_DIR = join(ROOT, "harness/story/evidence/web");
+const STORIES_DIR = join(ROOT, "./stories");
+const EVIDENCE_DIR = join(ROOT, "./evidence/web");
 
 interface ManifestNode {
   text?: string;

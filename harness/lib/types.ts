@@ -5,7 +5,7 @@
  * op, its input, and the expected normalized observation. Adapters are
  * interchangeable implementations of the same contract — today the
  * TypeScript adapter wraps the current implementation and the Rust
- * adapter (`crates/diff-adapter`) is a minimal non-product reference.
+ * adapter (`../../crates/diff-adapter`) is a minimal non-product reference.
  * Nothing in a scenario may reference DOM, React, or Rust types.
  */
 

@@ -1457,7 +1457,7 @@ impl GhosttyEngine {
             let data = text.as_bytes();
             let input_len = data.len().max(1);
             let input = this.allocate(input_len, "a paste")?;
-            let result = (|| -> Result<Vec<u8>, String> {
+            let result = {
                 if !data.is_empty() {
                     unsafe { std::ptr::copy_nonoverlapping(data.as_ptr(), input, data.len()) };
                 }
@@ -1467,7 +1467,7 @@ impl GhosttyEngine {
                     },
                     "paste encode",
                 )
-            })();
+            };
             unsafe { ffi::ghostty_free(std::ptr::null(), input, input_len) };
             result
         })
@@ -1641,17 +1641,15 @@ impl GhosttyEngine {
                 return Ok(Vec::new());
             }
             let copy = this.allocate(bytes.len(), "a search needle")?;
-            let set_result = (|| -> Result<(), String> {
-                unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), copy, bytes.len()) };
-                let string = at::STRING;
-                let str_f = |name: &str| this.r.field("GhosttyString", name);
-                this.scratch.w64(string + str_f("ptr"), copy as u64);
-                this.scratch.w64(string + str_f("len"), bytes.len() as u64);
-                this.check(
-                    unsafe { ffi::ghostty_search_set(searcher, option("NEEDLE") as u32, this.scratch.at(string) as *const c_void) },
-                    "search needle",
-                )
-            })();
+            unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), copy, bytes.len()) };
+            let string = at::STRING;
+            let str_f = |name: &str| this.r.field("GhosttyString", name);
+            this.scratch.w64(string + str_f("ptr"), copy as u64);
+            this.scratch.w64(string + str_f("len"), bytes.len() as u64);
+            let set_result = this.check(
+                unsafe { ffi::ghostty_search_set(searcher, option("NEEDLE") as u32, this.scratch.at(string) as *const c_void) },
+                "search needle",
+            );
             unsafe { ffi::ghostty_free(std::ptr::null(), copy, bytes.len()) };
             set_result?;
             this.check(unsafe { ffi::ghostty_search_run(searcher) }, "search run")?;
@@ -1670,26 +1668,8 @@ impl GhosttyEngine {
                 return Ok(Vec::new());
             }
             let stride = this.r.size("GhosttySelection");
-            let sel_size = this.r.size("GhosttySelection");
             let list = this.allocate(count * stride, "the search matches")?;
-            let out = (|| -> Result<Vec<ScreenRange>, String> {
-                this.scratch.w64(buffer + b("ptr"), list as u64);
-                this.scratch.w64(buffer + b("cap"), count as u64);
-                this.check(
-                    unsafe { ffi::ghostty_search_get(searcher, matches as u32, this.scratch.at(buffer) as *mut c_void) },
-                    "search matches",
-                )?;
-                // `len` must not exceed the `cap` we offered; clamp anyway so
-                // a misbehaving library cannot turn this into an OOB read.
-                let found = (this.scratch.r64(buffer + b("len")) as usize).min(count);
-                let mut ranges = Vec::with_capacity(found);
-                for index in 0..found {
-                    let item = unsafe { list.add(index * stride) };
-                    this.scratch.set_bytes(at::SELECTION, unsafe { slice(item, sel_size) });
-                    ranges.push(this.range_of(at::SELECTION)?);
-                }
-                Ok(ranges)
-            })();
+            let out = this.collect_search_matches(searcher, matches as u32, list, count, stride);
             unsafe { ffi::ghostty_free(std::ptr::null(), list, count * stride) };
             out
         })
@@ -2218,7 +2198,7 @@ impl EngineInner {
         self.scratch.w64(out + cap_at, cap as u64);
         self.scratch.w64(out + len_at, 0);
         let result = unsafe {
-            ffi::ghostty_render_state_row_cells_get(self.cells, graphemes as u32, self.scratch.at(out) as *mut c_void)
+            ffi::ghostty_render_state_row_cells_get(self.cells, graphemes, self.scratch.at(out) as *mut c_void)
         };
         if result != 0 {
             // a long ZWJ sequence: the call names the room it needs
@@ -2232,7 +2212,7 @@ impl EngineInner {
                 self.scratch.w64(out + cap_at, need as u64);
                 self.scratch.w64(out + len_at, 0);
                 let r = unsafe {
-                    ffi::ghostty_render_state_row_cells_get(self.cells, graphemes as u32, self.scratch.at(out) as *mut c_void)
+                    ffi::ghostty_render_state_row_cells_get(self.cells, graphemes, self.scratch.at(out) as *mut c_void)
                 };
                 if r != 0 {
                     return Ok(" ".into());
@@ -2263,7 +2243,7 @@ impl EngineInner {
         let bytes = unsafe {
             std::slice::from_raw_parts_mut(&mut point_struct as *mut ffi::Point as *mut u8, 24)
         };
-        bytes[ptag..ptag + 4].copy_from_slice(&(self.r.enum_("GhosttyPointTag", "SCREEN") as i32).to_le_bytes());
+        bytes[ptag..ptag + 4].copy_from_slice(&(self.r.enum_("GhosttyPointTag", "SCREEN")).to_le_bytes());
         bytes[pval + cx..pval + cx + 2].copy_from_slice(&point.x.to_le_bytes());
         bytes[pval + cy..pval + cy + 4].copy_from_slice(&point.y.to_le_bytes());
         let result = unsafe {
@@ -2288,6 +2268,36 @@ impl EngineInner {
             "point_from_grid_ref",
         )?;
         Ok(ScreenPoint { x: self.scratch.r16(out + cx), y: self.scratch.r32(out + cy) })
+    }
+
+    /// Reads the match list `ghostty_search_get` wrote into `list` back into
+    /// screen ranges. `len` is clamped to the offered `count` so a misbehaving
+    /// library cannot turn this into an OOB read.
+    fn collect_search_matches(
+        &mut self,
+        searcher: Handle,
+        matches: u32,
+        list: *mut u8,
+        count: usize,
+        stride: usize,
+    ) -> Result<Vec<ScreenRange>, String> {
+        let buffer = at::SELECTION_BUFFER;
+        let b = |name: &str| self.r.field("GhosttySelectionBuffer", name);
+        self.scratch.w64(buffer + b("ptr"), list as u64);
+        self.scratch.w64(buffer + b("cap"), count as u64);
+        self.check(
+            unsafe { ffi::ghostty_search_get(searcher, matches, self.scratch.at(buffer) as *mut c_void) },
+            "search matches",
+        )?;
+        let found = (self.scratch.r64(buffer + b("len")) as usize).min(count);
+        let sel_size = self.r.size("GhosttySelection");
+        let mut ranges = Vec::with_capacity(found);
+        for index in 0..found {
+            let item = unsafe { list.add(index * stride) };
+            self.scratch.set_bytes(at::SELECTION, unsafe { slice(item, sel_size) });
+            ranges.push(self.range_of(at::SELECTION)?);
+        }
+        Ok(ranges)
     }
 
     fn range_of(&mut self, selection_off: usize) -> Result<ScreenRange, String> {

@@ -4,17 +4,24 @@
 // Scope: this module and its children. Every `unsafe` block has a `// SAFETY:` comment.
 #![allow(unsafe_code)] // Objective-C messaging and runtime
 
+#[path = "apple/clipboard.rs"]
 mod clipboard;
+#[path = "apple/display_link.rs"]
 mod display_link;
 #[cfg(target_os = "macos")]
+#[path = "apple/file_dialog.rs"]
 mod file_dialog;
 #[cfg(target_os = "macos")]
+#[path = "apple/inserted.rs"]
 mod inserted;
 #[cfg(target_os = "macos")]
+#[path = "apple/quit.rs"]
 mod quit;
 #[cfg(target_os = "ios")]
+#[path = "apple/text_field.rs"]
 mod text_field;
 #[cfg(target_os = "macos")]
+#[path = "apple/title_bar.rs"]
 mod title_bar;
 
 pub(crate) use clipboard::{set_text as set_clipboard_text, text as clipboard_text};

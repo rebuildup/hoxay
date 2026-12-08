@@ -3,18 +3,21 @@
 //! `remove`/`update` shell-outs answered on `rpc_result`, local-removal
 //! refusal, `plugin_list`/`plugin_call` through the ADR-0011 boundary,
 //! and `machine_unavailable` for machines without a host — mirroring
-//! `server/machine-manager.test.ts` registry coverage.
+//! `server/machine/manager.test.ts` registry coverage.
 
 use herdr_bridge::client_session::{SessionHub, SessionHubOptions};
 use herdr_bridge::machines::SavedMachine;
-use herdr_bridge::plugins::{PluginExecOptions, PluginExecOutcome, PluginHost};
+use herdr_bridge::plugins::{PluginExecOptions, PluginExecOutcome, PluginHost, PluginHostResolver};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /* ------------------------------- harness -------------------------------- */
 
-fn collect() -> (Arc<Mutex<Vec<Value>>>, Arc<dyn Fn(Value) + Send + Sync>) {
+/// Frame sink pushed by the hub under test.
+type FrameSink = Arc<dyn Fn(Value) + Send + Sync>;
+
+fn collect() -> (Arc<Mutex<Vec<Value>>>, FrameSink) {
     let frames = Arc::new(Mutex::new(Vec::new()));
     let f = frames.clone();
     (frames, Arc::new(move |v| f.lock().unwrap().push(v)))
@@ -92,14 +95,16 @@ impl PluginHost for FakeHost {
     }
 }
 
-fn hub_with_box(
-    send: Arc<dyn Fn(Value) + Send + Sync>,
-) -> (SessionHub, Arc<Mutex<Vec<Vec<String>>>>, Arc<Mutex<Vec<String>>>) {
+type ExecLog = Arc<Mutex<Vec<Vec<String>>>>;
+type RunLog = Arc<Mutex<Vec<String>>>;
+type HubHarness = (SessionHub, ExecLog, RunLog);
+
+fn hub_with_box(send: FrameSink) -> HubHarness {
     let host = Arc::new(FakeHost {
         execs: Arc::new(Mutex::new(Vec::new())),
     });
     let host_execs = host.execs.clone();
-    let host_for: Arc<dyn Fn(&str) -> Option<Arc<dyn PluginHost>> + Send + Sync> =
+    let host_for: PluginHostResolver =
         Arc::new(move |_m| Some(host.clone() as Arc<dyn PluginHost>));
     let run_calls = Arc::new(Mutex::new(Vec::new()));
     let run_calls2 = run_calls.clone();

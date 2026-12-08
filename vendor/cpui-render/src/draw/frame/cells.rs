@@ -358,4 +358,5 @@ fn joins_neighbors(c: char) -> bool {
 }
 
 #[cfg(test)]
+#[path = "cells_tests.rs"]
 mod tests;

@@ -1,6 +1,6 @@
 //! hoxay-plugins contract boundary (ADR-0011, issue #619).
 //!
-//! Port of `server/plugins.ts` + `src/shell/pluginErrors.ts` semantics:
+//! Port of `server/plugins/host.ts` + `src/shell/plugins/errors.ts` semantics:
 //!
 //! - Discovery (`herdr plugin list --json`), capability verification and
 //!   the command call are separate steps so that not-installed / disabled
@@ -669,10 +669,10 @@ fn outcome_to_json(
                         if is_record(&stdout_doc) && stdout_doc.get("ok") == Some(&Value::Bool(false))
                         {
                             let mut merged = stdout_doc.as_object().unwrap().clone();
-                            if let Some(bounded) = bound_error_value(&Value::Object(err_map.clone()), 0) {
-                                if let Value::Object(bounded_map) = bounded {
-                                    merged.insert("error".into(), Value::Object(bounded_map));
-                                }
+                            if let Some(Value::Object(bounded_map)) =
+                                bound_error_value(&Value::Object(err_map.clone()), 0)
+                            {
+                                merged.insert("error".into(), Value::Object(bounded_map));
                             }
                             return Ok(Value::Object(merged));
                         }

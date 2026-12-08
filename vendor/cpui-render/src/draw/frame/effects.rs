@@ -248,4 +248,5 @@ impl Frame<'_> {
 }
 
 #[cfg(test)]
+#[path = "effects_tests.rs"]
 mod tests;

@@ -19,3 +19,4 @@ vendor/**/target/
 native-dist/
 harness/story/evidence/**/*.png
 
+spikes/**/target/

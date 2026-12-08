@@ -32,16 +32,16 @@ import {
   resolveVerifyTarget,
   sessionSocketPath,
   VerifyIsolationError,
-} from "./verify-guard";
-import { herdrRpc } from "../server/herdr.ts";
+} from "./guard/verify";
+import { herdrRpc } from "../server/herdr/client.ts";
 import {
   openTerminalLink,
   clientSocketPath,
   type ServerEvent,
   type TerminalLink,
-} from "../server/client-link.ts";
+} from "../server/client/link.ts";
 import { socketConnector } from "../server/socket.ts";
-import { socketAddress } from "../server/herdr.ts";
+import { socketAddress } from "../server/herdr/client.ts";
 
 const REPO_ROOT = join(import.meta.dir, "..");
 

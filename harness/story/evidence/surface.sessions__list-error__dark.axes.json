@@ -5,8 +5,8 @@
   "level": "surface",
   "case": "list-error",
   "theme": "dark",
-  "web_evidence": "harness/story/evidence/web/surface.sessions__list-error__dark.json",
-  "cpui_evidence": "harness/story/evidence/cpui/surface.sessions__list-error__dark.json",
+  "web_evidence": "harness/story/evidence/web/surface/sessions/list/error-dark.json",
+  "cpui_evidence": "harness/story/evidence/cpui/surface/sessions/list/error-dark.json",
   "axes": {
     "asset": {
       "status": "PASS",

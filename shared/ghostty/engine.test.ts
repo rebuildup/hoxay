@@ -16,7 +16,7 @@ import {
 } from "./engine.ts";
 
 const repo = join(import.meta.dir, "../..");
-const wasmPath = join(import.meta.dir, "ghostty-vt.wasm");
+const wasmPath = join(import.meta.dir, "libghostty-vt.wasm");
 /** the file the digest case checks: HERDR_T3_GHOSTTY_WASM points it at another copy */
 const checkedWasmPath = process.env.HERDR_T3_GHOSTTY_WASM || wasmPath;
 

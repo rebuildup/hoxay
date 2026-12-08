@@ -40,7 +40,7 @@
                 "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
                 "children": [
                   {
-                    "component": "src/components/ui/middle-truncate.tsx#MiddleTruncate",
+                    "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
                     "props": {
                       "value": "auth-refactor \u00b7 main"
                     }
@@ -107,7 +107,7 @@
                 "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
                 "children": [
                   {
-                    "component": "src/components/ui/middle-truncate.tsx#MiddleTruncate",
+                    "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
                     "props": {
                       "value": "feature/very-long-workspace-name-that-overflows \u00b7 topic/agent-status-indicator-unification"
                     }

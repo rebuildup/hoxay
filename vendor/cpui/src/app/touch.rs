@@ -106,4 +106,5 @@ impl Touch {
 }
 
 #[cfg(test)]
+#[path = "touch_tests.rs"]
 mod tests;

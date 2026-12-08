@@ -221,4 +221,5 @@ impl Canvas<'_> {
 }
 
 #[cfg(test)]
+#[path = "layer_tests.rs"]
 mod tests;
