@@ -220,7 +220,7 @@ export function WorkspaceHeader() {
               size="compact"
               aria-label="Unzoom pane"
               onClick={() =>
-                focusedPane && void rpc("pane.zoom", { pane_id: focusedPane.pane_id })
+                focusedPane && void rpc("pane.zoom")
               }
             >
               <Minimize2 className="size-3.5" />
@@ -241,7 +241,6 @@ export function WorkspaceHeader() {
                   focusedPane &&
                   void rpc("pane.split", {
                     direction: "right",
-                    target_pane_id: focusedPane.pane_id,
                     focus: true,
                   }),
               )}
@@ -256,7 +255,6 @@ export function WorkspaceHeader() {
                   focusedPane &&
                   void rpc("pane.split", {
                     direction: "down",
-                    target_pane_id: focusedPane.pane_id,
                     focus: true,
                   }),
               )}
@@ -294,7 +292,6 @@ export function WorkspaceHeader() {
                     focusedPane &&
                     void rpc("pane.split", {
                       direction: "right",
-                      target_pane_id: focusedPane.pane_id,
                       focus: true,
                     }),
                 )}
@@ -308,7 +305,6 @@ export function WorkspaceHeader() {
                     focusedPane &&
                     void rpc("pane.split", {
                       direction: "down",
-                      target_pane_id: focusedPane.pane_id,
                       focus: true,
                     }),
                 )}
@@ -321,10 +317,7 @@ export function WorkspaceHeader() {
                 onClick={paneAct(
                   () =>
                     focusedPane &&
-                    void rpc("pane.swap", {
-                      pane_id: focusedPane.pane_id,
-                      direction: "right",
-                    }),
+                    void rpc("pane.swap", { direction: "right" }),
                 )}
                 disabled={!focusedPane || paneCount < 2}
               >
@@ -346,7 +339,7 @@ export function WorkspaceHeader() {
               <DropdownMenuItem
                 onClick={paneAct(
                   () =>
-                    focusedPane && void rpc("pane.zoom", { pane_id: focusedPane.pane_id }),
+                    focusedPane && void rpc("pane.zoom"),
                 )}
                 disabled={!focusedPane}
               >
