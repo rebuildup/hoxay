@@ -32,6 +32,26 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+/// Directory that roots the session locks.
+///
+/// The lock must be visible to every hoxay backend and profile that can
+/// attach to the session, so it lives next to the herdr socket rather
+/// than under any app's own state dir — the Electron host keeps its
+/// state under `hoxay`/`hoxay-dev` while this crate uses `herdr-t3`,
+/// and per-app roots let two backends attach to one session
+/// simultaneously (issue #1085).
+///
+/// `session_socket_path` is the resolved herdr socket path. Returns
+/// `None` when it has no usable parent directory; the caller then skips
+/// the guard rather than anchoring it to the process cwd.
+pub fn session_lock_root(session_socket_path: &str) -> Option<PathBuf> {
+    let parent = Path::new(session_socket_path).parent()?;
+    if parent.as_os_str().is_empty() {
+        return None;
+    }
+    Some(parent.to_path_buf())
+}
+
 /// Where the lock lives for a given state dir.
 fn lock_path(state_dir: &Path, session: &str) -> PathBuf {
     // Session names can contain path separators on some platforms;
@@ -184,6 +204,21 @@ mod tests {
         ));
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn session_lock_root_is_the_socket_directory() {
+        assert_eq!(
+            session_lock_root("/home/u/.config/herdr/sessions/s1/herdr.sock"),
+            Some(PathBuf::from("/home/u/.config/herdr/sessions/s1"))
+        );
+        #[cfg(windows)]
+        assert_eq!(
+            session_lock_root("C:\\Users\\u\\AppData\\Roaming\\herdr\\herdr.sock"),
+            Some(PathBuf::from("C:\\Users\\u\\AppData\\Roaming\\herdr"))
+        );
+        // A bare filename has no directory to anchor the lock to.
+        assert_eq!(session_lock_root("herdr.sock"), None);
     }
 
     #[test]

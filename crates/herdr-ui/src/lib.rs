@@ -258,7 +258,10 @@ fn window_options_shared() -> WindowOptions {
 /// pid-liveness probe.
 fn instance_guard() -> Option<(instance_lock::InstanceState, std::path::PathBuf, String)> {
     let session = herdr_bridge::herdr_socket_path();
-    let state_dir = crate::persist::config_dir()?;
+    // The lock roots at the socket's directory, not this app's state
+    // dir, so the Electron and native hosts guard the same session
+    // against each other (issue #1085).
+    let state_dir = instance_lock::session_lock_root(&session)?;
     let state = instance_lock::acquire(&state_dir, &session);
     Some((state, state_dir, session))
 }

@@ -9,7 +9,7 @@
  * focus, and the user sees one of the two windows silently not
  * reacting.
  *
- * The guard is a lock file under the app's state directory, keyed by the
+ * The guard is a lock file next to the herdr socket, keyed by the
  * session it protects, holding the owning process id. The owner holds it
  * for its lifetime; a second process that finds a live owner refuses to
  * start.
@@ -23,17 +23,19 @@
  *   product forever: the liveness check decides, not the lock's
  *   existence.
  * - The lock is keyed by the *session*, so a user running hoxay against
- *   two different sessions is not blocked.
+ *   two different sessions is not blocked, and it is rooted at the
+ *   socket's directory so every backend and profile guards the same
+ *   session against each other.
  * - Best effort against accidental double-launch, not a security
  *   boundary.
  *
  * The Rust native hosts carry the same contract in
- * `crates/herdr-ui/src/instance_lock.rs`; the two must agree on the
+ * `crates/herdr-ui/src/core/instance_lock.rs`; the two must agree on the
  * file layout so a session is guarded identically whichever backend
  * runs.
  */
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 /** Outcome of trying to become the single instance for a session. */
 export interface SessionLock {
@@ -43,6 +45,26 @@ export interface SessionLock {
   readonly ownerPid: number | undefined;
   /** Release the lock. Only removes it when this process still owns it. */
   release(): void;
+}
+
+/**
+ * Directory that roots the session locks.
+ *
+ * The lock must be visible to every hoxay backend and profile that can
+ * attach to the session, so it lives next to the herdr socket rather
+ * than under any app's own state dir — the native host keeps its state
+ * under `herdr-t3` while Electron uses `hoxay`/`hoxay-dev`, and
+ * per-app roots let two backends attach to one session simultaneously
+ * (issue #1085). The Rust host carries the same rule in
+ * `crates/herdr-ui/src/core/instance_lock.rs`.
+ *
+ * `socketPath` is the resolved herdr socket path. Returns `undefined`
+ * when it has no usable parent directory; the caller then skips the
+ * guard rather than anchoring it to the process cwd.
+ */
+export function sessionLockDir(socketPath: string): string | undefined {
+  const parent = dirname(socketPath);
+  return parent === "." || parent === "" ? undefined : parent;
 }
 
 /**
@@ -104,9 +126,10 @@ function writeOwner(path: string): boolean {
 /**
  * Try to become the single instance guarding `session`.
  *
- * `stateDir` is the app's state directory. When the directory is not
- * writable the guard cannot be maintained, so it is skipped rather than
- * blocking the product.
+ * `stateDir` is the directory that roots the locks — the herdr
+ * socket's directory, per `sessionLockDir`. When the directory is not
+ * writable the guard cannot be maintained, so it is skipped rather
+ * than blocking the product.
  */
 export function acquireSessionLock(stateDir: string, session: string): SessionLock {
   const path = sessionLockPath(stateDir, session);

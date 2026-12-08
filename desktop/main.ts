@@ -18,7 +18,7 @@ import { basename, isAbsolute, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ClientFrame, ServerFrame, SessionSnapshot } from "../shared/protocol.ts";
 import { isClientFrame } from "../shared/protocol.ts";
-import { acquireSessionLock } from "../shared/sessionLock.ts";
+import { acquireSessionLock, sessionLockDir } from "../shared/sessionLock.ts";
 import { protocolCodecWasm } from "../shared/protocolWasm.ts";
 import { fetchSnapshot } from "../server/bridge/core.ts";
 import { MachineManager } from "../server/machine/manager.ts";
@@ -558,10 +558,18 @@ function ensureManager(): void {
 // A second instance does not kill the first and does not touch the
 // herdr server (ADR-0039) — it reports the conflict and leaves.
 //
-// The lock lives under the app's own state dir, so it follows the
-// profile: the dev profile and the installed profile guard their own
-// sessions independently.
-const sessionLock = acquireSessionLock(app.getPath("userData"), herdrSocketPath());
+// The lock roots at the herdr socket's directory, not the app's state
+// dir: the native host keeps its state under `herdr-t3` while Electron
+// uses `hoxay`/`hoxay-dev`, and per-app roots would let the two
+// backends attach to one session simultaneously. Keying on the socket
+// location makes every backend and profile guard the same session
+// (issue #1085).
+const sessionSocket = herdrSocketPath();
+const sessionLockRoot = sessionLockDir(sessionSocket);
+const sessionLock =
+  sessionLockRoot === undefined
+    ? { alreadyRunning: false as const, ownerPid: undefined, release: () => {} }
+    : acquireSessionLock(sessionLockRoot, sessionSocket);
 if (sessionLock.alreadyRunning) {
   console.error(
     `hoxay: another hoxay instance (pid ${sessionLock.ownerPid}) already owns this herdr session; not starting a second one`,

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { acquireSessionLock, processAlive, sessionLockPath } from "./sessionLock.ts";
+import { acquireSessionLock, processAlive, sessionLockDir, sessionLockPath } from "./sessionLock.ts";
 
 function tempState(): string {
   return mkdtempSync(join(tmpdir(), "hoxay-session-lock-"));
@@ -25,6 +25,19 @@ describe("sessionLockPath", () => {
     const b = sessionLockPath(dir, "a\\b");
     expect(a).toBe(b);
     rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe("sessionLockDir", () => {
+  test("roots the lock at the socket's directory so all backends share it", () => {
+    expect(sessionLockDir("/home/u/.config/herdr/sessions/s1/herdr.sock")).toBe(
+      "/home/u/.config/herdr/sessions/s1",
+    );
+    expect(sessionLockDir("/home/u/.config/herdr/herdr.sock")).toBe("/home/u/.config/herdr");
+  });
+
+  test("a bare socket filename has no usable lock root", () => {
+    expect(sessionLockDir("herdr.sock")).toBeUndefined();
   });
 });
 
