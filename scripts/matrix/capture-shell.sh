@@ -486,6 +486,7 @@ run_leg() { # $1 = scenario name (dashes ok), $2 = underscored fn suffix
   UI_SESSION="$SESSION" \
     env CPUI_KEEP_FIXTURE=1 CPUI_SCENARIO="$sc" CPUI_WINDOW_SIZE="$SC_WIN" \
       CPUI_XDG_STATE_HOME="$ISO_STATE" CPUI_SKIP_LEASE=1 \
+      CPUI_WAIT_SURFACE="$WAIT_SURFACE" \
       STAGE="scenario-$sc-cpui" \
       scripts/capture22/cpui.sh "$OUT/$sc/cpui" || fail "cpui leg failed: $sc"
   STAGE="scenario-$sc-electron"
@@ -561,10 +562,17 @@ write_run_json
 for sc in "${SCENARIOS[@]}"; do
   # Per-scenario viewport/state/action knobs.
   SC_WIN="1440x900"; SC_VIEWPORT="1440x900"; SC_SELECT_WS="ui-a"; SC_ACTION=""
+  WAIT_SURFACE=""
   case "$sc" in
     narrow) SC_WIN="900x640"; SC_VIEWPORT="900x640" ;;
     pane-menu) SC_ACTION="pane-menu" ;;
     panel-add) SC_ACTION="panel-add" ;;
+  esac
+  # Scenarios whose right panel is open on a plugin surface wait for
+  # the surface to leave `loading` on both legs — panel-keep keeps the
+  # panel closed, so it is excluded.
+  case "$sc" in
+    panel-open|panel-add|narrow) WAIT_SURFACE=1 ;;
   esac
   # multi-machine runs last in the default order; it needs the bridge
   # restarted after endpoints.json appears.

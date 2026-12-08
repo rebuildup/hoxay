@@ -36,7 +36,7 @@ use cpui::{Key, Sizing, Ui};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::overlay::{surface, text as txt};
+use super::overlay::{surface, text as txt, text_block, text_center};
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
 use crate::sessions::{
@@ -346,7 +346,7 @@ fn session_status_badge(status: &str) -> &'static str {
 fn centered_status(ui: &mut Ui<'_>, s: &str, cx: &MountCx) {
     let t = cx.tokens;
     ui.column().w_fill().py(16.0).items_center().children(|ui| {
-        txt(ui, s, 12.0, t.muted_foreground);
+        text_center(ui, s, 12.0, t.muted_foreground);
     });
 }
 
@@ -367,7 +367,7 @@ fn muted60(ui: &mut Ui<'_>, s: &str, cx: &MountCx) {
 
 /// `text-2xs text-destructive` error line.
 fn error_line(ui: &mut Ui<'_>, s: &str, cx: &MountCx) {
-    txt(ui, s, 11.0, cx.tokens.destructive);
+    text_block(ui, s, 11.0, cx.tokens.destructive);
 }
 
 /// Uppercase section heading (`bindings`/`executions`/`external refs`)
@@ -1029,28 +1029,20 @@ fn render_detail_section(
         }
         Some(DetailEntryProps::Error { summary, detail }) => {
             // `py-2 text-center text-2xs text-muted-foreground`.
-            ui.column()
-                .w_fill()
-                .py(8.0)
-                .items_center()
-                .children(|ui| {
-                    let mut line = summary.clone();
-                    if let Some(d) = detail {
-                        line.push_str(&format!(" — {d}"));
-                    }
-                    txt(ui, &line, 11.0, cx.tokens.muted_foreground);
-                });
+            ui.column().w_fill().py(8.0).items_center().children(|ui| {
+                let mut line = summary.clone();
+                if let Some(d) = detail {
+                    line.push_str(&format!(" — {d}"));
+                }
+                text_center(ui, &line, 11.0, cx.tokens.muted_foreground);
+            });
         }
         // `idle`/`loading`/absent → loading line (the Web leg fires
         // `fetchSessionDetail` on idle; the fixture just renders).
         _ => {
-            ui.column()
-                .w_fill()
-                .py(8.0)
-                .items_center()
-                .children(|ui| {
-                    txt(ui, "loading session…", 11.0, cx.tokens.muted_foreground);
-                });
+            ui.column().w_fill().py(8.0).items_center().children(|ui| {
+                text_center(ui, "loading session…", 11.0, cx.tokens.muted_foreground);
+            });
         }
     }
 }

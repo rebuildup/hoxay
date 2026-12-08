@@ -47,7 +47,7 @@ use cpui::{IconName, Sizing, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::overlay::{surface, type_line_height};
+use super::overlay::{surface, text_block, text_center, type_line_height};
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
 
@@ -637,7 +637,7 @@ fn muted_line(ui: &mut Ui<'_>, s: &str, alpha: f32, cx: &MountCx) {
 fn centered_status(ui: &mut Ui<'_>, s: &str, cx: &MountCx) {
     let t = cx.tokens;
     ui.column().w_fill().items_center().py(16.0).children(|ui| {
-        styled_text(ui, s, 12.0, t.muted_foreground, false, false, false);
+        text_center(ui, s, 12.0, t.muted_foreground);
     });
 }
 
@@ -1159,15 +1159,7 @@ fn generate_section(ui: &mut Ui<'_>, cap: &CapFixture, gen: &GenerateFixture, ma
         }
 
         if let Some(error) = &gen.error {
-            styled_text(
-                ui,
-                &format!("generate failed: {error}"),
-                11.0,
-                t.destructive,
-                false,
-                false,
-                false,
-            );
+            text_block(ui, &format!("generate failed: {error}"), 11.0, t.destructive);
         }
 
         // Transient result card — "not retained" honesty badge.
@@ -1457,15 +1449,7 @@ fn git_context_section(
         });
 
         if let Some(error) = &slot.error {
-            styled_text(
-                ui,
-                &format!("git-context failed: {error}"),
-                11.0,
-                t.destructive,
-                false,
-                false,
-                false,
-            );
+            text_block(ui, &format!("git-context failed: {error}"), 11.0, t.destructive);
         }
 
         if let Some(report) = &slot.report {
@@ -1989,15 +1973,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
             }
 
             if let Some(error) = &props.capability_error {
-                styled_text(
-                    ui,
-                    &format!("capability failed: {error}"),
-                    11.0,
-                    t.destructive,
-                    false,
-                    false,
-                    false,
-                );
+                text_block(ui, &format!("capability failed: {error}"), 11.0, t.destructive);
             }
 
             // `{status.kind === "ready" || capability !== null}` gate.

@@ -650,7 +650,9 @@ fn body(
                         .children(|ui| {
                             ui.text(note.to_string())
                                 .text_size(11.0)
-                                .text_color(tokens.sidebar_muted_foreground);
+                                .text_color(tokens.sidebar_muted_foreground)
+                                .text_align(cpui::Align::Center)
+                                .w_fill();
                         });
                 }
                 ui.column()
@@ -716,7 +718,9 @@ fn center_note(ui: &mut Ui<'_>, s: &str, t: crate::tokens::Tokens) {
         .children(|ui| {
             ui.text(s.to_string())
                 .text_size(12.0)
-                .text_color(t.sidebar_muted_foreground);
+                .text_color(t.sidebar_muted_foreground)
+                .text_align(cpui::Align::Center)
+                .w_fill();
         });
 }
 
@@ -734,10 +738,12 @@ fn empty_state(
         .py(24.0)
         .justify_center()
         .children(|ui| {
-            ui.column().items_center().gap(8.0).children(|ui| {
+            ui.column().w_fill().items_center().gap(8.0).children(|ui| {
                 ui.text("No workspaces yet")
                     .text_size(12.0)
-                    .text_color(t.muted_foreground.alpha(0.7));
+                    .text_color(t.muted_foreground.alpha(0.7))
+                    .text_align(cpui::Align::Center)
+                    .w_fill();
                 let (_, btn) = ui
                     .row()
                     .h(24.0)

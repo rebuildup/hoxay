@@ -4189,7 +4189,9 @@ fn panel_empty_state(
                     ui.text("Open a surface")
                         .text_size(14.0)
                         .font_medium()
-                        .text_color(theme.foreground);
+                        .text_color(theme.foreground)
+                        .text_align(cpui::Align::Center)
+                        .w_fill();
                     ui.column().w_fill().gap(2.0).children(|ui| {
                         for action in &actions {
                             add_action_row(ui, &mut panel.store, scope, action, false);

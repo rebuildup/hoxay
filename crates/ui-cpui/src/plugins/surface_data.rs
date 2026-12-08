@@ -19,6 +19,8 @@
 //! builder).
 
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 
 use herdr_bridge::plugins::{plugin_herdr_skew, PluginListEntry};
 use serde_json::{json, Map, Value};
@@ -39,6 +41,27 @@ use crate::sessions::{
     SESSIONS_CONTRACT_PREFIX, SESSIONS_PLUGIN_ID,
 };
 use protocol_codec::SessionSnapshot;
+
+/// Capture-harness readiness hook (#1015): when
+/// `HOXAY_CPUI_SURFACE_READY_FILE` is set, the first surface props
+/// build that reports a non-`loading` status creates the file so
+/// `scripts/capture22/cpui.sh` can wait for the right-panel surface
+/// to settle instead of racing the fixed settle sleep. Diagnostics
+/// only — never affects rendering; a no-op when the env var is unset.
+fn note_surface_settled() {
+    static READY_FILE: OnceLock<Option<String>> = OnceLock::new();
+    static WROTE: AtomicBool = AtomicBool::new(false);
+    let Some(path) = READY_FILE
+        .get_or_init(|| std::env::var("HOXAY_CPUI_SURFACE_READY_FILE").ok())
+        .as_deref()
+    else {
+        return;
+    };
+    if WROTE.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let _ = std::fs::write(path, b"settled\n");
+}
 
 /// One in-flight bridge call awaiting its `rpc_result`.
 #[derive(Debug)]
@@ -1809,6 +1832,9 @@ impl SurfaceDataHost {
                 "detail": detail,
             }),
         };
+        if status.get("kind").and_then(Value::as_str) != Some("loading") {
+            note_surface_settled();
+        }
         let capability = state.capability.as_ref().map(|c| {
             let mut commands: Vec<String> = c.commands.iter().cloned().collect();
             commands.sort();
@@ -1906,6 +1932,9 @@ impl SurfaceDataHost {
                 "detail": detail,
             }),
         };
+        if status.get("kind").and_then(Value::as_str) != Some("loading") {
+            note_surface_settled();
+        }
         let capability = state.capability.as_ref().map(|c| {
             let mut commands: Vec<String> = c.commands.iter().cloned().collect();
             commands.sort();

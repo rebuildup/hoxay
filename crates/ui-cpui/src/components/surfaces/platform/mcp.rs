@@ -33,7 +33,7 @@ use cpui::{Sizing, Ui};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::overlay::{surface, text as txt};
+use super::overlay::{surface, text as txt, text_block, text_center};
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
 
@@ -232,13 +232,13 @@ fn tool_status(status: Option<&str>) -> &'static str {
 fn centered_status(ui: &mut Ui<'_>, s: &str, cx: &MountCx) {
     let t = cx.tokens;
     ui.column().w_fill().py(16.0).items_center().children(|ui| {
-        txt(ui, s, 12.0, t.muted_foreground);
+        text_center(ui, s, 12.0, t.muted_foreground);
     });
 }
 
 /// `text-2xs` destructive error line (`capability failed:`).
 fn error_line(ui: &mut Ui<'_>, s: &str, cx: &MountCx) {
-    txt(ui, s, 11.0, cx.tokens.destructive);
+    text_block(ui, s, 11.0, cx.tokens.destructive);
 }
 
 /// Section heading — `text-2xs font-medium uppercase tracking-wide

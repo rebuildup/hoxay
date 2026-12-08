@@ -44,7 +44,7 @@ use cpui::{IconName, Ui};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::overlay::{surface, text as txt, type_line_height};
+use super::overlay::{surface, text as txt, text_block, text_center, type_line_height};
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
 
@@ -398,13 +398,13 @@ fn section_heading(ui: &mut Ui<'_>, heading_label: &str, fill: bool, cx: &MountC
 fn centered_status(ui: &mut Ui<'_>, s: &str, cx: &MountCx) {
     let t = cx.tokens;
     ui.column().w_fill().py(16.0).items_center().children(|ui| {
-        txt(ui, s, 12.0, t.muted_foreground);
+        text_center(ui, s, 12.0, t.muted_foreground);
     });
 }
 
 /// `text-2xs text-destructive` error line.
 fn error_line(ui: &mut Ui<'_>, s: &str, cx: &MountCx) {
-    txt(ui, s, 11.0, cx.tokens.destructive);
+    text_block(ui, s, 11.0, cx.tokens.destructive);
 }
 
 /// Closed `Select` — `SelectTrigger` + `SelectValue`. The Web leg

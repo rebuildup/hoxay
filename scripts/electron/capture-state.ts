@@ -247,6 +247,26 @@ try {
     );
     console.log("right-panel innerText:\n" + text);
   }
+  // Right-panel surface settle (#1015): panel surfaces load plugin
+  // data asynchronously after the terminal paints; capturing during
+  // `loading …` photographs a transient the CPUI leg may already
+  // have left (observed as an error-vs-loading narrow diff). Wait for
+  // the seeded machines surface to reach a terminal status; timeout
+  // proceeds with a warning, matching the CPUI ready-file contract.
+  await waitFor(
+    `(() => {
+      const root = document.querySelector("[data-right-panel]")
+        ?? document.querySelector("[data-slot='sheet-popup']");
+      if (!root) return true;
+      const text = root.textContent || "";
+      if (text.includes("loading machines…") || text.includes("loading session…")) return false;
+      return /Saved machines|machine list unavailable|machines plugin|machines contract|machines host|machines unavailable/.test(text);
+    })()`,
+    "right-panel surface settle",
+    15_000,
+  ).catch(() =>
+    console.error("capture-state: warning — panel surface did not settle; capturing anyway"),
+  );
   await sleep(1200);
 
   await evaluate(

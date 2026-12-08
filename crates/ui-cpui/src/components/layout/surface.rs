@@ -149,6 +149,26 @@ fn body_text(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color, medium: bo
         });
 }
 
+/// `body_text` variant for `SurfaceEmpty`'s `text-center` column: the
+/// run claims the container width so wrapping engages and each line
+/// centers — `Sizing::Fit` + `Align::Start` otherwise clips long
+/// titles/descriptions at the panel edge.
+fn centered_body_text(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color, medium: bool) {
+    ui.column()
+        .w_fill()
+        .min_h(super::overlay::type_line_height(size))
+        .justify_center()
+        .children(|ui| {
+            let t = ui
+                .text(s.to_string())
+                .text_size(size)
+                .text_color(color)
+                .text_align(cpui::Align::Center)
+                .w_fill();
+            drop(if medium { t.font_medium() } else { t });
+        });
+}
+
 /// Text carrying a semantic role (h2/h3 → heading) via a surface
 /// overlay, mirroring `dialog.rs`'s title treatment. `fill_w` matches
 /// the Web block-level heading that stretches to its container.
@@ -443,9 +463,9 @@ pub fn render_surface_empty(ui: &mut Ui<'_>, props: &Value, children: &[Node], c
                 .items_center()
                 .gap(4.0)
                 .children(|ui| {
-                    body_text(ui, &title, 14.0, cx.tokens.foreground, true);
+                    centered_body_text(ui, &title, 14.0, cx.tokens.foreground, true);
                     if let Some(d) = &desc {
-                        body_text(ui, d, 12.0, cx.tokens.muted_foreground, false);
+                        centered_body_text(ui, d, 12.0, cx.tokens.muted_foreground, false);
                     }
                     if !children.is_empty() {
                         // Web wraps actions in `mt-2` — cpui has no
