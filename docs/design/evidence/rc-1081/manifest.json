@@ -1,0 +1,139 @@
+{
+ "ticket": "1081",
+ "milestone": "next train after v0.9.0 — release integration acceptance (program #1081)",
+ "hoxay": "release-0-9-0 @ e48190dc",
+ "herdr": "0.9.5, isolated sessions ht3rc1081* / ht3probe / ht3poll / ht3gpui (maintainer's live session never a target)",
+ "surface": "packaged Electron app (release/mac-arm64/hoxay.app, rebuilt at this SHA) + real GPUI host + real CPUI window (hoxay-cpui debug build of the same SHA)",
+ "viewport": "2880x1800 px (retina) = 1440x900 logical",
+ "captures": [
+  {
+   "file": "01_electron_operable.webp",
+   "bytes": 86032,
+   "sha256": "467f5ef3f84d045795f8dcbf5c70a17899d42dff154cd186eb50233362671dab",
+   "note": "Packaged Electron product captured AFTER its own operability probe answered (window.__herdrT3Ui.observe() returning a route) — an earlier capture at a fixed 2.5s delay showed an empty sidebar and was discarded as pre-operable. Live herdr fixture: sidebar lists ui-a/ui-b with tab+pane counts and machine, tab strip shows the focused tab, terminal renders real scrollback lines 362-400 with the user's background image and a cursor."
+  },
+  {
+   "file": "02_cpui_window.webp",
+   "bytes": 37422,
+   "sha256": "76e3859dfeb88cf69817de8d94f7182e5bd6f9978c06ee07e9de79b592b3f39a",
+   "note": "Real CPUI product window (hoxay-cpui) with live herdr data: sidebar lists ui-a/ui-b with tab+pane counts and machine, tab strip shows the focused tab, terminal renders real scrollback lines 362-400 with a cursor. NOT a story fixture. Differences vs the Electron reference (notably the absent terminal background image) are recorded in the R4 visual review."
+  }
+ ],
+ "measurements": {
+  "startup_electron_packaged": {
+   "operable_ms": 17334,
+   "cdp_connect_ms": 13894,
+   "verdict_vs_5s": "FAIL",
+   "note": "spawn-anchored; operable = observe() answers with a route AND health responds (the #640 OPERABLE_PROBE). Phase samples: 14103/14306/14513 ms observe-unavailable, 17334 ms observe-ok."
+  },
+  "startup_electron_packaged_lowload": {
+   "loadavg": [
+    20.8,
+    31.2,
+    39.6
+   ],
+   "sidebar_ready_ms": 7078,
+   "verdict_vs_5s": "FAIL",
+   "note": "Re-run at loadavg 20 (down from 50) still fails — the miss is not load."
+  },
+  "startup_gpui_native": {
+   "bridge_ready_ms": 1863,
+   "window_open_ms": 318,
+   "view_firstFrame_ms": 1041,
+   "verdict_vs_5s": "PASS",
+   "note": "Product's own startup.* marks (crates/herdr-ui/src/startup.rs): app_init 0, window_open 318, bridge_hostStart 806, bridge_hubStartDone 816, view_construct 1039, view_firstFrame 1041, bridge_ready 1863."
+  },
+  "startup_cpui_native": {
+   "bridge_ready_ms": 185,
+   "view_firstFrame_ms": 122,
+   "verdict_vs_5s": "PASS",
+   "note": "CPUI product path startup.* marks observed in the native workflow leg."
+  },
+  "resource_reclaim_note": "The soak covers renderer heap stability (17 MB flat over 600 s). Process-level resource reclamation (the app's exit leaving no orphaned children, and the herdr server still alive) is covered by the harness's reap-only-what-we-spawned contract plus the release-spec distribution contract; it was not separately measured as a resource figure in this session.",
+  "startup_electron_packaged_windows": {
+   "verdict": "NOT MEASURED (neither pass nor fail)",
+   "one_run_value_ms": 986,
+   "reproducible": false,
+   "note": "One run measured 986 ms with herdr reachable (health payload: reachable:true, herdr 0.9.5, protocol 22). Re-running the identical probe on the same binary and session does NOT reproduce: the packaged app stops binding its CDP port, the GPU process crashes with exitCode=34 on every run, and the app binds no TCP port at all. The reproduction condition is unknown, so this is recorded as not measured rather than as a pass. See issue #1090.",
+   "issue": "1090"
+  }
+ },
+ "corpus": {
+  "native_workflow": {
+   "verdict": "PASS 6/6",
+   "loadavg": [
+    26,
+    35,
+    42
+   ],
+   "tasks": {
+    "terminal.editor.roundtrip_ms": 8129,
+    "terminal.scrollback.read_ms": 12963,
+    "agents.visibility_ms": 2648,
+    "agents.blocked.prompt_ms": 8125,
+    "workspace.switch.continuity_ms": 5687,
+    "client.restart.continuity_ms": 1561
+   }
+  },
+  "electron_gui": {
+   "verdict": "FAIL",
+   "failures": [
+    "startup.operable: stuck at observe-unavailable — spawn→operable exceeded 5000ms"
+   ]
+  },
+  "electron_gui_soak": {
+   "verdict": "PASS 85/85",
+   "duration_ms": 600000,
+   "interval_ms": 5000,
+   "probes": 85,
+   "heap_mb": {
+    "first": 17,
+    "last": 17,
+    "max": 17
+   },
+   "loadavg": [
+    25,
+    32,
+    30
+   ],
+   "note": "The packaged Electron app on macOS, 600 s soak at 5 s intervals against an isolated herdr session. Every workspace-switch probe reflected within the 10 s liveness bound. JS heap flat at 17 MB across the whole run (no leak). Issue #649's hang does not reproduce at this SHA."
+  },
+  "windows_electron_corpus": {
+   "verdict": "NOT MEASURED",
+   "blockers": [
+    "fixture sent a POSIX `sh -c` command, so the Windows pane (PowerShell) produced no scrollback — fixed and verified on the real device (365 rows per workspace), issue #1089",
+    "the packaged app stops binding its CDP port (GPU process crash exitCode=34, no TCP listener), so no leg can be driven — issue #1090"
+   ]
+  }
+ },
+ "not_verified": [
+  "Windows 11 — the packaged app does not bind a CDP port (GPU process crash), so startup is not reproducible and no corpus leg (workspace switch / terminal scroll / workflow) can be driven. Issues #1089 and #1090.",
+  "600s soak — not run in this session (TUI leg only, on macOS)",
+  "GPUI 600s soak — no native soak driver exists",
+  "remote / SSH machine leg — not run",
+  "managed install -> update -> rollback — not run (distribution defects unresolved, issue #1085)",
+  "IME on a real OS input method — not run",
+  "CPUI plugin surfaces — 14 of 16 kinds are placeholders (issue #1084)"
+ ],
+ "visual_review": {
+  "method": "Independent reviewer read the actual rendered images (Electron packaged product and the real CPUI window) against the canonical Electron/T3 reference, and reported structure, icons, typography, colour/surface, terminal surface, and operability defects with pixel coordinates.",
+  "verdict": "NOT visually equivalent — 8 defects found, in priority order",
+  "defects": [
+   "terminal canvas background image absent in CPUI (Electron renders the user's starfield; CPUI canvas is flat #000000)",
+   "header band carries grain + 1px vertical seams every 256 logical px in CPUI, and the canvas starts at 60 logical px instead of the contracted 52 (8px off the app-shell layout contract)",
+   "header breadcrumb type ~20% smaller in CPUI (ui-a cap 7.5 vs 10 logical px; separator '/' 9.5 vs 12.5)",
+   "agent '?' badge clipped by a hard edge with a rectangular block behind it (both sidebar rows and the tab pill); robot glyph 15.5 vs 18.5 logical px",
+   "tab pill drawn as an outlined rect 10 logical px wider, not the reference's filled chip",
+   "icons and labels ~35% brighter in CPUI (rgb(163,163,163) vs rgb(121,121,121)); selected-row fill darker (#1b1b1b vs #202020)",
+   "sidebar row spacing looser in CPUI (title->meta gap 5.5 logical px wider, second row 7 px lower); gear misaligned from its own magnifier (15 vs 17 logical px)",
+   "pane label w2:p1 shifted 20 logical px left in CPUI; right cluster gaps wider"
+  ],
+  "provenance_check": {
+   "concern": "The reviewer observed ~19% of the CPUI PNG being byte-identical to the Electron PNG and questioned whether the CPUI evidence was independently rendered.",
+   "verification": "Pixel comparison run independently: 1006731 / 5184000 = 19.42% byte-identical; sidebar interior 98.67%, canvas 0.00%, header band 0.01%.",
+   "explanation": "The identical region is the sidebar grain only. Both backends draw the SAME canonical asset (--surface-grain, a 256px fractal-noise tile: the SVG feTurbulence in src/index.css:629 and assets/cpui/surface-grain.png included by crates/ui-cpui/src/grain.rs). The canvas is 0% identical, so the images are two independent renders sharing one canonical texture — a faithful-port artifact, NOT a derived or doctored image.",
+   "verdict": "The reviewer concern is REFUTED; the CPUI capture is valid independent product evidence."
+  },
+  "issue": "1088"
+ }
+}

@@ -87,6 +87,8 @@ pub mod perf_driver;
 pub mod perf_report;
 #[path = "core/persist.rs"]
 pub mod persist;
+#[path = "core/instance_lock.rs"]
+pub mod instance_lock;
 #[path = "core/plugins.rs"]
 pub mod plugins;
 #[path = "plugins/code/project_scripts.rs"]
@@ -242,6 +244,25 @@ fn window_options_shared() -> WindowOptions {
     }
 }
 
+/// Take the single-instance lock for the herdr session this process will
+/// attach to (issue #1085).
+///
+/// The session is identified by the herdr socket path, which is exactly
+/// what distinguishes one session from another — `HERDR_SOCKET` when
+/// set, else the platform default. The lock lives beside the product's
+/// own state so it follows the profile.
+///
+/// The lock is released explicitly when the app returns. It does not
+/// have to be: a lock whose owner died is reclaimed by the liveness
+/// check on the next launch, so an unclean exit costs nothing but a
+/// pid-liveness probe.
+fn instance_guard() -> Option<(instance_lock::InstanceState, std::path::PathBuf, String)> {
+    let session = herdr_bridge::herdr_socket_path();
+    let state_dir = crate::persist::config_dir()?;
+    let state = instance_lock::acquire(&state_dir, &session);
+    Some((state, state_dir, session))
+}
+
 /// Application entry: GPUI app + one main window hosting [`app_view::AppView`].
 pub fn run() {
     // Issue #609: anchor the startup clock at the earliest Rust
@@ -250,6 +271,19 @@ pub fn run() {
     // on the native shell like it was on Electron.
     startup::init();
     startup::mark("app.init");
+    // Issue #1085: one product instance per herdr session. Two hoxay
+    // processes against one session fight over the operator role and
+    // the pane focus, and one of the windows silently stops
+    // responding. The guard refuses the second instance; it never
+    // touches the owning process or the herdr server (ADR-0039).
+    let guard = instance_guard();
+    if let Some((instance_lock::InstanceState::AlreadyRunning(pid), _, _)) = guard {
+        eprintln!(
+            "herdr-ui: another hoxay instance (pid {pid}) already owns this herdr \
+             session; not starting a second one"
+        );
+        return;
+    }
     let app = gpui::Application::new().with_assets(agent_identity::AgentIconAssets);
     app.run(|cx: &mut App| {
         let options = window_options();
@@ -280,4 +314,11 @@ pub fn run() {
             }
         }
     });
+    // Release the session lock (issue #1085) so the next launch is not
+    // held back by this instance's lock. A lock whose owner died is
+    // reclaimed by the liveness check anyway, so this is a courtesy, not
+    // a correctness requirement.
+    if let Some((instance_lock::InstanceState::Acquired, dir, session)) = guard {
+        instance_lock::release(&dir, &session);
+    }
 }

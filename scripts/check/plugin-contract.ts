@@ -484,6 +484,13 @@ function runChecks(
   if (!bridgeRs.includes("plugin_cli_argv") || !bridgeRs.includes("/bin/")) {
     bad("exec_argv", "crates/herdr-bridge contract exec argv drifted");
   }
+  // Issue #1082: a plugin install that predates the native-binary layout
+  // still carries only `src/cli.ts`. The Electron bridge must keep a
+  // fallback for it — dropping the fallback makes every capability probe
+  // fail for those installs and takes all plugin surfaces down with it.
+  if (!pluginsTs.includes('"bun", "run", "src/cli.ts"')) {
+    bad("exec_argv", "server/plugins.ts legacy plugin layout fallback drifted (issue #1082)");
+  }
 
   /* ---- conformance fixture integrity + consumers ---- */
   let conf: { cases?: ConformanceCase[] } | null = null;
