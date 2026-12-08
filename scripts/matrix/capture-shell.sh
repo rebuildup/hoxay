@@ -500,6 +500,38 @@ run_leg() { # $1 = scenario name (dashes ok), $2 = underscored fn suffix
   HERDR_VERIFY_SESSION="$SESSION" \
     bun scripts/electron/capture-state.ts "$OUT/$sc/electron.png" "$VITE_BASE" \
     || fail "electron leg failed: $sc"
+  # Canvas sanity: the CPUI ready-file gate observes paint ops, not the
+  # presented surface — a window-server compositing flake can yield a
+  # fully black canvas while ops ran normally (observed 2026-12-08,
+  # 2 of 4 `single` runs). Warn when the settled CPUI canvas is
+  # degenerate vs the same-run Electron leg; healthy pairs sit near
+  # 50% lit-pixel ratio, the flake near 2%.
+  python3 - "$OUT/$sc" <<'PY' || true
+import glob, sys
+from PIL import Image
+import numpy as np
+
+sc_dir = sys.argv[1]
+settled = sorted(glob.glob(f"{sc_dir}/cpui/*-settled.png"))
+electron = f"{sc_dir}/electron.png"
+if not settled or not __import__("os").path.exists(electron):
+    sys.exit(0)
+
+def lit(path):
+    a = np.asarray(Image.open(path).convert("L"), dtype=np.float32)
+    h, w = a.shape
+    c = a[int(h * 0.075) :, int(w * 0.17) : int(w * 0.78)]
+    return int((c > 100).sum())
+
+e, c = lit(electron), lit(settled[-1])
+if e > 500 and c * 5 < e:
+    print(
+        f"capture-shell-matrix: warning — {sc_dir} canvas looks "
+        f"unpainted (cpui_lit={c} vs electron_lit={e}); suspect "
+        "window-server capture flake, re-run the scenario",
+        file=sys.stderr,
+    )
+PY
 }
 
 # --- scenario table -------------------------------------------------------
