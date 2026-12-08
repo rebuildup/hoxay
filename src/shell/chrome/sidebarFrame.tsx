@@ -1,7 +1,7 @@
 /*
  * Sidebar chrome — port of T3 Code's components/sidebar/SidebarChrome.tsx
  * structure (issue #83, ADR-0008): topbar-height drag-region header with
- * brand + Electron history navigation + environment-identification pill,
+ * brand + Electron history navigation + env-identification pill,
  * and a footer utility icon row.
  * Local changes: hoxay brand, real bridge machines for the pill, no
  * i18n/update-pill/undo-notice subsystems.
@@ -74,7 +74,7 @@ export const SidebarChromeHeader = function SidebarChromeHeader({
                 on the zinc-50 sidebar where secondary blends into the canvas
                 (issue #128). */}
             {/* oxlint-disable-next-line herdr-t3/no-raw-badge -- persistent environment identifier is classification, not status metadata (AC-003) */}
-            <Badge data-environment-identification="pill" size="sm" variant="outline">
+            <Badge data-env-identification="pill" size="sm" variant="outline">
               {machineInfo?.label}
             </Badge>
           </div>

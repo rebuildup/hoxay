@@ -96,4 +96,26 @@ if [[ $# -gt 0 ]]; then
 fi
 # No `exec`: the EXIT trap owns the watchdog kill and the spawned-pid
 # reap — replacing the shell would leak the lease and the session.
-bun quality/terminal-parity/run.ts workflow --side native --session "$SESSION"
+#
+# NATIVE_LEG selects which native leg this wrapper runs:
+#   workflow (default) — the behavioural development corpus
+#   soak              — the sustained-use leg (stability.long-run)
+# Both drive the same product host over the same isolated session.
+NATIVE_LEG="${NATIVE_LEG:-workflow}"
+case "$NATIVE_LEG" in
+  workflow)
+    bun quality/terminal-parity/run.ts workflow --side native --session "$SESSION"
+    ;;
+  soak)
+    # The soak fixture is the same shape the workflow leg seeds; the
+    # soak drives workspace switches instead of the development corpus.
+    bun quality/terminal-parity/run.ts seed --session "$SESSION" --fixture-out "$DIAG_DIR/soak-fixture.json" >/dev/null
+    bun quality/terminal-parity/run.ts soak-native --session "$SESSION" \
+      --fixture "$DIAG_DIR/soak-fixture.json" \
+      --duration-ms "${SOAK_DURATION_MS:-600000}" --interval-ms "${SOAK_INTERVAL_MS:-5000}"
+    ;;
+  *)
+    echo "native.sh: NATIVE_LEG must be workflow or soak, got '$NATIVE_LEG'" >&2
+    exit 2
+    ;;
+esac

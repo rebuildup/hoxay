@@ -100,6 +100,26 @@ review (issue #1081 comment) and include the terminal background image
 present in Electron and absent in CPUI. The CPUI window also renders at
 2× device pixels (2880×1800) — same logical 1440×900 shell.
 
+## Sustained use: 600 s on both macOS backends
+
+| Path | Duration | Probes | Verdict |
+| --- | --- | --- | --- |
+| Electron (packaged, macOS) | 600 s @ 5 s | 85/85 | **PASS** |
+| GPUI native (macOS) | 600 s @ 5 s | 82/82 | **PASS** |
+
+The Electron leg drives the app over CDP; each probe clicks a
+workspace row and requires the observation path to answer within a 10 s
+liveness bound. The renderer heap stayed flat at 17 MB across the whole
+run, so there is no leak. Issue #649's hang does not reproduce at this
+SHA.
+
+The native leg is **new** — there was no native soak driver before this
+work, so this is the first long-run measurement of the shipping macOS
+path. It drives the GPUI host over the same conformance transport the
+workflow leg uses, alternating a workspace switch (the routine operation
+#649 observed stalling) and then requiring the client to still answer.
+82/82 probes passed with no failure.
+
 ## Independent visual review (R4)
 
 An independent reviewer read the actual rendered images — the packaged

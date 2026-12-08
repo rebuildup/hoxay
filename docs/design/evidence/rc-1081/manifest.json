@@ -104,12 +104,23 @@
     "fixture sent a POSIX `sh -c` command, so the Windows pane (PowerShell) produced no scrollback — fixed and verified on the real device (365 rows per workspace), issue #1089",
     "the packaged app stops binding its CDP port (GPU process crash exitCode=34, no TCP listener), so no leg can be driven — issue #1090"
    ]
+  },
+  "native_soak": {
+   "verdict": "PASS 82/82",
+   "duration_ms": 600000,
+   "interval_ms": 5000,
+   "probes": 82,
+   "loadavg": [
+    40,
+    27,
+    22
+   ],
+   "note": "The GPUI native product path (the macOS default backend), 600 s sustained-use leg against an isolated herdr session. Each probe alternates a workspace switch — the routine operation #649 observed stalling in the packaged app — and then requires the client to still answer. 82/82 probes passed with no failure. The leg itself is new: there was no native soak driver before, so this is the first long-run measurement of the shipping macOS path."
   }
  },
  "not_verified": [
   "Windows 11 — the packaged app does not bind a CDP port (GPU process crash), so startup is not reproducible and no corpus leg (workspace switch / terminal scroll / workflow) can be driven. Issues #1089 and #1090.",
-  "600s soak — not run in this session (TUI leg only, on macOS)",
-  "GPUI 600s soak — no native soak driver exists",
+  "600s soak — the Electron (macOS) and native (GPUI) legs are now measured and PASS; the Windows leg is not, for the reason above",
   "remote / SSH machine leg — not run",
   "managed install -> update -> rollback — not run (distribution defects unresolved, issue #1085)",
   "IME on a real OS input method — not run",
@@ -134,9 +145,47 @@
    "explanation": "The identical region is the sidebar grain only. Both backends draw the SAME canonical asset (--surface-grain, a 256px fractal-noise tile: the SVG feTurbulence in src/index.css:629 and assets/cpui/surface-grain.png included by crates/ui-cpui/src/grain.rs). The canvas is 0% identical, so the images are two independent renders sharing one canonical texture — a faithful-port artifact, NOT a derived or doctored image.",
    "verdict": "The reviewer concern is REFUTED; the CPUI capture is valid independent product evidence."
   },
-  "issue": "1088"
+  "issue": "1088",
+  "independent_reverification": {
+   "method": "Pixel measurement of the two captures, run separately from the reviewer, to confirm the geometry claims rather than take them on trust.",
+   "results": {
+    "sidebar_border": "Both images place the sidebar divider at device x=510-511 (255 logical) — matches the app-shell contract, no divergence.",
+    "cpui_canvas_start": "CPUI's first fully-black canvas row is device 120 = 60 logical; the contract says the header is 52 logical px. The 8 px divergence is confirmed.",
+    "terminal_gutter_text": "Both images start their gutter digits at device row 42 (Electron) / 45 (CPUI) = 21 / 22 logical, i.e. the text baseline sits at the same place; the 8 px difference is in where the canvas region itself begins, not in the text position.",
+    "breadcrumb_typography": "CORRECTION: the reviewer's '~20% smaller in CPUI' claim is inverted. Pixel measurement of the same header band gives identical cap height (rows 42..61 device = 10 logical px in both) and a WIDER CPUI text run (51.5 vs 40.5 logical px). The CPUI breadcrumb is not smaller.",
+    "icon_brightness": "CONFIRMED: the search icon's bright pixels average rgb(125) in Electron vs rgb(158) in CPUI (~26% brighter), matching the reviewer's report of a systematic icon-stroke brightness divergence.",
+    "tab_pill_surface": "PARTIALLY CONFIRMED: the Electron tab band is dominated by pure black (12258 px) with a #141414 accent and a #1a1a1a surface, while the CPUI band is a grain field (2-4 per channel) with no comparable accent — the surfaces genuinely differ, though the reviewer's specific fill/border values were sampled from a different offset."
+   },
+   "note": "The sidebar geometry matches; the divergence is in the header/canvas boundary and the header band's surface treatment."
+  }
  },
  "host": "macOS darwin arm64, 10 CPUs",
  "candidate_sha": "e48190dc (release-0-9-0)",
- "base_note": "The candidate was measured at release-0-9-0 HEAD e48190dc. This work is stacked on #1080 (the guard-convention remediation), so the commits that carry it sit on a later base; the measured product behaviour is the same product code."
+ "base_note": "The candidate was measured at release-0-9-0 HEAD e48190dc. This work is stacked on #1080 (the guard-convention remediation), so the commits that carry it sit on a later base; the measured product behaviour is the same product code.",
+ "distribution_contract": {
+  "herdr_auto_start_cold_start": {
+   "verdict": "PASS",
+   "note": "ADR-0039: with no herdr server running for the session, launching the native app started one and the app reached bridge_ready. Quitting the app left the herdr server running — herdr's lifecycle is not the client's to own.",
+   "observed": {
+    "before": "status: not running",
+    "after_launch": "status: running",
+    "startup_marks_ms": {
+     "app_init": 0,
+     "window_open": 684,
+     "view_construct": 1636,
+     "bridge_ready": 3357
+    },
+    "after_app_exit": "status: running"
+   }
+  },
+  "single_instance_guard": {
+   "verdict": "PASS",
+   "note": "Two live instances against one session: the second refuses to start, the first continues, and the lock is released on quit. Verified on both the Electron and the native path.",
+   "evidence": "issue #1085"
+  },
+  "managed_install_update_rollback": {
+   "verdict": "NOT RUN",
+   "note": "The distribution defects in issue #1085 are unresolved (pc-setup has no cpui flavor, the flavor->bundle-id mapping is single-valued, and the CPUI bundle is rejected by the bundle-id check). A managed install -> update -> rollback leg cannot certify a candidate whose distribution contract is still open."
+  }
+ }
 }

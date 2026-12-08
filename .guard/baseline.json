@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "findings": [
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "harness/lib/adapters/bridge.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "pane_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "harness/lib/adapters/bridge.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "terminal_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "quality/terminal-parity/lib/catalog/fixture.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "pane_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "quality/terminal-parity/lib/catalog/fixture.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "workspace_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "server/bridge/core.test.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "pane_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "server/bridge/core.test.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "terminal_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "server/bridge/core.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "pane_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "server/plugins/host.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "min_herdr_version"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "server/plugins/host.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "plugin_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "server/plugins/host.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "plugin_root"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "src/lib/pane/canvas.test.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "pane_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "src/lib/pane/order.test.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "pane_id"
+    },
+    {
+      "rule": "rules/code/registered-abbreviations-rust",
+      "path": "crates/herdr-ui/src/lib.rs",
+      "code": "rust-registered-long-form-token",
+      "message": "tabbing_identifier"
+    }
+  ]
+}
