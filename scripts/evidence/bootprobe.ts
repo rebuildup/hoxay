@@ -61,14 +61,17 @@ function evaluate(expr: string): Promise<any> {
   return new Promise((res) => pending.set(id, res));
 }
 
+const SKIP_OBSERVE = process.env.BOOTPROBE_SKIP_OBSERVE === "1";
 const PROBE = `(async()=>{
   const d = window.__herdrT3Diag?.dump?.() ?? null;
-  let obs = "none";
-  try {
-    const s = await window.__herdrT3Ui?.observe?.();
-    obs = s && typeof s === "object" ? "ok:" + (s.route ?? "?") : "bad";
-  } catch (e) { obs = "err:" + String(e).slice(0, 60); }
-  const pend = (d?.pendingRpcs ?? []).map(p => ({ m: p.method, age: Date.now() - (p.sentAt ?? Date.now()) }));
+  let obs = "skipped";
+  if (${!SKIP_OBSERVE}) {
+    try {
+      const s = await window.__herdrT3Ui?.observe?.();
+      obs = s && typeof s === "object" ? "ok:" + (s.route ?? "?") : "bad";
+    } catch (e) { obs = "err:" + String(e).slice(0, 60); }
+  }
+  const pend = (d?.pendingRpcs ?? []).map(p => ({ m: p.method, mc: p.machine, age: p.ageMs }));
   return JSON.stringify({
     t: Date.now(), perf: Math.round(performance.now()), rs: document.readyState, obs,
     navAge: d?.lastNavigate?.ageMs ?? null, navHash: d?.lastNavigate?.hash ?? null,
