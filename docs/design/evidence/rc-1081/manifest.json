@@ -119,11 +119,12 @@
   }
  },
  "not_verified": [
-  "Windows 11 — RESOLVED since this manifest: the CDP-bind failure did not reproduce (#1090 closed); corpus legs pass (#1089), packaged startup passes the 5 s contract (#1083 closed), the packaged gui leg passes at 46a54db1 (docs/design/evidence/tui-parity/46a54db1-win/), and the 600 s packaged soak passes 119/119 (docs/design/evidence/rc-1081/soak-gui-win-46a54db1/). Still unmeasured on Windows: IME, clipboard, and the POSIX-only tui/native corpus legs.",
+  "Windows 11 — RESOLVED since this manifest: the CDP-bind failure did not reproduce (#1090 closed); corpus legs pass (#1089), packaged startup passes the 5 s contract (#1083 closed), the packaged gui leg passes at 46a54db1 (docs/design/evidence/tui-parity/46a54db1-win/), and the 600 s packaged soak passes 119/119 (docs/design/evidence/rc-1081/soak-gui-win-46a54db1/). Still unmeasured on Windows: IME and the POSIX-only tui/native corpus legs (clipboard is covered by the OSC 52 entry below — confirmed undelivered, not merely unmeasured).",
   "600s soak — PASS on all four surfaces: macOS packaged Electron (re-verified at d7850d48, 76/76), macOS GPUI native (82/82 above), Windows packaged Electron (119/119 at 46a54db1), and the herdr TUI baseline (117/117 at 449e6034 — the leg required fixing tui/pty.py shadowing the stdlib pty module, renamed to pty_driver.py)",
   "remote / SSH machine leg — RUN and PASS on macOS Electron → device-windows (2026-12-08, docs/design/evidence/rc-1081/remote-ssh-leg-238def27/): real endpoints.json registry, machine_connect fired, remote workspaces rendered, snapshot RPCs ok. GPUI native host's remote path shares herdr-bridge but was not separately leg-verified.",
   "managed install -> update -> rollback — not run (distribution defects unresolved, issue #1085)",
   "IME on a real OS input method — not run",
+  "OSC 52 clipboard + BEL — confirmed NOT delivered end-to-end on any surface (2026-12-08, hoxay#1101 / herdrdev/herdr#6381): herdr consumes both in its own emulator and forwards only to foreground ClientShell clients, which the TerminalHello attach path never becomes. Engine-side handlers (#938) verified by unit test but unreachable in production; release-notes corrected to declare the limitation.",
   "CPUI plugin surfaces — 14 of 16 kinds are placeholders (issue #1084)"
  ],
  "not_verified_updates": "Entries above were refreshed after the manifest's candidate_sha measurement to reflect later verified evidence; the measurements/corpus sections remain the point-in-time record at e48190dc.",

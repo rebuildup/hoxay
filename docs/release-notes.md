@@ -44,8 +44,9 @@ Windows 11 hardware.
 - **Windows corpus coverage is partial.** `seed`, `gui`,
   `seed-workflow` and `workflow --side gui` pass on Windows 11
   (#1089), but `tui`/`workflow --side tui` and `--side native` are
-  POSIX-only harness paths and were not run; Windows IME and
-  clipboard are likewise unmeasured. `agents.blocked.prompt` is
+  POSIX-only harness paths and were not run; Windows IME is likewise
+  unmeasured (clipboard is covered separately — confirmed undelivered,
+  see Terminal below). `agents.blocked.prompt` is
   nondeterministic on Windows (real-agent timing).
 - **CPUI is a candidate, not a supported path.** No layer of the CPUI
   layer gate is `accepted`; 14 of 16 plugin surface kinds, the settings
@@ -60,7 +61,8 @@ Windows 11 hardware.
 - **Windows coverage is partial.** The corpus fixture's POSIX-only
   commands were made platform-aware and the Windows legs now pass
   (#1089); the earlier CDP-bind failure did not reproduce (#1090).
-  Windows IME and clipboard remain unmeasured, and the `tui`/`native`
+  Windows IME remains unmeasured (clipboard confirmed undelivered —
+  see Terminal below), and the `tui`/`native`
   corpus legs are POSIX-only.
 - **Soak coverage is complete for the shipped surfaces.** 600 s soaks
   passed on macOS for the packaged Electron app (76/76 —
@@ -103,9 +105,12 @@ Windows 11 hardware.
 
 ### Terminal
 
-- OSC 52 clipboard writes reach the platform clipboard (#938).
-- The bell dot drains 900 ms after a BEL, matching the Electron
-  terminal (#938).
+- OSC 52 clipboard writes and BEL bells are **not delivered end-to-end**
+  in this release: herdr consumes them in its own emulator and forwards
+  them only to foreground ClientShell clients, which the hoxay terminal
+  attach path never becomes (hoxay#1101, herdrdev/herdr#6381). The
+  client-side handlers landed in #938 and activate once herdr routes the
+  events to attach clients.
 - Mouse-button edges and raw modifiers are honoured for terminal SGR
   sequences (#908).
 - Terminal diagnostics are included in forensics stall dumps (#1047).
