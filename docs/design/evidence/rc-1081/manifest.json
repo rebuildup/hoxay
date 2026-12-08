@@ -116,6 +116,11 @@
     22
    ],
    "note": "The GPUI native product path (the macOS default backend), 600 s sustained-use leg against an isolated herdr session. Each probe alternates a workspace switch — the routine operation #649 observed stalling in the packaged app — and then requires the client to still answer. 82/82 probes passed with no failure. The leg itself is new: there was no native soak driver before, so this is the first long-run measurement of the shipping macOS path."
+  },
+  "pane_ops_equivalence": {
+   "verdict": "GUI leg FLAKY under load — not counted PASS",
+   "attempts": "4 runs at 89d76437 (docs/design/evidence/tui-parity/89d76437*/): TUI leg 12/12 PASS every run; GUI leg failed postcondition-20s at focus-left x2 and unzoom x2, different steps each run, loadavg 19-23",
+   "assessment": "consistent with the documented #684 harness-side flake (pointer-driving races; ops verified server-side by the native ops-live leg). Re-run on a quiet host during R5 freeze before counting PASS."
   }
  },
  "not_verified": [
