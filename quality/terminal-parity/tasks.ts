@@ -205,11 +205,19 @@ export async function seedWorkflowFixture(ctx: WorkflowCtx): Promise<WorkflowFix
   // Real content: the editor pane runs Neovim on a seeded file (the
   // editor task drives it through the client), and the scrollback pane
   // produces numbered rows with a marker at the TOP of the buffer.
+  // `pane run` types a command line into the pane's shell — `sh` on
+  // Unix, PowerShell on Windows (issue #1089) — so the commands are
+  // selected per platform like the scrollback fixture does.
+  const isWindows = process.platform === "win32";
   ctx.herdr([
     "pane",
     "run",
     panes["wf-edit"],
-    `sh -c 'printf "seed\\n" > ${editFile}; exec nvim -u NONE ${editFile}'`,
+    isWindows
+      ? // PowerShell has no `exec`, but a native exe already runs in the
+        // foreground; `Set-Content` reproduces `printf "seed\n" > file`.
+        `Set-Content -LiteralPath '${editFile}' -Value "seed\`n" -NoNewline -Encoding ascii; nvim -u NONE '${editFile}'`
+      : `sh -c 'printf "seed\\n" > ${editFile}; exec nvim -u NONE ${editFile}'`,
   ]);
   // Neovim asks the pane's pty for the background colour; a herdr pane
   // does not answer that query, so nvim starts with a warning and waits
@@ -221,7 +229,11 @@ export async function seedWorkflowFixture(ctx: WorkflowCtx): Promise<WorkflowFix
     "pane",
     "run",
     panes["wf-scroll"],
-    `sh -c 'echo TOP-MARKER; i=1; while [ $i -le 800 ]; do echo SCROLL-$i; i=$((i+1)); done'`,
+    isWindows
+      ? // PowerShell: `1..800` is the range operator; the bare string
+        // emits TOP-MARKER like `echo` does.
+        `"TOP-MARKER"; 1..800 | ForEach-Object { "SCROLL-$_" }`
+      : `sh -c 'echo TOP-MARKER; i=1; while [ $i -le 800 ]; do echo SCROLL-$i; i=$((i+1)); done'`,
   ]);
 
   // Real agents, started through herdr's own entry point
