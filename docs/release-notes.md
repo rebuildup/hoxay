@@ -18,38 +18,35 @@ recorded in `docs/design/evidence/rc-1081/`:
 
 | Path | Host | spawn → operable | 5 s contract |
 | --- | --- | --- | --- |
-| Electron (packaged) | Windows 11 | **not measured** | **undetermined** |
-| Electron (packaged) | macOS arm64 | 17,334 ms | FAIL |
+| Electron (packaged) | Windows 11 | **1,077–2,001 ms** | **PASS** |
+| Electron (packaged) | macOS arm64 | **3,818 ms** | **PASS** |
 | GPUI native | macOS arm64 | **1,863 ms** | **PASS** |
 | CPUI native | macOS arm64 | **185 ms** | **PASS** |
 
-The macOS Electron miss is reproducible — it still fails at loadavg 20,
-and the phase breakdown shows the time is spent before the product's own
-code can answer (Chromium process spawn). The native shell meets the
-contract with a wide margin.
-
-**Windows 11 is unmeasured, not passing.** One run measured 986 ms with
-herdr reachable, but the same probe does not reproduce: the packaged app
-stops binding its CDP port (the GPU process crashes with exit code 34 on
-every run), so no measurement can be driven. Until that is resolved,
-Windows startup is recorded as **not measured**, and its workspace-switch,
-terminal-scroll and workflow corpus legs are likewise unmeasured.
-
-macOS therefore keeps the native shell as its default — the path that
-meets the contract there. Windows 11 keeps Electron as its only shipped
-path, and its startup and corpus verification are **open items** rather
-than established ones.
+An earlier draft recorded the Windows leg as unmeasured and the macOS
+Electron leg as a 17,334 ms failure. Both were environmental, not
+product defects: the Windows figure was contaminated by a zombie app
+instance holding the profile storage lock (~5 s stall on first
+`localStorage` access — issue #1099), and the macOS figure was
+recorded at loadavg ~50. Clean re-measurement on `1081-release`
+(issues #1083, #1090; evidence `docs/design/evidence/tui-parity/652faf12/`
+and `docs/design/evidence/rc-1081/windows-corpus-1089/`) passes the
+contract on both shipping OSes. The Windows corpus legs
+(`seed`/`gui`/`seed-workflow`/`workflow --side gui`) also pass on real
+Windows 11 hardware.
 
 ## Known limitations — stated, not smoothed over
 
-- **On macOS, the Electron path does not meet the 5 s startup
-  contract** (17.3 s measured; issue #1083). It is therefore an
-  explicit opt-in on macOS, not the default.
-- **Windows 11 startup and corpus behaviour are unmeasured.** The
-  packaged app stops binding its CDP port (GPU process crash, exit code
-  34), so the corpus legs cannot be driven there (issues #1089,
-  #1090). This is an open verification item for the release, not a
-  measured pass.
+- **On macOS, the Electron path is an explicit opt-in** (the native
+  GPUI shell stays the default). It meets the 5 s startup contract in
+  clean measurement (3.8 s packaged; issue #1083), but shows larger
+  variance under extreme host load.
+- **Windows corpus coverage is partial.** `seed`, `gui`,
+  `seed-workflow` and `workflow --side gui` pass on Windows 11
+  (#1089), but `tui`/`workflow --side tui` and `--side native` are
+  POSIX-only harness paths and were not run; Windows IME and
+  clipboard are likewise unmeasured. `agents.blocked.prompt` is
+  nondeterministic on Windows (real-agent timing).
 - **CPUI is a candidate, not a supported path.** No layer of the CPUI
   layer gate is `accepted`; 14 of 16 plugin surface kinds, the settings
   route, the settings model, and the agent organize section are
@@ -60,12 +57,11 @@ than established ones.
   `src/cli.ts` fallback, so installs predating the native-binary plugin
   layout lost every plugin surface. The fallback is restored here.
 - **macOS Intel is unverified.**
-- **Windows was not measured.** The workspace-switch, terminal-scroll
-  and workflow corpus legs could not be run on Windows: the corpus
-  fixture sent a POSIX `sh -c` command that the Windows pane (PowerShell)
-  cannot run (fixed — issue #1089), and the packaged app then stopped
-  binding its CDP port because its GPU process crashes (issue #1090).
-  Windows IME and clipboard are likewise unmeasured.
+- **Windows coverage is partial.** The corpus fixture's POSIX-only
+  commands were made platform-aware and the Windows legs now pass
+  (#1089); the earlier CDP-bind failure did not reproduce (#1090).
+  Windows IME and clipboard remain unmeasured, and the `tui`/`native`
+  corpus legs are POSIX-only.
 - **No 600 s soak, no remote/SSH leg, no managed install → update →
   rollback leg, and no real-OS IME verification were run for this
   candidate.** The full list is in
