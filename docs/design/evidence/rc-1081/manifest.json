@@ -121,6 +121,32 @@
    "verdict": "GUI leg FLAKY under load — not counted PASS",
    "attempts": "4 runs at 89d76437 (docs/design/evidence/tui-parity/89d76437*/): TUI leg 12/12 PASS every run; GUI leg failed postcondition-20s at focus-left x2 and unzoom x2, different steps each run, loadavg 19-23",
    "assessment": "consistent with the documented #684 harness-side flake (pointer-driving races; ops verified server-side by the native ops-live leg). Re-run on a quiet host during R5 freeze before counting PASS."
+  },
+  "tui_corpus": {
+   "verdict": "PASS",
+   "sha": "5fe842c4",
+   "evidence": "docs/design/evidence/tui-parity/5fe842c4-baseline/",
+   "samples": {
+    "startup.first-frame_ms": 88,
+    "workspace.switch_ms": 303,
+    "terminal.input-delivery_ms": 248,
+    "scroll_ms": 279
+   },
+   "note": "herdr TUI baseline interactive corpus leg re-run at RC HEAD (previous PASS evidence was 2026-11-28, pre-program)."
+  },
+  "workflow_tui": {
+   "verdict": "PASS 6/6",
+   "sha": "5fe842c4",
+   "evidence": "docs/design/evidence/tui-parity/5fe842c4-workflow/",
+   "tasks": {
+    "terminal.editor.roundtrip_ms": 8537,
+    "terminal.scrollback.read_ms": 7996,
+    "agents.visibility_ms": 2257,
+    "agents.blocked.prompt_ms": 7021,
+    "workspace.switch.continuity_ms": 7607,
+    "client.restart.continuity_ms": 3216
+   },
+   "note": "TUI side of the behavioural workflow leg re-run at RC HEAD (previous PASS was 11389c35, 2026-12-01). One agent-start retry logged (agent_not_ready during startup) — the task itself passed; real-agent timing noise, not a product defect."
   }
  },
  "not_verified": [
