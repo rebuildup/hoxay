@@ -552,10 +552,22 @@ export function scrollbackReadTask(deps: TaskDeps): WorkflowTask {
           detail: { minVisibleRow: min, topMarker, rows: rows.length },
         };
       }
-      const state = await ctx.gui!.evaluate<{ terminals: Record<string, number> }>(
-        "window.__herdrT3Ui.observe()",
-      );
-      const offsets = Object.values(state.terminals ?? {});
+      // The scroll_changed -> bridge snapshot -> observe chain is
+      // asynchronous: on a loaded host the offset can land after act()
+      // returns, so the GUI is polled to a bounded deadline like the
+      // native side instead of being judged on a single read (the
+      // first Windows run failed here with the server already showing
+      // offset_from_bottom=144 — the scroll worked, the read was early).
+      let offsets: number[] = [];
+      const observeBy = Date.now() + 10_000;
+      for (;;) {
+        const state = await ctx.gui!.evaluate<{ terminals: Record<string, number> }>(
+          "window.__herdrT3Ui.observe()",
+        );
+        offsets = Object.values(state.terminals ?? {});
+        if (offsets.some((offset) => offset > 0) || Date.now() > observeBy) break;
+        await sleep(500);
+      }
       const scrolled = offsets.some((offset) => offset > 0);
       const server = ctx.herdr([
         "pane",
