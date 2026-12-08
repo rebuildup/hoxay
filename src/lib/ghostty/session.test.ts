@@ -12,7 +12,7 @@ const TERMINAL_HISTORY_LINES = 2000;
 import type { ScreenPoint, ScreenRange } from "../../../shared/ghostty/engine.ts";
 import { createGhosttySessionWith, GhosttySession, type GhosttySessionOptions } from "./session.ts";
 
-const wasmPath = join(import.meta.dir, "../../../../shared/ghostty/libghostty-vt.wasm");
+const wasmPath = join(import.meta.dir, "../../../shared/ghostty/libghostty-vt.wasm");
 const compiled = await WebAssembly.compile(await Bun.file(wasmPath).arrayBuffer());
 
 const text = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
