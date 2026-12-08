@@ -849,17 +849,19 @@ fn link_probe_debounces_into_resolve_rpc() {
 
     view.update(&mut vcx.cx, |v, _| {
         v.inject_link_probe("local", "w1:p1", Some((4, 2)));
-    });
-    // Inside the debounce window nothing is sent.
-    view.update(&mut vcx.cx, |v, _| {
+        // Sync in the same update: elapsed since inject is microseconds,
+        // far inside the 120 ms debounce — no wall-clock sleep, so host
+        // load cannot age the probe past the window mid-assert (#1086).
         assert!(!v.sync_terminal_links());
     });
     view.read_with(&vcx.cx, |v, _| {
         assert!(rpc_method(&v.terminal_frames("local", "w1:p1"), "pane.link.resolve").is_none());
     });
 
-    std::thread::sleep(std::time::Duration::from_millis(150));
+    // Age the probe past the debounce deterministically, then the next
+    // sync fires the resolve — no fixed sleep to race under load.
     view.update(&mut vcx.cx, |v, _| {
+        v.backdate_link_probe("local", "w1:p1");
         let _ = v.sync_terminal_links();
     });
     view.read_with(&vcx.cx, |v, _| {
