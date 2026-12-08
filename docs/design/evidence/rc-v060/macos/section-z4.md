@@ -308,7 +308,7 @@ ht3z4; throwaway workspaces only):
    always delivered unbracketed, so on panes that enabled mode 2004
    (agent TUIs) a multiline paste is not delivered as one bracketed
    paste — the bug #434 set out to fix persists for mode-on panes.
-   `docs/design/part02/terminal-io.md` §6 asserts `pane.send_text` wraps per
+   `docs/design/terminal-io.md` §6 asserts `pane.send_text` wraps per
    pane mode; that premise does not hold on herdr 0.9.5 or current
    upstream master. Mode-off panes see standard unbracketed-paste
    semantics (documented as acceptable). Needs either an upstream

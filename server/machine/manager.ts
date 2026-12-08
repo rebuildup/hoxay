@@ -15,11 +15,11 @@
 import { spawn } from "node:child_process";
 import type { ClientFrame, MachineInfo, MachineStatus, ServerFrame, SessionSnapshot } from "../../shared/protocol.ts";
 import { createBridgeSession, fetchSnapshot, localEndpoint, type BridgeEndpoint, type BridgeSession, type SnapshotDetail } from "../bridge/core.ts";
-import { HerdrError } from "../part01/herdr.ts";
+import { HerdrError } from "../herdr/client.ts";
 import { ensureHerdrServer } from "../lifecycle/herdr.ts";
-import { loadMachineMetadata, loadSavedMachines, type SavedMachine } from "../part01/machines.ts";
-import { localPluginHost, PluginService, type PluginHost } from "../part02/plugins.ts";
-import { metricInc } from "../part02/metrics.ts";
+import { loadMachineMetadata, loadSavedMachines, type SavedMachine } from "./registry.ts";
+import { localPluginHost, PluginService, type PluginHost } from "../plugins/host.ts";
+import { metricInc } from "../bridge/metrics.ts";
 import {
   classifySshFailure,
   endpointFromMachine,
@@ -29,7 +29,7 @@ import {
   sshClientConnector,
   sshPluginHost,
   type SshEndpoint,
-} from "../part02/ssh.ts";
+} from "./ssh.ts";
 
 const LOCAL_ID = "local";
 const REFRESH_INTERVAL_MS = 60_000;

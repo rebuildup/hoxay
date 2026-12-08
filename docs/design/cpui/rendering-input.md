@@ -2,7 +2,7 @@
 
 Canonical contract for font resolution, IME, pointer capture, focus and
 clipboard on the CPUI product path, derived from the shipping web/Electron
-implementation (`src/index.css`, `src/components/part02/PaneTerminal.tsx`,
+implementation (`src/index.css`, `src/components/pane/terminal.tsx`,
 `src/shell/*`). Layer gate: #1016 under #908. Depends on L1b
 (`docs/design/cpui/app-shell-layout.md`) and, for the font and IME
 mechanisms, on the vendored cpui line merged via #984.
@@ -26,7 +26,7 @@ Contract for CPUI:
   resolves a face with the requested weight/style/coverage wins, then the
   stack's fallbacks, then the generic kind default. This mirrors
   `FontSet`/`FontStack` semantics in the vendored cpui-render
-  (`vendor/cpui-render/src/text/part01/font.rs`).
+  (`vendor/cpui-render/src/text/fonts/font.rs`).
 - Variable-font axes must be honored: `opsz` is pinned to the render size
   (vendored cpui-render patch; `font_probe` test guards it on macOS where
   the default UI font has an `opsz` axis), `wght` maps the requested

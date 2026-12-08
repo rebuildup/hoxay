@@ -113,7 +113,7 @@ export const CATALOG: Scenario[] = [
     },
     deadlineMs: 5000,
     criterion:
-      "quality/terminal-parity/lib/part01/capability.ts: every herdr method is implemented by the bridge or explicitly classified in docs/design/parity/herdr.md",
+      "quality/terminal-parity/lib/catalog/capability.ts: every herdr method is implemented by the bridge or explicitly classified in docs/design/parity/herdr.md",
     evidence: "measured",
     phases: ["capability"],
   },
@@ -259,9 +259,9 @@ export const CATALOG: Scenario[] = [
       expectation: "one commit, no leaked keys",
     },
     deadlineMs: 5000,
-    criterion: "identical observable behaviour (docs/design/part02/terminal-io.md §7)",
+    criterion: "identical observable behaviour (docs/design/terminal-io.md §7)",
     evidence: "contract",
-    reference: "src/lib/ghostty/part01/inputPolicy.test.ts (deterministic half) + docs/design/part02/verification.md row 1 (real IME leg)",
+    reference: "src/lib/ghostty/input/policy.test.ts (deterministic half) + docs/design/conformance/verification.md row 1 (real IME leg)",
   },
   {
     id: "mouse.capture-reporting",
@@ -279,9 +279,9 @@ export const CATALOG: Scenario[] = [
       expectation: "the app receives the events",
     },
     deadlineMs: 5000,
-    criterion: "identical observable behaviour (docs/design/part02/terminal-io.md §7)",
+    criterion: "identical observable behaviour (docs/design/terminal-io.md §7)",
     evidence: "contract",
-    reference: "docs/design/part02/verification.md rows 4–6 (real-machine checklist)",
+    reference: "docs/design/conformance/verification.md rows 4–6 (real-machine checklist)",
   },
   {
     id: "mouse.shift-drag-select",
@@ -301,7 +301,7 @@ export const CATALOG: Scenario[] = [
     deadlineMs: 5000,
     criterion: "identical observable behaviour",
     evidence: "contract",
-    reference: "docs/design/part02/verification.md row 5; #427 (inverse drag), #433 (edge auto-scroll), #436 (scroll follow), #440/#441 (copy-on-select, overlay motion)",
+    reference: "docs/design/conformance/verification.md row 5; #427 (inverse drag), #433 (edge auto-scroll), #436 (scroll follow), #440/#441 (copy-on-select, overlay motion)",
   },
   {
     id: "scroll.selection-and-copy",
@@ -365,7 +365,7 @@ export const CATALOG: Scenario[] = [
     criterion:
       "identical capability; prompt answers go through agent.prompt on both sides (AGENTS.md §3 — never guessed digit keys)",
     evidence: "contract",
-    reference: "#151 (agent shelves), #113 (agent actions), docs/design/part02/verification.md row 7",
+    reference: "#151 (agent shelves), #113 (agent actions), docs/design/conformance/verification.md row 7",
   },
   {
     id: "reconnect.draft-preserved",
@@ -445,7 +445,7 @@ export const CATALOG: Scenario[] = [
     },
     deadlineMs: 900000,
     criterion:
-      "neither side hangs (every wait deadline-bounded) and memory stays inside the product's memory budget (server/part02/metrics.ts)",
+      "neither side hangs (every wait deadline-bounded) and memory stays inside the product's memory budget (server/bridge/metrics.ts)",
     evidence: "measured",
     phases: ["stability.gui-soak", "stability.tui-soak"],
     note:

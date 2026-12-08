@@ -4,12 +4,12 @@
   "id": "components.theme-tiles",
   "title": "Components/ThemeModeTiles",
   "level": "component",
-  "component": "src/components/part03/ThemeModeTiles.tsx#ThemeModeTilesFixture",
+  "component": "src/components/ThemeModeTiles.tsx#ThemeModeTilesFixture",
   "cases": [
     {
       "id": "system-active",
       "root": {
-        "component": "src/components/part03/ThemeModeTiles.tsx#ThemeModeTilesFixture",
+        "component": "src/components/ThemeModeTiles.tsx#ThemeModeTilesFixture",
         "props": {
           "mode": "system"
         }
@@ -41,7 +41,7 @@
     {
       "id": "dark-active",
       "root": {
-        "component": "src/components/part03/ThemeModeTiles.tsx#ThemeModeTilesFixture",
+        "component": "src/components/ThemeModeTiles.tsx#ThemeModeTilesFixture",
         "props": {
           "mode": "dark"
         }
@@ -73,7 +73,7 @@
     {
       "id": "ghostty-inactive",
       "root": {
-        "component": "src/components/part03/ThemeModeTiles.tsx#ThemeModeTilesFixture",
+        "component": "src/components/ThemeModeTiles.tsx#ThemeModeTilesFixture",
         "props": {
           "mode": "ghostty"
         }

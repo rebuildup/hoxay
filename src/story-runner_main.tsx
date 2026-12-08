@@ -296,7 +296,7 @@ function act(
 }
 
 /**
- * CSS custom properties mirrored by `../crates/ui-cpui/src/part05/tokens.rs`
+ * CSS custom properties mirrored by `../crates/ui-cpui/src/theme/tokens.rs`
  * (`tokens_json`). Values are normalized through a canvas 2D
  * `fillStyle` round-trip so the #914 Token axis compares resolved
  * sRGB (`#rrggbb` / `rgba(...)`) on both legs. `--alpha()` is a

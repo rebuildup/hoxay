@@ -10,7 +10,7 @@ A `divergence` is an accepted, recorded difference with its basis — it
 is not a pass; unresolved `open` rows block L1a.
 
 Scope note: this contract covers the **window frame and lifecycle** only.
-Content layout inside the window is L1b (`docs/design/part01/app-shell.md`);
+Content layout inside the window is L1b (`docs/design/ux/app-shell.md`);
 painting and input are L1c; the terminal surface is L1d.
 
 ## 1. Window metrics
@@ -49,7 +49,7 @@ the Electron `titleBarStyle`/`app-region` contract made native.
 | Windows `hidden` + `titleBarOverlay` | `HiddenOverlay` keeps `WS_CAPTION`/`WS_THICKFRAME`/`WS_SYSMENU` (DWM frame, snap, resize hit-testing survive) and a `GWLP_WNDPROC` subclass intercepts `WM_NCCALCSIZE` so the client area covers the whole window — zero caption inset (`vendor/cpui/src/platform/windows/title_bar.rs`). DWM glass + theme-following caption/text colors (`Option<Color>` → live `Theme` surface/foreground); caption buttons are app-drawn in `shell.rs` (`Ui::minimize_window`/`toggle_maximized`/`is_maximized`/`close_window`). `hoxay-cpui` sets `HiddenOverlay{height:52, color:None, symbol_color:None}` under `cfg(windows)` | **verified on real hardware** — device-lab-win (DESKTOP-C61FV95, Windows 11 26320.10022) interactive probe `cpui-windows-verify.ps1` → `docs/design/evidence/938_windows_verify_1046_nccalcsize.json`: **13/13 PASS** — `no_caption_inset` (client origin == window origin), thick-frame/minmax/sysmenu styles kept, DWM immersive dark, app-drawn maximize/restore/minimize all fire, header drag region moves the window. Defect history: #1045 (native 31px caption bar — post-creation `WS_CAPTION` clearing ignored by winit's `MARKER_DECORATIONS`→`DefWindowProc` NCCALCSIZE path; fixed by the subclass, #1046) |
 | Theme-change overlay color sync | `platform::sync_title_bar` fires on `ThemeChanged`; `HiddenOverlay.color`/`symbol_color` are `Option<Color>` — `None` resolves `theme.surface`/`theme.foreground` at apply time, so an appearance flip re-tints the DWM caption attributes with no app-side work (the Electron `titleBarOverlay` colors *are* the theme tokens here). macOS re-places traffic lights on the same event | established (code path + compile-verified both targets; Windows runtime check rides the CI smoke) |
 
-`crates/ui-cpui/src/part05/window_chrome.rs` computes the geometry half (topbar
+`crates/ui-cpui/src/chrome/window_chrome.rs` computes the geometry half (topbar
 height, control insets, titlebar-content-left); its `OverlayGeometry`
 producer stays unpopulated — on Windows the overlay band is entirely
 client-drawn and `HiddenOverlay.height` is the app's own constant

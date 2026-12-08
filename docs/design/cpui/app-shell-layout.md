@@ -1,10 +1,10 @@
 # CPUI app-shell layout contract (issue #1015, #908 layer gate L1b)
 
 Canonical region contract for the CPUI product shell, derived from the
-app-shell 正本 (`docs/design/part01/app-shell.md`) and the Electron sources it
-cites (`src/shell/part01/AppShell.tsx`, `src/shell/part02/WorkspaceHeader.tsx`,
-`src/shell/part02/WorkspaceCanvas.tsx`, `src/shell/part01/RightPanel.tsx`,
-`src/lib/part02/paneCanvas.ts`, `src/index.css`). **L1b is unestablished and this
+app-shell 正本 (`docs/design/ux/app-shell.md`) and the Electron sources it
+cites (`src/shell/AppShell.tsx`, `src/shell/chrome/WorkspaceHeader.tsx`,
+`src/shell/canvas/workspace.tsx`, `src/shell/panels/RightPanel.tsx`,
+`src/lib/pane/canvas.ts`, `src/index.css`). **L1b is unestablished and this
 region-only contract is insufficient for acceptance** (#908, 2026-12-04).
 #1015 must first inventory the actual Electron component/state structure,
 including `WorkspaceSidebar`, `SidebarChrome`, `WorkspaceRow`, `AgentRow`,
@@ -74,7 +74,7 @@ follow L1a. Plugin-specific contents remain frozen.
   **herdr-owned**: `snapshot.layouts[]` for the active tab carries
   `panes[].rect` in layout-area units plus `area`; the shared
   `state_projections::derive_workspace` + `pane_canvas_view` port
-  (`src/lib/part02/paneCanvas.ts`) normalizes them to 0..1 fractions —
+  (`src/lib/pane/canvas.ts`) normalizes them to 0..1 fractions —
   resolution independent, identical to the Electron percentages.
 - Zoomed layouts render only the focused pane, full-bleed
   (`frame = {0,0,1,1}`); the model decides, the renderer obeys.

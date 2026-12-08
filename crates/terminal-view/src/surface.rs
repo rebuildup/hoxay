@@ -44,7 +44,7 @@ impl<M: TextMetrics> SessionProvider for SceneProvider<M> {
     }
 }
 
-/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/part04/theme.ts`
+/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/prefs/theme.ts`
 /// (the xterm.js hues the TS surface falls back to without Ghostty
 /// sync). Dark-background tuned, same as the TS default.
 const DEFAULT_ANSI: [&str; 16] = [
@@ -79,7 +79,7 @@ impl Default for SurfaceConfig {
                 cursor: "#ffcc00".into(),
                 cursor_text: None,
                 // The xterm.js default hues — `FALLBACK_ANSI` in
-                // src/lib/part04/theme.ts — so a host that never sets colors
+                // src/lib/prefs/theme.ts — so a host that never sets colors
                 // still gets a real 16-color ramp, not 16 blacks
                 // (issue #644). Palette-driven hosts override via
                 // `SurfaceConfig::colors` / `set_colors`.

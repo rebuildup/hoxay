@@ -1,8 +1,8 @@
 //! Product-intended Rust state projections (issue #281).
 //!
 //! Pure derivations over `protocol_codec` snapshot types, mirroring
-//! `src/lib/part05/workspace.ts` (`deriveWorkspace`, `workspaceTitle`,
-//! `paneTitle`) and `src/shell/part03/agents.ts` (agent shelves, row projection,
+//! `src/lib/model/workspace.ts` (`deriveWorkspace`, `workspaceTitle`,
+//! `paneTitle`) and `src/shell/agents/logic.ts` (agent shelves, row projection,
 //! organize overlay). Observable semantics are reproduced exactly:
 //!
 //! - `??` / `||` chains treat only `null`/`undefined` as absent — empty
@@ -27,7 +27,7 @@ use std::collections::{HashMap, HashSet};
 
 pub mod notices;
 /// Structured copy candidates (issue #429) — ported from
-/// `src/lib/part03/reportClipboard.ts` for the GPUI/CPUI copy dialogs; shared
+/// `src/lib/clipboard/report.ts` for the GPUI/CPUI copy dialogs; shared
 /// between `herdr-ui` and `ui-cpui`.
 #[path = "report_clipboard.rs"]
 pub mod report_copy;
@@ -241,9 +241,9 @@ pub fn panel_focused_pane<'a>(
 
 /* --------------------- pane canvas (issue #324) ------------------------- */
 //
-// Ports of src/lib/part03/paneOrder.ts, src/lib/part03/reorder.ts and the pane-frame
+// Ports of src/lib/pane/order.ts, src/lib/list/reorder.ts and the pane-frame
 // derivation WorkspaceCanvas applies on top of derive_workspace
-// (src/lib/part02/paneCanvas.ts). paneFocus.ts is DOM-specific and has no
+// (src/lib/pane/canvas.ts). paneFocus.ts is DOM-specific and has no
 // product-model port — GPUI focus is native.
 
 /// `DropSide` — which half of a drag target was hit (reorder.ts).
@@ -253,7 +253,7 @@ pub enum DropSide {
     After,
 }
 
-/// `moveInsertIndex` in src/lib/part03/reorder.ts: herdr `insert_index` is a
+/// `moveInsertIndex` in src/lib/list/reorder.ts: herdr `insert_index` is a
 /// *pre-removal* insertion point; adjacent drops are no-ops (`None`).
 pub fn move_insert_index(from: usize, target: usize, side: DropSide) -> Option<usize> {
     let to = target + usize::from(side == DropSide::After);
@@ -264,7 +264,7 @@ pub fn move_insert_index(from: usize, target: usize, side: DropSide) -> Option<u
     }
 }
 
-/// `nextPaneInReadingOrder` in src/lib/part03/paneOrder.ts: panes sorted by
+/// `nextPaneInReadingOrder` in src/lib/pane/order.ts: panes sorted by
 /// layout rect (top-to-bottom rows, left-to-right within a row), focus
 /// advances circularly. JS `Array.sort` is stable and a `NaN`
 /// comparator result sorts as +0 — `partial_cmp` fallback to `Equal`
@@ -363,7 +363,7 @@ fn rect_num(n: Option<&Number>) -> f64 {
     n.and_then(Number::as_f64).unwrap_or(f64::NAN)
 }
 
-/// `paneCanvasView` in src/lib/part02/paneCanvas.ts, applied to a
+/// `paneCanvasView` in src/lib/pane/canvas.ts, applied to a
 /// `derive_workspace` result: zoomed layouts show only the focused pane
 /// full-bleed; other panes keep herdr's reported rect normalized to
 /// area fractions (`Math.max(area, 1)` denominator included).
@@ -647,7 +647,7 @@ pub fn agent_shelf_entry_key(entry: &AgentListEntry<'_>) -> String {
 }
 
 /// Progressive-disclosure sizes — the `AGENT_SHELF_*` constants of
-/// `src/shell/part03/agents.ts`: Working opens at 4 rows and reveals 4 per
+/// `src/shell/agents/logic.ts`: Working opens at 4 rows and reveals 4 per
 /// "Show N more" (issue #418); the other capped shelves keep the T3
 /// settled-tail 10/25. Attention is exempt — blocked agents must
 /// never sit behind a disclosure.
@@ -1296,7 +1296,7 @@ pub fn workspace_view_json(view: &WorkspaceView) -> Value {
 
 /* ------------------------------ goto.ts (#328) -------------------------- */
 //
-// Port of src/shell/part05/goto.ts — the "Go to" picker model. Row building,
+// Port of src/shell/nav/goto.ts — the "Go to" picker model. Row building,
 // query parsing and filtering are pure functions over snapshot types;
 // the dialog stays a thin renderer on both sides.
 
@@ -1925,7 +1925,7 @@ pub mod settings;
 
 /* --------------------- canvas session state (#421) -------------------- */
 
-/// `MACHINE_STALE_STATUSES` from `src/shell/part08/view.ts` — machines whose
+/// `MACHINE_STALE_STATUSES` from `src/shell/bridge/view.ts` — machines whose
 /// held data cannot be current. Shared by the go-to filter and the
 /// canvas session-state resolver (issue #421).
 pub const MACHINE_STALE_STATUSES: [&str; 6] = [

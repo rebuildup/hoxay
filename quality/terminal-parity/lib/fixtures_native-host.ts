@@ -2,7 +2,7 @@
  * Mock of the native product host's JSON-lines surface (issue #640).
  *
  * It speaks the same protocol as `../../../crates/herdr-ui`'s observation surface
- * (`./part02/native.ts`): requests on stdin, one JSON reply
+ * (`./drivers/native.ts`): requests on stdin, one JSON reply
  * per line on stdout. The state is a tiny in-memory shell so the client
  * can be exercised without the real app.
  *

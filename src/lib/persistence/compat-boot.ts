@@ -81,7 +81,7 @@ if (CASE === "storage-throw") {
   (globalThis as { window?: unknown }).window = { localStorage: storage };
 }
 
-const settings = await import("../part04/settings.ts");
+const settings = await import("../prefs/settings.ts");
 
 if (CASE === "roundtrip") {
   settings.setTerminalSettings({ fontSize: 15, scrollbackLines: 5000 });

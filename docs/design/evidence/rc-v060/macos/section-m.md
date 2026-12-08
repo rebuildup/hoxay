@@ -12,7 +12,7 @@ run server` + vite `:5750`, driven over CDP (headless Chrome, port
 #342/#347/#349–#352 (docs/ledger). The plugin surfaces under test
 (`src/shell/{checkpoints,projects,projectScripts,inbox}.ts`,
 `src/components/{Checkpoints,Projects,ProjectScripts}Surface.tsx`,
-`server/part02/plugins.ts`) are unchanged in that range; the packaged app on
+`server/plugins/host.ts`) are unchanged in that range; the packaged app on
 `:9223` was left untouched and still points at the **default** session.
 
 Isolation: dedicated herdr session **`ht3m`** (socket
@@ -225,7 +225,7 @@ deliberate, re-enabled immediately after):
 - `herdr plugin enable` → Refresh → full list restored.
 
 Observation (not a defect, worth noting): server-side discovery is
-cached `DISCOVERY_TTL_MS = 30_000` (`server/part02/plugins.ts:173,507`) —
+cached `DISCOVERY_TTL_MS = 30_000` (`server/plugins/host.ts:173,507`) —
 for up to ~30 s after a disable, `plugin_call` can still execute the
 plugin because the cached `enabled:true` entry is reused. Surfaces
 also keep last-good data until a manual Refresh (no push

@@ -12,7 +12,7 @@ covers the delta.
 
 | Commit | PR / issue | Ships in app? | Verification |
 | --- | --- | --- | --- |
-| `3d0f0af` feat(terminal): extract DOM-free paint scene and port to Rust | #298 / #294 | **YES** — `src/lib/ghostty/part02/scene.ts` (new), `renderer.ts` slimmed to Canvas2D painter | Real-app verification in G.2–G.4 below |
+| `3d0f0af` feat(terminal): extract DOM-free paint scene and port to Rust | #298 / #294 | **YES** — `src/lib/ghostty/canvas/scene.ts` (new), `renderer.ts` slimmed to Canvas2D painter | Real-app verification in G.2–G.4 below |
 | `6412c09` perf(state-projections): borrow snapshot records | #299 / #287 | No — `crates/state-projections` only (not shipped; no `src/`/`server/` change) | Import-path analysis; covered by crate tests in PR |
 | `db0b7c0` ci: fingerprint runner CPU in native-artifact cache key | #297 / #296 | No — `.github/workflows/ci.yml` only | N/A (CI config) |
 | `2836e46`, `fa2a454` docs(evidence) RC notes | #295 / #285 | No — `docs/` only | This file set |

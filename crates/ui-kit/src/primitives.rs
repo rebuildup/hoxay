@@ -474,7 +474,7 @@ impl Separator {
 
 /* ------------------------------- MenuItem ------------------------------ */
 
-/// Context-/dropdown-menu row (`src/components/ui/part02/menu.tsx` item
+/// Context-/dropdown-menu row (`src/components/ui/overlays/menu.tsx` item
 /// semantics): label, destructive role, disabled dimming, and a
 /// keyboard-highlight (`selected`) state. The menu container,
 /// positioning and item model stay with the host — this is the row

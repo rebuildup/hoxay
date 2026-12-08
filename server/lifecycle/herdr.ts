@@ -17,7 +17,7 @@
 import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { HerdrError, herdrRpc, herdrSocketPath } from "../part01/herdr.ts";
+import { HerdrError, herdrRpc, herdrSocketPath } from "../herdr/client.ts";
 
 export interface EnsureHerdrDeps {
   /** Connectivity probe; default is a `session.snapshot` RPC. */

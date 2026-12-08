@@ -66,7 +66,7 @@ Consequences that shape this contract:
   a pane becomes the operator only on real input intent — a primary
   click on the pane frame, keystrokes/IME commits, mouse presses and
   reports, paste, link activation (`PaneTerminal.onOperatorIntent`,
-  gated client-side by `AttachEgress` in `src/lib/part03/paneOperator.ts`).
+  gated client-side by `AttachEgress` in `src/lib/pane/operator.ts`).
   Hover, history scrolling and engine query replies never promote.
 - While a pane observes, `AttachEgress` buffers every attach-bound op in
   order — nothing is sent, because the server would drop it anyway — and
@@ -593,7 +593,7 @@ hoxay `docs/migration/contracts/terminal/noninterference.md`.
   in-flight input flushes on the writable link ahead of an observe
   demotion; a promote→demote flip never leaks `ClientInput` onto the
   observe link (queued writable-epoch ops are discarded).
-- `src/lib/part02/paneOperator.test.ts`: the client egress contract — viewing
+- `src/lib/pane/operator.test.ts`: the client egress contract — viewing
   sends nothing, engine replies hold without promoting, first input
   promotes and flushes in order, hover/motion never promotes, demotion
   re-gates and re-promotion flushes; observe wheel scroll targets clamp
@@ -624,7 +624,7 @@ hoxay `docs/migration/contracts/terminal/noninterference.md`.
   `adapters: ["ts", "rust"]` — the Rust side is
   `crates/herdr-bridge/src/bin/herdr-bridge-adapter`, which drives the
   product `AttachManager` over the same fake connectors.
-- `src/lib/part05/windowActivity.ts` + `src/lib/part05/windowActivity.test.ts` +
+- `src/lib/desktop/activity.ts` + `src/lib/desktop/activity.test.ts` +
   `WorkspaceCanvas` wiring (issue #600 verifying #584): a hidden or
   blurred GUI window loses the operator role — `operatorAfterWindowActivity`
   demotes to observe so the resize lock is released, and `grantOperator`

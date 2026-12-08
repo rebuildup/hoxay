@@ -154,7 +154,7 @@ herdr plugin install rebuildup/herdr-plugins/plugins/automations \
 
 → `rebuildup.automations` enabled, contract
 `herdr-plugins.automations/v1` v0.7.0 (matches the pin in
-`src/shell/part03/automations.ts`). **Left installed+enabled** (the surface
+`src/shell/plugins/activity/automations.ts`). **Left installed+enabled** (the surface
 requires it; uninstalling would regress the shipped feature).
 
 Fixture: throwaway task `task_4580dcf2-7b21-47ee-bdfe-8e7fffb74465`

@@ -14,9 +14,9 @@
  * ServerShutdown and friends in. The client-shell/surface protocol the TUI
  * uses for its own chrome is out of scope — the bridge only needs panes.
  */
-import { herdrSocketPath, socketAddress } from "../part01/herdr.ts";
-import { metricAdd, metricInc } from "../part02/metrics.ts";
-import { socketConnector, type Connector, type SocketHandlers } from "../part02/socket.ts";
+import { herdrSocketPath, socketAddress } from "../herdr/client.ts";
+import { metricAdd, metricInc } from "../bridge/metrics.ts";
+import { socketConnector, type Connector, type SocketHandlers } from "../socket.ts";
 
 export const CLIENT_PROTOCOL_VERSION = 22;
 /** Kitty graphics bulk frames may be larger; we never decode them but must skip them. */

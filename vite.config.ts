@@ -40,7 +40,7 @@ export default defineConfig(({ command }) => ({
     sourcemap: true,
     // WASM artifacts stay real asset files, not inlined data URIs: the
     // packaged app loads dist/ over file:// where fetch() is refused, so
-    // src/lib/part05/wasmAsset.ts reads them through the Electron IPC asset
+    // src/lib/client/wasmAsset.ts reads them through the Electron IPC asset
     // channel instead. Inlining them used to add ~1.7 MB of base64 to the
     // entry chunk — parse time the spawn->operable contract pays for.
     assetsInlineLimit: (filePath) => (filePath.endsWith(".wasm") ? false : undefined),

@@ -1,6 +1,6 @@
 //! hoxay-plugins contract boundary (ADR-0011, issue #619).
 //!
-//! Port of `server/part02/plugins.ts` + `src/shell/part06/pluginErrors.ts` semantics:
+//! Port of `server/plugins/host.ts` + `src/shell/plugins/errors.ts` semantics:
 //!
 //! - Discovery (`herdr plugin list --json`), capability verification and
 //!   the command call are separate steps so that not-installed / disabled

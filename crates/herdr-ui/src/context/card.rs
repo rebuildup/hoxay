@@ -1,5 +1,5 @@
 //! Pane context card state (issue #808 — the #390 remainder port of
-//! `src/shell/part01/PaneContextCard.tsx`, `contextCardStore.ts`,
+//! `src/shell/overlays/PaneContextCard.tsx`, `contextCardStore.ts`,
 //! `useContextCardData.ts`, `sliceCache.ts`, `detailsCardItems.ts`
 //! and `contextCardLayout.ts`).
 //!

@@ -1,5 +1,5 @@
 //! Contract tests for the client-side operator-role egress gate — the
-//! Rust mirror of `src/lib/part02/paneOperator.test.ts` (issue #584): viewing
+//! Rust mirror of `src/lib/pane/operator.test.ts` (issue #584): viewing
 //! and scrolling an observe pane must never acquire the writable
 //! attach, first real input promotes it without losing a byte, and
 //! focus loss releases the role.

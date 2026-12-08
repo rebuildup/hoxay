@@ -6,42 +6,42 @@
  */
 import { useEffect, useState } from "react";
 
-import { TooltipProvider } from "./components/ui/part04/tooltip";
-import { SidebarInset } from "./components/ui/part03/sidebar";
+import { TooltipProvider } from "./components/ui/overlays/tooltip.tsx";
+import { SidebarInset } from "./components/ui/layout/sidebar.tsx";
 import {
   initAppearance,
   onAppearanceChange,
   type AppearanceMode,
-} from "./lib/part04/theme";
-import { getAppearanceMode } from "./lib/part04/theme";
-import { syncDocumentElectronPlatformClasses, syncDocumentWindowControlsOverlayClass } from "./lib/part05/windowControlsOverlay";
-import { AppShell } from "./shell/part01/AppShell";
-import { WorkspaceHeader } from "./shell/part02/WorkspaceHeader";
-import { WorkspaceCanvas } from "./shell/part02/WorkspaceCanvas";
-import { RightPanel } from "./shell/part01/RightPanel";
-import { SettingsModal } from "./shell/part02/SettingsModal";
-import { CommandMenu } from "./shell/part01/CommandMenu";
-import { NoticeToasts } from "./shell/part01/NoticeToasts";
-import { observeSnapshotAttention } from "./shell/part03/attention";
-import { initRouter, useRoute } from "./shell/part07/router";
-import { callRpc, ensureMachine, getBridgeState, initBridge, selectWorkspace } from "./shell/part03/bridge";
-import { useMachineSelection } from "./shell/part08/view";
-import { initInbox } from "./shell/part05/inbox";
-import { initAutomations } from "./shell/part03/automations";
-import { initConversations } from "./shell/part04/conversations";
-import { initUsage } from "./shell/part08/usage";
-import { initArtifacts } from "./shell/part03/artifacts";
-import { initHandoffs } from "./shell/part05/handoffs";
-import { initSessions } from "./shell/part07/sessions";
-import { initControls } from "./shell/part04/controls";
-import { initTextgen } from "./shell/part08/textgen";
-import { initSecrets } from "./shell/part07/secrets";
-import { initMachines } from "./shell/part05/machines";
-import { initMcp } from "./shell/part06/mcp";
+} from "./lib/prefs/theme.ts";
+import { getAppearanceMode } from "./lib/prefs/theme.ts";
+import { syncDocumentElectronPlatformClasses, syncDocumentWindowControlsOverlayClass } from "./lib/desktop/controlsOverlay.ts";
+import { AppShell } from "./AppShell.tsx";
+import { WorkspaceHeader } from "./shell/chrome/WorkspaceHeader.tsx";
+import { WorkspaceCanvas } from "./shell/canvas/workspace.tsx";
+import { RightPanel } from "./shell/panels/RightPanel.tsx";
+import { SettingsModal } from "./shell/overlays/SettingsModal.tsx";
+import { CommandMenu } from "./shell/overlays/CommandMenu.tsx";
+import { NoticeToasts } from "./shell/overlays/NoticeToasts.tsx";
+import { observeSnapshotAttention } from "./shell/notifications/attention.ts";
+import { initRouter, useRoute } from "./shell/nav/router.ts";
+import { callRpc, ensureMachine, getBridgeState, initBridge, selectWorkspace } from "./shell/bridge/connection.ts";
+import { useMachineSelection } from "./shell/bridge/view.ts";
+import { initInbox } from "./shell/plugins/agent/inbox.ts";
+import { initAutomations } from "./shell/plugins/activity/automations.ts";
+import { initConversations } from "./shell/plugins/agent/conversations.ts";
+import { initUsage } from "./shell/plugins/platform/usage.ts";
+import { initArtifacts } from "./shell/plugins/activity/artifacts.ts";
+import { initHandoffs } from "./shell/plugins/agent/handoffs.ts";
+import { initSessions } from "./shell/plugins/agent/sessions.ts";
+import { initControls } from "./shell/plugins/agent/controls.ts";
+import { initTextgen } from "./shell/plugins/platform/textgen.ts";
+import { initSecrets } from "./shell/plugins/platform/secrets.ts";
+import { initMachines } from "./shell/plugins/platform/machines.ts";
+import { initMcp } from "./shell/plugins/platform/mcp.ts";
 
-import { onSnapshot } from "./lib/part01/api";
+import { onSnapshot } from "./lib/client/api.ts";
 import type { SessionSnapshot } from "../shared/protocol";
-import { isElectron } from "./lib/part01/env";
+import { isElectron } from "./lib/client/env.ts";
 
 export default function App() {
   const route = useRoute();

@@ -423,7 +423,7 @@ function main(): number {
 function selfTest(): void {
   const registry = loadJson(REGISTRY_PATH) as { capabilities: { id: string }[] };
   const ids = new Set(registry.capabilities.map((c) => c.id));
-  const SIDEBAR = "src/shell/part02/WorkspaceSidebar.tsx";
+  const SIDEBAR = "src/shell/chrome/WorkspaceSidebar.tsx";
   const EVIDENCE = "docs/migration/ledger/port.json";
   const SHA_A = "a".repeat(40);
   const SHA_B = "b".repeat(40);

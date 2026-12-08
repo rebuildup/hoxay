@@ -110,8 +110,8 @@ RC freeze collects both-OS evidence on reference hardware.
 | input-to-paint p50/p95/p99, scroll/resize/streaming | ✅ input→paint p50/p95/p99 (trusted wheel+click → next rAF frame), Chrome-tree CPU%, and longtask container attribution under idle/storm/workspace-switch workloads — `perf-frame-bench.ts` (#526), gated by `--check` with provisional budgets; resize leg and true photon-present latency still deferred |
 | local/SSH/reconnect, plugin calls | ✅ bridge data-plane leg — `scripts/load/perf-bridge.ts` (#425/#416); SSH transport still deferred |
 | multi-client non-interference (observe vs writable: size/focus/scroll authority) | ✅ contract tests — `server/bridge/core.test.ts` "non-interference" describes (#571/#572, strengthened #586); C5 conformance corpus `harness/scenarios/bridge/` + `harness/lib/adapters/bridge.ts` (#600); live two-client leg deferred |
-| operator handoff (writable follows focus; demote/promote mode flips) | ✅ contract test — `server/bridge/core.test.ts` "operator handoff" (#586), pins CURRENT per-slot semantics; `src/lib/part05/windowActivity.test.ts` + `WorkspaceCanvas` gate release/suppress the role while the GUI window is hidden/blurred (#600 verifying #584); #584 may add server-side single-writable arbitration — revisit on landing |
-| window inactive/blur → no operator promotion, resize lock released | ✅ contract test — `src/lib/part05/windowActivity.test.ts` + `WorkspaceCanvas` wiring (#600); live blur leg deferred to RC manual check |
+| operator handoff (writable follows focus; demote/promote mode flips) | ✅ contract test — `server/bridge/core.test.ts` "operator handoff" (#586), pins CURRENT per-slot semantics; `src/lib/desktop/activity.test.ts` + `WorkspaceCanvas` gate release/suppress the role while the GUI window is hidden/blurred (#600 verifying #584); #584 may add server-side single-writable arbitration — revisit on landing |
+| window inactive/blur → no operator promotion, resize lock released | ✅ contract test — `src/lib/desktop/activity.test.ts` + `WorkspaceCanvas` wiring (#600); live blur leg deferred to RC manual check |
 | unselected-host summary delivery (#585 `machine_select` detail mode) | ✅ contract tests — `server/bridge/core.test.ts` / `server/machine/manager.test.ts` "summary detail mode" + `harness/scenarios/bridge/summary_detail_gates.json` (#600); live second-host leg deferred (needs SSH machines) |
 | local history scroll (viewport-only paging, zero RPC/attach/refetch) | ✅ contract test — `server/bridge/core.test.ts` "local history scroll" (#586) + `terminal-io` leg delivery meters (#572) |
 | host scaling (N machines × M visible panes → O(visible) RPC/attach/subscription) | ✅ fake-machine contract test — `server/bridge/core.test.ts` "host scaling" (#586); live multi-host leg deferred (needs SSH machines) |
@@ -136,7 +136,7 @@ GPUI path):
   pending-queue/attach-queue byte ceilings in the host layer.
 - **Aggregate budget**: the host sums per-session WASM/native heap
   high-water marks against a machine-scaled budget (renderer:
-  `src/lib/part02/memoryBudget.ts`; native: `crates/terminal-render/src/memory_budget.rs`
+  `src/lib/memory/budget.ts`; native: `crates/terminal-render/src/memory_budget.rs`
   for the budget/watchdog math, `memory_host.rs` for the host-side
   wiring — issue #553). Over budget → lossless cache shedding only;
   WASM/native heap cannot shrink without session disposal, so shedding
@@ -204,7 +204,7 @@ summary/detail `machine_select` gate. `oracle: "spec"`, `adapters:
 ["ts", "rust"]` — the Rust side is `herdr-bridge-adapter`
 (`crates/herdr-bridge`), driving the product `AttachManager` over the
 same fake connectors (see `harness/README.md`). The client-side window-activity gate
-(`src/lib/part05/windowActivity.ts` + `WorkspaceCanvas`) demotes/releases the
+(`src/lib/desktop/activity.ts` + `WorkspaceCanvas`) demotes/releases the
 operator role on window hide/blur and refuses promotion while inactive.
 All of these are pinned by `perf-contract-check.ts` pieces
 `c5-conformance-corpus`, `window-activity-operator-gate`,
@@ -486,7 +486,7 @@ that only visible surfaces cost delivery/RPC, and that an observing
 client cannot perturb a writable one. All numbers come from the existing
 benches — no parallel harness.
 
-**New server metrics** (`server/part02/metrics.ts` gained `metricAdd`/`meters`
+**New server metrics** (`server/bridge/metrics.ts` gained `metricAdd`/`meters`
 — quantity accumulators distinct from duration timers, exposed on
 `/api/metrics` and the `herdr-t3:metrics` IPC):
 

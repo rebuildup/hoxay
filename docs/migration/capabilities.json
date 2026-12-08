@@ -109,7 +109,7 @@
    "evidence": [
     "docs/migration/persistence-compatibility.md",
     "src/lib/persistence/compat.test.ts",
-    "src/lib/part04/settings.test.ts",
+    "src/lib/prefs/settings.test.ts",
     "docs/design/evidence/90/manifest.json"
    ]
   },
@@ -134,10 +134,10 @@
    "oracle": "conformance",
    "summary": "Inherited tokens/primitives/composition rules, visual-diff tolerance, and the Rust/GPUI lint-equivalent guarantee (issue #412).",
    "evidence": [
-    "docs/design/part01/conformance-audit.md",
-    "docs/design/part02/verification.md",
-    "src/components/part04/surfaceLayout.tsx",
-    "src/components/ui/part01/alert.tsx"
+    "docs/design/ux/conformance-audit.md",
+    "docs/design/conformance/verification.md",
+    "src/components/plugins/surfaceLayout.tsx",
+    "src/components/ui/feedback/alert.tsx"
    ]
   },
   {
@@ -152,7 +152,7 @@
    "id": "plugin-projects",
    "version": 3,
    "title": "herdr-plugins.projects/v1 registry and scripts",
-   "spec": "docs/migration/contracts/plugin/part02/projects.md",
+   "spec": "docs/migration/contracts/plugin/projects.md",
    "oracle": "conformance",
    "summary": "Project registry CRUD/pin/archive/settings/repos plus scripts list/run/stop/results/logs via plugin_call; auto triggers upstream-gated."
   },
@@ -160,7 +160,7 @@
    "id": "plugin-checkpoints",
    "version": 4,
    "title": "herdr-plugins.checkpoints/v1 hidden-ref checkpoints",
-   "spec": "docs/migration/contracts/plugin/part01/checkpoints.md",
+   "spec": "docs/migration/contracts/plugin/activity/checkpoints.md",
    "oracle": "conformance",
    "summary": "Worktree checkpoints as hidden git refs: capability/create/save/list/show/diff/plan/restore/restore-group/delete/gc/prune via plugin_call; restore has plan preview, shared-worktree isolation and pre-restore recovery; multi-repo save groups + bounded retention consumed @ae4f214; work-unit auto-capture (kind/auto_captures/create --auto) consumed @55df8d0a; per-turn capture is a non-goal."
   },
@@ -168,7 +168,7 @@
    "id": "plugin-automations",
    "version": 1,
    "title": "herdr-plugins.automations/v1 scheduled and event-triggered tasks",
-   "spec": "docs/migration/contracts/plugin/part01/automations.md",
+   "spec": "docs/migration/contracts/plugin/activity/automations.md",
    "oracle": "conformance",
    "summary": "Automations task registry + run history via plugin_call: capability/list/get/runs read surface plus set-enabled/run-now/delete/reconcile mutations consumed @6c1cfa5 (gated on flat commands + local allowlist — no mutation_commands field); create/update and driver commands remain out of scope."
   },
@@ -176,7 +176,7 @@
    "id": "plugin-conversations",
    "version": 1,
    "title": "herdr-plugins.conversations/v1 provider transcript index",
-   "spec": "docs/migration/contracts/plugin/part01/conversations.md",
+   "spec": "docs/migration/contracts/plugin/agent/conversations.md",
    "oracle": "conformance",
    "summary": "Indexed claude/codex/opencode transcripts via plugin_call: capability/sessions/history/search read surface plus the explicit index mutation consumed @d23205af (gated on mutation_commands + commands); show/usage remain out of scope (#364)."
   },
@@ -184,7 +184,7 @@
    "id": "plugin-usage",
    "version": 1,
    "title": "herdr-plugins.usage/v1 token usage, quota, cost and divergence",
-   "spec": "docs/migration/contracts/plugin/part02/usage.md",
+   "spec": "docs/migration/contracts/plugin/platform/usage.md",
    "oracle": "conformance",
    "summary": "Read-only usage surface via plugin_call: capability/quota/usage/cost/divergence consumed @d23205af — quota provider windows + CLIProxyAPI hubs eagerly, index-dependent aggregation lazily with selector args; cache-token tri-state and cost estimates rendered verbatim; mutation_commands is empty so no writes are offered."
   },
@@ -192,7 +192,7 @@
    "id": "plugin-artifacts",
    "version": 2,
    "title": "herdr-plugins.artifacts/v1 artifact registry surface",
-   "spec": "docs/migration/contracts/plugin/part01/artifacts.md",
+   "spec": "docs/migration/contracts/plugin/activity/artifacts.md",
    "oracle": "conformance",
    "summary": "Artifacts surface via plugin_call: capability/export/search/verify reads plus register/delete/deliver/gc mutations consumed @d23205af — export is the contract-designated client read surface (annotated records + orphans/corrupt honesty fields) fetched eagerly, search (metadata-only, since/until bounds) and verify (ok|corrupt|missing + issues) lazy; mutations gated on mutation_commands ∩ commands behind confirmation dialogs naming the exact target, results rendered verbatim, registry refetched after success; register is --path only (--stdin cannot cross plugin_call), delete --force needs explicit opt-in for referenced records, gc defaults to --dry-run; missing_ref/owner_stale/oversize rendered verbatim; resolved_path is text+copy only (no inline render, no shell-open bridge)."
   },
@@ -200,7 +200,7 @@
    "id": "plugin-handoff",
    "version": 1,
    "title": "herdr-plugins.handoff/v1 handoff/delegation records",
-   "spec": "docs/migration/contracts/plugin/part01/handoff.md",
+   "spec": "docs/migration/contracts/plugin/agent/handoff.md",
    "oracle": "conformance",
    "summary": "Read-only handoff surface via plugin_call: capability/list/status/resume-info consumed @9427010 — list eager per machine (relationship kind, child_count, transfer_check staleness, execution target), status on-demand with --no-reconcile and owner-CLI ref resolution, resume-info provider table on demand; mutations are top-level commands gated off by an empty allowlist."
   },
@@ -208,7 +208,7 @@
    "id": "plugin-controls",
    "version": 1,
    "title": "herdr-plugins.controls/v1 agent control surface",
-   "spec": "docs/migration/contracts/plugin/part01/controls.md",
+   "spec": "docs/migration/contracts/plugin/agent/controls.md",
    "oracle": "conformance",
    "summary": "Agent control surface via plugin_call consumed @d23205af: capability discovery (provider launch table, advisory slash-command lists, dialogs verdicts, upstream gaps), command (provider slash passthrough), wait, interrupt (PTY-level), and start (structured launch options) gated on the local CONTROLS_MUTATION_COMMANDS allowlist ∩ advertised mutation_commands ∩ commands; --expect-* generation guards derived from snapshot agents; send/rename/read and --arg/--unsafe-args deliberately not consumed (bridge RPCs already cover them)."
   },
@@ -216,7 +216,7 @@
    "id": "plugin-textgen",
    "version": 2,
    "title": "herdr-plugins.textgen/v1 structured text generation surface",
-   "spec": "docs/migration/contracts/plugin/part02/textgen.md",
+   "spec": "docs/migration/contracts/plugin/platform/textgen.md",
    "oracle": "conformance",
    "summary": "Textgen surface via plugin_call: capability/git-context/generate consumed @d23205af — capability (task×path matrix, agent/api provider matrix, guards, integrations.git, redacted config warnings) fetched eagerly; git-context (read-only collected-input preview, no provider invoked) lazy on submit; generate (confirm-gated mutation, input via plugin_call stdin, transient result display) since #458; contract has no list/history/result commands so results are shown once and labeled not-retained (retention gap: hoxay-plugins#249); watch-next-prompt/config writes gated off; results are never auto-applied."
   },
@@ -224,7 +224,7 @@
    "id": "plugin-secrets",
    "version": 1,
    "title": "herdr-plugins.secrets/v1 secret reference resolution and env injection",
-   "spec": "docs/migration/contracts/plugin/part02/secrets.md",
+   "spec": "docs/migration/contracts/plugin/platform/secrets.md",
    "oracle": "conformance",
    "summary": "Secrets bindings surface via plugin_call: capability (+on-demand --probe reachability) eager, metadata-only resolve on demand, run/inject mutations gated by local allowlist [run,inject] intersected with advertised commands @d23205af — values never cross the bridge (contract guarantee enforced twice: field-by-field parsers drop value-shaped fields, argv builders have no value input); config/--init never offered; run's inherited child stdio surfaces only as bridge-level errors, never fabricated success."
   },
@@ -232,7 +232,7 @@
    "id": "plugin-machines",
    "version": 1,
    "title": "herdr-plugins.machines/v1 saved-machine inventory and probe",
-   "spec": "docs/migration/contracts/plugin/part02/machines.md",
+   "spec": "docs/migration/contracts/plugin/platform/machines.md",
    "oracle": "conformance",
    "summary": "Read-only machines surface via plugin_call: capability/list eager (live herdr machine list merged with last-known probe metadata, never probes), probe <selector|--all> on-demand only with 120s timeout — probe outcomes are data (ok|disabled|unreachable|unsupported_remote|error, plugin_surface supported|unsupported|unknown) rendered verbatim; read-only contract so mutation gating fails closed."
   },
@@ -240,7 +240,7 @@
    "id": "plugin-mcp",
    "version": 1,
    "title": "herdr-plugins.mcp/v1 MCP server diagnostics",
-   "spec": "docs/migration/contracts/plugin/part02/mcp.md",
+   "spec": "docs/migration/contracts/plugin/platform/mcp.md",
    "oracle": "conformance",
    "summary": "Diagnostics-only mcp surface via plugin_call: capability is the sole consumed command (stable contract — read/mutation/events surfaces) rendering session resolution, access levels + t3_mapping, tool table (access/read_only/status/backs_onto), sibling-plugin availability, error_codes, upstream_gaps and remote excluded_v1 tracking herdrdev/herdr#6199; serve/tools never spawned or invoked, empty mutation allowlist fails closed."
   },
@@ -297,7 +297,7 @@
     "shared/protocolWasm.test.ts",
     "docs/adr/ADR-0025.md",
     "crates/herdr-bridge/src/client/session.rs",
-    "crates/herdr-ui/src/part01/bridge_host.rs"
+    "crates/herdr-ui/src/core/bridge_host.rs"
    ],
    "stage": "switched",
    "status": {
@@ -382,17 +382,17 @@
     "opens herdr RPC/socket connections"
    ],
    "scenarios": [
-    "server/part01/guard.test.ts"
+    "server/bridge/guard.test.ts"
    ],
    "evidence": [
     "server/index.ts",
     "desktop/main.ts",
     "desktop/preload.cjs",
-    "src/shell/part03/bridge.ts",
+    "src/shell/bridge/connection.ts",
     "crates/herdr-bridge/src/lib.rs",
     "crates/herdr-bridge/src/io.rs",
     "crates/herdr-bridge/tests/herdr.rs",
-    "crates/herdr-ui/src/part01/bridge_host.rs",
+    "crates/herdr-ui/src/core/bridge_host.rs",
     "docs/design/evidence/tui-parity/ee76a253/report.json"
    ],
    "stage": "switched",
@@ -432,18 +432,18 @@
     "long-lived subscribe connection"
    ],
    "scenarios": [
-    "server/part01/herdr.test.ts"
+    "server/herdr/client.test.ts"
    ],
    "evidence": [
     "server/bridge/core.ts",
-    "server/part01/herdr.ts",
+    "server/herdr/client.ts",
     "AGENTS.md",
     "crates/herdr-bridge/src/lib.rs",
     "crates/herdr-bridge/src/io.rs",
     "crates/herdr-bridge/tests/herdr.rs",
     "crates/herdr-bridge/src/session.rs",
     "crates/herdr-bridge/src/attach.rs",
-    "crates/herdr-ui/src/part01/bridge_host.rs",
+    "crates/herdr-ui/src/core/bridge_host.rs",
     "docs/design/evidence/tui-parity/ee76a253/report.json"
    ],
    "stage": "switched",
@@ -483,11 +483,11 @@
     "draft held in memory only"
    ],
    "scenarios": [
-    "docs/design/part02/verification.md"
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
-    "src/components/part02/PaneMessageDialog.tsx",
-    "src/shell/part03/bridge.ts",
+    "src/components/dialogs/PaneMessageDialog.tsx",
+    "src/shell/bridge/connection.ts",
     "crates/herdr-bridge/src/client/session.rs",
     "crates/herdr-bridge/src/attach.rs",
     "crates/herdr-bridge/src/egress.rs",
@@ -533,16 +533,16 @@
     "per-machine bridge sessions"
    ],
    "scenarios": [
-    "server/part01/machines.test.ts",
+    "server/machine/registry.test.ts",
     "server/machine/manager.test.ts"
    ],
    "evidence": [
-    "server/part01/machines.ts",
+    "server/machine/registry.ts",
     "server/machine/manager.ts",
-    "src/components/part02/MachineDialog.tsx",
+    "src/components/dialogs/MachineDialog.tsx",
     "crates/herdr-bridge/src/machines.rs",
     "crates/herdr-bridge/src/ssh.rs",
-    "crates/herdr-ui/src/part01/bridge_host.rs",
+    "crates/herdr-ui/src/core/bridge_host.rs",
     "crates/herdr-bridge/tests/machines.rs",
     "crates/herdr-bridge/tests/ssh.rs"
    ],
@@ -587,13 +587,13 @@
     "server/machine/manager.test.ts"
    ],
    "evidence": [
-    "server/part02/ssh.ts",
-    "server/part01/herdr.ts",
-    "server/part02/socket.ts",
+    "server/machine/ssh.ts",
+    "server/herdr/client.ts",
+    "server/socket.ts",
     "docs/adr/ADR-0006.md",
     "crates/herdr-bridge/src/ssh.rs",
     "crates/herdr-bridge/tests/ssh.rs",
-    "crates/herdr-ui/src/part01/bridge_host.rs"
+    "crates/herdr-ui/src/core/bridge_host.rs"
    ],
    "stage": "switched",
    "status": {
@@ -643,21 +643,21 @@
     "ambient GIT_* repo/config/transport targeting env removed from every exec (ADR-0023, issue #280)"
    ],
    "scenarios": [
-    "server/part02/plugins.test.ts",
-    "server/part01/machines.test.ts",
+    "server/plugins/host.test.ts",
+    "server/machine/registry.test.ts",
     "shared/protocol.test.ts",
-    "src/shell/part06/projectScripts.test.ts"
+    "src/shell/plugins/code/projectScripts.test.ts"
    ],
    "evidence": [
-    "server/part02/plugins.ts",
-    "server/part02/ssh.ts",
+    "server/plugins/host.ts",
+    "server/machine/ssh.ts",
     "shared/protocol.ts",
-    "src/lib/part01/api.ts",
+    "src/lib/client/api.ts",
     "docs/adr/ADR-0011.md",
     "docs/adr/ADR-0012.md",
     "docs/adr/ADR-0022.md",
     "crates/herdr-bridge/src/plugins.rs",
-    "crates/herdr-ui/src/part03/plugins.rs",
+    "crates/herdr-ui/src/core/plugins.rs",
     "crates/herdr-bridge/tests/plugin_contract.rs",
     "crates/herdr-bridge/tests/plugins.rs"
    ],
@@ -713,12 +713,12 @@
     "herdr workspace mutations"
    ],
    "scenarios": [
-    "src/lib/part05/workspace.test.ts"
+    "src/lib/model/workspace.test.ts"
    ],
    "evidence": [
-    "src/shell/part02/WorkspaceSidebar.tsx",
-    "src/components/part03/WorkspaceBreadcrumb.tsx",
-    "src/components/part03/RenameDialog.tsx"
+    "src/shell/chrome/WorkspaceSidebar.tsx",
+    "src/components/WorkspaceBreadcrumb.tsx",
+    "src/components/dialogs/RenameDialog.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -755,12 +755,12 @@
     "herdr tab mutations"
    ],
    "scenarios": [
-    "src/lib/part03/reorder.test.ts",
-    "docs/design/part02/verification.md"
+    "src/lib/list/reorder.test.ts",
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
-    "src/shell/part02/WorkspaceCanvas.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/canvas/workspace.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -799,12 +799,12 @@
     "terminal_resize reports"
    ],
    "scenarios": [
-    "src/lib/part03/paneOrder.test.ts",
-    "src/lib/part03/reorder.test.ts"
+    "src/lib/pane/order.test.ts",
+    "src/lib/list/reorder.test.ts"
    ],
    "evidence": [
-    "src/shell/part02/WorkspaceCanvas.tsx",
-    "src/components/part02/PaneDetailsDialog.tsx",
+    "src/shell/canvas/workspace.tsx",
+    "src/components/dialogs/PaneDetailsDialog.tsx",
     "docs/adr/ADR-0010.md"
    ],
    "stage": "current-verified",
@@ -847,11 +847,11 @@
     "writes to pane pty via herdr"
    ],
    "scenarios": [
-    "docs/design/part02/verification.md"
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
-    "src/components/part02/PaneMessageDialog.tsx",
-    "server/part01/herdr.ts"
+    "src/components/dialogs/PaneMessageDialog.tsx",
+    "server/herdr/client.ts"
    ],
    "stage": "current-verified",
    "status": {
@@ -892,9 +892,9 @@
    ],
    "evidence": [
     "shared/protocol.ts",
-    "src/lib/ghostty/part02/renderer.ts",
-    "crates/herdr-ui/src/part03/pane_terminal.rs",
-    "crates/herdr-ui/src/part01/app_view.rs",
+    "src/lib/ghostty/canvas/renderer.ts",
+    "crates/herdr-ui/src/views/pane_terminal.rs",
+    "crates/herdr-ui/src/views/app_view.rs",
     "crates/ui-cpui/src/host/terminal.rs",
     "crates/ui-cpui/tests/terminal_live.rs",
     "docs/design/evidence/938-live/terminal.json",
@@ -905,7 +905,7 @@
    "status": {
     "implemented": true,
     "known_issues": [
-     "GPUI canonical path consumes the #751 link pipeline (hover-debounced pane.link.resolve, set_link_regions, press/release pane.link.activate); the CPUI port landed via #1032/#1035 and is live-verified 11/11 on macOS and Windows 11 (#938, PR #1066). The Electron/Web fallback retains src/lib/ghostty/part02/renderer.ts link handling until the old-path removal gate."
+     "GPUI canonical path consumes the #751 link pipeline (hover-debounced pane.link.resolve, set_link_regions, press/release pane.link.activate); the CPUI port landed via #1032/#1035 and is live-verified 11/11 on macOS and Windows 11 (#938, PR #1066). The Electron/Web fallback retains src/lib/ghostty/canvas/renderer.ts link handling until the old-path removal gate."
     ],
     "os_gaps": [],
     "upstream_deps": [],
@@ -936,11 +936,11 @@
     "none"
    ],
    "scenarios": [
-    "src/components/part02/PaneDetailsDialog.tsx"
+    "src/components/dialogs/PaneDetailsDialog.tsx"
    ],
    "evidence": [
     "shared/protocol.ts",
-    "server/part01/herdr.ts",
+    "server/herdr/client.ts",
     "AGENTS.md"
    ],
    "stage": "current-verified",
@@ -977,11 +977,11 @@
     "filesystem worktree mutations via herdr"
    ],
    "scenarios": [
-    "src/shell/part08/worktrees.test.ts"
+    "src/shell/git/worktrees.test.ts"
    ],
    "evidence": [
-    "src/components/part03/WorktreesSurface.tsx",
-    "src/shell/part08/worktrees.ts"
+    "src/components/plugins/code/WorktreesSurface.tsx",
+    "src/shell/git/worktrees.ts"
    ],
    "stage": "current-verified",
    "status": {
@@ -1021,11 +1021,11 @@
     "agent lifecycle mutations in herdr"
    ],
    "scenarios": [
-    "src/shell/part02/agents.test.ts"
+    "src/shell/agents/logic.test.ts"
    ],
    "evidence": [
-    "src/shell/part03/agents.ts",
-    "server/part01/herdr.ts"
+    "src/shell/agents/logic.ts",
+    "server/herdr/client.ts"
    ],
    "stage": "current-verified",
    "status": {
@@ -1064,18 +1064,18 @@
     "none (pure projection)"
    ],
    "scenarios": [
-    "src/shell/part02/agents.test.ts",
-    "src/lib/part05/workspace.test.ts",
-    "src/shell/part08/view.test.ts",
+    "src/shell/agents/logic.test.ts",
+    "src/lib/model/workspace.test.ts",
+    "src/shell/bridge/view.test.ts",
     "harness/scenarios/projection/"
    ],
    "evidence": [
-    "src/shell/part03/agents.ts",
-    "src/shell/part08/view.ts",
-    "src/components/part04/agentIcons.tsx",
-    "src/components/part04/agentKind.ts",
+    "src/shell/agents/logic.ts",
+    "src/shell/bridge/view.ts",
+    "src/components/agent/providerIcon.tsx",
+    "src/components/agent/kind.ts",
     "shared/agent-icons.json",
-    "src/lib/part05/workspace.ts",
+    "src/lib/model/workspace.ts",
     "crates/state-projections/src/lib.rs",
     "crates/state-projections/tests/projections.rs",
     "harness/scenarios/projection/workspace.json",
@@ -1083,9 +1083,9 @@
     "harness/scenarios/projection/agents-organize.json",
     "docs/adr/ADR-0025.md",
     "crates/state-projections/src/bin/state_projections_adapter.rs",
-    "crates/herdr-ui/src/part03/model.rs",
-    "crates/herdr-ui/src/part01/cards.rs",
-    "crates/herdr-ui/src/part03/notices.rs",
+    "crates/herdr-ui/src/core/model.rs",
+    "crates/herdr-ui/src/views/cards.rs",
+    "crates/state-projections/src/notices.rs",
     "docs/design/evidence/tui-parity/ee76a253/report.json"
    ],
    "stage": "switched",
@@ -1128,11 +1128,11 @@
     "plugin state writes on herdr host"
    ],
    "scenarios": [
-    "src/shell/part02/agents.test.ts"
+    "src/shell/agents/logic.test.ts"
    ],
    "evidence": [
-    "src/shell/part05/inbox.ts",
-    "src/shell/part02/agentOrganizeStore.ts",
+    "src/shell/plugins/agent/inbox.ts",
+    "src/shell/agents/organize.ts",
     "docs/adr/ADR-0011.md"
    ],
    "stage": "current-verified",
@@ -1173,12 +1173,12 @@
     "toast UI only"
    ],
    "scenarios": [
-    "src/shell/part03/attention.test.ts"
+    "src/shell/notifications/attention.test.ts"
    ],
    "evidence": [
-    "src/shell/part03/attention.ts",
-    "src/shell/part06/notices.ts",
-    "src/shell/part01/NoticeToasts.tsx"
+    "src/shell/notifications/attention.ts",
+    "src/shell/notifications/notices.ts",
+    "src/shell/overlays/NoticeToasts.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -1219,12 +1219,12 @@
     "gh CLI calls"
    ],
    "scenarios": [
-    "src/shell/part04/git.test.ts",
-    "server/part02/plugins.test.ts"
+    "src/shell/plugins/code/git.test.ts",
+    "server/plugins/host.test.ts"
    ],
    "evidence": [
-    "src/shell/part05/git.ts",
-    "src/components/part01/GitSurface.tsx",
+    "src/shell/plugins/code/git.ts",
+    "src/components/plugins/code/GitSurface.tsx",
     "docs/adr/ADR-0012.md",
     "docs/adr/ADR-0018.md"
    ],
@@ -1274,12 +1274,12 @@
     "git repo resolution per call"
    ],
    "scenarios": [
-    "src/shell/part06/projects.test.ts"
+    "src/shell/plugins/code/projects.test.ts"
    ],
    "evidence": [
-    "src/shell/part06/projects.ts",
-    "src/components/part02/ProjectsSurface.tsx",
-    "docs/migration/contracts/plugin/part02/projects.md"
+    "src/shell/plugins/code/projects.ts",
+    "src/components/plugins/code/ProjectsSurface.tsx",
+    "docs/migration/contracts/plugin/projects.md"
    ],
    "stage": "current-verified",
    "status": {
@@ -1328,13 +1328,13 @@
     "run records persisted plugin-side"
    ],
    "scenarios": [
-    "src/shell/part06/projectScripts.test.ts"
+    "src/shell/plugins/code/projectScripts.test.ts"
    ],
    "evidence": [
-    "src/shell/part06/projectScripts.ts",
-    "src/components/part02/ProjectScriptsSurface.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx",
-    "docs/migration/contracts/plugin/part02/projects.md",
+    "src/shell/plugins/code/projectScripts.ts",
+    "src/components/plugins/code/ProjectScriptsSurface.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx",
+    "docs/migration/contracts/plugin/projects.md",
     "docs/adr/ADR-0014.md",
     "docs/adr/ADR-0019.md",
     "docs/adr/ADR-0020.md"
@@ -1400,14 +1400,14 @@
     "capture never touches user index/worktree"
    ],
    "scenarios": [
-    "src/shell/part04/checkpoints.test.ts"
+    "src/shell/plugins/activity/checkpoints.test.ts"
    ],
    "evidence": [
-    "src/shell/part04/checkpoints.ts",
-    "src/components/part01/CheckpointsSurface.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx",
-    "server/part02/plugins.ts",
-    "docs/migration/contracts/plugin/part01/checkpoints.md",
+    "src/shell/plugins/activity/checkpoints.ts",
+    "src/components/plugins/agents/CheckpointsSurface.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx",
+    "server/plugins/host.ts",
+    "docs/migration/contracts/plugin/activity/checkpoints.md",
     "docs/adr/ADR-0016.md",
     "docs/adr/ADR-0017.md",
     "docs/adr/ADR-0021.md",
@@ -1463,15 +1463,15 @@
     "plugin_call reads plus lifecycle mutations (set-enabled/run-now/delete/reconcile) that write task/run records plugin-side; refreshAutomations after every mutation"
    ],
    "scenarios": [
-    "src/shell/part03/automations.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/activity/automations.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part03/automations.ts",
-    "src/components/part01/AutomationsSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part01/automations.md",
+    "src/shell/plugins/activity/automations.ts",
+    "src/components/plugins/agents/AutomationsSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/activity/automations.md",
     "docs/adr/ADR-0026.md"
    ],
    "stage": "current-verified",
@@ -1524,15 +1524,15 @@
     "plugin_call reads plus the explicit index mutation that rewrites plugin-side event logs/state only (never herdr or provider files); refreshConversations after every index"
    ],
    "scenarios": [
-    "src/shell/part04/conversations.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/agent/conversations.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part04/conversations.ts",
-    "src/components/part01/ConversationsSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part01/conversations.md",
+    "src/shell/plugins/agent/conversations.ts",
+    "src/components/plugins/agents/ConversationsSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/agent/conversations.md",
     "docs/adr/ADR-0027.md"
    ],
    "stage": "current-verified",
@@ -1589,15 +1589,15 @@
     "plugin_call reads only — the contract is read-only (mutation_commands: []); local USAGE_MUTATION_COMMANDS allowlist stays empty so writes fail closed"
    ],
    "scenarios": [
-    "src/shell/part08/usage.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/platform/usage.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part08/usage.ts",
-    "src/components/part03/UsageSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part02/usage.md",
+    "src/shell/plugins/platform/usage.ts",
+    "src/components/plugins/services/UsageSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/platform/usage.md",
     "docs/adr/ADR-0028.md"
    ],
    "stage": "current-verified",
@@ -1659,15 +1659,15 @@
     "delete removes index records and state_copy payloads; path_ref external files are never removed; gc collects only unreferenced expired records (referenced skipped verbatim)"
    ],
    "scenarios": [
-    "src/shell/part03/artifacts.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/activity/artifacts.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part03/artifacts.ts",
-    "src/components/part01/ArtifactsSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part01/artifacts.md",
+    "src/shell/plugins/activity/artifacts.ts",
+    "src/components/plugins/agents/ArtifactsSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/activity/artifacts.md",
     "docs/adr/ADR-0029.md"
    ],
    "stage": "current-verified",
@@ -1731,15 +1731,15 @@
     "status is invoked with --no-reconcile so the read never triggers the plugin's lazy delivered->done state write"
    ],
    "scenarios": [
-    "src/shell/part05/handoffs.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/agent/handoffs.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part05/handoffs.ts",
-    "src/components/part01/HandoffsSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part01/handoff.md",
+    "src/shell/plugins/agent/handoffs.ts",
+    "src/components/plugins/agents/HandoffsSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/agent/handoff.md",
     "docs/adr/ADR-0030.md"
    ],
    "stage": "current-verified",
@@ -1794,20 +1794,20 @@
     "refresh failures keep last-good capability with error detail"
    ],
    "side_effects": [
-    "explicit user-confirmed plugin_call mutations only; send/rename/read/--arg/--unsafe-args never invoked (bridge RPCs cover them — boundary decision documented in docs/migration/contracts/plugin/part01/controls.md)",
+    "explicit user-confirmed plugin_call mutations only; send/rename/read/--arg/--unsafe-args never invoked (bridge RPCs cover them — boundary decision documented in docs/migration/contracts/plugin/agent/controls.md)",
     "interrupt injects PTY keys via the plugin (agent.send_keys), labeled pty_level in UI",
     "wait is read-only per contract"
    ],
    "scenarios": [
-    "src/shell/part04/controls.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/agent/controls.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part04/controls.ts",
-    "src/components/part01/ControlsSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part01/controls.md",
+    "src/shell/plugins/agent/controls.ts",
+    "src/components/plugins/agents/ControlsSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/agent/controls.md",
     "docs/adr/ADR-0032.md"
    ],
    "stage": "current-verified",
@@ -1865,15 +1865,15 @@
     "generate is the one allowlisted mutation (drives dedicated herdr agent panes / opt-in API calls, may spend provider quota) — confirm-gated; input travels on plugin CLI stdin via plugin_call.stdin; watch-next-prompt and config writes stay gated off by TEXTGEN_MUTATION_COMMANDS; generation results are never auto-applied and never persisted plugin-side"
    ],
    "scenarios": [
-    "src/shell/part07/textgen.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/platform/textgen.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part08/textgen.ts",
-    "src/components/part03/TextGenSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part02/textgen.md",
+    "src/shell/plugins/platform/textgen.ts",
+    "src/components/plugins/services/TextGenSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/platform/textgen.md",
     "docs/adr/ADR-0031.md"
    ],
    "stage": "current-verified",
@@ -1932,15 +1932,15 @@
     "inject creates a herdr surface carrying resolved env in creation params; run spawns a child with resolved env — both confirmed explicitly in UI"
    ],
    "scenarios": [
-    "src/shell/part07/secrets.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/platform/secrets.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part07/secrets.ts",
-    "src/components/part03/SecretsSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part02/secrets.md",
+    "src/shell/plugins/platform/secrets.ts",
+    "src/components/plugins/services/SecretsSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/platform/secrets.md",
     "docs/adr/ADR-0033.md"
    ],
    "stage": "current-verified",
@@ -1997,15 +1997,15 @@
     "probe writes last-known metadata to plugin state upstream (timestamps/versions only, no credentials)"
    ],
    "scenarios": [
-    "src/shell/part05/machines.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/platform/machines.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part05/machines.ts",
-    "src/components/part02/MachinesSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part02/machines.md",
+    "src/shell/plugins/platform/machines.ts",
+    "src/components/plugins/services/MachinesSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/platform/machines.md",
     "docs/adr/ADR-0033.md"
    ],
    "stage": "current-verified",
@@ -2062,15 +2062,15 @@
     "plugin_call read of capability only — serve is never spawned, no MCP protocol is spoken, no tool is invoked; MCP_MUTATION_COMMANDS empty and mcpSupportsMutation fails closed for every command"
    ],
    "scenarios": [
-    "src/shell/part05/mcp.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/platform/mcp.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part06/mcp.ts",
-    "src/components/part02/McpSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "docs/migration/contracts/plugin/part02/mcp.md",
+    "src/shell/plugins/platform/mcp.ts",
+    "src/components/plugins/services/McpSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "docs/migration/contracts/plugin/platform/mcp.md",
     "docs/adr/ADR-0033.md"
    ],
    "stage": "current-verified",
@@ -2122,7 +2122,7 @@
    ],
    "scenarios": [
     "shared/ghostty/engine.test.ts",
-    "src/lib/ghostty/part03/session.test.ts"
+    "src/lib/ghostty/session.test.ts"
    ],
    "evidence": [
     "crates/terminal-core/src/engine.rs",
@@ -2135,7 +2135,7 @@
     "scripts/ghostty-vt/build-native.sh",
     "crates/terminal-view/src/surface.rs",
     "crates/terminal-view/src/painter.rs",
-    "crates/herdr-ui/src/part03/pane_terminal.rs",
+    "crates/herdr-ui/src/views/pane_terminal.rs",
     "docs/design/evidence/tui-parity/ee76a253/report.json"
    ],
    "stage": "switched",
@@ -2180,14 +2180,14 @@
    ],
    "side_effects": [],
    "scenarios": [
-    "src/lib/ghostty/part02/scene.ts",
+    "src/lib/ghostty/canvas/scene.ts",
     "crates/terminal-render/tests/scene.rs",
     "harness/scenarios/terminal/scene/render.json",
     "harness/scenarios/terminal/selection/scene-fx.json"
    ],
    "evidence": [
-    "src/lib/ghostty/part02/scene.ts",
-    "src/lib/ghostty/part02/renderer.ts",
+    "src/lib/ghostty/canvas/scene.ts",
+    "src/lib/ghostty/canvas/renderer.ts",
     "crates/terminal-render/src/lib.rs",
     "crates/terminal-render/src/terminal_render_adapter.rs",
     "crates/terminal-render/tests/scene.rs",
@@ -2241,25 +2241,25 @@
    ],
    "side_effects": [],
    "scenarios": [
-    "src/lib/ghostty/part01/inputPolicy.test.ts",
-    "src/lib/ghostty/part02/keys.test.ts",
+    "src/lib/ghostty/input/policy.test.ts",
+    "src/lib/ghostty/input/keys.test.ts",
     "crates/terminal-input/tests.rs",
     "harness/scenarios/terminal/input-policy.json",
-    "src/lib/ghostty/part02/inputWasm.test.ts"
+    "src/lib/ghostty/input/wasm.test.ts"
    ],
    "evidence": [
-    "src/lib/ghostty/part01/inputPolicy.ts",
-    "src/lib/ghostty/part02/keys.ts",
+    "src/lib/ghostty/input/policy.ts",
+    "src/lib/ghostty/input/keys.ts",
     "crates/terminal-input/src/lib.rs",
     "crates/terminal-input/src/terminal_input_adapter.rs",
     "crates/terminal-input/tests.rs",
     "harness/scenarios/terminal/input-policy.json",
     "docs/migration/contracts/terminal/input.md",
-    "src/lib/ghostty/part01/inputRuntime.ts",
-    "src/lib/ghostty/part02/inputWasm.ts",
-    "src/lib/ghostty/part02/terminal-input.wasm",
+    "src/lib/ghostty/input/runtime.ts",
+    "src/lib/ghostty/input/wasm.ts",
+    "src/lib/ghostty/terminal-input.wasm",
     "scripts/terminal_input_build_wasm.sh",
-    "src/lib/ghostty/part02/inputWasm.test.ts",
+    "src/lib/ghostty/input/wasm.test.ts",
     "docs/adr/ADR-0025.md",
     "crates/terminal-view/src/gpui_input.rs"
    ],
@@ -2307,16 +2307,16 @@
    ],
    "side_effects": [],
    "scenarios": [
-    "src/lib/ghostty/part03/surfaceCore.ts",
-    "src/lib/ghostty/part03/surfaceCore.test.ts",
+    "src/lib/ghostty/canvas/surfaceCore.ts",
+    "src/lib/ghostty/canvas/surfaceCore.test.ts",
     "crates/terminal-surface/tests.rs",
     "harness/scenarios/terminal/surface.json",
     "harness/scenarios/terminal/surface-fresh.json",
     "harness/scenarios/terminal/selection/surface-fx.json"
    ],
    "evidence": [
-    "src/lib/ghostty/part03/surfaceCore.ts",
-    "src/lib/ghostty/part03/surface.ts",
+    "src/lib/ghostty/canvas/surfaceCore.ts",
+    "src/lib/ghostty/canvas/surface.ts",
     "crates/terminal-surface/src/lib.rs",
     "crates/terminal-surface/src/terminal_surface_adapter.rs",
     "crates/terminal-surface/tests.rs",
@@ -2327,7 +2327,7 @@
     "crates/terminal-view/src/surface.rs",
     "crates/terminal-view/src/effects.rs",
     "crates/terminal-view/src/gpui_input.rs",
-    "crates/herdr-ui/src/part03/pane_terminal.rs",
+    "crates/herdr-ui/src/views/pane_terminal.rs",
     "docs/design/evidence/tui-parity/ee76a253/report.json"
    ],
    "stage": "switched",
@@ -2376,21 +2376,21 @@
    ],
    "scenarios": [
     "server/client/link.test.ts",
-    "src/lib/ghostty/part03/session.test.ts",
+    "src/lib/ghostty/session.test.ts",
     "harness/scenarios/bridge/",
-    "src/lib/part05/windowActivity.test.ts"
+    "src/lib/desktop/activity.test.ts"
    ],
    "evidence": [
-    "src/lib/ghostty/part03/session.ts",
-    "src/components/part02/PaneTerminal.tsx",
+    "src/lib/ghostty/session.ts",
+    "src/components/pane/terminal.tsx",
     "docs/adr/ADR-0010.md",
-    "src/lib/part05/windowActivity.ts",
+    "src/lib/desktop/activity.ts",
     "harness/lib/adapters/bridge.ts",
     "harness/scenarios/bridge",
     "crates/herdr-bridge/src/attach.rs",
     "crates/herdr-bridge/src/client/session.rs",
     "crates/herdr-bridge/tests/attach.rs",
-    "crates/herdr-ui/src/part03/pane_terminal.rs",
+    "crates/herdr-ui/src/views/pane_terminal.rs",
     "docs/design/evidence/tui-parity/ee76a253/report.json"
    ],
    "stage": "switched",
@@ -2433,17 +2433,17 @@
     "canvas/DOM rendering per pane"
    ],
    "scenarios": [
-    "src/lib/ghostty/part03/session.test.ts",
+    "src/lib/ghostty/session.test.ts",
     "shared/ghostty/engine.test.ts"
    ],
    "evidence": [
-    "src/lib/ghostty/part02/renderer.ts",
-    "src/lib/ghostty/part03/session.ts",
+    "src/lib/ghostty/canvas/renderer.ts",
+    "src/lib/ghostty/session.ts",
     "shared/ghostty/engine.ts",
     "crates/terminal-render/src/lib.rs",
     "crates/terminal-view/src/painter.rs",
     "crates/terminal-view/src/effects.rs",
-    "crates/herdr-ui/src/part03/pane_terminal.rs",
+    "crates/herdr-ui/src/views/pane_terminal.rs",
     "docs/design/evidence/tui-parity/ee76a253/report.json"
    ],
    "stage": "switched",
@@ -2468,7 +2468,7 @@
    "contracts": [
     "terminal-session@1"
    ],
-   "spec_ref": "docs/design/part02/terminal-io.md",
+   "spec_ref": "docs/design/terminal-io.md",
    "os": [
     "macos",
     "windows-11"
@@ -2487,14 +2487,14 @@
     "bytes to pane pty"
    ],
    "scenarios": [
-    "src/lib/ghostty/part03/session.test.ts",
-    "src/lib/ghostty/part02/keys.test.ts",
-    "src/lib/ghostty/part01/inputPolicy.test.ts"
+    "src/lib/ghostty/session.test.ts",
+    "src/lib/ghostty/input/keys.test.ts",
+    "src/lib/ghostty/input/policy.test.ts"
    ],
    "evidence": [
-    "src/lib/ghostty/part02/keys.ts",
-    "src/lib/ghostty/part03/session.ts",
-    "docs/design/part02/terminal-io.md"
+    "src/lib/ghostty/input/keys.ts",
+    "src/lib/ghostty/session.ts",
+    "docs/design/terminal-io.md"
    ],
    "stage": "current-verified",
    "status": {
@@ -2514,7 +2514,7 @@
    "contracts": [
     "terminal-session@1"
    ],
-   "spec_ref": "docs/design/part02/terminal-io.md",
+   "spec_ref": "docs/design/terminal-io.md",
    "os": [
     "macos",
     "windows-11"
@@ -2534,14 +2534,14 @@
     "composition overlay rendering"
    ],
    "scenarios": [
-    "src/lib/ghostty/part01/inputPolicy.test.ts",
+    "src/lib/ghostty/input/policy.test.ts",
     "scripts/verify2/terminal-input.ts",
-    "docs/design/part02/verification.md"
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
-    "src/lib/ghostty/part01/inputPolicy.ts",
-    "src/lib/ghostty/part03/surface.ts",
-    "docs/design/part02/terminal-io.md"
+    "src/lib/ghostty/input/policy.ts",
+    "src/lib/ghostty/canvas/surface.ts",
+    "docs/design/terminal-io.md"
    ],
    "stage": "current-verified",
    "status": {
@@ -2563,7 +2563,7 @@
    "contracts": [
     "terminal-session@1"
    ],
-   "spec_ref": "docs/design/part02/terminal-io.md",
+   "spec_ref": "docs/design/terminal-io.md",
    "os": [
     "macos",
     "windows-11"
@@ -2583,14 +2583,14 @@
     "terminal_mouse/terminal_scroll frames"
    ],
    "scenarios": [
-    "src/lib/ghostty/part03/session.test.ts",
-    "src/lib/ghostty/part01/inputPolicy.test.ts",
+    "src/lib/ghostty/session.test.ts",
+    "src/lib/ghostty/input/policy.test.ts",
     "server/client/link.test.ts"
    ],
    "evidence": [
-    "src/lib/ghostty/part03/surface.ts",
-    "src/lib/ghostty/part01/inputPolicy.ts",
-    "docs/design/part02/terminal-io.md"
+    "src/lib/ghostty/canvas/surface.ts",
+    "src/lib/ghostty/input/policy.ts",
+    "docs/design/terminal-io.md"
    ],
    "stage": "current-verified",
    "status": {
@@ -2615,7 +2615,7 @@
    "contracts": [
     "terminal-session@1"
    ],
-   "spec_ref": "docs/design/part02/terminal-io.md",
+   "spec_ref": "docs/design/terminal-io.md",
    "os": [
     "macos",
     "windows-11"
@@ -2632,11 +2632,11 @@
     "bytes to pane pty"
    ],
    "scenarios": [
-    "src/lib/ghostty/part01/inputPolicy.test.ts"
+    "src/lib/ghostty/input/policy.test.ts"
    ],
    "evidence": [
-    "src/lib/ghostty/part01/inputPolicy.ts",
-    "docs/design/part02/terminal-io.md",
+    "src/lib/ghostty/input/policy.ts",
+    "docs/design/terminal-io.md",
     "issue:169"
    ],
    "stage": "current-verified",
@@ -2662,7 +2662,7 @@
    "contracts": [
     "terminal-session@1"
    ],
-   "spec_ref": "docs/design/part02/terminal-io.md",
+   "spec_ref": "docs/design/terminal-io.md",
    "os": [
     "macos",
     "windows-11"
@@ -2680,12 +2680,12 @@
     "OS clipboard access"
    ],
    "scenarios": [
-    "src/lib/ghostty/part03/session.test.ts"
+    "src/lib/ghostty/session.test.ts"
    ],
    "evidence": [
-    "src/lib/ghostty/part03/session.ts",
-    "src/lib/ghostty/part03/surface.ts",
-    "docs/design/part02/terminal-io.md"
+    "src/lib/ghostty/session.ts",
+    "src/lib/ghostty/canvas/surface.ts",
+    "docs/design/terminal-io.md"
    ],
    "stage": "current-verified",
    "status": {
@@ -2727,8 +2727,8 @@
     "issue:214"
    ],
    "evidence": [
-    "src/lib/ghostty/part03/session.ts",
-    "src/components/part02/PaneTerminal.tsx",
+    "src/lib/ghostty/session.ts",
+    "src/components/pane/terminal.tsx",
     "docs/adr/ADR-0010.md"
    ],
    "stage": "current-verified",
@@ -2773,8 +2773,8 @@
     "AGENTS.md"
    ],
    "evidence": [
-    "src/lib/ghostty/part03/session.ts",
-    "src/components/part02/PaneTerminal.tsx",
+    "src/lib/ghostty/session.ts",
+    "src/components/pane/terminal.tsx",
     "docs/adr/ADR-0010.md"
    ],
    "stage": "current-verified",
@@ -2816,8 +2816,8 @@
     "issue:213"
    ],
    "evidence": [
-    "src/components/part02/PaneTerminal.tsx",
-    "src/lib/ghostty/part03/session.ts",
+    "src/components/pane/terminal.tsx",
+    "src/lib/ghostty/session.ts",
     "issue:213",
     "scripts/baseline/perf.ts",
     "docs/migration/performance-baseline.md"
@@ -2863,13 +2863,13 @@
     "organize plugin calls"
    ],
    "scenarios": [
-    "docs/design/part02/verification.md",
+    "docs/design/conformance/verification.md",
     "scripts/evidence/capture.ts"
    ],
    "evidence": [
-    "src/shell/part02/WorkspaceSidebar.tsx",
-    "src/shell/part02/SidebarChrome.tsx",
-    "src/shell/part01/AgentHoverCard.tsx"
+    "src/shell/chrome/WorkspaceSidebar.tsx",
+    "src/shell/chrome/sidebarFrame.tsx",
+    "src/shell/chrome/AgentHoverCard.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -2910,12 +2910,12 @@
     "tab RPC mutations"
    ],
    "scenarios": [
-    "docs/design/part02/verification.md",
-    "src/lib/part03/reorder.test.ts"
+    "docs/design/conformance/verification.md",
+    "src/lib/list/reorder.test.ts"
    ],
    "evidence": [
-    "src/shell/part02/WorkspaceCanvas.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/canvas/workspace.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -2959,20 +2959,20 @@
     "terminal_resize reports"
    ],
    "scenarios": [
-    "src/lib/part03/paneOrder.test.ts",
-    "src/lib/part03/reorder.test.ts",
-    "src/lib/part02/paneCanvas.test.ts",
+    "src/lib/pane/order.test.ts",
+    "src/lib/list/reorder.test.ts",
+    "src/lib/pane/canvas.test.ts",
     "crates/state-projections/tests/canvas.rs",
     "harness/scenarios/projection/canvas.json",
-    "docs/design/part02/verification.md"
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
-    "src/shell/part02/WorkspaceCanvas.tsx",
-    "src/lib/part02/paneCanvas.ts",
-    "src/lib/part03/paneOrder.ts",
-    "src/lib/part03/reorder.ts",
+    "src/shell/canvas/workspace.tsx",
+    "src/lib/pane/canvas.ts",
+    "src/lib/pane/order.ts",
+    "src/lib/list/reorder.ts",
     "src/hooks/useResizeDrag.ts",
-    "src/lib/part02/observeResize.ts",
+    "src/lib/desktop/resize.ts",
     "crates/state-projections/src/lib.rs",
     "crates/state-projections/src/bin/state_projections_adapter.rs",
     "harness/lib/adapters/projection.ts",
@@ -3013,12 +3013,12 @@
     "navigation/actions"
    ],
    "scenarios": [
-    "src/shell/part05/goto.test.ts"
+    "src/shell/nav/goto.test.ts"
    ],
    "evidence": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/GotoDialog.tsx",
-    "src/shell/part05/goto.ts"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/GotoDialog.tsx",
+    "src/shell/nav/goto.ts"
    ],
    "stage": "current-verified",
    "status": {
@@ -3055,16 +3055,16 @@
     "varies per dialog (RPC/plugin/OS)"
    ],
    "scenarios": [
-    "docs/design/part02/verification.md"
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
-    "src/components/part03/RenameDialog.tsx",
-    "src/components/part02/MachineDialog.tsx",
-    "src/components/part02/PaneDetailsDialog.tsx",
-    "src/components/part02/PaneMessageDialog.tsx",
-    "src/components/part01/GitSurface.tsx",
-    "src/components/part03/WorktreesSurface.tsx",
-    "src/components/part03/ThemeModeTiles.tsx"
+    "src/components/dialogs/RenameDialog.tsx",
+    "src/components/dialogs/MachineDialog.tsx",
+    "src/components/dialogs/PaneDetailsDialog.tsx",
+    "src/components/dialogs/PaneMessageDialog.tsx",
+    "src/components/plugins/code/GitSurface.tsx",
+    "src/components/plugins/code/WorktreesSurface.tsx",
+    "src/components/ThemeModeTiles.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -3104,14 +3104,14 @@
     "nativeTheme bridge"
    ],
    "scenarios": [
-    "src/lib/part04/settings.test.ts",
-    "docs/design/part02/verification.md"
+    "src/lib/prefs/settings.test.ts",
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
-    "src/lib/part04/theme.ts",
+    "src/lib/prefs/theme.ts",
     "src/index.css",
-    "src/components/part03/ThemeModeTiles.tsx",
-    "docs/design/part02/rules.md"
+    "src/components/ThemeModeTiles.tsx",
+    "docs/design/ux/rules.md"
    ],
    "stage": "current-verified",
    "status": {
@@ -3149,12 +3149,12 @@
     "action dispatch"
    ],
    "scenarios": [
-    "src/lib/ghostty/part01/inputPolicy.test.ts"
+    "src/lib/ghostty/input/policy.test.ts"
    ],
    "evidence": [
-    "src/lib/part04/shortcuts.ts",
+    "src/lib/prefs/shortcuts.ts",
     "src/hooks/useShortcuts.ts",
-    "src/shell/part01/CommandMenu.tsx"
+    "src/shell/overlays/CommandMenu.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -3192,12 +3192,12 @@
     "none"
    ],
    "scenarios": [
-    "docs/design/part02/verification.md"
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
-    "src/lib/part05/visibleAnimation.ts",
-    "src/lib/part04/sidebarListMotion.ts",
-    "src/lib/part01/accessibility.ts",
+    "src/lib/animate/visibleAnimation.ts",
+    "src/lib/animate/sidebarListMotion.ts",
+    "src/lib/client/accessibility.ts",
     "src/hooks/useMediaQuery.ts"
    ],
    "stage": "current-verified",
@@ -3238,12 +3238,12 @@
     "none"
    ],
    "scenarios": [
-    "docs/design/part02/verification.md"
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
     "docs/migration/ledger/icon.json",
     "scripts/ledger/check-icon.ts",
-    "crates/herdr-ui/src/part02/icons.rs",
+    "crates/herdr-ui/src/icons/registry.rs",
     "crates/herdr-ui/assets/icons"
    ],
    "stage": "rust-implemented",
@@ -3282,10 +3282,10 @@
     "native window controls"
    ],
    "scenarios": [
-    "docs/design/part02/verification.md"
+    "docs/design/conformance/verification.md"
    ],
    "evidence": [
-    "src/lib/part05/windowControlsOverlay.ts",
+    "src/lib/desktop/controlsOverlay.ts",
     "src/workspaceTitlebar.ts",
     "desktop/main.ts",
     "docs/adr/ADR-0008.md"
@@ -3328,12 +3328,12 @@
     "fs watch on config dir"
    ],
    "scenarios": [
-    "server/part01/ghostty.test.ts"
+    "server/ghostty/theme.test.ts"
    ],
    "evidence": [
-    "server/part01/ghostty.ts",
+    "server/ghostty/theme.ts",
     "desktop/main.ts",
-    "docs/design/part02/terminal-io.md"
+    "docs/design/terminal-io.md"
    ],
    "stage": "current-verified",
    "status": {
@@ -3453,11 +3453,11 @@
     "localStorage write"
    ],
    "scenarios": [
-    "src/lib/part04/settings.test.ts"
+    "src/lib/prefs/settings.test.ts"
    ],
    "evidence": [
-    "src/lib/part04/settings.ts",
-    "src/shell/part02/SettingsModal.tsx"
+    "src/lib/prefs/settings.ts",
+    "src/shell/overlays/SettingsModal.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -3497,16 +3497,16 @@
     "OS clipboard write on selection commit"
    ],
    "scenarios": [
-    "src/lib/part04/settings.test.ts",
-    "src/lib/part04/selectionClipboard.test.ts",
-    "src/lib/ghostty/part03/surfaceCore.test.ts"
+    "src/lib/prefs/settings.test.ts",
+    "src/lib/clipboard/selection.test.ts",
+    "src/lib/ghostty/canvas/surfaceCore.test.ts"
    ],
    "evidence": [
-    "src/lib/part04/settings.ts",
-    "src/lib/part04/selectionClipboard.ts",
-    "src/lib/ghostty/part03/surfaceCore.ts",
-    "src/components/part02/PaneTerminal.tsx",
-    "src/shell/part02/SettingsModal.tsx"
+    "src/lib/prefs/settings.ts",
+    "src/lib/clipboard/selection.ts",
+    "src/lib/ghostty/canvas/surfaceCore.ts",
+    "src/components/pane/terminal.tsx",
+    "src/shell/overlays/SettingsModal.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -3545,7 +3545,7 @@
    "evidence": [
     "desktop/main.ts",
     "desktop/preload.cjs",
-    "src/lib/part04/settings.ts"
+    "src/lib/prefs/settings.ts"
    ],
    "stage": "contract-defined",
    "status": {
@@ -3741,16 +3741,16 @@
    "errors": [],
    "side_effects": [],
    "scenarios": [
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/components/part01/AgentDetailsSurface.tsx",
-    "src/components/part02/PaneDetailsDialog.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
-    "src/shell/part02/WorkspaceHeader.tsx",
-    "src/shell/part02/WorkspaceCanvas.tsx",
-    "src/shell/part02/WorkspaceSidebar.tsx"
+    "src/components/plugins/agents/AgentDetailsSurface.tsx",
+    "src/components/dialogs/PaneDetailsDialog.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
+    "src/shell/chrome/WorkspaceHeader.tsx",
+    "src/shell/canvas/workspace.tsx",
+    "src/shell/chrome/WorkspaceSidebar.tsx"
    ],
    "stage": "current-verified",
    "status": {
@@ -3850,14 +3850,14 @@
    ],
    "side_effects": [],
    "scenarios": [
-    "src/shell/part05/goto.test.ts",
+    "src/shell/nav/goto.test.ts",
     "crates/state-projections/tests/goto.rs",
     "harness/scenarios/projection/goto.json",
     "harness/ui/scenarios/shell/goto/picker.json"
    ],
    "evidence": [
-    "src/shell/part05/goto.ts",
-    "src/shell/part01/GotoDialog.tsx",
+    "src/shell/nav/goto.ts",
+    "src/shell/overlays/GotoDialog.tsx",
     "crates/state-projections/src/lib.rs",
     "crates/state-projections/src/bin/state_projections_adapter.rs",
     "crates/state-projections/tests/goto.rs",
@@ -3866,7 +3866,7 @@
     "harness/scenarios/projection/goto.json",
     "harness/ui/adapters/electron.ts",
     "harness/ui/adapters/gpui.ts",
-    "crates/herdr-ui/src/part03/palette.rs",
+    "crates/herdr-ui/src/chrome/palette.rs",
     "harness/ui/evidence/gpui/shell/goto/picker-navigation.json"
    ],
    "stage": "switched",
@@ -3920,14 +3920,14 @@
     "Open-pane navigation is a local UI jump (selectWorkspace + pane.focus RPC), not a plugin mutation"
    ],
    "scenarios": [
-    "src/shell/part07/sessions.test.ts",
-    "src/shell/part06/rightPanelStore.test.ts"
+    "src/shell/plugins/agent/sessions.test.ts",
+    "src/shell/panels/rightPanelStore.test.ts"
    ],
    "evidence": [
-    "src/shell/part07/sessions.ts",
-    "src/components/part03/SessionsSurface.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part07/rightPanelStore.ts",
+    "src/shell/plugins/agent/sessions.ts",
+    "src/components/plugins/services/SessionsSurface.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/panels/rightPanelStore.ts",
     "docs/migration/contracts/session/plugin.md"
    ],
    "stage": "current-verified",

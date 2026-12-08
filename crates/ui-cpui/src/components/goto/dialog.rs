@@ -1,4 +1,4 @@
-//! CPUI port of `src/shell/part01/GotoDialog.tsx` (issue #939) — empty-state slice.
+//! CPUI port of `src/shell/overlays/GotoDialog.tsx` (issue #939) — empty-state slice.
 //!
 //! The story mount cannot seed bridge stores, so `buildGotoRows` yields
 //! no rows and the dialog renders its empty chrome: the combobox

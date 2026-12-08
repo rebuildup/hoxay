@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * CSS portion of the hoxay UI lint. JSX/TS rules live in .oxlintrc.json +
- * lint-plugin/ (see docs/design/part02/rules.md for the T3 mapping).
+ * lint-plugin/ (see docs/design/ux/rules.md for the T3 mapping).
  *
  *  C1 theme-selector: `.dark`/`.light` class selectors in CSS are errors;
  *     use `@variant dark` / `@variant light` (Tailwind v4).

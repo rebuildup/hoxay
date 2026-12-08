@@ -4,7 +4,7 @@
 //! — recorded plugin_list/plugin_call exchanges at the upstream
 //! boundary (herdr v0.9.5 + hoxay-plugins @ 359593d8) — through the
 //! Rust `PluginService`. The TS counterpart
-//! (`server/part02/plugin-contract.test.ts`) replays the same file, so both
+//! (`server/plugins/contract.test.ts`) replays the same file, so both
 //! implementations must produce identical results for identical
 //! upstream bytes. Field-level drift is separately pinned by
 //! `scripts/check/plugin-contract.ts` against
@@ -248,7 +248,7 @@ fn parse_cases() -> Vec<Case> {
 
 /// Scripted `PluginHost`: records every exec and answers by the first
 /// step whose `argv_contains` tokens all appear as argv elements —
-/// the same matching rule as `server/part02/plugin-contract.test.ts`.
+/// the same matching rule as `server/plugins/contract.test.ts`.
 struct ScriptedHost {
     steps: Vec<ExecStep>,
     execs: Mutex<Vec<(Vec<String>, PluginExecOptions)>>,

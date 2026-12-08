@@ -16,7 +16,7 @@ All PNGs are 2880x1800 (@2x of 1440x900) except the 480px narrow shots
 (960x1600). `contact-sheet.webp` grids the set; `manifest.json` records
 dimensions/bytes.
 
-## Checklist rows (docs/design/part02/verification.md §RC checklist)
+## Checklist rows (docs/design/conformance/verification.md §RC checklist)
 
 | # | Area | Result | Evidence | Notes |
 | --- | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Every checklist item passed in at least one run; the two single-run
 failures are CDP-timing flakes in the harness (synthetic
 `Input.dispatchMouseEvent`/DOM `InputEvent` races), each green in the
 other runs — no deterministic defect reproduced. `bun test
-src/lib/ghostty/part01/inputPolicy.test.ts`: 19/19 pass.
+src/lib/ghostty/input/policy.test.ts`: 19/19 pass.
 
 ## Human-only remainder (blocks full sign-off per verification.md)
 

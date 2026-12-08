@@ -5,7 +5,7 @@
  * already up with `--remote-debugging-port` (see scripts/electron/ui.sh).
  * All interaction goes through CDP Input.dispatch* (real mouse/wheel)
  * or Runtime.evaluate for observation. Semantic state comes from the
- * read-only `window.__herdrT3Ui.observe()` bridge (src/lib/part04/uiObserve.ts)
+ * read-only `window.__herdrT3Ui.observe()` bridge (src/lib/desktop/uiState.ts)
  * plus DOM queries — never mocks.
  */
 import type { UiAdapter, UiKind } from "../lib/types.ts";
@@ -643,7 +643,7 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
             return { ok: true, value: m ? (m[1] ?? "general") : null };
           }
           case "dialog.settings_frame_contract": {
-            // AC-001 (docs/design/part01/anti-cases.md): the settings popup frame
+            // AC-001 (docs/design/ux/anti-cases.md): the settings popup frame
             // is viewport-derived, not content-derived. On sm+ the popup
             // must fill the viewport content box up to its max-h cap
             // regardless of which section is active; max-sm is a

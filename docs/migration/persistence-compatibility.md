@@ -11,14 +11,14 @@ future Rust/GPUI implementation must read and write identically.
 
 | Store | Owner | Format | Location | Writers |
 |---|---|---|---|---|
-| `herdr-t3:settings:terminal` | hoxay renderer | JSON object, unversioned | Chromium Local Storage under Electron `userData` | `src/lib/part04/settings.ts` only |
-| `herdr-t3:settings:general` | hoxay renderer | JSON object, unversioned | same | `src/lib/part04/settings.ts` only |
-| `herdr-t3:appearance` | hoxay renderer | bare string enum (`ghostty\|system\|dark\|light`) | same | `src/lib/part04/theme.ts` only |
-| `herdr-t3:sidebar-open`, `herdr-t3:sidebar-width` | hoxay renderer | boolean / number-as-string | same | `src/components/ui/part03/sidebar.tsx` via `src/lib/part02/localStorage.ts` |
-| `herdr-t3:sidebar:agents:organize` | **legacy** — superseded | JSON map `machine\npane → {kind, seq}` | same | read-once migration input only (`src/shell/part02/agentOrganizeStore.ts`, ADR-0011 §8); never authoritative, never a fallback |
+| `herdr-t3:settings:terminal` | hoxay renderer | JSON object, unversioned | Chromium Local Storage under Electron `userData` | `src/lib/prefs/settings.ts` only |
+| `herdr-t3:settings:general` | hoxay renderer | JSON object, unversioned | same | `src/lib/prefs/settings.ts` only |
+| `herdr-t3:appearance` | hoxay renderer | bare string enum (`ghostty\|system\|dark\|light`) | same | `src/lib/prefs/theme.ts` only |
+| `herdr-t3:sidebar-open`, `herdr-t3:sidebar-width` | hoxay renderer | boolean / number-as-string | same | `src/components/ui/layout/sidebar.tsx` via `src/lib/client/localStorage.ts` |
+| `herdr-t3:sidebar:agents:organize` | **legacy** — superseded | JSON map `machine\npane → {kind, seq}` | same | read-once migration input only (`src/shell/agents/organize.ts`, ADR-0011 §8); never authoritative, never a fallback |
 | Drafts (unsent pane input) | hoxay renderer | **in-memory only** | — | survives disconnect, never survives restart, never auto-sent (AGENTS.md §3) |
-| Keybindings / shortcuts | hoxay renderer | code constants (`src/lib/part04/shortcuts.ts`) | — | not user-persisted today |
-| Machine/connection definitions | **herdr** | `<state>/client/endpoints.json` `{version:1, ssh:[{id,label,target,session,enabled}]}` | `server/part01/machines.ts` `stateDir()` | herdr only — hoxay is read-only |
+| Keybindings / shortcuts | hoxay renderer | code constants (`src/lib/prefs/shortcuts.ts`) | — | not user-persisted today |
+| Machine/connection definitions | **herdr** | `<state>/client/endpoints.json` `{version:1, ssh:[{id,label,target,session,enabled}]}` | `server/machine/registry.ts` `stateDir()` | herdr only — hoxay is read-only |
 | Per-machine SSH metadata | **herdr** | `<state>/client/ssh-metadata/<id>.json` `{metadata:{os,executable}}` | same | herdr only |
 | Agent organize (canonical) | **plugin** `rebuildup.inbox` | plugin-owned records on target host | remote | plugin boundary only (ADR-0011) |
 | `userData/bridge-status.json` | hoxay desktop | JSON status snapshot | Electron `userData` | `desktop/main.ts`; status only, grants nothing |
@@ -106,7 +106,7 @@ herdr`) on Windows. hoxay must never write these paths.
   absent. Two writers to one key is a release blocker.
 - **herdr/plugin state is out of scope for migration** — it survives any
   client swap by definition; tests must prove the client never writes
-  it (existing `server/part01/machines.ts` read-only posture + guard tests).
+  it (existing `server/machine/registry.ts` read-only posture + guard tests).
 
 ## 5. Contract tests
 

@@ -9,13 +9,13 @@ import { join } from "node:path";
 import {
   createGhosttySessionWith,
   GhosttySession,
-} from "../../../src/lib/ghostty/part03/session.ts";
+} from "../../../src/lib/ghostty/session.ts";
 import {
   GhosttyScene,
   type SceneMetrics,
   type SceneTextMetrics,
   type SelectionFx,
-} from "../../../src/lib/ghostty/part02/scene.ts";
+} from "../../../src/lib/ghostty/canvas/scene.ts";
 import {
   bypassesKeyEncoder,
   CompositionTracker,
@@ -24,9 +24,9 @@ import {
   pointerDragKind,
   sendsHoverMotion,
   wheelButton,
-} from "../../../src/lib/ghostty/part01/inputPolicy.ts";
-import { engineKeyFor } from "../../../src/lib/ghostty/part02/keys.ts";
-import { SurfaceCore } from "../../../src/lib/ghostty/part03/surfaceCore.ts";
+} from "../../../src/lib/ghostty/input/policy.ts";
+import { engineKeyFor } from "../../../src/lib/ghostty/input/keys.ts";
+import { SurfaceCore } from "../../../src/lib/ghostty/canvas/surfaceCore.ts";
 import type { EngineKey, EngineModes, EngineMouse, ScreenRange } from "../../../shared/ghostty/engine.ts";
 import type { Adapter, Observation } from "../types.ts";
 

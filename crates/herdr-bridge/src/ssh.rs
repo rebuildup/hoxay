@@ -1,4 +1,4 @@
-//! SSH transport for saved machines — port of `server/part02/ssh.ts`
+//! SSH transport for saved machines — port of `server/machine/ssh.ts`
 //! (ADR-0006, issue #646).
 //!
 //! `ssh -L` forwarding is unusable here: user SSH configs may set

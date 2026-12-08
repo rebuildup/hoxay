@@ -66,7 +66,7 @@ use crate::terminal::surface::{HostRequest, SurfaceConfig, TerminalSurface};
 /// `getTerminalSurfaceColors` without Ghostty appearance sync (the
 /// Electron sync bridge has no CPUI analogue yet): token-derived
 /// foreground/background/cursor plus the `FALLBACK_ANSI` /
-/// `FALLBACK_ANSI_LIGHT` ramps from `src/lib/part04/theme.ts` — the same
+/// `FALLBACK_ANSI_LIGHT` ramps from `src/lib/prefs/theme.ts` — the same
 /// non-synced colours the TS client draws. `cursor_text` stays `None`
 /// (it only exists while sync is active, issue #382/#807).
 fn surface_colors(dark: bool) -> SurfaceColors {

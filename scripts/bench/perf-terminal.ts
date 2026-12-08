@@ -28,7 +28,7 @@ const engine = new GhosttyEngine(module, COLS, ROWS, {
 const enc = new TextEncoder();
 
 const words = [
-  "../../src/components/part02/PaneTerminal.tsx", "../../server/bridge/core.ts", "../../shared/protocol.ts",
+  "../../src/components/pane/terminal.tsx", "../../server/bridge/core.ts", "../../shared/protocol.ts",
   "compiled", "passed", "failed", "warning", "error", "12ms", "1.2s", "ok",
   "herdr-t3", "workspace", "snapshot", "attach", "scrollback", "render",
 ];

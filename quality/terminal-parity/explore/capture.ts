@@ -20,9 +20,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { CdpClient, clickSelector, insertText } from "../lib/part01/cdp.ts";
-import { TuiDriver } from "../lib/part02/tui.ts";
-import { guiText, pressChar } from "../lib/part02/workflow.ts";
+import { CdpClient, clickSelector, insertText } from "../lib/drivers/cdp.ts";
+import { TuiDriver } from "../lib/drivers/tui.ts";
+import { guiText, pressChar } from "../lib/drivers/workflow.ts";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

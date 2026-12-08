@@ -1,7 +1,7 @@
 /**
  * TS adapter for state-projection ops (issue #237). Wraps the pure
- * derivation functions the product uses (src/lib/part05/workspace.ts,
- * src/shell/part03/agents.ts) so scenarios assert on real projection behavior.
+ * derivation functions the product uses (src/lib/model/workspace.ts,
+ * src/shell/agents/logic.ts) so scenarios assert on real projection behavior.
  */
 import type { MachineInfo, PaneInfo, PaneLayoutSnapshot, SessionSnapshot } from "../../../shared/protocol.ts";
 import {
@@ -16,17 +16,17 @@ import {
   partitionAgents,
   type AgentListEntry,
   type AgentOrganizeMap,
-} from "../../../src/shell/part03/agents.ts";
-import { deriveWorkspace } from "../../../src/lib/part05/workspace.ts";
-import { paneCanvasView } from "../../../src/lib/part02/paneCanvas.ts";
-import { nextPaneInReadingOrder } from "../../../src/lib/part03/paneOrder.ts";
-import { moveInsertIndex } from "../../../src/lib/part03/reorder.ts";
+} from "../../../src/shell/agents/logic.ts";
+import { deriveWorkspace } from "../../../src/lib/model/workspace.ts";
+import { paneCanvasView } from "../../../src/lib/pane/canvas.ts";
+import { nextPaneInReadingOrder } from "../../../src/lib/pane/order.ts";
+import { moveInsertIndex } from "../../../src/lib/list/reorder.ts";
 import {
   buildGotoRows,
   filterGotoRows,
   parseGotoQuery,
   type GotoRow,
-} from "../../../src/shell/part05/goto.ts";
+} from "../../../src/shell/nav/goto.ts";
 import type { Adapter, Observation } from "../types.ts";
 
 function ok(value: unknown): Observation {

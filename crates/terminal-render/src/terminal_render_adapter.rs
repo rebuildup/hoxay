@@ -3,7 +3,7 @@
 //! Speaks the same {"steps":[{"op","input"}]} -> {"observations":[...]}
 //! protocol as the other Rust adapters and mirrors the `scene_*` ops of
 //! `harness/lib/adapters/terminal.ts`, driving `terminal-render`'s
-//! GhosttyScene (port of src/lib/ghostty/part02/scene.ts, contract
+//! GhosttyScene (port of src/lib/ghostty/canvas/scene.ts, contract
 //! terminal-render@1) over a product GhosttySession.
 //!
 //! Text measurement is the same deterministic fake the TS adapter uses:

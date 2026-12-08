@@ -12,8 +12,8 @@
    "cpui": "IconName::ArrowDown",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/GotoDialog.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/GotoDialog.tsx"
    ]
   },
   {
@@ -23,7 +23,7 @@
    "cpui": "IconName::ArrowDown",
    "note": "git_surface.rs fetch/pull icon buttons",
    "files": [
-    "src/components/part01/GitSurface.tsx"
+    "src/components/plugins/code/GitSurface.tsx"
    ]
   },
   {
@@ -33,9 +33,9 @@
    "cpui": "IconName::ArrowLeft",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part02/SettingsModal.tsx",
-    "src/shell/part02/SidebarChrome.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/SettingsModal.tsx",
+    "src/shell/chrome/sidebarFrame.tsx"
    ]
   },
   {
@@ -45,9 +45,9 @@
    "cpui": "IconName::ArrowLeftRight",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -57,9 +57,9 @@
    "cpui": "IconName::ArrowRight",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/NoticeToasts.tsx",
-    "src/shell/part02/SidebarChrome.tsx",
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/NoticeToasts.tsx",
+    "src/shell/chrome/sidebarFrame.tsx",
     "src/shell/stories/noticeToasts.tsx"
    ]
   },
@@ -70,7 +70,7 @@
    "cpui": "IconName::ArrowUp",
    "note": "git_surface.rs push icon button",
    "files": [
-    "src/components/part01/GitSurface.tsx"
+    "src/components/plugins/code/GitSurface.tsx"
    ]
   },
   {
@@ -80,8 +80,8 @@
    "cpui": "IconName::ArrowUp",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/GotoDialog.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/GotoDialog.tsx"
    ]
   },
   {
@@ -91,8 +91,8 @@
    "cpui": "IconName::ArrowUpRight",
    "note": null,
    "files": [
-    "src/shell/part01/NoticeToasts.tsx",
-    "src/shell/part03/attention.ts",
+    "src/shell/overlays/NoticeToasts.tsx",
+    "src/shell/notifications/attention.ts",
     "src/shell/stories/noticeToasts.tsx"
    ]
   },
@@ -103,7 +103,7 @@
    "cpui": "IconName::Cpu",
    "note": null,
    "files": [
-    "src/components/part04/agentIcons.tsx"
+    "src/components/agent/providerIcon.tsx"
    ]
   },
   {
@@ -113,11 +113,11 @@
    "cpui": "IconName::Calendar",
    "note": null,
    "files": [
-    "src/components/part01/AutomationsSurface.tsx",
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/PaneContextCard.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/components/plugins/agents/AutomationsSurface.tsx",
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/PaneContextCard.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -127,8 +127,8 @@
    "cpui": "IconName::Check",
    "note": null,
    "files": [
-    "src/components/part04/agentIdentityIcon.tsx",
-    "src/components/ui/part03/select.tsx"
+    "src/components/agent/identityIcon.tsx",
+    "src/components/ui/fields/select.tsx"
    ]
   },
   {
@@ -138,7 +138,7 @@
    "cpui": "context-menu",
    "note": "AgentRow settle/snooze items — popup unmounted in both legs",
    "files": [
-    "src/shell/part01/AgentRow.tsx"
+    "src/shell/chrome/AgentRow.tsx"
    ]
   },
   {
@@ -148,7 +148,7 @@
    "cpui": "IconName::ChevronDown",
    "note": null,
    "files": [
-    "src/components/ui/part03/select.tsx"
+    "src/components/ui/fields/select.tsx"
    ]
   },
   {
@@ -158,9 +158,9 @@
    "cpui": "IconName::ChevronLeft",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/TabStrip.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/TabStrip.tsx"
    ]
   },
   {
@@ -170,11 +170,11 @@
    "cpui": "IconName::ChevronRight",
    "note": null,
    "files": [
-    "src/components/ui/part01/context-menu.tsx",
-    "src/components/ui/part02/menu.tsx",
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/TabStrip.tsx"
+    "src/components/ui/overlays/context-menu.tsx",
+    "src/components/ui/overlays/menu.tsx",
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/TabStrip.tsx"
    ]
   },
   {
@@ -184,7 +184,7 @@
    "cpui": null,
    "note": "autocomplete trigger indicator absent from observed DOM; ui.autocomplete asset axis PASS",
    "files": [
-    "src/components/ui/part01/autocomplete.tsx"
+    "src/components/ui/fields/autocomplete.tsx"
    ]
   },
   {
@@ -194,9 +194,9 @@
    "cpui": "IconName::ChevronUp",
    "note": null,
    "files": [
-    "src/components/part01/GitSurface.tsx",
-    "src/components/ui/part03/show_more_button.tsx",
-    "src/shell/part01/CommandMenu.tsx"
+    "src/components/plugins/code/GitSurface.tsx",
+    "src/components/ui/actions/show_more_button.tsx",
+    "src/shell/overlays/CommandMenu.tsx"
    ]
   },
   {
@@ -206,7 +206,7 @@
    "cpui": "IconName::Alert",
    "note": "toast.rs error-kind icon",
    "files": [
-    "src/components/ui/part04/toast.tsx"
+    "src/components/ui/feedback/toast.tsx"
    ]
   },
   {
@@ -216,7 +216,7 @@
    "cpui": "IconName::Success",
    "note": "toast.rs success-kind icon",
    "files": [
-    "src/components/ui/part04/toast.tsx"
+    "src/components/ui/feedback/toast.tsx"
    ]
   },
   {
@@ -226,7 +226,7 @@
    "cpui": "IconName::Power",
    "note": null,
    "files": [
-    "src/components/part01/ControlsSurface.tsx"
+    "src/components/plugins/agents/ControlsSurface.tsx"
    ]
   },
   {
@@ -236,7 +236,7 @@
    "cpui": "IconName::Close",
    "note": "chrome close/dismiss glyphs",
    "files": [
-    "src/shell/part02/SidebarChrome.tsx"
+    "src/shell/chrome/sidebarFrame.tsx"
    ]
   },
   {
@@ -246,10 +246,10 @@
    "cpui": "IconName::Compare",
    "note": "command_menu.rs icon_name \"columns2\" arm; goto_picker",
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/GotoDialog.tsx",
-    "src/shell/part02/WorkspaceCanvas.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/GotoDialog.tsx",
+    "src/shell/canvas/workspace.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -259,7 +259,7 @@
    "cpui": "IconName::Copy",
    "note": null,
    "files": [
-    "src/shell/part02/WorkspaceCanvas.tsx"
+    "src/shell/canvas/workspace.tsx"
    ]
   },
   {
@@ -269,7 +269,7 @@
    "cpui": "IconName::Server",
    "note": null,
    "files": [
-    "src/components/part01/ConversationsSurface.tsx"
+    "src/components/plugins/agents/ConversationsSurface.tsx"
    ]
   },
   {
@@ -279,8 +279,8 @@
    "cpui": "IconName::GripVertical",
    "note": null,
    "files": [
-    "src/shell/part02/SettingsModal.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/SettingsModal.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -290,7 +290,7 @@
    "cpui": "IconName::Eraser",
    "note": null,
    "files": [
-    "src/components/part01/ArtifactsSurface.tsx"
+    "src/components/plugins/agents/ArtifactsSurface.tsx"
    ]
   },
   {
@@ -300,7 +300,7 @@
    "cpui": "IconName::Eye",
    "note": null,
    "files": [
-    "src/components/part03/TextGenSurface.tsx"
+    "src/components/plugins/services/TextGenSurface.tsx"
    ]
   },
   {
@@ -310,7 +310,7 @@
    "cpui": "app-shell",
    "note": "PaneContextCard — no CPUI component (#940 scope)",
    "files": [
-    "src/shell/part01/PaneContextCard.tsx"
+    "src/shell/overlays/PaneContextCard.tsx"
    ]
   },
   {
@@ -320,7 +320,7 @@
    "cpui": "app-shell",
    "note": "WorkspaceHeader focus button — no CPUI component (#940 scope)",
    "files": [
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -330,10 +330,10 @@
    "cpui": "IconName::FileGit",
    "note": "command_menu.rs \"folder-git\" arm; PaneContextCard/RightPanel sites deferred",
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/PaneContextCard.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/PaneContextCard.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -343,9 +343,9 @@
    "cpui": "IconName::Table",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -355,8 +355,8 @@
    "cpui": "IconName::FolderOpen",
    "note": null,
    "files": [
-    "src/shell/part01/AgentHoverCard.tsx",
-    "src/shell/part01/PaneContextCard.tsx"
+    "src/shell/chrome/AgentHoverCard.tsx",
+    "src/shell/overlays/PaneContextCard.tsx"
    ]
   },
   {
@@ -366,7 +366,7 @@
    "cpui": "IconName::Search",
    "note": null,
    "files": [
-    "src/components/part02/ProjectsSurface.tsx"
+    "src/components/plugins/code/ProjectsSurface.tsx"
    ]
   },
   {
@@ -376,9 +376,9 @@
    "cpui": "IconName::Zap",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -388,11 +388,11 @@
    "cpui": "IconName::GitBranch",
    "note": null,
    "files": [
-    "src/components/part03/WorktreesSurface.tsx",
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/PaneContextCard.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/components/plugins/code/WorktreesSurface.tsx",
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/PaneContextCard.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -402,7 +402,7 @@
    "cpui": "IconName::GitBranch",
    "note": null,
    "files": [
-    "src/components/part01/HandoffsSurface.tsx"
+    "src/components/plugins/agents/HandoffsSurface.tsx"
    ]
   },
   {
@@ -412,7 +412,7 @@
    "cpui": "app-shell",
    "note": "PaneContextCard — no CPUI component (#940 scope)",
    "files": [
-    "src/shell/part01/PaneContextCard.tsx"
+    "src/shell/overlays/PaneContextCard.tsx"
    ]
   },
   {
@@ -422,11 +422,11 @@
    "cpui": "IconName::History",
    "note": null,
    "files": [
-    "src/components/part01/AutomationsSurface.tsx",
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/PaneContextCard.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/components/plugins/agents/AutomationsSurface.tsx",
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/PaneContextCard.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -436,7 +436,7 @@
    "cpui": "IconName::Hourglass",
    "note": null,
    "files": [
-    "src/components/part01/ControlsSurface.tsx"
+    "src/components/plugins/agents/ControlsSurface.tsx"
    ]
   },
   {
@@ -446,7 +446,7 @@
    "cpui": "IconName::Info",
    "note": null,
    "files": [
-    "src/shell/part02/WorkspaceCanvas.tsx"
+    "src/shell/canvas/workspace.tsx"
    ]
   },
   {
@@ -456,9 +456,9 @@
    "cpui": "IconName::Key",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -468,7 +468,7 @@
    "cpui": "app-shell",
    "note": "PaneContextCard — no CPUI component (#940 scope)",
    "files": [
-    "src/shell/part01/PaneContextCard.tsx"
+    "src/shell/overlays/PaneContextCard.tsx"
    ]
   },
   {
@@ -478,7 +478,7 @@
    "cpui": "components/spinner.rs",
    "note": "shared loader arc; assets_icon bump, recorded animation approximation",
    "files": [
-    "src/components/ui/part03/spinner.tsx"
+    "src/components/ui/feedback/spinner.tsx"
    ]
   },
   {
@@ -488,8 +488,8 @@
    "cpui": null,
    "note": "lucide-react type import; no glyph rendered",
    "files": [
-    "src/components/ui/part04/toast.tsx",
-    "src/shell/part06/notices.ts"
+    "src/components/ui/feedback/toast.tsx",
+    "src/shell/notifications/notices.ts"
    ]
   },
   {
@@ -499,7 +499,7 @@
    "cpui": "IconName::MapPin",
    "note": null,
    "files": [
-    "src/shell/part01/AgentHoverCard.tsx"
+    "src/shell/chrome/AgentHoverCard.tsx"
    ]
   },
   {
@@ -509,8 +509,8 @@
    "cpui": "IconName::WindowMaximize",
    "note": null,
    "files": [
-    "src/shell/part02/WorkspaceCanvas.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/canvas/workspace.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -520,7 +520,7 @@
    "cpui": "IconName::GitBranch",
    "note": null,
    "files": [
-    "src/components/part01/HandoffsSurface.tsx"
+    "src/components/plugins/agents/HandoffsSurface.tsx"
    ]
   },
   {
@@ -530,8 +530,8 @@
    "cpui": "app-shell",
    "note": "PaneContextCard/WorkspaceHeader — no CPUI component (#940 scope)",
    "files": [
-    "src/shell/part01/PaneContextCard.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/PaneContextCard.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -541,10 +541,10 @@
    "cpui": "IconName::MessageSquare",
    "note": null,
    "files": [
-    "src/components/part01/ConversationsSurface.tsx",
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/components/plugins/agents/ConversationsSurface.tsx",
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -554,7 +554,7 @@
    "cpui": "app-shell",
    "note": "WorkspaceHeader — no CPUI component (#940 scope)",
    "files": [
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -564,10 +564,10 @@
    "cpui": "IconName::Monitor",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/GotoDialog.tsx",
-    "src/shell/part01/PaneContextCard.tsx",
-    "src/shell/part02/WorkspaceSidebar.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/overlays/GotoDialog.tsx",
+    "src/shell/overlays/PaneContextCard.tsx",
+    "src/shell/chrome/WorkspaceSidebar.tsx"
    ]
   },
   {
@@ -577,8 +577,8 @@
    "cpui": "IconName::Moon",
    "note": null,
    "files": [
-    "src/shell/part01/AgentRow.tsx",
-    "src/shell/part01/CommandMenu.tsx"
+    "src/shell/chrome/AgentRow.tsx",
+    "src/shell/overlays/CommandMenu.tsx"
    ]
   },
   {
@@ -588,7 +588,7 @@
    "cpui": "context-menu",
    "note": "Focus context-menu items (AgentRow/TabStrip/WorkspaceRow/WorkspaceCanvas) — popup unmounted",
    "files": [
-    "src/shell/part02/WorkspaceCanvas.tsx"
+    "src/shell/canvas/workspace.tsx"
    ]
   },
   {
@@ -598,9 +598,9 @@
    "cpui": "IconName::Package",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -610,7 +610,7 @@
    "cpui": "IconName::Package",
    "note": null,
    "files": [
-    "src/components/part01/ArtifactsSurface.tsx"
+    "src/components/plugins/agents/ArtifactsSurface.tsx"
    ]
   },
   {
@@ -620,7 +620,7 @@
    "cpui": "IconName::Palette",
    "note": null,
    "files": [
-    "src/shell/part02/SettingsModal.tsx"
+    "src/shell/overlays/SettingsModal.tsx"
    ]
   },
   {
@@ -630,8 +630,8 @@
    "cpui": "IconName::SidebarCollapsed",
    "note": "SidebarControl trigger open-state glyph (SidebarTrigger swaps PanelLeft/PanelLeftClose with isOpen); closest cpui-icons variant — no dedicated panel-left-close path",
    "files": [
-    "src/components/ui/part03/sidebar.tsx",
-    "src/shell/part01/RightPanel.tsx"
+    "src/components/ui/layout/sidebar.tsx",
+    "src/shell/panels/RightPanel.tsx"
    ]
   },
   {
@@ -641,8 +641,8 @@
    "cpui": "IconName::Sidebar",
    "note": null,
    "files": [
-    "src/components/ui/part03/sidebar.tsx",
-    "src/shell/part01/CommandMenu.tsx"
+    "src/components/ui/layout/sidebar.tsx",
+    "src/shell/overlays/CommandMenu.tsx"
    ]
   },
   {
@@ -652,10 +652,10 @@
    "cpui": "context-menu",
    "note": "Rename context-menu items (TabStrip/WorkspaceRow/WorkspaceHeader/PaneContextCard)",
    "files": [
-    "src/shell/part01/PaneContextCard.tsx",
-    "src/shell/part02/TabStrip.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx",
-    "src/shell/part02/WorkspaceRow.tsx"
+    "src/shell/overlays/PaneContextCard.tsx",
+    "src/shell/chrome/TabStrip.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx",
+    "src/shell/chrome/WorkspaceRow.tsx"
    ]
   },
   {
@@ -665,11 +665,11 @@
    "cpui": "IconName::Play",
    "note": null,
    "files": [
-    "src/components/part01/AutomationsSurface.tsx",
-    "src/components/part01/ControlsSurface.tsx",
-    "src/components/part01/HandoffsSurface.tsx",
-    "src/components/part03/SecretsSurface.tsx",
-    "src/shell/part01/PaneContextCard.tsx"
+    "src/components/plugins/agents/AutomationsSurface.tsx",
+    "src/components/plugins/agents/ControlsSurface.tsx",
+    "src/components/plugins/agents/HandoffsSurface.tsx",
+    "src/components/plugins/services/SecretsSurface.tsx",
+    "src/shell/overlays/PaneContextCard.tsx"
    ]
   },
   {
@@ -679,9 +679,9 @@
    "cpui": "IconName::Usb",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -691,7 +691,7 @@
    "cpui": "IconName::Plus",
    "note": null,
    "files": [
-    "src/shell/part02/WorkspaceCanvas.tsx"
+    "src/shell/canvas/workspace.tsx"
    ]
   },
   {
@@ -701,7 +701,7 @@
    "cpui": "IconName::Power",
    "note": null,
    "files": [
-    "src/components/part01/AutomationsSurface.tsx"
+    "src/components/plugins/agents/AutomationsSurface.tsx"
    ]
   },
   {
@@ -711,7 +711,7 @@
    "cpui": "IconName::Refresh",
    "note": null,
    "files": [
-    "src/shell/part02/WorkspaceCanvas.tsx"
+    "src/shell/canvas/workspace.tsx"
    ]
   },
   {
@@ -721,9 +721,9 @@
    "cpui": "IconName::RotateCcw",
    "note": null,
    "files": [
-    "src/shell/part01/AgentRow.tsx",
-    "src/shell/part01/NoticeToasts.tsx",
-    "src/shell/part02/SettingsModal.tsx",
+    "src/shell/chrome/AgentRow.tsx",
+    "src/shell/overlays/NoticeToasts.tsx",
+    "src/shell/overlays/SettingsModal.tsx",
     "src/shell/stories/noticeToasts.tsx"
    ]
   },
@@ -734,8 +734,8 @@
    "cpui": "app-shell",
    "note": "WorkspaceCanvas/WorkspaceHeader — no CPUI component (#940 scope)",
    "files": [
-    "src/shell/part02/WorkspaceCanvas.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/canvas/workspace.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -745,12 +745,12 @@
    "cpui": "IconName::Search",
    "note": null,
    "files": [
-    "src/components/part01/ArtifactsSurface.tsx",
-    "src/components/part01/ConversationsSurface.tsx",
-    "src/components/ui/part01/command.tsx",
-    "src/components/ui/part02/menu.tsx",
-    "src/shell/part02/SettingsModal.tsx",
-    "src/shell/part02/WorkspaceSidebar.tsx"
+    "src/components/plugins/agents/ArtifactsSurface.tsx",
+    "src/components/plugins/agents/ConversationsSurface.tsx",
+    "src/components/ui/overlays/command.tsx",
+    "src/components/ui/overlays/menu.tsx",
+    "src/shell/overlays/SettingsModal.tsx",
+    "src/shell/chrome/WorkspaceSidebar.tsx"
    ]
   },
   {
@@ -760,7 +760,7 @@
    "cpui": "IconName::Send",
    "note": null,
    "files": [
-    "src/components/part01/ArtifactsSurface.tsx"
+    "src/components/plugins/agents/ArtifactsSurface.tsx"
    ]
   },
   {
@@ -770,7 +770,7 @@
    "cpui": "IconName::Send",
    "note": null,
    "files": [
-    "src/components/part01/ControlsSurface.tsx"
+    "src/components/plugins/agents/ControlsSurface.tsx"
    ]
   },
   {
@@ -780,10 +780,10 @@
    "cpui": "IconName::Server",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/SettingsModal.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/overlays/SettingsModal.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -793,7 +793,7 @@
    "cpui": "IconName::Settings",
    "note": null,
    "files": [
-    "src/shell/part02/SettingsModal.tsx"
+    "src/shell/overlays/SettingsModal.tsx"
    ]
   },
   {
@@ -803,8 +803,8 @@
    "cpui": "IconName::Settings",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part02/SidebarChrome.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/chrome/sidebarFrame.tsx"
    ]
   },
   {
@@ -814,8 +814,8 @@
    "cpui": "IconName::ShieldCheck",
    "note": null,
    "files": [
-    "src/components/part01/ArtifactsSurface.tsx",
-    "src/components/part03/SecretsSurface.tsx"
+    "src/components/plugins/agents/ArtifactsSurface.tsx",
+    "src/components/plugins/services/SecretsSurface.tsx"
    ]
   },
   {
@@ -825,7 +825,7 @@
    "cpui": "app-shell",
    "note": "PaneContextCard — no CPUI component (#940 scope)",
    "files": [
-    "src/shell/part01/PaneContextCard.tsx"
+    "src/shell/overlays/PaneContextCard.tsx"
    ]
   },
   {
@@ -835,10 +835,10 @@
    "cpui": "IconName::Sparkle",
    "note": null,
    "files": [
-    "src/components/part03/TextGenSurface.tsx",
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/components/plugins/services/TextGenSurface.tsx",
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -848,9 +848,9 @@
    "cpui": "IconName::Edit",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part02/WorkspaceRow.tsx",
-    "src/shell/part02/WorkspaceSidebar.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/chrome/WorkspaceRow.tsx",
+    "src/shell/chrome/WorkspaceSidebar.tsx"
    ]
   },
   {
@@ -860,9 +860,9 @@
    "cpui": "IconName::PlaySquare",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -872,7 +872,7 @@
    "cpui": "IconName::PlusCircle",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx"
+    "src/shell/overlays/CommandMenu.tsx"
    ]
   },
   {
@@ -882,8 +882,8 @@
    "cpui": "app-shell",
    "note": "WorkspaceHeader swap-pane + CommandMenu pane-swap items (fixture has no focused pane)",
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -893,8 +893,8 @@
    "cpui": "IconName::Terminal",
    "note": null,
    "files": [
-    "src/shell/part01/AgentHoverCard.tsx",
-    "src/shell/part01/CommandMenu.tsx"
+    "src/shell/chrome/AgentHoverCard.tsx",
+    "src/shell/overlays/CommandMenu.tsx"
    ]
   },
   {
@@ -904,7 +904,7 @@
    "cpui": "IconName::Sun",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx"
+    "src/shell/overlays/CommandMenu.tsx"
    ]
   },
   {
@@ -914,7 +914,7 @@
    "cpui": "IconName::Terminal",
    "note": null,
    "files": [
-    "src/shell/part02/SettingsModal.tsx"
+    "src/shell/overlays/SettingsModal.tsx"
    ]
   },
   {
@@ -924,8 +924,8 @@
    "cpui": "IconName::Trash",
    "note": null,
    "files": [
-    "src/components/part01/ArtifactsSurface.tsx",
-    "src/components/part01/AutomationsSurface.tsx"
+    "src/components/plugins/agents/ArtifactsSurface.tsx",
+    "src/components/plugins/agents/AutomationsSurface.tsx"
    ]
   },
   {
@@ -935,9 +935,9 @@
    "cpui": "IconName::Warning",
    "note": "usage_surface.rs \"alert-triangle\" arm + toast warning kind; WorktreesSurface site deferred (#940)",
    "files": [
-    "src/components/part03/UsageSurface.tsx",
-    "src/components/part03/WorktreesSurface.tsx",
-    "src/components/ui/part04/toast.tsx"
+    "src/components/plugins/services/UsageSurface.tsx",
+    "src/components/plugins/code/WorktreesSurface.tsx",
+    "src/components/ui/feedback/toast.tsx"
    ]
   },
   {
@@ -947,7 +947,7 @@
    "cpui": "context-menu",
    "note": "WorkspaceSidebar Disconnect context-menu item",
    "files": [
-    "src/shell/part02/WorkspaceSidebar.tsx"
+    "src/shell/chrome/WorkspaceSidebar.tsx"
    ]
   },
   {
@@ -957,7 +957,7 @@
    "cpui": "IconName::Wifi",
    "note": null,
    "files": [
-    "src/shell/part02/WorkspaceSidebar.tsx"
+    "src/shell/chrome/WorkspaceSidebar.tsx"
    ]
   },
   {
@@ -967,7 +967,7 @@
    "cpui": "IconName::WifiOff",
    "note": null,
    "files": [
-    "src/shell/part02/WorkspaceSidebar.tsx"
+    "src/shell/chrome/WorkspaceSidebar.tsx"
    ]
   },
   {
@@ -977,7 +977,7 @@
    "cpui": "IconName::Wrench",
    "note": null,
    "files": [
-    "src/shell/part02/SettingsModal.tsx"
+    "src/shell/overlays/SettingsModal.tsx"
    ]
   },
   {
@@ -987,7 +987,7 @@
    "cpui": "IconName::Close",
    "note": null,
    "files": [
-    "src/shell/part02/WorkspaceCanvas.tsx"
+    "src/shell/canvas/workspace.tsx"
    ]
   },
   {
@@ -995,17 +995,17 @@
    "lucide": null,
    "status": "component",
    "cpui": null,
-   "note": "crates/ui-cpui/src/components/part01/agent_status.rs identity composer",
+   "note": "crates/ui-cpui/src/components/feedback/agent_status.rs identity composer",
    "files": [
-    "src/components/part01/AgentStatusBadge.tsx",
-    "src/components/part04/agentIdentityIcon.tsx",
-    "src/components/ui/part04/toast.tsx",
-    "src/shell/part01/AgentHoverCard.tsx",
-    "src/shell/part01/AgentRow.tsx",
-    "src/shell/part01/GotoDialog.tsx",
-    "src/shell/part01/PaneContextCard.tsx",
-    "src/shell/part02/TabStrip.tsx",
-    "src/shell/part02/WorkspaceRow.tsx"
+    "src/components/agent/statusBadge.tsx",
+    "src/components/agent/identityIcon.tsx",
+    "src/components/ui/feedback/toast.tsx",
+    "src/shell/chrome/AgentHoverCard.tsx",
+    "src/shell/chrome/AgentRow.tsx",
+    "src/shell/overlays/GotoDialog.tsx",
+    "src/shell/overlays/PaneContextCard.tsx",
+    "src/shell/chrome/TabStrip.tsx",
+    "src/shell/chrome/WorkspaceRow.tsx"
    ]
   },
   {
@@ -1015,10 +1015,10 @@
    "cpui": null,
    "note": "agent_status.rs provider marks via IconName/SVG assets",
    "files": [
-    "src/components/part04/agentIcons.tsx",
-    "src/components/part04/agentIdentityIcon.tsx",
-    "src/shell/part01/AgentHoverCard.tsx",
-    "src/shell/part01/PaneContextCard.tsx"
+    "src/components/agent/providerIcon.tsx",
+    "src/components/agent/identityIcon.tsx",
+    "src/shell/chrome/AgentHoverCard.tsx",
+    "src/shell/overlays/PaneContextCard.tsx"
    ]
   },
   {
@@ -1026,19 +1026,19 @@
    "lucide": null,
    "status": "component",
    "cpui": null,
-   "note": "crates/ui-cpui/src/components/part03/refresh_icon.rs",
+   "note": "crates/ui-cpui/src/components/actions/refresh_icon.rs",
    "files": [
-    "src/components/part01/ArtifactsSurface.tsx",
-    "src/components/part01/AutomationsSurface.tsx",
-    "src/components/part01/CheckpointsSurface.tsx",
-    "src/components/part01/ConversationsSurface.tsx",
-    "src/components/part01/GitSurface.tsx",
-    "src/components/part02/MachinesSurface.tsx",
-    "src/components/part02/McpSurface.tsx",
-    "src/components/part02/ProjectScriptsSurface.tsx",
-    "src/components/part02/ProjectsSurface.tsx",
-    "src/components/part03/SecretsSurface.tsx",
-    "src/components/part03/TextGenSurface.tsx"
+    "src/components/plugins/agents/ArtifactsSurface.tsx",
+    "src/components/plugins/agents/AutomationsSurface.tsx",
+    "src/components/plugins/agents/CheckpointsSurface.tsx",
+    "src/components/plugins/agents/ConversationsSurface.tsx",
+    "src/components/plugins/code/GitSurface.tsx",
+    "src/components/plugins/services/MachinesSurface.tsx",
+    "src/components/plugins/services/McpSurface.tsx",
+    "src/components/plugins/code/ProjectScriptsSurface.tsx",
+    "src/components/plugins/code/ProjectsSurface.tsx",
+    "src/components/plugins/services/SecretsSurface.tsx",
+    "src/components/plugins/services/TextGenSurface.tsx"
    ]
   },
   {
@@ -1046,10 +1046,10 @@
    "lucide": null,
    "status": "component",
    "cpui": null,
-   "note": "crates/ui-cpui/src/components/part04/spinner.rs loader arc",
+   "note": "crates/ui-cpui/src/components/feedback/spinner.rs loader arc",
    "files": [
-    "src/components/ui/part02/menu.tsx",
-    "src/components/ui/part03/spinner.tsx"
+    "src/components/ui/overlays/menu.tsx",
+    "src/components/ui/feedback/spinner.tsx"
    ]
   },
   {
@@ -1059,9 +1059,9 @@
    "cpui": null,
    "note": "ui.button icon sizes (icon-micro/icon-tiny/icon-sm/icon-xs)",
    "files": [
-    "src/shell/part01/HeaderIconButton.tsx",
-    "src/shell/part02/TabStrip.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/chrome/HeaderIconButton.tsx",
+    "src/shell/chrome/TabStrip.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {
@@ -1071,7 +1071,7 @@
    "cpui": null,
    "note": "ui.button + ui.sidebar header composition",
    "files": [
-    "src/shell/part02/WorkspaceSidebar.tsx"
+    "src/shell/chrome/WorkspaceSidebar.tsx"
    ]
   },
   {
@@ -1081,9 +1081,9 @@
    "cpui": "IconName::Layers",
    "note": null,
    "files": [
-    "src/shell/part01/CommandMenu.tsx",
-    "src/shell/part01/RightPanel.tsx",
-    "src/shell/part02/WorkspaceHeader.tsx"
+    "src/shell/overlays/CommandMenu.tsx",
+    "src/shell/panels/RightPanel.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   }
  ]

@@ -2,9 +2,9 @@ import { useEffect } from "react";
 import { ArrowRightIcon, ArrowUpRightIcon, RotateCcwIcon } from "lucide-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { Button } from "~/components/ui/part01/button";
-import { ToastProvider, type ToastPosition } from "~/components/ui/part04/toast";
-import { MAX_NOTICES, pushNotice } from "../part06/notices";
+import { Button } from "~/components/ui/actions/button.tsx";
+import { ToastProvider, type ToastPosition } from "~/components/ui/feedback/toast.tsx";
+import { MAX_NOTICES, pushNotice } from "../notifications/notices.ts";
 
 const meta: Meta<{ position: ToastPosition }> = {
   title: "Notifications/NoticeToasts",

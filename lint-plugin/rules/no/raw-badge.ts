@@ -1,6 +1,6 @@
 import { defineRule } from "../../../vendor/lint-plugins/oxlint/index.js";
 
-// AC-003 (docs/design/part01/anti-cases.md): <Badge> is reserved for semantic
+// AC-003 (docs/design/ux/anti-cases.md): <Badge> is reserved for semantic
 // status and classification. Using it for metadata chips (kind labels,
 // paths, counts, guard flags, license/name tags) is badge abuse — render
 // that content as plain muted text instead. Status indicators go through

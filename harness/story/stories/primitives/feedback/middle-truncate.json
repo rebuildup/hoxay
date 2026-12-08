@@ -1,0 +1,49 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.middle-truncate",
+  "title": "UI/MiddleTruncate",
+  "level": "primitive",
+  "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
+  "cases": [
+    {
+      "id": "paths",
+      "root": {
+        "layout": "column",
+        "gap": "md",
+        "children": [
+          {
+            "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
+            "props": {
+              "value": "/Users/example/work/hoxay/crates/ui-cpui/src/components/toggle.rs"
+            }
+          },
+          {
+            "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
+            "props": {
+              "value": "a-very-long-unbroken-identifier-without-any-separator-characters",
+              "tail": 8
+            }
+          },
+          {
+            "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
+            "props": {
+              "value": "short",
+              "variant": "cap-aligned"
+            }
+          }
+        ],
+        "align": "start"
+      },
+      "expect": {
+        "text": [
+          "/Users/example/work/hoxay/crates/ui-cpui/src/components/",
+          "toggle.rs",
+          "a-very-long-unbroken-identifier-without-any-separator-ch",
+          "aracters",
+          "short"
+        ]
+      }
+    }
+  ]
+}

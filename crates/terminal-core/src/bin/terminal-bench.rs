@@ -13,7 +13,7 @@ const ROWS: u16 = 40;
 const TICKS: usize = 400;
 
 const WORDS: &[&str] = &[
-    "src/components/part02/PaneTerminal.tsx",
+    "src/components/pane/terminal.tsx",
     "server/bridge/core.ts",
     "shared/protocol.ts",
     "compiled",

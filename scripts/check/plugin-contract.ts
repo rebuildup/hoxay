@@ -13,7 +13,7 @@
  *   - shared/protocol.ts      — PluginListEntry fields, plugin_list /
  *                               plugin_call frame fields + bounds,
  *                               rpc_result error shape
- *   - server/part02/plugins.ts       — forwarded entry fields, exec argv,
+ *   - server/plugins/host.ts       — forwarded entry fields, exec argv,
  *                               bridge error codes, capability gating,
  *                               PLUGIN_ENV_SCRUB, error-field boundary
  *   - crates/protocol-codec   — ClientFrame plugin_list/plugin_call
@@ -37,13 +37,13 @@ const CONF_REL = "docs/migration/contracts/boundary/plugins-conformance.json";
 
 const IMPL = {
   protocolTs: "shared/protocol.ts",
-  pluginsTs: "server/part02/plugins.ts",
+  pluginsTs: "server/plugins/host.ts",
   codecRs: "crates/protocol-codec/src/lib.rs",
   bridgeRs: "crates/herdr-bridge/src/plugins.rs",
 } as const;
 
 const CONSUMERS = {
-  ts: "server/part02/plugin-contract.test.ts",
+  ts: "server/plugins/contract.test.ts",
   rs: "crates/herdr-bridge/tests/plugin_contract.rs",
 } as const;
 
@@ -270,16 +270,16 @@ function runChecks(
       }
     }
   }
-  // server/part02/plugins.ts forwarding block
+  // server/plugins/host.ts forwarding block
   const fwdStart = pluginsTs.indexOf("const plugins: PluginListEntry[] = [];");
   const fwdEnd = pluginsTs.indexOf("const result: PluginListResult", fwdStart);
   const fwdBlock = fwdStart >= 0 && fwdEnd > fwdStart ? pluginsTs.slice(fwdStart, fwdEnd) : null;
   if (fwdBlock === null) {
-    bad("plugin_list.entry_fields", "entry forwarding block not found in server/part02/plugins.ts");
+    bad("plugin_list.entry_fields", "entry forwarding block not found in server/plugins/host.ts");
   } else {
     for (const f of entryFields) {
       if (!new RegExp(`\\b${f.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(fwdBlock)) {
-        bad("plugin_list.entry_fields", `server/part02/plugins.ts does not forward ${f.name}`);
+        bad("plugin_list.entry_fields", `server/plugins/host.ts does not forward ${f.name}`);
       }
     }
   }
@@ -371,7 +371,7 @@ function runChecks(
 
   /* ---- capability document gating ---- */
   for (const [label, text] of [
-    ["server/part02/plugins.ts", pluginsTs],
+    ["server/plugins/host.ts", pluginsTs],
     ["crates/herdr-bridge/src/plugins.rs", bridgeRs],
   ] as const) {
     for (const marker of [
@@ -389,7 +389,7 @@ function runChecks(
   /* ---- bridge error codes ---- */
   for (const code of spec.bridge_error_codes) {
     for (const [label, text] of [
-      ["server/part02/plugins.ts", pluginsTs],
+      ["server/plugins/host.ts", pluginsTs],
       ["crates/herdr-bridge/src/plugins.rs", bridgeRs],
     ] as const) {
       if (!text.includes(`"${code}"`)) {
@@ -434,7 +434,7 @@ function runChecks(
 
   /* ---- plugin error-field boundary (issue #257) ---- */
   for (const [label, text] of [
-    ["server/part02/plugins.ts", pluginsTs],
+    ["server/plugins/host.ts", pluginsTs],
     ["crates/herdr-bridge/src/plugins.rs", bridgeRs],
   ] as const) {
     const reserved = extractLiteralArray(text, "ERROR_FIELD_RESERVED");
@@ -462,7 +462,7 @@ function runChecks(
 
   /* ---- env scrub ---- */
   for (const [label, text] of [
-    ["server/part02/plugins.ts", pluginsTs],
+    ["server/plugins/host.ts", pluginsTs],
     ["crates/herdr-bridge/src/plugins.rs", bridgeRs],
   ] as const) {
     const scrub = extractLiteralArray(text, "PLUGIN_ENV_SCRUB");
@@ -473,13 +473,13 @@ function runChecks(
 
   /* ---- exec argv contract ---- */
   if (!pluginsTs.includes('"plugin", "list", "--json"')) {
-    bad("exec_argv", "server/part02/plugins.ts discovery argv drifted");
+    bad("exec_argv", "server/plugins/host.ts discovery argv drifted");
   }
   if (!bridgeRs.includes('"plugin".to_string(), "list".to_string(), "--json".to_string()')) {
     bad("exec_argv", "crates/herdr-bridge discovery argv drifted");
   }
   if (!pluginsTs.includes("pluginCliArgv") || !pluginsTs.includes("/bin/")) {
-    bad("exec_argv", "server/part02/plugins.ts contract exec argv drifted");
+    bad("exec_argv", "server/plugins/host.ts contract exec argv drifted");
   }
   if (!bridgeRs.includes("plugin_cli_argv") || !bridgeRs.includes("/bin/")) {
     bad("exec_argv", "crates/herdr-bridge contract exec argv drifted");

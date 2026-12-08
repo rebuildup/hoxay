@@ -1,4 +1,4 @@
-//! One pane's terminal session — the port of `src/lib/ghostty/part03/session.ts`.
+//! One pane's terminal session — the port of `src/lib/ghostty/session.ts`.
 //!
 //! Where the TS class wraps a per-pane WASM instance (a trapped module
 //! poisons only its own pane), the native build has no module trap: each

@@ -763,7 +763,7 @@ impl BridgeHost {
     }
 
     /// `machine_disconnect` client frame — canonical
-    /// `machineDisconnect` (`src/lib/part01/api.ts`); the hub drops the
+    /// `machineDisconnect` (`src/lib/client/api.ts`); the hub drops the
     /// machine's session and summary snapshot.
     pub fn machine_disconnect(&self, machine: &str) {
         let _ = self.send_client_frame(json!({

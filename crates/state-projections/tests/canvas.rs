@@ -1,5 +1,5 @@
-//! Ports of src/lib/part03/reorder.test.ts, src/lib/part03/paneOrder.test.ts and
-//! src/lib/part02/paneCanvas.test.ts plus canvas_view_model op coverage
+//! Ports of src/lib/list/reorder.test.ts, src/lib/pane/order.test.ts and
+//! src/lib/pane/canvas.test.ts plus canvas_view_model op coverage
 //! (issue #324).
 
 use protocol_codec::{parse_session_snapshot, PaneInfo, PaneLayoutSnapshot, SessionSnapshot};

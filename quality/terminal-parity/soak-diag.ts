@@ -22,7 +22,7 @@
  * for the next run, not a verdict.
  *
  * Issue #649 follow-up: the packaged app now carries an always-on renderer
- * probe (`window.__herdrT3Diag`, src/lib/part01/diagProbe.ts) that timestamps
+ * probe (`window.__herdrT3Diag`, src/lib/client/diagProbe.ts) that timestamps
  * navigations, bridge frames, snapshot pushes, in-flight RPCs and
  * event-loop lag, and forwards stall-grade events to the main-process log
  * (`herdr-t3:diag` -> <userData>/logs/herdr-t3.log, path exposed via
@@ -35,9 +35,9 @@
  *     [--interval-ms M] [--out FILE]
  */
 import { appendFileSync, closeSync, openSync, readSync, statSync, writeFileSync } from "node:fs";
-import { CdpClient, clickSelector, visibleBox, withDeadline } from "./lib/part01/cdp.ts";
-import type { Fixture } from "./lib/part01/fixture.ts";
-import { observeState } from "./lib/part02/hoxay.ts";
+import { CdpClient, clickSelector, visibleBox, withDeadline } from "./lib/drivers/cdp.ts";
+import type { Fixture } from "./lib/catalog/fixture.ts";
+import { observeState } from "./lib/drivers/hoxay.ts";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

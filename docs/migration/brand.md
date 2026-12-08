@@ -7,7 +7,7 @@ precedent: `rebuildup/hoxay-plugins` ADR-0034 (executed).
 
 v0.7.0 formal release is the boundary. This plan covers the **name**
 change only; removing the herdr dependency is the #233 GPUI program
-(`docs/design/part01/migration-policy.md`, readiness gate READY-PENDING-RC)
+(`docs/migration/gpui-policy.md`, readiness gate READY-PENDING-RC)
 and continues in parallel without being blocked or delayed by branding.
 
 ## 1. Identifier inventory and fate
@@ -30,14 +30,14 @@ Audit of `release-0-8-0` @ planning time. Three layers per ADR-0038.
 
 | Identifier | Where | Why preserved |
 | --- | --- | --- |
-| localStorage keys `herdr-t3:*` | `src/lib/part04/settings.ts`, `AppShell.tsx`, `contextCardStore.ts`, `rightPanelStore.ts`, `agentOrganizeStore.ts`, `theme.ts`, `detailsCardItems.ts`, `uiObserve.ts`, `toast.tsx` | persisted user settings; renaming orphans state |
+| localStorage keys `herdr-t3:*` | `src/lib/prefs/settings.ts`, `AppShell.tsx`, `contextCardStore.ts`, `rightPanelStore.ts`, `agentOrganizeStore.ts`, `theme.ts`, `detailsCardItems.ts`, `uiObserve.ts`, `toast.tsx` | persisted user settings; renaming orphans state |
 | IPC channels `herdr-t3:*` | `desktop/main.ts`, `desktop/preload.cjs`, renderer callers | internal wire contract between main/preload/renderer |
 | Env vars `HERDR_T3_*` | `desktop/`, `server/`, `harness/` (~20 vars: PORT, DEV_URL, PROFILE, COMMIT, MEMORY_LIMIT_MB, PLUGIN_MAX_CONCURRENT, FIXTURE, …) | dev/test/ops contract; fixtures and CI depend on them |
 | oxlint namespace `herdr-t3/*` | `.oxlintrc.json`, `lint-plugin/index.ts` meta name | lint rule IDs referenced across `src/` suppressions |
-| plugin IDs `rebuildup.<name>` | `plugin_call` targets, `server/part02/plugins.ts` | wire identifiers owned by hoxay-plugins ADR-0034 |
+| plugin IDs `rebuildup.<name>` | `plugin_call` targets, `server/plugins/host.ts` | wire identifiers owned by hoxay-plugins ADR-0034 |
 | contract names `herdr-plugins.<name>/vN` | `docs/migration/contracts/`, pin provenance | plugin-emitted contract names; unchanged by repo rename |
-| machine state `…/state/herdr/client/*` | `server/part01/machines.ts` `stateDir()` | herdr-owned state path shared with the runtime |
-| SSH control dir `~/.cache/herdr-t3/ssh` (win: `%LOCALAPPDATA%\herdr-t3\ssh`) | `server/part02/ssh.ts` `controlDir()` | persisted ControlMaster socket dir; transient but renaming orphans live sockets for zero benefit |
+| machine state `…/state/herdr/client/*` | `server/machine/registry.ts` `stateDir()` | herdr-owned state path shared with the runtime |
+| SSH control dir `~/.cache/herdr-t3/ssh` (win: `%LOCALAPPDATA%\herdr-t3\ssh`) | `server/machine/ssh.ts` `controlDir()` | persisted ControlMaster socket dir; transient but renaming orphans live sockets for zero benefit |
 | diagnostics log `herdr-t3.log` | `desktop/diagnostics.ts` | file name inside userData; tooling-stable, cosmetic only |
 | Cargo crates `herdr-bridge`, `herdr-ui` | `crates/` | internal names reflecting herdr runtime coupling; revisit at native boundary |
 | `appId` `com.github.rebuildup.herdr-t3` | `electron-builder.yml` | preserves NSIS/macOS upgrade identity (§4) |
@@ -128,7 +128,7 @@ Pre-execution audit results:
 The brand migration deliberately keeps two classes of `herdr-t3`
 identifiers. They are **not** permanent: each retires only inside the
 boundary that owns it, under the standing dual-implementation rules of
-`docs/design/part01/migration-policy.md`, with its own ticket and evidence.
+`docs/migration/gpui-policy.md`, with its own ticket and evidence.
 
 ### 6.1 Compatibility-pinned — retire only with a dual-accept migration
 

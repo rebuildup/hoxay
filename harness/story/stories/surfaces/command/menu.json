@@ -4,17 +4,17 @@
   "id": "surfaces.command-menu",
   "title": "Surfaces/CommandMenu",
   "level": "surface",
-  "component": "src/shell/part01/CommandMenu.tsx#CommandMenu",
+  "component": "src/shell/overlays/CommandMenu.tsx#CommandMenu",
   "fixture": "none",
   "theme": ["dark", "light"],
   "cases": [
     {
       "id": "open",
       "root": {
-        "component": "src/components/ui/part03/sidebar.tsx#SidebarProvider",
+        "component": "src/components/ui/layout/sidebar.tsx#SidebarProvider",
         "children": [
           {
-            "component": "src/shell/part01/CommandMenu.tsx#CommandMenu",
+            "component": "src/shell/overlays/CommandMenu.tsx#CommandMenu",
             "props": { "open": true }
           }
         ]

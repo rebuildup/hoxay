@@ -1,5 +1,5 @@
 //! Runtime-independent terminal paint scene — the Rust mirror of
-//! `src/lib/ghostty/part02/scene.ts` under contract `terminal-render@1`.
+//! `src/lib/ghostty/canvas/scene.ts` under contract `terminal-render@1`.
 //!
 //! [`GhosttyScene`] owns a [`GhosttySession`], caches the engine's styled
 //! runs, and turns `collect()`/`render()` into an ordered [`PaintOp`] list

@@ -6,14 +6,14 @@
  *   bun quality/terminal-parity/explore/record.ts <findings.json> [--out PATH]
  *
  * The input file is a list of findings (the schema of
- * `../lib/part01/findings.ts`). Existing findings for the same
+ * `../lib/catalog/findings.ts`). Existing findings for the same
  * id are replaced — the file is the current state of the review, not a
  * diary — and the merged result is written next to the run report.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { emptyFindings, findingsPath, mergeFindings, type Finding } from "../lib/part01/findings.ts";
+import { emptyFindings, findingsPath, mergeFindings, type Finding } from "../lib/catalog/findings.ts";
 
 function gitSha(): string {
   return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();

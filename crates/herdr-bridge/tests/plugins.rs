@@ -3,7 +3,7 @@
 //! capability gating, contract error classification with bounded
 //! `fields`, single-flight coalescing, the per-machine exec semaphore,
 //! host unavailability and the version-skew helpers — mirroring
-//! `server/part02/plugins.test.ts`.
+//! `server/plugins/host.test.ts`.
 
 use herdr_bridge::plugins::{
     compare_versions, plugin_herdr_skew, plugin_child_env, LocalPluginHost, PluginCallRequest,
@@ -708,7 +708,7 @@ fn compare_versions_and_skew_match_ts_semantics() {
 
 /// A plugin emitting more than OUTPUT_CAP on stdout must not grow bridge
 /// memory without limit — same tail-cap contract as the TS
-/// `appendOutputCapped` path (`server/part02/plugins.test.ts` "stdout is
+/// `appendOutputCapped` path (`server/plugins/host.test.ts` "stdout is
 /// tail-capped at OUTPUT_CAP").
 #[cfg(unix)]
 #[test]
@@ -735,7 +735,7 @@ fn local_exec_stdout_is_capped_at_output_cap() {
 /// Timeout must reap the whole process group: the child is spawned in
 /// its own session (`setsid`), so `kill(-pid)` reaches grandchildren —
 /// a direct-child-only kill would leave the `sleep 30` orphaned
-/// (`server/part02/plugins.test.ts` "timeout kills the whole process group,
+/// (`server/plugins/host.test.ts` "timeout kills the whole process group,
 /// including grandchildren").
 #[cfg(unix)]
 #[test]

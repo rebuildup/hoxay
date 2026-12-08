@@ -2,7 +2,7 @@
 
 Program #801. Second capture leg: the real `herdr-ui` window driven
 through arbitrary states via the `HOXAY_UI_RPC` JSON-lines transport
-(`crates/herdr-ui/src/part04/ui_rpc.rs`), captured by
+(`crates/herdr-ui/src/core/ui_rpc.rs`), captured by
 `scripts/gpui/capture-states.ts`. This removes the leg-1 blocker
 ("GPUI state transport — fixture-initial only").
 
@@ -67,7 +67,7 @@ Recorded pixel deltas (all verified, none are state defects):
 
 Electron legs for the same states come from
 `scripts/evidence/capture.ts` (headless Chrome CDP); diff/visual
-review per `docs/design/part02/verification.md` Pass A/B is the #809
+review per `docs/design/conformance/verification.md` Pass A/B is the #809
 triage step that consumes these PNGs. Known leg differences:
 Electron narrow is 480x800 mobile-sheet; GPUI floors at 640px
 min-size so the narrow leg is 680x800 (same sub-768/980 layout

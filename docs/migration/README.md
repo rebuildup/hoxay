@@ -1,7 +1,7 @@
 # Migration ledger — capability registry and behavioral contracts
 
 Canonical home for the GPUI staged-migration program (issue #233,
-ADR-0013, policy: `docs/design/part01/migration-policy.md`). Tickets #235
+ADR-0013, policy: `docs/migration/gpui-policy.md`). Tickets #235
 (registry + contracts), #237–#240 (harnesses), #241 (CI/readiness).
 
 ## Files
@@ -13,7 +13,7 @@ ADR-0013, policy: `docs/design/part01/migration-policy.md`). Tickets #235
 - `contracts/*.md` — behavioral contracts: implementation-independent
   observable specifications (operations, ordering, errors, negative
   cases). Where a canonical doc already exists it is referenced, not
-  duplicated (`docs/design/part02/terminal-io.md`, ADRs, `docs/upstream.md`).
+  duplicated (`docs/design/terminal-io.md`, ADRs, `docs/upstream.md`).
 - `story-contract.md` — framework-neutral shared story definitions
   (issue #911, program #908) consumed by `harness/story/stories/*.json`
   and validated by `scripts/story/check-manifest.ts`; the component-level

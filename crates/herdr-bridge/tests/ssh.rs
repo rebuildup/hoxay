@@ -602,7 +602,7 @@ fn ssh_connector_surfaces_exit_code_and_stderr() {
 
 /// Oversized remote stdout must be capped exactly like the local plugin
 /// exec path — `sshExecEndpoint` accumulates under OUTPUT_CAP
-/// (`server/part02/ssh.test.ts` "remote stdout is capped at OUTPUT_CAP").
+/// (`server/machine/ssh.test.ts` "remote stdout is capped at OUTPUT_CAP").
 #[cfg(unix)]
 #[test]
 fn ssh_exec_stdout_is_capped_at_output_cap() {
@@ -626,7 +626,7 @@ fn ssh_exec_stdout_is_capped_at_output_cap() {
 
 /// The remote lifetime bound must reap the payload *and* its
 /// grandchildren even when the local side is already gone — the orphan
-/// scenario `posixBoundedCommand` exists for (`server/part02/ssh.test.ts`
+/// scenario `posixBoundedCommand` exists for (`server/machine/ssh.test.ts`
 /// "a timed-out remote command cannot outlive its bound"). Here the
 /// generated remote command runs under a real local `sh` in its own
 /// session (setsid), standing in for the remote shell; nothing kills

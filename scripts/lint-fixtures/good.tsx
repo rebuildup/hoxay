@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
-import { Button } from "../../src/components/ui/part01/button";
-import { Input } from "../../src/components/ui/part02/input";
-import { SurfacePanelHeader } from "../../src/components/part04/surfaceLayout";
-import { StatusBadge } from "../../src/components/ui/part04/status-badge";
-import { Tooltip } from "../../src/components/ui/part04/tooltip";
+import { Button } from "../../src/components/ui/actions/button.tsx";
+import { Input } from "../../src/components/ui/fields/input.tsx";
+import { SurfacePanelHeader } from "../../src/components/plugins/surfaceLayout.tsx";
+import { StatusBadge } from "../../src/components/ui/feedback/status-badge.tsx";
+import { Tooltip } from "../../src/components/ui/overlays/tooltip.tsx";
 
 const paneStyle: CSSProperties = { position: "absolute", left: "10%", top: "20%" };
 

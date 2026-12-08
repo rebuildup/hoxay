@@ -24,14 +24,14 @@ import { join } from "node:path";
 import {
   createGhosttySessionWith,
   GhosttySession,
-} from "../../src/lib/ghostty/part03/session.ts";
+} from "../../src/lib/ghostty/session.ts";
 import {
   GhosttyScene,
   type SceneMetrics,
   type SceneTextMetrics,
-} from "../../src/lib/ghostty/part02/scene.ts";
-import { SurfaceCore, type SurfaceEffect } from "../../src/lib/ghostty/part03/surfaceCore.ts";
-import type { GhosttyThemeColors } from "../../src/lib/ghostty/part01/colors.ts";
+} from "../../src/lib/ghostty/canvas/scene.ts";
+import { SurfaceCore, type SurfaceEffect } from "../../src/lib/ghostty/canvas/surfaceCore.ts";
+import type { GhosttyThemeColors } from "../../src/lib/ghostty/colors.ts";
 
 const wasmPath = join(import.meta.dir, "../../shared/ghostty/libghostty-vt.wasm");
 const wasm = await WebAssembly.compile(readFileSync(wasmPath));
@@ -91,7 +91,7 @@ const sceneMetrics: SceneMetrics = {
 const enc = new TextEncoder();
 
 const words = [
-  "../../src/components/part02/PaneTerminal.tsx", "../../server/bridge/core.ts", "../../shared/protocol.ts",
+  "../../src/components/pane/terminal.tsx", "../../server/bridge/core.ts", "../../shared/protocol.ts",
   "compiled", "passed", "failed", "warning", "error", "12ms", "1.2s", "ok",
   "herdr-t3", "workspace", "snapshot", "attach", "scrollback", "render",
 ];

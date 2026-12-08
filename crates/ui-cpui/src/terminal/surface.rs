@@ -39,7 +39,7 @@ use super::input;
 use super::metrics::CpuiTextMetrics;
 use super::painter::{self, ImageSource, PaintStats};
 
-/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/part04/theme.ts`,
+/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/prefs/theme.ts`,
 /// same as the GPUI surface's default.
 const DEFAULT_ANSI: [&str; 16] = [
     "#2e3436", "#cc0000", "#4e9a06", "#c4a000", "#3465a4", "#75507b", "#06989a", "#d3d7cf",

@@ -4,12 +4,12 @@
   "id": "components.product-dialogs",
   "title": "Components/ProductDialogs",
   "level": "component",
-  "component": "src/components/part03/RenameDialog.tsx#RenameDialog",
+  "component": "src/components/dialogs/RenameDialog.tsx#RenameDialog",
   "cases": [
     {
       "id": "rename",
       "root": {
-        "component": "src/components/part03/RenameDialog.tsx#RenameDialogFixture",
+        "component": "src/components/dialogs/RenameDialog.tsx#RenameDialogFixture",
         "props": {
           "target": {
             "kind": "workspace",
@@ -54,7 +54,7 @@
     {
       "id": "machine-add",
       "root": {
-        "component": "src/components/part02/MachineDialog.tsx#MachineDialogFixture",
+        "component": "src/components/dialogs/MachineDialog.tsx#MachineDialogFixture",
         "props": {
           "state": {
             "mode": "add"
@@ -115,7 +115,7 @@
     {
       "id": "machine-remove",
       "root": {
-        "component": "src/components/part02/MachineDialog.tsx#MachineDialogFixture",
+        "component": "src/components/dialogs/MachineDialog.tsx#MachineDialogFixture",
         "props": {
           "state": {
             "mode": "remove",
@@ -167,7 +167,7 @@
     {
       "id": "pane-details",
       "root": {
-        "component": "src/components/part02/PaneDetailsDialog.tsx#PaneDetailsDialogFixture",
+        "component": "src/components/dialogs/PaneDetailsDialog.tsx#PaneDetailsDialogFixture",
         "props": {
           "pane": {
             "pane_id": "w1:t1:p1",
@@ -228,7 +228,7 @@
     {
       "id": "pane-message-agent",
       "root": {
-        "component": "src/components/part02/PaneMessageDialog.tsx#PaneMessageDialogFixture",
+        "component": "src/components/dialogs/PaneMessageDialog.tsx#PaneMessageDialogFixture",
         "props": {
           "pane": {
             "pane_id": "w1:t1:p1",
@@ -289,7 +289,7 @@
     {
       "id": "pane-message-plain",
       "root": {
-        "component": "src/components/part02/PaneMessageDialog.tsx#PaneMessageDialogFixture",
+        "component": "src/components/dialogs/PaneMessageDialog.tsx#PaneMessageDialogFixture",
         "props": {
           "pane": {
             "pane_id": "w1:t1:p2"
@@ -349,7 +349,7 @@
     {
       "id": "pane-copy",
       "root": {
-        "component": "src/components/part02/PaneDuplicateDialog.tsx#PaneCopyDialogFixture",
+        "component": "src/components/dialogs/PaneDuplicateDialog.tsx#PaneCopyDialogFixture",
         "props": {
           "pane": {
             "pane_id": "w1:t1:p1"

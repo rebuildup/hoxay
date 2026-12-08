@@ -1,4 +1,4 @@
-//! Ports of src/lib/part05/workspace.test.ts and src/shell/part02/agents.test.ts plus
+//! Ports of src/lib/model/workspace.test.ts and src/shell/agents/logic.test.ts plus
 //! property coverage for the state-projections crate (issue #281).
 
 use protocol_codec::{parse_session_snapshot, AgentInfo, MachineInfo, SessionSnapshot};

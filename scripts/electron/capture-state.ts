@@ -22,7 +22,7 @@ const SESSION = process.env.UI_SESSION ?? "ht3cpui";
 // `{"set": {key: rawItemString}, "remove": [key…]}` document applied
 // to localStorage before the app loads (same keys the CPUI leg seeds
 // into hoxay-cpui-ui-state.json — encodings differ per leg, see
-// src/lib/part02/localStorage.ts vs crates/ui-cpui/src/part02/local_storage.rs).
+// src/lib/client/localStorage.ts vs crates/ui-cpui/src/infra/local_storage.rs).
 // ELEC_VIEWPORT=WxH overrides the 1440x900 emulation (narrow legs);
 // ELEC_SELECT_WORKSPACE=<label> clicks the matching sidebar row so the
 // canvas lands on the same workspace the CPUI leg shows.

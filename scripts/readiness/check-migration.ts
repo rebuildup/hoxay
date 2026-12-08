@@ -165,12 +165,12 @@ function designConformanceVerdict(reg: Registry): "PASS" | "BLOCKED" {
   if (!declared) return "BLOCKED";
   const required = [
     "docs/migration/contracts/design-system.md",
-    "docs/design/part01/conformance-audit.md",
-    "docs/design/part02/verification.md",
-    "docs/design/part02/rules.md",
+    "docs/design/ux/conformance-audit.md",
+    "docs/design/conformance/verification.md",
+    "docs/design/ux/rules.md",
     "src/index.css",
-    "src/components/part04/surfaceLayout.tsx",
-    "src/components/ui/part01/alert.tsx",
+    "src/components/plugins/surfaceLayout.tsx",
+    "src/components/ui/feedback/alert.tsx",
   ];
   if (!required.every((p) => existsSync(join(ROOT, p)))) return "BLOCKED";
   const uiDir = join(ROOT, "src/components/ui");
@@ -240,12 +240,12 @@ function gates(reg: Registry): Gate[] {
       verdict: designConformanceVerdict(reg),
       evidence: [
         "docs/migration/contracts/design-system.md",
-        "docs/design/part01/conformance-audit.md",
-        "docs/design/part02/verification.md",
-        "docs/design/part02/rules.md",
+        "docs/design/ux/conformance-audit.md",
+        "docs/design/conformance/verification.md",
+        "docs/design/ux/rules.md",
         "src/index.css",
         "src/components/ui",
-        "src/components/part04/surfaceLayout.tsx",
+        "src/components/plugins/surfaceLayout.tsx",
       ],
       note: "design-system@1 contract + canonical T3 sources (tokens, primitives, composition, audit, verification matrix) present; B6 capabilities must pin it (registry-validated); per-capability proof is cutover/equivalence evidence + T3-reference visual review, not this gate",
     },

@@ -43,13 +43,13 @@ const CHECKS: Check[] = [
   },
   {
     id: "ssh-control-dir",
-    file: "server/part02/ssh.ts",
+    file: "server/machine/ssh.ts",
     pattern: /"herdr-t3",\s*"ssh"/,
     note: "SSH ControlMaster dir ~/.cache/herdr-t3/ssh (persisted path)",
   },
   {
     id: "localstorage-keys",
-    file: "src/lib/part04/settings.ts",
+    file: "src/lib/prefs/settings.ts",
     pattern: /"herdr-t3:settings:/,
     note: "renderer localStorage keys herdr-t3:* (user settings)",
   },

@@ -4,14 +4,14 @@
   "id": "surfaces.goto-dialog",
   "title": "Surfaces/GotoDialog",
   "level": "surface",
-  "component": "src/shell/part01/GotoDialog.tsx#GotoDialog",
+  "component": "src/shell/overlays/GotoDialog.tsx#GotoDialog",
   "fixture": "none",
   "theme": ["dark", "light"],
   "cases": [
     {
       "id": "empty",
       "root": {
-        "component": "src/shell/part01/GotoDialog.tsx#GotoDialog",
+        "component": "src/shell/overlays/GotoDialog.tsx#GotoDialog",
         "props": { "open": true }
       },
       "expect": {

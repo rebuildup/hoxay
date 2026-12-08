@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2021"
 publish = false
 license = "MIT"
-description = "herdr RPC client: unix-socket / named-pipe transport, one-request connections, events.subscribe stream (port of server/part01/herdr.ts for the GPUI host, issue #329)"
+description = "herdr RPC client: unix-socket / named-pipe transport, one-request connections, events.subscribe stream (port of server/herdr/client.ts for the GPUI host, issue #329)"
 
 [dependencies]
 serde_json = "1"

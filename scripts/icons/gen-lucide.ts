@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Generates `../../crates/ui-cpui/src/part02/lucide.rs` — canonical lucide glyph
+ * Generates `../../crates/ui-cpui/src/theme/lucide.rs` — canonical lucide glyph
  * tables for the CPUI shell (#1015).
  *
  * The Electron canonical renders `lucide-react` SVG icons (stroke 2 on
@@ -20,7 +20,7 @@ import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const LUCIDE = resolve(ROOT, "node_modules/lucide-react/dist/esm/icons");
-const OUT = resolve(ROOT, "crates/ui-cpui/src/part02/lucide.rs");
+const OUT = resolve(ROOT, "crates/ui-cpui/src/theme/lucide.rs");
 
 // ---------- SVG path parsing ----------
 

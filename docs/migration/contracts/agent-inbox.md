@@ -68,7 +68,7 @@ inbox model (ADR-0008/0009).
 
 ## Evidence today
 
-`src/shell/part02/agents.test.ts` (487 lines covering shelves, organize
+`src/shell/agents/logic.test.ts` (487 lines covering shelves, organize
 overlay, signatures), `attention.test.ts`, `notices.ts`, `inbox.ts`,
 `agentOrganizeStore.ts`. Visual/interaction states: `verification.md`
 row 7 + `docs/design/evidence/`.

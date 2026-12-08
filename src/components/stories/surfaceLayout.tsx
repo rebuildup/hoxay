@@ -4,7 +4,7 @@ import {
   SurfaceLoadingRow,
   SurfaceLoadingRows,
   SurfaceSkeletonRows,
-} from "../part04/surfaceLayout";
+} from "../plugins/surfaceLayout.tsx";
 
 const meta = {
   title: "Surfaces/Loading",

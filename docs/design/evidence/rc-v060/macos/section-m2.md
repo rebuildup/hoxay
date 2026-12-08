@@ -94,8 +94,8 @@ persistence and metadata-token repair. PASS.
 Same dev bridge+vite+CDP stack; the UI organize path is
 `plugin_call list` → `inboxOrganizeFromList` (plugin-reported marks
 projected with `seq: MAX_SAFE_INTEGER`, so the plugin's own resolution
-is authoritative — `src/shell/part05/inbox.ts:34`). Settled/snoozed rows are
-bottom shelves (`src/shell/part03/agents.ts partitionAgents`).
+is authoritative — `src/shell/plugins/agent/inbox.ts:34`). Settled/snoozed rows are
+bottom shelves (`src/shell/agents/logic.ts partitionAgents`).
 
 - Working shelf expanded (`m2-01`); right-click on the local `claude`
   row → context menu offers Focus / Details… / **Settle** / **Snooze**

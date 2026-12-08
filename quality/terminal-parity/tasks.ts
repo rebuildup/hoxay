@@ -27,15 +27,15 @@ import {
   wheelUpTui,
   type WorkflowCtx,
   type WorkflowTask,
-} from "./lib/part02/workflow.ts";
+} from "./lib/drivers/workflow.ts";
 import {
   focusPaneGui,
   focusPaneTui,
   gotoTuiQuery,
   openWorkspaceGui,
-} from "./lib/part01/client.ts";
-import { TuiDriver } from "./lib/part02/tui.ts";
-import { terminalSelector } from "./lib/part02/hoxay.ts";
+} from "./lib/drivers/client.ts";
+import { TuiDriver } from "./lib/drivers/tui.ts";
+import { terminalSelector } from "./lib/drivers/hoxay.ts";
 
 /* ------------------------------------------------------------------ */
 /* fixture                                                             */

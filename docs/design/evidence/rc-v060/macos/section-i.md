@@ -5,7 +5,7 @@ herdr 0.9.5, bun 1.4.4. Worktree `/Users/rebui/work/herdr-t3-i`.
 
 Candidate: `0e3c14eba55bf9a827f617cc78882bc524e69e1a`
 (`sync-main-into-302` head, pending PR #308; includes shipped refactor
-`afb7e0c` — `src/lib/ghostty/part03/surfaceCore.ts` extracted from
+`afb7e0c` — `src/lib/ghostty/canvas/surfaceCore.ts` extracted from
 `surface.ts`, PR #306 — not present in the section-h build `7c562c9`).
 
 Windows leg of the same section is recorded separately in

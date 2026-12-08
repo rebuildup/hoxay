@@ -112,53 +112,53 @@ mod guides {
     mod versioning_zh {}
 }
 
-#[path = "part01/access.rs"]
+#[path = "foundation/access.rs"]
 mod access;
-#[path = "part01/action.rs"]
+#[path = "input/action.rs"]
 mod action;
-#[path = "part01/app.rs"]
+#[path = "app/mod.rs"]
 mod app;
-#[path = "part01/context.rs"]
+#[path = "context/mod.rs"]
 mod context;
-#[path = "part01/date.rs"]
+#[path = "foundation/date.rs"]
 mod date;
 #[doc(hidden)]
-#[path = "part01/doctest.rs"]
+#[path = "foundation/doctest.rs"]
 pub mod doctest;
-#[path = "part01/edit.rs"]
+#[path = "input/edit.rs"]
 mod edit;
-#[path = "part01/element.rs"]
+#[path = "render/element.rs"]
 mod element;
-#[path = "part02/file_dialog.rs"]
+#[path = "windowing/file_dialog.rs"]
 mod file_dialog;
 #[cfg(feature = "i18n")]
-#[path = "part02/i18n.rs"]
+#[path = "foundation/i18n.rs"]
 pub mod i18n;
-#[path = "part02/id.rs"]
+#[path = "foundation/id.rs"]
 mod id;
-#[path = "part02/inertia.rs"]
+#[path = "input/inertia.rs"]
 mod inertia;
-#[path = "part02/input.rs"]
+#[path = "input/keyboard.rs"]
 mod input;
-#[path = "part02/layout.rs"]
+#[path = "render/layout.rs"]
 mod layout;
-#[path = "part02/locale.rs"]
+#[path = "foundation/locale.rs"]
 mod locale;
-#[path = "part03/offscreen.rs"]
+#[path = "render/offscreen.rs"]
 mod offscreen;
-#[path = "part03/paint.rs"]
+#[path = "render/paint.rs"]
 mod paint;
-#[path = "part03/platform.rs"]
+#[path = "platform/mod.rs"]
 mod platform;
-#[path = "part03/style.rs"]
+#[path = "render/style.rs"]
 mod style;
-#[path = "part03/theme.rs"]
+#[path = "render/theme.rs"]
 mod theme;
-#[path = "part03/ui.rs"]
+#[path = "ui/mod.rs"]
 mod ui;
-#[path = "part03/window.rs"]
+#[path = "windowing/window.rs"]
 mod window;
-#[path = "part03/wrap.rs"]
+#[path = "wrap/mod.rs"]
 mod wrap;
 
 pub use accesskit;

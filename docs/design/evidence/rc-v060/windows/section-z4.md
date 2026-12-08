@@ -228,7 +228,7 @@ Surface opens, renders intro + Refresh, then:
 
 Root cause (verified in source): the bridge appends the session
 targeting argv `--socket <path>` to EVERY `plugin_call`
-(`server/part02/plugins.ts` `pluginTargetArgs`, issue #289 — local hosts
+(`server/plugins/host.ts` `pluginTargetArgs`, issue #289 — local hosts
 always set `pluginSocket`). `rebuildup.machines@d23205af`
 `plugins/machines/src/cli.ts` `list` rejects any argument
 (`args[0] !== "--help"` → `fail("unexpected argument: …")`), and
@@ -337,7 +337,7 @@ dimensions (`section-z4-windows/manifest.json`):
 1. **Machines surface non-functional at frozen pins (product/plugin
    defect, all platforms)**: `plugin_call … machines list` fails
    `unexpected argument: --socket` because the bridge always appends
-   `--socket <path>` (`server/part02/plugins.ts:691`) and
+   `--socket <path>` (`server/plugins/host.ts:691`) and
    `rebuildup.machines@d23205af` `cli.ts` rejects/positional-miscounts
    it for both `list` and `probe`. Repro: open Machines surface on
    any host, or `plugin_call rebuildup.machines list`. Fix belongs

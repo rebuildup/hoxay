@@ -4,12 +4,12 @@
   "id": "surface.command-palette",
   "title": "Surfaces/CommandPalette",
   "level": "surface",
-  "component": "src/shell/part01/CommandMenu.tsx#CommandMenuFixture",
+  "component": "src/shell/overlays/CommandMenu.tsx#CommandMenuFixture",
   "cases": [
     {
       "id": "groups",
       "root": {
-        "component": "src/shell/part01/CommandMenu.tsx#CommandMenuFixture",
+        "component": "src/shell/overlays/CommandMenu.tsx#CommandMenuFixture",
         "props": {
           "groups": [
             {
@@ -71,7 +71,7 @@
     {
       "id": "empty",
       "root": {
-        "component": "src/shell/part01/CommandMenu.tsx#CommandMenuFixture",
+        "component": "src/shell/overlays/CommandMenu.tsx#CommandMenuFixture",
         "props": { "groups": [] }
       },
       "expect": {

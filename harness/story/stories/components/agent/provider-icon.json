@@ -4,12 +4,12 @@
   "id": "components.agent-provider-icon",
   "title": "Components/AgentProviderIcon",
   "level": "component",
-  "component": "src/components/part04/agentIcons.tsx#AgentProviderIcon",
+  "component": "src/components/agent/providerIcon.tsx#AgentProviderIcon",
   "cases": [
     {
       "id": "claude",
       "root": {
-        "component": "src/components/part04/agentIcons.tsx#AgentProviderIcon",
+        "component": "src/components/agent/providerIcon.tsx#AgentProviderIcon",
         "props": {
           "agent": "claude"
         }
@@ -21,7 +21,7 @@
     {
       "id": "unknown",
       "root": {
-        "component": "src/components/part04/agentIcons.tsx#AgentProviderIcon",
+        "component": "src/components/agent/providerIcon.tsx#AgentProviderIcon",
         "props": {
           "agent": "not-a-real-agent"
         }

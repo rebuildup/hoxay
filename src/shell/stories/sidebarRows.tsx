@@ -7,11 +7,11 @@
  */
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { AgentInfo, MachineInfo, PaneInfo, WorkspaceInfo } from "../../../shared/protocol";
-import type { AgentListEntry } from "../part03/agents";
-import { AgentRow, type AgentOrganizeAction } from "../part01/AgentRow";
-import { WorkspaceRow } from "../part02/WorkspaceRow";
-import { CollapsibleSectionHeader } from "~/components/ui/part01/collapsible_section_header";
-import { TooltipProvider } from "~/components/ui/part04/tooltip";
+import type { AgentListEntry } from "../agents/logic.ts";
+import { AgentRow, type AgentOrganizeAction } from "../chrome/AgentRow.tsx";
+import { WorkspaceRow } from "../chrome/WorkspaceRow.tsx";
+import { CollapsibleSectionHeader } from "~/components/ui/layout/collapsible_section_header.tsx";
+import { TooltipProvider } from "~/components/ui/overlays/tooltip.tsx";
 
 const machine: MachineInfo = {
   id: "local",

@@ -32,7 +32,7 @@ docs/migration/story/contract.md this document
   "id": "ui.button",
   "title": "UI/Button",
   "level": "primitive",
-  "component": "src/components/ui/part01/button.tsx#Button",
+  "component": "src/components/ui/actions/button.tsx#Button",
   "fixture": "none",
   "theme": ["dark", "light"],
   "viewport": { "width": 1440, "height": 900, "scale": 2 },

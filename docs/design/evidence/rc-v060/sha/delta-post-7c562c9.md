@@ -21,10 +21,10 @@ sync merges). 26 files under `src/`/`shared/` changed,
 
 | Commit | PR / issue | Surface | Risk to RC evidence |
 |---|---|---|---|
-| `afb7e0c` | #306 / #301 | `src/lib/ghostty/part03/surface.ts` → `surfaceCore.ts` extraction (DOM-free state machine) | **High** — terminal surface internals; all terminal-rendering captures stamped at `7c562c9` predate it |
+| `afb7e0c` | #306 / #301 | `src/lib/ghostty/canvas/surface.ts` → `surfaceCore.ts` extraction (DOM-free state machine) | **High** — terminal surface internals; all terminal-rendering captures stamped at `7c562c9` predate it |
 | `8624c54` | #332 / #311 | `agent-icons/*.svg` (11 vendored), `agentIcons.tsx`, `WorkspaceSidebar.tsx`, `AgentHoverCard.tsx` | Medium — agent row/hover visuals changed by design |
 | `f817f6d` | #336 / #335 | `shared/agent-icons.json`, `agentKind.ts`, icon sizing/dedup fixes, +2 svg (`omp`, `mastracode`) | Medium — same surfaces, correctness fixes on top of #311 |
-| `256a2b0` | #340 / #328 | `src/lib/part04/uiObserve.ts`, `CommandMenu.tsx` (+1 line), `GotoDialog.tsx` | Low–Medium — goto-picker is a ui-test-host scenario view; `CommandMenu`/`GotoDialog` diffs are small but user-visible paths |
+| `256a2b0` | #340 / #328 | `src/lib/desktop/uiState.ts`, `CommandMenu.tsx` (+1 line), `GotoDialog.tsx` | Low–Medium — goto-picker is a ui-test-host scenario view; `CommandMenu`/`GotoDialog` diffs are small but user-visible paths |
 
 Everything else in the range is non-shipped: `docs/`, `harness/`,
 `crates/` (GPUI groundwork), `scripts/`, `.github/`, `THIRD_PARTY_NOTICES.md`,

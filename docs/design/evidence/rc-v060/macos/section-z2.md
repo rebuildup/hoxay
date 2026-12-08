@@ -11,8 +11,8 @@ shipped delta plus the outstanding #357 rollback evidence:
 
 - `1823bc6` — Conversations surface via
   `herdr-plugins.conversations/v1` @ `d23205af` (issue #374):
-  `src/components/part01/ConversationsSurface.tsx`,
-  `src/shell/part04/conversations.ts`, RightPanel/rightPanelStore/
+  `src/components/plugins/agents/ConversationsSurface.tsx`,
+  `src/shell/plugins/agent/conversations.ts`, RightPanel/rightPanelStore/
   WorkspaceHeader/CommandMenu/App wiring.
 - `e985a19` — ui-kit GPUI primitives crate + ui-test-host fixture
   (#322). **Confirmed NOT in the Electron product path**: the commit
@@ -80,7 +80,7 @@ herdr plugin install rebuildup/herdr-plugins/plugins/conversations \
 
 → enabled, contract `herdr-plugins.conversations/v1`,
 `mutation_commands: ["index","refresh"]` advertised (matches
-`CONVERSATIONS_MUTATION_COMMANDS` in `src/shell/part04/conversations.ts`).
+`CONVERSATIONS_MUTATION_COMMANDS` in `src/shell/plugins/agent/conversations.ts`).
 **Left installed+enabled** — the shipped surface requires it.
 
 ### Surface drive (packaged app, CDP :9223, default session)

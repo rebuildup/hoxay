@@ -1,6 +1,6 @@
 //! Structured copy candidates (issue #429, ported for #667) — the Rust
-//! counterpart of `src/lib/part03/reportClipboard.ts` plus the minimal slice of
-//! `src/shell/part04/conversations.ts` the copy dialog consumes (`history`
+//! counterpart of `src/lib/clipboard/report.ts` plus the minimal slice of
+//! `src/shell/plugins/agent/conversations.ts` the copy dialog consumes (`history`
 //! paging docs).
 //!
 //! A "candidate" is one labeled, previewable text range the user can

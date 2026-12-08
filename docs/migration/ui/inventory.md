@@ -49,7 +49,7 @@ Electron→GPUI migration. Categories:
 |---|---|---|
 | `PaneTerminal.tsx` | VIEW | the only `GhosttySurface` consumer — terminal surface host |
 | `WorkspaceBreadcrumb.tsx` | VIEW | header breadcrumb |
-| `AgentStatusBadge.tsx`, `agentIcons.tsx`, `agentIdentityIcon.tsx`, `statusIcons.tsx`, `agentIconData.ts`, `agentKind.ts`, `agent-icons/` | VIEW | status iconography; kind→icon mapping is canonical in `shared/agent-icons.json` (GPUI consumes the same manifest via `crates/herdr-ui/src/part01/agent_identity.rs` + `crates/herdr-ui/assets/agent-icons/`); agent-row identity/status glyph + ring grammar in `agentIdentityIcon.tsx` (issue #419) |
+| `AgentStatusBadge.tsx`, `agentIcons.tsx`, `agentIdentityIcon.tsx`, `statusIcons.tsx`, `agentIconData.ts`, `agentKind.ts`, `agent-icons/` | VIEW | status iconography; kind→icon mapping is canonical in `shared/agent-icons.json` (GPUI consumes the same manifest via `crates/herdr-ui/src/icons/agent_identity.rs` + `crates/herdr-ui/assets/agent-icons/`); agent-row identity/status glyph + ring grammar in `agentIdentityIcon.tsx` (issue #419) |
 | `ThemeModeTiles.tsx` | VIEW | appearance picker (settings-persistence contract) |
 | `CheckpointsSurface.tsx` … `WorktreesSurface.tsx`, `RenameDialog.tsx`, `PaneDetailsDialog.tsx`, `PaneMessageDialog.tsx`, `MachineDialog.tsx`, `ProjectsSurface.tsx`, `ProjectScriptsSurface.tsx`, `GitSurface.tsx` | VIEW | dialog suite; models live in `src/shell/*.ts` |
 | `ui/*` (19 primitives: button, dialog, menu, select, input, sidebar, command, …) | VIEW | T3 Code design-system primitives — GPUI equivalents; semantics canonical in `docs/design/`, DOM structure is not |

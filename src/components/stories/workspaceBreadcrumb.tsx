@@ -5,8 +5,8 @@ import {
   WorkspaceBreadcrumbItem,
   WorkspaceBreadcrumbSeparator,
   WorkspaceBreadcrumbText,
-} from "../part03/WorkspaceBreadcrumb";
-import { MiddleTruncate } from "../ui/part02/middle-truncate";
+} from "../WorkspaceBreadcrumb.tsx";
+import { MiddleTruncate } from "../ui/layout/middle-truncate.tsx";
 
 const meta = {
   title: "Workspace/Breadcrumb",

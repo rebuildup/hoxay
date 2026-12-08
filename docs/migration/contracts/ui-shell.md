@@ -2,7 +2,7 @@
 
 Version: 1. Scope: the T3 Code application shell as *semantics*, not
 implementation — ADR-0008 canonical structure, `docs/design/*` rules,
-`docs/design/part02/verification.md` state matrix. React/Tailwind/Base UI are
+`docs/design/conformance/verification.md` state matrix. React/Tailwind/Base UI are
 the current implementation; GPUI must reproduce the observable
 behavior, not the DOM.
 
@@ -79,7 +79,7 @@ behavior, not the DOM.
 ## Ordering and semantics
 
 - Keyboard: `mod` = Meta on macOS / Ctrl elsewhere; shortcuts are
-  centralized (`src/lib/part04/shortcuts.ts`, `useShortcuts`); every
+  centralized (`src/lib/prefs/shortcuts.ts`, `useShortcuts`); every
   user-visible action reachable via palette or documented shortcut.
 - Focus: visible focus states, focus trap in dialogs/menus, focus
   returns to invoker on close; pane focus vs chrome focus drives
@@ -97,7 +97,7 @@ behavior, not the DOM.
 ## Errors / edge states
 
 - Canvas session states are a defined contract (issue #421,
-  `docs/design/part01/info-architecture.md` §10): loading/connecting are a
+  `docs/design/ux/info-architecture.md` §10): loading/connecting are a
   single restrained status line; probe-only snapshots are never rendered
   as live panes; machine down/disabled/fetch-error/genuine-empty
   (`workspaces: []`, reachable because herdr keeps the session after
@@ -120,10 +120,10 @@ behavior, not the DOM.
 
 ## Evidence today
 
-`docs/design/part02/verification.md` state matrix + RC checklist,
+`docs/design/conformance/verification.md` state matrix + RC checklist,
 `scripts/evidence/capture.ts` + `docs/design/evidence/`,
-`docs/design/part02/rules.md` lint contract, `src/shell/*.test.ts`,
-`src/lib/*.test.ts`, `src/components/ui/part04/toast.test.ts`. Visual review
+`docs/design/ux/rules.md` lint contract, `src/shell/*.test.ts`,
+`src/lib/*.test.ts`, `src/components/ui/feedback/toast.test.ts`. Visual review
 harness: Storybook (`.storybook/`, `bun run storybook`, stories under
 `src/**/*.stories.tsx`) — the issue #550 reference surface for the
 glyph grammar, sidebar rows, tab strip and notice toasts, including

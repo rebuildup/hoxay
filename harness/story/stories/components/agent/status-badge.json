@@ -4,7 +4,7 @@
   "id": "components.agent-status-badge",
   "title": "Components/AgentStatusBadge",
   "level": "component",
-  "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+  "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
   "cases": [
     {
       "id": "statuses",
@@ -21,14 +21,14 @@
                 "text": "working"
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "working",
                   "agent": "claude"
                 }
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "working"
                 }
@@ -44,14 +44,14 @@
                 "text": "blocked"
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "blocked",
                   "agent": "claude"
                 }
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "blocked"
                 }
@@ -67,14 +67,14 @@
                 "text": "done"
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "done",
                   "agent": "claude"
                 }
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "done"
                 }
@@ -90,14 +90,14 @@
                 "text": "idle"
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "idle",
                   "agent": "claude"
                 }
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "idle"
                 }
@@ -113,14 +113,14 @@
                 "text": "unknown"
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "unknown",
                   "agent": "claude"
                 }
               },
               {
-                "component": "src/components/part01/AgentStatusBadge.tsx#AgentStatusBadge",
+                "component": "src/components/agent/statusBadge.tsx#AgentStatusBadge",
                 "props": {
                   "status": "unknown"
                 }

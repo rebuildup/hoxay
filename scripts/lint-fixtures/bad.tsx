@@ -1,7 +1,7 @@
-import { Badge } from "../../src/components/ui/part01/badge";
-import { Button } from "../../src/components/ui/part01/button";
-import { SurfacePanelHeader } from "../../src/components/part04/surfaceLayout";
-import { cn } from "../../src/lib/part04/shared";
+import { Badge } from "../../src/components/ui/feedback/badge.tsx";
+import { Button } from "../../src/components/ui/actions/button.tsx";
+import { SurfacePanelHeader } from "../../src/components/plugins/surfaceLayout.tsx";
+import { cn } from "../../src/lib/prefs/shared.ts";
 
 // This fixture intentionally violates every UI lint rule. It is excluded from
 // the product lint run (`oxlint src`) and only exercised by

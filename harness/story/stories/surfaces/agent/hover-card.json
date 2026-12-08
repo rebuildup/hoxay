@@ -4,14 +4,14 @@
   "id": "surfaces.agent-hover-card",
   "title": "Surfaces/AgentHoverCard",
   "level": "surface",
-  "component": "src/shell/part01/AgentHoverCard.tsx#AgentHoverCard",
+  "component": "src/shell/chrome/AgentHoverCard.tsx#AgentHoverCard",
   "fixture": "none",
   "theme": ["dark", "light"],
   "cases": [
     {
       "id": "working",
       "root": {
-        "component": "src/shell/part01/AgentHoverCard.tsx#AgentHoverCard",
+        "component": "src/shell/chrome/AgentHoverCard.tsx#AgentHoverCard",
         "props": {
           "multiMachine": true,
           "entry": {
@@ -64,7 +64,7 @@
     {
       "id": "blocked",
       "root": {
-        "component": "src/shell/part01/AgentHoverCard.tsx#AgentHoverCard",
+        "component": "src/shell/chrome/AgentHoverCard.tsx#AgentHoverCard",
         "props": {
           "multiMachine": false,
           "entry": {

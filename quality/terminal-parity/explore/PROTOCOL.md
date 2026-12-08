@@ -8,7 +8,7 @@
 
 - 対象: herdr TUI (baseline) と packaged hoxay。同一ホスト・同一 herdr
   バージョン・同一 fixture。
-- 記録は `quality/terminal-parity/lib/part01/findings.ts` の schema に従う。
+- 記録は `quality/terminal-parity/lib/catalog/findings.ts` の schema に従う。
   1 件 = 1 finding。`id` は `F-001` 形式。连番は Issue 番号と混同しない。
 - severity:
   - `blocker` — 日常開発を続行できない (作業の丢失・操作不能)

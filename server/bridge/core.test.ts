@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { RpcMethod, ServerFrame, SessionSnapshot } from "../../shared/protocol.ts";
 import { createBridgeSession, subscriptionRetryDelay, type BridgeEndpoint, type SnapshotDetail } from "./core.ts";
 import { decodeVarint } from "../client/link.ts";
-import { metricsSnapshot } from "../part02/metrics.ts";
-import type { ByteStream, Connector, SocketHandlers } from "../part02/socket.ts";
+import { metricsSnapshot } from "./metrics.ts";
+import type { ByteStream, Connector, SocketHandlers } from "../socket.ts";
 
 /*
  * Attach-queue contract tests (issue #356 follow-up).

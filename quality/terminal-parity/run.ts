@@ -37,12 +37,12 @@ import {
   tuiFeatureMappingCheck,
   type CapabilityCheck,
   type CapabilityReport,
-} from "./lib/part01/capability.ts";
-import { compareEfficiency, EFFICIENCY_TASKS, type EfficiencyComparison } from "./lib/part01/efficiency.ts";
-import { computeAxisVerdicts, type AxisVerdict } from "./lib/part01/axes.ts";
-import { measureFloorSuite, type FloorResult } from "./lib/part02/floor.ts";
-import { seedFixture, type Fixture } from "./lib/part01/fixture.ts";
-import { CdpClient, clickSelector, insertText, visibleBox } from "./lib/part01/cdp.ts";
+} from "./lib/catalog/capability.ts";
+import { compareEfficiency, EFFICIENCY_TASKS, type EfficiencyComparison } from "./lib/catalog/efficiency.ts";
+import { computeAxisVerdicts, type AxisVerdict } from "./lib/catalog/axes.ts";
+import { measureFloorSuite, type FloorResult } from "./lib/catalog/floor.ts";
+import { seedFixture, type Fixture } from "./lib/catalog/fixture.ts";
+import { CdpClient, clickSelector, insertText, visibleBox } from "./lib/drivers/cdp.ts";
 import {
   installInputClock,
   measureLatency,
@@ -51,22 +51,22 @@ import {
   observeState,
   terminalSelector,
   type LatencySample,
-} from "./lib/part02/hoxay.ts";
-import { TuiDriver } from "./lib/part02/tui.ts";
+} from "./lib/drivers/hoxay.ts";
+import { TuiDriver } from "./lib/drivers/tui.ts";
 import {
   diffSignatures,
   GuiOps,
   runOps,
   TuiOps,
   type OpRunResult,
-} from "./lib/part02/paneops.ts";
+} from "./lib/drivers/paneops.ts";
 import {
   makeCtx,
   runWorkflow,
   type Side,
   type WorkflowReport,
-} from "./lib/part02/workflow.ts";
-import { startNativeHost, type NativeHost } from "./lib/part02/native.ts";
+} from "./lib/drivers/workflow.ts";
+import { startNativeHost, type NativeHost } from "./lib/drivers/native.ts";
 import {
   seedWorkflowFixture,
   workflowTasks,
@@ -78,7 +78,7 @@ import {
   saveBaseline,
   verifyAgainstBaseline,
   type BaselineChange,
-} from "./lib/part01/baseline.ts";
+} from "./lib/catalog/baseline.ts";
 
 const REPO_ROOT = join(import.meta.dir, "..", "..");
 

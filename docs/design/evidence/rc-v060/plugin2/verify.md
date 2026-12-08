@@ -148,13 +148,13 @@ Reproduction:
    args:["wK3:p1"]}` succeeds even though `wK3:p1` does not exist in
    ht3rc — the plugin resolved the pane against the default socket.
 
-Root cause: `localPluginHost()` (`server/part02/plugins.ts:105`) never sets
+Root cause: `localPluginHost()` (`server/plugins/host.ts:105`) never sets
 `pluginSession`, and `PluginService.call` only appends `--session` when
-`host.pluginSession` is set (`server/part02/plugins.ts:556`). Per ADR-0011 §5
+`host.pluginSession` is set (`server/plugins/host.ts:556`). Per ADR-0011 §5
 "Local calls pass no session flag — same socket the bridge already
 uses" — but that assumption breaks whenever `HERDR_SOCKET` points the
 bridge at a named-session socket (the documented dev/verification
-pattern, `docs/design/part02/verification.md:58`). Plugin CLIs resolve
+pattern, `docs/design/conformance/verification.md:58`). Plugin CLIs resolve
 `HERDR_SOCKET_PATH > --session/HERDR_SESSION > default`; the bridge
 scrubs `HERDR_SOCKET_PATH`/`HERDR_SESSION` from children
 (`PLUGIN_ENV_SCRUB`) but does not translate its own `HERDR_SOCKET`
@@ -169,7 +169,7 @@ target panes of a different session than the one displayed. In the
 shipped desktop app the bridge normally uses the default socket, so
 production impact is likely nil; the gap bites dev servers,
 verification rigs, and any future named-local-session support. Client
-code (`src/shell/part05/inbox.ts` etc.) never passes `--session` for local.
+code (`src/shell/plugins/agent/inbox.ts` etc.) never passes `--session` for local.
 
 Suggested fix directions (for the ticket, not implemented here):
 derive `pluginSession`/socket for the local host from

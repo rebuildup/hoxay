@@ -1,7 +1,7 @@
 //! CPUI port of the goto-picker story fixture (issue #939,
 //! capability `ui.goto-picker`).
 //!
-//! `GotoDialogFixture` (`src/shell/part01/GotoDialog.tsx`) renders the real
+//! `GotoDialogFixture` (`src/shell/overlays/GotoDialog.tsx`) renders the real
 //! goto-picker chrome — `CommandDialogPopup` + `CommandInput` +
 //! workspace-grouped `CommandItem` rows + `CommandFooter` Kbd hints —
 //! from prop-driven groups. The port synthesizes the same element
@@ -38,9 +38,9 @@ use crate::mount::{render_node, MountCx};
 use super::agent_status;
 use super::overlay::{self, prop_f32, prop_str};
 
-const COMMAND: &str = "src/components/ui/part01/command.tsx";
-const KBD: &str = "src/components/ui/part02/kbd.tsx";
-const GOTO: &str = "src/shell/part01/GotoDialog.tsx";
+const COMMAND: &str = "src/components/ui/overlays/command.tsx";
+const KBD: &str = "src/components/ui/fields/kbd.tsx";
+const GOTO: &str = "src/shell/overlays/GotoDialog.tsx";
 
 const SEARCH_PLACEHOLDER: &str = "Go to workspace, tab or pane — status: blocked/working/idle/done";
 

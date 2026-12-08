@@ -1,0 +1,42 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.sheet",
+  "title": "UI/Sheet",
+  "level": "primitive",
+  "component": "src/components/ui/overlays/sheet.tsx#Sheet",
+  "cases": [
+    {
+      "id": "right",
+      "root": {
+        "component": "src/components/ui/overlays/sheet.tsx#Sheet",
+        "props": { "open": true },
+        "children": [
+          {
+            "component": "src/components/ui/overlays/sheet.tsx#SheetPopup",
+            "props": { "side": "right" },
+            "children": [
+              {
+                "component": "src/components/ui/overlays/sheet.tsx#SheetHeader",
+                "children": [
+                  { "component": "src/components/ui/overlays/sheet.tsx#SheetTitle", "children": [{ "text": "Agent details" }] },
+                  { "component": "src/components/ui/overlays/sheet.tsx#SheetDescription", "children": [{ "text": "Session state and recent output." }] }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "role": [{ "role": "dialog", "count": 1 }, { "role": "heading", "count": 1 }, { "role": "button", "count": 1 }],
+        "text": ["Agent details", "Session state and recent output."]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Close" }
+        }
+      ]
+    }
+  ]
+}

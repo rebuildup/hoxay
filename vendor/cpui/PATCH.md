@@ -84,7 +84,7 @@ before calling `Frame::shadow`, which has no spread parameter.
 hoxay uses this for `dialog-glass`'s
 `box-shadow: 0 24px 64px -24px rgb(0 0 0 / 65%)` (light) /
 `0 24px 72px -20px rgb(0 0 0 / 90%)` (dark) in
-`crates/ui-cpui/src/components/part02/dialog.rs`.
+`crates/ui-cpui/src/components/overlays/dialog.rs`.
 
 Upstream report for the theme API:
 <https://github.com/DEEIX-AI/cpui/issues/72>.

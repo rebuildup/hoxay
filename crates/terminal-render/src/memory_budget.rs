@@ -2,7 +2,7 @@
 //! "Memory budget contract" (`docs/migration/performance-baseline.md`,
 //! issues #499/#528). Mirrors two TS sites without copying their code:
 //!
-//! - `src/lib/part02/memoryBudget.ts` — [`MemoryBudget`]: live sessions register
+//! - `src/lib/memory/budget.ts` — [`MemoryBudget`]: live sessions register
 //!   byte probes, shed-able caches register shedders, and
 //!   [`MemoryBudget::evaluate`] sums the probes and, past the budget, runs
 //!   every shedder once. Shedding is lossless (caches rebuild from the
@@ -41,7 +41,7 @@ const TOP_PROBES: usize = 3;
 // ---- aggregate budget -----------------------------------------------------
 
 /// The machine-scaled pane budget, mirroring `rendererBudgetBytes()` in
-/// `src/lib/part02/memoryBudget.ts`: the terminal surfaces' share is capped at
+/// `src/lib/memory/budget.ts`: the terminal surfaces' share is capped at
 /// 50% of physical RAM and never above 6 GiB, so panes can never claim
 /// the OS's headroom even if every probe is accurate.
 pub fn budget_bytes_for_machine(machine_mem_mb: u64) -> u64 {

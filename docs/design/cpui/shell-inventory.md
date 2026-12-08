@@ -8,18 +8,18 @@ headings, sections, rows, actions or pseudo-panels. This document is the
 requires before L1b can be re-established.
 
 正本 (canonical): the Electron product sources —
-`src/shell/part01/AppShell.tsx`, `SidebarChrome.tsx`, `WorkspaceSidebar.tsx`,
+`src/shell/AppShell.tsx`, `SidebarChrome.tsx`, `WorkspaceSidebar.tsx`,
 `WorkspaceRow.tsx`, `AgentRow.tsx`, `agents.ts`, `WorkspaceHeader.tsx`,
 `TabStrip.tsx`, `WorkspaceCanvas.tsx`, `canvasState.ts`, `view.ts`,
-`rightPanelStore.ts`, `RightPanel.tsx`, `src/components/ui/part03/sidebar.tsx`,
-`docs/design/part01/app-shell.md`, `docs/design/part01/info-architecture.md`.
+`rightPanelStore.ts`, `RightPanel.tsx`, `src/components/ui/layout/sidebar.tsx`,
+`docs/design/ux/app-shell.md`, `docs/design/ux/info-architecture.md`.
 
 Comparison basis: **Electron current product only**. Existing GPUI/CPUI
 simplified renderings are not a reference.
 
 ## 0. Progress log (branch `1015-shell`)
 
-- `7f413c8f` — §1.2/§1.3 sidebar landed: `crates/ui-cpui/src/part04/sidebar.rs`
+- `7f413c8f` — §1.2/§1.3 sidebar landed: `crates/ui-cpui/src/chrome/sidebar.rs`
   live `WorkspaceSidebar` (chrome header + history + machine pill,
   search + new-workspace, flat/foldered workspace list, two-line
   `WorkspaceRow`, agent shelves Attention→Settled with `AgentRow` +
@@ -113,7 +113,7 @@ simplified renderings are not a reference.
     `WorkspaceCanvas.tsx` order: Focus, Split right, Split down,
     Zoom/Unzoom, Details…, Copy output…, separator, Close pane; the
     invented "Rename…" item is gone.
-  - `PaneCopyDialog` ported: new `crates/ui-cpui/src/part03/pane_duplicate.rs`
+  - `PaneCopyDialog` ported: new `crates/ui-cpui/src/state/pane_duplicate.rs`
     (`PaneCopySession`, `cpc-` request ids, bounded transcript paging
     via `rebuildup.conversations` `history` ≤8×200, scrollback
     `text_of` ranges via `TerminalHost::scrollback_input`, deferred
@@ -493,7 +493,7 @@ simplified renderings are not a reference.
     `scripts/icons/gen-lucide.ts` parses the installed
     lucide-react 0.564.0 icon nodes, flattens every element to
     stroke segments on the 24-grid, and emits
-    `crates/ui-cpui/src/part02/lucide.rs` (60 icons); vendored cpui gained
+    `crates/ui-cpui/src/theme/lucide.rs` (60 icons); vendored cpui gained
     `Cmd::IconStrokes` + `Painter::icon_strokes` (pixel-snapped,
     round-capped `Stroke::Line` per segment — PATCH.md 26th
     addition). Call sites migrated to the canonical names verified

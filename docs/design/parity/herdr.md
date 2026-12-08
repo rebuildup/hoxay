@@ -97,7 +97,7 @@ method の判定をここで確定する。判定は「hoxay が herdr を日常
 | `events.wait` | ⏸ | 1 回待ちのイベント取得。hoxay は `events.subscribe` の stream を使う |
 | `pane.send_input` | ✅ | bracketed paste / 生入力の配送経路 (#434/#478)。bridge whitelist に包含済み |
 
-この分類により、`quality/terminal-parity/lib/part01/capability.ts` の
+この分類により、`quality/terminal-parity/lib/catalog/capability.ts` の
 「bridge method は herdr に実在する」「実装済み method は表に分類がある」
 「herdr の全 method が実装済みか分類済み」の 3 系統が機械チェック
 可能な状態になる。判定-symbol の意味は上表に準じる。
@@ -113,7 +113,7 @@ herdr TUI (`src/client/shell/`) が提供する操作・情報と、hoxay での
 | タブバー右側ステータス (`tab_bar_right`) | zoom/hostname/datetime/text/custom command の設定可能セグメント | header 右側の status cluster (接続先・時刻・カスタムは将来)。v0.4.0 は接続状態+workspace 集計 status | 🔶 #110 |
 | エージェントサイドバー (`agent_sidebar`) | 全 agent を status 優先度順に一覧、status icon+色+`state_labels`、token ベースの行構成 (machine/workspace/tab/pane/agent/branch/gitstatus)、クリックで focus、sort 設定 | **現行は workspace row の status icon のみで不足**。agent 一覧面を sidebar のセクションまたは専用 view として提供 (#110/#113) | 🔶 #110/#113 |
 | ワークスペースサイドバー token (`sidebar/tokens.rs`) | branch / git status (ahead/behind) / machine / custom tokens を行に描画 | JSON API の `tokens` は metadata tokens のみ。**branch は `worktree.list` の `open_workspace_id` 照合で取得** (#109)。ahead/behind は `git_ahead_behind` が JSON にないため v0.4.0 では branch のみ | 🔶 #109 |
-| goto / aggregate navigation | agent/pane/workspace へのジャンプ、検索・status フィルタ・workspace グルーピング | `GotoDialog` (palette の "Go to…")。workspace/tab/pane の3階層、複数語 AND 検索、先頭 status token (`blocked`/`working`/`idle`/`done`/`b`/`w`/`i`/`d`) で agent status フィルタ。行モデルは `src/shell/part05/goto.ts` | ✅ #114 |
+| goto / aggregate navigation | agent/pane/workspace へのジャンプ、検索・status フィルタ・workspace グルーピング | `GotoDialog` (palette の "Go to…")。workspace/tab/pane の3階層、複数語 AND 検索、先頭 status token (`blocked`/`working`/`idle`/`done`/`b`/`w`/`i`/`d`) で agent status フィルタ。行モデルは `src/shell/nav/goto.ts` | ✅ #114 |
 | ドラッグ並び替え | tab 挿入 indicator (`│`)、workspace reorder、pane drag/swap | #111 | 🔶 #111 |
 | コンテキストメニュー | pane/tab/workspace の右クリック操作 | 既存 context menu を拡張 (move/swap/rename 等) | 🔶 #111/#113 |
 | 通知 toast (`notifications.rs`) | herdr イベントの toast (位置・遅延・delivery は config) | アプリ内 toast。#428 で T3 `toast.tsx` primitive (Base UI Toast) を port し、位置は Settings → General → Notifications で四隅+辺中央から選択・永続化 (既定 top-right)。内容は snapshot diff 由来の構造化データのみ (status icon、agent/work title、workspace、machine、cache 済み branch、時刻)。blocked/done の attention 通知 | ✅ #113/#428 |
@@ -134,7 +134,7 @@ herdr TUI (`src/client/shell/`) が提供する操作・情報と、hoxay での
   (Rust 製 worktree ツール) の UI であり、herdr の worktree 機能とは別物。
 - **Worktrunk UI**: 引き続き out-of-scope。
 - herdr config (`~/.config/herdr/config.toml`) の編集 UI: out-of-scope
-  (read-only の theme sync は既存 `server/part01/ghostty.ts` の範囲)。
+  (read-only の theme sync は既存 `server/ghostty/theme.ts` の範囲)。
 
 ## 4. v0.5.0 追補 (Issue #149)
 

@@ -172,7 +172,7 @@ analysis is recorded as such, not treated as the full Pass A/B gate.
 
 ## Next
 
-Pass B visual review per `docs/design/part02/verification.md` on the
+Pass B visual review per `docs/design/conformance/verification.md` on the
 side-by-side sheets; fix tickets #859–#864 proceed under #801
 independently of Pass B. RC retains the comprehensive final visual
 evaluation.

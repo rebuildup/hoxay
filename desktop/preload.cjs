@@ -103,7 +103,7 @@ contextBridge.exposeInMainWorld("herdrT3", {
   /**
    * Renderer->main diagnostic report (stall forensics, issue #649).
    * Metadata only — the main process truncates every field before it hits
-   * the log. Used by src/lib/part01/diagProbe.ts for rpc timeouts and
+   * the log. Used by src/lib/client/diagProbe.ts for rpc timeouts and
    * event-loop stalls.
    */
   diag(payload) {

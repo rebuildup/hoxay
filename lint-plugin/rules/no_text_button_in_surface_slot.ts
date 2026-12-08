@@ -1,6 +1,6 @@
 import { defineRule } from "../../vendor/lint-plugins/oxlint/index.js";
 
-// AC-002 (docs/design/part01/anti-cases.md): the shared surface accessory slots
+// AC-002 (docs/design/ux/anti-cases.md): the shared surface accessory slots
 // (SurfacePanelHeader/SurfaceSection/SurfaceDetailsSection/
 // SurfaceGroupHeader `actions`/`action`) are icon-control territory —
 // T3 expresses repeated row/section accessory actions as

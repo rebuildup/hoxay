@@ -1,6 +1,6 @@
 //! Saved SSH machine registry + machine status model (issue #619).
 //!
-//! Port of `server/part01/machines.ts` plus the `MachineInfo`/`MachineStatus`
+//! Port of `server/machine/registry.ts` plus the `MachineInfo`/`MachineStatus`
 //! half of `machine-manager.ts`:
 //!
 //! - herdr keeps machines in `<state>/client/endpoints.json`
@@ -308,7 +308,7 @@ pub enum SshFailureKind {
     Error,
 }
 
-/// `classifySshFailure` in server/part02/ssh.ts: substring classification of
+/// `classifySshFailure` in server/machine/ssh.ts: substring classification of
 /// ssh/transport diagnostics into a status kind plus the trimmed detail.
 pub fn classify_ssh_failure(text: &str) -> (SshFailureKind, String) {
     let t = text.to_lowercase();

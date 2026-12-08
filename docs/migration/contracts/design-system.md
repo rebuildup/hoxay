@@ -9,15 +9,15 @@ toolkits, or literal style values — those are implementation details.
 
 Canonical sources (the normative spec the GPUI side inherits):
 
-- `docs/design/part01/app-shell.md` — canonical screen structure (ADR-0008)
-- `docs/design/part02/rules.md` — lint-level rules and enforcement levels
-- `docs/design/part01/conformance-audit.md` — #407 audit: canonical rules,
+- `docs/design/ux/app-shell.md` — canonical screen structure (ADR-0008)
+- `docs/design/ux/rules.md` — lint-level rules and enforcement levels
+- `docs/design/ux/conformance-audit.md` — #407 audit: canonical rules,
   per-surface inventory, and the §4 conformance criteria the #409–#411
   surface re-implementations are measured against
-- `docs/design/part02/verification.md` — component/token comparison procedure,
+- `docs/design/conformance/verification.md` — component/token comparison procedure,
   state-by-state capture matrix, RC checklist
 - `src/index.css` — theme tokens; `src/components/ui/*` — ported
-  primitives; `src/components/part04/surfaceLayout.tsx` — the single shared
+  primitives; `src/components/plugins/surfaceLayout.tsx` — the single shared
   panel-density composition layer (the analog of T3's
   `settingsLayout.tsx` + `itemRows.ts`, plus the details/inline-density
   treatments: `SurfaceSection`/`SurfacePanelHeader`/`SurfaceGroup`/
@@ -100,7 +100,7 @@ Pixel-perfect equality is **not** required — semantic equivalence is
   SHA, comparison state, and evaluated diffs in
   `docs/migration/ledger/port.json` (issues #803/#823) and attaches
   visual-diff evidence produced by `scripts/gpui/capture.sh` +
-  `scripts/evidence/compare.py` per `docs/design/part02/verification.md`;
+  `scripts/evidence/compare.py` per `docs/design/conformance/verification.md`;
   ticket-level evidence and the RC aggregate visual review are
   complementary, not substitutes;
 - structural assertions (ui-conformance scenarios) carry correctness;
@@ -124,8 +124,8 @@ Pixel-perfect equality is **not** required — semantic equivalence is
 
 ## Evidence today
 
-`docs/design/part01/conformance-audit.md` (#407 audit + #410 outcome),
-`docs/design/part02/verification.md` + `docs/design/evidence/`,
-`src/components/part04/surfaceLayout.tsx`, `src/components/ui/part01/alert.tsx`,
+`docs/design/ux/conformance-audit.md` (#407 audit + #410 outcome),
+`docs/design/conformance/verification.md` + `docs/design/evidence/`,
+`src/components/plugins/surfaceLayout.tsx`, `src/components/ui/feedback/alert.tsx`,
 `scripts/ui/lint.ts` (`bun run lint:ui`),
 `scripts/ui/check-scenarios.ts`, `harness/ui/`.

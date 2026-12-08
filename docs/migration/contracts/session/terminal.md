@@ -2,7 +2,7 @@
 
 Version: 1. Scope: per-pane terminal lifecycle — attach stream vs mirror
 fallback, resize authority, synchronized output, mouse-capture push —
-plus the byte-level I/O contract in `docs/design/part02/terminal-io.md`
+plus the byte-level I/O contract in `docs/design/terminal-io.md`
 (normative, do not duplicate). Engine choice is open (ADR-0013 §5);
 this contract binds behavior, not implementation.
 
@@ -106,7 +106,7 @@ not a full-history copy.
 
 ## Evidence today
 
-`shared/ghostty/engine.test.ts`, `src/lib/ghostty/part03/session.test.ts`,
+`shared/ghostty/engine.test.ts`, `src/lib/ghostty/session.test.ts`,
 `inputPolicy.test.ts`, `keys.test.ts`, `server/client/link.test.ts`
 (frame codec), `scripts/verify2/terminal-input.ts` (live attach path),
 `scripts/bench/perf-terminal.ts` (#213 baseline),

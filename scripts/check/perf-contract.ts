@@ -17,14 +17,14 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { LruCache } from "../../src/lib/part02/lru.ts";
+import { LruCache } from "../../src/lib/memory/lru.ts";
 import {
   evaluateMemoryBudget,
   memoryBudgetStatus,
   registerMemoryProbe,
   registerMemoryShedder,
-} from "../../src/lib/part02/memoryBudget.ts";
-import { metricAdd, metricsReset, metricsSnapshot } from "../../server/part02/metrics.ts";
+} from "../../src/lib/memory/budget.ts";
+import { metricAdd, metricsReset, metricsSnapshot } from "../../server/bridge/metrics.ts";
 import { sampleGpuiReport, validateGpuiReport } from "../schema/perf-gpui.ts";
 
 const REPO_ROOT = join(import.meta.dir, "../..");
@@ -65,7 +65,7 @@ const PIECES: ContractPiece[] = [
         /scrollbackBytes/,
         /SCROLLBACK_MAX_BYTES/,
       ]),
-      ...sourceHas("src/lib/ghostty/part03/session.ts", [/scrollbackBytes\s*=\s*SCROLLBACK_BYTES/]),
+      ...sourceHas("src/lib/ghostty/session.ts", [/scrollbackBytes\s*=\s*SCROLLBACK_BYTES/]),
       ...sourceHas("crates/terminal-core/src/engine.rs", [/scrollback_bytes/]),
       ...fileHas("shared/ghostty/engine.test.ts", [/scrollback/i]),
       ...fileHas("crates/terminal-core/tests.rs", [/scrollback/i]),
@@ -73,9 +73,9 @@ const PIECES: ContractPiece[] = [
   },
   {
     id: "memory-budget-shed",
-    description: "aggregate memory budget with lossless cache shedding (src/lib/part02/memoryBudget.ts)",
+    description: "aggregate memory budget with lossless cache shedding (src/lib/memory/budget.ts)",
     verify: () => {
-      const failures = sourceHas("src/lib/part02/memoryBudget.ts", [
+      const failures = sourceHas("src/lib/memory/budget.ts", [
         /registerMemoryProbe/,
         /registerMemoryShedder/,
         /shedMemoryCaches/,
@@ -127,7 +127,7 @@ const PIECES: ContractPiece[] = [
     id: "pane-pending-cap",
     description: "PaneTerminal pending-frame caps before the surface exists (PENDING_MAX_BYTES / PENDING_MAX_FRAMES)",
     verify: () =>
-      sourceHas("src/components/part02/PaneTerminal.tsx", [
+      sourceHas("src/components/pane/terminal.tsx", [
         /PENDING_MAX_BYTES\s*=/,
         /PENDING_MAX_FRAMES\s*=/,
         /streamOverflow/,
@@ -137,18 +137,18 @@ const PIECES: ContractPiece[] = [
     id: "plugin-exec-semaphore",
     description: "bounded concurrent plugin execs (DEFAULT_MAX_CONCURRENT_EXECS / maxConcurrentExecs)",
     verify: () => [
-      ...sourceHas("server/part02/plugins.ts", [
+      ...sourceHas("server/plugins/host.ts", [
         /DEFAULT_MAX_CONCURRENT_EXECS\s*=/,
         /maxConcurrentExecs/,
       ]),
-      ...fileHas("server/part02/plugins.test.ts", [/concurrent execs per machine are bounded/]),
+      ...fileHas("server/plugins/host.test.ts", [/concurrent execs per machine are bounded/]),
     ],
   },
   {
     id: "lru-bounds",
     description: "bounded LRU for renderer caches (entry + byte caps, silent eviction)",
     verify: () => {
-      const failures = fileHas("src/lib/part02/lru.test.ts", [/LruCache/]);
+      const failures = fileHas("src/lib/memory/lru.test.ts", [/LruCache/]);
       try {
         const cache = new LruCache<string, number>(2);
         cache.set("a", 1);
@@ -186,7 +186,7 @@ const PIECES: ContractPiece[] = [
     description: "terminal delivery volume metrics: metricAdd meters, per-phase delivery bytes, attach/detach/op counters, bench legs (#572)",
     verify: () => {
       const failures = [
-        ...sourceHas("server/part02/metrics.ts", [/metricAdd\(/, /meters/]),
+        ...sourceHas("server/bridge/metrics.ts", [/metricAdd\(/, /meters/]),
         ...sourceHas("server/client/link.ts", [
           /terminal\.delivery\.bytes/,
           /phase: scrollSeen \? "scroll" : "initial"/,
@@ -204,7 +204,7 @@ const PIECES: ContractPiece[] = [
           /meters\?: Record<string/,
         ]),
         ...fileHas("scripts/load/perf-bridge.test.ts", [/terminal-io/, /meters/]),
-        ...fileHas("server/part02/metrics.test.ts", [/metricAdd/, /meters/]),
+        ...fileHas("server/bridge/metrics.test.ts", [/metricAdd/, /meters/]),
       ];
       // Functional proof: a meter accumulates quantity (not duration).
       try {
@@ -320,18 +320,18 @@ const PIECES: ContractPiece[] = [
     id: "window-activity-operator-gate",
     description: "GUI window inactive/blur releases the operator role and suppresses promotion — no writable attach held for an unseen window (#600 verifying #584)",
     verify: () => [
-      ...sourceHas("src/lib/part05/windowActivity.ts", [
+      ...sourceHas("src/lib/desktop/activity.ts", [
         /windowActive/,
         /operatorAfterWindowActivity/,
         /subscribeWindowActivity/,
         /visibilitychange/,
       ]),
-      ...sourceHas("src/shell/part02/WorkspaceCanvas.tsx", [
+      ...sourceHas("src/shell/canvas/workspace.tsx", [
         /subscribeWindowActivity/,
         /operatorAfterWindowActivity/,
         /windowActive/,
       ]),
-      ...fileHas("src/lib/part05/windowActivity.test.ts", [/windowActive/, /operatorAfterWindowActivity/, /subscribeWindowActivity/]),
+      ...fileHas("src/lib/desktop/activity.test.ts", [/windowActive/, /operatorAfterWindowActivity/, /subscribeWindowActivity/]),
     ],
   },
   {
@@ -350,12 +350,12 @@ const PIECES: ContractPiece[] = [
     id: "attach-egress-promotion-bounds",
     description: "AttachEgress promotion buffer: in-order flush behind the writable subscribe, bounded by ops and bytes (#584)",
     verify: () => [
-      ...sourceHas("src/lib/part03/paneOperator.ts", [
+      ...sourceHas("src/lib/pane/operator.ts", [
         /ATTACH_PENDING_MAX_OPS\s*=/,
         /ATTACH_PENDING_MAX_BYTES\s*=/,
         /pendingBytes/,
       ]),
-      ...fileHas("src/lib/part02/paneOperator.test.ts", [/bounded/, /flush/, /promot/]),
+      ...fileHas("src/lib/pane/operator.test.ts", [/bounded/, /flush/, /promot/]),
     ],
   },
   {
@@ -412,13 +412,13 @@ const PIECES: ContractPiece[] = [
     id: "gpui-product-path-bounds",
     description: "GPUI product-path waste/bounds (issue #688): terminal frames skip rebuild_model, render borrows the model, MemoryHost tick uses absolute uptime, detach unregisters probes/shedders + caps detached_outboxes, TerminalSurface dispose releases the data plane, ScheduleFrame coalesces, HistoryPageStore 8 MiB bound is product-path tested",
     verify: () => [
-      ...sourceHas("crates/herdr-ui/src/part01/app_view.rs", [
+      ...sourceHas("crates/herdr-ui/src/views/app_view.rs", [
         /DETACHED_OUTBOX_MAX/,
         /unregister_memory\(host, &key\)/,
         /memory_epoch/,
         /let model = &self\.model;/,
       ]),
-      ...sourceHas("crates/herdr-ui/src/part01/bridge_host.rs", [
+      ...sourceHas("crates/herdr-ui/src/core/bridge_host.rs", [
         /terminal_frames_are_not_model_changes/,
         /model-irrelevant/,
       ]),
@@ -469,7 +469,7 @@ const PIECES: ContractPiece[] = [
         /driver_select_workspace/,
         /driver_rpc/,
       ]),
-      ...sourceHas("crates/herdr-ui/src/part02/forensics.rs", [
+      ...sourceHas("crates/herdr-ui/src/debug/forensics.rs", [
         /PERF_FRAME_BUDGET_MS/,
         /pub fn note_input/,
         /pub fn note_resource_sample/,
@@ -480,7 +480,7 @@ const PIECES: ContractPiece[] = [
         /pub fn note_switch_begin/,
         /enum PerfLeg/,
       ]),
-      ...sourceHas("crates/herdr-ui/src/part01/app_view.rs", [
+      ...sourceHas("crates/herdr-ui/src/views/app_view.rs", [
         /PerfReportConfig::from_env/,
         /fn write_perf_report/,
         /on_key_event::<KeyDownEvent>/,
@@ -488,11 +488,11 @@ const PIECES: ContractPiece[] = [
         /fn driver_select_workspace/,
         /fn driver_rpc/,
       ]),
-      ...sourceHas("crates/herdr-ui/src/part01/bridge_host.rs", [
+      ...sourceHas("crates/herdr-ui/src/core/bridge_host.rs", [
         /note_delivery_bytes/,
         /note_detach/,
       ]),
-      ...sourceHas("crates/herdr-ui/src/part03/pane_terminal.rs", [
+      ...sourceHas("crates/herdr-ui/src/views/pane_terminal.rs", [
         /note_attach/,
         /note_detach/,
       ]),

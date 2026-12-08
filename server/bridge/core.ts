@@ -13,19 +13,19 @@ import {
   subscribeEvents,
   type EventFrame,
   type Subscription,
-} from "../part01/herdr.ts";
+} from "../herdr/client.ts";
 import { openTerminalLink, type TerminalLink } from "../client/link.ts";
 import { clientSocketPath } from "../client/link.ts";
-import { metricGauge, metricInc } from "../part02/metrics.ts";
-import { herdrSocketPath, socketAddress } from "../part01/herdr.ts";
-import { socketConnector, type Connector } from "../part02/socket.ts";
+import { metricGauge, metricInc } from "./metrics.ts";
+import { herdrSocketPath, socketAddress } from "../herdr/client.ts";
+import { socketConnector, type Connector } from "../socket.ts";
 
 /**
  * Where a bridge session's herdr traffic goes. `api` carries the JSON-lines
  * RPC + events.subscribe contract; `client` carries the private bincode
  * terminal-attach protocol. Local uses the unix socket / named pipe;
  * SSH machines use herdr's remote bridge commands over ssh stdio
- * (server/part02/ssh.ts, ADR-0006).
+ * (server/machine/ssh.ts, ADR-0006).
  */
 export interface BridgeEndpoint {
   api: Connector;

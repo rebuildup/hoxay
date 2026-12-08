@@ -104,7 +104,7 @@ not duplicate plugin-owned capabilities.
 
 GPUI staged-migration program (issue #233, ADR-0013): contract,
 verification, CI and readiness groundwork is in scope; product porting to
-Rust/GPUI requires the readiness gate in `docs/design/part01/migration-policy.md`
+Rust/GPUI requires the readiness gate in `docs/migration/gpui-policy.md`
 and starts only via a dedicated ticket after it passes.
 
 CPUI migration program (issue #908, ADR-0041): CPUI is the target native

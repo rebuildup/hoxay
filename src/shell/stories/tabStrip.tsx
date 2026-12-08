@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import type { AgentStatus, TabInfo } from "../../../shared/protocol";
-import { TabStrip, type TabStripRpc } from "../part02/TabStrip";
+import { TabStrip, type TabStripRpc } from "../chrome/TabStrip.tsx";
 
 const meta = {
   title: "Shell/TabStrip",

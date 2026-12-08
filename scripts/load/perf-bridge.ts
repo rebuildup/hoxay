@@ -89,7 +89,7 @@ function gitSha(): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// ---------- metrics shapes (mirror server/part02/metrics.ts output) ----------
+// ---------- metrics shapes (mirror server/bridge/metrics.ts output) ----------
 export interface MetricsSnapshot {
   ok: true;
   uptimeMs: number;

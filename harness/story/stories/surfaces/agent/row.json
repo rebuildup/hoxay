@@ -4,7 +4,7 @@
   "id": "surfaces.agent-row",
   "title": "Surfaces/AgentRow",
   "level": "surface",
-  "component": "src/shell/part01/AgentRow.tsx#AgentRow",
+  "component": "src/shell/chrome/AgentRow.tsx#AgentRow",
   "fixture": "none",
   "theme": ["dark", "light"],
   "cases": [
@@ -15,7 +15,7 @@
         "gap": "xs",
         "children": [
           {
-            "component": "src/shell/part01/AgentRow.tsx#AgentRow",
+            "component": "src/shell/chrome/AgentRow.tsx#AgentRow",
             "props": {
               "multiMachine": true,
               "showPaneId": true,
@@ -56,7 +56,7 @@
             }
           },
           {
-            "component": "src/shell/part01/AgentRow.tsx#AgentRow",
+            "component": "src/shell/chrome/AgentRow.tsx#AgentRow",
             "props": {
               "multiMachine": false,
               "showPaneId": false,
@@ -107,7 +107,7 @@
     {
       "id": "snoozed",
       "root": {
-        "component": "src/shell/part01/AgentRow.tsx#AgentRow",
+        "component": "src/shell/chrome/AgentRow.tsx#AgentRow",
         "props": {
           "multiMachine": false,
           "showPaneId": true,

@@ -1,4 +1,4 @@
-//! Ports of `src/lib/ghostty/part01/inputPolicy.test.ts` and `keys.test.ts`
+//! Ports of `src/lib/ghostty/input/policy.test.ts` and `keys.test.ts`
 //! (issue #301, contract terminal-input@1).
 
 use terminal_input::*;

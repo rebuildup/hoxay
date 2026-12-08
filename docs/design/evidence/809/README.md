@@ -1,6 +1,6 @@
 # Evidence — #809 first Electron↔GPUI comparison run
 
-Program #801. First pass of the `docs/design/part02/verification.md` state
+Program #801. First pass of the `docs/design/conformance/verification.md` state
 matrix against the current `release-0-9-0` + `804` ui-kit branch.
 Raw PNGs are gitignored; `manifest.json` is the committed record.
 

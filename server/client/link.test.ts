@@ -7,7 +7,7 @@ import {
   msgObserveTerminal,
   openTerminalLink,
 } from "./link.ts";
-import type { ByteStream, SocketHandlers } from "../part02/socket.ts";
+import type { ByteStream, SocketHandlers } from "../socket.ts";
 
 describe("encodeVarint (bincode 2 standard)", () => {
   test("values up to 250 are a single literal byte", () => {

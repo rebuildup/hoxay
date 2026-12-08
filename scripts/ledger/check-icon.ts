@@ -10,7 +10,7 @@
  *  - a new lucide-react import lands in `src/` without a ledger entry
  *    (or a ledger entry goes stale after the Electron import is gone);
  *  - a mapped entry stops resolving: the `UiIcon` variant disappears
- *    from `crates/herdr-ui/src/part02/icons.rs`, the `asset_path` arm is
+ *    from `crates/herdr-ui/src/icons/registry.rs`, the `asset_path` arm is
  *    dropped, or the bundled SVG under `crates/herdr-ui/assets` is
  *    removed or ceases to be a `currentColor` Lucide SVG;
  *  - a GPUI surface reintroduces a text-glyph stand-in (`"×"`, `"✎"`,
@@ -36,7 +36,7 @@ import { join, resolve } from "node:path";
 const REPO_ROOT = join(import.meta.dir, "../..");
 const LEDGER_PATH = join(REPO_ROOT, "docs/migration/ledger/icon.json");
 const SRC_DIR = join(REPO_ROOT, "src");
-const ICONS_RS = join(REPO_ROOT, "crates/herdr-ui/src/part02/icons.rs");
+const ICONS_RS = join(REPO_ROOT, "crates/herdr-ui/src/icons/registry.rs");
 const GPUI_SRC_DIR = join(REPO_ROOT, "crates/herdr-ui/src");
 
 const SHA_RE = /^[0-9a-f]{40}$/;
@@ -365,7 +365,7 @@ function fixtureLedger(): Ledger {
       {
         electron: "XIcon",
         lucide: "x",
-        gpui: "crates/herdr-ui/src/part02/icons.rs",
+        gpui: "crates/herdr-ui/src/icons/registry.rs",
         ui_icon: "UiIcon::X",
         asset: "icons/x.svg",
         status: "mapped",
@@ -381,8 +381,8 @@ function fixtureFiles(ledger: Ledger, extra: Record<string, string> = {}): Recor
   return {
     "docs/migration/ledger/icon.json": JSON.stringify(ledger),
     "src/a.tsx": `import { XIcon } from "lucide-react";\n`,
-    "crates/herdr-ui/src/part02/icons.rs": `pub enum UiIcon {\n    X,\n}\n// "icons/x.svg"\n"x" => include_bytes!("../../assets/icons/part06/x.svg"),\n`,
-    "crates/herdr-ui/assets/icons/part06/x.svg": `<svg xmlns="http://www.w3.org/2000/svg"><path stroke="currentColor"/></svg>`,
+    "crates/herdr-ui/src/icons/registry.rs": `pub enum UiIcon {\n    X,\n}\n// "icons/x.svg"\n"x" => include_bytes!("../../assets/icons/actions/x.svg"),\n`,
+    "crates/herdr-ui/assets/icons/actions/x.svg": `<svg xmlns="http://www.w3.org/2000/svg"><path stroke="currentColor"/></svg>`,
     "crates/herdr-ui/src/app.rs": "",
     ...extra,
   };
@@ -423,7 +423,7 @@ function selfTest(): string[] {
   // Negative: bundled asset deleted.
   {
     const files = fixtureFiles(fixtureLedger());
-    delete files["crates/herdr-ui/assets/icons/part06/x.svg"];
+    delete files["crates/herdr-ui/assets/icons/actions/x.svg"];
     check("missing asset", files, "bundled asset missing");
   }
   // Negative: import_sites drift.

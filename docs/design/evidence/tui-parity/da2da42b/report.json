@@ -185,21 +185,21 @@
       "axis": "effectiveness",
       "dimension": "terminal-input",
       "evidence": "contract",
-      "reference": "src/lib/ghostty/part01/inputPolicy.test.ts (deterministic half) + docs/design/part02/verification.md row 1 (real IME leg)"
+      "reference": "src/lib/ghostty/input/policy.test.ts (deterministic half) + docs/design/conformance/verification.md row 1 (real IME leg)"
     },
     {
       "id": "mouse.capture-reporting",
       "axis": "effectiveness",
       "dimension": "mouse",
       "evidence": "contract",
-      "reference": "docs/design/part02/verification.md rows 4–6 (real-machine checklist)"
+      "reference": "docs/design/conformance/verification.md rows 4–6 (real-machine checklist)"
     },
     {
       "id": "mouse.shift-drag-select",
       "axis": "effectiveness",
       "dimension": "mouse",
       "evidence": "contract",
-      "reference": "docs/design/part02/verification.md row 5; #427 (inverse drag), #433 (edge auto-scroll), #436 (scroll follow), #440/#441 (copy-on-select, overlay motion)"
+      "reference": "docs/design/conformance/verification.md row 5; #427 (inverse drag), #433 (edge auto-scroll), #436 (scroll follow), #440/#441 (copy-on-select, overlay motion)"
     },
     {
       "id": "scroll.selection-and-copy",
@@ -219,7 +219,7 @@
       "axis": "effectiveness",
       "dimension": "agent-management",
       "evidence": "contract",
-      "reference": "#151 (agent shelves), #113 (agent actions), docs/design/part02/verification.md row 7"
+      "reference": "#151 (agent shelves), #113 (agent actions), docs/design/conformance/verification.md row 7"
     },
     {
       "id": "reconnect.draft-preserved",

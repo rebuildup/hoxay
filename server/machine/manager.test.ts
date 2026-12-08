@@ -6,7 +6,7 @@ import type { ClientFrame, ServerFrame, SessionSnapshot } from "../../shared/pro
 import { isClientFrame } from "../../shared/protocol.ts";
 import { MachineManager } from "./manager.ts";
 import type { BridgeSession, SnapshotDetail } from "../bridge/core.ts";
-import type { SavedMachine } from "../part01/machines.ts";
+import type { SavedMachine } from "./registry.ts";
 
 /*
  * Machine-registry contract tests (issue #85). The local bridge endpoint is

@@ -4,10 +4,10 @@ Version: 1. Scope: the DOM-free orchestration layer of the terminal
 surface — scroll offset, selection and click-widening, hover/drag motion
 coalescing, IME composition anchoring, cursor blink, and the
 key/pointer/wheel → engine-or-callback routing decisions. Canonical
-source: `src/lib/ghostty/part03/surfaceCore.ts` (extracted from
-`src/lib/ghostty/part03/surface.ts`, which retains only DOM/platform wiring).
+source: `src/lib/ghostty/canvas/surfaceCore.ts` (extracted from
+`src/lib/ghostty/canvas/surface.ts`, which retains only DOM/platform wiring).
 Builds on `terminal-session@1`, `terminal-input@1` and
-`terminal-render@1`; behavioral reference `docs/design/part02/terminal-io.md`.
+`terminal-render@1`; behavioral reference `docs/design/terminal-io.md`.
 
 ## Model
 

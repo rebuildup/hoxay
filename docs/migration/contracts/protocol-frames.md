@@ -106,5 +106,5 @@ Version: 1. Scope: the wire contract between bridge and UI —
 ## Evidence today
 
 `shared/protocol.test.ts`, `server/client/link.test.ts`,
-`server/part01/guard.test.ts` (dev-server request guard), live attach exercised
+`server/bridge/guard.test.ts` (dev-server request guard), live attach exercised
 by `scripts/verify2/terminal-input.ts`. Differential replay: #237.

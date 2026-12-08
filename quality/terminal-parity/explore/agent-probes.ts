@@ -25,9 +25,9 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { TuiDriver } from "../lib/part02/tui.ts";
-import { herdrRunner } from "../lib/part02/workflow.ts";
-import { createNativeClient, startNativeHost, type NativeHost } from "../lib/part02/native.ts";
+import { TuiDriver } from "../lib/drivers/tui.ts";
+import { herdrRunner } from "../lib/drivers/workflow.ts";
+import { createNativeClient, startNativeHost, type NativeHost } from "../lib/drivers/native.ts";
 import type { WorkflowFixture } from "../tasks.ts";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

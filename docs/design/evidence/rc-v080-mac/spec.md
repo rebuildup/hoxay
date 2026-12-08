@@ -82,7 +82,7 @@ Evidence: `docs/design/evidence/tui-parity/4db5ece8/` (`report.json`,
 | efficiency | PASS | static action-count comparison |
 | floor | PASS | shared herdr cost: `session.snapshot` p50 290 ms, `workspace.focus` p50 208 ms |
 | tui | PASS | herdr TUI leg: first frame 213 ms, workspace switch 572 ms, input 705 ms, scroll 666 ms |
-| gui | **FAIL** | `startup.operable`: spawn→operable exceeded the 5 s contract (sidebar ready 16 720 ms at loadavg ~30) — the documented Electron/Chromium spawn floor (`docs/design/part01/migration-policy.md` §8, #609). Every interaction sample that ran after the app was up was inside its deadline: workspace switch 49 ms (TUI leg: 572 ms), scroll 391 ms, input 421 ms |
+| gui | **FAIL** | `startup.operable`: spawn→operable exceeded the 5 s contract (sidebar ready 16 720 ms at loadavg ~30) — the documented Electron/Chromium spawn floor (`docs/migration/gpui-policy.md` §8, #609). Every interaction sample that ran after the app was up was inside its deadline: workspace switch 49 ms (TUI leg: 572 ms), scroll 391 ms, input 421 ms |
 | pane-ops | **FAIL** | the GUI leg of the canonical pane-op sequence did not complete (the TUI leg did) — same shape as the previous RC run |
 | workflow (gui) | **FAIL** | 5/6 tasks (see 5.2) |
 | workflow (tui) | **FAIL** | 5/6 tasks (see 5.2) |
@@ -115,7 +115,7 @@ cross-client standard the GPUI client is measured against.
 
 - **5 s spawn→operable contract under load** (#609): unchanged. The
   residual is the Electron/Chromium spawn floor; the GPUI migration
-  baseline in `docs/design/part01/migration-policy.md` §8 is the acceptance
+  baseline in `docs/migration/gpui-policy.md` §8 is the acceptance
   criterion, not more Electron tuning.
 - **scrollback 遡り** (#638): the one functional deficit against the TUI.
 - **pane-ops GUI leg**: the GUI leg of the canonical pane-op sequence does

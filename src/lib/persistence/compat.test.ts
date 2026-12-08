@@ -19,7 +19,7 @@ function boot(caseName: string): Record<string, unknown> {
   return JSON.parse(out) as Record<string, unknown>;
 }
 
-const settings = await import("../part04/settings.ts");
+const settings = await import("../prefs/settings.ts");
 
 describe("fresh-start load against seeded storage", () => {
   test("empty storage → defaults", () => {

@@ -3,7 +3,7 @@
  * State-matched GPUI capture driver (issue #809, program #801).
  *
  * Drives the REAL `herdr-ui` window through the `HOXAY_UI_RPC`
- * JSON-lines transport (crates/herdr-ui/src/part04/ui_rpc.rs) and
+ * JSON-lines transport (crates/herdr-ui/src/core/ui_rpc.rs) and
  * screencaptures each state — the GPUI leg of the Electron↔GPUI
  * comparison matrix that `./capture.sh` could not reach
  * (it only captured fixture-initial).

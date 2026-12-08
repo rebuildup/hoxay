@@ -20,8 +20,8 @@
 import type { ClientFrame, ServerFrame, SessionSnapshot } from "../../../shared/protocol.ts";
 import { createBridgeSession, type BridgeEndpoint, type BridgeSession, type SnapshotDetail } from "../../../server/bridge/core.ts";
 import { decodeVarint } from "../../../server/client/link.ts";
-import { metricsSnapshot } from "../../../server/part02/metrics.ts";
-import type { ByteStream, Connector, SocketHandlers } from "../../../server/part02/socket.ts";
+import { metricsSnapshot } from "../../../server/bridge/metrics.ts";
+import type { ByteStream, Connector, SocketHandlers } from "../../../server/socket.ts";
 import type { Adapter } from "../types.ts";
 
 const encoder = new TextEncoder();

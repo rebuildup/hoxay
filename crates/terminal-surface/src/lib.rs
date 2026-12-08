@@ -1,4 +1,4 @@
-//! `terminal-surface` — Rust mirror of `src/lib/ghostty/part03/surfaceCore.ts`
+//! `terminal-surface` — Rust mirror of `src/lib/ghostty/canvas/surfaceCore.ts`
 //! (contract `terminal-surface@1`, issue #301). The DOM-free terminal
 //! surface state machine: scroll offset, selection and click-widening,
 //! hover/drag motion coalescing, IME composition anchoring, cursor blink,

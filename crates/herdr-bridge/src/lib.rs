@@ -1,6 +1,6 @@
 //! herdr RPC client for the GPUI host (issue #329).
 //!
-//! Port of `server/part01/herdr.ts` semantics onto the `io` transport layer:
+//! Port of `server/herdr/client.ts` semantics onto the `io` transport layer:
 //!
 //! - Wire protocol: newline-delimited JSON over a unix socket (Windows:
 //!   named pipe behind the `herdr.sock` marker file). One request per

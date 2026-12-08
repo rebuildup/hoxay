@@ -20,7 +20,7 @@
 //!   {"id":N,"cmd":"setup","fixture":"live-herdr"}   (no-op: always live)
 //!   {"id":N,"cmd":"shutdown"}
 //!
-//! Reply framing matches `quality/terminal-parity/lib/part02/native.ts` and
+//! Reply framing matches `quality/terminal-parity/lib/drivers/native.ts` and
 //! `harness/ui/adapters/gpui.ts`:
 //!   {"id":N,"ok":true,"value":…} | {"id":N,"ok":false,"error":"…"}
 //!

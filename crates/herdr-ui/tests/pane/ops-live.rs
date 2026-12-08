@@ -1,7 +1,7 @@
 //! Live pane-ops leg (issue #684): mounts `AppView::live` — the real
 //! product host — against an **isolated** herdr session and drives the
 //! canonical `OP_STEPS` sequence from
-//! `quality/terminal-parity/lib/part02/paneops.ts` through the product's real
+//! `quality/terminal-parity/lib/drivers/paneops.ts` through the product's real
 //! surfaces (palette rows + the shared rename dialog). After every
 //! step the server-side postcondition is checked through
 //! `herdr api snapshot`, exactly like the corpus leg does — the client

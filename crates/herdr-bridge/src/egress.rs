@@ -1,5 +1,5 @@
 //! Client-side operator-role gate for pane attach egress — port of
-//! `src/lib/part03/paneOperator.ts` (issue #584, program #568, contract:
+//! `src/lib/pane/operator.ts` (issue #584, program #568, contract:
 //! `docs/migration/contracts/terminal/noninterference.md`).
 //!
 //! The GUI separates two roles that used to be the same thing:

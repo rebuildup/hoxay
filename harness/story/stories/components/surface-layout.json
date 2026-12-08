@@ -4,12 +4,12 @@
   "id": "components.surface-layout",
   "title": "Components/SurfaceLayout",
   "level": "component",
-  "component": "src/components/part04/surfaceLayout.tsx#SurfaceSection",
+  "component": "src/components/plugins/surfaceLayout.tsx#SurfaceSection",
   "cases": [
     {
       "id": "panel-header",
       "root": {
-        "component": "src/components/part04/surfaceLayout.tsx#SurfacePanelHeader",
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfacePanelHeader",
         "props": {
           "title": "Connections",
           "description": "Remote herdr hosts."
@@ -32,20 +32,20 @@
     {
       "id": "section",
       "root": {
-        "component": "src/components/part04/surfaceLayout.tsx#SurfaceSection",
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceSection",
         "props": {
           "title": "Machines",
           "description": "Saved SSH endpoints."
         },
         "children": [
           {
-            "component": "src/components/part04/surfaceLayout.tsx#SurfaceGroup",
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceGroup",
             "props": {
               "divided": true
             },
             "children": [
               {
-                "component": "src/components/part04/surfaceLayout.tsx#SurfaceGroupHeader",
+                "component": "src/components/plugins/surfaceLayout.tsx#SurfaceGroupHeader",
                 "props": {
                   "title": "Local",
                   "count": 2
@@ -53,7 +53,7 @@
                 "children": []
               },
               {
-                "component": "src/components/part04/surfaceLayout.tsx#SurfaceRow",
+                "component": "src/components/plugins/surfaceLayout.tsx#SurfaceRow",
                 "props": {
                   "title": "Workstation",
                   "description": "me@host:session"
@@ -61,7 +61,7 @@
                 "children": []
               },
               {
-                "component": "src/components/part04/surfaceLayout.tsx#SurfaceRow",
+                "component": "src/components/plugins/surfaceLayout.tsx#SurfaceRow",
                 "props": {
                   "title": "Backup",
                   "description": "me@backup"
@@ -94,7 +94,7 @@
     {
       "id": "details-section",
       "root": {
-        "component": "src/components/part04/surfaceLayout.tsx#SurfaceDetailsSection",
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceDetailsSection",
         "props": {
           "title": "Files",
           "count": 3,
@@ -128,7 +128,7 @@
     {
       "id": "loading-row",
       "root": {
-        "component": "src/components/part04/surfaceLayout.tsx#SurfaceLoadingRow",
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceLoadingRow",
         "children": []
       },
       "expect": {
@@ -146,7 +146,7 @@
     {
       "id": "loading-row-custom",
       "root": {
-        "component": "src/components/part04/surfaceLayout.tsx#SurfaceLoadingRow",
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceLoadingRow",
         "children": [
           {
             "text": "Fetching machines\u2026"
@@ -172,7 +172,7 @@
         "gap": "sm",
         "children": [
           {
-            "component": "src/components/part04/surfaceLayout.tsx#SurfaceNote",
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceNote",
             "props": {
               "tone": "muted"
             },
@@ -183,7 +183,7 @@
             ]
           },
           {
-            "component": "src/components/part04/surfaceLayout.tsx#SurfaceNote",
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceNote",
             "props": {
               "tone": "error"
             },
@@ -194,7 +194,7 @@
             ]
           },
           {
-            "component": "src/components/part04/surfaceLayout.tsx#SurfaceNote",
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceNote",
             "props": {
               "tone": "warning"
             },
@@ -205,7 +205,7 @@
             ]
           },
           {
-            "component": "src/components/part04/surfaceLayout.tsx#SurfaceNote",
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceNote",
             "props": {
               "tone": "success"
             },
@@ -229,14 +229,14 @@
     {
       "id": "surface-empty",
       "root": {
-        "component": "src/components/part04/surfaceLayout.tsx#SurfaceEmpty",
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceEmpty",
         "props": {
           "title": "No machines",
           "description": "Add an SSH endpoint to see it here."
         },
         "children": [
           {
-            "component": "src/components/ui/part01/button.tsx#Button",
+            "component": "src/components/ui/actions/button.tsx#Button",
             "props": {
               "size": "sm",
               "variant": "ghost"
@@ -272,7 +272,7 @@
     {
       "id": "mutation-error",
       "root": {
-        "component": "src/components/part04/surfaceLayout.tsx#MutationFeedback",
+        "component": "src/components/plugins/surfaceLayout.tsx#MutationFeedback",
         "props": {
           "error": "machine_add failed: timeout",
           "notice": null
@@ -288,7 +288,7 @@
     {
       "id": "mutation-notice",
       "root": {
-        "component": "src/components/part04/surfaceLayout.tsx#MutationFeedback",
+        "component": "src/components/plugins/surfaceLayout.tsx#MutationFeedback",
         "props": {
           "error": null,
           "notice": "Machine added."

@@ -65,7 +65,7 @@
     {
       // AC-003: Badge call sites inside surface components — migration
       // debt cleared by the #534 burn-down; error keeps the typed
-      // StatusBadge channel the only status path (docs/design/part01/anti-cases.md).
+      // StatusBadge channel the only status path (docs/design/ux/anti-cases.md).
       "files": ["src/components/**"],
       "excludeFiles": ["src/components/ui/**", "src/**/*.test.{ts,tsx}"],
       "rules": {
@@ -110,7 +110,7 @@
       // the helper itself are framework-free and keep raw observers.
       "files": [
         "src/lib/ghostty/**",
-        "src/lib/part02/observeResize.ts",
+        "src/lib/desktop/resize.ts",
         "src/**/*.test.{ts,tsx}"
       ],
       "rules": {

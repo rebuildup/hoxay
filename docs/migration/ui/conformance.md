@@ -90,7 +90,7 @@ never by pixel assertions in this scenario format.
 - **Electron adapter: implemented.** `harness/ui/adapters/electron.ts`
   drives the real app over CDP (`Input.dispatchMouseEvent` for clicks and
   wheel, `Runtime.evaluate` for observation via the read-only
-  `window.__herdrT3Ui.observe()` bridge in `src/lib/part04/uiObserve.ts`). Launch
+  `window.__herdrT3Ui.observe()` bridge in `src/lib/desktop/uiState.ts`). Launch
   the stack with `scripts/electron/ui.sh`, which seeds an isolated herdr
   fixture session — never the user's live session (AGENTS.md §3).
 - **GPUI adapter: implemented.** `crates/ui-test-host` is a durable test

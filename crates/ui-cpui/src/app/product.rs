@@ -3,7 +3,7 @@
 //! `ProductApp` is the `cpui::App` the `hoxay-cpui` binary drives: one
 //! native window hosting the hoxay shell. This slice owns the
 //! entry/window lifecycle, theme application, the startup marks, the
-//! shell router (`router.rs`, port of `src/shell/part07/router.ts`), the
+//! shell router (`router.rs`, port of `src/shell/nav/router.ts`), the
 //! composed shell (`shell.rs`, #1006), live terminal mounts
 //! (`terminal_host.rs`, #1006) and the command palette overlay
 //! (`palette.rs`, #1006).

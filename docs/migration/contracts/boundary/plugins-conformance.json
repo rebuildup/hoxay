@@ -5,7 +5,7 @@
     "herdr_tag": "v0.9.5",
     "herdr_plugins_commit": "359593d8",
     "audited": "2026-11-27",
-    "note": "Recorded plugin_list/plugin_call exchanges at the ADR-0011 boundary. Replayed verbatim by server/part02/plugin-contract.test.ts (TS PluginService) and crates/herdr-bridge/tests/plugin_contract.rs (Rust PluginService) so both implementations must produce identical results for identical upstream bytes. See plugins-boundary.contract.json for the field-level spec these cases pin."
+    "note": "Recorded plugin_list/plugin_call exchanges at the ADR-0011 boundary. Replayed verbatim by server/plugins/contract.test.ts (TS PluginService) and crates/herdr-bridge/tests/plugin_contract.rs (Rust PluginService) so both implementations must produce identical results for identical upstream bytes. See plugins-boundary.contract.json for the field-level spec these cases pin."
   },
   "cases": [
     {

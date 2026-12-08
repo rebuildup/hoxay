@@ -3,7 +3,7 @@
 Date: 2026-11-26 (JST). Host: Windows 11 (`device-windows`, Tailscale
 `100.118.123.62`, reached via WSL2 sshd on port 2222 + `powershell.exe`
 interop; the port-22222 sshd remains unused). Issue #356; row 13 of
-`docs/design/part02/verification.md` requires the draft-preservation check on
+`docs/design/conformance/verification.md` requires the draft-preservation check on
 both OSes — the macOS leg was exercised when the harness landed (PR
 #364) and this leg closes the Windows side.
 
@@ -43,7 +43,7 @@ path is byte-identical:
 
 The Windows named-pipe socket contract needed no change:
 `scripts/guard/verify.ts` already resolves
-`%APPDATA%\herdr\sessions\<name>\herdr.sock`, and `server/part01/herdr.ts`
+`%APPDATA%\herdr\sessions\<name>\herdr.sock`, and `server/herdr/client.ts`
 already maps it to `\\.\pipe\<path>` (AGENTS.md §3 invariant).
 
 ## Run — PASS (6/6)

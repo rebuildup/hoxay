@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkChanges, digest, validateState, type Change, type LayerState } from "./check-cpui";
 
-const canonicalPath = "src/shell/part01/RightPanel.tsx";
+const canonicalPath = "src/shell/panels/RightPanel.tsx";
 const canonical = "const MIN_WIDTH = 360;";
 const layoutHunk = "@@\n-const PANEL_MIN_WIDTH: f32 = 340.0;\n+const PANEL_MIN_WIDTH: f32 = 360.0;\n";
 const state = (): LayerState => JSON.parse(readFileSync(join(import.meta.dir, "../../docs/migration/cpui/layer-state.json"), "utf8"));
-const change = (hunk: string, path = "crates/ui-cpui/src/part04/shell.rs"): Change => ({ path, baseBlob: "a".repeat(40), headBlob: "b".repeat(40), hunks: [hunk], binary: false });
-const approve = (base: LayerState, hunk: string, category: "canonical-layout" | "foundation" | "frozen-removal" = "canonical-layout", path = "crates/ui-cpui/src/part04/shell.rs") => {
+const change = (hunk: string, path = "crates/ui-cpui/src/chrome/shell.rs"): Change => ({ path, baseBlob: "a".repeat(40), headBlob: "b".repeat(40), hunks: [hunk], binary: false });
+const approve = (base: LayerState, hunk: string, category: "canonical-layout" | "foundation" | "frozen-removal" = "canonical-layout", path = "crates/ui-cpui/src/chrome/shell.rs") => {
   base.scopeApprovals.push({ path, baseBlob: "a".repeat(40), hunkSha256: digest(hunk), category, reason: "Match the canonical right-panel minimum width", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] });
 };
 const approveContent = (base: LayerState, path: string, opts: { baseBlob?: string | null; headBlob?: string | null; category?: "canonical-layout" | "foundation" | "frozen-removal" } = {}) => {
@@ -108,7 +108,7 @@ describe("CPUI freeze scope", () => {
   });
   test("non-CPUI documentation changes do not require code classification", () => {
     const base = contract();
-    expect(check(base, base, [change("@@\n+Documentation\n", "docs/design/part01/app-shell.md")])).toEqual([]);
+    expect(check(base, base, [change("@@\n+Documentation\n", "docs/design/ux/app-shell.md")])).toEqual([]);
   });
   test("L2-L5 cannot leave frozen while the L1 foundation is unaccepted", () => {
     const s = state();
@@ -172,7 +172,7 @@ describe("CPUI freeze scope", () => {
   });
   test("declared product inputs require exact content approval even as text", () => {
     const base = contract();
-    base.productInputs = [{ path: "scripts/icons/gen-lucide.ts", reason: "generates crates/ui-cpui/src/part02/lucide.rs", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }];
+    base.productInputs = [{ path: "scripts/icons/gen-lucide.ts", reason: "generates crates/ui-cpui/src/theme/lucide.rs", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }];
     const genChange: Change = { ...change("@@\n-old\n+new\n", "scripts/icons/gen-lucide.ts") };
     expect(check(base, base, [genChange]).join()).toContain("PRODUCT_INPUT_UNCLASSIFIED");
     approveContent(base, "scripts/icons/gen-lucide.ts", { baseBlob: "a".repeat(40), headBlob: "b".repeat(40) });

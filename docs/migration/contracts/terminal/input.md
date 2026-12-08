@@ -4,9 +4,9 @@ Version: 1. Scope: the DOM-free decision layer between DOM input events
 and the terminal engine — which events the key encoder sees, IME
 composition lifecycle and commit dedupe, focus-report gating, and the
 pointer/wheel → mouse-report mapping. Canonical sources:
-`src/lib/ghostty/part01/inputPolicy.ts`, `src/lib/ghostty/part02/keys.ts`, wired by
-`src/lib/ghostty/part03/surface.ts`. Behavioral reference:
-`docs/design/part02/terminal-io.md` (§3 IME, §4 focus, §5 mouse, §7 coordinates).
+`src/lib/ghostty/input/policy.ts`, `src/lib/ghostty/input/keys.ts`, wired by
+`src/lib/ghostty/canvas/surface.ts`. Behavioral reference:
+`docs/design/terminal-io.md` (§3 IME, §4 focus, §5 mouse, §7 coordinates).
 
 ## Operations
 
@@ -73,6 +73,6 @@ pointer/wheel → mouse-report mapping. Canonical sources:
 
 ## Evidence today
 
-`src/lib/ghostty/part01/inputPolicy.test.ts`, `keys.test.ts`,
-`docs/design/part02/terminal-io.md`. Differential replay: this contract's
+`src/lib/ghostty/input/policy.test.ts`, `keys.test.ts`,
+`docs/design/terminal-io.md`. Differential replay: this contract's
 scenario (`terminal/input-policy`).

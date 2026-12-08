@@ -121,10 +121,10 @@ Audited 2026-11-27 against live upstream sources:
   `fields`, the partial-failure stdout-report merge, the
   `plugin_exit` ok:false-report convention, every bridge error code,
   stdin/args passthrough and version-skew expectations). It is replayed
-  verbatim by `server/part02/plugin-contract.test.ts` (TS `PluginService`)
+  verbatim by `server/plugins/contract.test.ts` (TS `PluginService`)
   and `crates/herdr-bridge/tests/plugin_contract.rs` (Rust
   `PluginService`), so both implementations must agree on identical
-  upstream bytes. `server/part02/plugins.test.ts` additionally feeds the real
+  upstream bytes. `server/plugins/host.test.ts` additionally feeds the real
   captured `plugin list --json` envelopes
   (`docs/design/evidence/rc-v060/section-z*-plugin-list-*.json|txt`,
   herdr v0.9.5, 5/6/14-plugin installs) through the discovery parser.
@@ -134,7 +134,7 @@ Audited 2026-11-27 against live upstream sources:
   bounds, capability gating, error codes, error-field boundary,
   `PLUGIN_ENV_SCRUB`). `bun scripts/check/plugin-contract.ts` (wired
   into `scripts/ci.sh`, with `--self-test`) diffs every pinned piece
-  against `shared/protocol.ts`, `server/part02/plugins.ts`,
+  against `shared/protocol.ts`, `server/plugins/host.ts`,
   `crates/protocol-codec` and `crates/herdr-bridge` and fails on
   drift; it also verifies the conformance fixture still parses and is
   still consumed by both test suites.
@@ -236,21 +236,21 @@ without freshness declarations.
 
 ## Evidence today
 
-`server/part02/plugins.test.ts` (envelope parsing, error-kind preservation,
+`server/plugins/host.test.ts` (envelope parsing, error-kind preservation,
 error-field passthrough/caps, capability gating, env scrub on every
 exec kind + real local spawn, `--socket`/`HERDR_SOCKET_PATH` targeting
 on every exec kind, issue #289, real-capture `plugin_list`
 conformance, issue #555),
-`server/part02/plugin-contract.test.ts` +
+`server/plugins/contract.test.ts` +
 `crates/herdr-bridge/tests/plugin_contract.rs` (shared recorded-exchange
 conformance fixture, issue #555),
 `scripts/check/plugin-contract.ts` (pinned-spec drift check, issue
 #555),
-`server/part01/machines.test.ts` (`remoteArgvCommand` scrub/envSet tokens for
+`server/machine/registry.test.ts` (`remoteArgvCommand` scrub/envSet tokens for
 POSIX `unset`/`export` and PowerShell `$env:X=$null`/assignment,
 `sshPluginHost` session targeting),
 `shared/protocol.test.ts` (rpc_result error fields schema),
-`src/shell/part04/git.test.ts`, `src/shell/part06/projects.test.ts`,
-`src/shell/part06/projectScripts.test.ts` (classifier field passthrough),
-`src/shell/part02/agents.test.ts` (organize overlay), `src/shell/part05/inbox.ts`.
+`src/shell/plugins/code/git.test.ts`, `src/shell/plugins/code/projects.test.ts`,
+`src/shell/plugins/code/projectScripts.test.ts` (classifier field passthrough),
+`src/shell/agents/logic.test.ts` (organize overlay), `src/shell/plugins/agent/inbox.ts`.
 Live plugin hosts are RC verification.

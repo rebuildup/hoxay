@@ -4,12 +4,12 @@
   "id": "surface.goto-picker",
   "title": "Surfaces/GotoPicker",
   "level": "surface",
-  "component": "src/shell/part01/GotoDialog.tsx#GotoDialogFixture",
+  "component": "src/shell/overlays/GotoDialog.tsx#GotoDialogFixture",
   "cases": [
     {
       "id": "groups",
       "root": {
-        "component": "src/shell/part01/GotoDialog.tsx#GotoDialogFixture",
+        "component": "src/shell/overlays/GotoDialog.tsx#GotoDialogFixture",
         "props": {
           "groups": [
             {
@@ -105,7 +105,7 @@
     {
       "id": "empty",
       "root": {
-        "component": "src/shell/part01/GotoDialog.tsx#GotoDialogFixture",
+        "component": "src/shell/overlays/GotoDialog.tsx#GotoDialogFixture",
         "props": {
           "groups": []
         }
