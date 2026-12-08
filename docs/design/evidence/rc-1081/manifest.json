@@ -76,10 +76,16 @@
    }
   },
   "electron_gui": {
-   "verdict": "FAIL",
-   "failures": [
-    "startup.operable: stuck at observe-unavailable — spawn→operable exceeded 5000ms"
-   ]
+   "verdict": "PASS",
+   "sha": "95f37046",
+   "evidence": "docs/design/evidence/tui-parity/95f37046/gui/",
+   "samples": {
+    "startup.operable_ms": 4609,
+    "workspace.switch_ms": [413, 497],
+    "terminal.scroll_ms": 51,
+    "terminal.input-delivery_ms": 68
+   },
+   "note": "Packaged Electron app on macOS arm64 at RC HEAD. startup.operable 4609 ms vs the 5000 ms contract. Earlier FAIL records at f65f3afd were the same contract exceeded only under loadavg ~33-41 (sidebar.readyMs 12.6-18.9 s, all response probes inside deadline) — a load artifact, not a product regression; earlier clean PASS at 8caf48dc (3676 ms)."
   },
   "electron_gui_soak": {
    "verdict": "PASS 85/85",
@@ -99,11 +105,10 @@
    "note": "The packaged Electron app on macOS, 600 s soak at 5 s intervals against an isolated herdr session. Every workspace-switch probe reflected within the 10 s liveness bound. JS heap flat at 17 MB across the whole run (no leak). Issue #649's hang does not reproduce at this SHA."
   },
   "windows_electron_corpus": {
-   "verdict": "NOT MEASURED",
-   "blockers": [
-    "fixture sent a POSIX `sh -c` command, so the Windows pane (PowerShell) produced no scrollback — fixed and verified on the real device (365 rows per workspace), issue #1089",
-    "the packaged app stops binding its CDP port (GPU process crash exitCode=34, no TCP listener), so no leg can be driven — issue #1090"
-   ]
+   "verdict": "PASS (gui + seed legs); workflow 5/6 with a documented nondeterministic agent-timing failure",
+   "sha": "64265b97",
+   "evidence": "docs/design/evidence/rc-1081/windows-corpus-1089/",
+   "note": "gui PASS and seed/seed-workflow PASS on real Windows 11 hardware; workflow --side gui reached 5/6 at 64265b97 (terminal.scrollback.read fixed by that SHA; agents.blocked.prompt failed on real-agent timing — no agent awaiting an answer — and passed/failed nondeterministically across runs). Both earlier blockers resolved: POSIX-only fixture commands made platform-aware (#1089) and the CDP-bind failure did not reproduce (#1090 closed). Still unmeasured on Windows: IME and the POSIX-only tui/native corpus legs — tracked in not_verified."
   },
   "native_soak": {
    "verdict": "PASS 82/82",
@@ -135,6 +140,20 @@
     "scroll_ms": 279
    },
    "note": "herdr TUI baseline interactive corpus leg re-run at RC HEAD (previous PASS evidence was 2026-11-28, pre-program)."
+  },
+  "workflow_gui": {
+   "verdict": "PASS 6/6",
+   "sha": "95f37046",
+   "evidence": "docs/design/evidence/tui-parity/95f37046/workflow-gui/",
+   "tasks": {
+    "terminal.editor.roundtrip_ms": 4345,
+    "terminal.scrollback.read_ms": 18190,
+    "agents.visibility_ms": 1516,
+    "agents.blocked.prompt_ms": 4922,
+    "workspace.switch.continuity_ms": 4472,
+    "client.restart.continuity_ms": 1019
+   },
+   "note": "Electron GUI side of the behavioural workflow leg re-run at RC HEAD on the packaged app, including the pane-ops fixes. agents.blocked.prompt passed cleanly here — its Windows failures are real-agent timing, not a product defect."
   },
   "workflow_tui": {
    "verdict": "PASS 6/6",
