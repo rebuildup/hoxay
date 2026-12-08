@@ -334,10 +334,10 @@ export function WorkspaceCanvas() {
       const direction = directions[event.key];
       if (!direction) return;
       event.preventDefault();
-      void callRpc(machine, "pane.focus_direction", {
-        pane_id: focusedPaneId,
-        direction,
-      });
+      // No pane_id: herdr resolves the source from its own focused pane,
+      // so a chord fired before the focus-change snapshot re-renders
+      // cannot aim from a stale pane (issue #1081 pane-ops flake).
+      void callRpc(machine, "pane.focus_direction", { direction });
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
