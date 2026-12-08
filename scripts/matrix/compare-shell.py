@@ -15,7 +15,7 @@ and reports per-scenario parity metrics as a Markdown table:
 PNGs are the raw local captures; committed evidence is the WebP set +
 manifest.json. This script is the quantitative read behind the
 "luminance profiles, not eyeball review" notes in
-docs/design/cpui-shell-inventory.md.
+docs/design/cpui/shell-inventory.md.
 
 Usage:
   python3 scripts/matrix/compare-shell.py [MATRIX_DIR]

@@ -64,7 +64,7 @@ struct ToastFrameEnv<'a> {
 
 /* --------------------- shell region metrics (#1015) --------------------
  * `docs/design/cpui/app-shell-layout.md` §2 — the CPUI contract values,
- * mirrored from `src/shell/AppShell.tsx`, `RightPanel.tsx` and
+ * mirrored from `src/AppShell.tsx`, `RightPanel.tsx` and
  * `src/index.css` (`--workspace-topbar-height: 52px`).
  */
 const SIDEBAR_DEFAULT_WIDTH: f32 = 256.0; // 16rem

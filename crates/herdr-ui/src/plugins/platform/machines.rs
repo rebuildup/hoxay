@@ -1,5 +1,5 @@
 //! Machines surface state layer (issue #716) — the Rust port of
-//! `src/shell/machines.ts` + `src/components/MachinesSurface.tsx`.
+//! `src/shell/plugins/platform/machines.ts` + `src/components/plugins/services/MachinesSurface.tsx`.
 //!
 //! `rebuildup.machines` on each target host owns the READ-ONLY
 //! saved-machine inventory — reachability, remote herdr

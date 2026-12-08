@@ -1,4 +1,4 @@
-/* Ported from t3code apps/web/src/components/ui/dialog-styles.ts (MIT), verbatim. */
+/* Ported from t3code apps/web/src/components/ui/overlays/dialog-styles.ts (MIT), verbatim. */
 
 const DIALOG_BACKDROP_BASE_CLASS =
   "fixed inset-0 z-50 transition-all duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0";

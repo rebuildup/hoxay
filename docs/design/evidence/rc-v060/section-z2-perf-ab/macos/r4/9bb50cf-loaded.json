@@ -19,7 +19,7 @@
     "note": "ANSI streaming decode+frame, base64 bridge hop; fixed LCG seed 42 inside bench"
   },
   "bench": {
-    "command": "bun /private/tmp/ht3-ab/9bb50cf/scripts/perf-terminal-bench.ts",
+    "command": "bun /private/tmp/ht3-ab/9bb50cf/scripts/bench/perf-terminal.ts",
     "iterations": 5,
     "totals_ms": [
       3156,
@@ -36,7 +36,7 @@
     "cells_decoded_total": 1912344
   },
   "scene": {
-    "command": "bun /private/tmp/ht3-ab/9bb50cf/scripts/perf-scene-bench.ts",
+    "command": "bun /private/tmp/ht3-ab/9bb50cf/scripts/bench/perf-scene.ts",
     "iterations": 5,
     "totals_ms": [
       3224,

@@ -2,7 +2,7 @@
  * Loader for the terminal-input wasm consumer artifact (ADR-0025, issue
  * #319). `terminal-input.wasm` is `../../../../crates/terminal-input` compiled to
  * wasm32-unknown-unknown — a data artifact like ghostty-vt.wasm, vendored
- * beside this file and rebuilt by scripts/terminal-input/build-wasm.sh.
+ * beside this file and rebuilt by scripts/terminal_input_build_wasm.sh.
  *
  * The module exports `terminal_input_eval(ptr, len)` taking a JSON
  * `{"op","input"}` request (the contract `terminal-input@1` op vocabulary)

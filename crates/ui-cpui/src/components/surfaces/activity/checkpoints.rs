@@ -415,7 +415,7 @@ fn fixture_entry() -> CheckpointEntry {
         "label": "before refactor",
         "kind": "manual",
         "group_id": null,
-        "files_summary": "M\tsrc/components/CheckpointsSurface.tsx\nA\tsrc/shell/checkpoints.ts",
+        "files_summary": "M\tsrc/components/plugins/agents/CheckpointsSurface.tsx\nA\tsrc/shell/plugins/activity/checkpoints.ts",
         "files_summary_truncated": false,
         "submodules": [],
     })))

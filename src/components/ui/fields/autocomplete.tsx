@@ -1,6 +1,6 @@
 /*
  * Vendored from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/autocomplete.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/fields/autocomplete.tsx @ 9cc4018c.
  * Local change: header comment only.
  */
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";

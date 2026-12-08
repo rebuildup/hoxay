@@ -1,6 +1,6 @@
 /*
  * Ported from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/separator.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/layout/separator.tsx @ 9cc4018c.
  * Local change: header comment only.
  */
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";

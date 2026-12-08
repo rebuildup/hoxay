@@ -2,7 +2,7 @@
 
 Canonical region contract for the CPUI product shell, derived from the
 app-shell 正本 (`docs/design/ux/app-shell.md`) and the Electron sources it
-cites (`src/shell/AppShell.tsx`, `src/shell/chrome/WorkspaceHeader.tsx`,
+cites (`src/AppShell.tsx`, `src/shell/chrome/WorkspaceHeader.tsx`,
 `src/shell/canvas/workspace.tsx`, `src/shell/panels/RightPanel.tsx`,
 `src/lib/pane/canvas.ts`, `src/index.css`). **L1b is unestablished and this
 region-only contract is insufficient for acceptance** (#908, 2026-12-04).

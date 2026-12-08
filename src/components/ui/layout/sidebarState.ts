@@ -1,4 +1,4 @@
-/* Ported from t3code apps/web/src/components/ui/sidebarState.ts (MIT), verbatim. */
+/* Ported from t3code apps/web/src/components/ui/layout/sidebarState.ts (MIT), verbatim. */
 
 export type ResponsiveSidebarState = "expanded" | "collapsed";
 

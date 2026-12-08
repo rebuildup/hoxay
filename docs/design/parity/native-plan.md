@@ -3,7 +3,7 @@
 > **Priority override (issue #718, updated 2026-11-29):** B1 herdr
 > auto-start is resolved (ADR-0039 + #730/#737 amendments) and B2's
 > distribution leg landed — `hoxay.app` bundles via
-> `scripts/build-native.ts` (#728) and pc-setup installs it as the
+> `scripts/build/native.ts` (#728) and pc-setup installs it as the
 > canonical desktop flavor (ADR-0040; Electron/Web stay explicit
 > fallbacks). This plan's native leg is therefore no longer a
 > measurement side-project: it is the **product-path acceptance** for
@@ -32,11 +32,11 @@ Electron 版 client について確定している:
 
 ## 2. 評価の正本
 
-- 比較 corpus: `quality/tui-parity/tasks.ts` (6 tasks)
-- 共有 baseline: `quality/tui-parity/baseline.json`
+- 比較 corpus: `quality/terminal-parity/tasks.ts` (6 tasks)
+- 共有 baseline: `quality/terminal-parity/baseline.json`
   — `clients` は `Record<string, …>` なので `native` という client キーを
   追加するだけで、Electron 版と native 版を同じ基準で並べる
-- 実行系: `quality/tui-parity/run.ts` の phase (`workflow` / `pane-ops` /
+- 実行系: `quality/terminal-parity/run.ts` の phase (`workflow` / `pane-ops` /
   `gui` / `tui`) と、共通 corpus を実行する harness
 - 証拠: `docs/design/evidence/tui-parity/<sha>/`
 
@@ -47,16 +47,16 @@ native client を corpus で駆動する仕組みは、追加の基盤ではな�
 
 | 部品 | 場所 | 何ができるか |
 | --- | --- | --- |
-| JSON-lines プロトコル | `crates/ui-test-host/src/main.rs` (`enumerate` / `act` / `observe` / `setup` / `shutdown`) | 実際の gpui window に描画し、**実際の入力 dispatch** (click / key / wheel) を通して操作し、描画された状態を観測する |
+| JSON-lines プロトコル | `crates/ui-test-host/main.rs` (`enumerate` / `act` / `observe` / `setup` / `shutdown`) | 実際の gpui window に描画し、**実際の入力 dispatch** (click / key / wheel) を通して操作し、描画された状態を観測する |
 | gpui adapter | `harness/ui/adapters/gpui.ts` | 上記プロトコルを speak する既存 adapter (`harness/ui/lib/types.ts` の `UiAdapter` 契約) |
-| live herdr fixture | `crates/ui-test-host/src/main.rs` の `live-herdr` (issue #329) | 実 herdr socket に接続し、live snapshot を gpui host に流す |
+| live herdr fixture | `crates/ui-test-host/main.rs` の `live-herdr` (issue #329) | 実 herdr socket に接続し、live snapshot を gpui host に流す |
 
 つまり **native 脚は「既存 adapter を live fixture で駆動する」** ことで
 成立し，新的 transport は要らない。足りないのは *verb* 側だけ (§4)。
 
 ## 4. 進行状況: client 抽象 (Step 1 の一部)
 
-`quality/tui-parity/lib/client.ts` を追加し、corpus が **client に依存しない
+`quality/terminal-parity/lib/drivers/client.ts` を追加し、corpus が **client に依存しない
 操作面** (`ComparisonClient`: workspace 選択 / 可視テキスト / agent shelf の
 展開) だけを語るようにした。実装は既存 2 脚:
 
@@ -111,7 +111,7 @@ transport」と「workspace 選択の入口 1 つ」だけ。
 
 ### native プロトコルの契約 (harness 側に固定済み)
 
-`quality/tui-parity/lib/native.ts` が **harness 側** の実装で、要求する verb
+`quality/terminal-parity/lib/drivers/native.ts` が **harness 側** の実装で、要求する verb
 は次のとおり (UI conformance harness と同じ JSON-lines 枠組み:
 
     request  {"id":N,"cmd":"act"|"observe"|"setup"|"shutdown","action":…,"target":…,"params":{…},"assert":…}
@@ -131,7 +131,7 @@ transport」と「workspace 選択の入口 1 つ」だけ。
 として扱う (TUI にも折りたたみ shelf はないのと同様)。だから
 「製品に無い操作」は run を落とさない。
 
-harness 側は mock host (`quality/tui-parity/lib/fixtures/native-host.ts`) と
+harness 側は mock host (`quality/terminal-parity/lib/fixtures_native-host.ts`) と
 の契約テスト (`native.test.ts`) で検証済み。
 
 ### 実装手順 (native 脚)
@@ -143,7 +143,7 @@ harness 側は mock host (`quality/tui-parity/lib/fixtures/native-host.ts`) と
    `crates/ui-test-host` の bridge と同じパターン
 2. **製品側の選択入口** — `AppView::select_workspace` は private なので、
    surface から呼べる 1 語だけの公開へ広げる (他のロジックには触らない)
-3. **native driver** — **実装済み**: `quality/tui-parity/lib/native.ts` の
+3. **native driver** — **実装済み**: `quality/terminal-parity/lib/drivers/native.ts` の
    `createNativeClient` が上の surface を speak する (契約テスト済み)。
    残るのは runner に native side を足すだけ
 4. **native 脚の実行** — runner に native side を足す (製品ホストを
@@ -179,9 +179,9 @@ corpus の client 側判定は「ユーザーがそのテキストを見えて�
 
 | task | native 側の現状 (コード) | 測定に足りないもの |
 | --- | --- | --- |
-| `terminal.editor.roundtrip` | pane の入力経路 (key / IME / paste / wheel) は実装済み (`crates/herdr-ui/src/pane_terminal.rs`)、描画は `terminal-view` | 実 pane へ **キーを送る verb** (`act("type", "terminal.pane", …)`) と、編集結果 (ファイルの中身) の読み出し。Electron 脚は DOM ではなくファイル内容で判定している |
+| `terminal.editor.roundtrip` | pane の入力経路 (key / IME / paste / wheel) は実装済み (`crates/herdr-ui/src/views/pane_terminal.rs`)、描画は `terminal-view` | 実 pane へ **キーを送る verb** (`act("type", "terminal.pane", …)`) と、編集結果 (ファイルの中身) の読み出し。Electron 脚は DOM ではなくファイル内容で判定している |
 | `terminal.scrollback.read` | writable pane の wheel は `terminal_scroll` を送り、observe モードは server-authoritative な `offset_from_bottom` を読む (同ファイル) | スクロール後の **可視テキスト** を読む verb (`observe("terminal.text", …)`)。Electron 脚は canvas の描画テキストを読む |
-| `agents.visibility` | agent 面の処理は存在 (`crates/herdr-ui/src/app_view.rs` の agent pane / `agent.explain` / `agent.read`、`crates/herdr-ui/src/model.rs` の attention) | sidebar の agent 一覧を観測する verb (`observe("state.agents", …)`) |
+| `agents.visibility` | agent 面の処理は存在 (`crates/herdr-ui/src/views/app_view.rs` の agent pane / `agent.explain` / `agent.read`、`crates/herdr-ui/src/core/model.rs` の attention) | sidebar の agent 一覧を観測する verb (`observe("state.agents", …)`) |
 | `agents.blocked.prompt` | agent への入力経路は pane 経由 | blocked agent へ回答を送る verb と、回答が届いたことの観測 |
 | `workspace.switch.continuity` | workspace 選択は `act("select", "workspace.item")` で可能 (既存) | server 側 postcondition (focus / pane 生存) の観測。live fixture があれば snapshot 側で判定できる |
 | `client.restart.continuity` | client プロセスの再起動は harness 側の操作 | native client を再起動した後の観測 (harness が process を持ち回す) |
@@ -194,8 +194,8 @@ Electron 実装には一切触らない。
 | item | Electron 側 | native 側 |
 | --- | --- | --- |
 | #638 scrollback 遡り | **追加修正しない** (既知の制約として記録のみ) | 同じ基準 (`terminal.scrollback.read`) で PASS にすること。wheel → `terminal_scroll` は既に実装済み |
-| #684 pane-ops 正規操作列 | **追加修正しない** | `quality/tui-parity/lib/paneops.ts` の `OP_STEPS` を native で再現し、各 step の server 側 postcondition を満たすことを確証する |
-| #609 高負荷 5 秒起動契約 | 製品側コストは消化済み (残差は Electron spawn floor) | native shell が契約を下回ること (`docs/design/migration-policy.md` §8) |
+| #684 pane-ops 正規操作列 | **追加修正しない** | `quality/terminal-parity/lib/drivers/paneops.ts` の `OP_STEPS` を native で再現し、各 step の server 側 postcondition を満たすことを確証する |
+| #609 高負荷 5 秒起動契約 | 製品側コストは消化済み (残差は Electron spawn floor) | native shell が契約を下回ること (`docs/migration/gpui-policy.md` §8) |
 | #649 soak 中の切替遅延 | 長時間観測を継続 | native でも同じ soak で再検証 |
 | F-009 blocked agent (TUI 脚) | 該当なし (baseline 側) | 該当なし。ハーネス側の切り分けが要る |
 
@@ -204,7 +204,7 @@ Electron 実装には一切触らない。
 1. **verb 追加** — `crates/ui-test-host` に、terminal への入力、terminal 可視
    テキストの観測、agent 一覧の観測、agent への回答送信を追加する
    (既存のプロトコル拡張。Electron 側・corpus・baseline には手を触らない)
-2. **native 脚の driver** — `quality/tui-parity/lib/workflow.ts` の `Side` に
+2. **native 脚の driver** — `quality/terminal-parity/lib/drivers/workflow.ts` の `Side` に
    `native` を足し、gpui adapter (live fixture) を駆動する driver を実装する
 3. **native での測定** — 候補 SHA で 6 task を実行し、共有 baseline に
    `native` キーを記録する。差分は **native 実装側** の作業として issue 化する
@@ -216,16 +216,16 @@ Electron 実装には一切触らない。
   (`harness/ui/evidence/gpui/`, `bun harness/ui/run.ts --adapter gpui`)
 - native の **実用性 corpus** (6 tasks) に **native 脚を追加済み**
   (issue #705): `crates/herdr-parity-host` が `AppView::live` を
-  `TestAppContext` で mount し、`quality/tui-parity/native.sh` +
+  `TestAppContext` で mount し、`quality/terminal-parity/native.sh` +
   `run.ts workflow --side native` で実測。baseline.json の `native`
   キーに記録済み。初回実測は 4/6 PASS — `agents.visibility` は
   GPUI shell が agent 名を描画しない製品 gap、`agents.blocked.prompt`
   は fixture の環境制約 (回答待ち agent 不在) で、いずれも正直な
-  FAIL として残る (docs/design/tui-parity.md §9.6)。
+  FAIL として残る (docs/design/parity/tui.md §9.6)。
 - この脚の整備で **製品側の実 bug を 1 件修正**: `AppView` が
   `machine_select` を起動時に宣言せず local session が summary
   detail に留まり端末が mount されなかった (TS `useMachineSelection`
   相当の欠落)。
-- 移行の gate は `bun scripts/check-migration-readiness.ts` (現状
+- 移行の gate は `bun scripts/readiness/check-migration.ts` (現状
   `READY-PENDING-RC`)、UI conformance は両 adapter それぞれの PASS evidence を
-  要求する (`scripts/check-ui-scenarios.ts`)
+  要求する (`scripts/ui/check-scenarios.ts`)

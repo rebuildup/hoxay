@@ -47,7 +47,7 @@
     "nodes": [
       {
         "role": "div",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/toggle.rsa-very-long-unbroken-identifier-without-any-separator-c",
+        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rsa-very-long-unbroken-identifier-without-any-separator-c",
         "bounds": {
           "x": 0,
           "y": 0,
@@ -57,7 +57,7 @@
       },
       {
         "role": "div",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/toggle.rsa-very-long-unbroken-identifier-without-any-separator-c",
+        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rsa-very-long-unbroken-identifier-without-any-separator-c",
         "bounds": {
           "x": 0,
           "y": 0,
@@ -67,7 +67,7 @@
       },
       {
         "role": "div",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/toggle.rsa-very-long-unbroken-identifier-without-any-separator-c",
+        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rsa-very-long-unbroken-identifier-without-any-separator-c",
         "bounds": {
           "x": 24,
           "y": 24,
@@ -77,7 +77,7 @@
       },
       {
         "role": "span",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/toggle.rs",
+        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rs",
         "bounds": {
           "x": 24,
           "y": 24,

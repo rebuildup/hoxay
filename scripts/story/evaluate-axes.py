@@ -39,7 +39,7 @@ COLOR_TOL = 3.0    # per-channel abs diff, 0-255
 ALPHA_TOL = 0.01
 # Geometry tolerances: different layout engines legitimately disagree on
 # text metrics; these bounds are the recorded first-pass values, not a
-# license to widen without a diff entry in docs/migration/cpui-components.md.
+# license to widen without a diff entry in docs/migration/cpui/components.md.
 GEOM_POS_TOL = 4.0    # px, absolute
 GEOM_POS_FRAC = 0.05  # or 5% of the Web measurement
 GEOM_SIZE_TOL = 2.0
@@ -63,7 +63,7 @@ GEOM_SIZE_FRAC = 0.05
 # shipping configuration; release full-suite baseline is cpui median
 # 0.013ms / p95 0.27ms / max 1.13ms -> 2.0ms (~1.8x headroom over max,
 # same convention as the web leg's ~1.35x). Tightening, not widening.
-# Widening requires a diff entry in docs/migration/cpui-components.md.
+# Widening requires a diff entry in docs/migration/cpui/components.md.
 WEB_PERF_BUDGET_MS = 0.25
 CPUI_PERF_BUDGET_MS = 2.0
 

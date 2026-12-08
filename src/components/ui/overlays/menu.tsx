@@ -1,6 +1,6 @@
 /*
  * Ported from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/menu.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/overlays/menu.tsx @ 9cc4018c.
  * Local change: header comment only.
  */
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";

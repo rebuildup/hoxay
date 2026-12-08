@@ -47,7 +47,7 @@ pub const SIDEBAR_OPEN_KEY: &str = "herdr-t3:sidebar-open";
 /// reader would misparse.
 pub const PLUGINS_PANEL_OPEN_KEY: &str = "herdr-t3:plugins-panel-open";
 /// The TS `localStorage` key for the sidebar width
-/// (`src/shell/AppShell.tsx` `SIDEBAR_WIDTH_STORAGE_KEY`, issue
+/// (`src/AppShell.tsx` `SIDEBAR_WIDTH_STORAGE_KEY`, issue
 /// #749) — same key and the same `setLocalStorageNumber` string
 /// encoding so the file stays interchangeable with the TS writer.
 pub const SIDEBAR_WIDTH_KEY: &str = "herdr-t3:sidebar-width";

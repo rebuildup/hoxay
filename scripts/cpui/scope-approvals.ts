@@ -54,7 +54,7 @@ const CANON_ROOT = /^(src\/|docs\/design\/)/;
 const CLASSIFICATION: [RegExp, Category, string[], string][] = [
   // --- canonical product shell (L1b re-acceptance, #1015) ---
   [/crates\/ui-cpui\/src\/shell\.rs$/, "canonical-layout",
-    ["src/shell/AppShell.tsx", "src/shell/chrome/WorkspaceSidebar.tsx", "src/shell/canvas/workspace.tsx", "src/shell/chrome/WorkspaceHeader.tsx", "src/shell/chrome/TabStrip.tsx"],
+    ["src/AppShell.tsx", "src/shell/chrome/WorkspaceSidebar.tsx", "src/shell/canvas/workspace.tsx", "src/shell/chrome/WorkspaceHeader.tsx", "src/shell/chrome/TabStrip.tsx"],
     "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas"],
   [/crates\/ui-cpui\/src\/sidebar\.rs$/, "canonical-layout",
     ["src/shell/chrome/WorkspaceSidebar.tsx", "src/shell/chrome/sidebarFrame.tsx"],
@@ -72,7 +72,7 @@ const CLASSIFICATION: [RegExp, Category, string[], string][] = [
     ["src/shell/panels/RightPanel.tsx", "src/components/plugins/agents/AgentDetailsSurface.tsx"],
     "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added"],
   [/crates\/ui-cpui\/src\/product_app\.rs$/, "canonical-layout",
-    ["src/shell/AppShell.tsx"],
+    ["src/AppShell.tsx"],
     "Canonical product shell composition and shell-grain parity"],
   [/crates\/ui-cpui\/src\/pane_copy\.rs$/, "canonical-layout",
     ["src/components/dialogs/PaneDuplicateDialog.tsx"],
@@ -84,7 +84,7 @@ const CLASSIFICATION: [RegExp, Category, string[], string][] = [
     ["src/shell/plugins/agent/controls.ts"],
     "Canonical controls helpers"],
   [/crates\/ui-cpui\/src\/mount\.rs$/, "canonical-layout",
-    ["src/shell/AppShell.tsx"],
+    ["src/AppShell.tsx"],
     "Canonical shell mount composition"],
   [/crates\/ui-cpui\/src\/tokens\.rs$/, "canonical-layout",
     ["src/index.css"],

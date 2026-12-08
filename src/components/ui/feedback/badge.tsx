@@ -1,6 +1,6 @@
 /*
  * Ported from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/badge.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/feedback/badge.tsx @ 9cc4018c.
  * Local change: header comment only.
  */
 import { mergeProps } from "@base-ui/react/merge-props";

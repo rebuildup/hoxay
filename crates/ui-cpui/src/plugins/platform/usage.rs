@@ -1,5 +1,5 @@
 //! Usage plugin surface state (issue #716) — the Rust port of
-//! `src/shell/usage.ts`, the ADR-0011 consumer of the
+//! `src/shell/plugins/platform/usage.ts`, the ADR-0011 consumer of the
 //! `rebuildup.usage` plugin (`herdr-plugins.usage/v1` pinned at
 //! rebuildup/hoxay-plugins@d23205af).
 //!
@@ -25,7 +25,7 @@
 //!   plugin's structured `error.hint` rides `ApiError.fields`
 //!   verbatim.
 //!
-//! CPUI leg of issue #939 — mirrors `crates/herdr-ui/src/usage.rs`.
+//! CPUI leg of issue #939 — mirrors `crates/herdr-ui/src/plugins/platform/usage.rs`.
 //! Like the herdr-ui module this is pure state:
 //! pure state: document parsing, argv construction, gating verdicts
 //! and the per-machine status machine. Frame issuance and

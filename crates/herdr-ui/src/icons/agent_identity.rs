@@ -11,7 +11,7 @@
 //! - `t3` — colored brand artwork generated from `agentIconData.ts` into
 //!   `assets/agent-icons/brand/*.svg` (light/dark variants), rendered
 //!   through `img()` so gradients/brand colors survive.
-//! - `svg` — the vendored monochrome `src/components/agent-icons/*.svg`
+//! - `svg` — the vendored monochrome `src/components/agent/icons/*.svg`
 //!   assets, rendered through gpui's monochrome `svg()` element so they
 //!   take the surrounding text color exactly like the TS SVG-filter
 //!   recolor path.

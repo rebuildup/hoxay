@@ -1,6 +1,6 @@
 /*
  * Ported from T3 Code (MIT, © 2026 T3 Tools Inc.).
- * Source: apps/web/src/components/ui/refresh-icon.tsx @ 9cc4018c.
+ * Source: apps/web/src/components/ui/actions/refresh-icon.tsx @ 9cc4018c.
  * Local changes: header comment only.
  */
 import { RefreshCwIcon } from "lucide-react";

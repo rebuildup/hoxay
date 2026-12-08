@@ -3,7 +3,7 @@
  * (ADR-0025, issue #315). `./protocol-codec.wasm` is
  * `../crates/protocol-codec` compiled to wasm32-unknown-unknown — a data
  * artifact like ghostty-vt.wasm / terminal-input.wasm, rebuilt by
- * scripts/protocol-codec/build-wasm.sh.
+ * scripts/protocol_codec_build_wasm.sh.
  *
  * The product ingress guards consume only two exports, shaped for their
  * actual call sites (JSON text in, verdict out — callers parse payloads

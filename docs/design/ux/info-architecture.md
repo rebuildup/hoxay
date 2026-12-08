@@ -121,7 +121,7 @@ hoxay の agent 行はこの2行構造を採用する (機械的な token 設定
 
 | 行 | 内容 | 優先順位 |
 | --- | --- | --- |
-| 1 | identity/status glyph (ブランド provider アイコン主体 + `agent_status` を担う外周リング、issue #419 — working は静止ブランドの外周弧のみ回転、reduced-motion では静止リングに縮退) + workspace 識別名 (§2 の解決規則) + tab label (workspace が複数 tab を持つ時のみ) + machine (複数台時のみ)。状態名テキストは印字せず、リング + 棚名 + hover card + aria が担う (issue #381)。リング文法の正本は `src/components/agentIdentityIcon.tsx` と ui-shell.md contract | 「どこで・どの状態か」— T3 card variant の context 行に相当し、secondary weight |
+| 1 | identity/status glyph (ブランド provider アイコン主体 + `agent_status` を担う外周リング、issue #419 — working は静止ブランドの外周弧のみ回転、reduced-motion では静止リングに縮退) + workspace 識別名 (§2 の解決規則) + tab label (workspace が複数 tab を持つ時のみ) + machine (複数台時のみ)。状態名テキストは印字せず、リング + 棚名 + hover card + aria が担う (issue #381)。リング文法の正本は `src/components/agent/identityIcon.tsx` と ui-shell.md contract | 「どこで・どの状態か」— T3 card variant の context 行に相当し、secondary weight |
 | 2 | 作業対象 (live pane の `terminal_title_stripped` > `terminal_title` > agent record の同項目 > `title`、無ければ agent 表示名が lead) + agent 種別/表示名 (display_agent > name > agent > title、title と重複しない時のみ) + pane 短縮 ID (描画結果が同一の兄弟行がある時のみ) + 補助 state label | 「何の作業か」— T3 の title 行に相当し primary weight。herdr 固有情報 (machine/pane id/aux labels) は失わない。ブランドアイコンは行1の identity glyph に統合済み (issue #419) で、行末への重複表示はしない |
 
 ### 6.2 状態セクション — T3 settle/inbox の写像
@@ -228,7 +228,7 @@ T3 の settle/inbox は「ユーザーが完了とみなす/後で見る」の�
   三点メニュー・直接操作との役割分担は app-shell.md §4 に従う。
 - keyboard: sidebar の list navigation (arrow/Enter) と整合。
 - 一覧の追加・移動・消失・セクション折りたたみに FLIP モーション
-  (`src/lib/sidebarListMotion.ts` — T3 `Sidebar.motion.ts` 移植、
+  (`src/lib/animate/sidebarListMotion.ts` — T3 `Sidebar.motion.ts` 移植、
   `--motion-*` token、reduced-motion では即時切替)。
 
 ## 7. Sidebar 行の複数行階層 (v0.5.0 正本, Issue #153)
@@ -267,7 +267,7 @@ default rows (`src/ui/sidebar/tokens.rs` @ `e8d7d97`) に準拠する:
 `ThreadDetailsPanel` / `ThreadDetailsSection` / `ThreadDetailsItemsMenu`
 / `threadDetailsCardLayout` / `threadDetailsItems`
 (`apps/web/src/components/chat/` @ `9cc4018`) を herdr の pane
-ドメインへ写像したもの (`src/shell/PaneContextCard.tsx`)。
+ドメインへ写像したもの (`src/shell/overlays/PaneContextCard.tsx`)。
 
 - **役割分担**: 本 card は作業環境の overview と直接操作、および
   docked RightPanel surface への導線を持つ。RightPanel は詳細操作面
@@ -280,7 +280,7 @@ default rows (`src/ui/sidebar/tokens.rs` @ `e8d7d97`) に準拠する:
   floating する **inline card が通常形態**。container が狭い
   (`resolveContextCardPlacement` が null) 場合は header trigger に
   anchor した **popover が代替形態**。開閉状態は workspace scope で
-  `src/shell/contextCardStore.ts` が保持し localStorage に永続化
+  `src/shell/cards/contextCardStore.ts` が保持し localStorage に永続化
   する (T3 `threadPanelVisibilityByThreadKey` 相当)。
 - **セクション** (item visibility + density + 内容の有無で畳む):
   Workspace (pane/agent 識別・cwd・workspace 識別・machine・
@@ -305,7 +305,7 @@ default rows (`src/ui/sidebar/tokens.rs` @ `e8d7d97`) に準拠する:
   (`data-context-card-scroll`) は密度計測から除外する (T3 と同じ
   規則)。
 - **item visibility**: T3 `threadDetailsItems` 相当を
-  `src/lib/detailsCardItems.ts` に移植 (localStorage、default との差分
+  `src/lib/cards/detailsCardItems.ts` に移植 (localStorage、default との差分
   のみ永続化、id は永続化契約)。
 - **配置**: header の pane actions 群で三点メニューの直前の info
   icon が trigger。card 内の Actions・section 導線は三点メニューや
@@ -316,10 +316,10 @@ default rows (`src/ui/sidebar/tokens.rs` @ `e8d7d97`) に準拠する:
 
 ## 10. Canvas session 状態契約 (v0.7.0 正本, Issue #421)
 
-workspace canvas (`src/shell/WorkspaceCanvas.tsx`) が snapshot/probe/
+workspace canvas (`src/shell/canvas/workspace.tsx`) が snapshot/probe/
 route/bridge 信号から表示状態を決める規則の正本。判定は純粋関数
-`src/shell/canvasState.ts` の `resolveCanvasSession` が行い、契約
-テストは `src/shell/canvasState.test.ts`。状態の正本は herdr/bridge
+`src/shell/canvas/state.ts` の `resolveCanvasSession` が行い、契約
+テストは `src/shell/canvas/state.test.ts`。状態の正本は herdr/bridge
 であり、クライアントは workspace を捏造しない。
 
 ### 10.1 upstream ライフサイクルの根拠 (herdr @ e8d7d97)

@@ -87,7 +87,7 @@ fn opt_str(v: &Option<String>) -> Option<&str> {
 
 /* ------------------------------ workspace.ts ---------------------------- */
 
-/// `workspaceTitle` in src/lib/workspace.ts.
+/// `workspaceTitle` in src/lib/model/workspace.ts.
 pub fn workspace_title(ws: &WorkspaceInfo, branch: Option<&str>) -> String {
     let label = ws.label.as_deref().map(str::trim);
     let repo = ws
@@ -110,7 +110,7 @@ pub fn workspace_title(ws: &WorkspaceInfo, branch: Option<&str>) -> String {
         .unwrap_or_else(|| templ_id(&ws.workspace_id))
 }
 
-/// `paneTitle` in src/lib/workspace.ts.
+/// `paneTitle` in src/lib/model/workspace.ts.
 pub fn pane_title(pane: &PaneInfo) -> String {
     pane.terminal_title_stripped
         .clone()
@@ -130,7 +130,7 @@ pub struct WorkspaceView<'a> {
     pub focused_pane: Option<&'a PaneInfo>,
 }
 
-/// `deriveWorkspace` in src/lib/workspace.ts.
+/// `deriveWorkspace` in src/lib/model/workspace.ts.
 ///
 /// `snapshot: None` models the TS `null | undefined` input.
 pub fn derive_workspace<'a>(

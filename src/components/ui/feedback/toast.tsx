@@ -1,6 +1,6 @@
 /*
  * Toast/notification primitive — ported from T3 Code (MIT, © 2026 T3
- * Tools Inc.). Source: apps/web/src/components/ui/toast.tsx @ 9cc4018c,
+ * Tools Inc.). Source: apps/web/src/components/ui/feedback/toast.tsx @ 9cc4018c,
  * composition/styles/motion kept; thread scoping, i18n, copy-error and
  * expandable sections removed (hoxay notices are app-global English
  * toasts fed by src/shell/notifications/notices.ts).
