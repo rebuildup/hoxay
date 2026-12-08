@@ -26,7 +26,7 @@
 #        UI_BUDGET_RUN / UI_LEASE_FILE (watchdog/lease, same as
 #        ui-electron.sh).
 set -euo pipefail
-REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 OUT="${1:-docs/design/evidence/cpui}"

@@ -30,7 +30,7 @@
 #        its cargo build; used when the main checkout has unrelated
 #        in-flight Rust edits).
 set -euo pipefail
-REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 RUN_ID="$(date +%Y%m%d-%H%M%S)-$$"
