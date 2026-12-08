@@ -67,10 +67,10 @@ Windows 11 hardware.
   `docs/design/evidence/rc-1081/soak-gui-d7850d48/`), the native GPUI
   path (`06_native_soak_report.json`), and the herdr TUI baseline
   (117/117 — `soak-tui-449e6034/`), and on Windows 11 for the packaged
-  Electron app (119/119 — `soak-gui-win-46a54db1/`). No remote/SSH leg,
-  no managed
-  install → update → rollback leg, and no real-OS IME verification were
-  run for this candidate. The full list is in
+  Electron app (119/119 — `soak-gui-win-46a54db1/`). A remote/SSH leg
+  passed on macOS Electron → Windows 11 (`remote-ssh-leg-238def27/`).
+  No managed install → update → rollback leg, and no real-OS IME
+  verification were run for this candidate. The full list is in
   `docs/design/evidence/rc-1081/manifest.json` → `not_verified`.
 
 ## User-visible changes since v0.9.0
