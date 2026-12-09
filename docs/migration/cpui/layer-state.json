@@ -51,8 +51,8 @@
   "scopeApprovals": [
     {
       "path": "Cargo.lock",
-      "baseBlob": "3d365426731941ee7c5e9c77e7d74853996c8776",
-      "hunkSha256": "76bf1d510a43bdd9e6de84edd0cb4cf3590bcc6f6bc89ec0116e7469b9a21062",
+      "baseBlob": "faed4f657acec1b0bacc168aa95a494ad4e4fd8e",
+      "hunkSha256": "fcb7b5d00feff61d48c60e2a796f4729f0c3246486428f4e88c4b295e1c8f93a",
       "category": "foundation",
       "canonical": [
         {
@@ -63,9 +63,9 @@
       "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/Cargo.toml",
-      "baseBlob": "b4fae3057fd7929b5c0b5cd8ee05ca05ba46b2d1",
-      "hunkSha256": "bf0d32b19423e6779f862dc1f27a41176f1279e6d04996cf8458fee5844e6b69",
+      "path": "Cargo.lock",
+      "baseBlob": "faed4f657acec1b0bacc168aa95a494ad4e4fd8e",
+      "hunkSha256": "497a83dcf87787ecb3189770e519810dcbd7ab28a454b898488c155be0a50a98",
       "category": "foundation",
       "canonical": [
         {
@@ -73,64 +73,348 @@
           "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
         }
       ],
-      "reason": "ui-cpui crate manifest: libc/windows-sys deps backing the instance-lock lifecycle guard (#1085)"
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
-      "baseBlob": "ca0d045fbf11f52151da33c12aadc9b1c4601556",
-      "hunkSha256": "bc3de042fb8510ee2b88bea0321de65b01988a790ec5469bb068668568927a39",
+      "path": "Cargo.lock",
+      "baseBlob": "faed4f657acec1b0bacc168aa95a494ad4e4fd8e",
+      "hunkSha256": "fd4a76fc597b38ac2522acd74738eafd74fb28bf54afe19c82c33f10607d7287",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/cpui/window.md",
-          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
         }
       ],
-      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)"
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
-      "baseBlob": "ca0d045fbf11f52151da33c12aadc9b1c4601556",
-      "hunkSha256": "03e7797747ea2a5536805bab15a84ae0b23ecb72785149b3677c13cb2b6c812f",
+      "path": "Cargo.toml",
+      "baseBlob": "d36c81e40ea4630cf1175eb075ecec2933f5a05c",
+      "hunkSha256": "e8bf35919775e303d7e4d9dde335d3a450bdab748151bdb58b21fdbb83ce0ab9",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/cpui/window.md",
-          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
         }
       ],
-      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)"
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
-      "baseBlob": "ca0d045fbf11f52151da33c12aadc9b1c4601556",
-      "hunkSha256": "6234463fb985dd0e2678d3ee9b7a7f2a43f0ab266ca3ce03eda900fc3b6da0b0",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/window.md",
-          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
-        }
-      ],
-      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "crates/ui-cpui/src/infra/instance_lock.rs",
+      "path": "crates/ghostty-config/Cargo.toml",
       "baseBlob": "0000000000000000000000000000000000000000",
-      "hunkSha256": "f15225a66262522372f7adacd6854511beac56eeae08228b10c84166de9457de",
+      "hunkSha256": "744307a4b176dbbc60aa72850ff50330c91b2869475b51e2505f85efaa0a079f",
       "category": "foundation",
       "canonical": [
+        {
+          "path": "src/lib/prefs/theme.ts",
+          "sha256": "ec18e13cbed7c0fb609b6c0a56bb9f1287575d27cb25efb8d9c483cb12d192fc"
+        },
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Manifest for the shared Ghostty config-resolution crate extracted for #1097"
+    },
+    {
+      "path": "crates/ghostty-config/src/lib.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "bde788a4b145d98e3d9555c9062ffc95ab62dc486a669b72a20378a97a6b0c89",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/theme.ts",
+          "sha256": "ec18e13cbed7c0fb609b6c0a56bb9f1287575d27cb25efb8d9c483cb12d192fc"
+        },
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared Ghostty config/theme resolution (palette, cursor, background-image) ported from server/ghostty/theme.ts for herdr-ui and ui-cpui (#1097, upstream #807)"
+    },
+    {
+      "path": "crates/herdr-ui/Cargo.toml",
+      "baseBlob": "2911a07e25cf5bb803da164a722adef1759df7d6",
+      "hunkSha256": "c191db5bdbff7753600fde00e79806a90b24027613d2107ba328f8f3b772aad9",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "herdr-ui manifest: ghostty-config path dep backing the #1097 shared extraction"
+    },
+    {
+      "path": "crates/ui-cpui/Cargo.toml",
+      "baseBlob": "5fbeb3bad3a65427cf7ee32442a7aa080b50041c",
+      "hunkSha256": "d5b1b776acbf3116e162231283dd52f4140e6f2990d84a5cb1a170533443a969",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "ui-cpui crate manifest: ghostty-config + image deps for terminal ghostty sync (#1097)"
+    },
+    {
+      "path": "crates/ui-cpui/src/appearance.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "8b86b8947cf9bda90689d5cb813cf2c841e419905221381b2bd1f806eae2dd35",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/theme.ts",
+          "sha256": "ec18e13cbed7c0fb609b6c0a56bb9f1287575d27cb25efb8d9c483cb12d192fc"
+        },
+        {
+          "path": "src/components/ThemeModeTiles.tsx",
+          "sha256": "8a77bec207faaf223ddcc181e5e55039e84b6a1ac15007e95a6c232ae0922b59"
+        }
+      ],
+      "reason": "AppearanceMode persistence (herdr-t3:appearance) feeding the #1097 ghostty sync"
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "88248f1db281b44bd7b9d72141397900d7de0e56",
+      "hunkSha256": "74429fba841b206d9b2f68af14317151e410ead2f9c8eb39cf9cd14ba8a53c10",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "c00d7272002abba41b4cafb5477355518c8b3316d062fcc36c81bc15e059fe01",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
         {
           "path": "docs/design/cpui/window.md",
           "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "Single-instance/session lock for the CPUI product host — window/app lifecycle parity with Electron sessionLock and GPUI instance_lock (#1085)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "4bcffad1ffeff641c5a9e834f87f3d4cc74261a5472fe447cc9548fcebcd993a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "45a46b996dba4ab20f7cc26f5ef7f3dcd9b5ca4ca3b4e8759ac810c54565edc7",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "df3415410f1f5c331f5c16e090e77ac5704115deb84633c65d5efa4514ac10ef",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "9f51bcbd9f219b7bc1c4f88785a2e2c0c185c5bce35664803b346d6385adec0b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "c175e1e92bec0011a0c5a971b9582d7aac657ff84a914e1b3fb377333292b4b4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "c2b1213aeb7b978274fdef3c80d52a4f702a16e5d2b571e1a885db7ab449dc09",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "5bfdf68402a18373f5c588e9b2e7fb59fd35be0bf927227d97b089f9bcea6e1b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "76d2b79baf515e4d4ba1d724fbc72dac9f71f73df1b5468b31b50ca1c8e0b099",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "9afa28f6c192b0dea093425376195253cad8532cb0520f0a357769acf2635364",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "b183fd39554903a166281929504659deda3838c82d7dd011e2bd7c04249e65fc",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "250c2ed5d7d6f99e7473f7f7a5c73b6d6b218409",
+      "hunkSha256": "02d697df8e52e208c01153ce8fd8d13c3ff93a07f36b6a015c11270dd5f7602f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     },
     {
       "path": "crates/ui-cpui/src/lib.rs",
-      "baseBlob": "a2afd68ea9aafc522f24f58de0aeb4cadcc2f4e9",
-      "hunkSha256": "f139992c1a7142752bba8ce76f1c049db1600e408530c15f3abfe6170b1d7c52",
+      "baseBlob": "1fd8f78b06ce445a30c9f93d08b683e2c84b64ba",
+      "hunkSha256": "226da4add75a80ecfeb1ad2f0359dbf62482d00a0100b8ff376fde3bcc418434",
       "category": "foundation",
       "canonical": [
         {
@@ -139,6 +423,19 @@
         }
       ],
       "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "a01321c0314e70176b259a02eeaaa63987003c75",
+      "hunkSha256": "dd2e027807242b645faa36b77349507c99ea2a0f54edf40f093cca608db8146e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)"
     }
   ],
   "quarantine": {
