@@ -1,0 +1,745 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.sidebar",
+  "level": "surface",
+  "case": "agents",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "role": [
+      {
+        "role": "button",
+        "label": "Attention",
+        "text": null,
+        "count": null,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "label": "Working",
+        "text": null,
+        "count": null,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "label": "Settled",
+        "text": null,
+        "count": null,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "hoxay\nhoxay home\nGo back\nGo forward\nSearch\nSearch workspaces\nNew workspace\nmy-app\n2t · 6p\nLocal Mac\nmy-app2t · 6pLocal Mac\nmy-app2t · 6pLocal Mac\napi-service\n1t · 4p\nLocal Mac\napi-service1t · 4pLocal Mac\napi-service1t · 4pLocal Mac\nmy-app2t · 6pLocal Macapi-service1t · 4pLocal Mac\nAttention\n1\nAttention1\nmy-app · main\nwaiting for approval\n!my-app · mainwaiting for approvalblocked\n!my-app · mainwaiting for approvalblocked\n!my-app · mainwaiting for approvalblocked\nDone\n1\nDone1\nWorking\n6\nWorking6\nmy-app · main\nbun test src/\np2\nmy-app · mainbun test src/p2working\nmy-app · mainbun test src/p2working\nmy-app · main\nbun test src/\np3\nmy-app · mainbun test src/p3working\nmy-app · mainbun test src/p3working\nmy-app · feature/auth\nwrite docs\nmy-app · feature/authwrite docsworking\nmy-app · feature/authwrite docsworking\napi-service\nvitest watch\napi-servicevitest watchworking\napi-servicevitest watchworking\nShow 2 more\nShow 2 more\nShow 2 more\nmy-app · mainbun test src/p2workingmy-app · mainbun test src/p3workingmy-app · feature/authwrite docsworkingapi-servicevitest watchworkingShow 2 more\nIdle\n1\nIdle1\nSettled\n1\nSettled1\nSettings\nWorkspaces",
+    "text_chars": 1163,
+    "node_count": 65,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "hoxay",
+        "bounds": {
+          "x": 52.0,
+          "y": 16.0,
+          "w": 40.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "hoxay home",
+        "bounds": {
+          "x": 52.0,
+          "y": 12.0,
+          "w": 40.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Go back",
+        "bounds": {
+          "x": 92.0,
+          "y": 12.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Go forward",
+        "bounds": {
+          "x": 120.0,
+          "y": 12.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Search",
+        "bounds": {
+          "x": 40.0,
+          "y": 66.5,
+          "w": 45.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search workspaces",
+        "bounds": {
+          "x": 40.0,
+          "y": 66.0,
+          "w": 172.0,
+          "h": 21.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "New workspace",
+        "bounds": {
+          "x": 224.0,
+          "y": 62.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "my-app",
+        "bounds": {
+          "x": 44.0,
+          "y": 107.0,
+          "w": 198.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2t · 6p",
+        "bounds": {
+          "x": 44.0,
+          "y": 127.0,
+          "w": 35.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Local Mac",
+        "bounds": {
+          "x": 87.0,
+          "y": 127.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "my-app2t · 6pLocal Mac",
+        "bounds": {
+          "x": 8.0,
+          "y": 101.0,
+          "w": 244.0,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "my-app2t · 6pLocal Mac",
+        "bounds": {
+          "x": 8.0,
+          "y": 101.0,
+          "w": 244.0,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "label",
+        "label": "api-service",
+        "bounds": {
+          "x": 44.0,
+          "y": 151.25,
+          "w": 198.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1t · 4p",
+        "bounds": {
+          "x": 44.0,
+          "y": 171.25,
+          "w": 33.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Local Mac",
+        "bounds": {
+          "x": 85.0,
+          "y": 171.25,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "api-service1t · 4pLocal Mac",
+        "bounds": {
+          "x": 8.0,
+          "y": 145.25,
+          "w": 244.0,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "api-service1t · 4pLocal Mac",
+        "bounds": {
+          "x": 8.0,
+          "y": 145.25,
+          "w": 244.0,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "list",
+        "label": "my-app2t · 6pLocal Macapi-service1t · 4pLocal Mac",
+        "bounds": {
+          "x": 8.0,
+          "y": 101.0,
+          "w": 244.0,
+          "h": 87.5
+        }
+      },
+      {
+        "role": "label",
+        "label": "Attention",
+        "bounds": {
+          "x": 36.0,
+          "y": 463.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1",
+        "bounds": {
+          "x": 236.0,
+          "y": 463.0,
+          "w": 6.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Attention1",
+        "bounds": {
+          "x": 8.0,
+          "y": 455.0,
+          "w": 244.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "my-app · main",
+        "bounds": {
+          "x": 46.0,
+          "y": 493.0,
+          "w": 196.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "waiting for approval",
+        "bounds": {
+          "x": 46.0,
+          "y": 509.0,
+          "w": 127.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "!my-app · mainwaiting for approvalblocked",
+        "bounds": {
+          "x": 8.0,
+          "y": 487.0,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "!my-app · mainwaiting for approvalblocked",
+        "bounds": {
+          "x": 8.0,
+          "y": 487.0,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "list",
+        "label": "!my-app · mainwaiting for approvalblocked",
+        "bounds": {
+          "x": 8.0,
+          "y": 487.0,
+          "w": 244.0,
+          "h": 39.085693359375
+        }
+      },
+      {
+        "role": "label",
+        "label": "Done",
+        "bounds": {
+          "x": 36.0,
+          "y": 534.085693359375,
+          "w": 31.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1",
+        "bounds": {
+          "x": 236.0,
+          "y": 534.085693359375,
+          "w": 6.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Done1",
+        "bounds": {
+          "x": 8.0,
+          "y": 526.085693359375,
+          "w": 244.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Working",
+        "bounds": {
+          "x": 36.0,
+          "y": 566.085693359375,
+          "w": 48.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "6",
+        "bounds": {
+          "x": 234.0,
+          "y": 566.085693359375,
+          "w": 8.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Working6",
+        "bounds": {
+          "x": 8.0,
+          "y": 558.085693359375,
+          "w": 244.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "my-app · main",
+        "bounds": {
+          "x": 46.0,
+          "y": 596.085693359375,
+          "w": 196.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "bun test src/",
+        "bounds": {
+          "x": 46.0,
+          "y": 612.085693359375,
+          "w": 81.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "p2",
+        "bounds": {
+          "x": 135.0,
+          "y": 614.085693359375,
+          "w": 15.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "my-app · mainbun test src/p2working",
+        "bounds": {
+          "x": 8.0,
+          "y": 590.085693359375,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "my-app · mainbun test src/p2working",
+        "bounds": {
+          "x": 8.0,
+          "y": 590.085693359375,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "label",
+        "label": "my-app · main",
+        "bounds": {
+          "x": 46.0,
+          "y": 642.835693359375,
+          "w": 196.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "bun test src/",
+        "bounds": {
+          "x": 46.0,
+          "y": 658.835693359375,
+          "w": 81.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "p3",
+        "bounds": {
+          "x": 135.0,
+          "y": 660.835693359375,
+          "w": 15.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "my-app · mainbun test src/p3working",
+        "bounds": {
+          "x": 8.0,
+          "y": 636.835693359375,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "my-app · mainbun test src/p3working",
+        "bounds": {
+          "x": 8.0,
+          "y": 636.835693359375,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "label",
+        "label": "my-app · feature/auth",
+        "bounds": {
+          "x": 46.0,
+          "y": 689.585693359375,
+          "w": 196.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "write docs",
+        "bounds": {
+          "x": 46.0,
+          "y": 705.585693359375,
+          "w": 68.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "my-app · feature/authwrite docsworking",
+        "bounds": {
+          "x": 8.0,
+          "y": 683.585693359375,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "my-app · feature/authwrite docsworking",
+        "bounds": {
+          "x": 8.0,
+          "y": 683.585693359375,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 22.0,
+          "y": 747.210693359375,
+          "w": 12.0,
+          "h": 12.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "api-service",
+        "bounds": {
+          "x": 46.0,
+          "y": 736.335693359375,
+          "w": 196.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "vitest watch",
+        "bounds": {
+          "x": 46.0,
+          "y": 752.335693359375,
+          "w": 78.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "api-servicevitest watchworking",
+        "bounds": {
+          "x": 8.0,
+          "y": 730.335693359375,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "api-servicevitest watchworking",
+        "bounds": {
+          "x": 8.0,
+          "y": 730.335693359375,
+          "w": 244.0,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "label",
+        "label": "Show 2 more",
+        "bounds": {
+          "x": 44.0,
+          "y": 785.085693359375,
+          "w": 85.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Show 2 more",
+        "bounds": {
+          "x": 8.0,
+          "y": 777.085693359375,
+          "w": 244.0,
+          "h": 36.0
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Show 2 more",
+        "bounds": {
+          "x": 8.0,
+          "y": 777.085693359375,
+          "w": 244.0,
+          "h": 36.0
+        }
+      },
+      {
+        "role": "list",
+        "label": "my-app · mainbun test src/p2workingmy-app · mainbun test src/p3workingmy-app · feature/authwrite docsworkingapi-servicevitest watchworkingShow 2 more",
+        "bounds": {
+          "x": 8.0,
+          "y": 590.085693359375,
+          "w": 244.0,
+          "h": 201.142822265625
+        }
+      },
+      {
+        "role": "label",
+        "label": "Idle",
+        "bounds": {
+          "x": 36.0,
+          "y": 799.228515625,
+          "w": 22.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1",
+        "bounds": {
+          "x": 236.0,
+          "y": 799.228515625,
+          "w": 6.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Idle1",
+        "bounds": {
+          "x": 8.0,
+          "y": 791.228515625,
+          "w": 244.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Settled",
+        "bounds": {
+          "x": 36.0,
+          "y": 831.228515625,
+          "w": 42.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1",
+        "bounds": {
+          "x": 236.0,
+          "y": 831.228515625,
+          "w": 6.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Settled1",
+        "bounds": {
+          "x": 8.0,
+          "y": 823.228515625,
+          "w": 244.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Settings",
+        "bounds": {
+          "x": 8.0,
+          "y": 860.0,
+          "w": 32.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "",
+        "bounds": {
+          "x": 8.0,
+          "y": 860.0,
+          "w": 32.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "list",
+        "label": "",
+        "bounds": {
+          "x": 8.0,
+          "y": 860.0,
+          "w": 244.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "Workspaces",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 260.0,
+          "h": 900.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 14,
+    "svg": 12,
+    "img": 1
+  },
+  "perf": {
+    "frame_ms": 0.117208,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.sidebar__agents__dark.png"
+  }
+}

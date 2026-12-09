@@ -1,0 +1,390 @@
+# cpui 0.1.2 local patch (hoxay #939 / #908 CPUI migration)
+
+Vendored crates.io cpui 0.1.2 (Apache-2.0, LICENSE and NOTICE included),
+selected via `[patch.crates-io]` to add one API:
+
+`Ui::with_theme(theme, f)` in `src/ui.rs` — runs `f` with `theme` as the
+current theme and restores the previous theme afterwards, **without**
+marking the interface unsettled.
+
+Why: `ui.text_input` reads control metrics, colors and radius from
+`ui.ctx.theme` while its element is constructed (`Widget::show`). The
+T3 `Input`/`Textarea` size rungs do not map onto cpui's three `Size`
+slots, so `components/input.rs` scopes a per-instance theme clone per
+widget. Routing that through `Ui::set_theme` calls
+`Context::resolve_theme`, which sets `settle = true` on every theme
+change — and because the scope is restored within the same build pass,
+every pass ends unsettled and `Context::draw` rebuilds up to
+`MAX_PASSES` (4) times per frame. Measured on `surfaces.textgen`
+ready-full: ~9–25 ms/frame with `set_theme`, ~3 ms without.
+
+`with_theme` swaps `ctx.theme` directly for the duration of the widget
+construction only. `TextInput::show` captures everything it needs
+(metrics via `control.font/padding/height`, colors, radius) into
+`Style`/layout values while `f` runs, so layout and paint see the
+restored app theme and the swap leaves no trace.
+
+Manifest note: `[[example]]`/`[[test]]` target sections and
+`[dev-dependencies]` were stripped from the vendored `Cargo.toml` (the
+crate's own test suite is not part of this workspace), and an empty
+`[workspace]` table was appended so the crate is not absorbed into the
+hoxay workspace. `Cargo.toml.orig` keeps the published manifest.
+
+Second addition — CSS `line-height` support for text:
+
+`Theme::text_leading: Option<fn(f32) -> Option<f32>>` (`src/theme.rs`)
+lets an app supply a per-font-size line box height, like a stylesheet's
+`line-height` for each `font-size`; `Element<Text>::line_height(px)`
+(`src/ui/text.rs`) overrides it per element. The resolved value is
+stored on `Content::Text` and honored by single-line layout
+(`Ui::text_node`), wrapped-line layout and hit-testing
+(`Context::wrap_texts`, `Context::text_rows`) and paint
+(`src/paint.rs`); `Ui::line_height` — used by cpui's own widgets for
+row/control metrics — resolves through the same hook. With no
+`line_height` and no theme hook, behavior is unchanged (natural
+ascent + descent, wrapped advance `max(1.5·size, line)`).
+
+hoxay uses this to reproduce Tailwind `text-*`/`leading-*` line boxes:
+`crates/ui-cpui/src/app/story.rs::cpui_theme` installs a px→line-height
+table for the `text-*` scale, and components set `line_height`
+explicitly where the Web source uses `leading-*`. Upstream report:
+<https://github.com/DEEIX-AI/cpui/issues/74> (filed with the opsz work;
+see `vendor/cpui-render/PATCH.md`).
+
+Third addition — CSS-faithful column cross alignment:
+
+`Style::column()` (`src/style.rs`) defaults `cross` to
+`Align::Stretch` instead of `Align::Start`. CSS `flex-col` defaults
+`align-items` to `stretch`, so block-level children (including bare
+text, which becomes an anonymous flex item) fill the container's
+cross size; cpui's `Start` default shrink-wrapped every column child,
+producing systematic width/position diffs against the web leg.
+`Style::row()` keeps `Center` and `Style::stack()`/`Style::default()`
+keep `Start` — overlays and leaf boxes are unaffected. Components opt
+out per-container with `items_start`/`items_center`/`items_end`, same
+as Tailwind `items-*`.
+
+This is a deliberate divergence from upstream's immediate-mode
+defaults rather than a bug fix, so it is hoxay-local and not reported
+upstream.
+
+Fourth addition — CSS `box-shadow` spread:
+
+`Shadow` gains `spread: f32` (`src/style.rs`); `Style::shadow` keeps
+its `(blur, offset, color)` signature with `spread = 0`, and
+`Style::shadow_spread(blur, offset, spread, color)` (forwarded on
+`Container` via the `styled!` macro in `src/ui/container.rs`) accepts
+a CSS spread radius. `decorate` (`src/paint.rs`) folds the spread
+into the shadow shape rect (inset by `-spread` on every side, size
+clamped at 0) and the corner radius (`radius + spread`, clamped at 0)
+before calling `Frame::shadow`, which has no spread parameter.
+`Style::mix` shadow interpolation blends spread through a dedicated
+`blend_shadow` helper.
+
+hoxay uses this for `dialog-glass`'s
+`box-shadow: 0 24px 64px -24px rgb(0 0 0 / 65%)` (light) /
+`0 24px 72px -20px rgb(0 0 0 / 90%)` (dark) in
+`crates/ui-cpui/src/components/overlays/dialog.rs`.
+
+Upstream report for the theme API:
+<https://github.com/DEEIX-AI/cpui/issues/72>.
+Remove the reported patches when upstream cpui ships equivalents;
+keep the column-stretch divergence regardless.
+
+Fifth addition — CSS `box-sizing: border-box` layout:
+
+`src/layout.rs` adds `border_w(style)` (the uniform border width from
+`style.border`) and folds it into the four places padding already
+participates: auto-size `fit` adds `2 * border` to the padded content
+size on each axis, `grow` subtracts it from the space distributed to
+children, `place_lines`/`place` inset the content origin and inner
+size by border + padding, and `baseline_of` offsets the top inset and
+inner height by border. Upstream cpui strokes borders *inside* the
+layout bounds and never reserves space for them, so every
+auto-sized bordered box came out ~2px short per axis versus the Web
+leg's border-box model — the dominant residual in the story pixel
+axis. With the patch, bordered containers size and place children
+exactly like CSS `box-sizing: border-box` (the only model the Web
+leg uses; Tailwind preflight sets it globally).
+
+hoxay-local divergence rather than an upstream bug report: upstream's
+border-inside-bounds model is self-consistent for its own widgets, and
+switching the default changes every bordered element's metrics. The
+patch only affects nodes whose `style.border` is set, so unbordered
+layout is bit-identical.
+
+Sixth addition — exact-width line breaking:
+
+`Context::wrap_texts` (`src/context/text.rs`) previously wrapped and
+ellipsized against `width + 0.5`, a half-pixel slack. With
+cpui-render's `trak` tracking applied (see `vendor/cpui-render/
+PATCH.md`), measured advances match CoreText to ~0.001px, so text that
+CoreText/Chromium wraps at the true content width stayed on one line
+here whenever its measure landed in `(width, width + 0.5]` — e.g.
+`ui.popover` "Two agents finished their runs." (222.148px in a 222px
+box). The slack is removed; wrapping and truncation now break at the
+laid-out width exactly, matching CSS line breaking.
+
+Seventh addition — unclamped float placement:
+
+`Place::At` routes through `float_origin`, which clamps every float
+`FLOAT_GAP` (4px) inside the window edges. That is correct for real
+popovers, but hoxay's hidden form surrogates (Base UI visually-hidden
+inputs/icons that the Web leg observes as 1×1 nodes at the literal
+document origin) were landing at (4,4) instead of (0,0) — a geometry
+diff on every story containing one. `Place::Exact(x, y)` places a float
+at exact window coordinates with no edge clamp; only the degenerate
+surrogate emitters use it.
+
+Eighth addition — IME target for `ui.custom` (hoxay #1016 / L1c):
+
+`CustomOptions::ime()` (`src/ui/painter.rs`) + handling in
+`Ui::custom` (`src/ui/canvas.rs`): a custom element can now be the
+window's input-method target. While it is the last `.ime()` element
+painted in a frame, `ctx.ime` carries an `ImeTarget` for it, so the
+platform delivers composition events and anchors the candidate window
+at the element's bounds (last frame's rect — the same one-frame lag
+the canvas caret has). Committed text and preedit still arrive through
+`Input::text`/`Input::preedit`, which the terminal host already feeds
+to the surface.
+
+Why: the terminal mounts are `ui.custom` + `App::paint` elements, not
+`ui.canvas`, so cpui 0.1.2 offered no way to give them IME. cpui has
+no absolute positioning or margins, so an `.ime()` canvas cannot be
+overlaid on the mount — the mount itself must be the target. Only the
+focused mount sets `.ime()`; last-`.ime()`-wins semantics make the
+single-target rule explicit.
+
+Ninth addition — window chrome (`Options::title_bar`, ADR-0042 / #1014):
+
+`Options::title_bar(TitleBarStyle)` (`src/app.rs`) selects the native
+window chrome: `Default` keeps winit's decorated frame,
+`HiddenInset { traffic_light_position }` applies the macOS
+`titleBarStyle: "hiddenInset"` contract (NSWindow
+`FullSizeContentView` + transparent/hidden titlebar + traffic-light
+repositioning, `src/platform/apple/title_bar.rs`), and
+`HiddenOverlay { height, color, symbol_color }` is the Windows
+`titleBarStyle: "hidden"` + `titleBarOverlay` shape (currently the DWM
+caption-color/dark-mode subset, `src/platform/windows/title_bar.rs`).
+`platform::apply_title_bar` runs at window creation
+(`src/app/runner.rs`) and `platform::sync_title_bar` re-applies the
+mutable parts on `Resized`/`ScaleFactorChanged`/`ThemeChanged`
+(`src/app/view.rs`) — the Electron `syncMacosWindowButtons` /
+`syncWindowChrome` analogue.
+
+Tenth addition — window drag regions (`Container::window_drag`,
+ADR-0042): a container can declare itself a window-drag region. Its
+hit rect is recorded per frame (`Context::draggables`/`drag_hits`),
+and a primary press inside it calls `Window::drag_window()` during
+the mouse-down event — required because winit's macOS
+`drag_window` is `performWindowDragWithEvent:` on the current event.
+Any other widget under the pointer keeps the press, matching
+`-webkit-app-region: drag` plus implicitly interactive descendants.
+
+Eleventh addition — display scale access (`Ui::scale_factor`,
+ADR-0042): exposes the renderer's scale factor so app code can snap
+raster work to physical pixels and record DPI evidence; all layout
+stays in logical pixels.
+
+hoxay-local: the Electron-canonical chrome contract
+(`docs/design/cpui/window.md`) has no upstream equivalent, so this is
+a deliberate divergence pending an upstream report; the vendored
+crate makes it a reviewable patch surface rather than a fork.
+
+Twelfth addition — Windows hidden caption + window controls
+(ADR-0042): `Options::title_bar(TitleBarStyle::HiddenOverlay{..})`
+(`src/platform/windows/title_bar.rs`) strips `WS_CAPTION` via
+`SetWindowLongPtrW`/`SetWindowPos(SWP_FRAMECHANGED)` — keeping
+`WS_THICKFRAME`/`WS_SYSMENU`/min/max boxes so the invisible resize
+border and snap layouts survive, unlike `with_decorations(false)` —
+then `DwmExtendFrameIntoClientArea` with -1 margins ("sheet of glass")
+keeps the DWM frame, rounded corners and border hit-testing, and the
+existing `DWMWA_CAPTION_COLOR`/`DWMWA_TEXT_COLOR`/immersive-dark
+attributes theme what little non-client UI remains. `HiddenOverlay`'s
+`color`/`symbol_color` are `Option<Color>`: `None` resolves to the
+live `Theme`'s `surface`/`foreground`, and `apply_title_bar`/
+`sync_title_bar` now take the current `&Theme` so an appearance flip
+re-tints the DWM caption attributes on `ThemeChanged` (previously the
+creation-time constants went stale — the documented residual is
+closed). winit owns the
+wndproc and exposes no `WM_NCHITTEST` hook, so drag reuses
+`Window::drag_window` (it posts `WM_NCLBUTTONDOWN`/`HTCAPTION`
+itself); caption buttons are app-drawn and reach the OS through new
+`Ui::minimize_window`/`Ui::toggle_maximized`/`Ui::is_maximized`
+(`Context` pending flags → `FrameOutput` → `set_minimized`/
+`set_maximized`, maximized state refreshed from `is_maximized()` each
+frame). `Ui::close_window` already existed. `HiddenInset` remains
+macOS-only (dark-mode sync on Windows).
+
+Thirteenth addition — offscreen input injection (`Context::inject_input`,
+hoxay #938 / L1d): queues synthetic `Input` for the next
+`Context::frame`, the test-host counterpart of the window runner
+filling `input` from platform events. `#[doc(hidden)]`; per-frame
+fields clear via `Input::end_frame`, held state (`pointer`, `down`)
+persists until changed — matching a real press-drag-release. Used by
+the isolated-session live evidence (`crates/ui-cpui/tests/`).
+
+Fourteenth addition — focus probes (`Ui::focused_text`,
+`Ui::focused_in_popup`, hoxay #908 / L1c): read-only predicates over
+the per-pass focus registries — `editables` (text fields),
+`menu_items` and `modal`. They reflect the current build pass, so the
+app captures them after painting and applies them to chord dispatch
+one frame later. Needed because `input.shortcuts` reports every key
+event regardless of which widget holds focus; the Web chord guard
+(`isEditableTarget` + `[role=dialog],[role=menu]` closest-checks in
+`WorkspaceCanvas.tsx`) has no other CPUI analogue.
+
+Fifteenth addition — full mouse-button edges + raw modifiers
+(`Input`, hoxay #908 / L1c): `Input` gains `secondary_released`,
+`secondary_down`, `middle`/`middle_released`/`middle_down`, `ctrl`
+and `alt`. `app/view.rs` handles `MouseButton::Middle` press/release,
+the previously-dropped Right release, tracks per-button held state,
+and records the physical Control/Option keys separately from the
+platform `command` shortcut modifier. Needed for SGR mouse reporting:
+terminals encode all three buttons and the Ctrl/Alt/Shift modifiers;
+the aggregate previously kept only primary edges, a secondary press
+edge and Shift/Command.
+
+Sixteenth addition — `TextInput::min_h` (hoxay #1024):
+
+`Element<TextInput>::min_h(px)` (`src/ui/text_input.rs`) sets a
+`min_height` floor on the framed style, applied after the
+rows-derived fixed height so CSS `min-height` semantics hold (the
+layout clamps a fixed height upward). hoxay's ported `Textarea`
+callers pass `min-h-16` (64px); `ui.textarea`'s `multiline(3)`
+computes 68px at the story theme and there was no way to express the
+floor without changing the single-line inputs' `control_height`.
+
+Seventeenth addition — IME caret override for `ui.custom`
+(`CustomOptions::ime_caret`, hoxay #1034): `CustomOptions` gains
+`ime_caret: Option<Rect>` (`src/ui/painter.rs`) plus the
+`CustomOptions::ime_caret(rect)` builder. In `Ui::custom`'s `.ime()`
+branch (`src/ui/canvas.rs`), a set `ime_caret` replaces the
+element-bounds default for `ImeTarget.caret`, in the same
+content-box-relative space `Painter::ime_caret` uses for canvases
+(`Context::after_layout` adds the node's padding offset). The hoxay
+terminal mount passes its engine-reported cell-grid anchor
+(`HostRequest::ImeAnchor`) here so the candidate window opens at the
+composition caret instead of the mount's top-left.
+
+`CustomOptions` drops its `Eq` derive: `Rect` holds `f32` and cannot
+be `Eq`. `PartialEq`/`Copy`/`Default` are unchanged; nothing in the
+workspace relied on `Eq`.
+
+Eighteenth addition — window-active query (hoxay #954):
+
+`cpui_render::Renderer` stores the `set_foreground`/`set_occluded`
+flags and exposes `is_active()` (`foreground && !occluded`); `Ui`
+gains `window_active()` delegating to it (`src/ui.rs`). The flags
+were previously write-only side effects (Apple idle-buffer
+purgeable), so app code had no way to observe window focus or
+occlusion. hoxay's toast auto-dismiss port needs the web's
+`document.visibilityState === "visible" && document.hasFocus()`
+analogue to pause `dismissAfterVisibleMs` budgets while the window
+is unfocused or fully covered.
+
+Nineteenth addition — Windows captionless `WM_NCCALCSIZE` wndproc
+subclass (hoxay #1045): `platform/windows/title_bar.rs` `strip_caption`
+now installs a `GWLP_WNDPROC` subclass (`captionless_wndproc`) in
+addition to clearing `WS_CAPTION`, applying `SWP_FRAMECHANGED`, and
+extending the DWM glass frame. Real-hardware probing on Windows 11
+build 26320.10022 showed post-creation `WS_CAPTION` removal has no
+effect on non-client metrics: winit's wndproc owns `WM_NCCALCSIZE` and,
+because the window was created with `WindowFlags::MARKER_DECORATIONS`,
+delegates it to `DefWindowProc`, so the standard frame keeps drawing a
+native 31px caption above the app's own topbar. The subclass
+intercepts `WM_NCCALCSIZE` only — `rgrc[0]` stays the proposed window
+rect (client = whole window) or becomes the monitor work area when
+`IsZoomed`, mirroring winit's undecorated path — and forwards every
+other message to the original wndproc via `CallWindowProcW`; original
+procs are tracked per-`HWND` in a `Mutex<HashMap>` and restored on
+`WM_NCDESTROY`. `WS_THICKFRAME`/`WS_SYSMENU`/min/max box bits stay, so
+native resize borders, edge-snap and the system menu are unchanged.
+`windows-sys` gains the `Win32_Graphics_Gdi` feature for
+`MonitorFromRect`/`GetMonitorInfoW`/`MONITORINFO`.
+
+Twentieth addition — traffic-light placement fix (hoxay #938 L1a
+real-machine verification): `position_traffic_lights` measured the
+titlebar container against `[NSWindow frame].size.height` (the full
+window height) instead of the titlebar strip height, so the buttons
+were placed ~one window-height above the window — invisible in the
+AX tree at `window.top - (frame.h - titlebar.h)` and unreachable by
+synthetic clicks, while `AXPress` kept working and masked the defect.
+Ported GPUI 0.2.2's `move_traffic_light` algorithm verbatim in
+spirit: `titlebar_h = frame.h - contentLayoutRect.h`, per-button
+`setFrame:` preserving each button's own size, and inter-button
+spacing measured from the real frames (`min.origin.x -
+close.origin.x`) instead of a fixed pitch. Verified on macOS real
+hardware: AX frames now report on-screen positions (e.g. `zoom` at
+window + ~(61,18)) and a synthetic CGEvent click on the zoom button
+toggles window zoom.
+
+Twenty-first addition — `TextInput::escape_clears` (hoxay #1015 L1b
+search parity): the editor's `Key::Escape` arm unconditionally dropped
+focus (`ctx.focus = None`), so an app-level "Escape clears the query"
+handler could never observe the key without also losing focus. The new
+opt-in flag clears the value, resets the caret, relayouts, reports
+`changed`, and keeps focus — matching the canonical sidebar search
+`onSearchKeyDown` (`Escape → setQuery("")`, input stays focused).
+Default (`false`) preserves the stock blur-on-Escape for every other
+input.
+
+Twenty-second addition — tracked scroll areas (hoxay #1015 L1b
+overflow-chevron / scroll-into-view unblock): `Ui::scroll` allocates
+its `Kind::Scroll` id internally, so app code could never observe a
+scroll area's offset, viewport or content extent — the canonical tab
+strips' overflow chevrons and active-tab scrollIntoView had no data
+source. `Ui::scroll_handle()` pre-allocates the area's id slot;
+`Ui::scroll_tracked(handle)` binds the area to it (`Mode::ScrollId` →
+`scroll_area_as` skips its own `next_id`, keeping the positional id
+sequence consistent); `Ui::scroll_metrics(handle)` reads last frame's
+`ScrollState` as `ScrollMetrics { offset, viewport, extent, overflow,
+horizontal }`; `Ui::set_scroll_offset(handle, px)` queues a request in
+`Context::scroll_pending`, consumed by `scroll_state` as the area next
+opens so it lands on the following build pass. Pending entries are
+dropped with their scroll state in the per-frame retain sweep.
+
+Twenty-third addition — unstyled text input (`TextInput::unstyled`,
+hoxay #1015 L1b search parity): the sidebar search row is a styled
+hover surface with a chromeless `SidebarInput` inside it, not a framed
+`ui.text_input`. `unstyled` drops the frame and padding like the
+combobox-only `bare` path but keeps the plain `TextInput` AccessKit
+role, so the search field stays a text field instead of being
+misreported as a combobox.
+
+Twenty-fourth addition — custom-aware base hoisting
+(`Context::declare_hints`, `src/context/damage.rs`, hoxay #1015 L1b
+panel-grain parity): the base-rect optimization hoists every plain
+opaque background into `frame.base`, which the renderer paints before
+all nodes. `ui.custom` elements paint arbitrary content in tree order
+and can act as an underlay — the surface-grain layer is exactly that —
+but a hoisted background always lands *under* the custom regardless of
+document order, so later opaque fills (e.g. the right panel's
+`bg-background`) were being covered by the grain instead of covering
+it. `declare_hints` now finds the first base-layer `Content::Custom`
+node and only allows hoisting for nodes before it; later backgrounds
+paint inline at their tree position. Frames without base-layer
+customs are bit-identical to upstream.
+
+Twenty-fifth addition — per-placement anchor gap
+(`Place::Anchored { gap }`, `src/layout.rs`, hoxay #1015 L1b menu
+parity): the anchored-placement `beside` helper hardcoded `FLOAT_GAP`
+between the anchor and the float, but the canonical Web menus carry a
+`sideOffset` prop — `MenuPopup`/`ContextMenuContent` default to 4
+(`FLOAT_GAP`), while the right-panel "+" add menu uses 6. `Anchored`
+gains a `gap` field threaded through `float_origin`/`beside` (window
+edge margins stay at `FLOAT_GAP`); `FLOAT_GAP` is exported so product
+code can name the default. `Place::Below` is unchanged at 4px.
+
+Twenty-sixth addition — canonical stroke icons (`Cmd::IconStrokes`,
+`Painter::icon_strokes`, `src/element.rs`/`src/paint.rs`/
+`src/ui/painter.rs`, hoxay #1015 L1b glyph parity): cpui-icons'
+`IconName` set is a different stroke approximation family, so the
+Electron canonical's `lucide-react` glyphs could not be reproduced.
+`ui-cpui` now generates flattened lucide segment tables
+(`scripts/icons/gen-lucide.ts` → `lucide.rs`) and paints them through
+`Painter::icon_strokes`: the rect is pixel-snapped, each segment is
+emitted as a round-capped `Stroke::Line` scaled from the icon grid,
+and joins approximate lucide's round linejoin. Damage hashing uses
+pointer+length identity of the static segment table — a given icon
+always hashes identically, so repaints stay stable.

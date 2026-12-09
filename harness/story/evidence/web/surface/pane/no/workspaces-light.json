@@ -1,0 +1,198 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.pane-grid",
+  "level": "surface",
+  "case": "no-workspaces",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "No workspaces",
+        "ok": true
+      },
+      {
+        "want": "Local Mac has no workspaces in this herdr session.",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "button",
+        "label": "New workspace",
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "No workspaces\nLocal Mac has no workspaces in this herdr session.\nNew workspace",
+    "text_chars": 78,
+    "node_count": 11,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "No workspacesLocal Mac has no workspaces in this herdr session. New workspace",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "No workspacesLocal Mac has no workspaces in this herdr session. New workspace",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "No workspacesLocal Mac has no workspaces in this herdr session. New workspace",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 170
+        }
+      },
+      {
+        "role": "div",
+        "label": "No workspacesLocal Mac has no workspaces in this herdr session.",
+        "bounds": {
+          "x": 565.34375,
+          "y": 64,
+          "w": 309.3125,
+          "h": 46
+        }
+      },
+      {
+        "role": "div",
+        "label": "No workspaces",
+        "bounds": {
+          "x": 658.96875,
+          "y": 64,
+          "w": 122.0625,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Local Mac has no workspaces in this herdr session.",
+        "bounds": {
+          "x": 565.34375,
+          "y": 92,
+          "w": 309.3125,
+          "h": 18
+        }
+      },
+      {
+        "role": "div",
+        "label": "New workspace",
+        "bounds": {
+          "x": 528,
+          "y": 126,
+          "w": 384,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "New workspace",
+        "bounds": {
+          "x": 648.796875,
+          "y": 126,
+          "w": 142.390625,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 656.796875,
+          "y": 132,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 660.1301879882812,
+          "y": 140,
+          "w": 9.3333740234375,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 664.796875,
+          "y": 135.3333282470703,
+          "w": 0,
+          "h": 9.333343505859375
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.00866666667163372,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.pane-grid__no-workspaces__light.png"
+  }
+}

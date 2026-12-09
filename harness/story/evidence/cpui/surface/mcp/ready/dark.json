@@ -1,0 +1,768 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.mcp",
+  "level": "surface",
+  "case": "ready",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "SESSION TARGET",
+        "ok": true
+      },
+      {
+        "want": "resolved via",
+        "ok": true
+      },
+      {
+        "want": "reachable",
+        "ok": true
+      },
+      {
+        "want": "ACCESS LEVELS",
+        "ok": true
+      },
+      {
+        "want": "read-only (default)",
+        "ok": true
+      },
+      {
+        "want": "t3 mapping:",
+        "ok": true
+      },
+      {
+        "want": "TOOL TABLE",
+        "ok": true
+      },
+      {
+        "want": "herdr_sessions_list",
+        "ok": true
+      },
+      {
+        "want": "session.list",
+        "ok": true
+      },
+      {
+        "want": "SIBLING PLUGIN AVAILABILITY",
+        "ok": true
+      },
+      {
+        "want": "rebuildup.secrets",
+        "ok": true
+      },
+      {
+        "want": "DIAGNOSTICS",
+        "ok": true
+      },
+      {
+        "want": "upstream gaps:",
+        "ok": true
+      },
+      {
+        "want": "error codes: session_unreachable, access_denied",
+        "ok": true
+      },
+      {
+        "want": "contract herdr-plugins.mcp/v1 (stable) · plugin rebuildup.mcp v0.9.0",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Refresh mcp",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "button",
+            "label": "Refresh mcp",
+            "text": null,
+            "count": null,
+            "matched": 1,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "surface.mcp__ready__dark__post-0.png"
+    }
+  ],
+  "observed": {
+    "text": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugin contracts to outside MCP clients. Read-only: serve is never spawned and MCP tools are never invoked here; access levels are negotiated per client at serve time.\nRefresh\nRefresh mcp\nSESSION TARGET\nSession target\nresolved via \n--session flag\nsession work\n/tmp/herdr.sock\nreachable\nlive session work\nexplicit session flag wins over HERDR_SESSION\nnegotiated for this probe: \nread-only\n — each MCP client negotiates its own level via --access-level at serve time\nACCESS LEVELS\nAccess levels\nread-only (default)\nsupervised\nfull\nread-only observes; supervised confirms mutations; full executes\nt3 mapping:\nfull → execute\nread-only → observe\nsupervised → confirm\nTOOL TABLE \n(3 tools — served inside `mcp serve`, never invoked here)\nTool table (3 tools — served inside `mcp serve`, never invoked here)\nherdr_sessions_list\nread-only\nimplemented\n→ session.list\nherdr_pane_read\nsupervised\nimplemented\n→ pane.read\nherdr_future_tool\n?\nnot_implemented\nSIBLING PLUGIN AVAILABILITY\nSibling plugin availability\nrebuildup.projects\navailable\nvia plugin_list\nherdr-plugins.projects/v1\nrebuildup.secrets\nunavailable\nherdr-plugins.secrets/v1\nplugin disabled\nDIAGNOSTICS\nDiagnostics\nsurfaces:\nevents: stable\nmutation: not_implemented\nread: stable\nremote: excluded (tracking hoxay#512) — v1 is local-stdio only\nserve is spawned per MCP client, never by hoxay\nupstream gaps:\npane.write is not exposed at read-only\nerror codes: session_unreachable, access_denied\ncontract herdr-plugins.mcp/v1 (stable) · plugin rebuildup.mcp v0.9.0",
+    "text_chars": 1648,
+    "node_count": 61,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugin contracts to outside MCP clients. Read-only: serve is never spawned and MCP tools are never invoked here; access levels are negotiated per client at serve time.",
+        "bounds": {
+          "x": 36.0,
+          "y": 36.0,
+          "w": 1285.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1351.0,
+          "y": 40.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh mcp",
+        "bounds": {
+          "x": 1329.0,
+          "y": 36.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "SESSION TARGET",
+        "bounds": {
+          "x": 36.0,
+          "y": 80.0,
+          "w": 94.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Session target",
+        "bounds": {
+          "x": 36.0,
+          "y": 80.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "resolved via ",
+        "bounds": {
+          "x": 45.0,
+          "y": 109.0,
+          "w": 66.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "--session flag",
+        "bounds": {
+          "x": 111.0,
+          "y": 109.0,
+          "w": 93.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "session work",
+        "bounds": {
+          "x": 216.0,
+          "y": 109.0,
+          "w": 68.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/tmp/herdr.sock",
+        "bounds": {
+          "x": 296.0,
+          "y": 109.0,
+          "w": 100.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "reachable",
+        "bounds": {
+          "x": 412.0,
+          "y": 112.0,
+          "w": 49.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "live session work",
+        "bounds": {
+          "x": 477.0,
+          "y": 109.0,
+          "w": 89.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "explicit session flag wins over HERDR_SESSION",
+        "bounds": {
+          "x": 45.0,
+          "y": 127.0,
+          "w": 1350.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "negotiated for this probe: ",
+        "bounds": {
+          "x": 45.0,
+          "y": 145.0,
+          "w": 137.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read-only",
+        "bounds": {
+          "x": 190.0,
+          "y": 148.0,
+          "w": 48.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": " — each MCP client negotiates its own level via --access-level at serve time",
+        "bounds": {
+          "x": 246.0,
+          "y": 145.0,
+          "w": 396.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ACCESS LEVELS",
+        "bounds": {
+          "x": 36.0,
+          "y": 184.0,
+          "w": 88.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Access levels",
+        "bounds": {
+          "x": 36.0,
+          "y": 184.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read-only (default)",
+        "bounds": {
+          "x": 45.0,
+          "y": 213.0,
+          "w": 99.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "supervised",
+        "bounds": {
+          "x": 150.0,
+          "y": 213.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "full",
+        "bounds": {
+          "x": 214.0,
+          "y": 213.0,
+          "w": 17.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read-only observes; supervised confirms mutations; full executes",
+        "bounds": {
+          "x": 45.0,
+          "y": 233.0,
+          "w": 1350.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "t3 mapping:",
+        "bounds": {
+          "x": 45.0,
+          "y": 253.0,
+          "w": 63.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "full → execute",
+        "bounds": {
+          "x": 120.0,
+          "y": 253.0,
+          "w": 74.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read-only → observe",
+        "bounds": {
+          "x": 206.0,
+          "y": 253.0,
+          "w": 109.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "supervised → confirm",
+        "bounds": {
+          "x": 327.0,
+          "y": 253.0,
+          "w": 114.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "TOOL TABLE ",
+        "bounds": {
+          "x": 36.0,
+          "y": 292.0,
+          "w": 71.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "(3 tools — served inside `mcp serve`, never invoked here)",
+        "bounds": {
+          "x": 36.0,
+          "y": 292.0,
+          "w": 305.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Tool table (3 tools — served inside `mcp serve`, never invoked here)",
+        "bounds": {
+          "x": 36.0,
+          "y": 292.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "herdr_sessions_list",
+        "bounds": {
+          "x": 45.0,
+          "y": 321.0,
+          "w": 1205.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read-only",
+        "bounds": {
+          "x": 1262.0,
+          "y": 324.0,
+          "w": 48.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "implemented",
+        "bounds": {
+          "x": 1326.0,
+          "y": 324.0,
+          "w": 65.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "→ session.list",
+        "bounds": {
+          "x": 45.0,
+          "y": 339.0,
+          "w": 1350.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "herdr_pane_read",
+        "bounds": {
+          "x": 45.0,
+          "y": 373.0,
+          "w": 1198.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "supervised",
+        "bounds": {
+          "x": 1255.0,
+          "y": 376.0,
+          "w": 55.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "implemented",
+        "bounds": {
+          "x": 1326.0,
+          "y": 376.0,
+          "w": 65.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "→ pane.read",
+        "bounds": {
+          "x": 45.0,
+          "y": 391.0,
+          "w": 1350.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "herdr_future_tool",
+        "bounds": {
+          "x": 45.0,
+          "y": 425.0,
+          "w": 1223.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "?",
+        "bounds": {
+          "x": 1281.0,
+          "y": 428.0,
+          "w": 6.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "not_implemented",
+        "bounds": {
+          "x": 1304.0,
+          "y": 428.0,
+          "w": 87.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "SIBLING PLUGIN AVAILABILITY",
+        "bounds": {
+          "x": 36.0,
+          "y": 464.0,
+          "w": 163.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Sibling plugin availability",
+        "bounds": {
+          "x": 36.0,
+          "y": 464.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "rebuildup.projects",
+        "bounds": {
+          "x": 45.0,
+          "y": 493.0,
+          "w": 1209.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "available",
+        "bounds": {
+          "x": 1266.0,
+          "y": 496.0,
+          "w": 44.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "via plugin_list",
+        "bounds": {
+          "x": 1322.0,
+          "y": 493.0,
+          "w": 73.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "herdr-plugins.projects/v1",
+        "bounds": {
+          "x": 45.0,
+          "y": 511.0,
+          "w": 166.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "rebuildup.secrets",
+        "bounds": {
+          "x": 45.0,
+          "y": 545.0,
+          "w": 1278.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unavailable",
+        "bounds": {
+          "x": 1335.0,
+          "y": 548.0,
+          "w": 56.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "herdr-plugins.secrets/v1",
+        "bounds": {
+          "x": 45.0,
+          "y": 563.0,
+          "w": 159.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "plugin disabled",
+        "bounds": {
+          "x": 216.0,
+          "y": 563.0,
+          "w": 80.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "DIAGNOSTICS",
+        "bounds": {
+          "x": 36.0,
+          "y": 602.0,
+          "w": 76.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 36.0,
+          "y": 602.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "surfaces:",
+        "bounds": {
+          "x": 45.0,
+          "y": 631.0,
+          "w": 49.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "events: stable",
+        "bounds": {
+          "x": 110.0,
+          "y": 634.0,
+          "w": 69.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "mutation: not_implemented",
+        "bounds": {
+          "x": 199.0,
+          "y": 634.0,
+          "w": 137.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read: stable",
+        "bounds": {
+          "x": 356.0,
+          "y": 634.0,
+          "w": 59.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "remote: excluded (tracking hoxay#512) — v1 is local-stdio only",
+        "bounds": {
+          "x": 45.0,
+          "y": 651.0,
+          "w": 1350.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "serve is spawned per MCP client, never by hoxay",
+        "bounds": {
+          "x": 45.0,
+          "y": 671.0,
+          "w": 1350.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "upstream gaps:",
+        "bounds": {
+          "x": 45.0,
+          "y": 691.0,
+          "w": 1350.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pane.write is not exposed at read-only",
+        "bounds": {
+          "x": 45.0,
+          "y": 709.0,
+          "w": 1350.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "error codes: session_unreachable, access_denied",
+        "bounds": {
+          "x": 45.0,
+          "y": 729.0,
+          "w": 1350.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "contract herdr-plugins.mcp/v1 (stable) · plugin rebuildup.mcp v0.9.0",
+        "bounds": {
+          "x": 36.0,
+          "y": 768.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.085375,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.mcp__ready__dark.png"
+  }
+}

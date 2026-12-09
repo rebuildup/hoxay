@@ -1,0 +1,100 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "scenario": "shell.session-switch-preserves-state",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "two-workspaces-with-scrollback",
+  "pass": false,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": "scroll-not-preserved",
+  "git_sha": "2ccb06e8cf38751067d7e55b8501ca4bc71006c9",
+  "recorded_at": "2026-12-01T11:45:29.633Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "action",
+      "name": "select workspace.item",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 1,
+      "kind": "wait",
+      "name": "wait state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 2,
+      "kind": "wait",
+      "name": "wait terminal.scroll_offset",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 3,
+      "kind": "action",
+      "name": "terminal.scroll terminal.pane",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 4,
+      "kind": "assert",
+      "name": "terminal.scroll_offset (capture before)",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 5,
+      "kind": "action",
+      "name": "select workspace.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 6,
+      "kind": "wait",
+      "name": "wait state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 7,
+      "kind": "assert",
+      "name": "state.selected_workspace",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 8,
+      "kind": "action",
+      "name": "select workspace.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 9,
+      "kind": "wait",
+      "name": "wait state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 10,
+      "kind": "wait",
+      "name": "wait terminal.scroll_offset",
+      "ok": false,
+      "detail": "timeout, last=0",
+      "duration_ms": 15062
+    }
+  ],
+  "error": null,
+  "duration_ms": 15074,
+  "ready_ms": null,
+  "harness_ms": 10
+}

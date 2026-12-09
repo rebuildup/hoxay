@@ -1,0 +1,115 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.mcp",
+  "level": "surface",
+  "case": "loading",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "loading mcp…",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugin contracts to outside MCP clients. Read-only: serve is never spawned and MCP tools are never invoked here; access levels are negotiated per client at serve time.\nRefresh\nRefresh mcp\nloading mcp…",
+    "text_chars": 319,
+    "node_count": 4,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugin contracts to outside MCP clients. Read-only: serve is never spawned and MCP tools are never invoked here; access levels are negotiated per client at serve time.",
+        "bounds": {
+          "x": 36.0,
+          "y": 36.0,
+          "w": 1285.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1351.0,
+          "y": 40.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh mcp",
+        "bounds": {
+          "x": 1329.0,
+          "y": 36.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "loading mcp…",
+        "bounds": {
+          "x": 680.5,
+          "y": 84.0,
+          "w": 79.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.015958,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.mcp__loading__light.png"
+  }
+}

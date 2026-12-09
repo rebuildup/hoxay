@@ -13,15 +13,15 @@ Raw PNGs are gitignored per `docs/design/evidence/` convention;
 
 ## Captures (isolated session `ht3ui`)
 
-- Electron (`scripts/capture-evidence.ts`, headless Chrome CDP):
+- Electron (`scripts/evidence/capture.ts`, headless Chrome CDP):
   `01-sidebar-populated` — now dark-pinned (see harness change below).
-- GPUI (`scripts/capture-gpui.sh`, real `herdr-ui` window,
+- GPUI (`scripts/gpui/capture.sh`, real `herdr-ui` window,
   screencapture region): `02-fixture-settled` (the settled frame;
   `01-fixture-initial` was still painting).
 
 ## Harness change (this PR)
 
-`scripts/capture-evidence.ts` pins `herdr-t3:appearance=dark` and
+`scripts/evidence/capture.ts` pins `herdr-t3:appearance=dark` and
 reloads before the first shot, so the 01–08 series is a matched-theme
 pair against the dark-only GPUI leg instead of an accidental
 system-theme capture. The later `09-dark`/`10-light`/`system` steps
@@ -64,14 +64,14 @@ Region analysis (per-channel mean abs diff, 2880x1800):
 
 ```sh
 herdr --session ht3ui server &
-# seed fixture (same commands as scripts/capture-gpui.sh)
+# seed fixture (same commands as scripts/gpui/capture.sh)
 HERDR_SOCKET=~/.config/herdr/sessions/ht3ui/herdr.sock \
   HERDR_T3_PORT=4741 PORT=4741 scripts/dev.sh &
 HERDR_SOCKET=~/.config/herdr/sessions/ht3ui/herdr.sock \
-  bun scripts/capture-evidence.ts /tmp/electron http://localhost:5737/
+  bun scripts/evidence/capture.ts /tmp/electron http://localhost:5737/
 UI_SESSION=ht3ui \
   HERDR_SOCKET=~/.config/herdr/sessions/ht3ui/herdr.sock \
-  scripts/capture-gpui.sh /tmp/gpui
+  scripts/gpui/capture.sh /tmp/gpui
 # pair Electron 01-sidebar-populated with GPUI 02-fixture-settled,
-# then: python3 scripts/compare-evidence.py <electronDir> <gpuiDir> <outDir>
+# then: python3 scripts/evidence/compare.py <electronDir> <gpuiDir> <outDir>
 ```

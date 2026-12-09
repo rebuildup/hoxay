@@ -1,6 +1,6 @@
 //! herdr RPC client for the GPUI host (issue #329).
 //!
-//! Port of `server/herdr.ts` semantics onto the `io` transport layer:
+//! Port of `server/herdr/client.ts` semantics onto the `io` transport layer:
 //!
 //! - Wire protocol: newline-delimited JSON over a unix socket (Windows:
 //!   named pipe behind the `herdr.sock` marker file). One request per
@@ -15,9 +15,11 @@
 //!   16 MiB otherwise.
 
 pub mod attach;
+#[path = "client/session.rs"]
 pub mod client_session;
 
 pub use client_session::{base64_decode, base64_encode};
+#[path = "client/link.rs"]
 pub mod client_link;
 pub mod egress;
 pub mod io;
@@ -82,6 +84,15 @@ impl std::fmt::Display for HerdrError {
     }
 }
 impl std::error::Error for HerdrError {}
+
+/// Issue #1047 diagnostic trace — `HOXAY_BRIDGE_TRACE=1` enables
+/// `eprintln!` breadcrumbs through the attach-open path so a Windows
+/// stall dump can be correlated with transport milestones. Temporary
+/// instrumentation; remove with the fix.
+pub fn trace_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("HOXAY_BRIDGE_TRACE").is_ok())
+}
 
 /// herdr's default socket: `$HERDR_SOCKET`, else `~/.config/herdr/herdr.sock`
 /// on Unix, `%APPDATA%\herdr\herdr.sock` on Windows.
@@ -154,10 +165,7 @@ impl LineReader {
             return lines;
         }
         self.pending.extend_from_slice(chunk);
-        loop {
-            let Some(nl) = self.pending.iter().position(|b| *b == b'\n') else {
-                break;
-            };
+        while let Some(nl) = self.pending.iter().position(|b| *b == b'\n') {
             if nl > self.max_bytes {
                 self.overflowed = true;
                 return lines;
@@ -292,7 +300,9 @@ pub fn rpc(
         match conn.events.recv_timeout(remaining) {
             Ok(ConnEvent::Data(chunk)) => {
                 buf.extend_from_slice(&chunk);
-                for line in reader.feed(&chunk) {
+                // Every match arm returns, so at most the first line is
+                // consumed — one connection carries one request/answer.
+                if let Some(line) = reader.feed(&chunk).into_iter().next() {
                     let parsed: Result<Value, _> = serde_json::from_slice(&line);
                     let frame = match parsed {
                         Ok(v) => v,

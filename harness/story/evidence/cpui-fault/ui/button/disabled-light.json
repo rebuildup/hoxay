@@ -1,0 +1,99 @@
+{
+  "actions": [
+    {
+      "action": "click",
+      "capture": null,
+      "delivered": false,
+      "matched": 0,
+      "target": {
+        "count": null,
+        "label": "Disabled",
+        "role": "button",
+        "text": null
+      },
+      "then": null,
+      "then_ok": null
+    }
+  ],
+  "adapter": "cpui",
+  "assets": {
+    "icon": 0,
+    "img": 0,
+    "svg": 0
+  },
+  "captures": {
+    "initial": "ui.button__disabled__light.png"
+  },
+  "case": "disabled",
+  "cpui_version": "0.0.0",
+  "expect": {
+    "role": [
+      {
+        "count": null,
+        "label": "Disabled",
+        "matched": 0,
+        "ok": false,
+        "role": "button",
+        "text": null
+      }
+    ],
+    "role_ok": false,
+    "text": [
+      {
+        "ok": false,
+        "want": "Disabled"
+      }
+    ],
+    "text_ok": false
+  },
+  "format": "herdr-t3/story-evidence",
+  "git_sha": "2ccb06e",
+  "inject_fault": "drop-first-role-node",
+  "level": "primitive",
+  "observed": {
+    "node_count": 0,
+    "nodes": [],
+    "text": "",
+    "text_chars": 0
+  },
+  "perf": {
+    "frame_ms": 0.421417
+  },
+  "story": "ui.button",
+  "theme": "light",
+  "tokens": {
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "background": "#fcfcfc",
+    "border": "#e4e4e7",
+    "card": "#ffffff",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "foreground": "#18181b",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "input": "#d4d4d8",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "radius": "8px",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)"
+  },
+  "verdict": "FAIL",
+  "version": 1,
+  "viewport": {
+    "height": 900.0,
+    "scale": 2.0,
+    "width": 1440.0
+  }
+}

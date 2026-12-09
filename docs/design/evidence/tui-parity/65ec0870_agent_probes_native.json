@@ -1,0 +1,383 @@
+{
+ "format": "hoxay/tui-parity-agent-probes",
+ "version": 1,
+ "git_sha": "65ec0870",
+ "recorded_at": "2026-12-01T06:22:35.422Z",
+ "side": "native",
+ "session": "f14ag3n",
+ "fixtureAgents": [
+  {
+   "label": "alpha-b5ssx",
+   "state": "blocked",
+   "paneId": "w4:p1",
+   "awaiting": true
+  },
+  {
+   "label": "beta-b5ssx",
+   "state": "blocked",
+   "paneId": "w4:p3",
+   "awaiting": true
+  },
+  {
+   "label": "gamma-b5ssx",
+   "state": "idle",
+   "paneId": "w4:p2",
+   "awaiting": true
+  }
+ ],
+ "observations": [
+  {
+   "probe": "P10",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "serverStates=[\"blocked\",\"idle\"] clientAgentRows=true statusSignalInText=15/15 statusWordInText=15/15 agentLabelsVisible=3/3",
+   "detail": {
+    "fixtureAgents": [
+     {
+      "label": "alpha-b5ssx",
+      "state": "blocked",
+      "paneId": "w4:p1",
+      "awaiting": true
+     },
+     {
+      "label": "beta-b5ssx",
+      "state": "blocked",
+      "paneId": "w4:p3",
+      "awaiting": true
+     },
+     {
+      "label": "gamma-b5ssx",
+      "state": "idle",
+      "paneId": "w4:p2",
+      "awaiting": true
+     }
+    ],
+    "clientAgentSamples": [
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-b5ssx",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-b5ssx",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-b5ssx",
+       "state": "idle"
+      }
+     ],
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-b5ssx",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-b5ssx",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-b5ssx",
+       "state": "idle"
+      }
+     ],
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-b5ssx",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-b5ssx",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-b5ssx",
+       "state": "idle"
+      }
+     ],
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-b5ssx",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-b5ssx",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-b5ssx",
+       "state": "idle"
+      }
+     ]
+    ],
+    "serverTimeline": [
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ],
+     [
+      "alpha-b5ssx:blocked",
+      "beta-b5ssx:blocked",
+      "gamma-b5ssx:idle"
+     ]
+    ]
+   }
+  },
+  {
+   "probe": "P11",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "blockedAgentSamples=15/15 clientTextSignal=15/15",
+   "detail": {
+    "blockedTimeline": [
+     {
+      "server": [
+       {
+        "label": "alpha-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-b5ssx\nwf-scroll-b5ssx\nwf-agents-b5ssx\n~\n1\nw1:p1\nAttention\nbeta-b5ssx\nblocked\nalpha-b5ssx\nblocked\nIdle\ngamma-b5ssx\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-b5ssx\nwf-scroll-b5ssx\nwf-agents-b5ssx\n~\n1\nw1:p1\nAttention\nbeta-b5ssx\nblocked\nalpha-b5ssx\nblocked\nIdle\ngamma-b5ssx\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-b5ssx\nwf-scroll-b5ssx\nwf-agents-b5ssx\n~\n1\nw1:p1\nAttention\nbeta-b5ssx\nblocked\nalpha-b5ssx\nblocked\nIdle\ngamma-b5ssx\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-b5ssx\nwf-scroll-b5ssx\nwf-agents-b5ssx\n~\n1\nw1:p1\nAttention\nbeta-b5ssx\nblocked\nalpha-b5ssx\nblocked\nIdle\ngamma-b5ssx\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-b5ssx\nwf-scroll-b5ssx\nwf-agents-b5ssx\n~\n1\nw1:p1\nAttention\nbeta-b5ssx\nblocked\nalpha-b5ssx\nblocked\nIdle\ngamma-b5ssx\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-b5ssx",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-b5ssx\nwf-scroll-b5ssx\nwf-agents-b5ssx\n~\n1\nw1:p1\nAttention\nbeta-b5ssx\nblocked\nalpha-b5ssx\nblocked\nIdle\ngamma-b5ssx\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     }
+    ]
+   }
+  },
+  {
+   "probe": "P15",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "agents=3 statesPerAgent=[{\"label\":\"alpha-b5ssx\",\"states\":[\"blocked\"]},{\"label\":\"beta-b5ssx\",\"states\":[\"blocked\"]},{\"label\":\"gamma-b5ssx\",\"states\":[\"idle\"]}]",
+   "detail": {
+    "triage": [
+     {
+      "label": "alpha-b5ssx",
+      "states": [
+       "blocked"
+      ]
+     },
+     {
+      "label": "beta-b5ssx",
+      "states": [
+       "blocked"
+      ]
+     },
+     {
+      "label": "gamma-b5ssx",
+      "states": [
+       "idle"
+      ]
+     }
+    ],
+    "fixtureAgents": 3
+   }
+  },
+  {
+   "probe": "P12",
+   "area": "情報可視性",
+   "side": "native",
+   "seen": "gitWs=w5 title=probe-git-native-7ul4 branchInTitle=false branchInChrome=false",
+   "detail": {
+    "gitWsId": "w5",
+    "gitPane": "w5:p1",
+    "repoDir": "/tmp/parity-workflow-f14ag3n/fixture-1796106038289/gitrepo-mx4b7uj0",
+    "row": {
+     "machine": "local",
+     "workspace_id": "w5",
+     "title": "probe-git-native-7ul4",
+     "selected": false
+    }
+   }
+  },
+  {
+   "probe": "P16",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P17",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P18",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P19",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  }
+ ]
+}

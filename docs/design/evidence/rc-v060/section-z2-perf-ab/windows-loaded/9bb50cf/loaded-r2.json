@@ -1,0 +1,63 @@
+{
+  "format": "herdr-t3/perf-baseline",
+  "version": 1,
+  "recorded_at": "2026-11-26T14:48:03.107Z",
+  "git_sha": "9bb50cf0f6bd58ee8ae62f75f9bd80ccbb33ff5c",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "hostname": "UUU",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "cpu_count": 20,
+    "mem_total_bytes": 34078433280
+  },
+  "bun_version": "1.4.0",
+  "workload": {
+    "bench": "scripts/bench/perf-terminal.ts",
+    "seed": 42,
+    "ticks": 400,
+    "note": "ANSI streaming decode+frame, base64 bridge hop; fixed LCG seed 42 inside bench"
+  },
+  "bench": {
+    "command": "bun C:\\Users\\rebui\\ht3-perf\\repo\\scripts\\perf-terminal-bench.ts",
+    "iterations": 4,
+    "totals_ms": [
+      318,
+      329,
+      338,
+      347
+    ],
+    "p50_ms": 329,
+    "p95_ms": 347,
+    "min_ms": 318,
+    "max_ms": 347,
+    "cv": 0.03227355144174877,
+    "cells_decoded_total": 1912344
+  },
+  "scene": {
+    "command": "bun C:\\Users\\rebui\\ht3-perf\\repo\\scripts\\perf-scene-bench.ts",
+    "iterations": 4,
+    "totals_ms": [
+      266,
+      269,
+      276,
+      287
+    ],
+    "p50_ms": 269,
+    "p95_ms": 287,
+    "min_ms": 266,
+    "max_ms": 287,
+    "cv": 0.029427130093631168,
+    "cells_decoded_total": 0,
+    "ops_total": 16189,
+    "workload": {
+      "ticks": 200,
+      "note": "SurfaceCore.tick + GhosttyScene collect/render op emission, output storm + scroll jumps; Canvas2D rasterization excluded (DOM-bound)"
+    }
+  },
+  "condition": {
+    "loadavg_1m": 0,
+    "loadavg_5m": 0,
+    "loadavg_15m": 0
+  }
+}

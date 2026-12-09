@@ -1,0 +1,106 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "components.theme-tiles",
+  "title": "Components/ThemeModeTiles",
+  "level": "component",
+  "component": "src/components/ThemeModeTiles.tsx#ThemeModeTilesFixture",
+  "cases": [
+    {
+      "id": "system-active",
+      "root": {
+        "component": "src/components/ThemeModeTiles.tsx#ThemeModeTilesFixture",
+        "props": {
+          "mode": "system"
+        }
+      },
+      "expect": {
+        "text": [
+          "System",
+          "Light",
+          "Dark"
+        ],
+        "role": [
+          {
+            "role": "group",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Follow the system appearance" }
+        }
+      ]
+    },
+    {
+      "id": "dark-active",
+      "root": {
+        "component": "src/components/ThemeModeTiles.tsx#ThemeModeTilesFixture",
+        "props": {
+          "mode": "dark"
+        }
+      },
+      "expect": {
+        "text": [
+          "System",
+          "Light",
+          "Dark"
+        ],
+        "role": [
+          {
+            "role": "group",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Use dark mode" }
+        }
+      ]
+    },
+    {
+      "id": "ghostty-inactive",
+      "root": {
+        "component": "src/components/ThemeModeTiles.tsx#ThemeModeTilesFixture",
+        "props": {
+          "mode": "ghostty"
+        }
+      },
+      "expect": {
+        "text": [
+          "System",
+          "Light",
+          "Dark"
+        ],
+        "role": [
+          {
+            "role": "group",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Follow the system appearance" }
+        }
+      ]
+    }
+  ]
+}

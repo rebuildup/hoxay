@@ -1,0 +1,337 @@
+{"ts":"2026-11-30T17:53:30.864Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"118"},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:31.097Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"351"},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:31.103Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"357"},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:31.195Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:31.195Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52669/"},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:31.356Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"610"},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:31.357Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"611"},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:31.480Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"734"},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:31.573Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:31.573Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52669/#/"},"version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:53:32.158Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"fcabb2a","pid":81865}
+{"ts":"2026-11-30T17:54:07.771Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"74"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:07.772Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"76"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:07.876Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"180"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:07.877Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"181"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:07.879Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"183"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:07.879Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"183"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:07.882Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"186"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:07.883Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"187"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:08.214Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"518"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:08.312Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"616"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:08.401Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:08.401Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52697/"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:08.594Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"898"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:08.596Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"900"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:08.702Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1006"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:08.797Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:08.798Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52697/#/"},"version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:09.465Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"fcabb2a","pid":85117}
+{"ts":"2026-11-30T17:54:27.036Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"88"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.037Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"89"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.163Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"214"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.168Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"220"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.171Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"223"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.172Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"224"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.175Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"227"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.177Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"228"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.524Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"576"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.590Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"642"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.694Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.694Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52725/"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.888Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"940"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:27.891Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"943"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:28.005Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1057"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:28.147Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:28.147Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52725/#/"},"version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T17:54:29.495Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"fcabb2a","pid":86686}
+{"ts":"2026-11-30T18:01:07.135Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"64"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.136Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"66"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.220Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"149"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.220Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"150"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.223Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"153"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.224Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"154"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.225Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"155"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.227Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"157"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.516Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"446"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.523Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"453"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.619Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.619Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52907/"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.784Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"714"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.786Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"716"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.911Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"841"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.999Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:07.999Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52907/#/"},"version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:01:13.962Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"fcabb2a","pid":10664}
+{"ts":"2026-11-30T18:04:50.354Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"79"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:50.356Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"81"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:50.491Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"216"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:50.492Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"217"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:50.495Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"220"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:50.496Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"221"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:50.500Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"225"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:50.502Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"227"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:50.930Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"655"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:50.941Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"666"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:51.085Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:51.085Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:53179/"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:51.346Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1071"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:51.348Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1073"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:51.511Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1236"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:51.744Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:51.744Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:53179/#/"},"version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:04:52.977Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"fcabb2a","pid":88610}
+{"ts":"2026-11-30T18:44:57.323Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"90"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:57.325Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"93"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:57.455Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"222"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:57.455Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"223"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:57.460Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"228"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:57.461Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"229"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:57.464Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"232"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:57.466Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"234"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:57.818Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"586"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:57.884Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"652"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:58.006Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:58.007Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:57061/"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:58.294Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1062"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:58.297Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1065"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:58.438Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1206"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:58.566Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:58.566Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:57061/#/"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:44:59.000Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1768"},"version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T18:45:00.200Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"131789d","pid":48618}
+{"ts":"2026-11-30T19:10:39.301Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"192"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:39.304Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"196"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:39.521Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"413"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:39.522Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"414"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:39.529Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"421"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:39.530Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"422"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:39.535Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"427"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:39.539Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"430"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:40.062Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"954"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:40.132Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1024"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:40.277Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:40.277Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:61143/"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:40.549Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1441"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:40.553Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1445"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:40.748Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1640"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:40.883Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:40.883Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:61143/#/"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:42.898Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 1158ms","meta":{"lagMs":"1158","pendingRpcs":"4"},"version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:10:43.095Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"438d237","pid":91897}
+{"ts":"2026-11-30T19:24:00.756Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"175"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:00.758Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"177"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:00.878Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"296"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:00.878Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"297"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:00.882Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"301"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:00.883Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"302"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:00.887Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"306"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:00.888Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"307"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:01.185Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"604"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:01.286Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"705"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:01.365Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:01.365Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:63662/"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:01.528Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"947"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:01.532Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"950"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:01.653Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1071"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:01.750Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:01.750Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:63662/#/"},"version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:24:03.626Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"d3255db","pid":58308}
+{"ts":"2026-11-30T19:38:54.952Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"158"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:54.956Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"163"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.087Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"294"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.087Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"294"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.092Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"299"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.097Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"304"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.101Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"308"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.103Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"310"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.553Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"760"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.649Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"856"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.766Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:55.766Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:50040/"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:56.075Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1282"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:56.078Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1285"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:56.200Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1407"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:56.303Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:56.303Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:50040/#/"},"version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:38:56.611Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"e8d688a","pid":8985}
+{"ts":"2026-11-30T19:40:27.743Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"97"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:27.745Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"99"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:27.828Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"182"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:27.829Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"183"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:27.832Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"186"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:27.832Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"186"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:27.835Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"189"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:27.835Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"189"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:28.111Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"465"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:28.122Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"476"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:28.219Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:28.219Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:50265/"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:28.364Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"718"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:28.367Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"721"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:28.464Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"818"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:28.566Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:28.567Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:50265/#/"},"version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:40:35.648Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"e8d688a","pid":27040}
+{"ts":"2026-11-30T19:42:32.037Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"94"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.039Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"96"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.133Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"190"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.134Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"191"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.137Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"194"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.138Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"195"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.141Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"198"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.142Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"199"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.457Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"514"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.564Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"621"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.653Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.653Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:50693/"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.946Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1003"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:32.950Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1007"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:33.096Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1153"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:33.224Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:33.224Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:50693/#/"},"version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:42:36.420Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"e8d688a","pid":49999}
+{"ts":"2026-11-30T19:53:51.573Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"119"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:51.575Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"122"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:51.725Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"272"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:51.725Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"272"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:51.731Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"278"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:51.732Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"279"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:51.737Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"284"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:51.739Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"286"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:52.113Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"660"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:52.126Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"673"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:52.278Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:52.279Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52050/"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:52.491Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1038"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:52.493Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1040"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:52.611Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1158"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:52.736Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:52.737Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:52050/#/"},"version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T19:53:56.310Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"109cdae","pid":86042}
+{"ts":"2026-11-30T20:05:05.708Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"140"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:05.710Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"142"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:05.896Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"328"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:05.897Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"329"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:05.903Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"335"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:05.905Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"337"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:05.908Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"340"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:05.909Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"341"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:06.378Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"810"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:06.470Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"902"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:06.593Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:06.593Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:54201/"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:06.929Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1361"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:06.934Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1366"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:07.159Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1591"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:07.356Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:07.356Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:54201/#/"},"version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:16.470Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"c02b35e","pid":39526}
+{"ts":"2026-11-30T20:05:28.253Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"104"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.257Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"108"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.394Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"245"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.395Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"246"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.399Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"250"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.400Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"251"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.404Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"255"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.405Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"256"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.807Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"658"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.891Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"742"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.990Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:28.990Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:54231/"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:29.174Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1025"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:29.177Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1028"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:29.299Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1150"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:29.430Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:29.431Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:54231/#/"},"version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:05:31.963Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"c02b35e","pid":42353}
+{"ts":"2026-11-30T20:07:48.426Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"150"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:48.427Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"152"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:48.587Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"312"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:48.587Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"312"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:48.592Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"317"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:48.593Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"318"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:48.597Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"322"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:48.598Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"323"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:48.937Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"662"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:48.957Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"682"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:49.088Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:49.088Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:54605/"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:49.263Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"988"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:49.266Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"991"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:49.386Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"1111"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:49.484Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:49.484Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"http://localhost:54605/#/"},"version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-11-30T20:07:51.763Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"0219a2e","pid":59037}
+{"ts":"2026-12-01T11:21:48.282Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"53"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.284Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"55"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.381Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"152"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.382Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"153"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.385Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"156"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.386Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"157"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.388Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"159"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.389Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"160"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.517Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"288"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.555Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.555Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"file:///Users/rebui/work/hoxay/release/mac-arm64/hoxay.app/Contents/Resources/app.asar/dist/index.html"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:21:48.555Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"326"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:25:48.794Z","level":"info","stage":"app.beforeQuit","message":"quit requested","version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:25:48.898Z","level":"error","stage":"child.gone","message":"type=GPU reason=killed exitCode=15","meta":{"type":"GPU","reason":"killed"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:25:48.902Z","level":"error","stage":"child.gone","message":"type=Utility reason=killed exitCode=15","meta":{"type":"Utility","reason":"killed"},"version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:25:48.903Z","level":"info","stage":"window.closed","message":"main window closed","version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:25:48.903Z","level":"info","stage":"app.willQuit","message":"will-quit","version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:25:48.903Z","level":"info","stage":"main.exit","message":"process exit code=0","version":"0.9.0","commit":"2ccb06e","pid":5285}
+{"ts":"2026-12-01T11:27:00.843Z","level":"info","stage":"app.ready","message":"Electron app ready","meta":{"ms":"120"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:00.845Z","level":"info","stage":"startup.windowCtor","message":"BrowserWindow ctor begin","meta":{"ms":"122"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.040Z","level":"info","stage":"startup.windowCtorDone","message":"BrowserWindow ctor returned","meta":{"ms":"317"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.041Z","level":"info","stage":"startup.loadUrl","message":"loadURL issued","meta":{"ms":"318"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.046Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"323"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.047Z","level":"info","stage":"startup.window","message":"createWindow returned","meta":{"ms":"324"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.051Z","level":"info","stage":"startup.manager","message":"machine manager started","meta":{"ms":"328"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.053Z","level":"info","stage":"startup.services","message":"ipc handlers + ghostty watcher ready","meta":{"ms":"330"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.240Z","level":"info","stage":"window.loaded","message":"renderer finished loading","meta":{"ms":"517"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.310Z","level":"error","stage":"renderer.error","message":"ResizeObserver loop completed with undelivered notifications.","meta":{},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.310Z","level":"error","stage":"renderer.console","message":"ResizeObserver loop completed with undelivered notifications.","meta":{"line":"0","source":"file:///Users/rebui/work/hoxay/release/mac-arm64/hoxay.app/Contents/Resources/app.asar/dist/index.html"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:01.310Z","level":"info","stage":"startup.readyToShow","message":"window ready-to-show","meta":{"ms":"587"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:02.166Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"1443"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:17.271Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"16548"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:37.445Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"36722"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:27:57.587Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"56864"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:28:17.720Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"76996"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:28:37.845Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"97121"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:28:57.957Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"117233"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:29:06.183Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 34683ms","meta":{"lagMs":"34683","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:29:18.078Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"137355"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:29:38.195Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"157472"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:29:58.302Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"177579"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:30:06.187Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 59754ms","meta":{"lagMs":"59754","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:30:18.418Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"197695"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:30:38.546Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"217823"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:30:58.671Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"237948"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:31:06.163Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 59727ms","meta":{"lagMs":"59727","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:31:17.839Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 11426ms","meta":{"lagMs":"11426","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:31:17.840Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"257117"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:31:37.953Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"277230"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:31:58.019Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"297296"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:32:18.139Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"317416"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:32:19.176Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 1690ms","meta":{"lagMs":"1690","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:32:38.359Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"337636"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:32:58.581Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"357858"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:33:06.174Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 44679ms","meta":{"lagMs":"44679","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:33:18.808Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"378084"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:33:39.026Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"398302"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:33:39.224Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 32798ms","meta":{"lagMs":"32798","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:33:54.156Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"413430"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:34:09.190Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"428467"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:34:24.237Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"443514"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:34:39.354Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"458631"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:34:49.253Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 1016ms","meta":{"lagMs":"1016","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:34:59.660Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"478937"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:35:19.868Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"499145"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:35:40.014Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"519291"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:36:00.218Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"539495"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:36:06.251Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 18817ms","meta":{"lagMs":"18817","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:36:20.431Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"559708"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:36:40.582Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"579859"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:37:00.796Z","level":"info","stage":"window.loading","message":"renderer started loading","meta":{"ms":"600073"},"version":"0.9.0","commit":"2ccb06e","pid":45543}
+{"ts":"2026-12-01T11:37:06.224Z","level":"warn","stage":"renderer.probe.event_loop_stall","message":"renderer event loop stalled 59724ms","meta":{"lagMs":"59724","pendingRpcs":"0"},"version":"0.9.0","commit":"2ccb06e","pid":45543}

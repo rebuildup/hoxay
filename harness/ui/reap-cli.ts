@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Reap CLI for scripts/ui-electron.sh cleanup (issue #416 program).
+ * Reap CLI for scripts/electron/ui.sh cleanup (issue #416 program).
  *
  *   bun harness/ui/reap-cli.ts --pids-file F [--grace-ms N]
  *

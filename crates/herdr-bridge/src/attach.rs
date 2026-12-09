@@ -1,7 +1,7 @@
 //! Per-pane terminal attach slots + demand-driven snapshot detail —
-//! port of the terminal half of `server/bridge-core.ts` `SessionState`
+//! port of the terminal half of `server/bridge/core.ts` `SessionState`
 //! (issues #571/#584/#585/#499, program #568; contract:
-//! `docs/migration/contracts/terminal-noninterference.md`).
+//! `docs/migration/contracts/terminal/noninterference.md`).
 //!
 //! What this module owns:
 //!
@@ -65,6 +65,9 @@ pub enum OutboundFrame {
     TerminalData { pane_id: String, data: Vec<u8> },
     TerminalMouseCapture { pane_id: String, enabled: bool },
     TerminalClosed { pane_id: String, reason: String },
+    /// Attach-link lifecycle stage (`connecting`…`mode_sent`) —
+    /// forensics-only telemetry (issue #1047); consumers may ignore it.
+    LinkStage { pane_id: String, stage: String },
 }
 
 /// The client→bridge terminal frames this layer consumes, already
@@ -222,6 +225,10 @@ struct Slot {
     writable: bool,
     epoch: u64,
     attach: AttachParams,
+    /// Last client-link lifecycle stage reported by `on_stage`
+    /// (`opening`, `connecting`, `connected`, `hello_sent`,
+    /// `welcomed`, `mode_sent`) — attach forensics (issue #1047).
+    link_stage: String,
 }
 
 /// Optional collaborators beyond the link factory.
@@ -408,6 +415,19 @@ impl AttachManager {
             .is_some_and(|s| !s.gone && s.writable)
     }
 
+    /// Last client-link lifecycle stage for `pane_id`'s slot
+    /// (`idle`/`opening`/`connecting`/`connected`/`hello_sent`/
+    /// `welcomed`/`mode_sent`) — `None` when no slot exists.
+    /// Attach forensics (issue #1047).
+    pub fn link_stage(&self, pane_id: &str) -> Option<String> {
+        self.inner
+            .lock()
+            .unwrap()
+            .slots
+            .get(pane_id)
+            .map(|s| s.link_stage.clone())
+    }
+
     pub fn detail(&self) -> SnapshotDetail {
         self.inner.lock().unwrap().detail
     }
@@ -585,9 +605,21 @@ impl AttachManager {
         if self.detail() == SnapshotDetail::Summary {
             self.set_detail(SnapshotDetail::Full);
         }
+        if crate::trace_enabled() {
+            eprintln!("[trace] attach.subscribe_terminal pane={pane_id} cols={cols} rows={rows} writable={writable}");
+        }
         let start = {
             let mut inner = self.inner.lock().unwrap();
-            ensure_terminal(&mut inner, &pane_id, cols, rows, takeover, writable)
+            let start = ensure_terminal(&mut inner, &pane_id, cols, rows, takeover, writable);
+            if crate::trace_enabled() {
+                let kind = match &start {
+                    AttachStart::Idle => "idle",
+                    AttachStart::Open(_) => "open",
+                    AttachStart::Retry { .. } => "retry",
+                };
+                eprintln!("[trace] attach.ensure_terminal -> {kind} pane={pane_id}");
+            }
+            start
         };
         match start {
             AttachStart::Idle => {}
@@ -797,6 +829,7 @@ fn ensure_terminal(
         writable,
         epoch: 0,
         attach: params,
+        link_stage: "idle".to_string(),
     };
     inner.slots.insert(pane_id.to_string(), slot);
     scroll_sync(inner);
@@ -893,6 +926,12 @@ fn dispatch_open(inner: &Arc<Mutex<Inner>>, pending: PendingOpen) {
     let pane_id = pending.pane_id.clone();
     let slot_id = pending.slot_id;
     let epoch = pending.epoch;
+    if crate::trace_enabled() {
+        eprintln!(
+            "[trace] attach.dispatch_open pane={pane_id} terminal={} cols={} rows={} writable={}",
+            pending.req.terminal_id, pending.req.cols, pending.req.rows, pending.req.writable
+        );
+    }
 
     let on_event = {
         let inner = inner.clone();
@@ -989,8 +1028,48 @@ fn dispatch_open(inner: &Arc<Mutex<Inner>>, pending: PendingOpen) {
         })
     };
 
+    let on_stage = {
+        let inner = inner.clone();
+        let pane_id = pane_id.clone();
+        Arc::new(move |stage: &'static str| {
+            let mut guard = inner.lock().unwrap();
+            if !slot_current(&guard, &pane_id, slot_id, epoch) {
+                return;
+            }
+            if let Some(slot) = guard.slots.get_mut(&pane_id) {
+                slot.link_stage = stage.to_string();
+            }
+            send_frame(
+                &guard,
+                OutboundFrame::LinkStage {
+                    pane_id: pane_id.clone(),
+                    stage: stage.to_string(),
+                },
+            );
+        }) as Arc<dyn Fn(&'static str) + Send + Sync>
+    };
+
+    // Fresh attempt marker before the transport work begins — a slot
+    // stuck here never reached `connector.connect()`.
+    {
+        let mut guard = inner.lock().unwrap();
+        if slot_current(&guard, &pane_id, slot_id, epoch) {
+            if let Some(slot) = guard.slots.get_mut(&pane_id) {
+                slot.link_stage = "opening".to_string();
+            }
+        }
+    }
+
     let factory = inner.lock().unwrap().deps.factory.clone();
-    factory.open(pending.req, LinkHandlers { on_event, on_close }, on_ready);
+    factory.open(
+        pending.req,
+        LinkHandlers {
+            on_event,
+            on_close,
+            on_stage: Some(on_stage),
+        },
+        on_ready,
+    );
 }
 
 impl AttachManager {
@@ -1014,7 +1093,16 @@ impl AttachManager {
         };
         let inner = self.inner.clone();
         std::thread::spawn(move || {
+            if crate::trace_enabled() {
+                eprintln!("[trace] attach.retry_attach pane={pane_id} refresh start");
+            }
             let result = refresh();
+            if crate::trace_enabled() {
+                eprintln!(
+                    "[trace] attach.retry_attach pane={pane_id} refresh -> {}",
+                    if result.is_ok() { "ok" } else { "err" }
+                );
+            }
             let mut guard = inner.lock().unwrap();
             let Ok(snapshot) = result else {
                 if slot_alive(&guard, &pane_id, slot_id) {
@@ -1031,6 +1119,12 @@ impl AttachManager {
                 .held
                 .as_ref()
                 .and_then(|s| terminal_id_of(s, &pane_id));
+            if crate::trace_enabled() {
+                eprintln!(
+                    "[trace] attach.retry_attach pane={pane_id} terminal_id={:?}",
+                    terminal_id
+                );
+            }
             let Some(terminal_id) = terminal_id else {
                 drop_terminal(&mut guard, &pane_id, "unknown_pane");
                 return;

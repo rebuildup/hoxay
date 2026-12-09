@@ -1,0 +1,358 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "components.product-dialogs",
+  "level": "component",
+  "case": "rename",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Rename workspace",
+        "ok": true
+      },
+      {
+        "want": "Shown in the workspace list and tab strip.",
+        "ok": true
+      },
+      {
+        "want": "Cancel",
+        "ok": true
+      },
+      {
+        "want": "Rename",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "dialog",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "heading",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Close"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "Rename workspace\n\nShown in the workspace list and tab strip.\n\nCancel\nRename",
+    "text_chars": 75,
+    "node_count": 24,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Rename workspaceShown in the workspace list and tab strip.CancelRename",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Rename workspaceShown in the workspace list and tab strip.CancelRename",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Rename workspace",
+        "bounds": {
+          "x": 464,
+          "y": 342.75,
+          "w": 512,
+          "h": 214.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "Rename workspaceShown in the workspace list and tab strip.",
+        "bounds": {
+          "x": 465,
+          "y": 343.75,
+          "w": 510,
+          "h": 91.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Rename workspace",
+        "bounds": {
+          "x": 489,
+          "y": 367.75,
+          "w": 462,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "Shown in the workspace list and tab strip.",
+        "bounds": {
+          "x": 489,
+          "y": 403.25,
+          "w": 462,
+          "h": 20
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 435.25,
+          "w": 510,
+          "h": 60
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 435.25,
+          "w": 510,
+          "h": 60
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 435.25,
+          "w": 510,
+          "h": 60
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 489,
+          "y": 439.25,
+          "w": 462,
+          "h": 32
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 490,
+          "y": 440.25,
+          "w": 460,
+          "h": 30
+        }
+      },
+      {
+        "role": "div",
+        "label": "CancelRename",
+        "bounds": {
+          "x": 465,
+          "y": 495.25,
+          "w": 510,
+          "h": 61
+        }
+      },
+      {
+        "role": "button",
+        "label": "Cancel",
+        "bounds": {
+          "x": 804.40625,
+          "y": 512.25,
+          "w": 65.359375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Rename",
+        "bounds": {
+          "x": 877.765625,
+          "y": 512.25,
+          "w": 73.234375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935,
+          "y": 351.75,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 943,
+          "y": 359.75,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 363.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 363.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.011666666666666667,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "components.product-dialogs__rename__dark.png"
+  }
+}

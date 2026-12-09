@@ -1,0 +1,642 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.git",
+  "level": "surface",
+  "case": "history",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "0123456",
+        "ok": true
+      },
+      {
+        "want": "feat: add git surface",
+        "ok": true
+      },
+      {
+        "want": "Ada Lovelace",
+        "ok": true
+      },
+      {
+        "want": "chore: initial commit",
+        "ok": true
+      },
+      {
+        "want": "Load more",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "No commits",
+        "ok": true
+      },
+      {
+        "want": "history unavailable",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Git status and history for pane-1 via the host's git plugin.\n\nRepository\nmain\n2 ahead / 0 behind origin/main\n4 changed\n1 staged\n2 unstaged\n1 untracked\n/repo/hoxay\nChanges\nCommit\nHistory\nCompare\nSync\nPRs\n50\nLoad more\n0123456\nfeat: add git surface\nAda Lovelace\nfedcba9\nchore: initial commit\nGrace Hopper",
+    "text_chars": 301,
+    "node_count": 54,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 367
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 367
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 367
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 367
+        }
+      },
+      {
+        "role": "p",
+        "label": "Git status and history for pane-1 via the host's git plugin.",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Repositorymain2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay",
+        "bounds": {
+          "x": 48,
+          "y": 80,
+          "w": 1344,
+          "h": 141
+        }
+      },
+      {
+        "role": "div",
+        "label": "Repository",
+        "bounds": {
+          "x": 48,
+          "y": 93,
+          "w": 1344,
+          "h": 32
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Repository",
+        "bounds": {
+          "x": 48,
+          "y": 101,
+          "w": 57.796875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "Repository",
+        "bounds": {
+          "x": 48,
+          "y": 101,
+          "w": 57.796875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1368,
+          "y": 97,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh git status",
+        "bounds": {
+          "x": 1368,
+          "y": 97,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1373,
+          "y": 102,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 103.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1382.3333740234375,
+          "y": 103.75,
+          "w": 2.9166259765625,
+          "h": 2.9166641235351562
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 109,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 111.33333587646484,
+          "w": 2.9166259765625,
+          "h": 2.9166641235351562
+        }
+      },
+      {
+        "role": "div",
+        "label": "main2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay",
+        "bounds": {
+          "x": 48,
+          "y": 133,
+          "w": 1344,
+          "h": 88
+        }
+      },
+      {
+        "role": "div",
+        "label": "main",
+        "bounds": {
+          "x": 48,
+          "y": 133,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "main",
+        "bounds": {
+          "x": 48,
+          "y": 133,
+          "w": 28.90625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "2 ahead / 0 behind origin/main",
+        "bounds": {
+          "x": 48,
+          "y": 157,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "4 changed1 staged2 unstaged1 untracked",
+        "bounds": {
+          "x": 48,
+          "y": 181,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "4 changed",
+        "bounds": {
+          "x": 48,
+          "y": 181,
+          "w": 60.046875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "1 staged",
+        "bounds": {
+          "x": 120.046875,
+          "y": 181,
+          "w": 47.703125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "2 unstaged",
+        "bounds": {
+          "x": 179.75,
+          "y": 181,
+          "w": 63.375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "1 untracked",
+        "bounds": {
+          "x": 255.125,
+          "y": 181,
+          "w": 65.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "/repo/hoxay",
+        "bounds": {
+          "x": 48,
+          "y": 205,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "group",
+        "label": "Git surface sections",
+        "bounds": {
+          "x": 48,
+          "y": 237,
+          "w": 421.71875,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Changes",
+        "bounds": {
+          "x": 50,
+          "y": 239,
+          "w": 80.171875,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Commit",
+        "bounds": {
+          "x": 132.171875,
+          "y": 239,
+          "w": 73.546875,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "History",
+        "bounds": {
+          "x": 207.71875,
+          "y": 239,
+          "w": 69.828125,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Compare",
+        "bounds": {
+          "x": 279.546875,
+          "y": 239,
+          "w": 82.109375,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Sync",
+        "bounds": {
+          "x": 363.65625,
+          "y": 239,
+          "w": 54.703125,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "PRs",
+        "bounds": {
+          "x": 420.359375,
+          "y": 239,
+          "w": 47.359375,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "50Load more0123456feat: add git surfaceAda Lovelacefedcba9chore: initial commitGrace Hopper",
+        "bounds": {
+          "x": 48,
+          "y": 281,
+          "w": 1344,
+          "h": 86
+        }
+      },
+      {
+        "role": "div",
+        "label": "50Load more0123456feat: add git surfaceAda Lovelacefedcba9chore: initial commitGrace Hopper",
+        "bounds": {
+          "x": 48,
+          "y": 281,
+          "w": 1344,
+          "h": 86
+        }
+      },
+      {
+        "role": "div",
+        "label": "50Load more",
+        "bounds": {
+          "x": 48,
+          "y": 281,
+          "w": 1344,
+          "h": 26
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "50",
+        "bounds": {
+          "x": 48,
+          "y": 281,
+          "w": 80,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "50",
+        "bounds": {
+          "x": 57,
+          "y": 286,
+          "w": 42,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 105,
+          "y": 287,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 105,
+          "y": 287,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 108.5,
+          "y": 292.25,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "button",
+        "label": "Load more",
+        "bounds": {
+          "x": 136,
+          "y": 282,
+          "w": 76.90625,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "0123456feat: add git surfaceAda Lovelacefedcba9chore: initial commitGrace Hopper",
+        "bounds": {
+          "x": 48,
+          "y": 315,
+          "w": 1344,
+          "h": 52
+        }
+      },
+      {
+        "role": "div",
+        "label": "0123456feat: add git surfaceAda Lovelace",
+        "bounds": {
+          "x": 48,
+          "y": 315,
+          "w": 1344,
+          "h": 25
+        }
+      },
+      {
+        "role": "span",
+        "label": "0123456",
+        "bounds": {
+          "x": 54,
+          "y": 320,
+          "w": 46.359375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "feat: add git surface",
+        "bounds": {
+          "x": 108.359375,
+          "y": 319,
+          "w": 1200.265625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "Ada Lovelace",
+        "bounds": {
+          "x": 1316.625,
+          "y": 319,
+          "w": 69.375,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "fedcba9chore: initial commitGrace Hopper",
+        "bounds": {
+          "x": 48,
+          "y": 342,
+          "w": 1344,
+          "h": 25
+        }
+      },
+      {
+        "role": "span",
+        "label": "fedcba9",
+        "bounds": {
+          "x": 54,
+          "y": 347,
+          "w": 46.359375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "chore: initial commit",
+        "bounds": {
+          "x": 108.359375,
+          "y": 346,
+          "w": 1196.296875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "Grace Hopper",
+        "bounds": {
+          "x": 1312.65625,
+          "y": 346,
+          "w": 73.34375,
+          "h": 16
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 2,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.04133333335320155,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.699999999999932
+  },
+  "captures": {
+    "initial": "surface.git__history__light.png"
+  }
+}

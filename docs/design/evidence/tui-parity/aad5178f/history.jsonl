@@ -1,0 +1,1 @@
+{"recorded_at":"2026-12-01T11:49:45.508Z","git_sha":"acad3bcfc154709f900de3feac6e687a4715f5c8","phase":"stability.tui-soak","load_class":"quiet","pass":true,"failures":[],"host":{"platform":"darwin","arch":"arm64","loadavg":[2.31982421875,4.43505859375,5.3935546875],"cpus":10},"details":{"durationMs":600000,"intervalMs":5000,"probes":116}}

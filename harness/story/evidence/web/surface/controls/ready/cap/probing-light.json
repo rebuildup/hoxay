@@ -1,0 +1,273 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.controls",
+  "level": "surface",
+  "case": "ready-cap-probing",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "36a6000b",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "capability probe unavailable — operations stay gated off",
+        "ok": true
+      },
+      {
+        "want": "AGENTS",
+        "ok": true
+      },
+      {
+        "want": "no agents in the snapshot — start one below or in a pane",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait, and agent launch with per-provider options. Only capabilities herdr does not already provide are offered; send/rename/read stay on the bridge RPCs.\n\nRefresh\n\ncapability probe unavailable — operations stay gated off\n\nAGENTS\n\nno agents in the snapshot — start one below or in a pane",
+    "text_chars": 401,
+    "node_count": 19,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait,",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait,",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait,",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 166
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait,",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 166
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait,",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 166
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait,",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 166
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait,",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 32
+        }
+      },
+      {
+        "role": "p",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait,",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1261.390625,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh controls",
+        "bounds": {
+          "x": 1317.390625,
+          "y": 48,
+          "w": 74.609375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1323.390625,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1332.7239990234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "div",
+        "label": "capability probe unavailable — operations stay gated offAgentsno agents in the snapshot — start one below or in a pane",
+        "bounds": {
+          "x": 48,
+          "y": 96,
+          "w": 1344,
+          "h": 70
+        }
+      },
+      {
+        "role": "p",
+        "label": "capability probe unavailable — operations stay gated off",
+        "bounds": {
+          "x": 48,
+          "y": 96,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Agentsno agents in the snapshot — start one below or in a pane",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 38
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Agents",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "no agents in the snapshot — start one below or in a pane",
+        "bounds": {
+          "x": 48,
+          "y": 150,
+          "w": 1344,
+          "h": 16
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.017000000004967052,
+    "method": "forced-reflow-mean-of-300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.controls__ready-cap-probing__light.png"
+  }
+}

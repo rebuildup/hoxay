@@ -1,0 +1,113 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "scenario": "shell.session-switch-preserves-state",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "two-workspaces-with-scrollback",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "d37381908e44b39e5de89f209d69b22e8b737f1c",
+  "recorded_at": "2026-12-01T11:49:16.084Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "action",
+      "name": "select workspace.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 1,
+      "kind": "wait",
+      "name": "wait state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 2,
+      "kind": "wait",
+      "name": "wait terminal.scroll_offset",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 3,
+      "kind": "action",
+      "name": "terminal.scroll terminal.pane",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 4,
+      "kind": "assert",
+      "name": "terminal.scroll_offset (capture before)",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 5,
+      "kind": "action",
+      "name": "select workspace.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 6,
+      "kind": "wait",
+      "name": "wait state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 7,
+      "kind": "assert",
+      "name": "state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 8,
+      "kind": "action",
+      "name": "select workspace.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 9,
+      "kind": "wait",
+      "name": "wait state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 10,
+      "kind": "wait",
+      "name": "wait terminal.scroll_offset",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 11,
+      "kind": "assert",
+      "name": "state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 12,
+      "kind": "assert",
+      "name": "terminal.scroll_offset terminal.pane",
+      "ok": true,
+      "duration_ms": 1
+    }
+  ],
+  "error": null,
+  "duration_ms": 1,
+  "ready_ms": null,
+  "harness_ms": 0
+}

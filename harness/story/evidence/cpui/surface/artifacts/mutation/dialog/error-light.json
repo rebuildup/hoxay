@@ -1,0 +1,1135 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.artifacts",
+  "level": "surface",
+  "case": "mutation-dialog-error",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "mutation failed: target_not_found — pane w9:p9 absent",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with kind validation and integrity checks. Reads: export/search/verify; mutations (register/delete/deliver/gc) are offered per host capability behind confirmation dialogs. Payloads are never rendered inline — resolved_path is shown for external open.\nRegister…\nRegister…\nGC…\nGC…\nRefresh\nRefresh artifacts\nkind\nall kinds\nall kinds\npane\nPane filter\ncreator\nany creator\nany creator\nREGISTRY\nRegistry\nhtml\nQ3 report\nart-001\n2025-01-15 10:30\n20.0 KiB\ntext/html\nstate_copy\npane w1:p1 · agent sess-9 · by agent\nlocal / main\n/tmp/hoxay/artifacts/art-001/report.html\nCopy resolved path\nhtml — render isolation required, sandbox/CSP is client-side; open the resolved path externally (never rendered inline)\nDeliver…\nDeliver…\nDelete\nDelete\nDeliver artifact?\nDeliver artifact?\nSends the artifact's resolved path inside agent.prompt (--agent) or pane.send_text (--pane) text — v1 delivery is the path embedded in the message, there is no structured attachment API. --pane delivers literal text: embedded newlines reach the PTY as Enter, so prefer --agent for agent panes. The plugin refuses missing payloads (missing_ref) and stale/absent targets (target_not_found/agent_not_found).\nartifact art-001 (html)\nQ3 report\ncreated 2025-01-15 10:30 · 20.0 KiB · text/html\nhost/session local / main\nstorage state_copy\npath /tmp/hoxay/artifacts/art-001/report.html\nagent\nagent\nDeliver target pane w1:p1\nDeliver note\nmutation failed: target_not_found — pane w9:p9 absent\nCancel\nCancel\nDeliver\nDeliver\nClose\nDeliver artifact?\nimage\nchart.png\nart-002\n—\n500.0 KiB\nimage/png\npath_ref\npane w1:p1 · agent sess-9 · by agent\nlocal / main\n/tmp/charts/chart.png\nCopy resolved path\nDeliver…\nDeliver…\nDelete\nDelete\npdf\nMissing payload\nart-003\nmissing_ref\nowner_stale\noversize\ncustom_warn\n2025-01-15 10:30\n20.0 KiB\ntext/html\nstate_copy\npane w1:p1 · agent sess-9 · by agent\nlocal / main\nno resolved_path reported\nrefs: handoff:record/h-1, conversations:event/evt-1\nDeliver…\nDeliver…\nDelete\nDelete\n3 of 3 artifacts · session main\nSEARCH\nSearch\nSearch artifacts\nfrom\nSince\nto\nUntil\nSearch\nSearch\nfromtoSearch\nINTEGRITY VERIFY\nIntegrity verify\nVerify\nVerify\nread-only health report — ok | corrupt | missing per artifact",
+    "text_chars": 2336,
+    "node_count": 106,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with kind validation and integrity checks. Reads: export/search/verify; mutations (register/delete/deliver/gc) are offered per host capability behind confirmation dialogs. Payloads are never rendered inline — resolved_path is shown for external open.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1106.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Register…",
+        "bounds": {
+          "x": 1184.0,
+          "y": 52.0,
+          "w": 59.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Register…",
+        "bounds": {
+          "x": 1162.0,
+          "y": 48.0,
+          "w": 89.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "GC…",
+        "bounds": {
+          "x": 1277.0,
+          "y": 52.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "GC…",
+        "bounds": {
+          "x": 1255.0,
+          "y": 48.0,
+          "w": 58.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh artifacts",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "kind",
+        "bounds": {
+          "x": 48.0,
+          "y": 101.0,
+          "w": 23.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "all kinds",
+        "bounds": {
+          "x": 84.0,
+          "y": 101.0,
+          "w": 43.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all kinds",
+        "bounds": {
+          "x": 75.0,
+          "y": 96.0,
+          "w": 112.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pane",
+        "bounds": {
+          "x": 195.0,
+          "y": 101.0,
+          "w": 26.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Pane filter",
+        "bounds": {
+          "x": 225.0,
+          "y": 96.0,
+          "w": 112.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "creator",
+        "bounds": {
+          "x": 345.0,
+          "y": 101.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "any creator",
+        "bounds": {
+          "x": 396.0,
+          "y": 101.0,
+          "w": 60.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "any creator",
+        "bounds": {
+          "x": 387.0,
+          "y": 96.0,
+          "w": 128.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "REGISTRY",
+        "bounds": {
+          "x": 48.0,
+          "y": 138.0,
+          "w": 55.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Registry",
+        "bounds": {
+          "x": 48.0,
+          "y": 138.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "html",
+        "bounds": {
+          "x": 57.0,
+          "y": 167.0,
+          "w": 24.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Q3 report",
+        "bounds": {
+          "x": 89.0,
+          "y": 167.0,
+          "w": 1239.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "art-001",
+        "bounds": {
+          "x": 1336.0,
+          "y": 167.0,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2025-01-15 10:30",
+        "bounds": {
+          "x": 57.0,
+          "y": 185.0,
+          "w": 95.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "20.0 KiB",
+        "bounds": {
+          "x": 164.0,
+          "y": 185.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "text/html",
+        "bounds": {
+          "x": 221.0,
+          "y": 185.0,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "state_copy",
+        "bounds": {
+          "x": 280.0,
+          "y": 185.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pane w1:p1 · agent sess-9 · by agent",
+        "bounds": {
+          "x": 350.0,
+          "y": 185.0,
+          "w": 510.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "local / main",
+        "bounds": {
+          "x": 872.5,
+          "y": 185.0,
+          "w": 510.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/tmp/hoxay/artifacts/art-001/report.html",
+        "bounds": {
+          "x": 57.0,
+          "y": 207.0,
+          "w": 1296.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Copy resolved path",
+        "bounds": {
+          "x": 1359.0,
+          "y": 203.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "html — render isolation required, sandbox/CSP is client-side; open the resolved path externally (never rendered inline)",
+        "bounds": {
+          "x": 57.0,
+          "y": 229.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Deliver…",
+        "bounds": {
+          "x": 79.0,
+          "y": 251.0,
+          "w": 51.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Deliver…",
+        "bounds": {
+          "x": 57.0,
+          "y": 247.0,
+          "w": 81.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Delete",
+        "bounds": {
+          "x": 164.0,
+          "y": 251.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delete",
+        "bounds": {
+          "x": 142.0,
+          "y": 247.0,
+          "w": 68.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Deliver artifact?",
+        "bounds": {
+          "x": 489.0,
+          "y": 224.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Deliver artifact?",
+        "bounds": {
+          "x": 489.0,
+          "y": 224.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "label",
+        "label": "Sends the artifact's resolved path inside agent.prompt (--agent) or pane.send_text (--pane) text — v1 delivery is the path embedded in the message, there is no structured attachment API. --pane delivers literal text: embedded newlines reach the PTY as Enter, so prefer --agent for agent panes. The plugin refuses missing payloads (missing_ref) and stale/absent targets (target_not_found/agent_not_found).",
+        "bounds": {
+          "x": 489.0,
+          "y": 260.25,
+          "w": 462.0,
+          "h": 120.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "artifact art-001 (html)",
+        "bounds": {
+          "x": 498.0,
+          "y": 403.25,
+          "w": 444.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Q3 report",
+        "bounds": {
+          "x": 498.0,
+          "y": 421.25,
+          "w": 444.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "created 2025-01-15 10:30 · 20.0 KiB · text/html",
+        "bounds": {
+          "x": 498.0,
+          "y": 439.25,
+          "w": 444.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "host/session local / main",
+        "bounds": {
+          "x": 498.0,
+          "y": 457.25,
+          "w": 444.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "storage state_copy",
+        "bounds": {
+          "x": 498.0,
+          "y": 475.25,
+          "w": 444.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "path /tmp/hoxay/artifacts/art-001/report.html",
+        "bounds": {
+          "x": 498.0,
+          "y": 493.25,
+          "w": 444.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "agent",
+        "bounds": {
+          "x": 498.0,
+          "y": 533.25,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "agent",
+        "bounds": {
+          "x": 489.0,
+          "y": 528.25,
+          "w": 128.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Deliver target pane",
+        "bounds": {
+          "x": 623.0,
+          "y": 528.25,
+          "w": 176.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Deliver note",
+        "bounds": {
+          "x": 489.0,
+          "y": 560.25,
+          "w": 462.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "mutation failed: target_not_found — pane w9:p9 absent",
+        "bounds": {
+          "x": 489.0,
+          "y": 598.25,
+          "w": 462.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Cancel",
+        "bounds": {
+          "x": 821.0,
+          "y": 659.25,
+          "w": 46.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Cancel",
+        "bounds": {
+          "x": 811.0,
+          "y": 655.25,
+          "w": 66.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Deliver",
+        "bounds": {
+          "x": 895.0,
+          "y": 659.25,
+          "w": 46.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Deliver",
+        "bounds": {
+          "x": 885.0,
+          "y": 655.25,
+          "w": 66.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465.0,
+          "y": 200.75,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935.0,
+          "y": 208.75,
+          "w": 32.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Deliver artifact?",
+        "bounds": {
+          "x": 464.0,
+          "y": 199.75,
+          "w": 512.0,
+          "h": 500.5
+        }
+      },
+      {
+        "role": "label",
+        "label": "image",
+        "bounds": {
+          "x": 57.0,
+          "y": 289.0,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "chart.png",
+        "bounds": {
+          "x": 97.0,
+          "y": 289.0,
+          "w": 1231.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "art-002",
+        "bounds": {
+          "x": 1336.0,
+          "y": 289.0,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "—",
+        "bounds": {
+          "x": 57.0,
+          "y": 307.0,
+          "w": 10.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "500.0 KiB",
+        "bounds": {
+          "x": 79.0,
+          "y": 307.0,
+          "w": 52.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "image/png",
+        "bounds": {
+          "x": 143.0,
+          "y": 307.0,
+          "w": 56.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "path_ref",
+        "bounds": {
+          "x": 211.0,
+          "y": 307.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pane w1:p1 · agent sess-9 · by agent",
+        "bounds": {
+          "x": 268.0,
+          "y": 307.0,
+          "w": 551.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "local / main",
+        "bounds": {
+          "x": 831.5,
+          "y": 307.0,
+          "w": 551.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/tmp/charts/chart.png",
+        "bounds": {
+          "x": 57.0,
+          "y": 329.0,
+          "w": 1296.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Copy resolved path",
+        "bounds": {
+          "x": 1359.0,
+          "y": 325.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Deliver…",
+        "bounds": {
+          "x": 79.0,
+          "y": 355.0,
+          "w": 51.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Deliver…",
+        "bounds": {
+          "x": 57.0,
+          "y": 351.0,
+          "w": 81.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Delete",
+        "bounds": {
+          "x": 164.0,
+          "y": 355.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delete",
+        "bounds": {
+          "x": 142.0,
+          "y": 351.0,
+          "w": 68.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pdf",
+        "bounds": {
+          "x": 57.0,
+          "y": 393.0,
+          "w": 18.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Missing payload",
+        "bounds": {
+          "x": 83.0,
+          "y": 393.0,
+          "w": 956.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "art-003",
+        "bounds": {
+          "x": 1047.0,
+          "y": 393.0,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "missing_ref",
+        "bounds": {
+          "x": 1106.0,
+          "y": 396.0,
+          "w": 58.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "owner_stale",
+        "bounds": {
+          "x": 1180.0,
+          "y": 396.0,
+          "w": 60.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "oversize",
+        "bounds": {
+          "x": 1256.0,
+          "y": 396.0,
+          "w": 41.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "custom_warn",
+        "bounds": {
+          "x": 1313.0,
+          "y": 396.0,
+          "w": 66.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2025-01-15 10:30",
+        "bounds": {
+          "x": 57.0,
+          "y": 411.0,
+          "w": 95.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "20.0 KiB",
+        "bounds": {
+          "x": 164.0,
+          "y": 411.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "text/html",
+        "bounds": {
+          "x": 221.0,
+          "y": 411.0,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "state_copy",
+        "bounds": {
+          "x": 280.0,
+          "y": 411.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pane w1:p1 · agent sess-9 · by agent",
+        "bounds": {
+          "x": 350.0,
+          "y": 411.0,
+          "w": 510.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "local / main",
+        "bounds": {
+          "x": 872.5,
+          "y": 411.0,
+          "w": 510.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no resolved_path reported",
+        "bounds": {
+          "x": 57.0,
+          "y": 429.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "refs: handoff:record/h-1, conversations:event/evt-1",
+        "bounds": {
+          "x": 57.0,
+          "y": 447.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Deliver…",
+        "bounds": {
+          "x": 79.0,
+          "y": 469.0,
+          "w": 51.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Deliver…",
+        "bounds": {
+          "x": 57.0,
+          "y": 465.0,
+          "w": 81.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Delete",
+        "bounds": {
+          "x": 164.0,
+          "y": 469.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delete",
+        "bounds": {
+          "x": 142.0,
+          "y": 465.0,
+          "w": 68.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "3 of 3 artifacts · session main",
+        "bounds": {
+          "x": 48.0,
+          "y": 502.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "SEARCH",
+        "bounds": {
+          "x": 48.0,
+          "y": 540.0,
+          "w": 46.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Search",
+        "bounds": {
+          "x": 48.0,
+          "y": 540.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search artifacts",
+        "bounds": {
+          "x": 48.0,
+          "y": 563.0,
+          "w": 825.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "from",
+        "bounds": {
+          "x": 879.0,
+          "y": 568.0,
+          "w": 25.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Since",
+        "bounds": {
+          "x": 908.0,
+          "y": 563.0,
+          "w": 186.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "to",
+        "bounds": {
+          "x": 1100.0,
+          "y": 568.0,
+          "w": 11.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Until",
+        "bounds": {
+          "x": 1115.0,
+          "y": 563.0,
+          "w": 186.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Search",
+        "bounds": {
+          "x": 1335.0,
+          "y": 566.0,
+          "w": 47.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Search",
+        "bounds": {
+          "x": 1307.0,
+          "y": 562.0,
+          "w": 85.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "form",
+        "label": "fromtoSearch",
+        "bounds": {
+          "x": 48.0,
+          "y": 562.0,
+          "w": 1344.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "INTEGRITY VERIFY",
+        "bounds": {
+          "x": 48.0,
+          "y": 610.0,
+          "w": 101.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Integrity verify",
+        "bounds": {
+          "x": 48.0,
+          "y": 610.0,
+          "w": 101.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Verify",
+        "bounds": {
+          "x": 1350.0,
+          "y": 610.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Verify",
+        "bounds": {
+          "x": 1328.0,
+          "y": 606.0,
+          "w": 64.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read-only health report — ok | corrupt | missing per artifact",
+        "bounds": {
+          "x": 48.0,
+          "y": 636.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 17,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.12362500000000001,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.artifacts__mutation-dialog-error__light.png"
+  }
+}

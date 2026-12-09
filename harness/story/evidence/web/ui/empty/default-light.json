@@ -1,0 +1,259 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "ui.empty",
+  "level": "primitive",
+  "case": "default",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "No sessions yet",
+        "ok": true
+      },
+      {
+        "want": "New session",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "New session"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "No sessions yet\nStart a herdr session to see it here.\nNew session",
+    "text_chars": 65,
+    "node_count": 17,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "No sessions yetStart a herdr session to see it here.New session",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "No sessions yetStart a herdr session to see it here.New session",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "No sessions yetStart a herdr session to see it here.New session",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 264
+        }
+      },
+      {
+        "role": "div",
+        "label": "No sessions yetStart a herdr session to see it here.",
+        "bounds": {
+          "x": 607.140625,
+          "y": 72,
+          "w": 225.703125,
+          "h": 112
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 701.984375,
+          "y": 72,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 694.7332763671875,
+          "y": 71.96829223632812,
+          "w": 35.03167724609375,
+          "h": 35.031707763671875
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 710.2037963867188,
+          "y": 71.96829223632812,
+          "w": 35.03167724609375,
+          "h": 35.031707763671875
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 701.984375,
+          "y": 72,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 709.984375,
+          "y": 80,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 712.484375,
+          "y": 82.5,
+          "w": 15,
+          "h": 7.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 723.3176879882812,
+          "y": 82.5,
+          "w": 4.16668701171875,
+          "h": 4.166664123535156
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 712.484375,
+          "y": 90,
+          "w": 15,
+          "h": 7.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 712.484375,
+          "y": 93.33333587646484,
+          "w": 4.16668701171875,
+          "h": 4.166664123535156
+        }
+      },
+      {
+        "role": "div",
+        "label": "No sessions yet",
+        "bounds": {
+          "x": 647.921875,
+          "y": 132,
+          "w": 144.140625,
+          "h": 28
+        }
+      },
+      {
+        "role": "div",
+        "label": "Start a herdr session to see it here.",
+        "bounds": {
+          "x": 607.140625,
+          "y": 164,
+          "w": 225.703125,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "New session",
+        "bounds": {
+          "x": 528,
+          "y": 208,
+          "w": 384,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "New session",
+        "bounds": {
+          "x": 666.515625,
+          "y": 208,
+          "w": 106.96875,
+          "h": 32
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.008999999997516474,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "ui.empty__default__light.png"
+  }
+}

@@ -1,7 +1,7 @@
 /**
  * TS adapter for bridge attach-session ops (issue #600, H-NI-6).
  *
- * Drives the real `createBridgeSession` (server/bridge-core.ts) over fake
+ * Drives the real `createBridgeSession` (server/bridge/core.ts) over fake
  * transports — the same JSON-lines api connector and bincode client
  * connector the bridge-core contract tests use — so scenarios observe the
  * production attach/mode-negotiation/delivery code, not a re-implementation.
@@ -13,16 +13,16 @@
  *
  * Ops are deliberately language-neutral (JSON in, normalized JSON out —
  * wire variant numbers, decoded ClientInput texts, frame types, herdr
- * request methods). `crates/herdr-bridge` implements the same op family
+ * request methods). `../../../crates/herdr-bridge` implements the same op family
  * against its session state machine so the scenario files under
  * harness/scenarios/bridge/ run differentially; see harness/README.md.
  */
 import type { ClientFrame, ServerFrame, SessionSnapshot } from "../../../shared/protocol.ts";
-import { createBridgeSession, type BridgeEndpoint, type BridgeSession, type SnapshotDetail } from "../../../server/bridge-core.ts";
-import { decodeVarint } from "../../../server/client-link.ts";
-import { metricsSnapshot } from "../../../server/metrics.ts";
+import { createBridgeSession, type BridgeEndpoint, type BridgeSession, type SnapshotDetail } from "../../../server/bridge/core.ts";
+import { decodeVarint } from "../../../server/client/link.ts";
+import { metricsSnapshot } from "../../../server/bridge/metrics.ts";
 import type { ByteStream, Connector, SocketHandlers } from "../../../server/socket.ts";
-import type { Adapter, Observation } from "../types.ts";
+import type { Adapter } from "../types.ts";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -185,14 +185,14 @@ function connMode(variants: number[]): string {
 
 /* ------------------------------ default snapshot ------------------------ */
 
-function pane(pane_id: string, terminal_id: string) {
+function pane(paneId: string, terminalId: string) {
   return {
     agent_status: "idle",
     focused: false,
-    pane_id,
+    pane_id: paneId,
     revision: 1,
     tab_id: "t1",
-    terminal_id,
+    terminal_id: terminalId,
     workspace_id: "w1",
   };
 }
@@ -282,7 +282,7 @@ export function createBridgeAdapter(): Adapter {
   const settle = () => sleep(20);
 
   const ops: Record<string, (input: Record<string, unknown>) => Promise<unknown>> = {
-    async bridge_new(input) {
+    "bridge_new": async (input) => {
       const name = str(input, "name");
       if (!name) throw new Error("bridge_new needs a name");
       if (sessions.has(name)) throw new Error(`bridge_new: session "${name}" already exists`);
@@ -314,14 +314,14 @@ export function createBridgeAdapter(): Adapter {
       return { name, detail };
     },
 
-    async bridge_close(input) {
+    "bridge_close": async (input) => {
       const entry = requireSession(input);
       entry.session.close();
       await settle();
       return { closed: entry.name };
     },
 
-    async subscribe_terminal(input) {
+    "subscribe_terminal": async (input) => {
       const entry = requireSession(input);
       const frame: Extract<ClientFrame, { type: "subscribe_terminal" }> = {
         type: "subscribe_terminal",
@@ -338,14 +338,14 @@ export function createBridgeAdapter(): Adapter {
       return { conns: entry.clientConns.length };
     },
 
-    async unsubscribe_terminal(input) {
+    "unsubscribe_terminal": async (input) => {
       const entry = requireSession(input);
       entry.session.handleFrame({ type: "unsubscribe_terminal", paneId: str(input, "pane") });
       await settle();
       return { pane: str(input, "pane") };
     },
 
-    async terminal_input(input) {
+    "terminal_input": async (input) => {
       const entry = requireSession(input);
       const text = str(input, "text");
       entry.session.handleFrame({
@@ -357,7 +357,7 @@ export function createBridgeAdapter(): Adapter {
       return { pane: str(input, "pane") };
     },
 
-    async terminal_resize(input) {
+    "terminal_resize": async (input) => {
       const entry = requireSession(input);
       entry.session.handleFrame({
         type: "terminal_resize",
@@ -369,7 +369,7 @@ export function createBridgeAdapter(): Adapter {
       return { pane: str(input, "pane") };
     },
 
-    async terminal_scroll(input) {
+    "terminal_scroll": async (input) => {
       const entry = requireSession(input);
       entry.session.handleFrame({
         type: "terminal_scroll",
@@ -381,7 +381,7 @@ export function createBridgeAdapter(): Adapter {
       return { pane: str(input, "pane") };
     },
 
-    async terminal_mouse(input) {
+    "terminal_mouse": async (input) => {
       const entry = requireSession(input);
       const action = str(input, "action", "press");
       entry.session.handleFrame({
@@ -398,7 +398,7 @@ export function createBridgeAdapter(): Adapter {
       return { pane: str(input, "pane") };
     },
 
-    async rpc(input) {
+    "rpc": async (input) => {
       const entry = requireSession(input);
       const id = str(input, "id", `harness-${Math.random().toString(36).slice(2)}`);
       entry.session.handleFrame({
@@ -411,7 +411,7 @@ export function createBridgeAdapter(): Adapter {
       return { id };
     },
 
-    async deliver_welcome(input) {
+    "deliver_welcome": async (input) => {
       const conn = requireSession(input).clientConns[num(input, "conn", 0)];
       if (!conn) throw new Error(`deliver_welcome: no client conn ${num(input, "conn", 0)}`);
       conn.handlers.data(welcomeFrame(num(input, "version", 22)));
@@ -419,7 +419,7 @@ export function createBridgeAdapter(): Adapter {
       return { welcomed: true };
     },
 
-    async deliver_terminal(input) {
+    "deliver_terminal": async (input) => {
       const conn = requireSession(input).clientConns[num(input, "conn", 0)];
       if (!conn) throw new Error(`deliver_terminal: no client conn ${num(input, "conn", 0)}`);
       conn.handlers.data(terminalFrame(str(input, "text"), num(input, "seq", 1)));
@@ -427,7 +427,7 @@ export function createBridgeAdapter(): Adapter {
       return { delivered: true };
     },
 
-    async deliver_shutdown(input) {
+    "deliver_shutdown": async (input) => {
       const conn = requireSession(input).clientConns[num(input, "conn", 0)];
       if (!conn) throw new Error(`deliver_shutdown: no client conn ${num(input, "conn", 0)}`);
       conn.handlers.data(shutdownFrame());
@@ -435,7 +435,7 @@ export function createBridgeAdapter(): Adapter {
       return { shutdown: true };
     },
 
-    async close_client_conn(input) {
+    "close_client_conn": async (input) => {
       const conn = requireSession(input).clientConns[num(input, "conn", 0)];
       if (!conn) throw new Error(`close_client_conn: no client conn ${num(input, "conn", 0)}`);
       // Peer-side drop: the socket is gone, so the stream is ended too —
@@ -446,7 +446,7 @@ export function createBridgeAdapter(): Adapter {
       return { closed: true };
     },
 
-    async inject_event(input) {
+    "inject_event": async (input) => {
       // Deliver one events.subscribe event line on the most recently opened
       // subscription connection — the live one herdr would push on.
       const subs = apiConns.filter((c) => c.requests.some((r) => r.method === "events.subscribe"));
@@ -461,19 +461,19 @@ export function createBridgeAdapter(): Adapter {
       return { injected: str(input, "event", "pane.updated") };
     },
 
-    async set_detail(input) {
+    "set_detail": async (input) => {
       const entry = requireSession(input);
       entry.session.setDetail(str(input, "detail", "full") as SnapshotDetail);
       await sleep(200);
       return { detail: str(input, "detail") };
     },
 
-    async sleep(input) {
+    "sleep": async (input) => {
       await sleep(num(input, "ms", 50));
       return { slept: num(input, "ms", 50) };
     },
 
-    async bridge_state() {
+    "bridge_state": async () => {
       const now = metricsSnapshot();
       const meterDelta = (name: string) => {
         const cur = Object.entries(now.meters ?? {})

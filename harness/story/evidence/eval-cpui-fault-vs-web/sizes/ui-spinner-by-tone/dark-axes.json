@@ -1,0 +1,97 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "story": "ui.spinner",
+  "level": "primitive",
+  "case": "sizes-by-tone",
+  "theme": "dark",
+  "web_evidence": "harness/story/evidence/web/ui/spinner/sizes-by/tone-dark.json",
+  "cpui_evidence": "harness/story/evidence/cpui-fault-asset/ui/spinner/sizes-by/tone-dark.json",
+  "axes": {
+    "asset": {
+      "status": "FAIL",
+      "detail": {
+        "web": {
+          "icon": 8,
+          "svg": 0,
+          "img": 0
+        },
+        "cpui": {
+          "icon": 7,
+          "img": 0,
+          "svg": 0
+        },
+        "diffs": {
+          "icon": {
+            "web": 8,
+            "cpui": 7
+          }
+        }
+      }
+    },
+    "token": {
+      "status": "PASS",
+      "detail": {
+        "compared": 26,
+        "diffs": [],
+        "unresolved": []
+      }
+    },
+    "geometry": {
+      "status": "PASS",
+      "detail": {
+        "pairs": 8,
+        "unmatched_web": 0,
+        "violations": [],
+        "violation_count": 0
+      }
+    },
+    "structure": {
+      "status": "PASS",
+      "detail": {
+        "web_nodes": 8,
+        "cpui_nodes": 8,
+        "only_web": [],
+        "only_cpui": [],
+        "only_web_count": 0,
+        "only_cpui_count": 0
+      }
+    },
+    "pixel": {
+      "status": "UNVERIFIED",
+      "detail": "capture missing: ui.spinner__sizes-by-tone__dark.png / ui.spinner__sizes-by-tone__dark.png"
+    },
+    "semantic": {
+      "status": "PASS",
+      "detail": {
+        "web_checks": 2,
+        "cpui_checks": 2,
+        "mismatches": [],
+        "false_checks": []
+      }
+    },
+    "interaction": {
+      "status": "UNVERIFIED",
+      "detail": "no actions declared"
+    },
+    "performance": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "frame_ms": 0.009666666661699613,
+          "method": "forced-reflow-mean-of-300",
+          "raf_median_ms": 16.69999999999999
+        },
+        "cpui": {
+          "frame_ms": 2.411542
+        },
+        "ratio": 249.47,
+        "budgets": {
+          "web_ms": 0.1,
+          "cpui_ms": 3.0
+        }
+      }
+    }
+  },
+  "overall": "FAIL"
+}

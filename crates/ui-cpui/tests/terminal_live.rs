@@ -1,0 +1,1264 @@
+//! Live terminal-foundation leg (issue #938, L1d of the #908 CPUI
+//! migration program): mounts the real `ProductApp` on `Offscreen` +
+//! `Context` against an **isolated** herdr session's real PTY and
+//! drives the acceptance sequence — cell-grid paint, key input, paste,
+//! scroll, selection, resize and the attach lifecycle — through the
+//! product's real input path (`Context::inject_input`, the vendored
+//! offscreen input hook from `vendor/cpui/PATCH.md` "Thirteenth
+//! addition").
+//!
+//! Every check is judged by evidence outside the renderer where the
+//! wire allows it: typed/pasted text is read back through
+//! `herdr pane read` (server-side terminal truth, AGENTS.md §3),
+//! scroll movement through `herdr api snapshot`'s
+//! `panes[].scroll.offset_from_bottom`, and outbound frames through
+//! the attach's own diagnostic outbox ledger
+//! (`terminal_input`/`terminal_resize`/`terminal_scroll`/
+//! `terminal_mouse`/`pane.send_input` RPC). The cell-grid check
+//! samples the offscreen snapshot inside the painted mount rect.
+//!
+//! ## Gating — never touches the maintainer's live session
+//!
+//! The test only runs when `HERDR_UI_LIVE_SESSION` names an isolated
+//! herdr session already running (`herdr --session <name> server`) —
+//! the same convention as `crates/herdr-ui/tests/pane/ops-live.rs`.
+//! Without it the test returns immediately. The session socket,
+//! `XDG_STATE_HOME` and `HERDR_T3_CONFIG_DIR` are redirected to temp
+//! dirs before `ProductApp` starts its bridge.
+//!
+//! Suggested driver (from the repo root, with the session already up):
+//!
+//! ```sh
+//! herdr --session hox938live server &
+//! HERDR_UI_LIVE_SESSION=hox938live cargo test -p ui-cpui --test terminal_live
+//! ```
+
+use std::path::PathBuf;
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+use cpui::{Context, Key, KeyCode, Mods, Offscreen, Shortcut};
+use serde_json::{json, Value};
+use ui_cpui::product_app::ProductApp;
+use ui_cpui::story_app::cpui_theme;
+use ui_cpui::terminal_host::MountProbe;
+
+/* ------------------------------ env gate ------------------------------ */
+
+struct LiveEnv {
+    session: String,
+    /// Temp dirs keeping bridge machine registry + UI persistence away
+    /// from the developer's real config (endpoints.json probing and
+    /// ui-state.json writes must not leak into the live profile).
+    _state_home: PathBuf,
+    _config_dir: PathBuf,
+}
+
+fn live_env() -> Option<LiveEnv> {
+    let session = std::env::var("HERDR_UI_LIVE_SESSION").ok()?;
+    if session.trim().is_empty() {
+        return None;
+    }
+    let home = std::env::var_os("HOME")?;
+    let socket = PathBuf::from(home)
+        .join(".config")
+        .join("herdr")
+        .join("sessions")
+        .join(&session)
+        .join("herdr.sock");
+    if !socket.exists() {
+        eprintln!(
+            "terminal_live: session {session} has no socket at {} — skipped",
+            socket.display()
+        );
+        return None;
+    }
+    let base = std::env::temp_dir().join(format!("ui-cpui-live-{}", std::process::id()));
+    let state_home = base.join("state");
+    let config_dir = base.join("config");
+    std::fs::create_dir_all(&state_home).ok()?;
+    std::fs::create_dir_all(&config_dir).ok()?;
+    // Read lazily by the bridge/persist paths when `ProductApp`'s first
+    // `ui()` pass starts `BridgeHost` — set before constructing it.
+    std::env::set_var("HERDR_SOCKET", &socket);
+    std::env::set_var("XDG_STATE_HOME", &state_home);
+    std::env::set_var("HERDR_T3_CONFIG_DIR", &config_dir);
+    Some(LiveEnv {
+        session,
+        _state_home: state_home,
+        _config_dir: config_dir,
+    })
+}
+
+/* --------------------------- herdr CLI -------------------------------- */
+
+fn herdr_json(env: &LiveEnv, args: &[&str]) -> Value {
+    let out = Command::new("herdr")
+        .arg("--session")
+        .arg(&env.session)
+        .args(args)
+        .output()
+        .expect("herdr CLI spawn failed");
+    let text = String::from_utf8_lossy(&out.stdout);
+    let start = text.find('{').expect("herdr: no JSON in output");
+    serde_json::from_str(&text[start..]).expect("herdr: JSON parse failed")
+}
+
+/// `herdr api snapshot` — the same server-side truth the corpus polls.
+fn snapshot(env: &LiveEnv) -> Value {
+    herdr_json(env, &["api", "snapshot"])
+        .pointer("/result/snapshot")
+        .cloned()
+        .expect("snapshot missing /result/snapshot")
+}
+
+/// `herdr pane read <pane> --lines N` — the pane's visible+recent
+/// terminal text as the server reports it.
+fn pane_read(env: &LiveEnv, pane_id: &str, lines: usize) -> String {
+    let out = Command::new("herdr")
+        .arg("--session")
+        .arg(&env.session)
+        .args(["pane", "read", pane_id])
+        .arg("--lines")
+        .arg(lines.to_string())
+        .output()
+        .expect("herdr pane read spawn failed");
+    String::from_utf8_lossy(&out.stdout).to_string()
+}
+
+/// Server-authoritative scroll offset for the pane
+/// (`panes[].scroll.offset_from_bottom` in the live snapshot).
+fn pane_scroll_offset(env: &LiveEnv, pane_id: &str) -> Option<i64> {
+    snapshot(env)
+        .pointer("/panes")
+        .and_then(Value::as_array)?
+        .iter()
+        .find(|p| p.get("pane_id").and_then(Value::as_str) == Some(pane_id))?
+        .pointer("/scroll/offset_from_bottom")?
+        .as_i64()
+}
+
+/* ------------------------------ rig ----------------------------------- */
+
+const SCALE: f32 = 2.0;
+const WIN_W: f32 = 1000.0;
+const WIN_H: f32 = 700.0;
+/// Real-time gap between driven frames — bridge IO (connect, snapshot,
+/// attach subscribe, terminal_data) runs on hub worker threads, so the
+/// test sleeps like a display would between frames.
+const FRAME_GAP: Duration = Duration::from_millis(25);
+
+struct Rig {
+    ctx: Context,
+    off: Offscreen,
+    app: ProductApp,
+    fonts: cpui::FontSet,
+    frames: u64,
+}
+
+impl Rig {
+    fn new() -> Self {
+        let mut fonts = cpui::FontSet::default();
+        // Menaloid mono — same resolution the story runner pins so the
+        // cell grid measures like the Web leg's `ui-monospace`.
+        fonts.mono = vec![cpui::FontSpec::Name("Menlo".into())];
+        let off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &fonts).expect("offscreen");
+        Rig {
+            ctx: Context::new(cpui_theme(true)),
+            off,
+            app: ProductApp::new(),
+            fonts,
+            frames: 0,
+        }
+    }
+
+    /// One driven frame: optional injected input, then `ctx.frame`,
+    /// then a real sleep so worker-thread IO can land.
+    fn frame(&mut self, inject: Option<&dyn Fn(&mut cpui::Input)>) {
+        if let Some(f) = inject {
+            self.ctx.inject_input(|input| f(input));
+        }
+        self.ctx.frame(&mut self.off, &mut self.app);
+        self.frames += 1;
+        std::thread::sleep(FRAME_GAP);
+    }
+
+    fn pump(&mut self, n: usize) {
+        for _ in 0..n {
+            self.frame(None);
+        }
+    }
+
+    /// Pump until `pred` holds or the deadline passes. Returns whether
+    /// the predicate was satisfied.
+    fn pump_until(
+        &mut self,
+        secs: u64,
+        what: &str,
+        mut pred: impl FnMut(&mut Self) -> bool,
+    ) -> bool {
+        let deadline = Instant::now() + Duration::from_secs(secs);
+        loop {
+            if pred(self) {
+                return true;
+            }
+            if Instant::now() >= deadline {
+                eprintln!("terminal_live: timed out waiting for {what} after {} frames", self.frames);
+                return false;
+            }
+            self.frame(None);
+        }
+    }
+
+    /// Probe the mount for `pane_key` — `None` until the pane renders.
+    fn probe(&mut self, pane_key: &str) -> Option<MountProbe> {
+        self.app.terminals_mut().probe(pane_key)
+    }
+
+    fn mounted_keys(&mut self) -> Vec<String> {
+        self.app.terminals_mut().mounted_pane_keys()
+    }
+
+    /// `App::paint` dispatch count across all tags — proves the
+    /// custom-tag paint path ran for the mount offscreen.
+    fn paint_calls(&mut self) -> u64 {
+        self.app.terminals_mut().paint_calls()
+    }
+}
+
+/* --------------------------- evidence record -------------------------- */
+
+struct Check {
+    name: &'static str,
+    ok: bool,
+    detail: Value,
+}
+
+impl Check {
+    fn pass(name: &'static str, detail: Value) -> Self {
+        Self {
+            name,
+            ok: true,
+            detail,
+        }
+    }
+    fn fail(name: &'static str, detail: Value) -> Self {
+        Self {
+            name,
+            ok: false,
+            detail,
+        }
+    }
+}
+
+fn outbox_types(probe: &MountProbe) -> Vec<String> {
+    probe
+        .outbox
+        .iter()
+        .filter_map(|f| f.get("type").and_then(Value::as_str).map(str::to_string))
+        .collect()
+}
+
+/// Count `terminal_input` frames whose decoded payload contains
+/// `needle` — wire-level proof typed bytes reached the attach stream.
+fn input_frames_contain(probe: &MountProbe, needle: &str) -> usize {
+    probe
+        .outbox
+        .iter()
+        .filter(|f| f.get("type").and_then(Value::as_str) == Some("terminal_input"))
+        .filter(|f| {
+            f.get("data")
+                .and_then(Value::as_str)
+                .and_then(herdr_bridge::base64_decode)
+                .is_some_and(|bytes| {
+                    String::from_utf8_lossy(&bytes).contains(needle)
+                })
+        })
+        .count()
+}
+
+/// `rpc` frames for `pane.send_input` whose params carry `needle`.
+fn send_input_frames_contain(probe: &MountProbe, needle: &str) -> usize {
+    probe
+        .outbox
+        .iter()
+        .filter(|f| {
+            f.get("type").and_then(Value::as_str) == Some("rpc")
+                && f.get("method").and_then(Value::as_str) == Some("pane.send_input")
+        })
+        .filter(|f| {
+            f.pointer("/params/text")
+                .and_then(Value::as_str)
+                .is_some_and(|t| t.contains(needle))
+        })
+        .count()
+}
+
+/// Write the frame snapshot as PNG evidence (0xAARRGGBB → RGBA).
+fn write_png(path: &PathBuf, pixels: &[u32], width: u32, height: u32) {
+    let mut data = Vec::with_capacity(pixels.len() * 4);
+    for px in pixels {
+        let a = (*px >> 24) as u8;
+        let r = (*px >> 16) as u8;
+        let g = (*px >> 8) as u8;
+        let b = *px as u8;
+        data.extend_from_slice(&[r, g, b, a]);
+    }
+    let file = std::fs::File::create(path).expect("create png");
+    let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header().expect("png header");
+    writer.write_image_data(&data).expect("png data");
+}
+
+fn evidence_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../docs/design/evidence/938-live")
+}
+
+/* -------------------------------- test --------------------------------- */
+
+#[test]
+fn live_terminal_foundation_acceptance() {
+    let Some(env) = live_env() else {
+        eprintln!("terminal_live: HERDR_UI_LIVE_SESSION unset — skipped");
+        return;
+    };
+    let t0 = Instant::now();
+    let mut checks: Vec<Check> = Vec::new();
+
+    // Seed BEFORE the client attaches (corpus rule): one workspace with
+    // a single pane running the user's shell — a real PTY.
+    let created = herdr_json(
+        &env,
+        &["workspace", "create", "--label", "l938-live", "--no-focus"],
+    );
+    let ws_id = created
+        .pointer("/result/workspace/workspace_id")
+        .and_then(Value::as_str)
+        .expect("workspace.create returned no workspace_id")
+        .to_string();
+    let pane_id = created
+        .pointer("/result/root_pane/pane_id")
+        .and_then(Value::as_str)
+        .expect("workspace.create returned no root_pane.pane_id")
+        .to_string();
+    eprintln!("terminal_live: session={} ws={ws_id} pane={pane_id}", env.session);
+
+    let mut rig = Rig::new();
+    // Route the shell at the seeded workspace — `derive_workspace`
+    // prefers the route's workspace_id over the server-focused one, so
+    // the mount lands on OUR pane even when the session has others.
+    rig.app
+        .router_mut()
+        .navigate(&ui_cpui::router::Router::workspace_hash("local", &ws_id));
+    // The host keys mounts "<machine>\u{1f}<pane_id>"; the machine is
+    // the synthesized `local` registry entry.
+    let pane_key = format!("local\u{1f}{pane_id}");
+
+    // ---- attach lifecycle: bridge connect → snapshot → mount →
+    // subscribe → first terminal_data -------------------------------
+    let attached = rig.pump_until(60, "terminal mount + subscribe + data", |rig| {
+        let keys = rig.mounted_keys();
+        if !keys.contains(&pane_key) {
+            return false;
+        }
+        rig.probe(&pane_key).is_some_and(|p| {
+            p.subscribed && p.rect.is_some() && p.metrics.is_some()
+        })
+    });
+    let probe0 = rig.probe(&pane_key);
+    let (cols0, rows0) = probe0
+        .as_ref()
+        .and_then(|p| p.metrics)
+        .map(|m| (m.cols, m.rows))
+        .unwrap_or((0, 0));
+    checks.push(if attached {
+        Check::pass(
+            "attach.lifecycle",
+            json!({
+                "frames": rig.frames,
+                "cols": cols0,
+                "rows": rows0,
+                "subscribed": true,
+                "outbox_types": probe0.as_ref().map(outbox_types),
+            }),
+        )
+    } else {
+        Check::fail(
+            "attach.lifecycle",
+            json!({
+                "frames": rig.frames,
+                "mounted": rig.mounted_keys(),
+                "probe": probe0.as_ref().map(|p| json!({
+                    "subscribed": p.subscribed,
+                    "rect": p.rect.map(|r| json!({"x": r.x, "y": r.y, "w": r.w, "h": r.h})),
+                    "metrics": p.metrics.map(|m| json!({"cols": m.cols, "rows": m.rows})),
+                    "dead": p.dead,
+                })),
+            }),
+        )
+    });
+
+    // Give inbound terminal_data a moment to paint the cell grid —
+    // bounded wait for real glyph content, not a fixed frame count:
+    // a freshly attached pane may sit on a cleared screen until the
+    // shell redraws its prompt.
+    let saw_text = rig.pump_until(15, "visible terminal text", |rig| {
+        rig.probe(&pane_key).is_some_and(|p| {
+            p.visible_text.chars().any(|c| !c.is_whitespace())
+        })
+    });
+    rig.pump(10);
+
+    // ---- (i) cell-grid draw: non-background pixels inside the mount --
+    let cell_grid = (|| {
+        let probe = rig.probe(&pane_key)?;
+        // Cumulative FillText ops handed to the painter — delta
+        // `frame_ops` can legitimately read 0 between changes.
+        let text_ops = probe.text_ops_painted;
+        let paint_calls = rig.paint_calls();
+        let visible_tail: String = probe
+            .visible_text
+            .lines()
+            .rev()
+            .take(3)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join("\n");
+        let visible_head: String = probe
+            .visible_text
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .take(3)
+            .collect::<Vec<_>>()
+            .join("\n");
+        let rect = probe.rect?;
+        let snap = rig.off.snapshot();
+        // Logical → physical pixels (snapshot is device px).
+        let (x0, y0) = ((rect.x * SCALE) as u32, (rect.y * SCALE) as u32);
+        let (x1, y1) = (
+            ((rect.x + rect.w) * SCALE) as u32,
+            ((rect.y + rect.h) * SCALE) as u32,
+        );
+        let (sw, sh) = (snap.width as usize, snap.height as usize);
+        // Inset past the 1px hairline border; the terminal background is
+        // opaque #000000 (surface_colors dark ramp).
+        let inset = 8u32;
+        let mut lit = 0u64;
+        let mut total = 0u64;
+        for y in (y0 + inset)..y1.saturating_sub(inset) {
+            for x in (x0 + inset)..x1.saturating_sub(inset) {
+                if x as usize >= sw || y as usize >= sh {
+                    continue;
+                }
+                total += 1;
+                let px = snap.pixels[y as usize * sw + x as usize];
+                // 0xAARRGGBB — count anything not (near-)black.
+                let (r, g, b) = ((px >> 16) & 0xff, (px >> 8) & 0xff, px & 0xff);
+                if r + g + b > 24 {
+                    lit += 1;
+                }
+            }
+        }
+        // Glyph coverage: a rendered prompt + echoed markers produce
+        // thousands of lit px; cursor-only output stays in the low
+        // hundreds. Require both ops and paint dispatch plus pixels.
+        let ok = lit > 400 && total > 0 && text_ops > 0 && paint_calls > 0;
+        let detail = json!({
+            "lit_px": lit,
+            "sampled_px": total,
+            "snapshot": [snap.width, snap.height],
+            "text_ops_painted": text_ops,
+            "paint_calls": paint_calls,
+            "surface_error": probe.surface_error,
+            "first_data_hex": probe.first_data_hex,
+            "saw_esu": probe.saw_esu,
+            "data_frames": probe.data_frames,
+            "visible_text_head": visible_head,
+            "visible_text_tail": visible_tail,
+            "saw_text_wait": saw_text,
+        });
+        Some((ok, detail))
+    })();
+    match cell_grid {
+        Some((ok, detail)) => checks.push(if ok {
+            Check::pass("cell_grid.paint", detail)
+        } else {
+            Check::fail("cell_grid.paint", detail)
+        }),
+        None => checks.push(Check::fail(
+            "cell_grid.paint",
+            json!({"reason": "no probe rect or empty snapshot"}),
+        )),
+    }
+
+    // Snapshot PNG for the evidence bundle.
+    {
+        let snap = rig.off.snapshot();
+        let dir = evidence_dir();
+        std::fs::create_dir_all(&dir).ok();
+        write_png(
+            &dir.join("terminal-live.png"),
+            &snap.pixels,
+            snap.width,
+            snap.height,
+        );
+    }
+
+    // ---- focus: real click at the mount center ------------------------
+    let center = rig.probe(&pane_key).and_then(|p| p.rect).map(|r| {
+        (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    });
+    if let Some((cx, cy)) = center {
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((cx, cy));
+            input.pressed = true;
+            input.down = true;
+        }));
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((cx, cy));
+            input.released = true;
+            input.down = false;
+        }));
+        rig.pump(4);
+    }
+    let focused = rig
+        .probe(&pane_key)
+        .is_some_and(|p| p.focused);
+    checks.push(if focused {
+        Check::pass("focus.click", json!({"point": center}))
+    } else {
+        Check::fail("focus.click", json!({"point": center}))
+    });
+
+    // ---- (ii) keys: type a command + Enter, verify server-side -------
+    let keys_marker = "HX938KEYS";
+    rig.frame(Some(&|input: &mut cpui::Input| {
+        input.text.push_str("echo HX938KEYS");
+    }));
+    rig.frame(Some(&|input: &mut cpui::Input| {
+        input.keys.push(Key::Enter);
+        input.shortcuts.push(Shortcut {
+            key: KeyCode::Named(Key::Enter),
+            mods: Mods::default(),
+        });
+    }));
+    // Let the bytes cross the bridge and the shell echo+run.
+    std::thread::sleep(Duration::from_millis(700));
+    rig.pump(4);
+    let read_keys = pane_read(&env, &pane_id, 12);
+    let keys_ok = read_keys
+        .lines()
+        .any(|l| l.trim() == keys_marker);
+    let probe_keys = rig.probe(&pane_key);
+    let wire_keys = probe_keys
+        .as_ref()
+        .map(|p| input_frames_contain(p, keys_marker))
+        .unwrap_or(0);
+    checks.push(if keys_ok && wire_keys > 0 {
+        Check::pass(
+            "input.keys",
+            json!({
+                "server_line": keys_marker,
+                "wire_terminal_input_frames": wire_keys,
+                "pane_tail": read_keys.lines().rev().take(4).collect::<Vec<_>>(),
+            }),
+        )
+    } else {
+        Check::fail(
+            "input.keys",
+            json!({
+                "server_has_marker_line": keys_ok,
+                "wire_terminal_input_frames": wire_keys,
+                "pane_tail": read_keys.lines().rev().take(6).collect::<Vec<_>>(),
+            }),
+        )
+    });
+
+    // ---- (iii) paste: platform chord → pane.send_input ---------------
+    let paste_marker = "HX938PASTE";
+    let (cmd, ctrl) = if cfg!(target_os = "macos") {
+        (true, false)
+    } else {
+        (false, true)
+    };
+    rig.frame(Some(&|input: &mut cpui::Input| {
+        input.shortcuts.push(Shortcut {
+            key: KeyCode::Char('v'),
+            mods: Mods {
+                cmd,
+                ctrl,
+                ..Mods::default()
+            },
+        });
+        input.text.push_str("echo HX938PASTE");
+    }));
+    // `pane.send_input` (paste) and `terminal_input` (keys) travel
+    // different server paths — wait for the pasted text to reach the
+    // pty before Enter, or the carriage return can win the race and
+    // the command sits unexecuted at the prompt.
+    rig.pump_until(15, "paste text at the pty", |_rig| {
+        pane_read(&env, &pane_id, 12).contains("HX938PASTE")
+    });
+    rig.frame(Some(&|input: &mut cpui::Input| {
+        input.keys.push(Key::Enter);
+        input.shortcuts.push(Shortcut {
+            key: KeyCode::Named(Key::Enter),
+            mods: Mods::default(),
+        });
+    }));
+    std::thread::sleep(Duration::from_millis(700));
+    rig.pump(4);
+    let read_paste = pane_read(&env, &pane_id, 12);
+    let paste_ok = read_paste
+        .lines()
+        .any(|l| l.trim() == paste_marker);
+    let probe_paste = rig.probe(&pane_key);
+    let rpc_paste = probe_paste
+        .as_ref()
+        .map(|p| send_input_frames_contain(p, "HX938PASTE"))
+        .unwrap_or(0);
+    // The paste must NOT have leaked through the raw key/text channel —
+    // the chord reroutes `input.text` to `pane.send_input`.
+    let leaked = probe_paste
+        .as_ref()
+        .map(|p| input_frames_contain(p, "HX938PASTE"))
+        .unwrap_or(0);
+    checks.push(if paste_ok && rpc_paste > 0 && leaked == 0 {
+        Check::pass(
+            "input.paste",
+            json!({
+                "server_line": paste_marker,
+                "pane_send_input_frames": rpc_paste,
+                "leaked_terminal_input_frames": leaked,
+            }),
+        )
+    } else {
+        Check::fail(
+            "input.paste",
+            json!({
+                "server_has_marker_line": paste_ok,
+                "pane_send_input_frames": rpc_paste,
+                "leaked_terminal_input_frames": leaked,
+                "pane_tail": read_paste.lines().rev().take(6).collect::<Vec<_>>(),
+            }),
+        )
+    });
+
+    // ---- (v) selection: primary-drag across cells --------------------
+    // The two echo markers are on screen near the bottom; drag a wide
+    // band over the last rows and read the committed selection text.
+    let sel = (|| {
+        let probe = rig.probe(&pane_key)?;
+        let rect = probe.rect?;
+        let m = probe.metrics?;
+        // Aim at a row that actually holds glyphs — the echo markers
+        // sit wherever the cursor left them, not necessarily near the
+        // bottom (`rows - 4` was landing on blank rows).
+        let row = probe
+            .visible_rows
+            .iter()
+            .rev()
+            .find(|(_, t)| t.contains("HX938"))
+            .or_else(|| {
+                probe
+                    .visible_rows
+                    .iter()
+                    .rev()
+                    .find(|(_, t)| !t.trim().is_empty())
+            })
+            .map(|(y, _)| *y)?;
+        let y = f64::from(rect.y) + f64::from(row) * m.cell_h + m.cell_h * 0.5;
+        // Start inside column 0 — `rect.x + cell_w` lands on column 1
+        // and clips the first glyph off the selection.
+        let x1 = f64::from(rect.x) + m.cell_w * 0.5;
+        let x2 = f64::from(rect.x) + m.cell_w * (f64::from(m.cols.min(70)) - 1.0);
+        Some((x1 as f32, x2 as f32, y as f32))
+    })();
+    if let Some((x1, x2, y)) = sel {
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((x1, y));
+            input.pressed = true;
+            input.down = true;
+        }));
+        // Drag across in a few steps so pointer_move events land.
+        for i in 1..=4 {
+            let t = i as f32 / 4.0;
+            let x = x1 + (x2 - x1) * t;
+            rig.frame(Some(&move |input: &mut cpui::Input| {
+                input.pointer = Some((x, y));
+                input.down = true;
+            }));
+        }
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((x2, y));
+            input.released = true;
+            input.down = false;
+        }));
+        rig.pump(4);
+    }
+    let probe_sel = rig.probe(&pane_key);
+    let (sel_range, sel_text) = probe_sel
+        .as_ref()
+        .map(|p| (p.selection, p.selection_text.clone()))
+        .unwrap_or((None, None));
+    let sel_text = sel_text.unwrap_or_default();
+    let sel_ok = sel_range.is_some()
+        && !sel_text.trim().is_empty()
+        && sel_text.contains("HX938");
+    // Structured mouse reports should also have hit the outbox during
+    // the drag (has_on_mouse attach contract) — the shell has no mouse
+    // mode so the server drops them, but the frames prove the path.
+    let mouse_frames = probe_sel
+        .as_ref()
+        .map(|p| {
+            p.outbox
+                .iter()
+                .filter(|f| f.get("type").and_then(Value::as_str) == Some("terminal_mouse"))
+                .count()
+        })
+        .unwrap_or(0);
+    checks.push(if sel_ok {
+        Check::pass(
+            "selection.drag",
+            json!({
+                "range": sel_range.map(|r| json!({
+                    "start": {"x": r.start.x, "y": r.start.y},
+                    "end": {"x": r.end.x, "y": r.end.y},
+                })),
+                "text_sample": sel_text.chars().take(120).collect::<String>(),
+                "terminal_mouse_frames": mouse_frames,
+            }),
+        )
+    } else {
+        Check::fail(
+            "selection.drag",
+            json!({
+                "range": sel_range.map(|r| json!({
+                    "start": {"x": r.start.x, "y": r.start.y},
+                    "end": {"x": r.end.x, "y": r.end.y},
+                })),
+                "text_sample": sel_text.chars().take(120).collect::<String>(),
+                "terminal_mouse_frames": mouse_frames,
+            }),
+        )
+    });
+    // ---- (viii) pane links: hover → resolve → regions → click →
+    // activate → platform open (issue #751, #938 live leg). A URL is
+    // echoed into the pane; hovering a cell inside it fires the
+    // debounced `pane.link.resolve`, the result installs link regions,
+    // and a press+release on the same cell sends `pane.link.activate`.
+    // The platform open is rerouted through HOXAY_CPUI_URL_OPENER so
+    // the full chain is observed without launching a real browser.
+    let dir0 = evidence_dir();
+    std::fs::create_dir_all(&dir0).ok();
+    let opened = dir0.join("link-opened.txt");
+    // Platform opener recorder: Unix gets an executable shell script;
+    // Windows routes `cmd.exe /c link-opener.bat <url>` through the
+    // HOXAY_CPUI_URL_OPENER_ARGS hook (batch files are not directly
+    // spawnable).
+    #[cfg(unix)]
+    {
+        let opener = dir0.join("link-opener.sh");
+        std::fs::write(
+            &opener,
+            format!("#!/bin/sh\necho \"$1\" >> '{}'\n", opened.display()),
+        )
+        .ok();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&opener, std::fs::Permissions::from_mode(0o755));
+        }
+        std::env::set_var("HOXAY_CPUI_URL_OPENER", &opener);
+    }
+    #[cfg(windows)]
+    {
+        let opener = dir0.join("link-opener.bat");
+        std::fs::write(
+            &opener,
+            format!("@echo off\r\necho %~1>> \"{}\"\r\n", opened.display()),
+        )
+        .ok();
+        std::env::set_var("HOXAY_CPUI_URL_OPENER", r"C:\Windows\System32\cmd.exe");
+        std::env::set_var(
+            "HOXAY_CPUI_URL_OPENER_ARGS",
+            format!("/c {}", opener.display()),
+        );
+    }
+
+    let _ = Command::new("herdr")
+        .arg("--session")
+        .arg(&env.session)
+        .args(["pane", "run", &pane_id, "echo https://example.com/hx938-link"])
+        .output();
+    let link_row = rig.pump_until(20, "link row visible", |rig| {
+        rig.probe(&pane_key).is_some_and(|p| {
+            p.visible_rows
+                .iter()
+                .any(|(_, t)| t.contains("example.com"))
+        })
+    });
+    // Cell inside the URL: middle of "example.com" on its row.
+    let link_cell = rig.probe(&pane_key).and_then(|p| {
+        let (row_y, text) = p
+            .visible_rows
+            .iter()
+            .find(|(_, t)| t.contains("example.com"))
+            .map(|(y, t)| (*y, t.clone()))?;
+        let col = text.find("example.com")? + 5;
+        let rect = p.rect?;
+        let m = p.metrics?;
+        Some((
+            (f64::from(rect.x) + (col as f64 + 0.5) * m.cell_w) as f32,
+            (f64::from(rect.y) + (f64::from(row_y) + 0.5) * m.cell_h) as f32,
+        ))
+    });
+    let mut link_resolve = false;
+    let mut link_regions = false;
+    // `link_cell` is Some only when the URL row is in visible_rows.
+    if let Some((x, y)) = link_cell {
+        // Hover only — Input keeps `pointer` across frames, so one
+        // injection holds the probe cell stable through the debounce.
+        rig.frame(Some(&move |input: &mut cpui::Input| {
+            input.pointer = Some((x, y));
+        }));
+        link_resolve = rig.pump_until(15, "pane.link.resolve", |rig| {
+            rig.probe(&pane_key).is_some_and(|p| {
+                p.outbox.iter().any(|f| {
+                    f.get("type").and_then(Value::as_str) == Some("rpc")
+                        && f.get("method").and_then(Value::as_str)
+                            == Some("pane.link.resolve")
+                })
+            })
+        });
+        link_regions = rig.pump_until(15, "link regions installed", |rig| {
+            rig.probe(&pane_key)
+                .is_some_and(|p| p.link_regions_active)
+        });
+        // Press + release on the same cell → LinkActivate.
+        rig.frame(Some(&move |input: &mut cpui::Input| {
+            input.pointer = Some((x, y));
+            input.pressed = true;
+            input.down = true;
+        }));
+        rig.frame(Some(&move |input: &mut cpui::Input| {
+            input.pointer = Some((x, y));
+            input.released = true;
+            input.down = false;
+        }));
+        rig.pump(6);
+    }
+    let link_probe = rig.probe(&pane_key);
+    let activate_sent = link_probe.as_ref().is_some_and(|p| {
+        p.outbox.iter().any(|f| {
+            f.get("type").and_then(Value::as_str) == Some("rpc")
+                && f.get("method").and_then(Value::as_str) == Some("pane.link.activate")
+        })
+    });
+    // The lnk-act- rpc_result drains into link_open_urls → open_url →
+    // the HOXAY_CPUI_URL_OPENER script appends the URL.
+    let opened_ok = rig.pump_until(15, "link opener fired", |_rig| {
+        std::fs::read_to_string(&opened)
+            .is_ok_and(|s| s.contains("https://example.com/hx938-link"))
+    });
+    checks.push(if link_row
+        && link_resolve
+        && link_regions
+        && activate_sent
+        && opened_ok
+    {
+        Check::pass(
+            "link.hover-activate",
+            json!({
+                "resolve_sent": link_resolve,
+                "regions_installed": link_regions,
+                "activate_sent": activate_sent,
+                "opener_fired": opened_ok,
+                "cell": link_cell.map(|(x, y)| json!({"x": x, "y": y})),
+            }),
+        )
+    } else {
+        Check::fail(
+            "link.hover-activate",
+            json!({
+                "row_visible": link_row,
+                "resolve_sent": link_resolve,
+                "regions_installed": link_regions,
+                "activate_sent": activate_sent,
+                "opener_fired": opened_ok,
+                "cell": link_cell.map(|(x, y)| json!({"x": x, "y": y})),
+            }),
+        )
+    });
+    rig.pump(4);
+
+    // ---- (vii) IME: preedit injection → marked-text overlay + caret
+    // (issue #1034). `Context::inject_input` carries `Input.preedit`
+    // like a platform IME frame; the focused mount's surface must run
+    // composition_start (ImeAnchor + ImeView requests), the host must
+    // latch them, `paint` must draw the marked text, and clearing the
+    // preedit must end the composition with no bytes sent (cancel).
+    let ime_check = (|| {
+        let before = rig.probe(&pane_key)?;
+        if !before.focused {
+            return Some((false, json!({"reason": "mount not focused"})));
+        }
+        let draws_before = before.ime_draws_painted;
+        // Composition start: preedit appears, persists across frames
+        // (Input::end_frame keeps it, like a real IME session).
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.preedit = "あ".into();
+        }));
+        let composing = rig.pump_until(10, "ime overlay latch", |rig| {
+            rig.probe(&pane_key).is_some_and(|p| {
+                p.ime_text.as_deref() == Some("あ")
+                    && p.ime_anchor.is_some()
+                    && p.ime_draws_painted > draws_before
+            })
+        });
+        let mid = rig.probe(&pane_key);
+        // Steady-state marked-text update: change the preedit, expect
+        // the mirror (no new anchor needed).
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.preedit = "あい".into();
+        }));
+        rig.pump(4);
+        let updated = rig.probe(&pane_key);
+        // Cancel: preedit clears with no commit text — nothing may be
+        // sent to the pty.
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.preedit.clear();
+        }));
+        rig.pump(4);
+        let after = rig.probe(&pane_key);
+        let cleared = after
+            .as_ref()
+            .is_some_and(|p| p.ime_text.is_none());
+        let anchor = mid.as_ref().and_then(|p| p.ime_anchor);
+        let ok = composing
+            && cleared
+            && updated
+                .as_ref()
+                .is_some_and(|p| p.ime_text.as_deref() == Some("あい"));
+        Some((
+            ok,
+            json!({
+                "preedit_latched": mid.as_ref().map(|p| p.ime_text.clone()),
+                "preedit_updated": updated.as_ref().map(|p| p.ime_text.clone()),
+                "ime_anchor": anchor.map(|r| json!({"x": r.x, "y": r.y, "w": r.w, "h": r.h})),
+                "ime_draws_delta": after.as_ref().map(|p| p.ime_draws_painted).unwrap_or(0) as i64 - draws_before as i64,
+                "cleared_after_cancel": cleared,
+            }),
+        ))
+    })();
+    match ime_check {
+        Some((ok, detail)) => checks.push(if ok {
+            Check::pass("ime.preedit", detail)
+        } else {
+            Check::fail("ime.preedit", detail)
+        }),
+        None => checks.push(Check::fail(
+            "ime.preedit",
+            json!({"reason": "no probe for mount"}),
+        )),
+    }
+
+    // ---- (iv) scroll: wheel up over scrollback, verify server-side ---
+    // Seed scrollback through the server (setup, like seedFixture —
+    // the scroll gesture itself goes through the client).
+    let _ = Command::new("herdr")
+        .arg("--session")
+        .arg(&env.session)
+        .args(["pane", "run", &pane_id, "seq 1 100"])
+        .output();
+    // Wait for the seq output to actually reach the pane — `offset == 0`
+    // is trivially true before scrollback exists, so poll the pane text
+    // for the last line instead.
+    rig.pump_until(20, "scrollback delivery", |_rig| {
+        pane_read(&env, &pane_id, 200)
+            .lines()
+            .any(|l| l.trim() == "100")
+    });
+    rig.pump(20);
+
+    let scroll_point = rig.probe(&pane_key).and_then(|p| p.rect).map(|r| {
+        (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    });
+    let mut scroll_up_ok = false;
+    let mut scroll_down_ok = false;
+    let mut scroll_detail = json!({});
+    if let Some((sx, sy)) = scroll_point {
+        // -240px ≈ 6 lines up (WHEEL_PIXELS_PER_LINE = 40).
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((sx, sy));
+            input.scroll = -240.0;
+        }));
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((sx, sy));
+            input.scroll = -240.0;
+        }));
+        rig.pump(6);
+        scroll_up_ok = rig.pump_until(15, "server scroll offset > 0", |_rig| {
+            pane_scroll_offset(&env, &pane_id).is_some_and(|o| o > 0)
+        });
+        let offset_up = pane_scroll_offset(&env, &pane_id);
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((sx, sy));
+            input.scroll = 240.0;
+        }));
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((sx, sy));
+            input.scroll = 240.0;
+        }));
+        rig.pump(6);
+        scroll_down_ok = rig.pump_until(15, "server scroll offset back to 0", |_rig| {
+            pane_scroll_offset(&env, &pane_id) == Some(0)
+        });
+        let probe_scroll = rig.probe(&pane_key);
+        let scroll_frames = probe_scroll
+            .as_ref()
+            .map(|p| {
+                p.outbox
+                    .iter()
+                    .filter(|f| f.get("type").and_then(Value::as_str) == Some("terminal_scroll"))
+                    .cloned()
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        scroll_detail = json!({
+            "offset_after_up": offset_up,
+            "offset_after_down": pane_scroll_offset(&env, &pane_id),
+            "terminal_scroll_frames": scroll_frames,
+        });
+    } else {
+        scroll_detail = json!({"reason": "no mount rect for wheel target"});
+    }
+    checks.push(if scroll_up_ok && scroll_down_ok {
+        Check::pass("scroll.wheel", scroll_detail)
+    } else {
+        Check::fail("scroll.wheel", scroll_detail)
+    });
+
+    // ---- (vi) resize: shrink the offscreen target, verify pty size ---
+    let (cols_before, rows_before) = rig
+        .probe(&pane_key)
+        .and_then(|p| p.metrics)
+        .map(|m| (m.cols, m.rows))
+        .unwrap_or((cols0, rows0));
+    rig.off = Offscreen::with_fonts(720.0, 480.0, SCALE, &rig.fonts).expect("offscreen resize");
+    rig.pump_until(20, "remeasure after resize", |rig| {
+        rig.probe(&pane_key)
+            .and_then(|p| p.metrics)
+            .is_some_and(|m| (m.cols, m.rows) != (cols_before, rows_before))
+    });
+    rig.pump(10);
+    let probe_resize = rig.probe(&pane_key);
+    let (cols_after, rows_after) = probe_resize
+        .as_ref()
+        .and_then(|p| p.metrics)
+        .map(|m| (m.cols, m.rows))
+        .unwrap_or((0, 0));
+    let resize_frames: Vec<Value> = probe_resize
+        .as_ref()
+        .map(|p| {
+            p.outbox
+                .iter()
+                .filter(|f| f.get("type").and_then(Value::as_str) == Some("terminal_resize"))
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    let resize_wire_ok = resize_frames.iter().any(|f| {
+        f.get("cols").and_then(Value::as_u64) == Some(cols_after as u64)
+            && f.get("rows").and_then(Value::as_u64) == Some(rows_after as u64)
+    });
+    // Server-side truth: the pane's own console reports the winsize
+    // herdr applied from `terminal_resize`. Unix shells answer `stty
+    // size` ("rows cols"); Windows PowerShell has no stty, so the conpty
+    // session answers `[Console]::WindowWidth`/`WindowHeight` ("cols"
+    // then "rows" on separate lines).
+    let size_probe = if cfg!(windows) {
+        "[Console]::WindowWidth;[Console]::WindowHeight"
+    } else {
+        "stty size"
+    };
+    rig.frame(Some(&|input: &mut cpui::Input| {
+        input.text.push_str(size_probe);
+    }));
+    rig.frame(Some(&|input: &mut cpui::Input| {
+        input.keys.push(Key::Enter);
+        input.shortcuts.push(Shortcut {
+            key: KeyCode::Named(Key::Enter),
+            mods: Mods::default(),
+        });
+    }));
+    std::thread::sleep(Duration::from_millis(700));
+    rig.pump(4);
+    let read_size = pane_read(&env, &pane_id, 8);
+    // Last numeric lines of the pane tail: stty prints one "rows cols"
+    // line; the .NET probe prints "cols" then "rows" on two lines.
+    let numeric_tail: Vec<String> = read_size
+        .lines()
+        .rev()
+        .filter(|l| !l.trim().is_empty())
+        .take(4)
+        .filter(|l| l.trim().chars().all(|c| c.is_ascii_digit() || c == ' '))
+        .map(|l| l.trim().to_string())
+        .collect();
+    let server_size_ok = if cfg!(windows) {
+        // numeric_tail is bottom-up: [rows, cols, ...]
+        numeric_tail.len() >= 2
+            && numeric_tail[0].parse::<i64>().ok() == Some(rows_after as i64)
+            && numeric_tail[1].parse::<i64>().ok() == Some(cols_after as i64)
+    } else {
+        numeric_tail
+            .first()
+            .and_then(|l| {
+                let mut it = l.split_whitespace();
+                match (it.next(), it.next()) {
+                    (Some(r), Some(c)) => Some((r.parse::<i64>().ok()?, c.parse::<i64>().ok()?)),
+                    _ => None,
+                }
+            })
+            .is_some_and(|(r, c)| r == rows_after as i64 && c == cols_after as i64)
+    };
+    let size_line = numeric_tail.first().cloned().unwrap_or_default();
+    let size_tail: Vec<&str> = read_size.lines().rev().take(6).collect();
+    checks.push(if (cols_after, rows_after) != (cols_before, rows_before)
+        && resize_wire_ok
+        && server_size_ok
+    {
+        Check::pass(
+            "resize.window",
+            json!({
+                "grid_before": [cols_before, rows_before],
+                "grid_after": [cols_after, rows_after],
+                "terminal_resize_frames": resize_frames,
+                "server_size": size_line,
+            }),
+        )
+    } else {
+        Check::fail(
+            "resize.window",
+            json!({
+                "grid_before": [cols_before, rows_before],
+                "grid_after": [cols_after, rows_after],
+                "terminal_resize_frames": resize_frames,
+                "server_size": size_line,
+                "size_tail": size_tail,
+            }),
+        )
+    });
+
+    // ---- forensics counters: inbound data flowed --------------------
+    let dump = rig.app.forensics().lock().unwrap().dump_json("terminal_live");
+    let term_data = dump
+        .pointer("/bridgeFrameCounts/terminal_data")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let delivery = dump
+        .pointer("/perf/deliveryBytesTotal")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    // Late surface truth — the cell-grid pixel check reads early; the
+    // scene's row cache and painter ledger are re-read here so a
+    // mid-run invalidate/collect failure is visible in evidence.
+    let late_probe = rig.probe(&pane_key);
+    let late_detail = late_probe.as_ref().map(|p| {
+        json!({
+            "text_ops_painted": p.text_ops_painted,
+            "frame_ops": {"text": p.frame_ops.0, "overlay": p.frame_ops.1},
+            "surface_error": p.surface_error,
+            "metrics": p.metrics.map(|m| json!({"cols": m.cols, "rows": m.rows, "cell_w": m.cell_w, "cell_h": m.cell_h})),
+            "visible_text_tail": p.visible_text.lines().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"),
+        })
+    });
+    checks.push(if term_data > 0 && delivery > 0 {
+        Check::pass(
+            "attach.inbound",
+            json!({
+                "terminal_data_frames": term_data,
+                "delivery_bytes": delivery,
+                "attach_count": dump.pointer("/perf/attachCount"),
+                "surface": late_detail,
+            }),
+        )
+    } else {
+        Check::fail(
+            "attach.inbound",
+            json!({
+                "terminal_data_frames": term_data,
+                "delivery_bytes": delivery,
+                "surface": late_detail,
+            }),
+        )
+    });
+
+    /* ------------------------- evidence write ------------------------ */
+    let failed = checks.iter().filter(|c| !c.ok).count();
+    let record = json!({
+        "format": "herdr-t3/terminal-live-evidence",
+        "version": 1,
+        "issue": 938,
+        "gate": "L1d",
+        "session": env.session,
+        "workspace_id": ws_id,
+        "pane_id": pane_id,
+        "git_sha": git_sha(),
+        "elapsed_ms": t0.elapsed().as_millis() as u64,
+        "frames_driven": rig.frames,
+        "window": {"logical": [WIN_W, WIN_H], "scale": SCALE, "resized_to": [720.0, 480.0]},
+        "checks": checks.iter().map(|c| json!({
+            "name": c.name,
+            "status": if c.ok { "pass" } else { "fail" },
+            "detail": c.detail,
+        })).collect::<Vec<_>>(),
+        "verdict": if failed == 0 { "PASS" } else { "FAIL" },
+        "captures": {"snapshot": "terminal-live.png"},
+    });
+    // Raw attach stream for offline replay/diagnosis.
+    if let Some(p) = rig.probe(&pane_key) {
+        if !p.data_log.is_empty() {
+            let dir = evidence_dir();
+            std::fs::create_dir_all(&dir).ok();
+            std::fs::write(dir.join("attach-stream.bin"), &p.data_log).ok();
+        }
+    }
+
+    let dir = evidence_dir();
+    std::fs::create_dir_all(&dir).ok();
+    let path = dir.join("terminal-live.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&record).unwrap() + "\n")
+        .expect("write evidence");
+    eprintln!(
+        "terminal_live: {} checks, {} failed — evidence at {}",
+        checks.len(),
+        failed,
+        path.display()
+    );
+
+    // Cleanup: close the workspace we created so re-runs stay clean.
+    let _ = Command::new("herdr")
+        .arg("--session")
+        .arg(&env.session)
+        .args(["workspace", "close", &ws_id])
+        .output();
+
+    assert_eq!(failed, 0, "terminal_live checks failed — see {}", path.display());
+}
+
+/* ------------------------------ helpers ------------------------------- */
+
+fn git_sha() -> String {
+    std::process::Command::new("git")
+        .args(["rev-parse", "--short", "HEAD"])
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .map(|s| s.trim().to_string())
+        .unwrap_or_else(|| "unknown".into())
+}

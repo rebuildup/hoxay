@@ -1,0 +1,229 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "components.product-dialogs",
+  "level": "component",
+  "case": "rename",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Rename workspace",
+        "ok": true
+      },
+      {
+        "want": "Shown in the workspace list and tab strip.",
+        "ok": true
+      },
+      {
+        "want": "Cancel",
+        "ok": true
+      },
+      {
+        "want": "Rename",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "dialog",
+        "label": null,
+        "text": null,
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "heading",
+        "label": null,
+        "text": null,
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "label": null,
+        "text": null,
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Close",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": null,
+      "then_ok": null,
+      "capture": null
+    }
+  ],
+  "observed": {
+    "text": "Rename workspace\nRename workspace\nShown in the workspace list and tab strip.\nauth-refactor\nCancel\nCancel\nRename\nRename\nClose\nRename workspace",
+    "text_chars": 141,
+    "node_count": 10,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Rename workspace",
+        "bounds": {
+          "x": 489.0,
+          "y": 368.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Rename workspace",
+        "bounds": {
+          "x": 489.0,
+          "y": 368.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "label",
+        "label": "Shown in the workspace list and tab strip.",
+        "bounds": {
+          "x": 489.0,
+          "y": 404.25,
+          "w": 462.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 489.0,
+          "y": 440.25,
+          "w": 462.0,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Cancel",
+        "bounds": {
+          "x": 813.0,
+          "y": 515.25,
+          "w": 46.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Cancel",
+        "bounds": {
+          "x": 803.0,
+          "y": 511.25,
+          "w": 66.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Rename",
+        "bounds": {
+          "x": 887.0,
+          "y": 515.25,
+          "w": 54.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Rename",
+        "bounds": {
+          "x": 877.0,
+          "y": 511.25,
+          "w": 74.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935.0,
+          "y": 352.75,
+          "w": 32.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Rename workspace",
+        "bounds": {
+          "x": 464.0,
+          "y": 343.75,
+          "w": 512.0,
+          "h": 212.5
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.007875,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "components.product-dialogs__rename__light.png"
+  }
+}

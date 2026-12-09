@@ -1,0 +1,54 @@
+[package]
+name = "ui-cpui"
+version = "0.0.0"
+edition.workspace = true
+# cpui 0.1.2 requires Rust 1.89; the workspace MSRV claim (1.85)
+# predates this dependency and is updated when CPUI is adopted.
+rust-version = "1.89"
+publish = false
+autobins = false
+
+[dependencies]
+cpui = "=0.1.2"
+cpui-render = "=0.1.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+png = "0.17"
+herdr-bridge = { path = "../herdr-bridge" }
+protocol-codec = { path = "../protocol-codec" }
+state-projections = { path = "../state-projections" }
+terminal-core = { path = "../terminal-core" }
+terminal-render = { path = "../terminal-render" }
+terminal-surface = { path = "../terminal-surface" }
+ghostty-config = { path = "../ghostty-config" }
+image = "0.25"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc = "0.2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.60", features = [
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_System_Threading",
+  "Win32_Foundation",
+] }
+
+[[bin]]
+name = "cpui-paint-repro"
+path = "src/bin/cpui_paint_repro.rs"
+
+[[bin]]
+name = "hoxay-cpui"
+path = "src/bin/hoxay-cpui.rs"
+
+[[bin]]
+name = "ui-cpui-host"
+path = "src/bin/ui_cpui_host.rs"
+
+[[bin]]
+name = "ui-story-runner"
+path = "src/bin/ui_story-runner.rs"
+

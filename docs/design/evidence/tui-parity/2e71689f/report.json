@@ -49,7 +49,7 @@
           }
         ],
         "improvements": [],
-        "baselinePath": "quality/tui-parity/baseline.json"
+        "baselinePath": "quality/terminal-parity/baseline.json"
       },
       "loadavg": [
         48.02880859375,
@@ -196,21 +196,21 @@
       "axis": "effectiveness",
       "dimension": "terminal-input",
       "evidence": "contract",
-      "reference": "src/lib/ghostty/inputPolicy.test.ts (deterministic half) + docs/design/verification.md row 1 (real IME leg)"
+      "reference": "src/lib/ghostty/input/policy.test.ts (deterministic half) + docs/design/conformance/verification.md row 1 (real IME leg)"
     },
     {
       "id": "mouse.capture-reporting",
       "axis": "effectiveness",
       "dimension": "mouse",
       "evidence": "contract",
-      "reference": "docs/design/verification.md rows 4–6 (real-machine checklist)"
+      "reference": "docs/design/conformance/verification.md rows 4–6 (real-machine checklist)"
     },
     {
       "id": "mouse.shift-drag-select",
       "axis": "effectiveness",
       "dimension": "mouse",
       "evidence": "contract",
-      "reference": "docs/design/verification.md row 5; #427 (inverse drag), #433 (edge auto-scroll), #436 (scroll follow), #440/#441 (copy-on-select, overlay motion)"
+      "reference": "docs/design/conformance/verification.md row 5; #427 (inverse drag), #433 (edge auto-scroll), #436 (scroll follow), #440/#441 (copy-on-select, overlay motion)"
     },
     {
       "id": "scroll.selection-and-copy",
@@ -230,14 +230,14 @@
       "axis": "effectiveness",
       "dimension": "agent-management",
       "evidence": "contract",
-      "reference": "#151 (agent shelves), #113 (agent actions), docs/design/verification.md row 7"
+      "reference": "#151 (agent shelves), #113 (agent actions), docs/design/conformance/verification.md row 7"
     },
     {
       "id": "reconnect.draft-preserved",
       "axis": "workflow",
       "dimension": "reconnect",
       "evidence": "contract",
-      "reference": "#5 / scripts/verify-reconnect-draft.ts (GUI side, PASS on both OS)"
+      "reference": "#5 / scripts/verify2/reconnect-draft.ts (GUI side, PASS on both OS)"
     },
     {
       "id": "reconnect.resume-session",
@@ -355,7 +355,7 @@
       "id": "stability.long-run",
       "dimension": "long-run-stability",
       "evidence": "measured",
-      "note": "the soak legs keep each client attached under fixture output and probe on a fixed cadence; the memory-budget half is measured separately by scripts/perf-memory-bench.ts (#499)"
+      "note": "the soak legs keep each client attached under fixture output and probe on a fixed cadence; the memory-budget half is measured separately by scripts/bench/perf-memory.ts (#499)"
     },
     {
       "id": "workflow.continuous-development",

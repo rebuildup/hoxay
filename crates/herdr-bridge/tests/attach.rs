@@ -1,5 +1,5 @@
 //! Contract tests for the attach-slot state machine — the Rust mirror
-//! of `server/bridge-core.test.ts` describe blocks (issues #356/#499
+//! of `server/bridge/core.test.ts` describe blocks (issues #356/#499
 //! queue semantics, #571 observe/writable modes, #584 operator role,
 //! #585 summary detail). The fakes play the role of the bincode
 //! `TerminalHello`/`Welcome` handshake: `FakeFactory` records each

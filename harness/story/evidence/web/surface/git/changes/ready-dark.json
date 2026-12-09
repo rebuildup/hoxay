@@ -1,0 +1,1062 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.git",
+  "level": "surface",
+  "case": "changes-ready",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Stage all",
+        "ok": true
+      },
+      {
+        "want": "Unstage all",
+        "ok": true
+      },
+      {
+        "want": "Staged",
+        "ok": true
+      },
+      {
+        "want": "Unstaged",
+        "ok": true
+      },
+      {
+        "want": "Untracked",
+        "ok": true
+      },
+      {
+        "want": "src/App.tsx",
+        "ok": true
+      },
+      {
+        "want": "src/index.css",
+        "ok": true
+      },
+      {
+        "want": "src/new.ts",
+        "ok": true
+      },
+      {
+        "want": "All files",
+        "ok": true
+      },
+      {
+        "want": "diff --git a/src/index.css b/src/index.css",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "No changes",
+        "ok": true
+      },
+      {
+        "want": "files unavailable",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Git status and history for pane-1 via the host's git plugin.\n\nRepository\nmain\n2 ahead / 0 behind origin/main\n4 changed\n1 staged\n2 unstaged\n1 untracked\n/repo/hoxay\nChanges\nCommit\nHistory\nCompare\nSync\nPRs\nStage all\nUnstage all\nStaged\n1\nM\nsrc/App.tsx\nUnstage\nUnstaged\n1\nM\nsrc/index.css\nStage\nUntracked\n1\n??\nsrc/new.ts\nStage\nAll files\nUnstaged\nStaged\ndiff --git a/src/index.css b/src/index.css\n@@ -1 +1 @@\n-old\n+new",
+    "text_chars": 411,
+    "node_count": 94,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 531
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 531
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 531
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for pane-1 via the host's git plugin.Repositorymain2 ahead / 0 behind origin/main4 changed1 stage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 531
+        }
+      },
+      {
+        "role": "p",
+        "label": "Git status and history for pane-1 via the host's git plugin.",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Repositorymain2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay",
+        "bounds": {
+          "x": 48,
+          "y": 80,
+          "w": 1344,
+          "h": 141
+        }
+      },
+      {
+        "role": "div",
+        "label": "Repository",
+        "bounds": {
+          "x": 48,
+          "y": 93,
+          "w": 1344,
+          "h": 32
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Repository",
+        "bounds": {
+          "x": 48,
+          "y": 101,
+          "w": 57.796875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "Repository",
+        "bounds": {
+          "x": 48,
+          "y": 101,
+          "w": 57.796875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1368,
+          "y": 97,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh git status",
+        "bounds": {
+          "x": 1368,
+          "y": 97,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1373,
+          "y": 102,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 103.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1382.3333740234375,
+          "y": 103.75,
+          "w": 2.9166259765625,
+          "h": 2.9166641235351562
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 109,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 111.33333587646484,
+          "w": 2.9166259765625,
+          "h": 2.9166641235351562
+        }
+      },
+      {
+        "role": "div",
+        "label": "main2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay",
+        "bounds": {
+          "x": 48,
+          "y": 133,
+          "w": 1344,
+          "h": 88
+        }
+      },
+      {
+        "role": "div",
+        "label": "main",
+        "bounds": {
+          "x": 48,
+          "y": 133,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "main",
+        "bounds": {
+          "x": 48,
+          "y": 133,
+          "w": 28.90625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "2 ahead / 0 behind origin/main",
+        "bounds": {
+          "x": 48,
+          "y": 157,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "4 changed1 staged2 unstaged1 untracked",
+        "bounds": {
+          "x": 48,
+          "y": 181,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "4 changed",
+        "bounds": {
+          "x": 48,
+          "y": 181,
+          "w": 60.046875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "1 staged",
+        "bounds": {
+          "x": 120.046875,
+          "y": 181,
+          "w": 47.703125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "2 unstaged",
+        "bounds": {
+          "x": 179.75,
+          "y": 181,
+          "w": 63.375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "1 untracked",
+        "bounds": {
+          "x": 255.125,
+          "y": 181,
+          "w": 65.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "/repo/hoxay",
+        "bounds": {
+          "x": 48,
+          "y": 205,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "group",
+        "label": "Git surface sections",
+        "bounds": {
+          "x": 48,
+          "y": 237,
+          "w": 421.71875,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Changes",
+        "bounds": {
+          "x": 50,
+          "y": 239,
+          "w": 80.171875,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Commit",
+        "bounds": {
+          "x": 132.171875,
+          "y": 239,
+          "w": 73.546875,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "History",
+        "bounds": {
+          "x": 207.71875,
+          "y": 239,
+          "w": 69.828125,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Compare",
+        "bounds": {
+          "x": 279.546875,
+          "y": 239,
+          "w": 82.109375,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Sync",
+        "bounds": {
+          "x": 363.65625,
+          "y": 239,
+          "w": 54.703125,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "PRs",
+        "bounds": {
+          "x": 420.359375,
+          "y": 239,
+          "w": 47.359375,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Stage allUnstage allStaged1Msrc/App.tsxUnstageUnstaged1 Msrc/index.cssStageUntracked1??src/new.tsStageAll filesUnstagedS",
+        "bounds": {
+          "x": 48,
+          "y": 281,
+          "w": 1344,
+          "h": 250
+        }
+      },
+      {
+        "role": "div",
+        "label": "Stage allUnstage allStaged1Msrc/App.tsxUnstageUnstaged1 Msrc/index.cssStageUntracked1??src/new.tsStageAll filesUnstagedS",
+        "bounds": {
+          "x": 48,
+          "y": 281,
+          "w": 1344,
+          "h": 250
+        }
+      },
+      {
+        "role": "div",
+        "label": "Stage allUnstage allStaged1Msrc/App.tsxUnstageUnstaged1 Msrc/index.cssStageUntracked1??src/new.tsStageAll filesUnstagedS",
+        "bounds": {
+          "x": 48,
+          "y": 281,
+          "w": 664,
+          "h": 250
+        }
+      },
+      {
+        "role": "div",
+        "label": "Stage allUnstage all",
+        "bounds": {
+          "x": 48,
+          "y": 281,
+          "w": 664,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Stage all",
+        "bounds": {
+          "x": 48,
+          "y": 281,
+          "w": 66.03125,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Unstage all",
+        "bounds": {
+          "x": 118.03125,
+          "y": 281,
+          "w": 80.75,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Staged1Msrc/App.tsxUnstageUnstaged1 Msrc/index.cssStageUntracked1??src/new.tsStage",
+        "bounds": {
+          "x": 48,
+          "y": 313,
+          "w": 664,
+          "h": 182
+        }
+      },
+      {
+        "role": "div",
+        "label": "Staged1Msrc/App.tsxUnstage",
+        "bounds": {
+          "x": 48,
+          "y": 313,
+          "w": 660,
+          "h": 58
+        }
+      },
+      {
+        "role": "div",
+        "label": "Staged1",
+        "bounds": {
+          "x": 48,
+          "y": 313,
+          "w": 660,
+          "h": 32
+        }
+      },
+      {
+        "role": "span",
+        "label": "Staged",
+        "bounds": {
+          "x": 52,
+          "y": 321,
+          "w": 41.09375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "1",
+        "bounds": {
+          "x": 97.09375,
+          "y": 321,
+          "w": 7.5625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 680,
+          "y": 317,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Unstage all staged changes",
+        "bounds": {
+          "x": 680,
+          "y": 317,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 685,
+          "y": 322,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 688.5,
+          "y": 323.75,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 692,
+          "y": 323.75,
+          "w": 0,
+          "h": 8.166656494140625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 687.9166870117188,
+          "y": 334.25,
+          "w": 8.1666259765625,
+          "h": 0
+        }
+      },
+      {
+        "role": "div",
+        "label": "Msrc/App.tsxUnstage",
+        "bounds": {
+          "x": 48,
+          "y": 347,
+          "w": 660,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Msrc/App.tsx",
+        "bounds": {
+          "x": 48,
+          "y": 347,
+          "w": 591.703125,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "M",
+        "bounds": {
+          "x": 54,
+          "y": 351,
+          "w": 6.625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "src/App.tsx",
+        "bounds": {
+          "x": 66.625,
+          "y": 351,
+          "w": 567.078125,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Unstage",
+        "bounds": {
+          "x": 643.703125,
+          "y": 347,
+          "w": 64.296875,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Unstaged1 Msrc/index.cssStage",
+        "bounds": {
+          "x": 48,
+          "y": 375,
+          "w": 660,
+          "h": 58
+        }
+      },
+      {
+        "role": "div",
+        "label": "Unstaged1",
+        "bounds": {
+          "x": 48,
+          "y": 375,
+          "w": 660,
+          "h": 32
+        }
+      },
+      {
+        "role": "span",
+        "label": "Unstaged",
+        "bounds": {
+          "x": 52,
+          "y": 383,
+          "w": 55.8125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "1",
+        "bounds": {
+          "x": 111.8125,
+          "y": 383,
+          "w": 7.5625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 680,
+          "y": 379,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Stage all unstaged changes",
+        "bounds": {
+          "x": 680,
+          "y": 379,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 685,
+          "y": 384,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 692,
+          "y": 385.75,
+          "w": 0,
+          "h": 8.166656494140625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 688.5,
+          "y": 390.4166564941406,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 687.9166870117188,
+          "y": 396.25,
+          "w": 8.1666259765625,
+          "h": 0
+        }
+      },
+      {
+        "role": "div",
+        "label": "Msrc/index.cssStage",
+        "bounds": {
+          "x": 48,
+          "y": 409,
+          "w": 660,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Msrc/index.css",
+        "bounds": {
+          "x": 48,
+          "y": 409,
+          "w": 606.4375,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "M",
+        "bounds": {
+          "x": 54,
+          "y": 413,
+          "w": 6.625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "src/index.css",
+        "bounds": {
+          "x": 66.625,
+          "y": 413,
+          "w": 581.8125,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Stage",
+        "bounds": {
+          "x": 658.4375,
+          "y": 409,
+          "w": 49.5625,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Untracked1??src/new.tsStage",
+        "bounds": {
+          "x": 48,
+          "y": 437,
+          "w": 660,
+          "h": 58
+        }
+      },
+      {
+        "role": "div",
+        "label": "Untracked1",
+        "bounds": {
+          "x": 48,
+          "y": 437,
+          "w": 660,
+          "h": 32
+        }
+      },
+      {
+        "role": "span",
+        "label": "Untracked",
+        "bounds": {
+          "x": 52,
+          "y": 445,
+          "w": 59.953125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "1",
+        "bounds": {
+          "x": 115.953125,
+          "y": 445,
+          "w": 7.5625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 680,
+          "y": 441,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Stage all untracked changes",
+        "bounds": {
+          "x": 680,
+          "y": 441,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 685,
+          "y": 446,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 692,
+          "y": 447.75,
+          "w": 0,
+          "h": 8.166656494140625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 688.5,
+          "y": 452.4166564941406,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 687.9166870117188,
+          "y": 458.25,
+          "w": 8.1666259765625,
+          "h": 0
+        }
+      },
+      {
+        "role": "div",
+        "label": "??src/new.tsStage",
+        "bounds": {
+          "x": 48,
+          "y": 471,
+          "w": 660,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "??src/new.ts",
+        "bounds": {
+          "x": 48,
+          "y": 471,
+          "w": 606.4375,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "??",
+        "bounds": {
+          "x": 54,
+          "y": 475,
+          "w": 13.25,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "src/new.ts",
+        "bounds": {
+          "x": 73.25,
+          "y": 475,
+          "w": 575.1875,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Stage",
+        "bounds": {
+          "x": 658.4375,
+          "y": 471,
+          "w": 49.5625,
+          "h": 24
+        }
+      },
+      {
+        "role": "group",
+        "label": "Diff scope",
+        "bounds": {
+          "x": 48,
+          "y": 503,
+          "w": 232.9375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "All files",
+        "bounds": {
+          "x": 50,
+          "y": 505,
+          "w": 70,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Unstaged",
+        "bounds": {
+          "x": 122,
+          "y": 505,
+          "w": 85.90625,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Staged",
+        "bounds": {
+          "x": 209.90625,
+          "y": 505,
+          "w": 69.03125,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "diff --git a/src/index.css b/src/index.css\n@@ -1 +1 @@\n-old\n+new",
+        "bounds": {
+          "x": 728,
+          "y": 281,
+          "w": 664,
+          "h": 250
+        }
+      },
+      {
+        "role": "div",
+        "label": "diff --git a/src/index.css b/src/index.css\n@@ -1 +1 @@\n-old\n+new",
+        "bounds": {
+          "x": 728,
+          "y": 281,
+          "w": 664,
+          "h": 82
+        }
+      },
+      {
+        "role": "pre",
+        "label": "diff --git a/src/index.css b/src/index.css\n@@ -1 +1 @@\n-old\n+new",
+        "bounds": {
+          "x": 728,
+          "y": 281,
+          "w": 664,
+          "h": 82
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 4,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.0659999999900659,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.700000000000045
+  },
+  "captures": {
+    "initial": "surface.git__changes-ready__dark.png"
+  }
+}

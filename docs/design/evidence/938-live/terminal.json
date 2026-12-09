@@ -1,0 +1,248 @@
+{
+  "format": "herdr-t3/terminal-live-evidence",
+  "version": 1,
+  "issue": 938,
+  "gate": "L1d",
+  "session": "cpui-l1d",
+  "workspace_id": "w3",
+  "pane_id": "w3:p1",
+  "git_sha": "7787c604",
+  "elapsed_ms": 9498,
+  "frames_driven": 136,
+  "window": {
+    "logical": [
+      1000.0,
+      700.0
+    ],
+    "scale": 2.0,
+    "resized_to": [
+      720.0,
+      480.0
+    ]
+  },
+  "checks": [
+    {
+      "name": "attach.lifecycle",
+      "status": "pass",
+      "detail": {
+        "frames": 1,
+        "cols": 98,
+        "rows": 44,
+        "subscribed": true,
+        "outbox_types": [
+          "subscribe_terminal"
+        ]
+      }
+    },
+    {
+      "name": "cell_grid.paint",
+      "status": "pass",
+      "detail": {
+        "lit_px": 1369,
+        "sampled_px": 1791748,
+        "snapshot": [
+          2000,
+          1400
+        ],
+        "text_ops_painted": 1100,
+        "paint_calls": 26,
+        "surface_error": null,
+        "first_data_hex": "1b5b3f32303236681b5b3f32356c1b5d383b3b1b5c1b5b324a1b5b313b31481b5b303b33393b34396d20202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b323b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b333b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b343b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b353b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b363b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b373b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020",
+        "saw_esu": true,
+        "data_frames": 3,
+        "visible_text_head": "rebui@mac ~ %",
+        "visible_text_tail": "\n\n",
+        "saw_text_wait": true
+      }
+    },
+    {
+      "name": "focus.click",
+      "status": "pass",
+      "detail": {
+        "point": [
+          632.5,
+          376.5
+        ]
+      }
+    },
+    {
+      "name": "input.keys",
+      "status": "pass",
+      "detail": {
+        "server_line": "HX938KEYS",
+        "wire_terminal_input_frames": 1,
+        "pane_tail": [
+          "rebui@mac ~ %",
+          "HX938KEYS",
+          "rebui@mac ~ % echo HX938KEYS"
+        ]
+      }
+    },
+    {
+      "name": "input.paste",
+      "status": "pass",
+      "detail": {
+        "server_line": "HX938PASTE",
+        "pane_send_input_frames": 1,
+        "leaked_terminal_input_frames": 0
+      }
+    },
+    {
+      "name": "selection.drag",
+      "status": "pass",
+      "detail": {
+        "range": {
+          "start": {
+            "x": 0,
+            "y": 3
+          },
+          "end": {
+            "x": 69,
+            "y": 3
+          }
+        },
+        "text_sample": "HX938PASTE",
+        "terminal_mouse_frames": 2
+      }
+    },
+    {
+      "name": "link.hover-activate",
+      "status": "pass",
+      "detail": {
+        "resolve_sent": true,
+        "regions_installed": true,
+        "activate_sent": true,
+        "opener_fired": true,
+        "cell": {
+          "x": 510.083984375,
+          "y": 124.59765625
+        }
+      }
+    },
+    {
+      "name": "ime.preedit",
+      "status": "pass",
+      "detail": {
+        "preedit_latched": "あ",
+        "preedit_updated": "あい",
+        "ime_anchor": {
+          "x": 103.8515625,
+          "y": 84.796875,
+          "w": 118.6875,
+          "h": 28.265625
+        },
+        "ime_draws_delta": 6,
+        "cleared_after_cancel": true
+      }
+    },
+    {
+      "name": "scroll.wheel",
+      "status": "pass",
+      "detail": {
+        "offset_after_up": 12,
+        "offset_after_down": 0,
+        "terminal_scroll_frames": [
+          {
+            "type": "terminal_scroll",
+            "machine": "local",
+            "paneId": "w3:p1",
+            "direction": "up",
+            "lines": 6,
+            "modifiers": 0,
+            "column": 49,
+            "row": 22
+          },
+          {
+            "type": "terminal_scroll",
+            "machine": "local",
+            "paneId": "w3:p1",
+            "direction": "up",
+            "lines": 6,
+            "modifiers": 0,
+            "column": 49,
+            "row": 22
+          },
+          {
+            "type": "terminal_scroll",
+            "machine": "local",
+            "paneId": "w3:p1",
+            "direction": "down",
+            "lines": 6,
+            "modifiers": 0,
+            "column": 49,
+            "row": 22
+          },
+          {
+            "type": "terminal_scroll",
+            "machine": "local",
+            "paneId": "w3:p1",
+            "direction": "down",
+            "lines": 6,
+            "modifiers": 0,
+            "column": 49,
+            "row": 22
+          }
+        ]
+      }
+    },
+    {
+      "name": "resize.window",
+      "status": "pass",
+      "detail": {
+        "grid_before": [
+          98,
+          44
+        ],
+        "grid_after": [
+          60,
+          29
+        ],
+        "terminal_resize_frames": [
+          {
+            "type": "terminal_resize",
+            "machine": "local",
+            "paneId": "w3:p1",
+            "cols": 98,
+            "rows": 44
+          },
+          {
+            "type": "terminal_resize",
+            "machine": "local",
+            "paneId": "w3:p1",
+            "cols": 60,
+            "rows": 29
+          }
+        ],
+        "server_size": "29 60"
+      }
+    },
+    {
+      "name": "attach.inbound",
+      "status": "pass",
+      "detail": {
+        "terminal_data_frames": 23,
+        "delivery_bytes": 14052,
+        "attach_count": 1,
+        "surface": {
+          "text_ops_painted": 5700,
+          "frame_ops": {
+            "text": 87,
+            "overlay": 2
+          },
+          "surface_error": null,
+          "metrics": {
+            "cols": 60,
+            "rows": 29,
+            "cell_w": 7.41796875,
+            "cell_h": 14.1328125
+          },
+          "visible_text_tail": "29 60\nrebui@mac ~ %\n\n"
+        }
+      }
+    }
+  ],
+  "verdict": "PASS",
+  "captures": {
+    "snapshot": "terminal-live.png"
+  }
+}

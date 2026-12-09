@@ -1,0 +1,204 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.git",
+  "level": "surface",
+  "case": "no-pane",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Git status and history for this pane via the host's git plugin.",
+        "ok": true
+      },
+      {
+        "want": "No pane selected",
+        "ok": true
+      },
+      {
+        "want": "The pane this surface was opened for is closed",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "Repository",
+        "ok": true
+      },
+      {
+        "want": "Refresh git status",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Git status and history for this pane via the host's git plugin.\n\nNo pane selected\n\nThe pane this surface was opened for is closed — close the tab and reopen Source Control from another pane.",
+    "text_chars": 190,
+    "node_count": 11,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Git status and history for this pane via the host's git plugin.No pane selectedThe pane this surface was opened for is c",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for this pane via the host's git plugin.No pane selectedThe pane this surface was opened for is c",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for this pane via the host's git plugin.No pane selectedThe pane this surface was opened for is c",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 216
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Git status and history for this pane via the host's git plugin.No pane selectedThe pane this surface was opened for is c",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 216
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for this pane via the host's git plugin.No pane selectedThe pane this surface was opened for is c",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 216
+        }
+      },
+      {
+        "role": "div",
+        "label": "Git status and history for this pane via the host's git plugin.No pane selectedThe pane this surface was opened for is c",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 216
+        }
+      },
+      {
+        "role": "p",
+        "label": "Git status and history for this pane via the host's git plugin.",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "No pane selectedThe pane this surface was opened for is closed — close the tab and reopen Source Control from another pa",
+        "bounds": {
+          "x": 48,
+          "y": 80,
+          "w": 1344,
+          "h": 136
+        }
+      },
+      {
+        "role": "div",
+        "label": "No pane selectedThe pane this surface was opened for is closed — close the tab and reopen Source Control from another pa",
+        "bounds": {
+          "x": 576,
+          "y": 112,
+          "w": 288,
+          "h": 72
+        }
+      },
+      {
+        "role": "p",
+        "label": "No pane selected",
+        "bounds": {
+          "x": 662.46875,
+          "y": 112,
+          "w": 115.0625,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "The pane this surface was opened for is closed — close the tab and reopen Source Control from another pane.",
+        "bounds": {
+          "x": 576,
+          "y": 136,
+          "w": 288,
+          "h": 48
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.020666666676600776,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.git__no-pane__light.png"
+  }
+}

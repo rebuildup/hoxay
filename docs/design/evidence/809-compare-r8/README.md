@@ -7,9 +7,9 @@ Same isolated `ht3gpui` fixture, 1440x900@2x.
 
 - Electron leg: r5 captures reused (`docs/design/evidence/809-electron-r5/`)
   — Electron sources unchanged for these surfaces.
-- GPUI leg: `scripts/capture-gpui-states.ts` →
+- GPUI leg: `scripts/gpui/capture-states.ts` →
   `docs/design/evidence/gpui-states-r8/` — 28 states, zero skips.
-- Pairing: `scripts/compare-evidence.py` → this dir's diff heatmaps,
+- Pairing: `scripts/evidence/compare.py` → this dir's diff heatmaps,
   side-by-sides and `manifest.json`.
 
 ## Metrics vs r7

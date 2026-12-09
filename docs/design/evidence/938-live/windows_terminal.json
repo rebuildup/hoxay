@@ -1,0 +1,248 @@
+{
+  "format": "herdr-t3/terminal-live-evidence",
+  "version": 1,
+  "issue": 938,
+  "gate": "L1d",
+  "session": "hox938win",
+  "workspace_id": "w4",
+  "pane_id": "w4:p1",
+  "git_sha": "45af5d4",
+  "elapsed_ms": 11380,
+  "frames_driven": 124,
+  "window": {
+    "logical": [
+      1000.0,
+      700.0
+    ],
+    "scale": 2.0,
+    "resized_to": [
+      720.0,
+      480.0
+    ]
+  },
+  "checks": [
+    {
+      "name": "attach.lifecycle",
+      "status": "pass",
+      "detail": {
+        "frames": 1,
+        "cols": 103,
+        "rows": 45,
+        "subscribed": true,
+        "outbox_types": [
+          "subscribe_terminal"
+        ]
+      }
+    },
+    {
+      "name": "cell_grid.paint",
+      "status": "pass",
+      "detail": {
+        "lit_px": 1648,
+        "sampled_px": 1791748,
+        "snapshot": [
+          2000,
+          1400
+        ],
+        "text_ops_painted": 495,
+        "paint_calls": 12,
+        "surface_error": null,
+        "first_data_hex": "1b5b3f32303236681b5b3f32356c1b5d383b3b1b5c1b5b324a1b5b313b31481b5b303b33393b34396d505320433a5c55736572735c72656275693e20202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b323b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b333b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b343b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b353b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b363b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b373b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020",
+        "saw_esu": true,
+        "data_frames": 2,
+        "visible_text_head": "PS C:\\Users\\rebui>",
+        "visible_text_tail": "\n\n",
+        "saw_text_wait": true
+      }
+    },
+    {
+      "name": "focus.click",
+      "status": "pass",
+      "detail": {
+        "point": [
+          632.5,
+          376.5
+        ]
+      }
+    },
+    {
+      "name": "input.keys",
+      "status": "pass",
+      "detail": {
+        "server_line": "HX938KEYS",
+        "wire_terminal_input_frames": 1,
+        "pane_tail": [
+          "PS C:\\Users\\rebui>",
+          "HX938KEYS",
+          "PS C:\\Users\\rebui> echo HX938KEYS"
+        ]
+      }
+    },
+    {
+      "name": "input.paste",
+      "status": "pass",
+      "detail": {
+        "server_line": "HX938PASTE",
+        "pane_send_input_frames": 1,
+        "leaked_terminal_input_frames": 0
+      }
+    },
+    {
+      "name": "selection.drag",
+      "status": "pass",
+      "detail": {
+        "range": {
+          "start": {
+            "x": 0,
+            "y": 3
+          },
+          "end": {
+            "x": 69,
+            "y": 3
+          }
+        },
+        "text_sample": "HX938PASTE",
+        "terminal_mouse_frames": 2
+      }
+    },
+    {
+      "name": "link.hover-activate",
+      "status": "pass",
+      "detail": {
+        "resolve_sent": true,
+        "regions_installed": true,
+        "activate_sent": true,
+        "opener_fired": true,
+        "cell": {
+          "x": 532.671875,
+          "y": 123.75390625
+        }
+      }
+    },
+    {
+      "name": "ime.preedit",
+      "status": "pass",
+      "detail": {
+        "preedit_latched": "あ",
+        "preedit_updated": "あい",
+        "ime_anchor": {
+          "x": 133.59375,
+          "y": 83.671875,
+          "w": 112.5,
+          "h": 27.890625
+        },
+        "ime_draws_delta": 6,
+        "cleared_after_cancel": true
+      }
+    },
+    {
+      "name": "scroll.wheel",
+      "status": "pass",
+      "detail": {
+        "offset_after_up": 12,
+        "offset_after_down": 0,
+        "terminal_scroll_frames": [
+          {
+            "type": "terminal_scroll",
+            "machine": "local",
+            "paneId": "w4:p1",
+            "direction": "up",
+            "lines": 6,
+            "modifiers": 0,
+            "column": 51,
+            "row": 22
+          },
+          {
+            "type": "terminal_scroll",
+            "machine": "local",
+            "paneId": "w4:p1",
+            "direction": "up",
+            "lines": 6,
+            "modifiers": 0,
+            "column": 51,
+            "row": 22
+          },
+          {
+            "type": "terminal_scroll",
+            "machine": "local",
+            "paneId": "w4:p1",
+            "direction": "down",
+            "lines": 6,
+            "modifiers": 0,
+            "column": 51,
+            "row": 22
+          },
+          {
+            "type": "terminal_scroll",
+            "machine": "local",
+            "paneId": "w4:p1",
+            "direction": "down",
+            "lines": 6,
+            "modifiers": 0,
+            "column": 51,
+            "row": 22
+          }
+        ]
+      }
+    },
+    {
+      "name": "resize.window",
+      "status": "pass",
+      "detail": {
+        "grid_before": [
+          103,
+          45
+        ],
+        "grid_after": [
+          63,
+          29
+        ],
+        "terminal_resize_frames": [
+          {
+            "type": "terminal_resize",
+            "machine": "local",
+            "paneId": "w4:p1",
+            "cols": 103,
+            "rows": 45
+          },
+          {
+            "type": "terminal_resize",
+            "machine": "local",
+            "paneId": "w4:p1",
+            "cols": 63,
+            "rows": 29
+          }
+        ],
+        "server_size": "29"
+      }
+    },
+    {
+      "name": "attach.inbound",
+      "status": "pass",
+      "detail": {
+        "terminal_data_frames": 29,
+        "delivery_bytes": 14551,
+        "attach_count": 1,
+        "surface": {
+          "text_ops_painted": 5817,
+          "frame_ops": {
+            "text": 92,
+            "overlay": 2
+          },
+          "surface_error": null,
+          "metrics": {
+            "cols": 63,
+            "rows": 29,
+            "cell_w": 7.03125,
+            "cell_h": 13.9453125
+          },
+          "visible_text_tail": "ht\n63\n29\nPS C:\\Users\\rebui>"
+        }
+      }
+    }
+  ],
+  "verdict": "PASS",
+  "captures": {
+    "snapshot": "terminal-live.png"
+  }
+}

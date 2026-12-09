@@ -1,0 +1,37 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "scenario": "shell.session-switch-preserves-state",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "two-workspaces-with-scrollback",
+  "pass": false,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": "selection-lost",
+  "git_sha": "2ccb06e8cf38751067d7e55b8501ca4bc71006c9",
+  "recorded_at": "2026-12-01T11:45:34.741Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "action",
+      "name": "select workspace.item",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 1,
+      "kind": "wait",
+      "name": "wait state.selected_workspace",
+      "ok": false,
+      "detail": "timeout, last=null",
+      "duration_ms": 5088
+    }
+  ],
+  "error": null,
+  "duration_ms": 5091,
+  "ready_ms": null,
+  "harness_ms": 2
+}

@@ -1,0 +1,1123 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.conversations",
+  "level": "surface",
+  "case": "ready-expanded",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "turn",
+        "ok": true
+      },
+      {
+        "want": "t1",
+        "ok": true
+      },
+      {
+        "want": "turn boundary",
+        "ok": true
+      },
+      {
+        "want": "fix the flaky retry test",
+        "ok": true
+      },
+      {
+        "want": "I'll look at the retry backoff…",
+        "ok": true
+      },
+      {
+        "want": "claude-opus-4.5",
+        "ok": true
+      },
+      {
+        "want": "sidechain",
+        "ok": true
+      },
+      {
+        "want": "error",
+        "ok": true
+      },
+      {
+        "want": "tool: Bash (toolu_01)",
+        "ok": true
+      },
+      {
+        "want": "system: compact",
+        "ok": true
+      },
+      {
+        "want": "Load more",
+        "ok": true
+      },
+      {
+        "want": "6 events loaded",
+        "ok": true
+      },
+      {
+        "want": "page notes: 2 malformed lines skipped, 1 duplicate dropped",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Conversations\n\nIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go through plugin_call; Index now rescans transcripts on the host and can take a while — it writes only plugin state.\n\nSearch\nclaude\nsess-alpha\n/repo/app\n42 events\nlast —\nw1:t1:p2\nturn\nt1\n—\nturn boundary\nuser_message\nt1\n—\nfix the flaky retry test\nassistant_message\nt1\n—\nI'll look at the retry backoff…\nclaude-opus-4.5\ntool_call\nt2\nsidechain\n—\ntool: Bash (toolu_01)\ntool_result\nt2\nerror\n—\ntool: Bash (toolu_01)\nsystem\n—\nsystem: compact\nLoad more\n6 events loaded\n\npage notes: 2 malformed lines skipped, 1 duplicate dropped",
+    "text_chars": 635,
+    "node_count": 100,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 431
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 431
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 431
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 431
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 38
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1229.46875,
+          "h": 38
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Conversations",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1229.46875,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Indexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go through plugin_ca",
+        "bounds": {
+          "x": 48,
+          "y": 70,
+          "w": 1229.46875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1340,
+          "y": 48,
+          "w": 52,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Index now",
+        "bounds": {
+          "x": 1340,
+          "y": 48,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1345,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "ellipse",
+        "label": "",
+        "bounds": {
+          "x": 1346.75,
+          "y": 54.16666793823242,
+          "w": 10.5,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1346.75,
+          "y": 55.91666793823242,
+          "w": 10.5,
+          "h": 9.916065216064453
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1346.75,
+          "y": 60,
+          "w": 10.5,
+          "h": 1.7493972778320312
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh conversations",
+        "bounds": {
+          "x": 1368,
+          "y": 48,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1373,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1382.3333740234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "div",
+        "label": "Search",
+        "bounds": {
+          "x": 48,
+          "y": 102,
+          "w": 1344,
+          "h": 45
+        }
+      },
+      {
+        "role": "form",
+        "label": "Search",
+        "bounds": {
+          "x": 56,
+          "y": 110,
+          "w": 1328,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 56,
+          "y": 110,
+          "w": 1237.96875,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search conversations",
+        "bounds": {
+          "x": 57,
+          "y": 111,
+          "w": 1235.96875,
+          "h": 26
+        }
+      },
+      {
+        "role": "button",
+        "label": "Search",
+        "bounds": {
+          "x": 1299.96875,
+          "y": 110,
+          "w": 84.03125,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1307.96875,
+          "y": 116,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1319.075439453125,
+          "y": 127.1066665649414,
+          "w": 2.893310546875,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 1309.96875,
+          "y": 118,
+          "w": 10.6666259765625,
+          "h": 10.666671752929688
+        }
+      },
+      {
+        "role": "div",
+        "label": "claudesess-alpha/repo/app42 eventslast —w1:t1:p2turnt1—turn boundaryuser_messaget1—fix the flaky retry testassistant_mes",
+        "bounds": {
+          "x": 48,
+          "y": 163,
+          "w": 1344,
+          "h": 268
+        }
+      },
+      {
+        "role": "div",
+        "label": "claudesess-alpha/repo/app42 eventslast —w1:t1:p2turnt1—turn boundaryuser_messaget1—fix the flaky retry testassistant_mes",
+        "bounds": {
+          "x": 48,
+          "y": 163,
+          "w": 1344,
+          "h": 268
+        }
+      },
+      {
+        "role": "button",
+        "label": "claudesess-alpha/repo/app42 eventslast —w1:t1:p2",
+        "bounds": {
+          "x": 49,
+          "y": 164,
+          "w": 1342,
+          "h": 48
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 57,
+          "y": 182,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 60,
+          "y": 186.5,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 77,
+          "y": 181,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 78.16666412353516,
+          "y": 182.1666717529297,
+          "w": 8.166671752929688,
+          "h": 7.5809478759765625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 81.66666412353516,
+          "y": 186.25,
+          "w": 8.166671752929688,
+          "h": 7.5809478759765625
+        }
+      },
+      {
+        "role": "span",
+        "label": "claudesess-alpha/repo/app42 eventslast —w1:t1:p2",
+        "bounds": {
+          "x": 99,
+          "y": 170,
+          "w": 1284,
+          "h": 36
+        }
+      },
+      {
+        "role": "span",
+        "label": "claudesess-alpha",
+        "bounds": {
+          "x": 99,
+          "y": 170,
+          "w": 1284,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "claude",
+        "bounds": {
+          "x": 99,
+          "y": 173,
+          "w": 34.859375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "sess-alpha",
+        "bounds": {
+          "x": 141.859375,
+          "y": 170,
+          "w": 72.453125,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "/repo/app42 eventslast —w1:t1:p2",
+        "bounds": {
+          "x": 99,
+          "y": 190,
+          "w": 1284,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "/repo/app",
+        "bounds": {
+          "x": 99,
+          "y": 190,
+          "w": 50.3125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "42 events",
+        "bounds": {
+          "x": 157.3125,
+          "y": 190,
+          "w": 51.6875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "last —",
+        "bounds": {
+          "x": 217,
+          "y": 190,
+          "w": 31.65625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "w1:t1:p2",
+        "bounds": {
+          "x": 256.65625,
+          "y": 190,
+          "w": 43.125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "turnt1—turn boundaryuser_messaget1—fix the flaky retry testassistant_messaget1—I'll look at the retry backoff…claude-opu",
+        "bounds": {
+          "x": 49,
+          "y": 212,
+          "w": 1342,
+          "h": 218
+        }
+      },
+      {
+        "role": "div",
+        "label": "turnt1—turn boundary",
+        "bounds": {
+          "x": 49,
+          "y": 212,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "turnt1—turn boundary",
+        "bounds": {
+          "x": 49,
+          "y": 212,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 55,
+          "y": 218,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 59.5,
+          "y": 221,
+          "w": 3,
+          "h": 6
+        }
+      },
+      {
+        "role": "span",
+        "label": "turn",
+        "bounds": {
+          "x": 75,
+          "y": 216,
+          "w": 21.390625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "t1",
+        "bounds": {
+          "x": 104.390625,
+          "y": 216,
+          "w": 9.9375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 122.328125,
+          "y": 216,
+          "w": 10.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "turn boundary",
+        "bounds": {
+          "x": 140.828125,
+          "y": 216,
+          "w": 1244.171875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "user_messaget1—fix the flaky retry test",
+        "bounds": {
+          "x": 49,
+          "y": 238,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "user_messaget1—fix the flaky retry test",
+        "bounds": {
+          "x": 49,
+          "y": 238,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 55,
+          "y": 244,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 59.5,
+          "y": 247,
+          "w": 3,
+          "h": 6
+        }
+      },
+      {
+        "role": "span",
+        "label": "user_message",
+        "bounds": {
+          "x": 75,
+          "y": 242,
+          "w": 75.796875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "t1",
+        "bounds": {
+          "x": 158.796875,
+          "y": 242,
+          "w": 9.9375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 176.734375,
+          "y": 242,
+          "w": 10.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "fix the flaky retry test",
+        "bounds": {
+          "x": 195.234375,
+          "y": 242,
+          "w": 1189.765625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "assistant_messaget1—I'll look at the retry backoff…claude-opus-4.5",
+        "bounds": {
+          "x": 49,
+          "y": 264,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "assistant_messaget1—I'll look at the retry backoff…claude-opus-4.5",
+        "bounds": {
+          "x": 49,
+          "y": 264,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 55,
+          "y": 270,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 59.5,
+          "y": 273,
+          "w": 3,
+          "h": 6
+        }
+      },
+      {
+        "role": "span",
+        "label": "assistant_message",
+        "bounds": {
+          "x": 75,
+          "y": 268,
+          "w": 100.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "t1",
+        "bounds": {
+          "x": 183.21875,
+          "y": 268,
+          "w": 9.9375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 201.15625,
+          "y": 268,
+          "w": 10.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "I'll look at the retry backoff…",
+        "bounds": {
+          "x": 219.65625,
+          "y": 268,
+          "w": 1062.8125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "claude-opus-4.5",
+        "bounds": {
+          "x": 1290.46875,
+          "y": 268,
+          "w": 94.53125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "tool_callt2sidechain—tool: Bash (toolu_01)",
+        "bounds": {
+          "x": 49,
+          "y": 290,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "tool_callt2sidechain—tool: Bash (toolu_01)",
+        "bounds": {
+          "x": 49,
+          "y": 290,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 55,
+          "y": 296,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 59.5,
+          "y": 299,
+          "w": 3,
+          "h": 6
+        }
+      },
+      {
+        "role": "span",
+        "label": "tool_call",
+        "bounds": {
+          "x": 75,
+          "y": 294,
+          "w": 44.171875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "t2",
+        "bounds": {
+          "x": 127.171875,
+          "y": 294,
+          "w": 11.609375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "sidechain",
+        "bounds": {
+          "x": 146.78125,
+          "y": 294,
+          "w": 55.0625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 209.84375,
+          "y": 294,
+          "w": 10.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "tool: Bash (toolu_01)",
+        "bounds": {
+          "x": 228.34375,
+          "y": 294,
+          "w": 1156.65625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "tool_resultt2error—tool: Bash (toolu_01)",
+        "bounds": {
+          "x": 49,
+          "y": 316,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "tool_resultt2error—tool: Bash (toolu_01)",
+        "bounds": {
+          "x": 49,
+          "y": 316,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 55,
+          "y": 322,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 59.5,
+          "y": 325,
+          "w": 3,
+          "h": 6
+        }
+      },
+      {
+        "role": "span",
+        "label": "tool_result",
+        "bounds": {
+          "x": 75,
+          "y": 320,
+          "w": 56.09375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "t2",
+        "bounds": {
+          "x": 139.09375,
+          "y": 320,
+          "w": 11.609375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "error",
+        "bounds": {
+          "x": 158.703125,
+          "y": 320,
+          "w": 32.328125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 199.03125,
+          "y": 320,
+          "w": 10.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "tool: Bash (toolu_01)",
+        "bounds": {
+          "x": 217.53125,
+          "y": 320,
+          "w": 1167.46875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "system—system: compact",
+        "bounds": {
+          "x": 49,
+          "y": 342,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "system—system: compact",
+        "bounds": {
+          "x": 49,
+          "y": 342,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "system",
+        "bounds": {
+          "x": 55,
+          "y": 346,
+          "w": 37.28125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 100.28125,
+          "y": 346,
+          "w": 10.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "system: compact",
+        "bounds": {
+          "x": 118.78125,
+          "y": 346,
+          "w": 1266.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Load more6 events loaded",
+        "bounds": {
+          "x": 49,
+          "y": 368,
+          "w": 1342,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Load more",
+        "bounds": {
+          "x": 57,
+          "y": 372,
+          "w": 76.90625,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "6 events loaded",
+        "bounds": {
+          "x": 141.90625,
+          "y": 376,
+          "w": 83.609375,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "page notes: 2 malformed lines skipped, 1 duplicate dropped",
+        "bounds": {
+          "x": 49,
+          "y": 402,
+          "w": 1342,
+          "h": 24
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 10,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.03466666666169961,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.conversations__ready-expanded__light.png"
+  }
+}

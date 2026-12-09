@@ -38,3 +38,5 @@
 | [ADR-0038](./ADR-0038.md) | Accepted | hoxay brand migration: three identifier layers, non-destructive data path, phased identifier retirement (org ADRs occupy 0034–0037) |
 | [ADR-0039](./ADR-0039.md) | Accepted | herdr server lifecycle: hoxay ensures the local server at connect time, never owns or stops it (#718/#719; amended #730/#737) |
 | [ADR-0040](./ADR-0040.md) | Accepted | Desktop product path: native GPUI shell canonical for v0.9.0, Electron/Web explicit fallback (#718/#720) |
+| [ADR-0041](./ADR-0041.md) | Accepted | Next native UI foundation: CPUI target, GPUI canonical until equivalence proven, verification-first (#908) |
+| [ADR-0042](./ADR-0042.md) | Accepted | Vendored CPUI patch for OS window chrome — local titlebar/frameless API until upstream ships it (#1014) |

@@ -1,0 +1,787 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "attention.notices",
+  "level": "surface",
+  "case": "stacked",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Sync failed",
+        "ok": true
+      },
+      {
+        "want": "Could not reach the host",
+        "ok": true
+      },
+      {
+        "want": "1m ago",
+        "ok": true
+      },
+      {
+        "want": "Workspace archived",
+        "ok": true
+      },
+      {
+        "want": "Old workspace moved to archive",
+        "ok": true
+      },
+      {
+        "want": "just now",
+        "ok": true
+      },
+      {
+        "want": "Agent finished",
+        "ok": true
+      },
+      {
+        "want": "codex · fix flaky test",
+        "ok": true
+      },
+      {
+        "want": "my-app · mbp · main · 2m ago",
+        "ok": true
+      },
+      {
+        "want": "Open",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "label": "Open",
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Sync failed\n\nCould not reach the host\n\n1m ago\nWorkspace archived\n\nOld workspace moved to archive\n\njust now\nAgent finished\n\ncodex · fix flaky test\n\nmy-app · mbp · main · 2m ago\nOpen\nAgent finished\ncodex · fix flaky test",
+    "text_chars": 218,
+    "node_count": 66,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Sync failedCould not reach the host1m agoWorkspace archivedOld workspace moved to archivejust nowAgent finishedcodex · f",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "region",
+        "label": "Notifications",
+        "bounds": {
+          "x": 1048,
+          "y": 84,
+          "w": 360,
+          "h": 0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Sync failed",
+        "bounds": {
+          "x": 1048,
+          "y": 84,
+          "w": 360,
+          "h": 73
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1389,
+          "y": 79,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "bounds": {
+          "x": 1389,
+          "y": 79,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1395,
+          "y": 85,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1398,
+          "y": 88,
+          "w": 6,
+          "h": 6
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1398,
+          "y": 88,
+          "w": 6,
+          "h": 6
+        }
+      },
+      {
+        "role": "div",
+        "label": "Sync failedCould not reach the host1m ago",
+        "bounds": {
+          "x": 1049,
+          "y": 85,
+          "w": 358,
+          "h": 71
+        }
+      },
+      {
+        "role": "div",
+        "label": "Sync failedCould not reach the host1m ago",
+        "bounds": {
+          "x": 1061,
+          "y": 93,
+          "w": 322,
+          "h": 55
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1061,
+          "y": 108.5,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1061,
+          "y": 108.5,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 1063,
+          "y": 110.5,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 1073,
+          "y": 116.5,
+          "w": 0,
+          "h": 4
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 1073,
+          "y": 124.5,
+          "w": 0.010009765625,
+          "h": 0
+        }
+      },
+      {
+        "role": "div",
+        "label": "Sync failedCould not reach the host1m ago",
+        "bounds": {
+          "x": 1095,
+          "y": 93,
+          "w": 288,
+          "h": 55
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Sync failed",
+        "bounds": {
+          "x": 1095,
+          "y": 93,
+          "w": 288,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "Could not reach the host",
+        "bounds": {
+          "x": 1095,
+          "y": 110.5,
+          "w": 288,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "1m ago",
+        "bounds": {
+          "x": 1095,
+          "y": 132,
+          "w": 288,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "1m ago",
+        "bounds": {
+          "x": 1095,
+          "y": 132,
+          "w": 288,
+          "h": 16
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Workspace archived",
+        "bounds": {
+          "x": 1066,
+          "y": 103.30000305175781,
+          "w": 324,
+          "h": 65.69999694824219
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1372.9000244140625,
+          "y": 98.80000305175781,
+          "w": 21.5999755859375,
+          "h": 21.599998474121094
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "bounds": {
+          "x": 1372.9000244140625,
+          "y": 98.80000305175781,
+          "w": 21.5999755859375,
+          "h": 21.599998474121094
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1378.300048828125,
+          "y": 104.19999694824219,
+          "w": 10.7999267578125,
+          "h": 10.800003051757812
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1381,
+          "y": 106.9000015258789,
+          "w": 5.4000244140625,
+          "h": 5.400001525878906
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1381,
+          "y": 106.9000015258789,
+          "w": 5.4000244140625,
+          "h": 5.400001525878906
+        }
+      },
+      {
+        "role": "div",
+        "label": "Workspace archivedOld workspace moved to archivejust now",
+        "bounds": {
+          "x": 1066.9000244140625,
+          "y": 104.19999694824219,
+          "w": 322.199951171875,
+          "h": 63.899993896484375
+        }
+      },
+      {
+        "role": "div",
+        "label": "Workspace archivedOld workspace moved to archivejust now",
+        "bounds": {
+          "x": 1077.699951171875,
+          "y": 111.39999389648438,
+          "w": 289.800048828125,
+          "h": 49.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1077.699951171875,
+          "y": 125.3499984741211,
+          "w": 21.60009765625,
+          "h": 21.599998474121094
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1077.699951171875,
+          "y": 125.3499984741211,
+          "w": 21.60009765625,
+          "h": 21.599998474121094
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 1079.5,
+          "y": 127.14999389648438,
+          "w": 18,
+          "h": 18
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1088.5,
+          "y": 136.14999389648438,
+          "w": 0,
+          "h": 3.600006103515625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1088.5,
+          "y": 132.5500030517578,
+          "w": 0.009033203125,
+          "h": 0
+        }
+      },
+      {
+        "role": "div",
+        "label": "Workspace archivedOld workspace moved to archivejust now",
+        "bounds": {
+          "x": 1108.300048828125,
+          "y": 111.39999389648438,
+          "w": 259.199951171875,
+          "h": 49.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Workspace archived",
+        "bounds": {
+          "x": 1108.300048828125,
+          "y": 111.39999389648438,
+          "w": 259.199951171875,
+          "h": 15.75
+        }
+      },
+      {
+        "role": "p",
+        "label": "Old workspace moved to archive",
+        "bounds": {
+          "x": 1108.300048828125,
+          "y": 127.14999389648438,
+          "w": 259.199951171875,
+          "h": 15.75
+        }
+      },
+      {
+        "role": "div",
+        "label": "just now",
+        "bounds": {
+          "x": 1108.300048828125,
+          "y": 146.5,
+          "w": 259.199951171875,
+          "h": 14.399993896484375
+        }
+      },
+      {
+        "role": "span",
+        "label": "just now",
+        "bounds": {
+          "x": 1108.300048828125,
+          "y": 146.5,
+          "w": 259.199951171875,
+          "h": 14.399993896484375
+        }
+      },
+      {
+        "role": "alertdialog",
+        "label": "Agent finished",
+        "bounds": {
+          "x": 1084,
+          "y": 122.5999984741211,
+          "w": 288,
+          "h": 58.400001525878906
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1356.800048828125,
+          "y": 118.5999984741211,
+          "w": 19.199951171875,
+          "h": 19.20000457763672
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "bounds": {
+          "x": 1356.800048828125,
+          "y": 118.5999984741211,
+          "w": 19.199951171875,
+          "h": 19.20000457763672
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1361.5999755859375,
+          "y": 123.39999389648438,
+          "w": 9.5999755859375,
+          "h": 9.600006103515625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1364,
+          "y": 125.80000305175781,
+          "w": 4.800048828125,
+          "h": 4.8000030517578125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1364,
+          "y": 125.80000305175781,
+          "w": 4.800048828125,
+          "h": 4.8000030517578125
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent finishedcodex · fix flaky testmy-app · mbp · main · 2m agoOpen",
+        "bounds": {
+          "x": 1084.800048828125,
+          "y": 123.39999389648438,
+          "w": 286.39990234375,
+          "h": 60
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent finishedcodex · fix flaky testmy-app · mbp · main · 2m agoOpen",
+        "bounds": {
+          "x": 1094.4000244140625,
+          "y": 129.8000030517578,
+          "w": 257.5999755859375,
+          "h": 47.19999694824219
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1094.4000244140625,
+          "y": 143.8000030517578,
+          "w": 19.199951171875,
+          "h": 19.199996948242188
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1098.4000244140625,
+          "y": 147.8000030517578,
+          "w": 11.199951171875,
+          "h": 11.199996948242188
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1098.5445556640625,
+          "y": 147.94461059570312,
+          "w": 10.9107666015625,
+          "h": 10.9107666015625
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1094.4000244140625,
+          "y": 143.8000030517578,
+          "w": 19.199951171875,
+          "h": 19.199996948242188
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 1095.5999755859375,
+          "y": 145,
+          "w": 16.800048828125,
+          "h": 16.800003051757812
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1105.5999755859375,
+          "y": 155,
+          "w": 11.2000732421875,
+          "h": 11.199996948242188
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1107.199951171875,
+          "y": 156.60000610351562,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1108.5333251953125,
+          "y": 158.60000610351562,
+          "w": 5.3333740234375,
+          "h": 3.666656494140625
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent finishedcodex · fix flaky testmy-app · mbp · main · 2m agoOpen",
+        "bounds": {
+          "x": 1121.5999755859375,
+          "y": 129.8000030517578,
+          "w": 230.4000244140625,
+          "h": 47.19999694824219
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Agent finished",
+        "bounds": {
+          "x": 1121.5999755859375,
+          "y": 129.8000030517578,
+          "w": 230.4000244140625,
+          "h": 14
+        }
+      },
+      {
+        "role": "p",
+        "label": "codex · fix flaky test",
+        "bounds": {
+          "x": 1121.5999755859375,
+          "y": 143.8000030517578,
+          "w": 230.4000244140625,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "my-app · mbp · main · 2m agoOpen",
+        "bounds": {
+          "x": 1121.5999755859375,
+          "y": 161,
+          "w": 230.4000244140625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "my-app · mbp · main · 2m ago",
+        "bounds": {
+          "x": 1121.5999755859375,
+          "y": 162.60000610351562,
+          "w": 191.5,
+          "h": 12.79998779296875
+        }
+      },
+      {
+        "role": "button",
+        "label": "Open",
+        "bounds": {
+          "x": 1319.5,
+          "y": 161,
+          "w": 32.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent finishedcodex · fix flaky test",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "alert",
+        "label": "Agent finishedcodex · fix flaky test",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent finished",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "codex · fix flaky test",
+        "bounds": {
+          "x": 0,
+          "y": 24,
+          "w": 1,
+          "h": 24
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 6,
+    "svg": 2,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.008999999997516474,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.699999999999932
+  },
+  "captures": {
+    "initial": "attention.notices__stacked__light.png"
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.machines",
+  "level": "surface",
+  "case": "ready-empty",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "no saved machines",
+        "ok": true
+      },
+      {
+        "want": "herdr machine add",
+        "ok": true
+      },
+      {
+        "want": "SAVED MACHINES (0 on this host)",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Saved machines from the rebuildup.machines plugin — read-only inventory of reachability, remote herdr version/protocol, and remote plugin surface. Lifecycle stays with herdr machine …; probe is an explicit on-demand SSH check and can be slow.\nRefresh\nRefresh machines\nSAVED MACHINES (0 on this host)\nSaved machines (0 on this host)\nno saved machines — add them with herdr machine add …\nCONTRACT NOTES\nContract notes\nread-only inventory\nSSH auth is OpenSSH-owned\ncontract herdr-plugins.machines/v1 (draft) · plugin rebuildup.machines v0.9.0",
+    "text_chars": 548,
+    "node_count": 11,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Saved machines from the rebuildup.machines plugin — read-only inventory of reachability, remote herdr version/protocol, and remote plugin surface. Lifecycle stays with herdr machine …; probe is an explicit on-demand SSH check and can be slow.",
+        "bounds": {
+          "x": 36.0,
+          "y": 36.0,
+          "w": 1285.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1351.0,
+          "y": 40.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh machines",
+        "bounds": {
+          "x": 1329.0,
+          "y": 36.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "SAVED MACHINES (0 on this host)",
+        "bounds": {
+          "x": 36.0,
+          "y": 80.0,
+          "w": 181.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Saved machines (0 on this host)",
+        "bounds": {
+          "x": 36.0,
+          "y": 80.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no saved machines — add them with herdr machine add …",
+        "bounds": {
+          "x": 36.0,
+          "y": 102.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "CONTRACT NOTES",
+        "bounds": {
+          "x": 36.0,
+          "y": 130.0,
+          "w": 102.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Contract notes",
+        "bounds": {
+          "x": 36.0,
+          "y": 130.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read-only inventory",
+        "bounds": {
+          "x": 36.0,
+          "y": 150.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "SSH auth is OpenSSH-owned",
+        "bounds": {
+          "x": 36.0,
+          "y": 170.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "contract herdr-plugins.machines/v1 (draft) · plugin rebuildup.machines v0.9.0",
+        "bounds": {
+          "x": 36.0,
+          "y": 198.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.058625000000000003,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.machines__ready-empty__light.png"
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "ui.autocomplete",
+  "level": "primitive",
+  "case": "list",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Panes",
+        "ok": true
+      },
+      {
+        "want": "editor — zed",
+        "ok": true
+      },
+      {
+        "want": "shell — zsh",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "combobox",
+        "label": null,
+        "text": null,
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "option",
+        "label": null,
+        "text": null,
+        "count": 2,
+        "matched": 2,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Dismiss",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 2,
+      "then": null,
+      "then_ok": null,
+      "capture": null
+    }
+  ],
+  "observed": {
+    "text": "Search panes…\nSearch panes…\nDismiss\nPanes\neditor — zed\neditor — zed\nshell — zsh\nshell — zsh\nPanes\nPaneseditor — zedshell — zsh\nDismiss",
+    "text_chars": 150,
+    "node_count": 12,
+    "nodes": [
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Search panes…",
+        "bounds": {
+          "x": 36.0,
+          "y": 29.0,
+          "w": 99.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Search panes…",
+        "bounds": {
+          "x": 24.0,
+          "y": 24.0,
+          "w": 1392.0,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss",
+        "bounds": {
+          "x": 24.0,
+          "y": 24.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Panes",
+        "bounds": {
+          "x": 38.0,
+          "y": 70.0,
+          "w": 1364.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "editor — zed",
+        "bounds": {
+          "x": 38.0,
+          "y": 96.0,
+          "w": 81.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "option",
+        "label": "editor — zed",
+        "bounds": {
+          "x": 30.0,
+          "y": 92.0,
+          "w": 1380.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "shell — zsh",
+        "bounds": {
+          "x": 38.0,
+          "y": 124.0,
+          "w": 73.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "option",
+        "label": "shell — zsh",
+        "bounds": {
+          "x": 30.0,
+          "y": 120.0,
+          "w": 1380.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "group",
+        "label": "Panes",
+        "bounds": {
+          "x": 30.0,
+          "y": 64.0,
+          "w": 1380.0,
+          "h": 84.0
+        }
+      },
+      {
+        "role": "listbox",
+        "label": "Paneseditor — zedshell — zsh",
+        "bounds": {
+          "x": 26.0,
+          "y": 60.0,
+          "w": 1388.0,
+          "h": 92.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss",
+        "bounds": {
+          "x": 25.0,
+          "y": 59.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.004333,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "ui.autocomplete__list__dark.png"
+  }
+}

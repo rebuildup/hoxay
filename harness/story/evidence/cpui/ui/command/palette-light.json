@@ -1,0 +1,265 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "ui.command",
+  "level": "primitive",
+  "case": "palette",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Actions",
+        "ok": true
+      },
+      {
+        "want": "New workspace",
+        "ok": true
+      },
+      {
+        "want": "⌘N",
+        "ok": true
+      },
+      {
+        "want": "Toggle theme",
+        "ok": true
+      },
+      {
+        "want": "3 results",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "textbox",
+        "label": null,
+        "text": null,
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "option",
+        "label": null,
+        "text": null,
+        "count": 2,
+        "matched": 2,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "3 results",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": null,
+      "then_ok": null,
+      "capture": null
+    }
+  ],
+  "observed": {
+    "text": "Type a command…\nType a command…\nActions\nNew workspace\n⌘N\nNew workspace⌘N\nToggle theme\nToggle theme\nActions\nActionsNew workspace⌘NToggle theme\n3 results\n3 results\nActionsNew workspace⌘NToggle theme3 results",
+    "text_chars": 217,
+    "node_count": 14,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Type a command…",
+        "bounds": {
+          "x": 469.0,
+          "y": 104.0,
+          "w": 122.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Type a command…",
+        "bounds": {
+          "x": 445.0,
+          "y": 97.0,
+          "w": 550.0,
+          "h": 34.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Actions",
+        "bounds": {
+          "x": 449.0,
+          "y": 151.0,
+          "w": 542.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "New workspace",
+        "bounds": {
+          "x": 449.0,
+          "y": 179.0,
+          "w": 103.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "⌘N",
+        "bounds": {
+          "x": 971.0,
+          "y": 181.0,
+          "w": 20.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "option",
+        "label": "New workspace⌘N",
+        "bounds": {
+          "x": 441.0,
+          "y": 173.0,
+          "w": 558.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Toggle theme",
+        "bounds": {
+          "x": 449.0,
+          "y": 211.0,
+          "w": 89.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "option",
+        "label": "Toggle theme",
+        "bounds": {
+          "x": 441.0,
+          "y": 205.0,
+          "w": 558.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "group",
+        "label": "Actions",
+        "bounds": {
+          "x": 441.0,
+          "y": 145.0,
+          "w": 558.0,
+          "h": 92.0
+        }
+      },
+      {
+        "role": "listbox",
+        "label": "ActionsNew workspace⌘NToggle theme",
+        "bounds": {
+          "x": 433.0,
+          "y": 137.0,
+          "w": 574.0,
+          "h": 108.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "3 results",
+        "bounds": {
+          "x": 457.0,
+          "y": 260.0,
+          "w": 49.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "3 results",
+        "bounds": {
+          "x": 449.0,
+          "y": 256.0,
+          "w": 65.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 433.0,
+          "y": 91.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "ActionsNew workspace⌘NToggle theme3 results",
+        "bounds": {
+          "x": 432.0,
+          "y": 90.0,
+          "w": 576.0,
+          "h": 201.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.006583,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "ui.command__palette__light.png"
+  }
+}

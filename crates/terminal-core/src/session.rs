@@ -34,26 +34,26 @@ const SESSION_FIXED_BYTES: u64 = 1024 * 1024;
 /// this, so the estimate stays honest without pretending it is zero.
 const UNCONFIGURED_HISTORY_BYTES: u64 = 4 * 1024 * 1024;
 
+/// Optional session hook: one `GhosttySessionOptions` handler ported to a
+/// boxed callback; each alias fixes the hook's argument type.
+pub type ReplyHook = Option<Box<dyn FnMut(&[u8]) -> Result<(), String>>>;
+pub type ClipboardHook = Option<Box<dyn FnMut(&ClipboardWriteEffect) -> Result<(), String>>>;
+pub type HoldHook = Option<Box<dyn FnMut(bool) -> Result<(), String>>>;
+
 /// Callbacks the session routes — the port of `GhosttySessionOptions`'s four
 /// optional hooks. Each returns `Result` like the TS callbacks can throw;
 /// the first error is deferred by the engine's callback-error mechanism.
+#[derive(Default)]
 pub struct SessionCallbacks {
     /// the program's answers to its host: cursor/size reports and the like —
     /// send them to the pane, never treat as typed input
-    pub on_reply: Option<Box<dyn FnMut(&[u8]) -> Result<(), String>>>,
+    pub on_reply: ReplyHook,
     pub on_bell: Option<Box<dyn FnMut() -> Result<(), String>>>,
     /// a clipboard write the program asked for (OSC 52 and its kin): the host
     /// decides whether it may land
-    pub on_clipboard_write:
-        Option<Box<dyn FnMut(&ClipboardWriteEffect) -> Result<(), String>>>,
+    pub on_clipboard_write: ClipboardHook,
     /// a synchronized-output hold began (true) or ended (false)
-    pub on_hold: Option<Box<dyn FnMut(bool) -> Result<(), String>>>,
-}
-
-impl Default for SessionCallbacks {
-    fn default() -> Self {
-        Self { on_reply: None, on_bell: None, on_clipboard_write: None, on_hold: None }
-    }
+    pub on_hold: HoldHook,
 }
 
 /// The clipboard-write payload the host sees — mirrors the TS
@@ -194,8 +194,8 @@ impl GhosttySession {
         if cell_w.is_some() || cell_h.is_some() {
             session.resize(cols, rows, cell_w.unwrap_or(0.0), cell_h.unwrap_or(0.0))?;
         }
-        if scrollback_lines.is_some() {
-            session.set_scrollback(scrollback_lines.unwrap())?;
+        if let Some(lines) = scrollback_lines {
+            session.set_scrollback(lines)?;
         }
         Ok(session)
     }

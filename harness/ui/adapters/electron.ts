@@ -2,10 +2,10 @@
  * Electron adapter for the UI conformance harness (issue #238).
  *
  * Drives the REAL running app: launches nothing itself — expects the app
- * already up with `--remote-debugging-port` (see scripts/ui-electron.sh).
+ * already up with `--remote-debugging-port` (see scripts/electron/ui.sh).
  * All interaction goes through CDP Input.dispatch* (real mouse/wheel)
  * or Runtime.evaluate for observation. Semantic state comes from the
- * read-only `window.__herdrT3Ui.observe()` bridge (src/lib/uiObserve.ts)
+ * read-only `window.__herdrT3Ui.observe()` bridge (src/lib/desktop/uiState.ts)
  * plus DOM queries — never mocks.
  */
 import type { UiAdapter, UiKind } from "../lib/types.ts";
@@ -44,7 +44,6 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
   const spawnedAt = opts.spawnedAtMs ?? Date.now();
   const readyDeadline = spawnedAt + budgets.readyMs;
   const remaining = () => readyDeadline - Date.now();
-  let measuredReadyMs: number | undefined;
 
   // /json/version comes up before the first page target exists; poll
   // target discovery inside the same shared deadline until a page shows.
@@ -176,7 +175,7 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
     throw e;
   });
   operable = true;
-  measuredReadyMs = Date.now() - spawnedAt;
+  const measuredReadyMs = Date.now() - spawnedAt;
   console.error(`[electron] operable state reached ${measuredReadyMs}ms after spawn (budget ${budgets.readyMs}ms)`);
 
   async function evaluate<T>(expr: string): Promise<T> {
@@ -644,7 +643,7 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
             return { ok: true, value: m ? (m[1] ?? "general") : null };
           }
           case "dialog.settings_frame_contract": {
-            // AC-001 (docs/design/anti-cases.md): the settings popup frame
+            // AC-001 (docs/design/ux/anti-cases.md): the settings popup frame
             // is viewport-derived, not content-derived. On sm+ the popup
             // must fill the viewport content box up to its max-h cap
             // regardless of which section is active; max-sm is a
@@ -780,7 +779,7 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
       if (fixture === "single-workspace" || fixture === "two-workspaces-with-scrollback" || fixture === "goto-picker") {
         // Deterministic shell preconditions: sidebar open, home route.
         // Workspace/scrollback content comes from the seeded isolated
-        // herdr session (scripts/ui-electron.sh) — never the live session.
+        // herdr session (scripts/electron/ui.sh) — never the live session.
         await evaluate(`(() => { localStorage.setItem("herdr-t3:sidebar-open","true"); location.hash="#/"; location.reload(); return true; })()`).catch(() => {});
         // Wait until the snapshot has actually rendered workspace rows —
         // a fixed sleep races bridge connect + snapshot + first paint.

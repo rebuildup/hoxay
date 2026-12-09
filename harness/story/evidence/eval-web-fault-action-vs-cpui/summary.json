@@ -1,0 +1,122 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "generated_by": "scripts/story/evaluate-axes.py",
+  "web_dir": "/Users/rebui/work/hoxay-914/harness/story/evidence/web-fault-action",
+  "cpui_dir": "/Users/rebui/work/hoxay-914/harness/story/evidence/cpui",
+  "labels": null,
+  "pairs": 6,
+  "axis_totals": {
+    "asset": {
+      "PASS": 6
+    },
+    "token": {
+      "PASS": 6
+    },
+    "geometry": {
+      "FAIL": 6
+    },
+    "structure": {
+      "PASS": 6
+    },
+    "pixel": {
+      "PASS": 6
+    },
+    "semantic": {
+      "PASS": 6
+    },
+    "interaction": {
+      "FAIL": 2,
+      "UNVERIFIED": 4
+    },
+    "performance": {
+      "UNVERIFIED": 6
+    }
+  },
+  "results": [
+    {
+      "tag": "ui.button__disabled__dark",
+      "overall": "FAIL",
+      "axes": {
+        "asset": "PASS",
+        "token": "PASS",
+        "geometry": "FAIL",
+        "structure": "PASS",
+        "pixel": "PASS",
+        "semantic": "PASS",
+        "interaction": "FAIL",
+        "performance": "UNVERIFIED"
+      }
+    },
+    {
+      "tag": "ui.button__disabled__light",
+      "overall": "FAIL",
+      "axes": {
+        "asset": "PASS",
+        "token": "PASS",
+        "geometry": "FAIL",
+        "structure": "PASS",
+        "pixel": "PASS",
+        "semantic": "PASS",
+        "interaction": "FAIL",
+        "performance": "UNVERIFIED"
+      }
+    },
+    {
+      "tag": "ui.button__sizes__dark",
+      "overall": "FAIL",
+      "axes": {
+        "asset": "PASS",
+        "token": "PASS",
+        "geometry": "FAIL",
+        "structure": "PASS",
+        "pixel": "PASS",
+        "semantic": "PASS",
+        "interaction": "UNVERIFIED",
+        "performance": "UNVERIFIED"
+      }
+    },
+    {
+      "tag": "ui.button__sizes__light",
+      "overall": "FAIL",
+      "axes": {
+        "asset": "PASS",
+        "token": "PASS",
+        "geometry": "FAIL",
+        "structure": "PASS",
+        "pixel": "PASS",
+        "semantic": "PASS",
+        "interaction": "UNVERIFIED",
+        "performance": "UNVERIFIED"
+      }
+    },
+    {
+      "tag": "ui.button__variants__dark",
+      "overall": "FAIL",
+      "axes": {
+        "asset": "PASS",
+        "token": "PASS",
+        "geometry": "FAIL",
+        "structure": "PASS",
+        "pixel": "PASS",
+        "semantic": "PASS",
+        "interaction": "UNVERIFIED",
+        "performance": "UNVERIFIED"
+      }
+    },
+    {
+      "tag": "ui.button__variants__light",
+      "overall": "FAIL",
+      "axes": {
+        "asset": "PASS",
+        "token": "PASS",
+        "geometry": "FAIL",
+        "structure": "PASS",
+        "pixel": "PASS",
+        "semantic": "PASS",
+        "interaction": "UNVERIFIED",
+        "performance": "UNVERIFIED"
+      }
+    }
+  ]
+}

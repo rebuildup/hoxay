@@ -6,11 +6,11 @@ Program #801. Third full-matrix run on `release-0-9-0` @ `65dd5b9`
 fixture, reseeded before each leg (`UI_RESEED=1` /
 `capture-gpui-states.ts` self-seed), 1440x900@2x.
 
-- Electron leg: `scripts/capture-evidence.ts` →
+- Electron leg: `scripts/evidence/capture.ts` →
   `docs/design/evidence/809-electron-r5/` — 22 PNGs.
-- GPUI leg: `scripts/capture-gpui-states.ts` via `HOXAY_UI_RPC` →
+- GPUI leg: `scripts/gpui/capture-states.ts` via `HOXAY_UI_RPC` →
   `docs/design/evidence/gpui-states-r5/` — 28 states, zero skips.
-- Pairing: `scripts/compare-evidence.py` → this dir's diff heatmaps,
+- Pairing: `scripts/evidence/compare.py` → this dir's diff heatmaps,
   side-by-sides and `manifest.json` (committed; PNGs gitignored).
 
 ## Metrics vs r4

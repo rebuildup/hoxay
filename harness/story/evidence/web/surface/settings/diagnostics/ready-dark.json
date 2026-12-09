@@ -1,0 +1,1325 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.settings",
+  "level": "surface",
+  "case": "diagnostics-ready",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Diagnostics",
+        "ok": true
+      },
+      {
+        "want": "Refresh",
+        "ok": true
+      },
+      {
+        "want": "Bridge",
+        "ok": true
+      },
+      {
+        "want": "herdr RPC connection state.",
+        "ok": true
+      },
+      {
+        "want": "Connected",
+        "ok": true
+      },
+      {
+        "want": "Herdr",
+        "ok": true
+      },
+      {
+        "want": "Reachable at /tmp/herdr.sock",
+        "ok": true
+      },
+      {
+        "want": "v0.9.1 · protocol 1",
+        "ok": true
+      },
+      {
+        "want": "Ghostty engine",
+        "ok": true
+      },
+      {
+        "want": "libghostty-vt WASM terminal core.",
+        "ok": true
+      },
+      {
+        "want": "Ready",
+        "ok": true
+      },
+      {
+        "want": "App version",
+        "ok": true
+      },
+      {
+        "want": "Build identity for support.",
+        "ok": true
+      },
+      {
+        "want": "0.9.0 (abc123de)",
+        "ok": true
+      },
+      {
+        "want": "Motion visibility gate",
+        "ok": true
+      },
+      {
+        "want": "Copy report",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "/\nGeneral\nAppearance\nConnections\nTerminal\nDiagnostics\nAbout\nSettings\n/\nDiagnostics\nRestore app defaults\nDiagnostics\nRefresh\nBridge\n\nherdr RPC connection state.\n\nConnected\nHerdr\n\nReachable at /tmp/herdr.sock\n\nv0.9.1 · protocol 1\nGhostty engine\n\nlibghostty-vt WASM terminal core.\n\nReady\nApp version\n\nBuild identity for support.\n\n0.9.0 (abc123de)\nMotion visibility gate\n\nCaptures the inputs that gate Working/connect spinners (issue #420): reduced-motion, document visibility, observer state and computed animation values. Paste the report into the issue when animations look frozen.\n\nCopy report",
+    "text_chars": 593,
+    "node_count": 119,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "/GeneralAppearanceConnectionsTerminalDiagnosticsAboutDiagnosticsSettings/DiagnosticsRestore app defaultsDiagnosticsRefre",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "/GeneralAppearanceConnectionsTerminalDiagnosticsAboutDiagnosticsSettings/DiagnosticsRestore app defaultsDiagnosticsRefre",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Settings",
+        "bounds": {
+          "x": 144,
+          "y": 40,
+          "w": 1152,
+          "h": 820
+        }
+      },
+      {
+        "role": "div",
+        "label": "/GeneralAppearanceConnectionsTerminalDiagnosticsAboutDiagnosticsSettings/DiagnosticsRestore app defaultsDiagnosticsRefre",
+        "bounds": {
+          "x": 145,
+          "y": 41,
+          "w": 1150,
+          "h": 818
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "/GeneralAppearanceConnectionsTerminalDiagnosticsAbout",
+        "bounds": {
+          "x": 145,
+          "y": 41,
+          "w": 240,
+          "h": 818
+        }
+      },
+      {
+        "role": "div",
+        "label": "/",
+        "bounds": {
+          "x": 153,
+          "y": 49,
+          "w": 223,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 161,
+          "y": 57,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 172.10665893554688,
+          "y": 68.1066665649414,
+          "w": 2.893341064453125,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 163,
+          "y": 59,
+          "w": 10.666671752929688,
+          "h": 10.666664123535156
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 185,
+          "y": 54.5,
+          "w": 155,
+          "h": 21
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search settings",
+        "bounds": {
+          "x": 185,
+          "y": 54.5,
+          "w": 155,
+          "h": 21
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "/",
+        "bounds": {
+          "x": 348,
+          "y": 55,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "GeneralAppearanceConnectionsTerminalDiagnosticsAbout",
+        "bounds": {
+          "x": 153,
+          "y": 89,
+          "w": 223,
+          "h": 212
+        }
+      },
+      {
+        "role": "button",
+        "label": "General",
+        "bounds": {
+          "x": 153,
+          "y": 89,
+          "w": 223,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 163,
+          "y": 97,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 166.3333282470703,
+          "y": 108.33333587646484,
+          "w": 6,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 169.6666717529297,
+          "y": 101.66666412353516,
+          "w": 6,
+          "h": 0
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 172.3333282470703,
+          "y": 106.33333587646484,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 165.6666717529297,
+          "y": 99.66666412353516,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "role": "span",
+        "label": "General",
+        "bounds": {
+          "x": 187,
+          "y": 95,
+          "w": 181,
+          "h": 20
+        }
+      },
+      {
+        "role": "button",
+        "label": "Appearance",
+        "bounds": {
+          "x": 153,
+          "y": 125,
+          "w": 223,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 163,
+          "y": 133,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 164.3333282470703,
+          "y": 134.3333282470703,
+          "w": 13.333343505859375,
+          "h": 13.333343505859375
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 171.6666717529297,
+          "y": 137,
+          "w": 0.666656494140625,
+          "h": 0.6666717529296875
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 174.3333282470703,
+          "y": 139.6666717529297,
+          "w": 0.6666717529296875,
+          "h": 0.666656494140625
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 167,
+          "y": 141,
+          "w": 0.6666717529296875,
+          "h": 0.6666717529296875
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 168.3333282470703,
+          "y": 137.6666717529297,
+          "w": 0.6666717529296875,
+          "h": 0.666656494140625
+        }
+      },
+      {
+        "role": "span",
+        "label": "Appearance",
+        "bounds": {
+          "x": 187,
+          "y": 131,
+          "w": 181,
+          "h": 20
+        }
+      },
+      {
+        "role": "button",
+        "label": "Connections",
+        "bounds": {
+          "x": 153,
+          "y": 161,
+          "w": 223,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 163,
+          "y": 169,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 164.3333282470703,
+          "y": 170.3333282470703,
+          "w": 13.333343505859375,
+          "h": 5.333343505859375
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 164.3333282470703,
+          "y": 178.3333282470703,
+          "w": 13.333343505859375,
+          "h": 5.333343505859375
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 167,
+          "y": 173,
+          "w": 0.0066680908203125,
+          "h": 0
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 167,
+          "y": 181,
+          "w": 0.0066680908203125,
+          "h": 0
+        }
+      },
+      {
+        "role": "span",
+        "label": "Connections",
+        "bounds": {
+          "x": 187,
+          "y": 167,
+          "w": 181,
+          "h": 20
+        }
+      },
+      {
+        "role": "button",
+        "label": "Terminal",
+        "bounds": {
+          "x": 153,
+          "y": 197,
+          "w": 223,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 163,
+          "y": 205,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 171,
+          "y": 217.6666717529297,
+          "w": 5.3333282470703125,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 165.6666717529297,
+          "y": 208.3333282470703,
+          "w": 4,
+          "h": 8
+        }
+      },
+      {
+        "role": "span",
+        "label": "Terminal",
+        "bounds": {
+          "x": 187,
+          "y": 203,
+          "w": 181,
+          "h": 20
+        }
+      },
+      {
+        "role": "button",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 153,
+          "y": 233,
+          "w": 223,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 163,
+          "y": 241,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 164.33302307128906,
+          "y": 242.33087158203125,
+          "w": 13.336105346679688,
+          "h": 13.336441040039062
+        }
+      },
+      {
+        "role": "span",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 187,
+          "y": 239,
+          "w": 181,
+          "h": 20
+        }
+      },
+      {
+        "role": "button",
+        "label": "About",
+        "bounds": {
+          "x": 153,
+          "y": 269,
+          "w": 223,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 163,
+          "y": 277,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 164.3333282470703,
+          "y": 278.3333435058594,
+          "w": 13.333343505859375,
+          "h": 13.33331298828125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 171,
+          "y": 285,
+          "w": 0,
+          "h": 2.666656494140625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 171,
+          "y": 282.3333435058594,
+          "w": 0.0066680908203125,
+          "h": 0
+        }
+      },
+      {
+        "role": "span",
+        "label": "About",
+        "bounds": {
+          "x": 187,
+          "y": 275,
+          "w": 181,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "DiagnosticsSettings/DiagnosticsRestore app defaultsDiagnosticsRefreshBridgeherdr RPC connection state.ConnectedHerdrReac",
+        "bounds": {
+          "x": 385,
+          "y": 41,
+          "w": 910,
+          "h": 818
+        }
+      },
+      {
+        "role": "header",
+        "label": "DiagnosticsSettings/DiagnosticsRestore app defaults",
+        "bounds": {
+          "x": 385,
+          "y": 41,
+          "w": 910,
+          "h": 48
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "Settings breadcrumb",
+        "bounds": {
+          "x": 405,
+          "y": 54.5,
+          "w": 160.640625,
+          "h": 20
+        }
+      },
+      {
+        "role": "list",
+        "label": "Settings/Diagnostics",
+        "bounds": {
+          "x": 405,
+          "y": 54.5,
+          "w": 160.640625,
+          "h": 20
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Settings",
+        "bounds": {
+          "x": 405,
+          "y": 54.5,
+          "w": 54.9375,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "Settings",
+        "bounds": {
+          "x": 405,
+          "y": 54.5,
+          "w": 54.9375,
+          "h": 20
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "/",
+        "bounds": {
+          "x": 471.9375,
+          "y": 54.5,
+          "w": 4.125,
+          "h": 20
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 488.0625,
+          "y": 54.5,
+          "w": 77.578125,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 488.0625,
+          "y": 54.5,
+          "w": 77.578125,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1105.328125,
+          "y": 50.5,
+          "w": 181.671875,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1105.328125,
+          "y": 52.5,
+          "w": 149.671875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1111.328125,
+          "y": 57.5,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1113.078125,
+          "y": 59.25,
+          "w": 10.5,
+          "h": 10.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1113.078125,
+          "y": 59.25,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "span",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1127.328125,
+          "y": 56.5,
+          "w": 119.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 1259,
+          "y": 50.5,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1265,
+          "y": 56.5,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1269,
+          "y": 60.5,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1269,
+          "y": 60.5,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "div",
+        "label": "DiagnosticsRefreshBridgeherdr RPC connection state.ConnectedHerdrReachable at /tmp/herdr.sockv0.9.1 · protocol 1Ghostty ",
+        "bounds": {
+          "x": 385,
+          "y": 89,
+          "w": 910,
+          "h": 770
+        }
+      },
+      {
+        "role": "div",
+        "label": "DiagnosticsRefreshBridgeherdr RPC connection state.ConnectedHerdrReachable at /tmp/herdr.sockv0.9.1 · protocol 1Ghostty ",
+        "bounds": {
+          "x": 392,
+          "y": 89,
+          "w": 896,
+          "h": 464
+        }
+      },
+      {
+        "role": "div",
+        "label": "DiagnosticsRefreshBridgeherdr RPC connection state.ConnectedHerdrReachable at /tmp/herdr.sockv0.9.1 · protocol 1Ghostty ",
+        "bounds": {
+          "x": 416,
+          "y": 113,
+          "w": 848,
+          "h": 392
+        }
+      },
+      {
+        "role": "section",
+        "label": "DiagnosticsRefreshBridgeherdr RPC connection state.ConnectedHerdrReachable at /tmp/herdr.sockv0.9.1 · protocol 1Ghostty ",
+        "bounds": {
+          "x": 416,
+          "y": 113,
+          "w": 848,
+          "h": 392
+        }
+      },
+      {
+        "role": "div",
+        "label": "DiagnosticsRefresh",
+        "bounds": {
+          "x": 416,
+          "y": 113,
+          "w": 848,
+          "h": 28
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 432,
+          "y": 113,
+          "w": 89.3125,
+          "h": 28
+        }
+      },
+      {
+        "role": "div",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1161.015625,
+          "y": 113,
+          "w": 86.984375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1161.015625,
+          "y": 113,
+          "w": 86.984375,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1169.015625,
+          "y": 120,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1170.765625,
+          "y": 121.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1178.3489990234375,
+          "y": 121.75,
+          "w": 2.9166259765625,
+          "h": 2.9166641235351562
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1170.765625,
+          "y": 127,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1170.765625,
+          "y": 129.3333282470703,
+          "w": 2.9166259765625,
+          "h": 2.9166717529296875
+        }
+      },
+      {
+        "role": "div",
+        "label": "Bridgeherdr RPC connection state.ConnectedHerdrReachable at /tmp/herdr.sockv0.9.1 · protocol 1Ghostty enginelibghostty-v",
+        "bounds": {
+          "x": 416,
+          "y": 151,
+          "w": 848,
+          "h": 354
+        }
+      },
+      {
+        "role": "div",
+        "label": "Bridgeherdr RPC connection state.Connected",
+        "bounds": {
+          "x": 417,
+          "y": 152,
+          "w": 846,
+          "h": 66
+        }
+      },
+      {
+        "role": "div",
+        "label": "Bridgeherdr RPC connection state.",
+        "bounds": {
+          "x": 433,
+          "y": 164,
+          "w": 736.328125,
+          "h": 42
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Bridge",
+        "bounds": {
+          "x": 433,
+          "y": 164,
+          "w": 736.328125,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "herdr RPC connection state.",
+        "bounds": {
+          "x": 433,
+          "y": 188,
+          "w": 736.328125,
+          "h": 18
+        }
+      },
+      {
+        "role": "div",
+        "label": "Connected",
+        "bounds": {
+          "x": 1185.328125,
+          "y": 177,
+          "w": 61.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "Connected",
+        "bounds": {
+          "x": 1185.328125,
+          "y": 177,
+          "w": 61.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "HerdrReachable at /tmp/herdr.sockv0.9.1 · protocol 1",
+        "bounds": {
+          "x": 417,
+          "y": 218,
+          "w": 846,
+          "h": 67
+        }
+      },
+      {
+        "role": "div",
+        "label": "HerdrReachable at /tmp/herdr.sock",
+        "bounds": {
+          "x": 433,
+          "y": 231,
+          "w": 703.5,
+          "h": 42
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Herdr",
+        "bounds": {
+          "x": 433,
+          "y": 231,
+          "w": 703.5,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Reachable at /tmp/herdr.sock",
+        "bounds": {
+          "x": 433,
+          "y": 255,
+          "w": 703.5,
+          "h": 18
+        }
+      },
+      {
+        "role": "div",
+        "label": "v0.9.1 · protocol 1",
+        "bounds": {
+          "x": 1152.5,
+          "y": 244,
+          "w": 94.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "v0.9.1 · protocol 1",
+        "bounds": {
+          "x": 1152.5,
+          "y": 244,
+          "w": 94.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Ghostty enginelibghostty-vt WASM terminal core.Ready",
+        "bounds": {
+          "x": 417,
+          "y": 285,
+          "w": 846,
+          "h": 67
+        }
+      },
+      {
+        "role": "div",
+        "label": "Ghostty enginelibghostty-vt WASM terminal core.",
+        "bounds": {
+          "x": 433,
+          "y": 298,
+          "w": 759.5625,
+          "h": 42
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Ghostty engine",
+        "bounds": {
+          "x": 433,
+          "y": 298,
+          "w": 759.5625,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "libghostty-vt WASM terminal core.",
+        "bounds": {
+          "x": 433,
+          "y": 322,
+          "w": 759.5625,
+          "h": 18
+        }
+      },
+      {
+        "role": "div",
+        "label": "Ready",
+        "bounds": {
+          "x": 1208.5625,
+          "y": 311,
+          "w": 38.4375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "Ready",
+        "bounds": {
+          "x": 1208.5625,
+          "y": 311,
+          "w": 38.4375,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "App versionBuild identity for support.0.9.0 (abc123de)",
+        "bounds": {
+          "x": 417,
+          "y": 352,
+          "w": 846,
+          "h": 67
+        }
+      },
+      {
+        "role": "div",
+        "label": "App versionBuild identity for support.",
+        "bounds": {
+          "x": 433,
+          "y": 365,
+          "w": 682.40625,
+          "h": 42
+        }
+      },
+      {
+        "role": "heading",
+        "label": "App version",
+        "bounds": {
+          "x": 433,
+          "y": 365,
+          "w": 682.40625,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Build identity for support.",
+        "bounds": {
+          "x": 433,
+          "y": 389,
+          "w": 682.40625,
+          "h": 18
+        }
+      },
+      {
+        "role": "div",
+        "label": "0.9.0 (abc123de)",
+        "bounds": {
+          "x": 1131.40625,
+          "y": 378,
+          "w": 115.59375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "0.9.0 (abc123de)",
+        "bounds": {
+          "x": 1131.40625,
+          "y": 378,
+          "w": 115.59375,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Motion visibility gateCaptures the inputs that gate Working/connect spinners (issue #420): reduced-motion, document visi",
+        "bounds": {
+          "x": 417,
+          "y": 419,
+          "w": 846,
+          "h": 85
+        }
+      },
+      {
+        "role": "div",
+        "label": "Motion visibility gateCaptures the inputs that gate Working/connect spinners (issue #420): reduced-motion, document visi",
+        "bounds": {
+          "x": 433,
+          "y": 432,
+          "w": 699.28125,
+          "h": 60
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Motion visibility gate",
+        "bounds": {
+          "x": 433,
+          "y": 432,
+          "w": 699.28125,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Captures the inputs that gate Working/connect spinners (issue #420): reduced-motion, document visibility, observer state",
+        "bounds": {
+          "x": 433,
+          "y": 456,
+          "w": 699.28125,
+          "h": 36
+        }
+      },
+      {
+        "role": "div",
+        "label": "Copy report",
+        "bounds": {
+          "x": 1148.28125,
+          "y": 448,
+          "w": 98.71875,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Copy report",
+        "bounds": {
+          "x": 1148.28125,
+          "y": 448,
+          "w": 98.71875,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 11,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.010999999990065892,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.settings__diagnostics-ready__dark.png"
+  }
+}

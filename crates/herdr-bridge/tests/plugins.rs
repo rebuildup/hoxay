@@ -3,14 +3,14 @@
 //! capability gating, contract error classification with bounded
 //! `fields`, single-flight coalescing, the per-machine exec semaphore,
 //! host unavailability and the version-skew helpers — mirroring
-//! `server/plugins.test.ts`.
+//! `server/plugins/host.test.ts`.
 
 use herdr_bridge::plugins::{
     compare_versions, plugin_herdr_skew, plugin_child_env, LocalPluginHost, PluginCallRequest,
-    PluginExecOptions, PluginExecOutcome, PluginHost, PluginService, OUTPUT_CAP,
+    PluginExecOptions, PluginExecOutcome, PluginHost, PluginOp, PluginService, OUTPUT_CAP,
 };
 use serde_json::{json, Value};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -18,9 +18,13 @@ use std::time::Duration;
 
 /// Scripted `PluginHost`: each exec is recorded and answered by a
 /// responder closure keyed on the argv.
+/// Scripted exec responder — argv → outcome.
+type ExecResponder = Box<dyn Fn(&[String]) -> PluginExecOutcome + Send + Sync>;
+
 struct FakeHost {
     execs: Mutex<Vec<(Vec<String>, PluginExecOptions)>>,
-    responder: Box<dyn Fn(&[String]) -> PluginExecOutcome + Send + Sync>,
+    responder: ExecResponder,
+    local: bool,
 }
 
 impl FakeHost {
@@ -28,7 +32,15 @@ impl FakeHost {
         Self {
             execs: Mutex::new(Vec::new()),
             responder: Box::new(responder),
+            local: false,
         }
+    }
+
+    /// Mark the host as executing plugin argv on the local filesystem,
+    /// enabling the legacy `src/cli.ts` fallback probe (#1082).
+    fn local(mut self) -> Self {
+        self.local = true;
+        self
     }
 
     fn exec_count(&self) -> usize {
@@ -41,6 +53,10 @@ impl FakeHost {
 }
 
 impl PluginHost for FakeHost {
+    fn plugin_local(&self) -> bool {
+        self.local
+    }
+
     fn exec(&self, argv: &[String], options: &PluginExecOptions) -> PluginExecOutcome {
         self.execs
             .lock()
@@ -56,6 +72,7 @@ fn ok(doc: Value) -> PluginExecOutcome {
         stdout: serde_json::to_string(&doc).unwrap(),
         stderr: String::new(),
         timed_out: false,
+        cancelled: false,
         error: None,
     }
 }
@@ -66,6 +83,7 @@ fn fail(code: i32, stderr: &str) -> PluginExecOutcome {
         stdout: String::new(),
         stderr: stderr.to_string(),
         timed_out: false,
+        cancelled: false,
         error: None,
     }
 }
@@ -76,6 +94,7 @@ fn timeout() -> PluginExecOutcome {
         stdout: String::new(),
         stderr: String::new(),
         timed_out: true,
+        cancelled: false,
         error: None,
     }
 }
@@ -171,11 +190,10 @@ fn list_plugins_failures_are_never_cached() {
     let calls = Arc::new(AtomicUsize::new(0));
     let calls2 = calls.clone();
     let host = Arc::new(FakeHost::new(move |argv| {
-        if argv.windows(3).any(|w| w == ["plugin", "list", "--json"]) {
-            if calls2.fetch_add(1, Ordering::SeqCst) == 0 {
+        if argv.windows(3).any(|w| w == ["plugin", "list", "--json"])
+            && calls2.fetch_add(1, Ordering::SeqCst) == 0 {
                 return fail(1, "herdr exploded");
             }
-        }
         standard_responder(argv)
     }));
     let service = service_with(host.clone());
@@ -197,13 +215,10 @@ fn call_returns_plugin_document_and_gates_commands() {
     let doc = service.call("box", &call_req("status")).expect("call ok");
     assert_eq!(doc, json!({ "ok": true, "value": 42 }));
 
-    // Exec argv: `bun run <root>/src/cli.ts <command>` with cwd=root.
+    // Exec argv: `<root>/bin/<name> <command>` with cwd=root (#1061).
     let execs = host.execs.lock().unwrap();
     let last = execs.last().unwrap();
-    assert_eq!(
-        last.0,
-        vec!["bun", "run", "src/cli.ts", "status"]
-    );
+    assert_eq!(last.0, vec!["/plugins/demo/bin/demo", "status"]);
     assert_eq!(last.1.cwd.as_deref(), Some("/plugins/demo"));
     drop(execs);
 
@@ -216,6 +231,77 @@ fn call_returns_plugin_document_and_gates_commands() {
 
     // `capability` itself is always allowed (the probe just answered).
     service.call("box", &call_req("capability")).expect("capability ok");
+}
+
+/// Responder for a plugin root on the local filesystem: discovery,
+/// capability probe and `status`, with `plugin_root` pointed at `root`.
+fn legacy_root_responder(
+    root: &str,
+) -> impl Fn(&[String]) -> PluginExecOutcome + Send + Sync + 'static {
+    let root = root.to_string();
+    move |argv| {
+        if argv.windows(3).any(|w| w == ["plugin", "list", "--json"]) {
+            return ok(json!({
+                "id": "r1",
+                "result": {
+                    "plugins": [{
+                        "plugin_id": "demo",
+                        "name": "Demo",
+                        "version": "1.2.3",
+                        "enabled": true,
+                        "plugin_root": root,
+                        "description": "demo plugin",
+                        "min_herdr_version": "0.7.0",
+                        "platforms": ["macos", "windows"]
+                    }]
+                }
+            }));
+        }
+        standard_responder(argv)
+    }
+}
+
+#[test]
+fn call_falls_back_to_src_cli_ts_only_for_local_legacy_installs() {
+    // #1082: a pre-#1061 plugin root ships `src/cli.ts` and no `bin/`
+    // binary. A local host must run it through `bun run`; a remote
+    // host cannot see the local fs and keeps the contract argv.
+    let dir = std::env::temp_dir().join(format!(
+        "hoxay-plugin-legacy-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(dir.join("src/cli.ts"), "// legacy entry\n").unwrap();
+    let root = dir.to_string_lossy().replace('\\', "/");
+    let name = root.rsplit('/').next().unwrap().to_string();
+
+    // Local host → `bun run src/cli.ts` fallback.
+    let local_host = Arc::new(FakeHost::new(legacy_root_responder(&root)).local());
+    let service = service_with(local_host.clone());
+    service.call("box", &call_req("status")).expect("call ok");
+    assert_eq!(
+        local_host.last_argv(),
+        vec!["bun", "run", "src/cli.ts", "status"]
+    );
+    {
+        let execs = local_host.execs.lock().unwrap();
+        assert_eq!(execs.last().unwrap().1.cwd.as_deref(), Some(root.as_str()));
+    }
+
+    // Remote host → contract binary argv, no local fs probe.
+    let remote_host = Arc::new(FakeHost::new(legacy_root_responder(&root)));
+    let service = service_with(remote_host.clone());
+    service.call("box", &call_req("status")).expect("call ok");
+    assert_eq!(
+        remote_host.last_argv(),
+        vec![format!("{root}/bin/{name}"), "status".to_string()]
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -416,6 +502,7 @@ fn exec_timeout_and_spawn_failure_classify() {
         stdout: String::new(),
         stderr: String::new(),
         timed_out: false,
+        cancelled: false,
         error: Some("spawn herdr ENOENT".into()),
     }));
     let service2 = service_with(host2);
@@ -431,6 +518,7 @@ fn non_json_stdout_is_plugin_bad_output() {
         stdout: "this is not json".into(),
         stderr: String::new(),
         timed_out: false,
+        cancelled: false,
         error: None,
     }));
     let service = service_with(host);
@@ -480,7 +568,7 @@ fn exec_semaphore_bounds_concurrent_plugin_execs() {
     let in_flight2 = in_flight.clone();
     let max_seen2 = max_seen.clone();
     let host = Arc::new(FakeHost::new(move |argv| {
-        // `bun run src/cli.ts capability` also contains "run" — the
+        // `<root>/bin/<name> capability` also has "run" nowhere — the
         // capability probe must be matched before the contract command.
         if argv.iter().any(|a| a == "capability") {
             return standard_responder(argv);
@@ -541,15 +629,15 @@ fn plugin_child_env_removes_and_sets() {
 
 /* ------------- read-command cache (issue #424) -------------------------- */
 
-/// Count contract-command execs (`bun run src/cli.ts <cmd>`), excluding
-/// the capability probe and discovery.
+/// Count contract-command execs (`<plugin_root>/bin/<name> <cmd>`),
+/// excluding the capability probe and discovery.
 fn command_execs(host: &FakeHost, command: &str) -> usize {
     host.execs
         .lock()
         .unwrap()
         .iter()
         .filter(|(argv, _)| {
-            argv.windows(2).any(|w| w == ["src/cli.ts", command])
+            argv.get(1).map(String::as_str) == Some(command)
         })
         .count()
 }
@@ -585,7 +673,7 @@ fn mutation_exec_purges_cached_reads_for_that_plugin() {
         if argv.iter().any(|a| a == "status") {
             return ok(json!({ "ok": true }));
         }
-        if argv.windows(2).any(|w| w == ["src/cli.ts", "run"]) {
+        if argv.get(1).map(String::as_str) == Some("run") {
             return ok(json!({ "ran": true }));
         }
         standard_responder(argv)
@@ -709,7 +797,7 @@ fn compare_versions_and_skew_match_ts_semantics() {
 
 /// A plugin emitting more than OUTPUT_CAP on stdout must not grow bridge
 /// memory without limit — same tail-cap contract as the TS
-/// `appendOutputCapped` path (`server/plugins.test.ts` "stdout is
+/// `appendOutputCapped` path (`server/plugins/host.test.ts` "stdout is
 /// tail-capped at OUTPUT_CAP").
 #[cfg(unix)]
 #[test]
@@ -736,7 +824,7 @@ fn local_exec_stdout_is_capped_at_output_cap() {
 /// Timeout must reap the whole process group: the child is spawned in
 /// its own session (`setsid`), so `kill(-pid)` reaches grandchildren —
 /// a direct-child-only kill would leave the `sleep 30` orphaned
-/// (`server/plugins.test.ts` "timeout kills the whole process group,
+/// (`server/plugins/host.test.ts` "timeout kills the whole process group,
 /// including grandchildren").
 #[cfg(unix)]
 #[test]
@@ -782,4 +870,244 @@ fn local_exec_timeout_kills_process_group_including_grandchildren() {
     }
     std::fs::remove_dir_all(&dir).ok();
     assert!(!alive, "grandchild pid {gpid} survived the process-group kill");
+}
+
+/* -------------------- request lifecycle (#1102) ------------------------- */
+
+fn timed_req(command: &str, timeout_ms: u64) -> PluginCallRequest {
+    PluginCallRequest {
+        plugin: "demo".into(),
+        command: command.into(),
+        args: None,
+        stdin: None,
+        timeout_ms: Some(timeout_ms),
+    }
+}
+
+fn list_doc() -> Value {
+    json!({
+        "id": "x",
+        "result": { "plugins": [{
+            "plugin_id": "demo",
+            "name": "Demo",
+            "version": "1.2.3",
+            "enabled": true,
+            "plugin_root": "/plugins/demo"
+        }]}
+    })
+}
+
+fn cap_doc() -> Value {
+    json!({
+        "contract": "demo/v1",
+        "commands": ["status"],
+        "mutation_commands": []
+    })
+}
+
+/// The aggregate deadline covers discovery → capability → exec: a slow
+/// `plugin list` eats the budget so later stages never spawn and the
+/// call terminates as `plugin_timeout` instead of running ~3× the
+/// caller's `timeout_ms` (the pre-#1102 chain restarted 15s budgets
+/// per stage).
+#[test]
+fn aggregate_deadline_bounds_the_whole_call_chain() {
+    let host = Arc::new(FakeHost::new(|argv| {
+        if argv.iter().any(|a| a == "--json") {
+            std::thread::sleep(Duration::from_millis(900));
+            return ok(list_doc());
+        }
+        if argv.iter().any(|a| a == "capability") {
+            return ok(cap_doc());
+        }
+        ok(json!({ "ok": true }))
+    }));
+    let service = service_with(host.clone());
+    let started = std::time::Instant::now();
+    let err = service
+        .call_lifecycle("box", &timed_req("status", 500), None)
+        .expect_err("aggregate deadline must fail closed");
+    assert_eq!(err.code, "plugin_timeout");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "call must settle near its deadline, not the stage sum"
+    );
+    // Only the discovery exec ran — capability and the command exec
+    // were never spawned after the budget expired.
+    assert_eq!(host.exec_count(), 1);
+}
+
+/// Each stage's exec receives `min(stage cap, remaining aggregate)` —
+/// recorded `timeout_ms` shrinks as earlier stages consume budget.
+#[test]
+fn stage_exec_budgets_derive_from_remaining_aggregate() {
+    let host = Arc::new(FakeHost::new(|argv| {
+        if argv.iter().any(|a| a == "--json") {
+            std::thread::sleep(Duration::from_millis(400));
+            return ok(list_doc());
+        }
+        if argv.iter().any(|a| a == "capability") {
+            return ok(cap_doc());
+        }
+        ok(json!({ "ok": true }))
+    }));
+    // Record the timeout_ms the service hands each exec — FakeHost's
+    // responder only sees argv, so wrap exec to capture options.
+    struct OptHost {
+        inner: Arc<FakeHost>,
+        seen: Mutex<Vec<(String, u64)>>,
+    }
+    impl PluginHost for OptHost {
+        fn exec(&self, argv: &[String], options: &PluginExecOptions) -> PluginExecOutcome {
+            self.seen
+                .lock()
+                .unwrap()
+                .push((argv.join(" "), options.timeout_ms));
+            self.inner.exec(argv, options)
+        }
+    }
+    let opt = Arc::new(OptHost {
+        inner: host,
+        seen: Mutex::new(Vec::new()),
+    });
+    let opt2 = opt.clone();
+    let service = PluginService::new(Arc::new(move |_m| {
+        Some(opt2.clone() as Arc<dyn PluginHost>)
+    }));
+    service
+        .call_lifecycle("box", &timed_req("status", 1_000), None)
+        .expect("call ok");
+    let seen = opt.seen.lock().unwrap();
+    let list_budget = seen
+        .iter()
+        .find(|(a, _)| a.contains("--json"))
+        .map(|(_, t)| *t)
+        .expect("discovery exec recorded");
+    let cap_budget = seen
+        .iter()
+        .find(|(a, _)| a.contains("capability"))
+        .map(|(_, t)| *t)
+        .expect("capability exec recorded");
+    // Pre-#1102 both would be the fixed 15s stage cap.
+    assert!(list_budget <= 1_000, "list budget {list_budget}");
+    assert!(
+        cap_budget < 800,
+        "capability budget must reflect ~400ms already spent: {cap_budget}"
+    );
+}
+
+/// A cancel flag set mid-request ends the call as `plugin_cancelled`
+/// and reaches the host exec so a local spawn can kill its tree.
+#[test]
+fn cancel_during_exec_returns_plugin_cancelled() {
+    struct CancelHost {
+        execs: Mutex<Vec<PluginExecOptions>>,
+    }
+    impl PluginHost for CancelHost {
+        fn exec(&self, argv: &[String], options: &PluginExecOptions) -> PluginExecOutcome {
+            self.execs.lock().unwrap().push(options.clone());
+            if argv.iter().any(|a| a == "--json") {
+                return ok(list_doc());
+            }
+            if argv.iter().any(|a| a == "capability") {
+                return ok(cap_doc());
+            }
+            // The command exec: block until the cancel flag fires —
+            // the LocalPluginHost contract (kill tree, cancelled
+            // outcome) simulated at the boundary.
+            let deadline = std::time::Instant::now() + Duration::from_secs(10);
+            while std::time::Instant::now() < deadline {
+                if options
+                    .cancel
+                    .as_ref()
+                    .map(|c| c.load(Ordering::SeqCst))
+                    .unwrap_or(false)
+                {
+                    return PluginExecOutcome {
+                        code: None,
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        timed_out: false,
+                        cancelled: true,
+                        error: None,
+                    };
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            ok(json!({ "ok": true }))
+        }
+    }
+    let host = Arc::new(CancelHost {
+        execs: Mutex::new(Vec::new()),
+    });
+    let host2 = host.clone();
+    let service = Arc::new(PluginService::new(Arc::new(move |_m| {
+        Some(host2.clone() as Arc<dyn PluginHost>)
+    })));
+    let flag = Arc::new(AtomicBool::new(false));
+    let op = PluginOp {
+        id: "req-1".into(),
+        cancel: Some(flag.clone()),
+    };
+    let service2 = service.clone();
+    let started = std::time::Instant::now();
+    let worker = std::thread::spawn(move || {
+        service2.call_lifecycle("box", &timed_req("status", 15_000), Some(&op))
+    });
+    std::thread::sleep(Duration::from_millis(200));
+    flag.store(true, Ordering::SeqCst);
+    let err = worker
+        .join()
+        .expect("worker join")
+        .expect_err("cancelled call must fail");
+    assert_eq!(err.code, "plugin_cancelled");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "cancel must not wait out the 15s budget"
+    );
+    // The cancel flag reached the exec options (local hosts kill the
+    // process tree on it).
+    let execs = host.execs.lock().unwrap();
+    assert!(execs.iter().all(|o| o.cancel.is_some()));
+}
+
+/// A coalesced *waiter* bounds its own wait by its own deadline: the
+/// shared discovery flight keeps running for its creator, but the
+/// short-budget caller gets `plugin_timeout` instead of hanging on the
+/// flight's 15s stage budget.
+#[test]
+fn coalesced_waiter_expires_on_own_aggregate_deadline() {
+    let host = Arc::new(FakeHost::new(|argv| {
+        if argv.iter().any(|a| a == "--json") {
+            std::thread::sleep(Duration::from_millis(800));
+            return ok(list_doc());
+        }
+        if argv.iter().any(|a| a == "capability") {
+            return ok(cap_doc());
+        }
+        ok(json!({ "ok": true }))
+    }));
+    let service = Arc::new(service_with(host));
+    let svc_a = service.clone();
+    let a = std::thread::spawn(move || {
+        svc_a.call_lifecycle("box", &timed_req("status", 5_000), None)
+    });
+    std::thread::sleep(Duration::from_millis(100));
+    let svc_b = service.clone();
+    let b_started = std::time::Instant::now();
+    let b = std::thread::spawn(move || {
+        svc_b.call_lifecycle("box", &timed_req("status", 300), None)
+    });
+    let err_b = b
+        .join()
+        .expect("waiter join")
+        .expect_err("short-budget waiter must time out");
+    assert_eq!(err_b.code, "plugin_timeout");
+    assert!(
+        b_started.elapsed() < Duration::from_secs(3),
+        "waiter settled on its own deadline, not the shared flight"
+    );
+    a.join()
+        .expect("creator join")
+        .expect("creator completes once the shared op settles");
 }

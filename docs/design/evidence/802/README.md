@@ -7,12 +7,12 @@ convention; `diff/manifest.json` is the committed record.
 ## What was captured
 
 - `electron/01-fixture-initial.png` — headless-Chrome CDP capture
-  (`scripts/capture-evidence.ts`, 2880x1800) of the dev build against
+  (`scripts/evidence/capture.ts`, 2880x1800) of the dev build against
   isolated session `ht3ui`, dark theme (`09-dark` state; the script's
   first populated-sidebar shot is light-themed and is not the parity
   reference).
 - `gpui/01-fixture-initial.png` — real `herdr-ui` window captured via
-  `scripts/capture-gpui.sh` (screencapture region, window raised
+  `scripts/gpui/capture.sh` (screencapture region, window raised
   frontmost first) against the same seeded fixture: two workspaces,
   scrollback-rich panes, 1440x900 logical viewport.
 
@@ -29,13 +29,13 @@ on both sides); matched-state pairs are the #803+ comparison runs.
 ```sh
 # fixture session + dev stack (Electron side)
 HERDR_SOCKET=~/.config/herdr/sessions/ht3ui/herdr.sock scripts/dev.sh &
-bun scripts/capture-evidence.ts /tmp/electron
+bun scripts/evidence/capture.ts /tmp/electron
 
 # GPUI side (re-seeds the same fixture deterministically)
 UI_SESSION=ht3ui HERDR_SOCKET=~/.config/herdr/sessions/ht3ui/herdr.sock \
-  scripts/capture-gpui.sh /tmp/gpui
+  scripts/gpui/capture.sh /tmp/gpui
 
-python3 scripts/compare-evidence.py /tmp/electron /tmp/gpui /tmp/diff
+python3 scripts/evidence/compare.py /tmp/electron /tmp/gpui /tmp/diff
 ```
 
 Smoke result: `mean_abs_diff=14.34`, `changed_pixel_frac=0.0099` →

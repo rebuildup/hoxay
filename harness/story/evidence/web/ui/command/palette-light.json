@@ -1,0 +1,396 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "ui.command",
+  "level": "primitive",
+  "case": "palette",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Actions",
+        "ok": true
+      },
+      {
+        "want": "New workspace",
+        "ok": true
+      },
+      {
+        "want": "⌘N",
+        "ok": true
+      },
+      {
+        "want": "Toggle theme",
+        "ok": true
+      },
+      {
+        "want": "3 results",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "textbox",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "option",
+        "count": 2,
+        "matched": 2,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "3 results"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "Actions\nNew workspace\n⌘N\nToggle theme\n3 results",
+    "text_chars": 47,
+    "node_count": 28,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "ActionsNew workspace⌘NToggle theme3 results",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "ActionsNew workspace⌘NToggle theme3 results",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "ActionsNew workspace⌘NToggle theme3 results",
+        "bounds": {
+          "x": 432,
+          "y": 90,
+          "w": 576,
+          "h": 203
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 574,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 441,
+          "y": 97,
+          "w": 558,
+          "h": 36
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 442,
+          "y": 97,
+          "w": 21,
+          "h": 36
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 451,
+          "y": 107,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 462.1066589355469,
+          "y": 118.1066665649414,
+          "w": 2.893341064453125,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 453,
+          "y": 109,
+          "w": 10.666656494140625,
+          "h": 10.666664123535156
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 441,
+          "y": 97,
+          "w": 558,
+          "h": 36
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Type a command…",
+        "bounds": {
+          "x": 442,
+          "y": 98,
+          "w": 556,
+          "h": 34
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "ActionsNew workspace⌘NToggle theme",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 108
+        }
+      },
+      {
+        "role": "div",
+        "label": "ActionsNew workspace⌘NToggle theme",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 108
+        }
+      },
+      {
+        "role": "listbox",
+        "label": "ActionsNew workspace⌘NToggle theme",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 108
+        }
+      },
+      {
+        "role": "group",
+        "label": "Actions",
+        "bounds": {
+          "x": 441,
+          "y": 147,
+          "w": 558,
+          "h": 92
+        }
+      },
+      {
+        "role": "div",
+        "label": "Actions",
+        "bounds": {
+          "x": 441,
+          "y": 147,
+          "w": 558,
+          "h": 28
+        }
+      },
+      {
+        "role": "option",
+        "label": "New workspace⌘N",
+        "bounds": {
+          "x": 441,
+          "y": 175,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "⌘N",
+        "bounds": {
+          "x": 968.484375,
+          "y": 183,
+          "w": 22.515625,
+          "h": 16
+        }
+      },
+      {
+        "role": "option",
+        "label": "Toggle theme",
+        "bounds": {
+          "x": 441,
+          "y": 207,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "div",
+        "label": "3 results",
+        "bounds": {
+          "x": 433,
+          "y": 247,
+          "w": 574,
+          "h": 45
+        }
+      },
+      {
+        "role": "button",
+        "label": "3 results",
+        "bounds": {
+          "x": 449,
+          "y": 258,
+          "w": 68.328125,
+          "h": 24
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.010333333363135655,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "ui.command__palette__light.png"
+  }
+}

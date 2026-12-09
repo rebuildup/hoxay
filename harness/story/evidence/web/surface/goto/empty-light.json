@@ -1,0 +1,510 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.goto-picker",
+  "level": "surface",
+  "case": "empty",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "No matches.",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "textbox",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "listbox",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "No matches.\n\nNavigate\nEnter\nJump\nEsc\nClose",
+    "text_chars": 42,
+    "node_count": 42,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "No matches.NavigateEnterJumpEscClose",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "No matches.NavigateEnterJumpEscClose",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Go to",
+        "bounds": {
+          "x": 432,
+          "y": 90,
+          "w": 576,
+          "h": 171
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 574,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 574,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 441,
+          "y": 97,
+          "w": 558,
+          "h": 36
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 442,
+          "y": 97,
+          "w": 21,
+          "h": 36
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 451,
+          "y": 107,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 462.1066589355469,
+          "y": 118.1066665649414,
+          "w": 2.893341064453125,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 453,
+          "y": 109,
+          "w": 10.666656494140625,
+          "h": 10.666664123535156
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 441,
+          "y": 97,
+          "w": 558,
+          "h": 36
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Go to workspace, tab or pane — status: blocked/working/idle/done",
+        "bounds": {
+          "x": 442,
+          "y": 98,
+          "w": 556,
+          "h": 34
+        }
+      },
+      {
+        "role": "div",
+        "label": "No matches.",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 80
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "No matches.",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 80
+        }
+      },
+      {
+        "role": "div",
+        "label": "No matches.",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 80
+        }
+      },
+      {
+        "role": "listbox",
+        "label": "No matches.",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 80
+        }
+      },
+      {
+        "role": "p",
+        "label": "No matches.",
+        "bounds": {
+          "x": 441,
+          "y": 147,
+          "w": 558,
+          "h": 64
+        }
+      },
+      {
+        "role": "div",
+        "label": "NavigateEnterJumpEscClose",
+        "bounds": {
+          "x": 433,
+          "y": 219,
+          "w": 574,
+          "h": 41
+        }
+      },
+      {
+        "role": "div",
+        "label": "NavigateEnterJumpEscClose",
+        "bounds": {
+          "x": 449,
+          "y": 230,
+          "w": 279.578125,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "Navigate",
+        "bounds": {
+          "x": 449,
+          "y": 230,
+          "w": 106.359375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 230,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 453,
+          "y": 234,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 455.5,
+          "y": 236.5,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 459,
+          "y": 236.5,
+          "w": 0,
+          "h": 7
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "",
+        "bounds": {
+          "x": 473,
+          "y": 230,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 477,
+          "y": 234,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 483,
+          "y": 236.5,
+          "w": 0,
+          "h": 7
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 479.5,
+          "y": 240,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "Navigate",
+        "bounds": {
+          "x": 497,
+          "y": 230,
+          "w": 58.359375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "EnterJump",
+        "bounds": {
+          "x": 567.359375,
+          "y": 230,
+          "w": 79.484375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "Enter",
+        "bounds": {
+          "x": 567.359375,
+          "y": 230,
+          "w": 38.6875,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "Jump",
+        "bounds": {
+          "x": 610.046875,
+          "y": 230,
+          "w": 36.796875,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "EscClose",
+        "bounds": {
+          "x": 658.84375,
+          "y": 230,
+          "w": 69.734375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "Esc",
+        "bounds": {
+          "x": 658.84375,
+          "y": 230,
+          "w": 28.53125,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "Close",
+        "bounds": {
+          "x": 691.375,
+          "y": 230,
+          "w": 37.203125,
+          "h": 20
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 3,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.00866666667163372,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.goto-picker__empty__light.png"
+  }
+}

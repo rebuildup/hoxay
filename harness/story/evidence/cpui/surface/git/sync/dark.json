@@ -1,0 +1,849 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.git",
+  "level": "surface",
+  "case": "sync",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Branch",
+        "ok": true
+      },
+      {
+        "want": "current: main",
+        "ok": true
+      },
+      {
+        "want": "Upstream",
+        "ok": true
+      },
+      {
+        "want": "current: origin/main",
+        "ok": true
+      },
+      {
+        "want": "Remotes",
+        "ok": true
+      },
+      {
+        "want": "origin",
+        "ok": true
+      },
+      {
+        "want": "https://example.com/hoxay.git",
+        "ok": true
+      },
+      {
+        "want": "upstream",
+        "ok": true
+      },
+      {
+        "want": "push: git@example.com:rebuildup/hoxay-upstream.git",
+        "ok": true
+      },
+      {
+        "want": "Fetch",
+        "ok": true
+      },
+      {
+        "want": "Push",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "No remotes configured",
+        "ok": true
+      },
+      {
+        "want": "remotes unavailable",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Fetch",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "text": [
+          {
+            "want": "fetch completed",
+            "ok": true
+          }
+        ],
+        "text_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "surface.git__sync__dark__post-0.png"
+    }
+  ],
+  "observed": {
+    "text": "Git status and history for pane-1 via the host's git plugin.\nRepository\nRepository\nRefresh git status\nmain\n2 ahead / 0 behind origin/main\n4 changed\n1 staged\n2 unstaged\n1 untracked\n/repo/hoxay\nRepositorymain2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay\nChanges\nChanges\nCommit\nCommit\nHistory\nHistory\nCompare\nCompare\nSync\nSync\nPRs\nPRs\nGit surface sections\nBranch\nBranch\ncurrent: main\nNew branch name\nSwitch to new branch false\nswitch after create\nCreate\nCreate\nBranch to switch to\nSwitch\nSwitch\nBranchcurrent: mainswitch after createCreateSwitch\nUpstream\nUpstream\ncurrent: origin/main\nUpstream ref\nSet upstream\nSet upstream\nUpstreamcurrent: origin/mainSet upstream\nRemotes\nRemotes\nReload remotes\norigin\nhttps://example.com/hoxay.git\nupstream\ngit@example.com:rebuildup/hoxay.git\npush: git@example.com:rebuildup/hoxay-upstream.git\nFetch remote\nPrune deleted remote branches false\nprune\nFetch\nFetch\nPush remote\nPush refspec\nPush\nPush\nSet upstream on push false\nset upstream\nForce push with lease false\nforce with lease\nRemotesoriginhttps://example.com/hoxay.gitupstreamgit@example.com:rebuildup/hoxay.gitpush: git@example.com:rebuildup/hoxay-upstream.gitpruneFetchPushset upstreamforce with lease",
+    "text_chars": 1224,
+    "node_count": 70,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Git status and history for pane-1 via the host's git plugin.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Repository",
+        "bounds": {
+          "x": 48.0,
+          "y": 101.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Repository",
+        "bounds": {
+          "x": 48.0,
+          "y": 101.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh git status",
+        "bounds": {
+          "x": 1368.0,
+          "y": 97.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "main",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 ahead / 0 behind origin/main",
+        "bounds": {
+          "x": 48.0,
+          "y": 157.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "4 changed",
+        "bounds": {
+          "x": 48.0,
+          "y": 181.0,
+          "w": 61.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 staged",
+        "bounds": {
+          "x": 121.0,
+          "y": 181.0,
+          "w": 48.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 unstaged",
+        "bounds": {
+          "x": 181.0,
+          "y": 181.0,
+          "w": 64.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 untracked",
+        "bounds": {
+          "x": 257.0,
+          "y": 181.0,
+          "w": 66.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/repo/hoxay",
+        "bounds": {
+          "x": 48.0,
+          "y": 205.0,
+          "w": 1344.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Repositorymain2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay",
+        "bounds": {
+          "x": 48.0,
+          "y": 219.0,
+          "w": 1344.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Changes",
+        "bounds": {
+          "x": 60.0,
+          "y": 239.0,
+          "w": 59.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Changes",
+        "bounds": {
+          "x": 50.0,
+          "y": 237.0,
+          "w": 79.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Commit",
+        "bounds": {
+          "x": 141.0,
+          "y": 239.0,
+          "w": 52.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Commit",
+        "bounds": {
+          "x": 131.0,
+          "y": 237.0,
+          "w": 72.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "History",
+        "bounds": {
+          "x": 215.0,
+          "y": 239.0,
+          "w": 48.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "History",
+        "bounds": {
+          "x": 205.0,
+          "y": 237.0,
+          "w": 68.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Compare",
+        "bounds": {
+          "x": 285.0,
+          "y": 239.0,
+          "w": 61.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Compare",
+        "bounds": {
+          "x": 275.0,
+          "y": 237.0,
+          "w": 81.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Sync",
+        "bounds": {
+          "x": 368.0,
+          "y": 239.0,
+          "w": 33.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Sync",
+        "bounds": {
+          "x": 358.0,
+          "y": 237.0,
+          "w": 53.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "PRs",
+        "bounds": {
+          "x": 423.0,
+          "y": 239.0,
+          "w": 26.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "PRs",
+        "bounds": {
+          "x": 413.0,
+          "y": 237.0,
+          "w": 46.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "group",
+        "label": "Git surface sections",
+        "bounds": {
+          "x": 48.0,
+          "y": 235.0,
+          "w": 413.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Branch",
+        "bounds": {
+          "x": 48.0,
+          "y": 287.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Branch",
+        "bounds": {
+          "x": 48.0,
+          "y": 287.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "current: main",
+        "bounds": {
+          "x": 48.0,
+          "y": 319.0,
+          "w": 672.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "New branch name",
+        "bounds": {
+          "x": 48.0,
+          "y": 343.0,
+          "w": 176.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Switch to new branch",
+        "bounds": {
+          "x": 230.0,
+          "y": 349.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "switch after create",
+        "bounds": {
+          "x": 264.0,
+          "y": 349.0,
+          "w": 106.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Create",
+        "bounds": {
+          "x": 384.0,
+          "y": 349.0,
+          "w": 39.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Create",
+        "bounds": {
+          "x": 376.0,
+          "y": 345.0,
+          "w": 55.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Branch to switch to",
+        "bounds": {
+          "x": 48.0,
+          "y": 379.0,
+          "w": 176.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Switch",
+        "bounds": {
+          "x": 238.0,
+          "y": 385.0,
+          "w": 40.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Switch",
+        "bounds": {
+          "x": 230.0,
+          "y": 381.0,
+          "w": 56.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Branchcurrent: mainswitch after createCreateSwitch",
+        "bounds": {
+          "x": 48.0,
+          "y": 407.0,
+          "w": 672.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Upstream",
+        "bounds": {
+          "x": 48.0,
+          "y": 444.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Upstream",
+        "bounds": {
+          "x": 48.0,
+          "y": 444.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "current: origin/main",
+        "bounds": {
+          "x": 48.0,
+          "y": 476.0,
+          "w": 672.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Upstream ref",
+        "bounds": {
+          "x": 48.0,
+          "y": 500.0,
+          "w": 224.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Set upstream",
+        "bounds": {
+          "x": 286.0,
+          "y": 506.0,
+          "w": 78.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Set upstream",
+        "bounds": {
+          "x": 278.0,
+          "y": 502.0,
+          "w": 94.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Upstreamcurrent: origin/mainSet upstream",
+        "bounds": {
+          "x": 48.0,
+          "y": 528.0,
+          "w": 672.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Remotes",
+        "bounds": {
+          "x": 48.0,
+          "y": 565.0,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Remotes",
+        "bounds": {
+          "x": 48.0,
+          "y": 565.0,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Reload remotes",
+        "bounds": {
+          "x": 696.0,
+          "y": 561.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "origin",
+        "bounds": {
+          "x": 54.0,
+          "y": 599.0,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "https://example.com/hoxay.git",
+        "bounds": {
+          "x": 94.0,
+          "y": 599.0,
+          "w": 169.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "upstream",
+        "bounds": {
+          "x": 54.0,
+          "y": 621.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "git@example.com:rebuildup/hoxay.git",
+        "bounds": {
+          "x": 116.0,
+          "y": 621.0,
+          "w": 212.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "push: git@example.com:rebuildup/hoxay-upstream.git",
+        "bounds": {
+          "x": 453.0,
+          "y": 622.70458984375,
+          "w": 261.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Fetch remote",
+        "bounds": {
+          "x": 48.0,
+          "y": 651.0,
+          "w": 160.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Prune deleted remote branches",
+        "bounds": {
+          "x": 214.0,
+          "y": 657.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "prune",
+        "bounds": {
+          "x": 248.0,
+          "y": 657.0,
+          "w": 33.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Fetch",
+        "bounds": {
+          "x": 295.0,
+          "y": 657.0,
+          "w": 33.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Fetch",
+        "bounds": {
+          "x": 287.0,
+          "y": 653.0,
+          "w": 49.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Push remote",
+        "bounds": {
+          "x": 48.0,
+          "y": 691.0,
+          "w": 128.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Push refspec",
+        "bounds": {
+          "x": 182.0,
+          "y": 691.0,
+          "w": 176.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Push",
+        "bounds": {
+          "x": 372.0,
+          "y": 697.0,
+          "w": 29.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Push",
+        "bounds": {
+          "x": 364.0,
+          "y": 693.0,
+          "w": 45.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Set upstream on push",
+        "bounds": {
+          "x": 48.0,
+          "y": 723.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "set upstream",
+        "bounds": {
+          "x": 82.0,
+          "y": 723.0,
+          "w": 75.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Force push with lease",
+        "bounds": {
+          "x": 169.0,
+          "y": 723.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "force with lease",
+        "bounds": {
+          "x": 203.0,
+          "y": 723.0,
+          "w": 90.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Remotesoriginhttps://example.com/hoxay.gitupstreamgit@example.com:rebuildup/hoxay.gitpush: git@example.com:rebuildup/hoxay-upstream.gitpruneFetchPushset upstreamforce with lease",
+        "bounds": {
+          "x": 48.0,
+          "y": 739.0,
+          "w": 672.0,
+          "h": 0.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 2,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.044333,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.git__sync__dark.png"
+  }
+}

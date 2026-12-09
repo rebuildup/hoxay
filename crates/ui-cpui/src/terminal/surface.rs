@@ -1,0 +1,1304 @@
+//! `TerminalSurface` — the CPUI mount of `terminal-surface`'s
+//! `SurfaceCore` around a shared [`GhosttyScene`] (issue #938, slice 3).
+//!
+//! This is the CPUI counterpart of `terminal-view`'s `TerminalSurface`:
+//! same core, same effect vocabulary, same host-action queue — minus
+//! the GPUI painter caches (`FrameCache`, `GpuiImageResolver`). The
+//! last `RenderFrame` output is kept as a [`SceneFrame`] and painted
+//! through [`painter::paint_frame`]; kitty/background `DrawImage` ops
+//! resolve through the pluggable [`ImageSource`] at paint time.
+//!
+//! Documented gaps versus the GPUI leg (tracked on #938):
+//!
+//! - selection fx plays through a ported [`FxPlayer`], but cpui has no
+//!   per-frame clock hookup yet — hosts pass `now_ms` to
+//!   [`TerminalSurface::tick_frame`] once per painted frame.
+//! - pointer/wheel input flows through [`TerminalSurface::feed_pointer`]
+//!   (cpui's aggregate `Input`, see `terminal::input` for the fidelity
+//!   gaps); the attach binding (`terminal::attach`) drains the queued
+//!   host requests — acting on IME/focus/capture is view-side work that
+//!   lands with the application slice (#940).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
+
+use cpui::{FontKind, FontSet, Frame};
+use terminal_core::{GhosttySession, ScreenPoint, ScreenRange, SessionOptions};
+use terminal_render::{
+    GhosttyScene, GhosttySceneOptions, SceneBackgroundImage, SceneFrame, SceneMetrics, SelectionFx,
+};
+use terminal_surface::{
+    CoreResult, HostScrollInfo, LinkRegion, MeasureInput, MetricsJson, PointerInput, RangeJson,
+    RectJson, SessionProvider, SurfaceColors, SurfaceCore, SurfaceEffect, SurfaceMetrics,
+    SurfaceRect, WheelInput,
+};
+
+use super::input;
+use super::metrics::CpuiTextMetrics;
+use super::painter::{self, ImageSource, PaintStats};
+
+/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/prefs/theme.ts`,
+/// same as the GPUI surface's default.
+const DEFAULT_ANSI: [&str; 16] = [
+    "#2e3436", "#cc0000", "#4e9a06", "#c4a000", "#3465a4", "#75507b", "#06989a", "#d3d7cf",
+    "#555753", "#ef2929", "#8ae234", "#fce94f", "#729fcf", "#ad7fa8", "#34e2e2", "#eeeeec",
+];
+
+/// Construction parameters — mirrors `terminal-view`'s `SurfaceConfig`
+/// minus the data-plane identity (the C3/C4 plane is not ported yet).
+#[derive(Debug, Clone)]
+pub struct SurfaceConfig {
+    pub colors: SurfaceColors,
+    pub font_family: String,
+    pub font_size: f64,
+    /// cell-height multiplier; `None`/`0` falls back to the font probe
+    pub line_height: Option<f64>,
+    pub read_only: bool,
+    /// the pane reports mouse events (DEC 1000/1002/1003 modes)
+    pub has_on_mouse: bool,
+    /// the pane reports wheel events (DEC 1007 mode)
+    pub has_on_wheel: bool,
+}
+
+impl Default for SurfaceConfig {
+    fn default() -> Self {
+        Self {
+            colors: SurfaceColors {
+                foreground: "#eeeeee".into(),
+                background: "#101010".into(),
+                cursor: "#ffcc00".into(),
+                cursor_text: None,
+                ansi: DEFAULT_ANSI.iter().map(|c| c.to_string()).collect(),
+            },
+            font_family: terminal_surface::default_font_family().into(),
+            font_size: 13.0,
+            line_height: None,
+            read_only: false,
+            has_on_mouse: false,
+            has_on_wheel: false,
+        }
+    }
+}
+
+impl From<&SurfaceConfig> for terminal_surface::SurfaceParams {
+    fn from(config: &SurfaceConfig) -> Self {
+        Self {
+            colors: config.colors.clone(),
+            font_family: config.font_family.clone(),
+            font_size: config.font_size,
+            line_height: config.line_height,
+            read_only: config.read_only,
+            has_on_mouse: config.has_on_mouse,
+            has_on_wheel: config.has_on_wheel,
+        }
+    }
+}
+
+// ---- host vocabulary (ports of terminal-view's HostAction/HostRequest) ----
+
+/// What the host must do for effects the scene cannot own — input
+/// bytes to the attach stream, mouse/wheel reports, scroll/resize/
+/// selection/focus/IME requests. Data only; the cpui view dispatches.
+#[derive(Debug, Clone, PartialEq)]
+pub enum HostAction {
+    /// encoded bytes for the pane attach stream (TS `onInput`)
+    Input { bytes: Vec<u8> },
+    /// structured AttachMouse report (TS `onMouse`)
+    MouseReport {
+        action: &'static str,
+        button: Option<&'static str>,
+        column: f64,
+        row: f64,
+        modifiers: u8,
+    },
+    /// structured AttachScroll report (TS `onWheel`)
+    Wheel {
+        direction: &'static str,
+        lines: u32,
+        column: Option<f64>,
+        row: Option<f64>,
+        modifiers: u8,
+    },
+    /// the drag edge wants the authoritative viewport scrolled
+    ScrollRequest { direction: &'static str, lines: u32 },
+    /// `onSelectionChange`
+    SelectionChange { text: Option<String> },
+    /// `onSelectionCommit`
+    SelectionCommit { text: String },
+    /// `onScroll` — rows above the bottom
+    Scroll { rows: i64 },
+    /// `onResize` — the cell grid changed
+    Resize { cols: u32, rows: u32 },
+    /// `onDead` — engine trapped or failed (first failure wins)
+    Dead { message: String },
+    /// a frame was requested — the view schedules a repaint
+    ScheduleFrame,
+    /// arm the cursor-blink timer
+    BlinkArm { delay_ms: u32 },
+    /// disarm the cursor-blink timer
+    BlinkDisarm,
+    /// primary press landed on a resolved pane link (issue #751)
+    LinkPress { col: i64, row: i64 },
+    /// link press released on the same cell (issue #751)
+    LinkActivate { col: i64, row: i64 },
+}
+
+/// Effects the view must act on directly (focus, pointer capture, IME
+/// positioning, default-prevention).
+#[derive(Debug, Clone, PartialEq)]
+pub enum HostRequest {
+    /// position the IME anchor over a cell rect
+    ImeAnchor { rect: Option<RectJson> },
+    /// show/update the composition overlay text
+    ImeView {
+        text: String,
+        left: f64,
+        top: f64,
+        font: String,
+        color: String,
+    },
+    /// hide the composition overlay and reset the anchor
+    ImeViewHide,
+    /// move keyboard focus to the surface
+    Focus,
+    /// capture the pointer for this gesture
+    PointerCapture,
+    /// the key was consumed — stop propagation where cpui allows
+    PreventDefault,
+}
+
+// ---- selection fx (port of terminal-view's FxPlayer/FxRequest) ----
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum FxKind {
+    Enter,
+    Commit,
+    Copy,
+    Clear,
+    Cancel,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct FxRequest {
+    kind: FxKind,
+    range: Option<ScreenRange>,
+}
+
+const FX_ENTER_MS: f64 = 180.0;
+const FX_CLEAR_MS: f64 = 220.0;
+const FX_COMMIT_MS: f64 = 260.0;
+const FX_COPY_MS: f64 = 420.0;
+
+/// Capture-harness readiness hook (#1015): when
+/// `HOXAY_CPUI_READY_FILE` is set, the first terminal text paint
+/// creates the file so `scripts/capture22/cpui.sh` can wait for real
+/// pixels instead of racing a fixed settle sleep. Diagnostics only —
+/// never affects rendering, and a no-op when the env var is unset.
+fn note_terminal_painted() {
+    static READY_FILE: OnceLock<Option<String>> = OnceLock::new();
+    static WROTE: AtomicBool = AtomicBool::new(false);
+    let Some(path) = READY_FILE
+        .get_or_init(|| std::env::var("HOXAY_CPUI_READY_FILE").ok())
+        .as_deref()
+    else {
+        return;
+    };
+    if WROTE.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let _ = std::fs::write(path, b"painted\n");
+}
+
+fn fx_duration_ms(kind: FxKind) -> f64 {
+    match kind {
+        FxKind::Enter => FX_ENTER_MS,
+        FxKind::Clear => FX_CLEAR_MS,
+        FxKind::Commit => FX_COMMIT_MS,
+        FxKind::Copy => FX_COPY_MS,
+        FxKind::Cancel => 0.0,
+    }
+}
+
+/// Drives one transient selection fx — port of `terminal-view`'s
+/// `FxPlayer`: progress = elapsed/duration evaluated once per painted
+/// frame; `now_ms` is a monotonic ms clock the host supplies.
+#[derive(Debug, Default)]
+struct FxPlayer {
+    active: Option<(FxRequest, f64)>,
+}
+
+impl FxPlayer {
+    fn begin(&mut self, request: FxRequest, now_ms: f64) {
+        self.active = match request.kind {
+            FxKind::Cancel => None,
+            _ => Some((request, now_ms)),
+        };
+    }
+
+    fn stop(&mut self) {
+        self.active = None;
+    }
+
+    fn selection_fx(&mut self, now_ms: f64) -> Option<SelectionFx> {
+        let (request, started) = self.active?;
+        let duration = fx_duration_ms(request.kind);
+        if duration <= 0.0 {
+            self.active = None;
+            return None;
+        }
+        let progress = ((now_ms - started) / duration).clamp(0.0, 1.0);
+        if progress >= 1.0 {
+            self.active = None;
+            return None;
+        }
+        Some(match request.kind {
+            FxKind::Enter => SelectionFx::Enter { progress },
+            FxKind::Commit => SelectionFx::Commit { progress },
+            FxKind::Copy => SelectionFx::Copy { progress },
+            FxKind::Clear => SelectionFx::Clear {
+                progress,
+                range: request.range.unwrap_or(ScreenRange {
+                    start: ScreenPoint { x: 0, y: 0 },
+                    end: ScreenPoint { x: 0, y: 0 },
+                }),
+            },
+            FxKind::Cancel => unreachable!(),
+        })
+    }
+}
+
+// ---- the surface ------------------------------------------------------
+
+/// Session provider vending `&mut GhosttySession` out of the shared
+/// scene — the `SceneProvider` port (issue #620 pattern): input
+/// decisions and paint share one engine.
+struct SceneSession {
+    scene: Rc<RefCell<GhosttyScene<CpuiTextMetrics>>>,
+}
+
+impl SessionProvider for SceneSession {
+    fn with_session<T>(&mut self, f: impl FnOnce(&mut GhosttySession) -> T) -> T {
+        f(self.scene.borrow_mut().session())
+    }
+}
+
+fn range_json_to_screen(r: &RangeJson) -> ScreenRange {
+    ScreenRange {
+        start: ScreenPoint {
+            x: r.start.x,
+            y: r.start.y,
+        },
+        end: ScreenPoint {
+            x: r.end.x,
+            y: r.end.y,
+        },
+    }
+}
+
+fn ranges_json_to_screen(rs: &[RangeJson]) -> Vec<ScreenRange> {
+    rs.iter().map(range_json_to_screen).collect()
+}
+
+fn hex_decode(hex: &str) -> Option<Vec<u8>> {
+    if !hex.len().is_multiple_of(2) {
+        return None;
+    }
+    (0..hex.len() / 2)
+        .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok())
+        .collect()
+}
+
+/// The mounted terminal surface for CPUI: `SurfaceCore` state machine +
+/// shared scene + host queues. Every method mirrors a `SurfaceCore`
+/// op; `Err` only on engine/scene failure.
+pub struct TerminalSurface {
+    scene: Rc<RefCell<GhosttyScene<CpuiTextMetrics>>>,
+    core: SurfaceCore<SceneSession>,
+    /// last `RenderFrame` output — what `paint_frame` draws
+    frame: SceneFrame,
+    pending_actions: Vec<HostAction>,
+    pending_requests: Vec<HostRequest>,
+    fx_player: FxPlayer,
+    now_ms: f64,
+    /// last seen `Input::pointer`, for move synthesis — cpui reports
+    /// position only, not move events
+    last_pointer: Option<(f32, f32)>,
+    images: Option<Box<dyn ImageSource>>,
+    font_kind: FontKind,
+    /// Cumulative `FillText` ops handed to the painter — live-evidence
+    /// runs (#938) distinguish "scene emitted text" from "pixels
+    /// landed" across repaints.
+    text_ops_painted: u64,
+}
+
+impl TerminalSurface {
+    /// Build session + scene + core. `font_set` must be the app's
+    /// `Options::fonts` set; `font_kind` the terminal stack's
+    /// `FontKind` (or `FontKind::Mono`).
+    pub fn new(
+        session: SessionOptions,
+        config: SurfaceConfig,
+        font_set: &FontSet,
+        font_kind: FontKind,
+    ) -> Result<Self, String> {
+        let metrics = CpuiTextMetrics::new(font_set, font_kind).map_err(|e| e.to_string())?;
+        let engine = GhosttySession::new(session)?;
+        let scene_options = GhosttySceneOptions {
+            font_family: config.font_family.clone(),
+            font_size: config.font_size,
+            foreground: config.colors.foreground.clone(),
+            background: config.colors.background.clone(),
+            cursor: config.colors.cursor.clone(),
+            cursor_text: config.colors.cursor_text.clone(),
+            selection: None,
+            search: None,
+        };
+        let scene = Rc::new(RefCell::new(GhosttyScene::new(
+            engine,
+            scene_options,
+            metrics,
+        )));
+        let provider = SceneSession {
+            scene: Rc::clone(&scene),
+        };
+        let core = SurfaceCore::new(provider, terminal_surface::SurfaceParams::from(&config));
+        Ok(Self {
+            scene,
+            core,
+            frame: SceneFrame::default(),
+            pending_actions: Vec::new(),
+            pending_requests: Vec::new(),
+            fx_player: FxPlayer::default(),
+            now_ms: 0.0,
+            last_pointer: None,
+            images: None,
+            font_kind,
+            text_ops_painted: 0,
+        })
+    }
+
+    /// Plug in the kitty/background decode source for `DrawImage` ops.
+    pub fn set_image_source(&mut self, source: Box<dyn ImageSource>) {
+        self.images = Some(source);
+    }
+
+    /// Resolve `DrawImage` ops through the engine's kitty image store,
+    /// fetched via this surface's own session.
+    pub fn attach_kitty_images(&mut self) {
+        self.images = Some(Box::new(super::images::KittyImageSource::for_scene(
+            Rc::clone(&self.scene),
+        )));
+    }
+
+    /// The font stack `FillText`/IME-overlay specs resolve against —
+    /// the host needs it to draw the composition overlay (#1034).
+    pub fn font_kind(&self) -> FontKind {
+        self.font_kind
+    }
+
+    /// The shared scene — read access for tests/diagnostics.
+    /// `Rc<RefCell>`: cpui apps are single-threaded and
+    /// `CpuiTextMetrics`' `FontSystem` is `!Send`/`!Sync` anyway.
+    pub fn scene(&self) -> &Rc<RefCell<GhosttyScene<CpuiTextMetrics>>> {
+        &self.scene
+    }
+
+    /// Engine session access for host-side needs the core doesn't
+    /// expose (kitty `image_pixels` fetch, diagnostics).
+    pub fn with_session<T>(&mut self, f: impl FnOnce(&mut GhosttySession) -> T) -> T {
+        self.core.with_engine(f)
+    }
+
+    // ---- effect pipeline -------------------------------------------------
+
+    /// Apply a `CoreResult`: scene mutations inline, host-bound effects
+    /// queued for [`Self::take_host_output`], fx requests into the
+    /// player. Port of `terminal-view`'s `apply_core_result` +
+    /// `apply_effects` minus the GPUI `FrameCache`/`GpuiImageResolver`
+    /// (the cpui painter renders `self.frame` directly).
+    fn apply(&mut self, result: CoreResult) -> Result<(), String> {
+        for effect in &result.effects {
+            match effect {
+                // a full repaint or a metrics/font/theme change
+                // invalidates the fx's anchors (issue #441)
+                SurfaceEffect::RenderInvalidate
+                | SurfaceEffect::RenderSetMetrics { .. }
+                | SurfaceEffect::RenderSetFont { .. }
+                | SurfaceEffect::RenderSetColors { .. } => self.fx_player.stop(),
+                _ => {}
+            }
+        }
+        let mut fx = Vec::new();
+        {
+            let scene_rc = Rc::clone(&self.scene);
+            let mut scene = scene_rc.borrow_mut();
+            for effect in &result.effects {
+                self.apply_effect(&mut scene, effect, &mut fx)?;
+            }
+        }
+        // Repaint requests are idempotent — collapse consecutive
+        // `ScheduleFrame`s (issue #688 parity).
+        let mut last_was_schedule = false;
+        self.pending_actions.retain(|a| {
+            let is_schedule = matches!(a, HostAction::ScheduleFrame);
+            let keep = !(is_schedule && last_was_schedule);
+            last_was_schedule = is_schedule;
+            keep
+        });
+        for request in fx {
+            match request.kind {
+                FxKind::Cancel => self.fx_player.stop(),
+                _ => self.fx_player.begin(request, self.now_ms),
+            }
+        }
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn apply_effect(
+        &mut self,
+        scene: &mut GhosttyScene<CpuiTextMetrics>,
+        effect: &SurfaceEffect,
+        fx: &mut Vec<FxRequest>,
+    ) -> Result<(), String> {
+        match effect {
+            SurfaceEffect::Input { hex } => {
+                if let Some(bytes) = hex_decode(hex) {
+                    self.pending_actions.push(HostAction::Input { bytes });
+                }
+            }
+            SurfaceEffect::MouseReport {
+                action,
+                button,
+                column,
+                row,
+                modifiers,
+            } => self.pending_actions.push(HostAction::MouseReport {
+                action,
+                button: *button,
+                column: *column,
+                row: *row,
+                modifiers: *modifiers,
+            }),
+            SurfaceEffect::Wheel {
+                direction,
+                lines,
+                column,
+                row,
+                modifiers,
+            } => self.pending_actions.push(HostAction::Wheel {
+                direction,
+                lines: *lines,
+                column: *column,
+                row: *row,
+                modifiers: *modifiers,
+            }),
+            SurfaceEffect::LinkPress { col, row } => {
+                self.pending_actions.push(HostAction::LinkPress {
+                    col: *col,
+                    row: *row,
+                })
+            }
+            SurfaceEffect::LinkActivate { col, row } => {
+                self.pending_actions.push(HostAction::LinkActivate {
+                    col: *col,
+                    row: *row,
+                })
+            }
+            SurfaceEffect::ScrollRequest { direction, lines } => {
+                self.pending_actions.push(HostAction::ScrollRequest {
+                    direction,
+                    lines: *lines,
+                })
+            }
+            SurfaceEffect::SelectionChange { text } => self
+                .pending_actions
+                .push(HostAction::SelectionChange { text: text.clone() }),
+            SurfaceEffect::SelectionCommit { text } => self
+                .pending_actions
+                .push(HostAction::SelectionCommit { text: text.clone() }),
+            SurfaceEffect::Scroll { rows } => self
+                .pending_actions
+                .push(HostAction::Scroll { rows: *rows }),
+            SurfaceEffect::Resize { cols, rows } => self.pending_actions.push(HostAction::Resize {
+                cols: *cols,
+                rows: *rows,
+            }),
+            SurfaceEffect::Dead { message } => self.pending_actions.push(HostAction::Dead {
+                message: message.clone(),
+            }),
+            SurfaceEffect::Schedule => self.pending_actions.push(HostAction::ScheduleFrame),
+            SurfaceEffect::BlinkArm { delay_ms } => {
+                self.pending_actions.push(HostAction::BlinkArm {
+                    delay_ms: *delay_ms,
+                })
+            }
+            SurfaceEffect::BlinkDisarm => self.pending_actions.push(HostAction::BlinkDisarm),
+            SurfaceEffect::RenderSetSelection { range } => {
+                scene.set_selection(range.as_ref().map(range_json_to_screen));
+            }
+            SurfaceEffect::RenderSelectionFx { kind, range } => {
+                let kind = match *kind {
+                    "enter" => FxKind::Enter,
+                    "commit" => FxKind::Commit,
+                    "copy" => FxKind::Copy,
+                    "clear" => FxKind::Clear,
+                    "cancel" => FxKind::Cancel,
+                    _ => return Ok(()),
+                };
+                fx.push(FxRequest {
+                    kind,
+                    range: range.as_ref().map(range_json_to_screen),
+                });
+            }
+            SurfaceEffect::RenderSetHighlights { ranges } => {
+                scene.set_highlights(ranges_json_to_screen(ranges));
+            }
+            SurfaceEffect::RenderSetViewportShift { shift } => {
+                scene.set_viewport_shift(*shift);
+            }
+            SurfaceEffect::RenderSetCursorVisible { visible } => {
+                scene.set_cursor_visible(*visible);
+            }
+            SurfaceEffect::RenderInvalidate => scene.invalidate(),
+            SurfaceEffect::RenderSetMetrics { metrics } => {
+                let MetricsJson {
+                    cols,
+                    rows,
+                    cell_w,
+                    cell_h,
+                    dpr,
+                } = *metrics;
+                scene.set_metrics(SceneMetrics {
+                    cols,
+                    rows,
+                    cell_w,
+                    cell_h,
+                    dpr,
+                });
+            }
+            SurfaceEffect::RenderSetFont {
+                font_family,
+                font_size,
+            } => scene.set_font(font_family.as_deref(), *font_size),
+            SurfaceEffect::RenderSetColors {
+                foreground,
+                background,
+                cursor,
+                cursor_text,
+            } => scene.set_colors(
+                Some(foreground.clone()),
+                Some(background.clone()),
+                Some(cursor.clone()),
+                cursor_text.clone(),
+                None,
+                None,
+            ),
+            SurfaceEffect::RenderSetBackgroundOpacity { alpha } => {
+                scene.set_background_opacity(*alpha)
+            }
+            SurfaceEffect::RenderCollect => {
+                scene.collect()?;
+            }
+            SurfaceEffect::RenderFrame => {
+                // cpui's `ui.custom` framebuffer clears every frame, so
+                // the retained `SceneFrame` must be complete — the
+                // delta `render()` the GPUI/TS canvases consume would
+                // leave every non-dirty row black (#938 live evidence).
+                self.frame = scene.render_full()?;
+            }
+            SurfaceEffect::ImeAnchor { rect } => self
+                .pending_requests
+                .push(HostRequest::ImeAnchor { rect: rect.clone() }),
+            SurfaceEffect::ImeView {
+                text,
+                left,
+                top,
+                font,
+                color,
+            } => self.pending_requests.push(HostRequest::ImeView {
+                text: text.clone(),
+                left: *left,
+                top: *top,
+                font: font.clone(),
+                color: color.clone(),
+            }),
+            SurfaceEffect::ImeViewHide => self.pending_requests.push(HostRequest::ImeViewHide),
+            SurfaceEffect::Focus => self.pending_requests.push(HostRequest::Focus),
+            SurfaceEffect::PointerCapture => {
+                self.pending_requests.push(HostRequest::PointerCapture)
+            }
+            SurfaceEffect::PreventDefault => {
+                self.pending_requests.push(HostRequest::PreventDefault)
+            }
+        }
+        Ok(())
+    }
+
+    /// Drain everything the host must act on since the last call.
+    pub fn take_host_output(&mut self) -> (Vec<HostAction>, Vec<HostRequest>) {
+        (
+            std::mem::take(&mut self.pending_actions),
+            std::mem::take(&mut self.pending_requests),
+        )
+    }
+
+    // ---- frame ------------------------------------------------------------
+
+    /// One painted frame: advance the selection fx, run the core tick
+    /// (hover/drag flush, cursor phase, collect+render effects). Call
+    /// once per cpui frame before `paint_frame`.
+    pub fn tick_frame(&mut self, now_ms: f64) -> Result<(), String> {
+        self.now_ms = now_ms;
+        let fx = self.fx_player.selection_fx(now_ms);
+        {
+            self.scene.borrow_mut().set_selection_fx(fx);
+        }
+        let result = self.core.tick();
+        self.apply(result)
+    }
+
+    /// Diagnostic: op counts of the last `RenderFrame` output —
+    /// live-evidence runs (#938) confirm the cell grid actually
+    /// produced text ops before judging painted pixels.
+    pub fn frame_op_counts(&self) -> (usize, usize) {
+        (self.frame.text.len(), self.frame.overlay.len())
+    }
+
+    /// Cumulative `FillText` ops passed to the painter — diagnostics.
+    pub fn text_ops_painted(&self) -> u64 {
+        self.text_ops_painted
+    }
+
+    /// What the scene believes is on screen right now (issue #705
+    /// accessor) — diagnostics for live-evidence runs.
+    pub fn visible_text(&self) -> String {
+        self.scene.borrow().visible_text()
+    }
+
+    /// `(viewport_y, text)` per visible row — the row-indexed form of
+    /// [`Self::visible_text`] for gesture targeting in live evidence.
+    pub fn visible_rows(&self) -> Vec<(u16, String)> {
+        self.scene.borrow().visible_rows()
+    }
+
+    /// Paint the latest `RenderFrame` output onto `frame` — call after
+    /// `tick_frame` (or after any op that applied effects).
+    pub fn paint_frame(
+        &mut self,
+        frame: &mut Frame<'_>,
+        base: (f32, f32),
+        cell_h: f64,
+    ) -> Result<PaintStats, String> {
+        let painted = self
+            .frame
+            .text
+            .iter()
+            .filter(|op| matches!(op, terminal_render::PaintOp::FillText { .. }))
+            .count() as u64;
+        self.text_ops_painted += painted;
+        if painted > 0 {
+            note_terminal_painted();
+        }
+        Ok(painter::paint_frame(
+            frame,
+            &self.frame,
+            base,
+            cell_h,
+            self.font_kind,
+            self.images.as_deref_mut(),
+        ))
+    }
+
+    /// Host-initiated copy-success fx.
+    pub fn play_copy_fx(&mut self) {
+        self.fx_player.begin(
+            FxRequest {
+                kind: FxKind::Copy,
+                range: None,
+            },
+            self.now_ms,
+        );
+    }
+
+    // ---- input ------------------------------------------------------------
+
+    /// Feed one frame of cpui input: every shortcut becomes a `key_down`
+    /// (press only — cpui has no key-up/repeat channel), committed text
+    /// goes through `before_input_insert_text` so composition echo
+    /// tracking stays correct. Effects apply immediately; drain
+    /// [`Self::take_host_output`] for the bytes/reports produced.
+    ///
+    /// IME lifecycle (issue #1034) mirrors the GPUI leg's
+    /// `replace_and_mark_text_in_range`/`replace_text_in_range`/
+    /// `unmark_text` handlers: cpui reports the marked text in
+    /// `input.preedit` (persisted across frames) and the commit in
+    /// `input.text` on the frame the preedit clears. `composition_start`
+    /// runs once when preedit first appears — it emits the `ImeAnchor`/
+    /// `ImeView` host requests the view latches for the candidate-window
+    /// caret and the marked-text overlay origin; the marked text itself
+    /// is a view-side mirror of `input.preedit` (the engine's
+    /// `ImeView.text` stays empty, same as the DOM `.ghostty-composition`
+    /// div whose textContent the composition events own).
+    pub fn feed_input(&mut self, input: &cpui::Input) -> Result<(), String> {
+        let composing = !input.preedit.is_empty();
+        for key in input::key_inputs(input) {
+            let result = self.core.key_down(&key);
+            self.apply(result)?;
+        }
+        if composing && !self.core.composition_active() {
+            let result = self.core.composition_start();
+            self.apply(result)?;
+        } else if !composing && self.core.composition_active() {
+            // Commit or cancel — `composition_end` carries the final
+            // string (empty on cancel) and arms the echo window that
+            // swallows the matching `beforeinput insertText` below.
+            let result = self.core.composition_end(&input.text);
+            self.apply(result)?;
+        }
+        if !input.text.is_empty() {
+            let result = self
+                .core
+                .before_input_insert_text(&input.text, self.core.composition_active());
+            self.apply(result)?;
+        }
+        Ok(())
+    }
+
+    /// Key events only — every shortcut except `skip` becomes a
+    /// `key_down`; committed text is *not* fed. The host uses this when
+    /// it reroutes `input.text` through the mode-aware paste channel
+    /// (`TerminalAttach::paste_text`): the paste chord's own key event
+    /// is skipped so the 'v' never reaches the pty, and remaining
+    /// editing keys in the same frame still encode normally.
+    pub fn feed_keys(
+        &mut self,
+        input: &cpui::Input,
+        skip: &cpui::Shortcut,
+    ) -> Result<(), String> {
+        for shortcut in &input.shortcuts {
+            if shortcut == skip {
+                continue;
+            }
+            if let Some(key) = input::key_input(shortcut) {
+                let result = self.core.key_down(&key);
+                self.apply(result)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Feed one frame of cpui pointer/wheel state, sequenced into
+    /// `pointer_*`/`wheel` calls: position-delta move, press edges for
+    /// all three buttons, release edges, cancel, leave, then wheel.
+    /// `rect` is the surface origin in window coordinates — the host
+    /// caches the last `ui.custom` paint rect (the same one-frame lag
+    /// the GPUI leg's `bounds_cell` has).
+    pub fn feed_pointer(&mut self, input: &cpui::Input, rect: SurfaceRect) -> Result<(), String> {
+        let at = self.now_ms;
+        let pos = input.pointer.map(|(x, y)| (f64::from(x), f64::from(y)));
+
+        // Drag reports the held button (DOM numbering 0/1/2); `-1` is
+        // a buttonless hover. Multi-button chords collapse to the
+        // first held in priority order — SGR has no bitmask slot.
+        let drag_button = if input.down || input.pressed {
+            0
+        } else if input.secondary_down {
+            2
+        } else if input.middle_down {
+            1
+        } else {
+            -1
+        };
+
+        if let Some((x, y)) = pos {
+            let p = (x as f32, y as f32);
+            if self.last_pointer != Some(p) {
+                let pi =
+                    input::pointer_input(drag_button, x, y, input.shift, input.ctrl, input.alt, at);
+                self.pointer_move(pi, rect)?;
+                self.last_pointer = Some(p);
+            }
+        }
+
+        if let Some((x, y)) = pos {
+            for (edge, button) in [
+                (input.pressed, 0),
+                (input.secondary, 2),
+                (input.middle, 1),
+            ] {
+                if edge {
+                    let pi =
+                        input::pointer_input(button, x, y, input.shift, input.ctrl, input.alt, at);
+                    self.pointer_down(pi, rect)?;
+                }
+            }
+            for (edge, button) in [
+                (input.released, 0),
+                (input.secondary_released, 2),
+                (input.middle_released, 1),
+            ] {
+                if edge {
+                    let pi =
+                        input::pointer_input(button, x, y, input.shift, input.ctrl, input.alt, at);
+                    self.pointer_up(pi, rect)?;
+                }
+            }
+        } else if self.last_pointer.is_some() {
+            self.pointer_leave()?;
+            self.last_pointer = None;
+        }
+
+        if input.cancel {
+            self.pointer_cancel()?;
+        }
+
+        if input.scroll != 0.0 || input.scroll_x != 0.0 {
+            // wheel needs a client point for cell lookup; fall back to
+            // the last known position, skip if the pointer never was
+            // over the surface
+            let at_pos =
+                pos.or_else(|| self.last_pointer.map(|(x, y)| (f64::from(x), f64::from(y))));
+            if let Some((x, y)) = at_pos {
+                let wi = input::wheel_input(
+                    f64::from(input.scroll_x),
+                    f64::from(input.scroll),
+                    input.shift,
+                    input.ctrl,
+                    input.alt,
+                    x,
+                    y,
+                );
+                self.wheel(wi, rect)?;
+            }
+        }
+        Ok(())
+    }
+
+    // ---- core op wrappers -------------------------------------------------
+
+    pub fn write(&mut self, data: &[u8]) -> Result<(), String> {
+        let r = self.core.write(data);
+        self.apply(r)
+    }
+
+    pub fn measure_host(&mut self, input: MeasureInput) -> Result<(), String> {
+        let r = self.core.measure(input);
+        self.apply(r)
+    }
+
+    pub fn scroll_to(&mut self, rows_above_bottom: i64) -> Result<(), String> {
+        let r = self.core.scroll_to(rows_above_bottom);
+        self.apply(r)
+    }
+
+    pub fn scroll_by(&mut self, lines: i64) -> Result<(), String> {
+        let r = self.core.scroll_by(lines);
+        self.apply(r)
+    }
+
+    pub fn scroll_to_bottom(&mut self) -> Result<(), String> {
+        let r = self.core.scroll_to_bottom();
+        self.apply(r)
+    }
+
+    /// The host's authoritative scroll offset moved (herdr
+    /// `pane.scroll_changed`) — port of the GPUI surface passthrough.
+    pub fn host_scroll_changed(&mut self, info: HostScrollInfo) -> Result<(), String> {
+        let r = self.core.host_scroll_changed(info);
+        self.apply(r)
+    }
+
+    pub fn selection_range(&self) -> Option<ScreenRange> {
+        self.core.selection_range()
+    }
+
+    pub fn get_selection_text(&mut self) -> Result<String, String> {
+        let r = self.core.get_selection_text();
+        let value = r.value.clone();
+        self.apply(r)?;
+        serde_json::from_value(value).map_err(|e| e.to_string())
+    }
+
+    pub fn clear_selection(&mut self) -> Result<(), String> {
+        let r = self.core.clear_selection();
+        self.apply(r)
+    }
+
+    pub fn set_colors(&mut self, colors: SurfaceColors) -> Result<(), String> {
+        let r = self.core.set_colors(colors);
+        self.apply(r)
+    }
+
+    /// `background-image` placement spec — bypasses the core and hits
+    /// the scene directly (issue #807 semantics); the decoded pixels
+    /// arrive separately through [`Self::set_background_pixels`].
+    /// `None` clears the image.
+    pub fn set_background_image(
+        &mut self,
+        spec: Option<SceneBackgroundImage>,
+    ) -> Result<(), String> {
+        self.scene.borrow_mut().set_background_image(spec);
+        self.pending_actions.push(HostAction::ScheduleFrame);
+        Ok(())
+    }
+
+    /// Window-background alpha (`background-opacity`, issue #807) —
+    /// the core op routes `RenderSetBackgroundOpacity` to the scene,
+    /// which clamps to 0..=1.
+    pub fn set_background_opacity(&mut self, alpha: f64) -> Result<(), String> {
+        let r = self.core.set_background_opacity(alpha);
+        self.apply(r)
+    }
+
+    /// Install host-decoded `background-image` pixels on the image
+    /// source — call *before* [`Self::set_background_image`] so the
+    /// next painted frame can serve `ImageRef::Background`.
+    pub fn set_background_pixels(
+        &mut self,
+        width: u32,
+        height: u32,
+        rgba: Vec<u8>,
+    ) -> Result<(), String> {
+        if let Some(images) = self.images.as_deref_mut() {
+            images.set_background(width, height, rgba);
+        }
+        Ok(())
+    }
+
+    /// Drop installed background pixels.
+    pub fn clear_background_pixels(&mut self) -> Result<(), String> {
+        if let Some(images) = self.images.as_deref_mut() {
+            images.clear_background();
+        }
+        Ok(())
+    }
+
+    /// Engine mouse-capture mode from `terminal_mouse_capture` server
+    /// frames (DEC 1000/1002/1003/1007 reporting gate).
+    pub fn set_mouse_capture(&mut self, enabled: Option<bool>) -> Result<(), String> {
+        let r = self.core.set_mouse_capture(enabled);
+        self.apply(r)
+    }
+
+    pub fn set_read_only(&mut self, read_only: bool) -> Result<(), String> {
+        let r = self.core.set_read_only(read_only);
+        self.apply(r)
+    }
+
+    pub fn set_font(
+        &mut self,
+        font_family: Option<&str>,
+        font_size: Option<f64>,
+    ) -> Result<(), String> {
+        let r = self
+            .core
+            .set_font(font_family.map(str::to_string), font_size, None);
+        self.apply(r)
+    }
+
+    pub fn report_focus(&mut self, focused: bool) -> Result<(), String> {
+        let r = self.core.report_focus(focused);
+        self.apply(r)
+    }
+
+    pub fn paste(&mut self, text: &str) -> Result<(), String> {
+        let r = self.core.paste(text);
+        self.apply(r)
+    }
+
+    pub fn pointer_down(&mut self, input: PointerInput, rect: SurfaceRect) -> Result<(), String> {
+        let r = self.core.pointer_down(&input, rect);
+        self.apply(r)
+    }
+
+    pub fn pointer_move(&mut self, input: PointerInput, rect: SurfaceRect) -> Result<(), String> {
+        let r = self.core.pointer_move(&input, rect);
+        self.apply(r)
+    }
+
+    pub fn pointer_up(&mut self, input: PointerInput, rect: SurfaceRect) -> Result<(), String> {
+        let r = self.core.pointer_up(&input, rect);
+        self.apply(r)
+    }
+
+    pub fn pointer_cancel(&mut self) -> Result<(), String> {
+        let r = self.core.pointer_cancel();
+        self.apply(r)
+    }
+
+    pub fn pointer_leave(&mut self) -> Result<(), String> {
+        let r = self.core.pointer_leave();
+        self.apply(r)
+    }
+
+    pub fn wheel(&mut self, input: WheelInput, rect: SurfaceRect) -> Result<(), String> {
+        let r = self.core.wheel(&input, rect);
+        self.apply(r)
+    }
+
+    pub fn dispose(&mut self) -> Result<(), String> {
+        let r = self.core.dispose();
+        self.apply(r)
+    }
+
+    pub fn is_dead(&self) -> bool {
+        self.core.is_dead()
+    }
+
+    pub fn metrics(&self) -> Option<SurfaceMetrics> {
+        self.core.metrics()
+    }
+
+    /// client point → visible-viewport `(col, row)` — the cell space
+    /// the `pane.link.*` RPCs address (issue #751). `None` outside the
+    /// grid or before the first measure.
+    pub fn link_probe_cell(
+        &self,
+        client_x: f64,
+        client_y: f64,
+        rect: SurfaceRect,
+    ) -> Option<(i64, i64)> {
+        self.core
+            .viewport_cell_at_client_point(client_x, client_y, rect)
+    }
+
+    /// Install the regions a `pane.link.resolve` result returned —
+    /// `[]` clears (pointer left / resolve found no link).
+    pub fn set_link_regions(&mut self, regions: Vec<LinkRegion>) -> Result<(), String> {
+        let r = self.core.set_link_regions(regions);
+        self.apply(r)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cpui::{Input, Key, KeyCode, Mods, Shortcut};
+
+    fn surface() -> TerminalSurface {
+        TerminalSurface::new(
+            SessionOptions {
+                cols: 20,
+                rows: 4,
+                cell_w: Some(7.2),
+                cell_h: Some(14.4),
+                ..SessionOptions::default()
+            },
+            SurfaceConfig::default(),
+            &FontSet::default(),
+            FontKind::Mono,
+        )
+        .expect("surface")
+    }
+
+    fn shortcut(key: KeyCode, mods: Mods) -> Shortcut {
+        Shortcut { key, mods }
+    }
+
+    #[test]
+    fn typed_text_reaches_host_as_input_bytes() {
+        let mut s = surface();
+        // A real grid is needed before the core emits frames; measure
+        // first like a mounted view would.
+        s.measure_host(MeasureInput {
+            host_width: 144.0,
+            host_height: 57.6,
+            advance: 7.2,
+            probe_line_height: 14.4,
+            dpr: 1.0,
+        })
+        .expect("measure");
+        let mut input = Input::default();
+        input.text.push_str("hi");
+        s.feed_input(&input).expect("feed");
+        let (actions, _) = s.take_host_output();
+        let bytes: Vec<u8> = actions
+            .iter()
+            .filter_map(|a| match a {
+                HostAction::Input { bytes } => Some(bytes.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert_eq!(bytes, b"hi".to_vec());
+    }
+
+    #[test]
+    fn named_key_encodes_through_engine() {
+        let mut s = surface();
+        s.measure_host(MeasureInput {
+            host_width: 144.0,
+            host_height: 57.6,
+            advance: 7.2,
+            probe_line_height: 14.4,
+            dpr: 1.0,
+        })
+        .expect("measure");
+        let mut input = Input::default();
+        input
+            .shortcuts
+            .push(shortcut(KeyCode::Named(Key::Enter), Mods::default()));
+        s.feed_input(&input).expect("feed");
+        let (actions, _) = s.take_host_output();
+        let bytes: Vec<u8> = actions
+            .iter()
+            .filter_map(|a| match a {
+                HostAction::Input { bytes } => Some(bytes.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        // Enter encodes as CR (0x0d) in the default keyboard mode.
+        assert_eq!(bytes, b"\r".to_vec());
+    }
+
+    fn measured() -> TerminalSurface {
+        let mut s = surface();
+        s.measure_host(MeasureInput {
+            host_width: 144.0,
+            host_height: 57.6,
+            advance: 7.2,
+            probe_line_height: 14.4,
+            dpr: 1.0,
+        })
+        .expect("measure");
+        s
+    }
+
+    #[test]
+    fn preedit_drives_composition_lifecycle() {
+        // Issue #1034: `input.preedit` frames start the engine
+        // composition (ImeAnchor + ImeView requests), steady-state
+        // preedit frames emit nothing new, and the commit frame
+        // (preedit cleared, text carried) ends it — committed bytes
+        // reach the host exactly once via the echo window.
+        let mut s = measured();
+        let mut input = Input::default();
+        input.preedit = "にほん".into();
+        s.feed_input(&input).expect("feed preedit");
+        let (_, requests) = s.take_host_output();
+        assert!(
+            requests
+                .iter()
+                .any(|r| matches!(r, HostRequest::ImeAnchor { rect: Some(_) })),
+            "composition start emitted no anchor: {requests:?}"
+        );
+        assert!(
+            requests
+                .iter()
+                .any(|r| matches!(r, HostRequest::ImeView { .. })),
+            "composition start emitted no view: {requests:?}"
+        );
+
+        // Steady-state marked-text update: still composing, no fresh
+        // anchor/view requests (the view mirrors `input.preedit`).
+        s.feed_input(&input).expect("feed preedit again");
+        let (_, requests) = s.take_host_output();
+        assert!(
+            !requests
+                .iter()
+                .any(|r| matches!(r, HostRequest::ImeAnchor { .. }
+                    | HostRequest::ImeView { .. }
+                    | HostRequest::ImeViewHide)),
+            "steady preedit re-emitted IME requests: {requests:?}"
+        );
+
+        // Commit: preedit clears, the committed string arrives as text.
+        input.preedit.clear();
+        input.text = "日本".into();
+        s.feed_input(&input).expect("feed commit");
+        let (actions, requests) = s.take_host_output();
+        assert!(
+            requests
+                .iter()
+                .any(|r| matches!(r, HostRequest::ImeViewHide)),
+            "commit emitted no hide: {requests:?}"
+        );
+        assert!(
+            requests
+                .iter()
+                .any(|r| matches!(r, HostRequest::ImeAnchor { rect: None })),
+            "commit emitted no anchor reset: {requests:?}"
+        );
+        let bytes: Vec<u8> = actions
+            .iter()
+            .filter_map(|a| match a {
+                HostAction::Input { bytes } => Some(bytes.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert_eq!(
+            bytes,
+            "日本".as_bytes().to_vec(),
+            "committed text not sent exactly once"
+        );
+    }
+
+    #[test]
+    fn preedit_cancel_sends_nothing() {
+        // Cancel path: preedit appears then clears with no text —
+        // `composition_end("")` emits no bytes.
+        let mut s = measured();
+        let mut input = Input::default();
+        input.preedit = "x".into();
+        s.feed_input(&input).expect("feed preedit");
+        let _ = s.take_host_output();
+        input.preedit.clear();
+        s.feed_input(&input).expect("feed cancel");
+        let (actions, requests) = s.take_host_output();
+        assert!(
+            requests
+                .iter()
+                .any(|r| matches!(r, HostRequest::ImeViewHide)),
+            "cancel emitted no hide: {requests:?}"
+        );
+        assert!(
+            !actions
+                .iter()
+                .any(|a| matches!(a, HostAction::Input { .. })),
+            "cancel sent bytes: {actions:?}"
+        );
+    }
+
+    #[test]
+    fn pointer_drag_selects_and_wheel_scrolls() {
+        let mut s = measured();
+        let rect = SurfaceRect {
+            left: 0.0,
+            top: 0.0,
+        };
+        // hover in
+        let mut input = Input::default();
+        input.pointer = Some((10.0, 10.0));
+        s.feed_pointer(&input, rect).expect("hover");
+        // press, drag, release
+        input.pressed = true;
+        s.feed_pointer(&input, rect).expect("press");
+        input.pressed = false;
+        input.down = true;
+        input.pointer = Some((60.0, 30.0));
+        s.feed_pointer(&input, rect).expect("drag");
+        input.down = false;
+        input.released = true;
+        s.feed_pointer(&input, rect).expect("release");
+        // wheel over the last position
+        input.released = false;
+        input.scroll = 40.0;
+        s.feed_pointer(&input, rect).expect("wheel");
+        // pointer leaves
+        input.scroll = 0.0;
+        input.pointer = None;
+        s.feed_pointer(&input, rect).expect("leave");
+        let (actions, _) = s.take_host_output();
+        assert!(
+            actions
+                .iter()
+                .any(|a| matches!(a, HostAction::SelectionChange { .. })),
+            "drag produced no selection actions: {actions:?}"
+        );
+    }
+}

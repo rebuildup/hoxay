@@ -1,0 +1,218 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "components.breadcrumb",
+  "level": "component",
+  "case": "long-title",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "work-laptop-02",
+        "ok": true
+      },
+      {
+        "want": "feature/very-long-workspace-name-that-overflows · topic/agent-status-indicator-",
+        "ok": true
+      },
+      {
+        "want": "unification",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "navigation",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "listitem",
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "work-laptop-02\n/\nfeature/very-long-workspace-name-that-overflows · topic/agent-status-indicator-\nunification",
+    "text_chars": 108,
+    "node_count": 12,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "work-laptop-02/feature/very-long-workspace-name-that-overflows · topic/agent-status-indicator-unification",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "work-laptop-02/feature/very-long-workspace-name-that-overflows · topic/agent-status-indicator-unification",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "Workspace path",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 21.859375
+        }
+      },
+      {
+        "role": "list",
+        "label": "work-laptop-02/feature/very-long-workspace-name-that-overflows · topic/agent-status-indicator-unification",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 21.859375
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "work-laptop-02",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 103.84375,
+          "h": 21.859375
+        }
+      },
+      {
+        "role": "span",
+        "label": "work-laptop-02",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 103.84375,
+          "h": 21.859375
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "/",
+        "bounds": {
+          "x": 139.84375,
+          "y": 24.921875,
+          "w": 4.125,
+          "h": 20
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "feature/very-long-workspace-name-that-overflows · topic/agent-status-indicator-unification",
+        "bounds": {
+          "x": 155.96875,
+          "y": 24,
+          "w": 612.484375,
+          "h": 21.859375
+        }
+      },
+      {
+        "role": "span",
+        "label": "feature/very-long-workspace-name-that-overflows · topic/agent-status-indicator-unification",
+        "bounds": {
+          "x": 155.96875,
+          "y": 24,
+          "w": 612.484375,
+          "h": 21.859375
+        }
+      },
+      {
+        "role": "span",
+        "label": "feature/very-long-workspace-name-that-overflows · topic/agent-status-indicator-unification",
+        "bounds": {
+          "x": 155.96875,
+          "y": 24.859375,
+          "w": 612.484375,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "feature/very-long-workspace-name-that-overflows · topic/agent-status-indicator-",
+        "bounds": {
+          "x": 155.96875,
+          "y": 24.859375,
+          "w": 543.203125,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "unification",
+        "bounds": {
+          "x": 699.171875,
+          "y": 24.859375,
+          "w": 69.28125,
+          "h": 20
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.008333333333333333,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "components.breadcrumb__long-title__light.png"
+  }
+}

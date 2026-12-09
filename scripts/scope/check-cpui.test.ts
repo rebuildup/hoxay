@@ -1,0 +1,239 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkChanges, digest, validateState, type Change, type LayerState } from "./check-cpui";
+
+const canonicalPath = "src/shell/panels/RightPanel.tsx";
+const canonical = "const MIN_WIDTH = 360;";
+const layoutHunk = "@@\n-const PANEL_MIN_WIDTH: f32 = 340.0;\n+const PANEL_MIN_WIDTH: f32 = 360.0;\n";
+const state = (): LayerState => JSON.parse(readFileSync(join(import.meta.dir, "../../docs/migration/cpui/layer-state.json"), "utf8"));
+const change = (hunk: string, path = "crates/ui-cpui/src/chrome/shell.rs"): Change => ({ path, baseBlob: "a".repeat(40), headBlob: "b".repeat(40), hunks: [hunk], binary: false });
+const approve = (base: LayerState, hunk: string, category: "canonical-layout" | "foundation" | "frozen-removal" = "canonical-layout", path = "crates/ui-cpui/src/chrome/shell.rs") => {
+  base.scopeApprovals.push({ path, baseBlob: "a".repeat(40), hunkSha256: digest(hunk), category, reason: "Match the canonical right-panel minimum width", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] });
+};
+const approveContent = (base: LayerState, path: string, opts: { baseBlob?: string | null; headBlob?: string | null; category?: "canonical-layout" | "foundation" | "frozen-removal" } = {}) => {
+  base.contentApprovals = base.contentApprovals ?? [];
+  base.contentApprovals.push({
+    path,
+    baseBlob: opts.baseBlob === undefined ? null : opts.baseBlob,
+    headBlob: opts.headBlob === undefined ? "b".repeat(40) : opts.headBlob,
+    category: opts.category ?? "canonical-layout",
+    reason: "Exact content approved by independent review",
+    canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+  });
+};
+const binaryChange = (path: string, opts: { baseBlob?: string; headBlob?: string | null; productInput?: boolean } = {}): Change => ({
+  path,
+  baseBlob: opts.baseBlob ?? "0".repeat(40),
+  headBlob: opts.headBlob === undefined ? "c".repeat(40) : opts.headBlob,
+  hunks: [],
+  binary: true,
+  productInput: opts.productInput,
+});
+// The committed state carries the reviewed #1074 approval set; unit
+// tests exercise the gate mechanics on a clean contract so synthetic
+// hunks don't collide with real canonical-evidence hashes.
+const contract = (): LayerState => ({ ...state(), scopeApprovals: [], contentApprovals: [], productInputs: [] });
+const check = (base: LayerState, head: LayerState, changes: Change[]) => checkChanges(base, head, changes, () => canonical);
+
+describe("CPUI freeze scope", () => {
+  test("canonical state is explicit and L1b is not established", () => {
+    expect(validateState(state())).toEqual([]);
+    expect(state().layers.L1b?.status).toBe("reacceptance-required");
+  });
+  test("Secrets click-cycle surrogate is refused", () => {
+    const base = contract();
+    expect(check(base, base, [change("@@\n+if response.clicked() { selected = (selected + 1) % environments.len(); }\n")]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("SecretsSurface real-data wiring is refused", () => {
+    const base = contract();
+    expect(check(base, base, [change("@@\n+SecretsSurface::new(&self.data.secrets).ui(ui, &mut self.cx);\n")]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("independently classified canonical L1b correction passes in mixed shell file", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    expect(check(base, base, [change(layoutHunk)])).toEqual([]);
+  });
+  test("foundation correction and frozen removal can pass without accepting upper layers", () => {
+    const base = contract();
+    const hunk = "@@\n-render_placeholder(ui);\n";
+    approve(base, hunk, "frozen-removal");
+    expect(check(base, base, [change(hunk)])).toEqual([]);
+    const foundation = "@@\n-width as usize\n+width.max(0.0) as usize\n";
+    approve(base, foundation, "foundation", "crates/ui-cpui/src/host/terminal.rs");
+    expect(check(base, base, [change(foundation, "crates/ui-cpui/src/host/terminal.rs")])).toEqual([]);
+  });
+  test("classification in candidate is not self-authorization", () => {
+    const base = contract();
+    const head = state();
+    approve(head, layoutHunk);
+    expect(check(base, head, [change(layoutHunk)]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("an allowed hunk never permits another hunk or a plugin addition in the same hunk", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    expect(check(base, base, [{ ...change(layoutHunk), hunks: [layoutHunk, "@@\n+SecretsSurface::ui(ui);\n"] }]).join()).toContain("FROZEN_UNCLASSIFIED");
+    expect(check(base, base, [change(`${layoutHunk}+SecretsSurface::ui(ui);\n`)]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("a scope approval cannot be replayed on another source blob", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    expect(check(base, base, [{ ...change(layoutHunk), baseBlob: "b".repeat(40) }]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("unknown CPUI module, vendor edits, binary and mode-only changes fail closed", () => {
+    const base = contract();
+    for (const path of ["crates/ui-cpui/src/new_surface.rs", "vendor/cpui/src/lib.rs", "crates/ui-kit/src/lib.rs"]) {
+      expect(check(base, base, [change("@@\n+anything();\n", path)]).join()).toContain("FROZEN_UNCLASSIFIED");
+    }
+    expect(check(base, base, [{ ...change(layoutHunk), binary: true }]).join()).toContain("UNCLASSIFIED");
+    expect(check(base, base, [{ ...change(layoutHunk), hunks: [] }]).join()).toContain("UNCLASSIFIED");
+  });
+  test("stale source evidence is rejected even for approved hunks", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    expect(checkChanges(base, base, [change(layoutHunk)], () => "changed canonical").join()).toContain("STALE_CANONICAL");
+  });
+  // #1071 2026-12-07 repair contract: canonical drift is checked only
+  // for approvals/inputs the candidate diff actually uses. Consumed
+  // approvals whose hunks can no longer appear must not deadlock
+  // unrelated changes or approval-set replacement.
+  test("unused stale approvals do not block unrelated or state-only diffs", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    approve(base, "@@\n-old\n", "foundation", "vendor/cpui/src/app/view.rs");
+    // Every canonical read drifts — but no diff hunk consults them.
+    expect(checkChanges(base, base, [change("@@\n+docs only\n", "docs/design/x.md")], () => "drifted")).toEqual([]);
+    expect(checkChanges(base, base, [], () => "drifted")).toEqual([]);
+  });
+  test("a stale approval that matches a changed hunk still fails", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    // Canonical drift on the USED approval's evidence fails closed.
+    expect(checkChanges(base, base, [change(layoutHunk)], () => "drifted").join()).toContain("STALE_CANONICAL");
+    // And an unrelated fresh approval cannot launder it: the matched
+    // approval's own canonical is what gets checked.
+    approve(base, "@@\n-1\n+2\n", "foundation", "crates/ui-cpui/src/host/terminal.rs");
+    const errs = checkChanges(base, base, [change(layoutHunk)], (p) => (p === canonicalPath ? "drifted" : canonical)).join();
+    expect(errs).toContain("STALE_CANONICAL");
+  });
+  test("stale canonical on a used content approval fails; unused does not", () => {
+    const grainBlob = { headBlob: "c".repeat(40) };
+    const base = contract();
+    approveContent(base, "assets_cpui_surface-grain.png", grainBlob);
+    approveContent(base, "assets_cpui_other.png", { baseBlob: "1".repeat(40), headBlob: "2".repeat(40) });
+    const grain = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+    // Used approval's canonical drifted → fail.
+    expect(checkChanges(base, base, [grain], () => "drifted").join()).toContain("STALE_CANONICAL");
+    // Only the unused approval's canonical drifts → the used one is fresh.
+    const base2 = contract();
+    approveContent(base2, "assets_cpui_surface-grain.png", grainBlob);
+    approveContent(base2, "assets_cpui_other.png", { baseBlob: "1".repeat(40), headBlob: "2".repeat(40) });
+    base2.contentApprovals![1]!.canonical = [{ path: canonicalPath, sha256: digest("stale") }];
+    expect(checkChanges(base2, base2, [grain], () => canonical)).toEqual([]);
+  });
+  test("declared product input canonical is checked only when the input changes", () => {
+    const base = contract();
+    base.productInputs = [{ path: "scripts/gen-lucide-icons.ts", reason: "generates lucide.rs", canonical: [{ path: canonicalPath, sha256: digest("stale") }] }];
+    // Input untouched → stale declaration is inert.
+    expect(checkChanges(base, base, [change("@@\n+docs\n", "docs/design/x.md")], () => canonical)).toEqual([]);
+    // Input changed → declaration canonical drift fails closed.
+    const genChange: Change = { ...change("@@\n-old\n+new\n", "scripts/gen-lucide-icons.ts") };
+    approveContent(base, "scripts/gen-lucide-icons.ts", { baseBlob: "a".repeat(40), headBlob: "b".repeat(40) });
+    base.contentApprovals![0]!.canonical = [{ path: canonicalPath, sha256: digest(canonical) }];
+    const errs = checkChanges(base, base, [genChange], () => "drifted").join();
+    expect(errs).toContain("STALE_CANONICAL");
+  });
+  test("ledger diffs, old PASS and fabricated acceptance do not unfreeze", () => {
+    const base = contract();
+    const head = state();
+    head.layers.L1b = { status: "accepted", issue: 1015, evidence: [{ path: "docs/migration/ledger/port.json", sha256: "b".repeat(64) }] };
+    const errors = check(base, head, []);
+    expect(errors.join()).toContain("SELF_ACCEPTANCE");
+    expect(errors.join()).toContain("STATE_DEPENDENCY");
+  });
+  test("a removal label cannot authorize added implementation", () => {
+    const base = contract();
+    approve(base, layoutHunk, "frozen-removal");
+    expect(check(base, base, [change(layoutHunk)]).join()).toContain("NOT_REMOVAL");
+  });
+  test("non-CPUI documentation changes do not require code classification", () => {
+    const base = contract();
+    expect(check(base, base, [change("@@\n+Documentation\n", "docs/design/ux/app-shell.md")])).toEqual([]);
+  });
+  test("L2-L5 cannot leave frozen while the L1 foundation is unaccepted", () => {
+    const s = state();
+    s.layers.L2 = { status: "partial", issue: 908, evidence: [] };
+    expect(validateState(s).join()).toContain("STATE_PREMATURE");
+  });
+  test("a state-introducing diff cannot declare acceptance (bootstrap)", () => {
+    const s = state();
+    s.layers.L0 = { status: "accepted", issue: 908, evidence: [{ path: "docs/migration/ledger/port.json", sha256: "c".repeat(64) }] };
+    expect(validateState(s).join()).toEqual("");
+    expect(validateState(s, { bootstrap: true }).join()).toContain("BOOTSTRAP_ACCEPTANCE");
+  });
+  test("bootstrap mode ignores candidate-side approvals entirely", () => {
+    const base = contract();
+    const head = state();
+    approve(head, layoutHunk);
+    expect(checkChanges(base, head, [change(layoutHunk)], () => canonical, { bootstrap: true }).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("preserved quarantine heads must be full SHAs", () => {
+    const s = state();
+    s.quarantine = { ...s.quarantine, preservedHeads: ["5bc3f665"] };
+    expect(validateState(s).join()).toContain("STATE_QUARANTINE");
+  });
+  // #1074 counterexamples: an unapproved binary relocated outside the
+  // protected paths and consumed via include_bytes! must still fail.
+  test("unapproved binary relocated to an unprotected path fails closed", () => {
+    const base = contract();
+    const relocated = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+    expect(check(base, base, [relocated]).join()).toContain("UNCLASSIFIED");
+    // Same bytes under the old protected path are equally unapproved.
+    expect(check(base, base, [binaryChange("crates/ui-cpui/assets/surface-grain.png")]).join()).toContain("UNCLASSIFIED");
+  });
+  test("exact content approval passes an approved binary product input", () => {
+    const base = contract();
+    approveContent(base, "assets_cpui_surface-grain.png", { headBlob: "c".repeat(40) });
+    const relocated = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+    expect(check(base, base, [relocated])).toEqual([]);
+  });
+  test("post-approval byte change and blob replay are rejected", () => {
+    const base = contract();
+    approveContent(base, "assets_cpui_surface-grain.png");
+    // Different head blob (bytes changed after approval).
+    expect(check(base, base, [binaryChange("assets_cpui_surface-grain.png", { headBlob: "d".repeat(40), productInput: true })]).join()).toContain("UNCLASSIFIED");
+    // Approval for an added file cannot be replayed on a modified file.
+    expect(check(base, base, [binaryChange("assets_cpui_surface-grain.png", { baseBlob: "e".repeat(40), productInput: true })]).join()).toContain("UNCLASSIFIED");
+  });
+  test("deletion needs the base-side blob approval; frozen-removal cannot modify", () => {
+    const base = contract();
+    approveContent(base, "assets_cpui_surface-grain.png", { baseBlob: "f".repeat(40), headBlob: null, category: "frozen-removal" });
+    expect(check(base, base, [binaryChange("assets_cpui_surface-grain.png", { baseBlob: "f".repeat(40), headBlob: null, productInput: true })])).toEqual([]);
+    // frozen-removal label on a modification is NOT_REMOVAL.
+    approveContent(base, "assets_cpui_surface-grain.png", { baseBlob: "f".repeat(40), headBlob: "c".repeat(40), category: "frozen-removal" });
+    const modified = binaryChange("assets_cpui_surface-grain.png", { baseBlob: "f".repeat(40), headBlob: "c".repeat(40), productInput: true });
+    expect(check(base, base, [modified]).join()).toContain("NOT_REMOVAL");
+  });
+  test("unrelated repository assets stay out of scope", () => {
+    const base = contract();
+    // A binary nowhere referenced by the product and not declared is ignored.
+    expect(check(base, base, [binaryChange("docs/design/evidence/shell-matrix/x/cpui/y.webp")])).toEqual([]);
+    expect(check(base, base, [binaryChange("assets/cpui/unreferenced.bin")])).toEqual([]);
+  });
+  test("declared product inputs require exact content approval even as text", () => {
+    const base = contract();
+    base.productInputs = [{ path: "scripts/icons/gen-lucide.ts", reason: "generates crates/ui-cpui/src/theme/lucide.rs", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }];
+    const genChange: Change = { ...change("@@\n-old\n+new\n", "scripts/icons/gen-lucide.ts") };
+    expect(check(base, base, [genChange]).join()).toContain("PRODUCT_INPUT_UNCLASSIFIED");
+    approveContent(base, "scripts/icons/gen-lucide.ts", { baseBlob: "a".repeat(40), headBlob: "b".repeat(40) });
+    expect(check(base, base, [genChange])).toEqual([]);
+  });
+  test("candidate-side product inputs and content approvals are inert", () => {
+    const base = contract();
+    const head = state();
+    head.productInputs = [{ path: "assets_cpui_surface-grain.png", reason: "self-declared", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }];
+    approveContent(head, "assets_cpui_surface-grain.png");
+    const relocated = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+    expect(check(base, head, [relocated]).join()).toContain("UNCLASSIFIED");
+  });
+});

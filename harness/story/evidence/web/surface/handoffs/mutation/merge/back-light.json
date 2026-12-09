@@ -1,0 +1,1189 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.handoffs",
+  "level": "surface",
+  "case": "mutation-merge-back",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "711b41d6",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Merge result back?",
+        "ok": true
+      },
+      {
+        "want": "Result summary for the parent (optional)",
+        "ok": true
+      },
+      {
+        "want": "Link note (optional)",
+        "ok": true
+      },
+      {
+        "want": "Wait for agent ms (optional)",
+        "ok": true
+      },
+      {
+        "want": "Record intent only",
+        "ok": true
+      },
+      {
+        "want": "Cancel",
+        "ok": true
+      },
+      {
+        "want": "Merge back",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "Target surface",
+        "ok": true
+      },
+      {
+        "want": "Clean up the created surface",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true,
+    "role": [
+      {
+        "role": "dialog",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).\n\nRefresh\n\ncontract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines\n\nRECORDS\nall\nRECORD DETAIL\nh-020\npending\ncreated —\nupdated —\nExecute\nDelegate\nCHECKS\ntransfer\nunchecked\nsnapshot_unavailable\nPAYLOAD\n\nno payload refs or excerpt\n\nref resolution not requested for this read\n\nEXECUTION\n\nnever executed\n\nstatus fetched — · read with --no-reconcile (no state writes)\n\nPROVIDER RESUME CAPABILITY\nLoad\nMerge result back?\n\nCreates a result record (subagent_result/merge_back) reporting on this child and delivers it via agent.prompt to the delegating agent's EXISTING pane — agent.start is never called on a pane that already runs an agent — unless 'record only' is set.\n\nrecord h-020 (pending)\n\nResult summary for the parent (optional)\nLink note (optional)\nWait for agent ms (optional)\nRecord intent only — skip the execute/delivery pipeline\nCancel\nMerge back",
+    "text_chars": 1193,
+    "node_count": 107,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 516
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 516
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 516
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 516
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 32
+        }
+      },
+      {
+        "role": "p",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1261.390625,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh handoffs",
+        "bounds": {
+          "x": 1317.390625,
+          "y": 48,
+          "w": 74.609375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1323.390625,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1332.7239990234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "p",
+        "label": "contract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines",
+        "bounds": {
+          "x": 48,
+          "y": 96,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "RecordsallRecord detailh-020pendingcreated —updated —ExecuteDelegateCheckstransferuncheckedsnapshot_unavailablePayloadno",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 388
+        }
+      },
+      {
+        "role": "section",
+        "label": "Recordsall",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 26
+        }
+      },
+      {
+        "role": "div",
+        "label": "Recordsall",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 26
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Records",
+        "bounds": {
+          "x": 48,
+          "y": 133,
+          "w": 55.421875,
+          "h": 16
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all",
+        "bounds": {
+          "x": 1264,
+          "y": 128,
+          "w": 128,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "all",
+        "bounds": {
+          "x": 1273,
+          "y": 133,
+          "w": 90,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1369,
+          "y": 134,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1369,
+          "y": 134,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1372.5,
+          "y": 139.25,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "section",
+        "label": "Record detailh-020pendingcreated —updated —ExecuteDelegateCheckstransferuncheckedsnapshot_unavailablePayloadno payload r",
+        "bounds": {
+          "x": 48,
+          "y": 170,
+          "w": 1344,
+          "h": 306
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Record detail",
+        "bounds": {
+          "x": 48,
+          "y": 170,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "h-020pendingcreated —updated —ExecuteDelegateCheckstransferuncheckedsnapshot_unavailablePayloadno payload refs or excerp",
+        "bounds": {
+          "x": 48,
+          "y": 192,
+          "w": 1344,
+          "h": 284
+        }
+      },
+      {
+        "role": "div",
+        "label": "h-020pending",
+        "bounds": {
+          "x": 57,
+          "y": 199,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "h-020",
+        "bounds": {
+          "x": 57,
+          "y": 199,
+          "w": 1270.09375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pending",
+        "bounds": {
+          "x": 1335.09375,
+          "y": 199,
+          "w": 47.90625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "created —updated —",
+        "bounds": {
+          "x": 57,
+          "y": 227,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "created —",
+        "bounds": {
+          "x": 57,
+          "y": 227,
+          "w": 52.796875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "updated —",
+        "bounds": {
+          "x": 121.796875,
+          "y": 227,
+          "w": 56.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "ExecuteDelegate",
+        "bounds": {
+          "x": 57,
+          "y": 255,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "ExecuteDelegate",
+        "bounds": {
+          "x": 57,
+          "y": 255,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Execute",
+        "bounds": {
+          "x": 57,
+          "y": 255,
+          "w": 75.90625,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 63,
+          "y": 260,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 65.91666412353516,
+          "y": 261.7496643066406,
+          "w": 9.334053039550781,
+          "h": 10.50067138671875
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delegate",
+        "bounds": {
+          "x": 136.90625,
+          "y": 255,
+          "w": 81.65625,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 142.90625,
+          "y": 260,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 148.15625,
+          "y": 268.75,
+          "w": 3.5,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 144.65625,
+          "y": 261.75,
+          "w": 3.5,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 151.65625,
+          "y": 261.75,
+          "w": 3.5,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 146.40625,
+          "y": 265.25,
+          "w": 7,
+          "h": 1.75
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 149.90625,
+          "y": 267,
+          "w": 0,
+          "h": 1.75
+        }
+      },
+      {
+        "role": "section",
+        "label": "Checkstransferuncheckedsnapshot_unavailable",
+        "bounds": {
+          "x": 57,
+          "y": 291,
+          "w": 1326,
+          "h": 34
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Checks",
+        "bounds": {
+          "x": 57,
+          "y": 291,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "transferuncheckedsnapshot_unavailable",
+        "bounds": {
+          "x": 57,
+          "y": 309,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "transfer",
+        "bounds": {
+          "x": 57,
+          "y": 309,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "unchecked",
+        "bounds": {
+          "x": 145,
+          "y": 309,
+          "w": 61.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "snapshot_unavailable",
+        "bounds": {
+          "x": 214.671875,
+          "y": 309,
+          "w": 113.078125,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Payloadno payload refs or excerptref resolution not requested for this read",
+        "bounds": {
+          "x": 57,
+          "y": 337,
+          "w": 1326,
+          "h": 56
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Payload",
+        "bounds": {
+          "x": 57,
+          "y": 337,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "no payload refs or excerpt",
+        "bounds": {
+          "x": 57,
+          "y": 357,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "ref resolution not requested for this read",
+        "bounds": {
+          "x": 57,
+          "y": 377,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Executionnever executed",
+        "bounds": {
+          "x": 57,
+          "y": 405,
+          "w": 1326,
+          "h": 36
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Execution",
+        "bounds": {
+          "x": 57,
+          "y": 405,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "never executed",
+        "bounds": {
+          "x": 57,
+          "y": 425,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "status fetched — · read with --no-reconcile (no state writes)",
+        "bounds": {
+          "x": 57,
+          "y": 453,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Provider resume capabilityLoad",
+        "bounds": {
+          "x": 48,
+          "y": 492,
+          "w": 1344,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Provider resume capabilityLoad",
+        "bounds": {
+          "x": 48,
+          "y": 492,
+          "w": 1344,
+          "h": 24
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Provider resume capability",
+        "bounds": {
+          "x": 48,
+          "y": 496,
+          "w": 180.140625,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Show resume info",
+        "bounds": {
+          "x": 1333.875,
+          "y": 492,
+          "w": 58.125,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1339.875,
+          "y": 497,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1341.625,
+          "y": 498.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1349.2083740234375,
+          "y": 498.75,
+          "w": 2.9166259765625,
+          "h": 2.916656494140625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1341.625,
+          "y": 504,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1341.625,
+          "y": 506.3333435058594,
+          "w": 2.9166259765625,
+          "h": 2.916656494140625
+        }
+      },
+      {
+        "role": "div",
+        "label": "Merge result back?Creates a result record (subagent_result/merge_back) reporting on this child and delivers it via agent",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Merge result back?Creates a result record (subagent_result/merge_back) reporting on this child and delivers it via agent",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Merge result back?",
+        "bounds": {
+          "x": 464,
+          "y": 209.75,
+          "w": 512,
+          "h": 480.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "Merge result back?Creates a result record (subagent_result/merge_back) reporting on this child and delivers it via agent",
+        "bounds": {
+          "x": 465,
+          "y": 210.75,
+          "w": 510,
+          "h": 151.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Merge result back?",
+        "bounds": {
+          "x": 489,
+          "y": 234.75,
+          "w": 462,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "Creates a result record (subagent_result/merge_back) reporting on this child and delivers it via agent.prompt to the del",
+        "bounds": {
+          "x": 489,
+          "y": 270.25,
+          "w": 462,
+          "h": 80
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "record h-020 (pending)Result summary for the parent (optional)Link note (optional)Wait for agent ms (optional)Record int",
+        "bounds": {
+          "x": 465,
+          "y": 362.25,
+          "w": 510,
+          "h": 266
+        }
+      },
+      {
+        "role": "div",
+        "label": "record h-020 (pending)Result summary for the parent (optional)Link note (optional)Wait for agent ms (optional)Record int",
+        "bounds": {
+          "x": 465,
+          "y": 362.25,
+          "w": 510,
+          "h": 266
+        }
+      },
+      {
+        "role": "div",
+        "label": "record h-020 (pending)Result summary for the parent (optional)Link note (optional)Wait for agent ms (optional)Record int",
+        "bounds": {
+          "x": 465,
+          "y": 362.25,
+          "w": 510,
+          "h": 266
+        }
+      },
+      {
+        "role": "div",
+        "label": "record h-020 (pending)Result summary for the parent (optional)Link note (optional)Wait for agent ms (optional)Record int",
+        "bounds": {
+          "x": 489,
+          "y": 366.25,
+          "w": 462,
+          "h": 238
+        }
+      },
+      {
+        "role": "div",
+        "label": "record h-020 (pending)",
+        "bounds": {
+          "x": 489,
+          "y": 366.25,
+          "w": 462,
+          "h": 30
+        }
+      },
+      {
+        "role": "p",
+        "label": "record h-020 (pending)",
+        "bounds": {
+          "x": 498,
+          "y": 373.25,
+          "w": 444,
+          "h": 16
+        }
+      },
+      {
+        "role": "label",
+        "label": "Result summary for the parent (optional)",
+        "bounds": {
+          "x": 489,
+          "y": 408.25,
+          "w": 462,
+          "h": 48
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 489,
+          "y": 428.25,
+          "w": 462,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "what the child accomplished — delivered to the delegating agent",
+        "bounds": {
+          "x": 490,
+          "y": 429.25,
+          "w": 460,
+          "h": 26
+        }
+      },
+      {
+        "role": "label",
+        "label": "Link note (optional)",
+        "bounds": {
+          "x": 489,
+          "y": 468.25,
+          "w": 462,
+          "h": 48
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 489,
+          "y": 488.25,
+          "w": 462,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "annotates the lineage link",
+        "bounds": {
+          "x": 490,
+          "y": 489.25,
+          "w": 460,
+          "h": 26
+        }
+      },
+      {
+        "role": "label",
+        "label": "Wait for agent ms (optional)",
+        "bounds": {
+          "x": 489,
+          "y": 528.25,
+          "w": 462,
+          "h": 48
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 489,
+          "y": 548.25,
+          "w": 462,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "e.g. 30000",
+        "bounds": {
+          "x": 490,
+          "y": 549.25,
+          "w": 460,
+          "h": 26
+        }
+      },
+      {
+        "role": "div",
+        "label": "Record intent only — skip the execute/delivery pipeline",
+        "bounds": {
+          "x": 489,
+          "y": 588.25,
+          "w": 462,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Record intent only — skip the execute/delivery pipeline",
+        "bounds": {
+          "x": 489,
+          "y": 588.25,
+          "w": 462,
+          "h": 16
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Record intent only",
+        "bounds": {
+          "x": 489,
+          "y": 588.25,
+          "w": 26,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 491,
+          "y": 590.25,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 210.75,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "Record intent only — skip the execute/delivery pipeline",
+        "bounds": {
+          "x": 523,
+          "y": 588.25,
+          "w": 286.3125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "CancelMerge back",
+        "bounds": {
+          "x": 465,
+          "y": 628.25,
+          "w": 510,
+          "h": 61
+        }
+      },
+      {
+        "role": "button",
+        "label": "Cancel",
+        "bounds": {
+          "x": 780.046875,
+          "y": 645.25,
+          "w": 65.359375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Merge back",
+        "bounds": {
+          "x": 853.40625,
+          "y": 645.25,
+          "w": 97.59375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935,
+          "y": 218.75,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 943,
+          "y": 226.75,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 230.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 230.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 6,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.02866666667163372,
+    "method": "forced-reflow-mean-of-300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.handoffs__mutation-merge-back__light.png"
+  }
+}

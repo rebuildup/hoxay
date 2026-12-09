@@ -1,0 +1,563 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surfaces.project-scripts",
+  "level": "surface",
+  "case": "loading",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "e553792d",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Projects",
+        "ok": true
+      },
+      {
+        "want": "Runs",
+        "ok": true
+      },
+      {
+        "want": "Select a project to list its scripts",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs are reported as the plugin records them.\n\nProjects\nSelect a project to list its scripts\nRuns",
+    "text_chars": 213,
+    "node_count": 48,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 348
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 348
+        }
+      },
+      {
+        "role": "div",
+        "label": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 348
+        }
+      },
+      {
+        "role": "div",
+        "label": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 348
+        }
+      },
+      {
+        "role": "p",
+        "label": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "ProjectsSelect a project to list its scripts",
+        "bounds": {
+          "x": 48,
+          "y": 84,
+          "w": 1344,
+          "h": 126
+        }
+      },
+      {
+        "role": "section",
+        "label": "Projects",
+        "bounds": {
+          "x": 48,
+          "y": 84,
+          "w": 664,
+          "h": 126
+        }
+      },
+      {
+        "role": "div",
+        "label": "Projects",
+        "bounds": {
+          "x": 48,
+          "y": 84,
+          "w": 664,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Projects",
+        "bounds": {
+          "x": 48,
+          "y": 84,
+          "w": 54.265625,
+          "h": 20
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Projects",
+        "bounds": {
+          "x": 48,
+          "y": 84,
+          "w": 54.265625,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 688,
+          "y": 84,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh projects",
+        "bounds": {
+          "x": 688,
+          "y": 84,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 690.114013671875,
+          "y": 86.11404418945312,
+          "w": 19.77197265625,
+          "h": 19.77191162109375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 696.0986938476562,
+          "y": 88.58553314208984,
+          "w": 11.3157958984375,
+          "h": 10.927635192871094
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 703.2953491210938,
+          "y": 93.66010284423828,
+          "w": 4.119140625,
+          "h": 4.119148254394531
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 692.5855102539062,
+          "y": 92.48683166503906,
+          "w": 11.3157958984375,
+          "h": 10.927635192871094
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 692.5855102539062,
+          "y": 94.22074890136719,
+          "w": 4.119140625,
+          "h": 4.119148254394531
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 48,
+          "y": 116,
+          "w": 664,
+          "h": 94
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 129,
+          "w": 638,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 129,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 130,
+          "w": 425.328125,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 155,
+          "w": 638,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 155,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 156,
+          "w": 319,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 181,
+          "w": 638,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 181,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 182,
+          "w": 382.796875,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "Select a project to list its scripts",
+        "bounds": {
+          "x": 728,
+          "y": 84,
+          "w": 664,
+          "h": 126
+        }
+      },
+      {
+        "role": "div",
+        "label": "Select a project to list its scripts",
+        "bounds": {
+          "x": 745,
+          "y": 84,
+          "w": 647,
+          "h": 42
+        }
+      },
+      {
+        "role": "div",
+        "label": "Select a project to list its scripts",
+        "bounds": {
+          "x": 746,
+          "y": 85,
+          "w": 645,
+          "h": 40
+        }
+      },
+      {
+        "role": "div",
+        "label": "Select a project to list its scripts",
+        "bounds": {
+          "x": 762,
+          "y": 95,
+          "w": 613,
+          "h": 20
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Select a project to list its scripts",
+        "bounds": {
+          "x": 762,
+          "y": 95,
+          "w": 613,
+          "h": 20
+        }
+      },
+      {
+        "role": "section",
+        "label": "Runs",
+        "bounds": {
+          "x": 48,
+          "y": 226,
+          "w": 1344,
+          "h": 122
+        }
+      },
+      {
+        "role": "div",
+        "label": "Runs",
+        "bounds": {
+          "x": 48,
+          "y": 226,
+          "w": 1344,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "Runs",
+        "bounds": {
+          "x": 48,
+          "y": 226,
+          "w": 33.015625,
+          "h": 20
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Runs",
+        "bounds": {
+          "x": 48,
+          "y": 226,
+          "w": 33.015625,
+          "h": 20
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 48,
+          "y": 254,
+          "w": 1344,
+          "h": 94
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 267,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 267,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 268,
+          "w": 878.65625,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 293,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 293,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 294,
+          "w": 659,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 319,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 319,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 320,
+          "w": 790.796875,
+          "h": 14
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.023333333333333334,
+    "method": "forced-reflow-mean-of-300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surfaces.project-scripts__loading__light.png"
+  }
+}

@@ -1,0 +1,197 @@
+name: windows-native
+
+# Windows build verification for the GPUI native shell (issue #744,
+# roadmap B7/B8). Separate from ci.yml: until the Windows target is a
+# supported build, a red job here is a tracking signal, not a merge
+# blocker for unrelated work — but it must stay visible on PRs that
+# touch the native crates.
+on:
+  pull_request:
+    paths:
+      - "crates/**"
+      - "scripts/ghostty-vt/**"
+      - ".github/workflows/windows-native.yml"
+  push:
+    branches: ["744"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.17.1
+      # libghostty-vt must exist before any cargo invocation —
+      # terminal-core's build.rs asserts on it. Git Bash is the shell
+      # the script was written for; windows-latest ships it.
+      - name: Build native libghostty-vt
+        shell: bash
+        # zig's package fetch (translate_c et al.) occasionally dies with
+        # ProtocolError on runner->github connectivity; retry the whole
+        # script — it is idempotent.
+        run: |
+          for i in 1 2 3; do
+            bash scripts/ghostty-vt/build-native.sh && exit 0
+            echo "build-native attempt $i failed; retrying"
+            sleep 15
+          done
+          exit 1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # `check` proves compilation; `build` of the parity-host binary is
+      # the real gate — it links ghostty-vt.lib and the system libraries
+      # the UI shell needs (issue #744 asks for `cargo build`).
+      - name: cargo build herdr-ui + parity host
+        shell: bash
+        run: cargo build -p herdr-ui -p herdr-parity-host
+      # End-to-end bundle check: build-native.ts must produce
+      # native-dist/hoxay-windows-x64/hoxay.exe on Windows (issue #744
+      # bundle/install path).
+      - uses: oven-sh/setup-bun@v2
+      - name: Bundle hoxay-windows-x64
+        shell: bash
+        run: bun scripts/build/native.ts
+      - name: Verify bundle layout
+        shell: bash
+        run: |
+          test -f native-dist/hoxay-windows-x64/hoxay.exe
+          test -f native-dist/hoxay-windows-x64/VERSION.txt
+          ls -la native-dist/hoxay-windows-x64/
+      # CPUI candidate leg (issue #1007): the same bundle path for
+      # `--ui cpui`. Green proves the Windows compile+bundle leg; red
+      # is the tracked platform-gap signal this job exists to surface.
+      - name: Bundle hoxay-cpui-windows-x64
+        shell: bash
+        run: bun scripts/build/native.ts --ui cpui
+      - name: Verify cpui bundle layout
+        shell: bash
+        run: |
+          test -f native-dist/hoxay-cpui-windows-x64/hoxay-cpui.exe
+          test -f native-dist/hoxay-cpui-windows-x64/VERSION.txt
+          grep -q "ui=cpui" native-dist/hoxay-cpui-windows-x64/VERSION.txt
+          ls -la native-dist/hoxay-cpui-windows-x64/
+      # L1a runtime leg (issue #1014): launch the real bundled exe on
+      # Windows — window creation runs the HiddenOverlay chrome path
+      # (WS_CAPTION strip + DWM glass + app-drawn caption buttons), and
+      # the ordered startup marks on stderr prove first frame + bridge
+      # bring-up. windows-latest runners have a window station, so a
+      # GUI app can create its window headfully; a red step here is the
+      # tracked runtime-verification signal, same as the build leg.
+      - name: CPUI window runtime smoke
+        shell: bash
+        run: |
+          set -u
+          PROFILE="$(mktemp -d)"
+          # Env vars are NOT path-converted by MSYS — the native exe
+          # needs a real Windows path for its profile dir.
+          WIN_PROFILE="$(cygpath -w "$PROFILE")"
+          cleanup() { taskkill //F //IM hoxay-cpui.exe >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          # Liveness: 0 alive, 1 confirmed absent, 2 unknown (tasklist
+          # itself failed — keep polling rather than declare death).
+          proc_state() {
+            local out
+            out="$(tasklist //FI "IMAGENAME eq hoxay-cpui.exe" //NH 2>&1)" || return 2
+            printf '%s' "$out" | grep -qi "hoxay-cpui" && return 0
+            return 1
+          }
+          # One attempt: launch, wait for view.firstFrame (90s), grace
+          # window, then assert the ordered-mark + scale contract.
+          # rc: 0 pass, 1 died, 2 timed out, 3 mark contract failed.
+          smoke_attempt() {
+            local n="$1"
+            local LOG="$PROFILE/stderr.$n.log" rc_mark dead=0
+            : > "$LOG"
+            HERDR_T3_CONFIG_DIR="$WIN_PROFILE\\config$n" \
+              ./native-dist/hoxay-cpui-windows-x64/hoxay-cpui.exe \
+              >"$PROFILE/stdout.$n.log" 2>"$LOG" &
+            PID=$!
+            local deadline=$((SECONDS + 90))
+            until grep -q '"stage":"startup.view_firstFrame"' "$LOG" 2>/dev/null; do
+              proc_state
+              case $? in
+                0) dead=0 ;;
+                1) dead=$((dead + 1))
+                   # Two consecutive absent readings — guards the
+                   # spawn-registration race and a single tasklist miss.
+                   if [ "$dead" -ge 2 ]; then
+                     wait "$PID" 2>/dev/null; rc_mark=$?
+                     echo "attempt $n: exited (rc=$rc_mark) before view.firstFrame"
+                     cat "$LOG"; return 1
+                   fi ;;
+              esac
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "attempt $n: timed out waiting for view.firstFrame"
+                cat "$LOG"; return 2
+              fi
+              sleep 1
+            done
+            # Grace window for the bridge marks, then require the
+            # process still alive — a chrome/IME crash after first
+            # frame is a fail.
+            sleep 5
+            proc_state
+            if [ "$?" -eq 1 ]; then
+              wait "$PID" 2>/dev/null; rc_mark=$?
+              echo "attempt $n: died after first frame (rc=$rc_mark)"
+              cat "$LOG"; return 1
+            fi
+            cat "$LOG"
+            # Ordered-mark assertion, same contract as the macOS smoke:
+            # app.init < window.open < view.firstFrame, plus a positive
+            # window.scale mark (the DPI contract row).
+            python - "$(cygpath -w "$LOG")" <<'PY' || return 3
+          import re, sys
+          marks = []
+          scale = None
+          for line in open(sys.argv[1]):
+              m = re.search(r'\{"stage":"startup\.([^"]+)","ms":(\d+)\}', line)
+              if m:
+                  stage = m.group(1)
+                  marks.append(stage)
+                  sm = re.fullmatch(r"window_scale=([0-9.]+)", stage)
+                  if sm:
+                      scale = float(sm.group(1))
+          order = marks
+          required = ["app_init", "window_open", "view_firstFrame"]
+          ok = all(s in order for s in required) and \
+               order.index("app_init") < order.index("window_open") < \
+               order.index("view_firstFrame") and scale is not None and scale > 0
+          print("startup marks:", marks)
+          print("scale_factor:", scale)
+          if not ok:
+              sys.exit("FAIL: startup mark contract not met on Windows")
+          PY
+          }
+          # GUI startup on a shared runner can flake (observed: one
+          # clean pass, one ~200 ms silent death with no stderr) — one
+          # relaunch distinguishes runner flake from a deterministic
+          # defect; a second death fails with both logs above.
+          rc=0
+          smoke_attempt 1 || rc=$?
+          if [ "$rc" -eq 1 ]; then
+            echo "attempt 1 died during startup — one retry for runner flake"
+            sleep 3
+            smoke_attempt 2 || rc=$?
+          fi
+          [ "$rc" -eq 0 ]
+      # Managed-hardware verification leg (issue #938): publish the
+      # smoke-verified bundle so L1a interactive checks (caption ops,
+      # drag, zoom, real IME) can run on registered Windows machines.
+      - name: Upload CPUI Windows bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoxay-cpui-windows-x64
+          path: native-dist/hoxay-cpui-windows-x64/
+          retention-days: 14
+      # Same leg for the shipping GPUI flavor (issue #744): real-machine
+      # launch/attach verification needs the bundle on managed hardware,
+      # not just the windows-latest smoke.
+      - name: Upload GPUI Windows bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoxay-windows-x64
+          path: native-dist/hoxay-windows-x64/
+          retention-days: 14

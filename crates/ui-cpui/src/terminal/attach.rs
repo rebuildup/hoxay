@@ -1,0 +1,988 @@
+//! Per-pane herdr attach binding — the CPUI counterpart of
+//! `herdr-ui`'s `pane_terminal.rs` (`PaneLink` + `PaneIo` + the
+//! `AppView` sync/drain passes), minus the GPUI entity (issue #938,
+//! slice 4b).
+//!
+//! The wire contract is identical to the GPUI leg: every attach-bound
+//! op is a `ClientFrame` JSON (`terminal_input`/`terminal_resize`/
+//! `terminal_mouse`/`terminal_scroll`/`subscribe_terminal`/
+//! `unsubscribe_terminal`/`rpc`) recorded in a bounded diagnostic
+//! ledger before dispatch through the injected send path. Inbound
+//! `terminal_data`/`terminal_mouse_capture`/`terminal_closed` server
+//! frames arrive via the `feed_*` methods — the app layer routes them
+//! by `pane_id` exactly like `AppView` does.
+//!
+//! Egress gating (issue #584) is preserved verbatim through
+//! `herdr_bridge::egress::AttachEgress`: input/mouse ops buffer while
+//! the slot observes and promote via the injected `intent` callback;
+//! engine query replies drain through `egress.reply` without
+//! promoting; a writable→observe demotion discards the queue.
+//!
+//! Recorded gaps versus the GPUI leg (tracked on #938):
+//!
+//! - `pane.link.resolve`/`activate` RPCs and the press tail are wired
+//!   (issue #751); the hover-probe debounce, region install and URL
+//!   open live host-side in `terminal_host.rs`.
+//! - `HostAction::Scroll`/`SelectionChange` carry no host handler on
+//!   the GPUI leg either — they are drained and dropped here too.
+//! - Scroll/IME/focus `HostRequest`s are returned to the view in
+//!   [`AttachPump::requests`]; acting on them is view-side work.
+
+use std::collections::VecDeque;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
+use herdr_bridge::egress::{
+    observe_scroll_target, AttachEgress, AttachEgressOptions, MouseActionKind, ScrollInfo,
+};
+use serde_json::{json, Value};
+use terminal_core::SessionOptions;
+use terminal_surface::HostScrollInfo;
+
+use super::surface::{HostAction, HostRequest, TerminalSurface};
+
+/// Bound on the diagnostic frame ledger — mirrors `PaneLink::OUTBOX_MAX`.
+const OUTBOX_MAX: usize = 512;
+
+/// `rpc` id prefixes — same wire vocabulary as `herdr-ui`'s
+/// `pane_terminal.rs` (`ui-*` for host RPCs, `lnk-*` exempted from
+/// `machine_errors` umbrella handling).
+const LINK_RESOLVE_PREFIX: &str = "lnk-res-";
+/// `pub(crate)` — `terminal_host` matches activate results on it.
+pub(crate) const LINK_ACTIVATE_PREFIX: &str = "lnk-act-";
+
+fn rpc_seq() -> u64 {
+    static N: AtomicU64 = AtomicU64::new(0);
+    N.fetch_add(1, Ordering::Relaxed)
+}
+
+/// The attach-slot probes the egress `writable` gate and the
+/// subscribe-time `writable` decision need. Production wires these to
+/// `SessionHub::pane_writable`/`pane_is_operator`; fixtures use
+/// constants.
+#[derive(Clone)]
+pub struct AttachProbes {
+    /// Live attach-slot writability (writable AttachTerminal vs
+    /// ObserveTerminal).
+    pub writable: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// Whether the session granted this pane the operator role — the
+    /// subscribe-time `writable` flag.
+    pub operator: Arc<dyn Fn() -> bool + Send + Sync>,
+}
+
+/// Send path + slot probes + diagnostic ledger — the CPUI port of
+/// `PaneLink`. `Clone` shares the ledger and probes so egress closures
+/// (`Send`) can carry a channel snapshot like the GPUI leg does.
+#[derive(Clone)]
+pub struct AttachChannel {
+    machine: String,
+    pane_id: String,
+    /// `subscribe_terminal`'s takeover flag (issue #644) — set when the
+    /// user takes over a pane whose attach was refused.
+    takeover: Arc<AtomicBool>,
+    send: Arc<dyn Fn(Value) + Send + Sync>,
+    probes: AttachProbes,
+    outbox: Arc<Mutex<VecDeque<Value>>>,
+}
+
+impl AttachChannel {
+    /// `send` receives the frame JSON; production closes over
+    /// `SessionHub::handle_frame` after `decode_client_frame` (the
+    /// same codec guard the GPUI leg applies in `PaneLink::send`).
+    pub fn new(
+        machine: impl Into<String>,
+        pane_id: impl Into<String>,
+        send: Arc<dyn Fn(Value) + Send + Sync>,
+        probes: AttachProbes,
+    ) -> Self {
+        Self {
+            machine: machine.into(),
+            pane_id: pane_id.into(),
+            takeover: Arc::new(AtomicBool::new(false)),
+            send,
+            probes,
+            outbox: Arc::new(Mutex::new(VecDeque::new())),
+        }
+    }
+
+    /// The diagnostic ledger, oldest first (bounded at [`OUTBOX_MAX`]).
+    pub fn frames(&self) -> Vec<Value> {
+        self.outbox.lock().unwrap().iter().cloned().collect()
+    }
+
+    /// Arm the takeover flag for the next `subscribe_terminal`
+    /// (attach-refusal retry, issue #644).
+    pub fn set_takeover(&self, takeover: bool) {
+        self.takeover.store(takeover, Ordering::Relaxed);
+    }
+
+    pub fn writable(&self) -> bool {
+        (self.probes.writable)()
+    }
+
+    pub fn is_operator(&self) -> bool {
+        (self.probes.operator)()
+    }
+
+    /// Record + dispatch one client frame.
+    fn send_frame(&self, frame: Value) {
+        {
+            let mut log = self.outbox.lock().unwrap();
+            if log.len() >= OUTBOX_MAX {
+                log.pop_front();
+            }
+            log.push_back(frame.clone());
+        }
+        (self.send)(frame);
+    }
+
+    fn rpc_id(prefix: &str) -> String {
+        format!("{prefix}-{}", rpc_seq())
+    }
+
+    fn input(&self, data: &[u8]) {
+        self.send_frame(json!({
+            "type": "terminal_input",
+            "machine": self.machine,
+            "paneId": self.pane_id,
+            "data": herdr_bridge::base64_encode(data),
+        }));
+    }
+
+    fn resize(&self, cols: u32, rows: u32) {
+        self.send_frame(json!({
+            "type": "terminal_resize",
+            "machine": self.machine,
+            "paneId": self.pane_id,
+            "cols": cols,
+            "rows": rows,
+        }));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn mouse(&self, action: &str, button: Option<&str>, column: f64, row: f64, modifiers: u8) {
+        // The v22 codec requires integer cell coordinates.
+        let mut frame = json!({
+            "type": "terminal_mouse",
+            "machine": self.machine,
+            "paneId": self.pane_id,
+            "action": action,
+            "column": column.round() as i64,
+            "row": row.round() as i64,
+            "modifiers": modifiers,
+        });
+        match button {
+            Some(b) => frame["button"] = json!(b),
+            None => frame["button"] = Value::Null,
+        }
+        self.send_frame(frame);
+    }
+
+    fn scroll(
+        &self,
+        direction: &str,
+        lines: u32,
+        column: Option<f64>,
+        row: Option<f64>,
+        modifiers: u8,
+    ) {
+        let mut frame = json!({
+            "type": "terminal_scroll",
+            "machine": self.machine,
+            "paneId": self.pane_id,
+            "direction": direction,
+            "lines": lines,
+            "modifiers": modifiers,
+        });
+        if let (Some(c), Some(r)) = (column, row) {
+            frame["column"] = json!(c.round() as i64);
+            frame["row"] = json!(r.round() as i64);
+        }
+        self.send_frame(frame);
+    }
+
+    fn subscribe(&self, cols: u32, rows: u32, writable: bool) {
+        self.send_frame(json!({
+            "type": "subscribe_terminal",
+            "machine": self.machine,
+            "paneId": self.pane_id,
+            "cols": cols,
+            "rows": rows,
+            "takeover": self.takeover.load(Ordering::Relaxed),
+            "writable": writable,
+        }));
+    }
+
+    fn unsubscribe(&self) {
+        self.send_frame(json!({
+            "type": "unsubscribe_terminal",
+            "machine": self.machine,
+            "paneId": self.pane_id,
+        }));
+    }
+
+    /// `pane.send_input` — mode-aware paste channel (issue #434):
+    /// ESC bytes are blanked so clipboard text cannot terminate a
+    /// server-side bracketed-paste early.
+    fn send_input_text(&self, text: &str) {
+        let sanitized = text.replace('\u{1b}', " ");
+        self.send_frame(json!({
+            "type": "rpc",
+            "id": Self::rpc_id("ui-paste"),
+            "method": "pane.send_input",
+            "params": { "pane_id": self.pane_id, "text": sanitized, "keys": [] },
+            "machine": self.machine,
+        }));
+    }
+
+    /// `pane.scroll` RPC — the v22 scroll authority for observe-mode
+    /// wheel gestures (issue #584/#641).
+    fn scroll_to(&self, offset_from_bottom: i64) {
+        self.send_frame(json!({
+            "type": "rpc",
+            "id": Self::rpc_id("ui-scroll"),
+            "method": "pane.scroll",
+            "params": { "pane_id": self.pane_id, "offset_from_bottom": offset_from_bottom },
+            "machine": self.machine,
+        }));
+    }
+
+    /// `pane.focus` RPC — the link-press tail (`onLinkPointerDown`,
+    /// issue #751).
+    fn focus(&self) {
+        self.send_frame(json!({
+            "type": "rpc",
+            "id": Self::rpc_id("ui-focus"),
+            "method": "pane.focus",
+            "params": { "pane_id": self.pane_id },
+            "machine": self.machine,
+        }));
+    }
+
+    /// `pane.link.resolve` RPC — the debounced hover probe (issue
+    /// #751); the `rpc_result` payload's `regions` install on the
+    /// surface. `col`/`row` are visible-viewport cells
+    /// (`viewport_row` on the wire). Returns the wire id for host-side
+    /// `rpc_result` correlation.
+    fn link_resolve(&self, col: i64, row: i64) -> String {
+        let id = format!("{LINK_RESOLVE_PREFIX}{}", rpc_seq());
+        self.send_frame(json!({
+            "type": "rpc",
+            "id": id,
+            "method": "pane.link.resolve",
+            "params": { "pane_id": self.pane_id, "col": col, "viewport_row": row },
+            "machine": self.machine,
+        }));
+        id
+    }
+
+    /// `pane.link.activate` RPC — release-on-same-cell (issue #751).
+    fn link_activate(&self, col: i64, row: i64) {
+        self.send_frame(json!({
+            "type": "rpc",
+            "id": format!("{LINK_ACTIVATE_PREFIX}{}", rpc_seq()),
+            "method": "pane.link.activate",
+            "params": { "pane_id": self.pane_id, "col": col, "viewport_row": row },
+            "machine": self.machine,
+        }));
+    }
+}
+
+/// Queues owned by the engine session's callbacks, shared with the
+/// attach binding — the [`session_options`] return so the caller can
+/// build `SessionOptions` before the surface exists.
+pub struct AttachSessionParts {
+    /// Engine query-reply bytes (`on_reply`) — drained through
+    /// `egress.reply`, never promoting (issue #584).
+    pub replies: Arc<Mutex<VecDeque<Vec<u8>>>>,
+    /// BEL counter (`on_bell`) — the view turns non-zero counts into
+    /// the 900 ms bell dot (issue #752).
+    pub bells: Arc<AtomicU64>,
+    /// OSC 52 clipboard writes (`on_clipboard_write`) — decoded
+    /// `text/*` payloads queued for the host's platform clipboard.
+    pub clip_writes: Arc<Mutex<Vec<String>>>,
+}
+
+/// Build the `SessionOptions` for one attach-bound pane — port of
+/// `pane_terminal.rs::session_options`: default grid (the surface
+/// re-measures on first paint and `terminal_resize` corrects the pty),
+/// `scrollback_lines` from terminal settings, reply/bell queues.
+pub fn session_options(scrollback_lines: u32) -> (SessionOptions, AttachSessionParts) {
+    let replies: Arc<Mutex<VecDeque<Vec<u8>>>> = Arc::new(Mutex::new(VecDeque::new()));
+    let bells = Arc::new(AtomicU64::new(0));
+    let clip_writes: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let replies_cb = Arc::clone(&replies);
+    let bells_cb = Arc::clone(&bells);
+    let clip_cb = Arc::clone(&clip_writes);
+    let mut options = SessionOptions {
+        scrollback_lines: Some(scrollback_lines),
+        ..SessionOptions::default()
+    };
+    options.callbacks.on_reply = Some(Box::new(move |bytes: &[u8]| {
+        replies_cb.lock().unwrap().push_back(bytes.to_vec());
+        Ok(())
+    }));
+    options.callbacks.on_bell = Some(Box::new(move || {
+        bells_cb.fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    }));
+    // OSC 52 — `PaneTerminal`'s `onClipboardWrite`: first `text/*`
+    // mime wins, decoded and handed to the host clipboard. Writes
+    // with no text part are dropped like the TS `.find` miss.
+    options.callbacks.on_clipboard_write = Some(Box::new(move |effect| {
+        if let Some(content) = effect
+            .contents
+            .iter()
+            .find(|c| c.mime.starts_with("text/"))
+        {
+            clip_cb
+                .lock()
+                .unwrap()
+                .push(String::from_utf8_lossy(&content.data).into_owned());
+        }
+        Ok(())
+    }));
+    (
+        options,
+        AttachSessionParts {
+            replies,
+            bells,
+            clip_writes,
+        },
+    )
+}
+
+/// What one [`TerminalAttach::pump`] produced for the view: repaint
+/// requests, blink-timer control and view-side `HostRequest`s.
+#[derive(Default)]
+pub struct AttachPump {
+    /// a frame was requested (`ScheduleFrame` seen)
+    pub repaint: bool,
+    /// arm the cursor-blink timer with this delay
+    pub blink_arm_ms: Option<u32>,
+    /// disarm the cursor-blink timer
+    pub blink_disarm: bool,
+    /// view-side requests (IME anchor/view, focus, pointer capture,
+    /// prevent-default) — acting on them is the host's job
+    pub requests: Vec<HostRequest>,
+}
+
+/// One mounted pane terminal's attach binding: surface + channel +
+/// egress gate + scroll/subscribe bookkeeping — the framework-free
+/// core of `PaneTerminal`/`PaneIo`.
+pub struct TerminalAttach {
+    /// The mounted surface — the view feeds pointer/key input and
+    /// paints through this.
+    pub surface: TerminalSurface,
+    channel: AttachChannel,
+    egress: AttachEgress,
+    /// Server-authoritative scroll position for observe-mode wheel
+    /// targets (`observe_scroll_target` input) — the app updates it
+    /// from `pane.scroll` replies/`pane.scroll_changed`/snapshot.
+    scroll: ScrollInfo,
+    /// Latest grid the surface measured — subscribe carries it, later
+    /// changes go out as `terminal_resize`.
+    grid: Option<(u32, u32)>,
+    /// `subscribe_terminal` has been sent for the current attach.
+    subscribed: bool,
+    /// Last writable state seen by [`Self::sync`] — a true→false
+    /// transition discards the egress queue (demotion, issue #584).
+    last_writable: bool,
+    /// Engine/attach death reason, surfaced as an honest pane badge.
+    pub dead: Option<String>,
+    /// Diagnostics: history-page fetches the data plane asked for that
+    /// could not be delivered (no v22 wire form).
+    pub history_fetches_dropped: u64,
+    /// Engine query replies queued by [`session_options`]' `on_reply` —
+    /// drained through `egress.reply` in [`Self::sync`].
+    replies: Arc<Mutex<VecDeque<Vec<u8>>>>,
+    /// Clipboard sink for `SelectionCommit` — the view supplies the
+    /// platform clipboard; `None` drops commits like an unwired host.
+    write_clipboard: Option<Rc<dyn Fn(String)>>,
+    /// Operating-intent promotion — production wires
+    /// `SessionHub::operator_intent`.
+    operator_intent: Option<Arc<dyn Fn() + Send + Sync>>,
+}
+
+impl TerminalAttach {
+    /// Bind an attach channel to a mounted surface. `scroll` seeds the
+    /// observe-mode wheel target bookkeeping; `replies` is the queue
+    /// from [`session_options`]; `write_clipboard` receives committed
+    /// selections; `operator_intent` promotes the pane on first input.
+    pub fn new(
+        surface: TerminalSurface,
+        channel: AttachChannel,
+        scroll: ScrollInfo,
+        replies: Arc<Mutex<VecDeque<Vec<u8>>>>,
+        write_clipboard: Option<Rc<dyn Fn(String)>>,
+        operator_intent: Option<Arc<dyn Fn() + Send + Sync>>,
+    ) -> Self {
+        let writable_probe = Arc::clone(&channel.probes.writable);
+        let egress = AttachEgress::new(AttachEgressOptions {
+            writable: Box::new(move || writable_probe()),
+            intent: operator_intent
+                .clone()
+                .map(|f| Box::new(move || f()) as Box<dyn Fn() + Send + Sync>),
+        });
+        Self {
+            surface,
+            channel,
+            egress,
+            scroll,
+            grid: None,
+            subscribed: false,
+            last_writable: false,
+            dead: None,
+            history_fetches_dropped: 0,
+            replies,
+            write_clipboard,
+            operator_intent,
+        }
+    }
+
+    /// Diagnostic frame ledger (oldest first).
+    pub fn frames(&self) -> Vec<Value> {
+        self.channel.frames()
+    }
+
+    /// Borrow the channel — takeover flag, probes, machine/pane ids.
+    pub fn channel(&self) -> &AttachChannel {
+        &self.channel
+    }
+
+    /// Mutable channel access (takeover arming on attach refusal).
+    pub fn channel_mut(&mut self) -> &mut AttachChannel {
+        &mut self.channel
+    }
+
+    /// Update the observe-mode scroll bookkeeping (`pane.scroll`
+    /// replies, `pane.scroll_changed`, snapshot seed).
+    pub fn set_scroll(&mut self, info: ScrollInfo) {
+        self.scroll = info;
+    }
+
+    /// Mirror of the GPUI subscribe pass: send `subscribe_terminal`
+    /// once, carrying the measured grid (80x24 default until the first
+    /// `on_resize`), `writable` from the operator probe, then flush
+    /// buffered egress ops behind it.
+    pub fn subscribe(&mut self) {
+        if self.subscribed {
+            return;
+        }
+        let (cols, rows) = self.grid.unwrap_or((80, 24));
+        let writable = self.channel.is_operator();
+        self.channel.subscribe(cols, rows, writable);
+        self.subscribed = true;
+        self.last_writable = writable;
+        self.egress.flush();
+    }
+
+    /// Whether `subscribe_terminal` is currently armed — the host's
+    /// forensics attach-ledger notes the subscribe/unsubscribe
+    /// transitions (issue #715 port).
+    pub fn is_subscribed(&self) -> bool {
+        self.subscribed
+    }
+
+    /// Whether a surface `Resize` has populated the measured grid —
+    /// `subscribe()` only carries real dimensions once this is true;
+    /// before it, subscribe falls back to (80, 24) and an observe
+    /// attach renders at that announced size (#1015).
+    pub fn has_grid(&self) -> bool {
+        self.grid.is_some()
+    }
+
+    /// Send `unsubscribe_terminal` and mark the slot unsubscribed.
+    /// The surface itself stays mounted — disposal is the view's call,
+    /// like GPUI's detach path.
+    pub fn unsubscribe(&mut self) {
+        if !self.subscribed {
+            return;
+        }
+        self.channel.unsubscribe();
+        self.subscribed = false;
+        self.last_writable = false;
+        self.egress.discard();
+    }
+
+    /// Per-tick housekeeping — port of `AppView::sync_terminal_io`:
+    /// drain engine query replies through `egress.reply`, detect
+    /// writable→observe demotion (discard the queue), flush buffered
+    /// ops once the slot is writable.
+    pub fn sync(&mut self) {
+        loop {
+            let next = self.replies.lock().unwrap().pop_front();
+            let Some(bytes) = next else { break };
+            let data = bytes.clone();
+            let len = data.len();
+            let channel = self.channel.clone();
+            self.egress.reply(move || channel.input(&data), len);
+        }
+        let writable = self.channel.writable();
+        if self.last_writable && !writable {
+            self.egress.discard();
+        }
+        self.last_writable = writable;
+        self.egress.flush();
+    }
+
+    /// Drain the surface's host output into attach frames and view
+    /// requests — port of `PaneTerminal`'s `SurfaceHandlers` closures.
+    /// Call after any surface op that can queue effects.
+    pub fn pump(&mut self) -> AttachPump {
+        let mut out = AttachPump::default();
+        // `ScrollRequest` can queue fresh output (the local-scroll
+        // fallback), so drain until the queues stay empty — bounded to
+        // keep a pathological effect loop from spinning forever.
+        for _ in 0..8 {
+            let (actions, requests) = self.surface.take_host_output();
+            out.requests.extend(requests);
+            if actions.is_empty() {
+                break;
+            }
+            for action in actions {
+                self.dispatch(action, &mut out);
+            }
+        }
+        out
+    }
+
+    fn dispatch(&mut self, action: HostAction, out: &mut AttachPump) {
+        match action {
+            HostAction::Input { bytes } => {
+                let data = bytes.clone();
+                let len = data.len();
+                let channel = self.channel.clone();
+                self.egress.input(move || channel.input(&data), len);
+            }
+            HostAction::MouseReport {
+                action: kind,
+                button,
+                column,
+                row,
+                modifiers,
+            } => {
+                let mouse_kind = match kind {
+                    "press" | "repeat" => MouseActionKind::Press,
+                    "release" => MouseActionKind::Release,
+                    "motion" => MouseActionKind::Motion,
+                    _ => MouseActionKind::Moved,
+                };
+                let action_str = kind.to_string();
+                let button_owned = button.map(|b| b.to_string());
+                let channel = self.channel.clone();
+                self.egress.mouse(mouse_kind, move || {
+                    channel.mouse(&action_str, button_owned.as_deref(), column, row, modifiers);
+                });
+            }
+            HostAction::Wheel {
+                direction,
+                lines,
+                column,
+                row,
+                modifiers,
+            } => {
+                // Writable → AttachScroll (`terminal_scroll`); observe →
+                // `pane.scroll` RPC — scrolling history is viewing,
+                // never operating intent (issue #584).
+                if self.channel.writable() {
+                    self.channel
+                        .scroll(direction, lines, column, row, modifiers);
+                    return;
+                }
+                let signed = if direction == "down" {
+                    lines as i64
+                } else {
+                    -(lines as i64)
+                };
+                if let Some(target) = observe_scroll_target(self.scroll, signed) {
+                    self.channel.scroll_to(target);
+                }
+            }
+            HostAction::ScrollRequest { direction, lines } => {
+                // No authoritative-viewport wire form on protocol v22 —
+                // the GPUI fallback scrolls the local kept history.
+                let delta = if direction == "up" {
+                    lines as i64
+                } else {
+                    -(lines as i64)
+                };
+                let _ = self.surface.scroll_by(delta);
+            }
+            HostAction::SelectionChange { .. } | HostAction::Scroll { .. } => {
+                // No host handler on the GPUI leg either — dropped.
+            }
+            HostAction::SelectionCommit { text } => {
+                if let Some(write) = &self.write_clipboard {
+                    write(text.clone());
+                    self.surface.play_copy_fx();
+                }
+            }
+            HostAction::Resize { cols, rows } => {
+                self.grid = Some((cols, rows));
+                if self.subscribed {
+                    self.channel.resize(cols, rows);
+                }
+            }
+            HostAction::Dead { message } => {
+                self.dead = Some(message);
+            }
+            HostAction::ScheduleFrame => out.repaint = true,
+            HostAction::BlinkArm { delay_ms } => out.blink_arm_ms = Some(delay_ms),
+            HostAction::BlinkDisarm => out.blink_disarm = true,
+            HostAction::LinkPress { .. } => {
+                // TS `onLinkPointerDown`: link activation is explicit
+                // pane intent — promote, then focus.
+                if let Some(intent) = &self.operator_intent {
+                    intent();
+                }
+                self.channel.focus();
+            }
+            HostAction::LinkActivate { col, row } => {
+                self.channel.link_activate(col, row);
+            }
+        }
+    }
+
+    // ---- inbound server frames (routed by the app layer) -------------
+
+    /// `terminal_data` payload bytes → engine write.
+    pub fn feed_data(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.surface.write(bytes)
+    }
+
+    /// `terminal_mouse_capture` → engine mouse-capture mode.
+    pub fn feed_mouse_capture(&mut self, enabled: bool) -> Result<(), String> {
+        self.surface.set_mouse_capture(Some(enabled))
+    }
+
+    /// `terminal_closed` → honest dead state; the view shows the
+    /// placeholder badge like the GPUI leg.
+    pub fn feed_closed(&mut self, reason: Option<String>) {
+        self.dead = Some(reason.unwrap_or_else(|| "closed".to_string()));
+        self.subscribed = false;
+    }
+
+    /// `pane.scroll_changed` → engine viewport projection.
+    pub fn feed_host_scroll(&mut self, info: HostScrollInfo) -> Result<(), String> {
+        self.surface.host_scroll_changed(info)
+    }
+
+    /// Paste text → `pane.send_input` RPC (bracketed-paste decision is
+    /// server-side; the attach stream carries no DECSET state). Paste is
+    /// explicit operating intent — an observing pane promotes first
+    /// (`PaneTerminal.onPasteText`, issue #584).
+    pub fn paste_text(&mut self, text: &str) {
+        if !self.channel.writable() {
+            if let Some(intent) = &self.operator_intent {
+                intent();
+            }
+        }
+        self.channel.send_input_text(text);
+    }
+
+    /// `pane.link.resolve` hover probe — returns the wire id the host
+    /// correlates back through `rpc_result` (issue #751).
+    pub fn link_resolve(&mut self, col: i64, row: i64) -> String {
+        self.channel.link_resolve(col, row)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cpui::{FontKind, FontSet, Input};
+    use terminal_surface::{MeasureInput, SurfaceRect};
+
+    use crate::terminal::surface::SurfaceConfig;
+
+    /// Recording send sink + flag probes — the fixture stand-in for a
+    /// `SessionHub`.
+    struct Fixture {
+        sent: Arc<Mutex<Vec<Value>>>,
+        writable: Arc<AtomicBool>,
+        operator: Arc<AtomicBool>,
+        intents: Arc<AtomicU64>,
+    }
+
+    impl Fixture {
+        fn new(writable: bool, operator: bool) -> Self {
+            Self {
+                sent: Arc::new(Mutex::new(Vec::new())),
+                writable: Arc::new(AtomicBool::new(writable)),
+                operator: Arc::new(AtomicBool::new(operator)),
+                intents: Arc::new(AtomicU64::new(0)),
+            }
+        }
+
+        fn channel(&self) -> AttachChannel {
+            let sent = Arc::clone(&self.sent);
+            let writable = Arc::clone(&self.writable);
+            let operator = Arc::clone(&self.operator);
+            AttachChannel::new(
+                "local",
+                "w1:p1",
+                Arc::new(move |frame: Value| sent.lock().unwrap().push(frame)),
+                AttachProbes {
+                    writable: Arc::new(move || writable.load(Ordering::Relaxed)),
+                    operator: Arc::new(move || operator.load(Ordering::Relaxed)),
+                },
+            )
+        }
+
+        fn attach(&self) -> TerminalAttach {
+            let (options, parts) = session_options(1000);
+            let mut surface = TerminalSurface::new(
+                options,
+                SurfaceConfig {
+                    has_on_mouse: true,
+                    has_on_wheel: true,
+                    ..SurfaceConfig::default()
+                },
+                &FontSet::default(),
+                FontKind::Mono,
+            )
+            .expect("surface");
+            surface
+                .measure_host(MeasureInput {
+                    host_width: 144.0,
+                    host_height: 57.6,
+                    advance: 7.2,
+                    probe_line_height: 14.4,
+                    dpr: 1.0,
+                })
+                .expect("measure");
+            let intents = Arc::clone(&self.intents);
+            TerminalAttach::new(
+                surface,
+                self.channel(),
+                ScrollInfo { offset: 0, max: 0 },
+                parts.replies,
+                None,
+                Some(Arc::new(move || {
+                    intents.fetch_add(1, Ordering::Relaxed);
+                })),
+            )
+        }
+
+        fn frames(&self) -> Vec<Value> {
+            self.sent.lock().unwrap().clone()
+        }
+
+        fn types(&self) -> Vec<String> {
+            self.frames()
+                .iter()
+                .filter_map(|f| f.get("type").and_then(Value::as_str).map(str::to_string))
+                .collect()
+        }
+    }
+
+    fn type_text(t: &mut TerminalAttach, text: &str) {
+        let mut input = Input::default();
+        input.text.push_str(text);
+        t.surface.feed_input(&input).expect("feed");
+        t.pump();
+    }
+
+    #[test]
+    fn subscribe_carries_operator_flag_and_takeover() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.channel().set_takeover(true);
+        // subscribe needs &mut for interior mutability only via channel —
+        // takeover lives behind AtomicBool so a shared ref arms it.
+        t.subscribe();
+        t.subscribe(); // idempotent
+        let frames = f.frames();
+        assert_eq!(frames.len(), 1);
+        assert_eq!(frames[0]["type"], "subscribe_terminal");
+        assert_eq!(frames[0]["writable"], true);
+        assert_eq!(frames[0]["takeover"], true);
+        assert_eq!(frames[0]["paneId"], "w1:p1");
+    }
+
+    #[test]
+    fn writable_input_flushes_terminal_input_frame() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        type_text(&mut t, "hi");
+        let frames = f.frames();
+        let input = frames
+            .iter()
+            .find(|fr| fr["type"] == "terminal_input")
+            .expect("terminal_input frame");
+        assert_eq!(
+            herdr_bridge::base64_decode(input["data"].as_str().unwrap()),
+            Some(b"hi".to_vec())
+        );
+    }
+
+    #[test]
+    fn observe_mode_buffers_input_until_promotion() {
+        let f = Fixture::new(false, false);
+        let mut t = f.attach();
+        t.subscribe();
+        assert_eq!(f.frames()[0]["writable"], false);
+        type_text(&mut t, "hi");
+        // Buffered: intent fired, no terminal_input frame yet.
+        assert_eq!(f.intents.load(Ordering::Relaxed), 1);
+        assert!(!f.types().contains(&"terminal_input".to_string()));
+        // Promotion: writable flips, sync flushes behind the mode flip.
+        f.writable.store(true, Ordering::Relaxed);
+        t.sync();
+        assert!(f.types().contains(&"terminal_input".to_string()));
+    }
+
+    #[test]
+    fn demotion_discards_buffered_ops() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        // Demote before any input: last_writable true→false must not
+        // corrupt state; then observe-mode input buffers.
+        f.writable.store(false, Ordering::Relaxed);
+        t.sync();
+        type_text(&mut t, "stale");
+        assert!(!f.types().contains(&"terminal_input".to_string()));
+        // Re-promote: the buffered op flushes (it was queued in the
+        // current observe epoch, not a stale one).
+        f.writable.store(true, Ordering::Relaxed);
+        t.sync();
+        assert!(f.types().contains(&"terminal_input".to_string()));
+    }
+
+    #[test]
+    fn observe_wheel_sends_pane_scroll_rpc_not_terminal_scroll() {
+        let f = Fixture::new(false, false);
+        let mut t = f.attach();
+        t.set_scroll(ScrollInfo { offset: 4, max: 10 });
+        t.subscribe();
+        // Drive a wheel HostAction through the surface: pointer over
+        // the rect then scroll.
+        let rect = SurfaceRect {
+            left: 0.0,
+            top: 0.0,
+        };
+        let mut input = Input::default();
+        input.pointer = Some((10.0, 10.0));
+        input.scroll = 48.0; // ~3 lines down at 14.4px line height
+        t.surface.feed_pointer(&input, rect).expect("wheel");
+        t.surface.tick_frame(16.0).expect("tick");
+        t.pump();
+        let frames = f.frames();
+        assert!(
+            frames
+                .iter()
+                .any(|fr| fr["type"] == "rpc" && fr["method"] == "pane.scroll"),
+            "observe wheel must emit pane.scroll rpc: {frames:?}"
+        );
+        assert!(
+            !frames.iter().any(|fr| fr["type"] == "terminal_scroll"),
+            "observe wheel must not emit terminal_scroll: {frames:?}"
+        );
+    }
+
+    #[test]
+    fn writable_wheel_sends_terminal_scroll() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        let rect = SurfaceRect {
+            left: 0.0,
+            top: 0.0,
+        };
+        let mut input = Input::default();
+        input.pointer = Some((10.0, 10.0));
+        input.scroll = 48.0;
+        t.surface.feed_pointer(&input, rect).expect("wheel");
+        t.surface.tick_frame(16.0).expect("tick");
+        t.pump();
+        let frames = f.frames();
+        assert!(
+            frames.iter().any(|fr| fr["type"] == "terminal_scroll"),
+            "writable wheel must emit terminal_scroll: {frames:?}"
+        );
+    }
+
+    #[test]
+    fn resize_after_subscribe_emits_terminal_resize() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        // A different grid measure resizes the engine → Resize action.
+        t.surface
+            .measure_host(MeasureInput {
+                host_width: 288.0,
+                host_height: 115.2,
+                advance: 7.2,
+                probe_line_height: 14.4,
+                dpr: 1.0,
+            })
+            .expect("remeasure");
+        t.pump();
+        assert!(
+            f.types().contains(&"terminal_resize".to_string()),
+            "frames: {:?}",
+            f.types()
+        );
+    }
+
+    #[test]
+    fn feed_closed_marks_dead_and_unsubscribes() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        t.feed_closed(Some("pane gone".into()));
+        assert_eq!(t.dead.as_deref(), Some("pane gone"));
+        t.unsubscribe(); // already unsubscribed — no duplicate frame
+        let unsubs = f
+            .frames()
+            .iter()
+            .filter(|fr| fr["type"] == "unsubscribe_terminal")
+            .count();
+        assert_eq!(unsubs, 0);
+    }
+
+    #[test]
+    fn paste_text_emits_mode_aware_rpc() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.paste_text("a\u{1b}[200~b");
+        let frames = f.frames();
+        let rpc = frames
+            .iter()
+            .find(|fr| fr["type"] == "rpc" && fr["method"] == "pane.send_input")
+            .expect("pane.send_input rpc");
+        // ESC is blanked — clipboard text cannot break the server-side
+        // bracketed-paste wrapper.
+        assert_eq!(rpc["params"]["text"], "a [200~b");
+    }
+
+    #[test]
+    fn paste_promotes_observing_pane_only() {
+        // Observe mode: paste is operating intent (issue #584) — the
+        // pane promotes even though `pane.send_input` bypasses the
+        // attach stream.
+        let observing = Fixture::new(false, false);
+        let mut t = observing.attach();
+        t.paste_text("hi");
+        assert_eq!(observing.intents.load(Ordering::Relaxed), 1);
+
+        // Already writable: no promotion needed.
+        let writable = Fixture::new(true, true);
+        let mut t = writable.attach();
+        t.paste_text("hi");
+        assert_eq!(writable.intents.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
+    fn inbound_data_reaches_engine_and_pump_repaints() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.feed_data(b"hello\r\n").expect("write");
+        let out = t.pump();
+        assert!(out.repaint, "engine output must request a repaint");
+    }
+}
