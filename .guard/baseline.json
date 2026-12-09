@@ -170,6 +170,18 @@
       "message": "pane_id"
     },
     {
+      "rule": "rules/code/lint-baseline",
+      "path": "spikes/src/main.rs",
+      "code": "clippy::single_char_add_str",
+      "message": "calling `push_str()` using a single-character string literal"
+    },
+    {
+      "rule": "rules/code/lint-baseline",
+      "path": "spikes/src/main.rs",
+      "code": "clippy::unnecessary_cast",
+      "message": "casting to the same type is unnecessary (`u32` -> `u32`)"
+    },
+    {
       "rule": "rules/code/registered-abbreviations-rust",
       "path": "crates/herdr-ui/src/lib.rs",
       "code": "rust-registered-long-form-token",
