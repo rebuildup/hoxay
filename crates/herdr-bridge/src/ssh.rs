@@ -1511,6 +1511,10 @@ impl PluginHost for SshPluginHost {
             stdout: result.stdout,
             stderr: result.stderr,
             timed_out: result.timed_out,
+            // Remote transports have no abort channel yet (#1102): the
+            // exec stays bounded by `timeout_ms`; the service-level
+            // cancel still ends the *request* at the next checkpoint.
+            cancelled: false,
             error,
         }
     }

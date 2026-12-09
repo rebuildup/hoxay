@@ -65,6 +65,12 @@ describe("plugin contract frames (ADR-0011)", () => {
     expect(isClientFrame({ ...base, timeout_ms: 700_000 })).toBe(false);
   });
 
+  test("plugin_cancel validates a bare request id (issue #1102)", () => {
+    expect(isClientFrame({ type: "plugin_cancel", id: "1" })).toBe(true);
+    expect(isClientFrame({ type: "plugin_cancel", id: 1 })).toBe(false);
+    expect(isClientFrame({ type: "plugin_cancel" })).toBe(false);
+  });
+
   test("plugin_call validates bounded stdin (issue #458)", () => {
     const base = { type: "plugin_call", id: "1", plugin: "rebuildup.textgen", command: "generate" };
     expect(isClientFrame({ ...base, stdin: "{}" })).toBe(true);

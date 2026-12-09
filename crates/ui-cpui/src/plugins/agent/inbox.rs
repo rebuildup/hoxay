@@ -68,7 +68,8 @@ pub enum PluginBoundaryReason {
     Unreachable,
 }
 
-/// `pluginBoundaryReason` — `plugin_timeout` and `plugin_exec_failed`
+/// `pluginBoundaryReason` — `plugin_timeout`, `plugin_cancelled` and
+/// `plugin_exec_failed`
 /// map to `unreachable`: the plugin process could not be reached to
 /// completion — never a plugin-reported domain failure. `plugin_error`
 /// is deliberately absent: it is the plugin's own generic failure.
@@ -81,6 +82,7 @@ pub fn plugin_boundary_reason(code: &str) -> Option<PluginBoundaryReason> {
         }
         "plugin_host_unreachable"
         | "plugin_timeout"
+        | "plugin_cancelled"
         | "plugin_exec_failed"
         | "machine_unavailable"
         | "connect_failed"

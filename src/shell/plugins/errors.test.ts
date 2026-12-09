@@ -20,6 +20,7 @@ describe("pluginBoundaryReason (issue #538)", () => {
     for (const code of [
       "plugin_host_unreachable",
       "plugin_timeout",
+      "plugin_cancelled",
       "plugin_exec_failed",
       "machine_unavailable",
       "connect_failed",

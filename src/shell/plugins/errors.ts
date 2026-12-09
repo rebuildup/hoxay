@@ -5,7 +5,7 @@
  * as an error `code`. The bridge emits a fixed boundary vocabulary
  * (`plugin_not_installed`, `plugin_disabled`, `plugin_incompatible`,
  * `plugin_unsupported_command`, `plugin_bad_output`, `plugin_timeout`,
- * `plugin_exec_failed`, `plugin_host_unreachable`, `machine_unavailable`,
+ * `plugin_cancelled`, `plugin_exec_failed`, `plugin_host_unreachable`, `machine_unavailable`,
  * `connect_failed`, `unreachable`) while plugins contribute their own
  * contract `kind`/`code` values. Before this module each surface
  * re-implemented the same switch and drifted: `plugin_timeout` and
@@ -70,6 +70,7 @@ const BOUNDARY_REASONS: Readonly<Record<string, PluginBoundaryReason>> = {
   plugin_bad_output: "incompatible",
   plugin_host_unreachable: "unreachable",
   plugin_timeout: "unreachable",
+  plugin_cancelled: "unreachable",
   plugin_exec_failed: "unreachable",
   machine_unavailable: "unreachable",
   connect_failed: "unreachable",

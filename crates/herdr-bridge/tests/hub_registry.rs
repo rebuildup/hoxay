@@ -70,6 +70,7 @@ impl PluginHost for FakeHost {
                 .unwrap(),
                 stderr: String::new(),
                 timed_out: false,
+                cancelled: false,
                 error: None,
             };
         }
@@ -82,6 +83,7 @@ impl PluginHost for FakeHost {
                 .unwrap(),
                 stderr: String::new(),
                 timed_out: false,
+                cancelled: false,
                 error: None,
             };
         }
@@ -90,6 +92,7 @@ impl PluginHost for FakeHost {
             stdout: serde_json::to_string(&json!({ "ok": true, "via": "box" })).unwrap(),
             stderr: String::new(),
             timed_out: false,
+            cancelled: false,
             error: None,
         }
     }
