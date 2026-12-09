@@ -114,7 +114,8 @@ function heartbeat(): void {
         // which surfaces here as lagMs≈60s with a healthy main thread.
         // visibilityState lets forensics tell throttling from a real
         // main-thread block (a real block also stalls CDP evaluate).
-        visibilityState: document.visibilityState,
+        visibilityState:
+          typeof document === "undefined" ? "unknown" : document.visibilityState,
       },
       {
         forward: true,

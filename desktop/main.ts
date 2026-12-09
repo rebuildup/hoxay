@@ -18,6 +18,7 @@ import { basename, isAbsolute, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ClientFrame, ServerFrame, SessionSnapshot } from "../shared/protocol.ts";
 import { isClientFrame } from "../shared/protocol.ts";
+import { acquireSessionLock, sessionLockDir } from "../shared/sessionLock.ts";
 import { protocolCodecWasm } from "../shared/protocolWasm.ts";
 import { fetchSnapshot } from "../server/bridge/core.ts";
 import { MachineManager } from "../server/machine/manager.ts";
@@ -544,6 +545,40 @@ function ensureManager(): void {
   manager = new MachineManager({ send });
   manager.start();
 }
+
+// Issue #1085: one product instance per herdr session. Two hoxay
+// processes against one session fight over the operator role and the
+// pane focus, and one of the windows silently stops responding.
+//
+// The lock is keyed by the herdr *session*, not by the app instance:
+// Electron's `requestSingleInstanceLock` is per userData dir and would
+// also block a legitimate second hoxay against a different session.
+// The herdr session is the thing that must not be attached twice.
+//
+// A second instance does not kill the first and does not touch the
+// herdr server (ADR-0039) — it reports the conflict and leaves.
+//
+// The lock roots at the herdr socket's directory, not the app's state
+// dir: the native host keeps its state under `herdr-t3` while Electron
+// uses `hoxay`/`hoxay-dev`, and per-app roots would let the two
+// backends attach to one session simultaneously. Keying on the socket
+// location makes every backend and profile guard the same session
+// (issue #1085).
+const sessionSocket = herdrSocketPath();
+const sessionLockRoot = sessionLockDir(sessionSocket);
+const sessionLock =
+  sessionLockRoot === undefined
+    ? { alreadyRunning: false as const, ownerPid: undefined, release: () => {} }
+    : acquireSessionLock(sessionLockRoot, sessionSocket);
+if (sessionLock.alreadyRunning) {
+  console.error(
+    `hoxay: another hoxay instance (pid ${sessionLock.ownerPid}) already owns this herdr session; not starting a second one`,
+  );
+  app.exit(2);
+}
+app.on("will-quit", () => {
+  sessionLock.release();
+});
 
 app.whenReady().then(() => {
   const appDataDir = app.getPath("appData");

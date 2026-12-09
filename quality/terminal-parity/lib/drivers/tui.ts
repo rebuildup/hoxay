@@ -1,7 +1,7 @@
 /**
  * herdr TUI (baseline) side of the comparison (issue #640).
  *
- * The TUI is driven through a pty by `tui/pty.py`; this module owns
+ * The TUI is driven through a pty by `tui/pty_driver.py`; this module owns
  * the client side of that protocol and keeps a *screen model* of the TUI
  * so an operation can be judged by what the user actually sees, not by
  * how many bytes came back.
@@ -17,7 +17,7 @@ import { GhosttyEngine, GhosttyModule } from "../../../../shared/ghostty/engine.
 
 const REPO_ROOT = join(import.meta.dir, "..", "..", "..", "..");
 const WASM_PATH = join(REPO_ROOT, "shared", "ghostty", "libghostty-vt.wasm");
-const DRIVER_PATH = join(REPO_ROOT, "quality", "terminal-parity", "tui", "pty.py");
+const DRIVER_PATH = join(REPO_ROOT, "quality", "terminal-parity", "tui", "pty_driver.py");
 
 export class TuiDriverError extends Error {}
 

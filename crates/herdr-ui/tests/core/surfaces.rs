@@ -438,15 +438,15 @@ fn palette_refocus_pane_rows_arm_deferred_focus() {
 #[test]
 fn terminal_settings_sync_skips_unchanged_renders() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) = mount(&mut cx);
-    redraw(&mut vcx);
+    let (view, vcx) = mount(&mut cx);
+    redraw(vcx);
 
     let terms = view.read_with(&vcx.cx, |v, _| v.terminal_count());
     assert!(terms >= 1, "fixture mounts at least one terminal");
     let pushes = |vcx: &mut gpui::VisualTestContext| {
         view.read_with(&vcx.cx, |v, _| v.terminal_settings_pushes())
     };
-    let mounted = pushes(&mut vcx);
+    let mounted = pushes(vcx);
     assert!(
         mounted >= terms as u64,
         "mount applies settings once per terminal"
@@ -455,25 +455,25 @@ fn terminal_settings_sync_skips_unchanged_renders() {
     // Steady-state renders: zero engine pushes.
     for _ in 0..3 {
         view.update(&mut vcx.cx, |_, cx| cx.notify());
-        redraw(&mut vcx);
+        redraw(vcx);
     }
     assert_eq!(
-        pushes(&mut vcx),
+        pushes(vcx),
         mounted,
         "unchanged settings must not re-push to surfaces"
     );
 
     // A real settings change re-applies once per mounted terminal.
     vcx.simulate_keystrokes(palette_chord());
-    redraw(&mut vcx);
-    click_selector(&mut vcx, "palette.action.settings");
-    redraw(&mut vcx);
-    click_selector(&mut vcx, "settings.nav.terminal");
-    redraw(&mut vcx);
-    click_selector(&mut vcx, "settings.font-size.plus");
-    redraw(&mut vcx);
+    redraw(vcx);
+    click_selector(vcx, "palette.action.settings");
+    redraw(vcx);
+    click_selector(vcx, "settings.nav.terminal");
+    redraw(vcx);
+    click_selector(vcx, "settings.font-size.plus");
+    redraw(vcx);
 
-    let after = pushes(&mut vcx);
+    let after = pushes(vcx);
     assert_eq!(
         after - mounted,
         terms as u64,

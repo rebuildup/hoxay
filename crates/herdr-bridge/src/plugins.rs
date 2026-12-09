@@ -189,6 +189,13 @@ pub trait PluginHost: Send + Sync {
     fn herdr_argv(&self) -> Vec<String> {
         vec!["herdr".to_string()]
     }
+    /// Whether plugin argv executes on this host's own filesystem.
+    /// Only local hosts may use the legacy `src/cli.ts` fallback,
+    /// which probes the local fs (#1082); a remote root's layout is
+    /// not visible from here and keeps the contract binary argv.
+    fn plugin_local(&self) -> bool {
+        false
+    }
 }
 
 /// Build the child environment for a plugin exec — `pluginChildEnv` in
@@ -289,6 +296,10 @@ impl LocalPluginHost {
 }
 
 impl PluginHost for LocalPluginHost {
+    fn plugin_local(&self) -> bool {
+        true
+    }
+
     fn plugin_socket(&self) -> Option<&str> {
         Some(&self.plugin_socket)
     }
@@ -2076,10 +2087,12 @@ fn plugin_max_concurrent_execs() -> usize {
 /// Contract CLI argv (issue #1061): `<plugin_root>/bin/<name>
 /// <command> [args] [--socket|--session]` — every published plugin is a
 /// native binary under `bin/` named after its plugin directory
-/// (hoxay-plugins ADR-0035/0037); the retired `src/cli.ts` layout no
-/// longer exists. On Windows managed installs the `[[build]]` step has
-/// already copied `bin/<name>.exe` onto `bin/<name>`; linked checkouts
-/// need that copy done manually (ADR-0037 §2).
+/// (hoxay-plugins ADR-0035/0037). Installs predating that layout still
+/// ship `src/cli.ts`; local hosts fall back to `bun run src/cli.ts`
+/// when the binary is absent (#1082, mirroring `pluginCliArgv` in
+/// server/plugins/host.ts). On Windows managed installs the `[[build]]`
+/// step has already copied `bin/<name>.exe` onto `bin/<name>`; linked
+/// checkouts need that copy done manually (ADR-0037 §2).
 fn plugin_cli_argv(
     plugin_root: &str,
     command: &str,
@@ -2097,12 +2110,31 @@ fn plugin_cli_argv(
     // Forward slashes on purpose: `plugin_root` may be a remote POSIX
     // path executed through ssh from any client OS — `\` would be shell
     // escapes — and Windows CreateProcess accepts `/` separators.
-    let mut argv = vec![
-        format!("{}/bin/{}", plugin_root.trim_end_matches(['/', '\\']), name),
-        command.to_string(),
-    ];
+    let root = plugin_root.trim_end_matches(['/', '\\']);
+    let binary = format!("{root}/bin/{name}");
+    let target = plugin_target_args(host);
+    // Legacy install fallback (#1082): installs predating the
+    // native-binary layout still ship `src/cli.ts`, executed with bun
+    // from the plugin root — the same fallback `pluginCliArgv` in
+    // server/plugins/host.ts applies on the Electron side. Local
+    // hosts only: a remote root's filesystem is not visible here.
+    if host.plugin_local()
+        && !std::path::Path::new(&binary).exists()
+        && std::path::Path::new(&format!("{root}/src/cli.ts")).exists()
+    {
+        let mut argv = vec![
+            "bun".to_string(),
+            "run".to_string(),
+            "src/cli.ts".to_string(),
+            command.to_string(),
+        ];
+        argv.extend(args.iter().cloned());
+        argv.extend(target);
+        return argv;
+    }
+    let mut argv = vec![binary, command.to_string()];
     argv.extend(args.iter().cloned());
-    argv.extend(plugin_target_args(host));
+    argv.extend(target);
     argv
 }
 

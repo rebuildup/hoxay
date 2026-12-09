@@ -416,7 +416,7 @@ fn live_pane_ops_reproduce_corpus_sequence() {
         .to_string();
 
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) = cx.add_window_view(|window, cx| AppView::live(window, cx));
+    let (view, vcx) = cx.add_window_view(AppView::live);
 
     // Wait for the live bridge to deliver the first snapshot: the
     // sidebar row for our workspace must render (selector-addressable,
@@ -424,7 +424,7 @@ fn live_pane_ops_reproduce_corpus_sequence() {
     let selector = format!("workspace.item.local:{ws_id}");
     let ready = Instant::now() + Duration::from_secs(30);
     loop {
-        pump(&mut vcx, 100);
+        pump(vcx, 100);
         if vcx.debug_bounds(Box::leak(selector.clone().into_boxed_str())).is_some() {
             break;
         }
@@ -435,61 +435,61 @@ fn live_pane_ops_reproduce_corpus_sequence() {
     }
 
     // focus-ui-a: select the workspace through its real sidebar row.
-    click_selector(&mut vcx, &selector);
-    expect(&env, &mut vcx, "focus-ui-a", |s| {
+    click_selector(vcx, &selector);
+    expect(&env, vcx, "focus-ui-a", |s| {
         s.get("focused_workspace_id").and_then(Value::as_str) == Some(ws_id.as_str())
     });
 
     // split-right → 2 panes, split-down → 3 panes.
-    run_palette(&mut vcx, &view, "split pane right", "split-right");
-    expect(&env, &mut vcx, "split-right", |s| ws_panes(s, &ws_id) == 2);
-    run_palette(&mut vcx, &view, "split pane down", "split-down");
-    expect(&env, &mut vcx, "split-down", |s| ws_panes(s, &ws_id) == 3);
+    run_palette(vcx, &view, "split pane right", "split-right");
+    expect(&env, vcx, "split-right", |s| ws_panes(s, &ws_id) == 2);
+    run_palette(vcx, &view, "split pane down", "split-down");
+    expect(&env, vcx, "split-down", |s| ws_panes(s, &ws_id) == 3);
 
     // focus-left: server focused pane must change.
     let before = focused_pane(&snapshot(&env), &ws_id);
-    wait_focus_sync(&env, &mut vcx, &view, &ws_id);
-    run_palette(&mut vcx, &view, "focus pane left", "pane-focus-left");
-    expect(&env, &mut vcx, "focus-left", |s| {
+    wait_focus_sync(&env, vcx, &view, &ws_id);
+    run_palette(vcx, &view, "focus pane left", "pane-focus-left");
+    expect(&env, vcx, "focus-left", |s| {
         focused_pane(s, &ws_id).is_some() && focused_pane(s, &ws_id) != before
     });
 
     // zoom → layout.zoomed, rename-pane → a pane carries the label.
-    run_palette(&mut vcx, &view, "zoom pane", "toggle-zoom");
-    expect(&env, &mut vcx, "zoom", |s| {
+    run_palette(vcx, &view, "zoom pane", "toggle-zoom");
+    expect(&env, vcx, "zoom", |s| {
         layout_zoomed(s, &ws_id) == Some(true)
     });
-    rename_via_palette(&mut vcx, &view, "rename pane", "rename-pane", "parity-pane");
-    expect(&env, &mut vcx, "rename-pane", |s| pane_labeled(s, "parity-pane"));
+    rename_via_palette(vcx, &view, "rename pane", "rename-pane", "parity-pane");
+    expect(&env, vcx, "rename-pane", |s| pane_labeled(s, "parity-pane"));
 
     // unzoom → zoomed false; focus-right → focused pane changes again.
-    run_palette(&mut vcx, &view, "unzoom pane", "toggle-zoom");
-    expect(&env, &mut vcx, "unzoom", |s| {
+    run_palette(vcx, &view, "unzoom pane", "toggle-zoom");
+    expect(&env, vcx, "unzoom", |s| {
         layout_zoomed(s, &ws_id) == Some(false)
     });
     let before = focused_pane(&snapshot(&env), &ws_id);
-    wait_focus_sync(&env, &mut vcx, &view, &ws_id);
-    run_palette(&mut vcx, &view, "focus pane right", "pane-focus-right");
-    expect(&env, &mut vcx, "focus-right", |s| {
+    wait_focus_sync(&env, vcx, &view, &ws_id);
+    run_palette(vcx, &view, "focus pane right", "pane-focus-right");
+    expect(&env, vcx, "focus-right", |s| {
         focused_pane(s, &ws_id).is_some() && focused_pane(s, &ws_id) != before
     });
 
     // close-pane → back to 2 panes.
-    run_palette(&mut vcx, &view, "close pane", "close-pane");
-    expect(&env, &mut vcx, "close-pane", |s| ws_panes(s, &ws_id) == 2);
+    run_palette(vcx, &view, "close pane", "close-pane");
+    expect(&env, vcx, "close-pane", |s| ws_panes(s, &ws_id) == 2);
 
     // new-tab → 2 tabs, rename-tab → focused tab labeled, close-tab → 1.
-    run_palette(&mut vcx, &view, "new tab", "new-tab");
-    expect(&env, &mut vcx, "new-tab", |s| {
+    run_palette(vcx, &view, "new tab", "new-tab");
+    expect(&env, vcx, "new-tab", |s| {
         let tabs = ws_tabs(s, &ws_id);
         tabs.len() == 2 && tabs.iter().any(|t| t.get("focused").and_then(Value::as_bool) == Some(true))
     });
-    rename_via_palette(&mut vcx, &view, "rename tab", "rename-tab", "parity-tab");
-    expect(&env, &mut vcx, "rename-tab", |s| {
+    rename_via_palette(vcx, &view, "rename tab", "rename-tab", "parity-tab");
+    expect(&env, vcx, "rename-tab", |s| {
         tab_labeled_focused(s, &ws_id, "parity-tab")
     });
-    run_palette(&mut vcx, &view, "close tab", "close-tab");
-    expect(&env, &mut vcx, "close-tab", |s| ws_tabs(s, &ws_id).len() == 1);
+    run_palette(vcx, &view, "close tab", "close-tab");
+    expect(&env, vcx, "close-tab", |s| ws_tabs(s, &ws_id).len() == 1);
 
     // Cleanup: close the workspace we created so re-runs stay clean.
     let _ = Command::new("herdr")

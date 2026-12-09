@@ -76,7 +76,7 @@ fn injected_stall_produces_diag_dump() {
     let dir = tempdir("stall");
     let dump_path = dir.join("logs").join(forensics::DIAG_LOG_FILE);
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture(dir.clone())));
     // A render pass feeds the frame probe.
     let _ = vcx.cx.refresh();
@@ -138,7 +138,7 @@ fn diagnostics_json_is_reachable_and_hermetic() {
     let mut data = fixture(tempdir("unused"));
     data.persist_dir = None;
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) = cx.add_window_view(|window, cx| AppView::with_model(window, cx, data));
+    let (view, vcx) = cx.add_window_view(|window, cx| AppView::with_model(window, cx, data));
     let _ = vcx.cx.refresh();
     vcx.run_until_parked();
 

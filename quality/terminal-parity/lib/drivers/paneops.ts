@@ -448,7 +448,32 @@ export class GuiOps {
     const deadline = Date.now() + 10_000;
     for (;;) {
       if (await visibleBox(this.cdp, selector).catch(() => null)) {
-        await clickSelector(this.cdp, selector);
+        // Hit-test before clicking: a real-mouse click lands on whatever
+        // element is topmost at the point — an overlay would swallow it
+        // silently, so record what is actually there.
+        const hit = await this.cdp.evaluate<string>(
+          `(() => {
+            const el = document.querySelector(${JSON.stringify(selector)});
+            if (!el) return "gone";
+            const r = el.getBoundingClientRect();
+            const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            if (!t) return "none";
+            if (t === el || el.contains(t)) return "self";
+            return t.tagName + "." + String(t.className).slice(0, 80);
+          })()`,
+        ).catch((e) => `evalError:${String(e).slice(0, 80)}`);
+        if (hit !== "self") {
+          // An overlay (e.g. a dialog-backdrop still in its exit
+          // transition) would swallow the coordinate click — same
+          // element, same handler, so fall back to a DOM click like
+          // paneMenu's trigger does.
+          console.log(`paneops hit-test [${label}]:`, hit);
+          await this.cdp.evaluate(
+            `document.querySelector(${JSON.stringify(selector)})?.click()`,
+          );
+        } else {
+          await clickSelector(this.cdp, selector);
+        }
         await sleep(400);
         return;
       }
@@ -459,6 +484,22 @@ export class GuiOps {
       if (!menuBox || Date.now() > deadline) break;
       await sleep(400);
     }
+    // Diagnostics: the button never appeared — dump what the renderer
+    // actually knows (route, focus, zoomed) plus the DOM affordances so
+    // a missing-control failure is distinguishable from a swallowed click.
+    const diag = await this.cdp.evaluate<Record<string, unknown>>(
+      `(() => ({
+        unzoomBtn: !!document.querySelector('button[aria-label="Unzoom pane"]'),
+        zoomBtn: !!document.querySelector('button[aria-label="Zoom pane"]'),
+        paneActions: !!document.querySelector('button[aria-label="Pane actions"]'),
+        menuPopup: !!document.querySelector('[data-slot="menu-popup"]'),
+        dialog: !!document.querySelector('[role="dialog"]'),
+        unzoomText: document.body.innerText.includes("Unzoom"),
+        zoomText: document.body.innerText.includes("Zoom"),
+      }))()`,
+    ).catch((e) => ({ evalError: String(e) }));
+    const ui = await observeState(this.cdp).catch(() => null);
+    console.log(`paneops diag [${label}]:`, JSON.stringify({ ...diag, uiFocus: ui?.focused_pane_id, uiRoute: ui?.route }));
     await this.paneMenu(menuLabel);
   }
 
