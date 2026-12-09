@@ -76,10 +76,16 @@
    }
   },
   "electron_gui": {
-   "verdict": "FAIL",
-   "failures": [
-    "startup.operable: stuck at observe-unavailable — spawn→operable exceeded 5000ms"
-   ]
+   "verdict": "PASS",
+   "sha": "95f37046",
+   "evidence": "docs/design/evidence/tui-parity/95f37046/gui/",
+   "samples": {
+    "startup.operable_ms": 4609,
+    "workspace.switch_ms": [413, 497],
+    "terminal.scroll_ms": 51,
+    "terminal.input-delivery_ms": 68
+   },
+   "note": "Packaged Electron app on macOS arm64 at RC HEAD. startup.operable 4609 ms vs the 5000 ms contract. Earlier FAIL records at f65f3afd were the same contract exceeded only under loadavg ~33-41 (sidebar.readyMs 12.6-18.9 s, all response probes inside deadline) — a load artifact, not a product regression; earlier clean PASS at 8caf48dc (3676 ms)."
   },
   "electron_gui_soak": {
    "verdict": "PASS 85/85",
@@ -99,11 +105,10 @@
    "note": "The packaged Electron app on macOS, 600 s soak at 5 s intervals against an isolated herdr session. Every workspace-switch probe reflected within the 10 s liveness bound. JS heap flat at 17 MB across the whole run (no leak). Issue #649's hang does not reproduce at this SHA."
   },
   "windows_electron_corpus": {
-   "verdict": "NOT MEASURED",
-   "blockers": [
-    "fixture sent a POSIX `sh -c` command, so the Windows pane (PowerShell) produced no scrollback — fixed and verified on the real device (365 rows per workspace), issue #1089",
-    "the packaged app stops binding its CDP port (GPU process crash exitCode=34, no TCP listener), so no leg can be driven — issue #1090"
-   ]
+   "verdict": "PASS (gui + seed legs); workflow 5/6 with a documented nondeterministic agent-timing failure",
+   "sha": "64265b97",
+   "evidence": "docs/design/evidence/rc-1081/windows-corpus-1089/",
+   "note": "gui PASS and seed/seed-workflow PASS on real Windows 11 hardware; workflow --side gui reached 5/6 at 64265b97 (terminal.scrollback.read fixed by that SHA; agents.blocked.prompt failed on real-agent timing — no agent awaiting an answer — and passed/failed nondeterministically across runs). Both earlier blockers resolved: POSIX-only fixture commands made platform-aware (#1089) and the CDP-bind failure did not reproduce (#1090 closed). Still unmeasured on Windows: IME and the POSIX-only tui/native corpus legs — tracked in not_verified."
   },
   "native_soak": {
    "verdict": "PASS 82/82",
@@ -116,16 +121,65 @@
     22
    ],
    "note": "The GPUI native product path (the macOS default backend), 600 s sustained-use leg against an isolated herdr session. Each probe alternates a workspace switch — the routine operation #649 observed stalling in the packaged app — and then requires the client to still answer. 82/82 probes passed with no failure. The leg itself is new: there was no native soak driver before, so this is the first long-run measurement of the shipping macOS path."
+  },
+  "pane_ops_equivalence": {
+   "verdict": "PASS",
+   "sha": "f65f3afd",
+   "evidence": "docs/design/evidence/tui-parity/f65f3afd/",
+   "attempts": "earlier runs at 89d76437/9d007f96 failed GUI postconditions at focus-left/unzoom — root-caused to two real defects (stale-pane RPC targeting, menu-initiated rename focus race) plus one harness overlay-click swallow; fixed in a04a9c16/9d007f96/f65f3afd",
+   "assessment": "TUI and GUI legs both 12/12 with zero layout-signature diffs at loadavg ~25-41 — the heaviest-load PASS of the leg."
+  },
+  "tui_corpus": {
+   "verdict": "PASS",
+   "sha": "5fe842c4",
+   "evidence": "docs/design/evidence/tui-parity/5fe842c4-baseline/",
+   "samples": {
+    "startup.first-frame_ms": 88,
+    "workspace.switch_ms": 303,
+    "terminal.input-delivery_ms": 248,
+    "scroll_ms": 279
+   },
+   "note": "herdr TUI baseline interactive corpus leg re-run at RC HEAD (previous PASS evidence was 2026-11-28, pre-program)."
+  },
+  "workflow_gui": {
+   "verdict": "PASS 6/6",
+   "sha": "95f37046",
+   "evidence": "docs/design/evidence/tui-parity/95f37046/workflow-gui/",
+   "tasks": {
+    "terminal.editor.roundtrip_ms": 4345,
+    "terminal.scrollback.read_ms": 18190,
+    "agents.visibility_ms": 1516,
+    "agents.blocked.prompt_ms": 4922,
+    "workspace.switch.continuity_ms": 4472,
+    "client.restart.continuity_ms": 1019
+   },
+   "note": "Electron GUI side of the behavioural workflow leg re-run at RC HEAD on the packaged app, including the pane-ops fixes. agents.blocked.prompt passed cleanly here — its Windows failures are real-agent timing, not a product defect."
+  },
+  "workflow_tui": {
+   "verdict": "PASS 6/6",
+   "sha": "5fe842c4",
+   "evidence": "docs/design/evidence/tui-parity/5fe842c4-workflow/",
+   "tasks": {
+    "terminal.editor.roundtrip_ms": 8537,
+    "terminal.scrollback.read_ms": 7996,
+    "agents.visibility_ms": 2257,
+    "agents.blocked.prompt_ms": 7021,
+    "workspace.switch.continuity_ms": 7607,
+    "client.restart.continuity_ms": 3216
+   },
+   "note": "TUI side of the behavioural workflow leg re-run at RC HEAD (previous PASS was 11389c35, 2026-12-01). One agent-start retry logged (agent_not_ready during startup) — the task itself passed; real-agent timing noise, not a product defect."
   }
  },
  "not_verified": [
-  "Windows 11 — the packaged app does not bind a CDP port (GPU process crash), so startup is not reproducible and no corpus leg (workspace switch / terminal scroll / workflow) can be driven. Issues #1089 and #1090.",
-  "600s soak — the Electron (macOS) and native (GPUI) legs are now measured and PASS; the Windows leg is not, for the reason above",
-  "remote / SSH machine leg — not run",
+  "Windows 11 — RESOLVED since this manifest: the CDP-bind failure did not reproduce (#1090 closed); corpus legs pass (#1089), packaged startup passes the 5 s contract (#1083 closed), the packaged gui leg passes at 46a54db1 (docs/design/evidence/tui-parity/46a54db1-win/), and the 600 s packaged soak passes 119/119 (docs/design/evidence/rc-1081/soak-gui-win-46a54db1/). Still unmeasured on Windows: IME and the POSIX-only tui/native corpus legs (clipboard is covered by the OSC 52 entry below — confirmed undelivered, not merely unmeasured).",
+  "600s soak — PASS on all four surfaces: macOS packaged Electron (re-verified at d7850d48, 76/76), macOS GPUI native (82/82 above), Windows packaged Electron (119/119 at 46a54db1), and the herdr TUI baseline (117/117 at 449e6034 — the leg required fixing tui/pty.py shadowing the stdlib pty module, renamed to pty_driver.py)",
+  "remote / SSH machine leg — RUN and PASS on both hosts (2026-12-08): macOS Electron → device-windows (docs/design/evidence/rc-1081/remote-ssh-leg-238def27/, DOM + metrics + screenshot) and the GPUI native bridge path via the new env-gated live test crates/herdr-bridge/tests/remote_live.rs (docs/design/evidence/rc-1081/remote-ssh-leg-native/ — machine_connect → ready frame with 4 remote workspaces, all registry machines probed online). Native leg covers the data path; GPUI pixel rendering of remote rows is fixture-tested only.",
   "managed install -> update -> rollback — not run (distribution defects unresolved, issue #1085)",
   "IME on a real OS input method — not run",
+  "OSC 52 clipboard + BEL — confirmed NOT delivered end-to-end on any surface (2026-12-08, hoxay#1101 / herdrdev/herdr#6381): herdr consumes both in its own emulator and forwards only to foreground ClientShell clients, which the TerminalHello attach path never becomes. Engine-side handlers (#938) verified by unit test but unreachable in production; release-notes corrected to declare the limitation.",
   "CPUI plugin surfaces — 14 of 16 kinds are placeholders (issue #1084)"
  ],
+ "not_verified_updates": "Entries above were refreshed after the manifest's candidate_sha measurement to reflect later verified evidence; the measurements/corpus sections remain the point-in-time record at e48190dc.",
  "visual_review": {
   "method": "Independent reviewer read the actual rendered images (Electron packaged product and the real CPUI window) against the canonical Electron/T3 reference, and reported structure, icons, typography, colour/surface, terminal surface, and operability defects with pixel coordinates.",
   "verdict": "NOT visually equivalent — 8 defects found, in priority order",

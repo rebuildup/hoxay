@@ -44,8 +44,9 @@ Windows 11 hardware.
 - **Windows corpus coverage is partial.** `seed`, `gui`,
   `seed-workflow` and `workflow --side gui` pass on Windows 11
   (#1089), but `tui`/`workflow --side tui` and `--side native` are
-  POSIX-only harness paths and were not run; Windows IME and
-  clipboard are likewise unmeasured. `agents.blocked.prompt` is
+  POSIX-only harness paths and were not run; Windows IME is likewise
+  unmeasured (clipboard is covered separately — confirmed undelivered,
+  see Terminal below). `agents.blocked.prompt` is
   nondeterministic on Windows (real-agent timing).
 - **CPUI is a candidate, not a supported path.** No layer of the CPUI
   layer gate is `accepted`; 14 of 16 plugin surface kinds, the settings
@@ -60,11 +61,19 @@ Windows 11 hardware.
 - **Windows coverage is partial.** The corpus fixture's POSIX-only
   commands were made platform-aware and the Windows legs now pass
   (#1089); the earlier CDP-bind failure did not reproduce (#1090).
-  Windows IME and clipboard remain unmeasured, and the `tui`/`native`
+  Windows IME remains unmeasured (clipboard confirmed undelivered —
+  see Terminal below), and the `tui`/`native`
   corpus legs are POSIX-only.
-- **No 600 s soak, no remote/SSH leg, no managed install → update →
-  rollback leg, and no real-OS IME verification were run for this
-  candidate.** The full list is in
+- **Soak coverage is complete for the shipped surfaces.** 600 s soaks
+  passed on macOS for the packaged Electron app (76/76 —
+  `docs/design/evidence/rc-1081/soak-gui-d7850d48/`), the native GPUI
+  path (`06_native_soak_report.json`), and the herdr TUI baseline
+  (117/117 — `soak-tui-449e6034/`), and on Windows 11 for the packaged
+  Electron app (119/119 — `soak-gui-win-46a54db1/`). Remote/SSH legs
+  passed on macOS for both hosts: Electron (`remote-ssh-leg-238def27/`)
+  and the native GPUI bridge path (`remote-ssh-leg-native/`).
+  No managed install → update → rollback leg, and no real-OS IME
+  verification were run for this candidate. The full list is in
   `docs/design/evidence/rc-1081/manifest.json` → `not_verified`.
 
 ## User-visible changes since v0.9.0
@@ -75,6 +84,11 @@ Windows 11 hardware.
   PaneDetails dialog on local entry points (#922).
 - **Sessions** is a new plugin-backed right-panel tab with close and
   fork mutations, wired into the app on startup (#981, #990).
+- A second hoxay instance against the same herdr session now refuses
+  to start with a clear message instead of silently fighting the first
+  one for the operator role. The guard is keyed by the session and
+  shared across the Electron and native backends and across install
+  profiles (#1085).
 
 ### Plugins
 
@@ -84,18 +98,32 @@ Windows 11 hardware.
 - **This release also restores the legacy `src/cli.ts` fallback** for
   installs that still carry the TypeScript layout (#1082). Without it,
   every capability probe fails and all plugin surfaces report
-  unavailable for those installs.
+  unavailable for those installs. The Electron host carries the
+  fallback; the native (GPUI) host's equivalent fix is in review
+  (PR #1100, pending scope approval).
 - Plugin contract reads are TTL-cached and single-flighted (#424);
   contract documents declare their own read/mutation split.
 
 ### Terminal
 
-- OSC 52 clipboard writes reach the platform clipboard (#938).
-- The bell dot drains 900 ms after a BEL, matching the Electron
-  terminal (#938).
+- OSC 52 clipboard writes and BEL bells are **not delivered end-to-end**
+  in this release: herdr consumes them in its own emulator and forwards
+  them only to foreground ClientShell clients, which the hoxay terminal
+  attach path never becomes (hoxay#1101, herdrdev/herdr#6381). The
+  client-side handlers landed in #938 and activate once herdr routes the
+  events to attach clients.
 - Mouse-button edges and raw modifiers are honoured for terminal SGR
   sequences (#908).
 - Terminal diagnostics are included in forensics stall dumps (#1047).
+
+### Reliability
+
+- Pane focus chords (⌘/Ctrl+Alt + Arrow), splits, zoom, swap and the
+  command-menu pane actions now resolve their target against herdr's
+  live focus instead of the last-rendered snapshot, so rapid successive
+  actions can no longer aim from a stale pane (#1081).
+- "Rename tab" from the pane-actions menu no longer cancels itself
+  before the inline field appears (#1081).
 
 ### Windows
 

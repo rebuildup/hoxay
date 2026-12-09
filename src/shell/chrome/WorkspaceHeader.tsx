@@ -34,7 +34,7 @@ import {
   SparklesIcon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { cn } from "~/lib/prefs/shared.ts";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
@@ -81,6 +81,10 @@ export function WorkspaceHeader() {
   // actions overflow menu can start a rename on the active tab too.
   const [renamingTab, setRenamingTab] = useState<string | null>(null);
   const [tabDraft, setTabDraft] = useState("");
+  // Menu-activated rename must keep focus on the inline field: Base UI's
+  // close-time focus restore would blur it instantly and the blur-commit
+  // would cancel the rename before it is visible (pane-ops leg finding).
+  const skipMenuFocusRestore = useRef(false);
   const branch = useWorkspaceBranch(machine, workspace?.workspace_id ?? "");
   const zoomed = layout?.zoomed === true;
   const rpc = (method: RpcMethod, params: Record<string, unknown> = {}) =>
@@ -220,7 +224,7 @@ export function WorkspaceHeader() {
               size="compact"
               aria-label="Unzoom pane"
               onClick={() =>
-                focusedPane && void rpc("pane.zoom", { pane_id: focusedPane.pane_id })
+                focusedPane && void rpc("pane.zoom")
               }
             >
               <Minimize2 className="size-3.5" />
@@ -241,7 +245,6 @@ export function WorkspaceHeader() {
                   focusedPane &&
                   void rpc("pane.split", {
                     direction: "right",
-                    target_pane_id: focusedPane.pane_id,
                     focus: true,
                   }),
               )}
@@ -256,7 +259,6 @@ export function WorkspaceHeader() {
                   focusedPane &&
                   void rpc("pane.split", {
                     direction: "down",
-                    target_pane_id: focusedPane.pane_id,
                     focus: true,
                   }),
               )}
@@ -287,14 +289,21 @@ export function WorkspaceHeader() {
             >
               <EllipsisIcon className="size-4" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" width="content">
+            <DropdownMenuContent
+              align="end"
+              width="content"
+              finalFocus={() => {
+                const skip = skipMenuFocusRestore.current;
+                skipMenuFocusRestore.current = false;
+                return skip ? false : undefined;
+              }}
+            >
               <DropdownMenuItem
                 onClick={paneAct(
                   () =>
                     focusedPane &&
                     void rpc("pane.split", {
                       direction: "right",
-                      target_pane_id: focusedPane.pane_id,
                       focus: true,
                     }),
                 )}
@@ -308,7 +317,6 @@ export function WorkspaceHeader() {
                     focusedPane &&
                     void rpc("pane.split", {
                       direction: "down",
-                      target_pane_id: focusedPane.pane_id,
                       focus: true,
                     }),
                 )}
@@ -321,10 +329,7 @@ export function WorkspaceHeader() {
                 onClick={paneAct(
                   () =>
                     focusedPane &&
-                    void rpc("pane.swap", {
-                      pane_id: focusedPane.pane_id,
-                      direction: "right",
-                    }),
+                    void rpc("pane.swap", { direction: "right" }),
                 )}
                 disabled={!focusedPane || paneCount < 2}
               >
@@ -346,14 +351,19 @@ export function WorkspaceHeader() {
               <DropdownMenuItem
                 onClick={paneAct(
                   () =>
-                    focusedPane && void rpc("pane.zoom", { pane_id: focusedPane.pane_id }),
+                    focusedPane && void rpc("pane.zoom"),
                 )}
                 disabled={!focusedPane}
               >
                 {zoomed ? <Minimize2 /> : <Maximize2 />}
                 {zoomed ? "Unzoom" : "Zoom"}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => startTabRename(activeTab)}>
+              <DropdownMenuItem
+                onClick={() => {
+                  skipMenuFocusRestore.current = true;
+                  startTabRename(activeTab);
+                }}
+              >
                 <PencilIcon /> Rename tab
               </DropdownMenuItem>
               <DropdownMenuItem

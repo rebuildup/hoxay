@@ -74,8 +74,10 @@ macOS の native 経路は v0.9.0 で正規化され、herdr 未起動状態か�
 - macOS の Electron 経路は明示 opt-in (既定は native/GPUI)。5 秒の
   起動契約は実測で満たす (packaged 実測 3.8 秒、負荷依存の変動あり)。
 - Windows 11 の Electron 経路は既定。起動契約・corpus (gui/workflow) は
-  実機で検証済み。IME・clipboard の実機検証と `tui`/`native` corpus
-  leg は未実施 (POSIX 依存のため Windows 未対応)。
+  実機で検証済み。IME の実機検証と `tui`/`native` corpus
+  leg は未実施 (POSIX 依存のため Windows 未対応)。OSC 52 clipboard /
+  BEL は herdr 側の配送経路がなく現状 end-to-end で動作しない
+  (issue #1101、既知の制約)。
 
 ## ドキュメント
 

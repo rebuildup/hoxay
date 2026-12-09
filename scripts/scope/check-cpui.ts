@@ -155,20 +155,25 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
   // the state file itself is accepted into the base.
   const approvals = options.bootstrap ? [] : trusted.scopeApprovals;
   const contentApprovals = options.bootstrap ? [] : trusted.contentApprovals ?? [];
-  const declaredInputs = new Set((options.bootstrap ? [] : trusted.productInputs ?? []).map((p) => p.path));
-  const canonicalEvidence = [
-    ...approvals.flatMap((a) => a.canonical),
-    ...contentApprovals.flatMap((a) => a.canonical),
-    ...(options.bootstrap ? [] : trusted.productInputs ?? []).flatMap((p) => p.canonical),
-  ];
-  for (const evidence of canonicalEvidence) {
-    if (digest(readBase(evidence.path)) !== evidence.sha256) errors.push(`STALE_CANONICAL: ${evidence.path}`);
-  }
+  const productInputs = options.bootstrap ? [] : trusted.productInputs ?? [];
+  const declaredInputs = new Set(productInputs.map((p) => p.path));
+  // Canonical evidence binds lazily (#1071 2026-12-07 repair contract):
+  // only approvals and product inputs actually consulted by THIS diff
+  // get their canonical hashes verified. Superseded approvals whose
+  // hunks can no longer appear in a merge-base diff are dead weight —
+  // their stale canonical must not fail closed every unrelated PR,
+  // while an approval that DOES match a changed hunk still fails on
+  // canonical drift.
+  const usedScope = new Set<Approval>();
+  const usedContent = new Set<ContentApproval>();
+  const usedInputs = new Set<string>();
   const ZERO = "0".repeat(40);
   const contentApproved = (change: Change) => {
     const baseBlob = change.baseBlob === ZERO ? null : change.baseBlob;
     const approval = contentApprovals.find((a) => a.path === change.path && a.baseBlob === baseBlob && a.headBlob === change.headBlob);
     if (!approval) return false;
+    usedContent.add(approval);
+    if (declaredInputs.has(change.path)) usedInputs.add(change.path);
     if (approval.category === "frozen-removal" && change.headBlob !== null) {
       errors.push(`NOT_REMOVAL: ${change.path}`);
       return true;
@@ -202,11 +207,26 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
       const approval = approvals.find((a) => a.path === change.path && a.baseBlob === change.baseBlob && a.hunkSha256 === digest(hunk));
       if (!approval) {
         errors.push(`FROZEN_UNCLASSIFIED: ${change.path} hunk=${digest(hunk)} baseBlob=${change.baseBlob}; #908 requires accepted L0-L4 before plugin/surface/application work; canonical L1b/foundation/removal changes need independently reviewed exact-hunk scope in the base contract`);
-      } else if (approval.category === "frozen-removal" && hunk.split("\n").some((line) => line.startsWith("+") && !line.startsWith("+++"))) {
-        errors.push(`NOT_REMOVAL: ${change.path}`);
+      } else {
+        usedScope.add(approval);
+        if (approval.category === "frozen-removal" && hunk.split("\n").some((line) => line.startsWith("+") && !line.startsWith("+++"))) {
+          errors.push(`NOT_REMOVAL: ${change.path}`);
+        }
       }
     }
   }
+  const seenCanonical = new Set<string>();
+  const checkCanonical = (entries: Evidence[]) => {
+    for (const evidence of entries) {
+      const key = `${evidence.path}${evidence.sha256}`;
+      if (seenCanonical.has(key)) continue;
+      seenCanonical.add(key);
+      if (digest(readBase(evidence.path)) !== evidence.sha256) errors.push(`STALE_CANONICAL: ${evidence.path}`);
+    }
+  };
+  checkCanonical([...usedScope].flatMap((a) => a.canonical));
+  checkCanonical([...usedContent].flatMap((a) => a.canonical));
+  checkCanonical(productInputs.filter((p) => usedInputs.has(p.path)).flatMap((p) => p.canonical));
   return errors;
 }
 
