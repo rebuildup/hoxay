@@ -573,6 +573,13 @@ pub struct TerminalHost {
     ghostty_palette: Option<GhosttyPalette>,
     /// Last `load_palette` attempt — the 2 s TTL refresh gate.
     ghostty_checked_at: Option<Instant>,
+    /// `load_palette` runs on a worker thread (issue #1134 class):
+    /// config/theme file IO must not stall the UI thread. `loading`
+    /// suppresses duplicate spawns between TTL checks; the channel
+    /// carries `Some(palette)`/`None` results back to `sync_appearance`.
+    ghostty_palette_tx: mpsc::Sender<Option<GhosttyPalette>>,
+    ghostty_palette_rx: mpsc::Receiver<Option<GhosttyPalette>>,
+    ghostty_palette_loading: bool,
     /// Per-path decode cache for `background-image` — `Ready(Some)`
     /// holds the decoded pixels; `Ready(None)` caches a decode failure
     /// like the TS `backgroundImageCache` (issue #807); `Loading` is
@@ -630,6 +637,7 @@ fn paste_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
 impl TerminalHost {
     pub fn new(fonts: FontSet) -> Self {
         let (bg_image_tx, bg_image_rx) = mpsc::channel();
+        let (ghostty_palette_tx, ghostty_palette_rx) = mpsc::channel();
         Self {
             mounts: HashMap::new(),
             tags: HashMap::new(),
@@ -651,6 +659,9 @@ impl TerminalHost {
             bg_image_cache: HashMap::new(),
             bg_image_tx,
             bg_image_rx,
+            ghostty_palette_tx,
+            ghostty_palette_rx,
+            ghostty_palette_loading: false,
             colors_state: None,
             system_dark: true,
             forensics: None,
@@ -712,14 +723,30 @@ impl TerminalHost {
 
         // 1. palette refresh — `effective_palette` parity. The OS
         //    hint selects `theme = dark:…,light:…` variants; outside
-        //    ghostty mode the palette stays cleared.
+        //    ghostty mode the palette stays cleared. `load_palette`
+        //    does synchronous config/theme file IO (theme dirs are
+        //    re-scanned every call), so it runs on a worker thread —
+        //    the same stall class as the background-image decode
+        //    (issue #1134): a slow or dataless path must not freeze
+        //    the UI thread. While a load is in flight the previous
+        //    palette stays applied.
+        while let Ok(palette) = self.ghostty_palette_rx.try_recv() {
+            self.ghostty_palette_loading = false;
+            if self.appearance_mode == AppearanceMode::Ghostty {
+                self.ghostty_palette = palette;
+            }
+        }
         if self.appearance_mode == AppearanceMode::Ghostty {
             let stale = self
                 .ghostty_checked_at
                 .is_none_or(|t| t.elapsed() >= GHOSTTY_PALETTE_TTL);
-            if stale {
+            if stale && !self.ghostty_palette_loading {
                 self.ghostty_checked_at = Some(Instant::now());
-                self.ghostty_palette = ghostty_config::load_palette(system_dark);
+                self.ghostty_palette_loading = true;
+                let tx = self.ghostty_palette_tx.clone();
+                std::thread::spawn(move || {
+                    let _ = tx.send(ghostty_config::load_palette(system_dark));
+                });
             }
         } else {
             self.ghostty_palette = None;
