@@ -78,6 +78,8 @@ HERDR_LOG="$DIAG_DIR/herdr.log"
 APP_LOG="$DIAG_DIR/hoxay-cpui.log"
 READY_FILE="$DIAG_DIR/cpui-terminal-painted"
 SURFACE_READY_FILE="$DIAG_DIR/cpui-surface-settled"
+SURFACE_STATE_FILE="$DIAG_DIR/cpui-surface-state.jsonl"
+SURFACE_WAIT_FILE="$DIAG_DIR/cpui-surface-wait.txt"
 WATCHDOG_LOG="$DIAG_DIR/watchdog.log"
 HERDR_PID=""
 APP_PID=""
@@ -202,6 +204,7 @@ XDG_STATE_HOME="$ISO_STATE" \
 HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" \
 HOXAY_CPUI_READY_FILE="$READY_FILE" \
 HOXAY_CPUI_SURFACE_READY_FILE="$SURFACE_READY_FILE" \
+HOXAY_CPUI_SURFACE_STATE_FILE="$SURFACE_STATE_FILE" \
 ${WIN_SIZE_ENV[@]+"${WIN_SIZE_ENV[@]}"} \
 "$APP_BIN" >"$APP_LOG" 2>&1 &
 APP_PID=$!
@@ -342,7 +345,10 @@ if [[ "${CPUI_WAIT_SURFACE:-}" == "1" ]]; then
   # Plugin surface chains (plugin_list → capability → list) queue behind
   # the bridge op pool and can exceed the terminal-paint budget on cold
   # starts — observed >20s stalls that captured `loading …` frames.
+  # The wait outcome is recorded for the pair manifest: `settled` vs
+  # `timeout` decides whether this leg can enter the acceptance tally.
   surface_deadline=$((SECONDS + ${CPUI_SURFACE_TIMEOUT_MS:-45000} / 1000 + 1))
+  surface_wait="timeout"
   while [[ ! -f "$SURFACE_READY_FILE" ]]; do
     if ! kill -0 "$APP_PID" 2>/dev/null; then
       fail "hoxay-cpui exited before surface settle; log: $APP_LOG"
@@ -353,6 +359,8 @@ if [[ "${CPUI_WAIT_SURFACE:-}" == "1" ]]; then
     fi
     sleep 0.25
   done
+  [[ -f "$SURFACE_READY_FILE" ]] && surface_wait="settled"
+  echo "$surface_wait" >"$SURFACE_WAIT_FILE"
 fi
 
 sleep 2
@@ -376,5 +384,11 @@ if [[ "${CPUI_WAIT_SURFACE:-}" == "1" ]]; then
     fi
   fi
 fi
+
+# Persist the surface-state record + wait outcome next to the shots —
+# the matrix driver folds them into the per-scenario pair manifest
+# (fail-closed same-state classification, #1015 2026-12-08 review).
+[[ -f "$SURFACE_STATE_FILE" ]] && cp "$SURFACE_STATE_FILE" "$OUT/cpui-surface-state.jsonl"
+[[ -f "$SURFACE_WAIT_FILE" ]] && cp "$SURFACE_WAIT_FILE" "$OUT/cpui-surface-wait.txt"
 
 echo "done: $OUT (diagnostics: $DIAG_DIR)"

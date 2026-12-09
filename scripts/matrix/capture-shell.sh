@@ -491,6 +491,7 @@ run_leg() { # $1 = scenario name (dashes ok), $2 = underscored fn suffix
       scripts/capture22/cpui.sh "$OUT/$sc/cpui" || fail "cpui leg failed: $sc"
   STAGE="scenario-$sc-electron"
   ELEC_UI_STATE_JSON="$TMP/electron-state-$sc.json" \
+  ELEC_STATE_JSON="$OUT/$sc/electron-state.json" \
   ELEC_VIEWPORT="$SC_VIEWPORT" \
   ELEC_CDP_PORT="$CDP_PORT" \
   HERDR_T3_CDP_PROFILE="$ELECTRON_PROFILE" \
@@ -501,6 +502,103 @@ run_leg() { # $1 = scenario name (dashes ok), $2 = underscored fn suffix
   HERDR_VERIFY_SESSION="$SESSION" \
     bun scripts/electron/capture-state.ts "$OUT/$sc/electron.png" "$VITE_BASE" \
     || fail "electron leg failed: $sc"
+  # Fail-closed pair classification (#1015 2026-12-08 review §1): fold
+  # both legs' surface-state records into <scenario>/pair.json. A pair
+  # whose legs reached different terminal classes — or either leg is
+  # still `loading` / unobserved — is INVALID and excluded from the
+  # acceptance tally by compare-shell.py. Same-state error pairs are
+  # valid *error-state* evidence, not normal-case proof.
+  GIT_SHA="$(git rev-parse HEAD 2>/dev/null || true)" \
+  PAIR_SPEC_SET="${SPEC_SET:-{}}" PAIR_WAIT_SURFACE="${WAIT_SURFACE:-}" \
+  python3 - "$OUT/$sc" "$sc" "$SESSION" "$WS_A_ID" "$PANE_A" "$PANE_B" <<'PY' || true
+import json, os, sys
+
+sc_dir, sc, session, ws_a, pane_a, pane_b = sys.argv[1:7]
+spec_set = os.environ.get("PAIR_SPEC_SET", "{}")
+wait_surface = os.environ.get("PAIR_WAIT_SURFACE", "") == "1"
+git_sha = os.environ.get("GIT_SHA", "")
+
+def read_json(path):
+    try:
+        return json.load(open(path))
+    except Exception:
+        return None
+
+# --- CPUI leg: JSONL of distinct terminal surface states + wait result
+cpui_states = []
+state_path = os.path.join(sc_dir, "cpui", "cpui-surface-state.jsonl")
+if os.path.exists(state_path):
+    for line in open(state_path):
+        line = line.strip()
+        if line:
+            try:
+                cpui_states.append(json.loads(line))
+            except Exception:
+                pass
+wait_path = os.path.join(sc_dir, "cpui", "cpui-surface-wait.txt")
+cpui_wait = open(wait_path).read().strip() if os.path.exists(wait_path) else ""
+cpui_last = cpui_states[-1] if cpui_states else None
+if cpui_wait == "timeout":
+    cpui = {"surface": (cpui_last or {}).get("surface"), "status": "loading", "reason": None}
+elif cpui_last is None:
+    cpui = {"surface": None, "status": "unobserved", "reason": None}
+else:
+    kind = cpui_last.get("kind")
+    cpui = {
+        "surface": cpui_last.get("surface"),
+        "status": "error" if kind == "unavailable" else ("content" if kind == "ready" else "unknown"),
+        "reason": cpui_last.get("reason"),
+        "states": cpui_states,
+    }
+
+# --- Electron leg: single state record
+elec_raw = read_json(os.path.join(sc_dir, "electron-state.json"))
+if elec_raw is None:
+    elec = {"surface": None, "status": "unobserved", "reason": None}
+else:
+    status = elec_raw.get("status")
+    if not elec_raw.get("settled", True):
+        status = "loading"
+    cls = {"ready": "content", "unavailable": "error"}.get(status, status)
+    elec = {"surface": elec_raw.get("surface"), "status": cls, "reason": elec_raw.get("reason"), "settled": elec_raw.get("settled")}
+
+# --- pair verdict
+surface_gated = wait_surface
+if not surface_gated:
+    verdict = "static"
+elif cpui["status"] in {"loading", "unobserved"} or elec["status"] in {"loading", "unobserved"}:
+    verdict = "invalid-loading" if "loading" in {cpui["status"], elec["status"]} else "invalid-unobserved"
+elif cpui["status"] == "absent" and elec["status"] == "absent":
+    verdict = "static"
+elif cpui["surface"] != elec["surface"]:
+    verdict = "invalid-mismatch"
+elif cpui["status"] != elec["status"]:
+    verdict = "invalid-mismatch"
+elif cpui["status"] == "error" and cpui.get("reason") != elec.get("reason"):
+    verdict = "invalid-mismatch"
+elif cpui["status"] == "error":
+    verdict = "valid-error"
+elif cpui["status"] == "content":
+    verdict = "valid-content"
+else:
+    verdict = "invalid-unknown"
+
+doc = {
+    "scenario": sc,
+    "gitSha": git_sha,
+    "session": session,
+    "fixture": {"workspaceA": ws_a, "paneA": pane_a, "paneB": pane_b},
+    "uiStateSpec": json.loads(spec_set) if spec_set.startswith("{") else spec_set,
+    "surfaceGated": surface_gated,
+    "cpui": cpui,
+    "electron": elec,
+    "verdict": verdict,
+}
+with open(os.path.join(sc_dir, "pair.json"), "w") as f:
+    json.dump(doc, f, indent=2)
+    f.write("\n")
+print(f"pair {sc}: {verdict} (cpui={cpui['status']}/{cpui.get('reason')} elec={elec['status']}/{elec.get('reason')})")
+PY
   # Canvas sanity: the CPUI ready-file gate observes paint ops, not the
   # presented surface — a window-server compositing flake can yield a
   # fully black canvas while ops ran normally (observed 2026-12-08,

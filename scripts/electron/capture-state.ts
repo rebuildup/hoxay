@@ -32,6 +32,13 @@ const SESSION = process.env.UI_SESSION ?? "ht3cpui";
 // same open state.
 const UI_STATE_JSON = process.env.ELEC_UI_STATE_JSON ?? "";
 const ACTION = process.env.ELEC_ACTION ?? "";
+// Fail-closed pair evidence (#1015 2026-12-08 review): when set, the
+// leg writes a JSON state record — active surface id, terminal status
+// class, unavailable reason, and whether the settle wait succeeded —
+// so the matrix driver can classify the Electron↔CPUI pair
+// valid/invalid instead of warn-and-compare. Fields are enum-like
+// only; no paths or payloads (the file is committed evidence).
+const STATE_JSON = process.env.ELEC_STATE_JSON ?? "";
 const [VIEW_W, VIEW_H] = (process.env.ELEC_VIEWPORT ?? "1440x900")
   .split("x")
   .map((n) => Number(n));
@@ -252,7 +259,11 @@ try {
   // `loading …` photographs a transient the CPUI leg may already
   // have left (observed as an error-vs-loading narrow diff). Wait for
   // the seeded machines surface to reach a terminal status; timeout
-  // proceeds with a warning, matching the CPUI ready-file contract.
+  // proceeds with a warning, matching the CPUI ready-file contract —
+  // and is recorded as `settled: false` in the state file so the pair
+  // classifier marks the comparison invalid rather than silently
+  // accepting a loading frame.
+  let surfaceSettled = true;
   await waitFor(
     `(() => {
       const root = document.querySelector("[data-right-panel]")
@@ -264,9 +275,46 @@ try {
     })()`,
     "right-panel surface settle",
     15_000,
-  ).catch(() =>
-    console.error("capture-state: warning — panel surface did not settle; capturing anyway"),
-  );
+  ).catch(() => {
+    surfaceSettled = false;
+    console.error("capture-state: warning — panel surface did not settle; capturing anyway");
+  });
+  if (STATE_JSON) {
+    // innerText (not textContent) excludes the display:none inactive
+    // surface wrappers — every open surface stays mounted, so only
+    // rendered text classifies the state the shot will show.
+    const surfaceState = (await evaluate(`(() => {
+      const panel = document.querySelector("[data-right-panel]")
+        ?? document.querySelector("[data-slot='sheet-popup']");
+      if (!panel) return { surface: null, status: "absent", reason: null };
+      const tab = panel.querySelector("[data-active-tab] [data-panel-tab]");
+      const surface = tab ? tab.getAttribute("data-panel-tab") : null;
+      const text = panel.innerText || "";
+      if (/loading (machines|sessions?)…/.test(text)) {
+        return { surface, status: "loading", reason: null };
+      }
+      const reasons = [
+        ["plugin not installed", "not_installed"],
+        ["plugin disabled", "disabled"],
+        ["contract incompatible", "incompatible"],
+        ["host unreachable", "unreachable"],
+      ];
+      for (const [frag, reason] of reasons) {
+        if (text.includes(frag)) return { surface, status: "unavailable", reason };
+      }
+      if (/machines unavailable|sessions unavailable/.test(text)) {
+        return { surface, status: "unavailable", reason: "error" };
+      }
+      if (/Saved machines|machine list unavailable on this host|no saved machines|no logical sessions|sessions shown|plugin rebuildup\\.(machines|sessions)/.test(text)) {
+        return { surface, status: "ready", reason: null };
+      }
+      return { surface, status: "unknown", reason: null };
+    })()`)) as { surface: string | null; status: string; reason: string | null };
+    await Bun.write(
+      STATE_JSON,
+      JSON.stringify({ settled: surfaceSettled, ...surfaceState }, null, 2) + "\n",
+    );
+  }
   await sleep(1200);
 
   await evaluate(

@@ -63,6 +63,55 @@ fn note_surface_settled() {
     let _ = std::fs::write(path, b"settled\n");
 }
 
+/// Capture-harness state record (#1015 fail-closed evidence): the
+/// marker file only proves *a* surface settled; the acceptance
+/// manifest needs *which* surface reached *which* terminal status
+/// (`ready` content vs `unavailable` error vs still `loading`) so a
+/// same-state pair can be classified valid/invalid instead of warned.
+/// Appends one JSON line per settled surface to
+/// `HOXAY_CPUI_SURFACE_STATE_FILE` (JSONL). Diagnostics only — a no-op
+/// when the env var is unset, and never affects rendering.
+fn note_surface_state(surface: &str, status: &Value) {
+    static STATE_FILE: OnceLock<Option<String>> = OnceLock::new();
+    let Some(path) = STATE_FILE
+        .get_or_init(|| std::env::var("HOXAY_CPUI_SURFACE_STATE_FILE").ok())
+        .as_deref()
+    else {
+        return;
+    };
+    let kind = status.get("kind").and_then(Value::as_str).unwrap_or("unknown");
+    if kind == "loading" {
+        return;
+    }
+    // `detail` is deliberately omitted: it can carry local paths, and
+    // this file is copied into the committed evidence tree. The
+    // surface/kind/reason triple is the pairing contract; full detail
+    // stays in the (uncommitted) app log.
+    let record = json!({
+        "surface": surface,
+        "kind": kind,
+        "reason": status.get("reason").cloned().unwrap_or(Value::Null),
+    });
+    // Props rebuild every frame — record each distinct terminal state
+    // once per surface, not once per frame.
+    static SEEN: OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> =
+        OnceLock::new();
+    let key = record.to_string();
+    let mut seen = SEEN.get_or_init(Default::default).lock().unwrap();
+    if !seen.insert(key.clone()) {
+        return;
+    }
+    drop(seen);
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(f, "{key}");
+    }
+}
+
 /// One in-flight bridge call awaiting its `rpc_result`.
 #[derive(Debug)]
 enum PendingCall {
@@ -1834,6 +1883,7 @@ impl SurfaceDataHost {
         };
         if status.get("kind").and_then(Value::as_str) != Some("loading") {
             note_surface_settled();
+            note_surface_state("machines", &status);
         }
         let capability = state.capability.as_ref().map(|c| {
             let mut commands: Vec<String> = c.commands.iter().cloned().collect();
@@ -1934,6 +1984,7 @@ impl SurfaceDataHost {
         };
         if status.get("kind").and_then(Value::as_str) != Some("loading") {
             note_surface_settled();
+            note_surface_state("sessions", &status);
         }
         let capability = state.capability.as_ref().map(|c| {
             let mut commands: Vec<String> = c.commands.iter().cloned().collect();
