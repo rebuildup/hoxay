@@ -4,9 +4,28 @@
 //!
 //!   cargo run -p ui-cpui --bin hoxay-cpui
 
+use ui_cpui::instance_lock::{self, InstanceState};
 use ui_cpui::product_app::ProductApp;
 use ui_cpui::startup;
 use ui_cpui::story_app::cpui_theme;
+
+/// Take the single-instance lock for the herdr session this process
+/// will attach to (issue #1085) — the same contract the GPUI
+/// (`crates/herdr-ui/src/core/instance_lock.rs`) and Electron
+/// (`shared/sessionLock.ts`) hosts hold, keyed by the herdr socket
+/// path so every backend and profile guards the same session. The
+/// lock is best-effort: it never touches the owning process or the
+/// herdr server (ADR-0039), and a stale lock is reclaimed by the
+/// liveness check on the next launch.
+fn instance_guard() -> Option<(InstanceState, std::path::PathBuf, String)> {
+    let session = herdr_bridge::herdr_socket_path();
+    // The lock roots at the socket's directory, not this app's state
+    // dir, so the Electron and native hosts guard the same session
+    // against each other (issue #1085).
+    let state_dir = instance_lock::session_lock_root(&session)?;
+    let state = instance_lock::acquire(&state_dir, &session);
+    Some((state, state_dir, session))
+}
 
 fn main() -> Result<(), cpui::Error> {
     // Issue #609 parity: anchor the startup clock at the earliest Rust
@@ -14,6 +33,20 @@ fn main() -> Result<(), cpui::Error> {
     // the CPUI shell like it is on Electron/GPUI.
     startup::init();
     startup::mark("app.init");
+
+    // Issue #1085: one product instance per herdr session. Two hoxay
+    // processes against one session fight over the operator role and
+    // the pane focus, and one of the windows silently stops
+    // responding. The guard refuses the second instance; it never
+    // touches the owning process or the herdr server (ADR-0039).
+    let guard = instance_guard();
+    if let Some((InstanceState::AlreadyRunning(pid), _, _)) = guard {
+        eprintln!(
+            "hoxay-cpui: another hoxay instance (pid {pid}) already owns this herdr \
+             session; not starting a second one"
+        );
+        std::process::exit(2);
+    }
 
     // Window metrics mirror the shipping Electron contract
     // (`desktop/main.ts`: 1440x900, min 960x600) rather than the GPUI
@@ -70,5 +103,13 @@ fn main() -> Result<(), cpui::Error> {
     // immediately before it so `window.open→view.firstFrame` stays a
     // meaningful delta.
     startup::mark("window.open");
-    cpui::run(options, ProductApp::new())
+    let result = cpui::run(options, ProductApp::new());
+    // Release the session lock (issue #1085) so the next launch is not
+    // held back by this instance's lock. A lock whose owner died is
+    // reclaimed by the liveness check anyway, so this is a courtesy, not
+    // a correctness requirement.
+    if let Some((InstanceState::Acquired, dir, session)) = guard {
+        instance_lock::release(&dir, &session);
+    }
+    result
 }
