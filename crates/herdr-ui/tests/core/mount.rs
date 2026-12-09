@@ -79,9 +79,9 @@ fn redraw(vcx: &mut gpui::VisualTestContext) {
 #[test]
 fn shell_mounts_with_fixture_snapshot() {
     let mut cx = TestAppContext::single();
-    let (_view, mut vcx) =
+    let (_view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // Shell chrome + derived rows are selector-addressable.
     for selector in [
@@ -104,9 +104,9 @@ fn shell_mounts_with_fixture_snapshot() {
 #[test]
 fn workspace_click_reselects_content() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // Initially the herdr-focused workspace w1 is shown.
     view.read_with(&vcx.cx, |v, _| {
@@ -151,9 +151,9 @@ fn workspace_click_reselects_content() {
 #[test]
 fn empty_fixture_shows_waiting_state() {
     let mut cx = TestAppContext::single();
-    let (_view, mut vcx) =
+    let (_view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, FixtureData::default()));
-    redraw(&mut vcx);
+    redraw(vcx);
     // No snapshot → no workspace rows, but chrome still mounts.
     assert!(vcx.debug_bounds(sel("shell.canvas")).is_some());
     assert!(vcx.debug_bounds(sel("nav.sidebar-toggle")).is_some());
@@ -179,9 +179,9 @@ fn agent_names_render_in_sidebar_and_visible_text() {
         .unwrap(),
     ]);
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, data));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // The row is selector-addressable like the other sidebar rows.
     assert!(vcx.debug_bounds(sel("agent.item.local:w1:p1")).is_some());
@@ -215,13 +215,13 @@ fn working_shelf_disclosure_and_toggle() {
             .collect(),
     );
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, data));
     // Give the dock enough height for all six rows to paint; the
     // default test window clips the last disclosure page inside the
     // shelf's own scroll container.
     vcx.simulate_resize(gpui::size(gpui::px(1024.0), gpui::px(1600.0)));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // Collapsed: no unfocused working rows render, but the shelf
     // header with its count does.
@@ -246,7 +246,7 @@ fn working_shelf_disclosure_and_toggle() {
     let center = bounds.center();
     vcx.simulate_click(Point { x: center.x, y: center.y }, Modifiers::none());
     vcx.run_until_parked();
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         let (expanded, limit, hidden, rows) = v
@@ -287,7 +287,7 @@ fn working_shelf_disclosure_and_toggle() {
     let center = bounds.center();
     vcx.simulate_click(Point { x: center.x, y: center.y }, Modifiers::none());
     vcx.run_until_parked();
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         let (expanded, limit, hidden, rows) = v

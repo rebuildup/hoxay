@@ -147,8 +147,8 @@ fn attention_baseline_snapshot_never_notifies() {
     // An agent already `blocked` in the first snapshot is baseline
     // state — the TS first-snapshot-per-machine rule.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) = mount_with(&mut cx, "blocked", 1);
-    redraw(&mut vcx);
+    let (view, vcx) = mount_with(&mut cx, "blocked", 1);
+    redraw(vcx);
     view.read_with(&vcx.cx, |v, _| assert!(v.notices().is_empty()));
     assert!(vcx.debug_bounds(sel("notice.item.1")).is_none());
 }
@@ -156,10 +156,10 @@ fn attention_baseline_snapshot_never_notifies() {
 #[test]
 fn attention_transition_pushes_notice_once() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) = mount_with(&mut cx, "working", 1);
-    redraw(&mut vcx);
+    let (view, vcx) = mount_with(&mut cx, "working", 1);
+    redraw(vcx);
 
-    inject(&view, &mut vcx, "blocked", 2);
+    inject(&view, vcx, "blocked", 2);
     view.read_with(&vcx.cx, |v, _| {
         let notices = v.notices();
         assert_eq!(notices.len(), 1);
@@ -174,11 +174,11 @@ fn attention_transition_pushes_notice_once() {
 
     // A redundant re-push of the same snapshot state must not refire
     // (dedupe on machine+pane+status+seq).
-    inject(&view, &mut vcx, "blocked", 2);
+    inject(&view, vcx, "blocked", 2);
     view.read_with(&vcx.cx, |v, _| assert_eq!(v.notices().len(), 1));
 
     // done after blocked is a fresh transition with its own title.
-    inject(&view, &mut vcx, "done", 3);
+    inject(&view, vcx, "done", 3);
     view.read_with(&vcx.cx, |v, _| {
         let notices = v.notices();
         assert_eq!(notices.len(), 2);
@@ -189,33 +189,33 @@ fn attention_transition_pushes_notice_once() {
 #[test]
 fn notice_dismiss_and_open_action() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) = mount_with(&mut cx, "working", 1);
-    redraw(&mut vcx);
-    inject(&view, &mut vcx, "blocked", 2);
+    let (view, vcx) = mount_with(&mut cx, "working", 1);
+    redraw(vcx);
+    inject(&view, vcx, "blocked", 2);
 
     // Dismiss via the card's × control.
-    click_selector(&mut vcx, "notice.dismiss.1");
-    redraw(&mut vcx);
+    click_selector(vcx, "notice.dismiss.1");
+    redraw(vcx);
     view.read_with(&vcx.cx, |v, _| assert!(v.notices().is_empty()));
 
     // Re-fire through a real transition (blocked → working → blocked
     // with a new seq — same-status seq bumps never notify), then the
     // Open action: focuses the agent's pane path (`focus_agent_row`)
     // and dismisses the toast like the TS `actionProps.onClick`.
-    inject(&view, &mut vcx, "working", 3);
-    inject(&view, &mut vcx, "blocked", 4);
+    inject(&view, vcx, "working", 3);
+    inject(&view, vcx, "blocked", 4);
     view.read_with(&vcx.cx, |v, _| assert_eq!(v.notices().len(), 1));
-    click_selector(&mut vcx, "notice.open.2");
-    redraw(&mut vcx);
+    click_selector(vcx, "notice.open.2");
+    redraw(vcx);
     view.read_with(&vcx.cx, |v, _| assert!(v.notices().is_empty()));
 }
 
 #[test]
 fn notice_position_setting_moves_the_stack() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) = mount_with(&mut cx, "working", 1);
-    redraw(&mut vcx);
-    inject(&view, &mut vcx, "blocked", 2);
+    let (view, vcx) = mount_with(&mut cx, "working", 1);
+    redraw(vcx);
+    inject(&view, vcx, "blocked", 2);
 
     // Default: top-right (NOTIFICATIONS_DEFAULTS).
     let top_right = vcx
@@ -225,17 +225,17 @@ fn notice_position_setting_moves_the_stack() {
     // Settings → General already hosts the position picker; flip to
     // bottom-left through the real settings UI.
     vcx.simulate_keystrokes(palette_chord());
-    redraw(&mut vcx);
-    click_selector(&mut vcx, "palette.action.settings");
-    redraw(&mut vcx);
+    redraw(vcx);
+    click_selector(vcx, "palette.action.settings");
+    redraw(vcx);
     // The position control is a Select (issue #862): open the popup,
     // then pick bottom-left.
-    click_selector(&mut vcx, "settings.position.trigger");
-    redraw(&mut vcx);
-    click_selector(&mut vcx, "settings.position.item.bottom-left");
-    redraw(&mut vcx);
+    click_selector(vcx, "settings.position.trigger");
+    redraw(vcx);
+    click_selector(vcx, "settings.position.item.bottom-left");
+    redraw(vcx);
     vcx.simulate_keystrokes("escape");
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert_eq!(
@@ -267,8 +267,8 @@ fn notice_position_setting_moves_the_stack() {
 #[test]
 fn bell_dot_lights_on_bel() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) = mount_with(&mut cx, "working", 1);
-    redraw(&mut vcx);
+    let (view, vcx) = mount_with(&mut cx, "working", 1);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert!(!v.pane_bell_active("local", "w1:p1"));
@@ -287,7 +287,7 @@ fn bell_dot_lights_on_bel() {
     // The BEL counter drains on the view's render pass — notify so
     // `sync_terminal_bells` runs (live hosts reach it via poll_bridge).
     view.update(&mut vcx.cx, |_, cx| cx.notify());
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert!(v.pane_bell_active("local", "w1:p1"));

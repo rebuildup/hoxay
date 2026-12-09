@@ -3854,6 +3854,21 @@ impl AppView {
         }
     }
 
+    /// Test hook — age the pending link probe past
+    /// [`LINK_RESOLVE_DEBOUNCE`] so the next `sync_terminal_links` fires
+    /// the resolve deterministically, without a wall-clock sleep that
+    /// races the debounce under host load (issue #1086).
+    #[doc(hidden)]
+    pub fn backdate_link_probe(&mut self, machine: &str, pane_id: &str) {
+        let key = terminal_key(machine, pane_id);
+        if let Some(t) = self.terminals.get(&key) {
+            let mut io = t.io.borrow_mut();
+            if let Some(probe) = io.link_probe.as_mut() {
+                probe.since = Instant::now() - LINK_RESOLVE_DEBOUNCE - Duration::from_millis(1);
+            }
+        }
+    }
+
     /// Test hook — feed one `rpc_result` through the pane-link routing
     /// (fixture mounts have no bridge drain), the
     /// `inject_dialog_result` counterpart (issue #751).

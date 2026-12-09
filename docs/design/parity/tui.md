@@ -84,7 +84,7 @@ watchdog リース + 「自分が spawn したものだけ回収」の規則を�
 
 ### 3.3 TUI 側ドライバ
 
-`lib/tui.ts` + `tui/pty.py`: herdr TUI を pty 内で起動し、
+`lib/tui.ts` + `tui/pty_driver.py`: herdr TUI を pty 内で起動し、
 埋め込み端末 responder が mode query に応答する。画面モデルは
 リポジトリの Ghostty VT エンジン (`shared/ghostty/engine.ts`) で、
 「見えたもの」をそのまま検証する。既知の駆動上の注意:

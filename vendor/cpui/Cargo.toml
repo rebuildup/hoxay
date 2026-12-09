@@ -70,6 +70,7 @@ default-features = false
 
 [dependencies.cpui-render]
 version = "0.1.2"
+path = "../cpui-render"
 
 [dependencies.fluent-bundle]
 version = "0.16"

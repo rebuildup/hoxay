@@ -354,7 +354,6 @@ export function CommandMenu({
             focusedPane &&
             void callRpc(machine, "pane.split", {
               direction: "right",
-              target_pane_id: focusedPane.pane_id,
               focus: true,
             }),
         },
@@ -366,7 +365,7 @@ export function CommandMenu({
           keywords: "pane zoom fullscreen",
           refocusPane: true,
           run: () =>
-            focusedPane && void callRpc(machine, "pane.zoom", { pane_id: focusedPane.pane_id }),
+            focusedPane && void callRpc(machine, "pane.zoom"),
         },
       );
       // Keyboard alternatives for the drag operations (issue #111):
@@ -451,10 +450,7 @@ export function CommandMenu({
             keywords: "pane swap move drag",
             refocusPane: true,
             run: () =>
-              void callRpc(machine, "pane.swap", {
-                pane_id: focusedPane.pane_id,
-                direction,
-              }),
+              void callRpc(machine, "pane.swap", { direction }),
           });
           // Keyboard-navigation equivalent (issue #113): herdr resolves the
           // geometric neighbor itself, so this works across split shapes.
@@ -474,10 +470,7 @@ export function CommandMenu({
             shortcut: paneFocusShortcut(direction),
             refocusPane: true,
             run: () =>
-              void callRpc(machine, "pane.focus_direction", {
-                pane_id: focusedPane.pane_id,
-                direction,
-              }),
+              void callRpc(machine, "pane.focus_direction", { direction }),
           });
         }
       }

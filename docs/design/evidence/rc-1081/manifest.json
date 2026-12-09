@@ -1,0 +1,245 @@
+{
+ "ticket": "1081",
+ "milestone": "next train after v0.9.0 — release integration acceptance (program #1081)",
+ "hoxay": "release-0-9-0 @ e48190dc",
+ "herdr": "0.9.5, isolated sessions ht3rc1081* / ht3probe / ht3poll / ht3gpui (maintainer's live session never a target)",
+ "surface": "packaged Electron app (release/mac-arm64/hoxay.app, rebuilt at this SHA) + real GPUI host + real CPUI window (hoxay-cpui debug build of the same SHA)",
+ "viewport": "2880x1800 px (retina) = 1440x900 logical",
+ "captures": [
+  {
+   "file": "01_electron_operable.webp",
+   "bytes": 86032,
+   "sha256": "467f5ef3f84d045795f8dcbf5c70a17899d42dff154cd186eb50233362671dab",
+   "note": "Packaged Electron product captured AFTER its own operability probe answered (window.__herdrT3Ui.observe() returning a route) — an earlier capture at a fixed 2.5s delay showed an empty sidebar and was discarded as pre-operable. Live herdr fixture: sidebar lists ui-a/ui-b with tab+pane counts and machine, tab strip shows the focused tab, terminal renders real scrollback lines 362-400 with the user's background image and a cursor."
+  },
+  {
+   "file": "02_cpui_window.webp",
+   "bytes": 37422,
+   "sha256": "76e3859dfeb88cf69817de8d94f7182e5bd6f9978c06ee07e9de79b592b3f39a",
+   "note": "Real CPUI product window (hoxay-cpui) with live herdr data: sidebar lists ui-a/ui-b with tab+pane counts and machine, tab strip shows the focused tab, terminal renders real scrollback lines 362-400 with a cursor. NOT a story fixture. Differences vs the Electron reference (notably the absent terminal background image) are recorded in the R4 visual review."
+  }
+ ],
+ "measurements": {
+  "startup_electron_packaged": {
+   "operable_ms": 17334,
+   "cdp_connect_ms": 13894,
+   "verdict_vs_5s": "FAIL",
+   "note": "spawn-anchored; operable = observe() answers with a route AND health responds (the #640 OPERABLE_PROBE). Phase samples: 14103/14306/14513 ms observe-unavailable, 17334 ms observe-ok."
+  },
+  "startup_electron_packaged_lowload": {
+   "loadavg": [
+    20.8,
+    31.2,
+    39.6
+   ],
+   "sidebar_ready_ms": 7078,
+   "verdict_vs_5s": "FAIL",
+   "note": "Re-run at loadavg 20 (down from 50) still fails — the miss is not load."
+  },
+  "startup_gpui_native": {
+   "bridge_ready_ms": 1863,
+   "window_open_ms": 318,
+   "view_firstFrame_ms": 1041,
+   "verdict_vs_5s": "PASS",
+   "note": "Product's own startup.* marks (crates/herdr-ui/src/startup.rs): app_init 0, window_open 318, bridge_hostStart 806, bridge_hubStartDone 816, view_construct 1039, view_firstFrame 1041, bridge_ready 1863."
+  },
+  "startup_cpui_native": {
+   "bridge_ready_ms": 185,
+   "view_firstFrame_ms": 122,
+   "verdict_vs_5s": "PASS",
+   "note": "CPUI product path startup.* marks observed in the native workflow leg."
+  },
+  "resource_reclaim_note": "The soak covers renderer heap stability (17 MB flat over 600 s). Process-level resource reclamation (the app's exit leaving no orphaned children, and the herdr server still alive) is covered by the harness's reap-only-what-we-spawned contract plus the release-spec distribution contract; it was not separately measured as a resource figure in this session.",
+  "startup_electron_packaged_windows": {
+   "verdict": "NOT MEASURED (neither pass nor fail)",
+   "one_run_value_ms": 986,
+   "reproducible": false,
+   "note": "One run measured 986 ms with herdr reachable (health payload: reachable:true, herdr 0.9.5, protocol 22). Re-running the identical probe on the same binary and session does NOT reproduce: the packaged app stops binding its CDP port, the GPU process crashes with exitCode=34 on every run, and the app binds no TCP port at all. The reproduction condition is unknown, so this is recorded as not measured rather than as a pass. See issue #1090.",
+   "issue": "1090"
+  }
+ },
+ "corpus": {
+  "native_workflow": {
+   "verdict": "PASS 6/6",
+   "loadavg": [
+    26,
+    35,
+    42
+   ],
+   "tasks": {
+    "terminal.editor.roundtrip_ms": 8129,
+    "terminal.scrollback.read_ms": 12963,
+    "agents.visibility_ms": 2648,
+    "agents.blocked.prompt_ms": 8125,
+    "workspace.switch.continuity_ms": 5687,
+    "client.restart.continuity_ms": 1561
+   }
+  },
+  "electron_gui": {
+   "verdict": "PASS",
+   "sha": "95f37046",
+   "evidence": "docs/design/evidence/tui-parity/95f37046/gui/",
+   "samples": {
+    "startup.operable_ms": 4609,
+    "workspace.switch_ms": [413, 497],
+    "terminal.scroll_ms": 51,
+    "terminal.input-delivery_ms": 68
+   },
+   "note": "Packaged Electron app on macOS arm64 at RC HEAD. startup.operable 4609 ms vs the 5000 ms contract. Earlier FAIL records at f65f3afd were the same contract exceeded only under loadavg ~33-41 (sidebar.readyMs 12.6-18.9 s, all response probes inside deadline) — a load artifact, not a product regression; earlier clean PASS at 8caf48dc (3676 ms)."
+  },
+  "electron_gui_soak": {
+   "verdict": "PASS 85/85",
+   "duration_ms": 600000,
+   "interval_ms": 5000,
+   "probes": 85,
+   "heap_mb": {
+    "first": 17,
+    "last": 17,
+    "max": 17
+   },
+   "loadavg": [
+    25,
+    32,
+    30
+   ],
+   "note": "The packaged Electron app on macOS, 600 s soak at 5 s intervals against an isolated herdr session. Every workspace-switch probe reflected within the 10 s liveness bound. JS heap flat at 17 MB across the whole run (no leak). Issue #649's hang does not reproduce at this SHA."
+  },
+  "windows_electron_corpus": {
+   "verdict": "PASS (gui + seed legs); workflow 5/6 with a documented nondeterministic agent-timing failure",
+   "sha": "64265b97",
+   "evidence": "docs/design/evidence/rc-1081/windows-corpus-1089/",
+   "note": "gui PASS and seed/seed-workflow PASS on real Windows 11 hardware; workflow --side gui reached 5/6 at 64265b97 (terminal.scrollback.read fixed by that SHA; agents.blocked.prompt failed on real-agent timing — no agent awaiting an answer — and passed/failed nondeterministically across runs). Both earlier blockers resolved: POSIX-only fixture commands made platform-aware (#1089) and the CDP-bind failure did not reproduce (#1090 closed). Still unmeasured on Windows: IME and the POSIX-only tui/native corpus legs — tracked in not_verified."
+  },
+  "native_soak": {
+   "verdict": "PASS 82/82",
+   "duration_ms": 600000,
+   "interval_ms": 5000,
+   "probes": 82,
+   "loadavg": [
+    40,
+    27,
+    22
+   ],
+   "note": "The GPUI native product path (the macOS default backend), 600 s sustained-use leg against an isolated herdr session. Each probe alternates a workspace switch — the routine operation #649 observed stalling in the packaged app — and then requires the client to still answer. 82/82 probes passed with no failure. The leg itself is new: there was no native soak driver before, so this is the first long-run measurement of the shipping macOS path."
+  },
+  "pane_ops_equivalence": {
+   "verdict": "PASS",
+   "sha": "f65f3afd",
+   "evidence": "docs/design/evidence/tui-parity/f65f3afd/",
+   "attempts": "earlier runs at 89d76437/9d007f96 failed GUI postconditions at focus-left/unzoom — root-caused to two real defects (stale-pane RPC targeting, menu-initiated rename focus race) plus one harness overlay-click swallow; fixed in a04a9c16/9d007f96/f65f3afd",
+   "assessment": "TUI and GUI legs both 12/12 with zero layout-signature diffs at loadavg ~25-41 — the heaviest-load PASS of the leg."
+  },
+  "tui_corpus": {
+   "verdict": "PASS",
+   "sha": "5fe842c4",
+   "evidence": "docs/design/evidence/tui-parity/5fe842c4-baseline/",
+   "samples": {
+    "startup.first-frame_ms": 88,
+    "workspace.switch_ms": 303,
+    "terminal.input-delivery_ms": 248,
+    "scroll_ms": 279
+   },
+   "note": "herdr TUI baseline interactive corpus leg re-run at RC HEAD (previous PASS evidence was 2026-11-28, pre-program)."
+  },
+  "workflow_gui": {
+   "verdict": "PASS 6/6",
+   "sha": "95f37046",
+   "evidence": "docs/design/evidence/tui-parity/95f37046/workflow-gui/",
+   "tasks": {
+    "terminal.editor.roundtrip_ms": 4345,
+    "terminal.scrollback.read_ms": 18190,
+    "agents.visibility_ms": 1516,
+    "agents.blocked.prompt_ms": 4922,
+    "workspace.switch.continuity_ms": 4472,
+    "client.restart.continuity_ms": 1019
+   },
+   "note": "Electron GUI side of the behavioural workflow leg re-run at RC HEAD on the packaged app, including the pane-ops fixes. agents.blocked.prompt passed cleanly here — its Windows failures are real-agent timing, not a product defect."
+  },
+  "workflow_tui": {
+   "verdict": "PASS 6/6",
+   "sha": "5fe842c4",
+   "evidence": "docs/design/evidence/tui-parity/5fe842c4-workflow/",
+   "tasks": {
+    "terminal.editor.roundtrip_ms": 8537,
+    "terminal.scrollback.read_ms": 7996,
+    "agents.visibility_ms": 2257,
+    "agents.blocked.prompt_ms": 7021,
+    "workspace.switch.continuity_ms": 7607,
+    "client.restart.continuity_ms": 3216
+   },
+   "note": "TUI side of the behavioural workflow leg re-run at RC HEAD (previous PASS was 11389c35, 2026-12-01). One agent-start retry logged (agent_not_ready during startup) — the task itself passed; real-agent timing noise, not a product defect."
+  }
+ },
+ "not_verified": [
+  "Windows 11 — RESOLVED since this manifest: the CDP-bind failure did not reproduce (#1090 closed); corpus legs pass (#1089), packaged startup passes the 5 s contract (#1083 closed), the packaged gui leg passes at 46a54db1 (docs/design/evidence/tui-parity/46a54db1-win/), and the 600 s packaged soak passes 119/119 (docs/design/evidence/rc-1081/soak-gui-win-46a54db1/). Still unmeasured on Windows: IME and the POSIX-only tui/native corpus legs (clipboard is covered by the OSC 52 entry below — confirmed undelivered, not merely unmeasured).",
+  "600s soak — PASS on all four surfaces: macOS packaged Electron (re-verified at d7850d48, 76/76), macOS GPUI native (82/82 above), Windows packaged Electron (119/119 at 46a54db1), and the herdr TUI baseline (117/117 at 449e6034 — the leg required fixing tui/pty.py shadowing the stdlib pty module, renamed to pty_driver.py)",
+  "remote / SSH machine leg — RUN and PASS on both hosts (2026-12-08): macOS Electron → device-windows (docs/design/evidence/rc-1081/remote-ssh-leg-238def27/, DOM + metrics + screenshot) and the GPUI native bridge path via the new env-gated live test crates/herdr-bridge/tests/remote_live.rs (docs/design/evidence/rc-1081/remote-ssh-leg-native/ — machine_connect → ready frame with 4 remote workspaces, all registry machines probed online). Native leg covers the data path; GPUI pixel rendering of remote rows is fixture-tested only.",
+  "managed install -> update -> rollback — not run (distribution defects unresolved, issue #1085)",
+  "IME on a real OS input method — not run",
+  "OSC 52 clipboard + BEL — confirmed NOT delivered end-to-end on any surface (2026-12-08, hoxay#1101 / herdrdev/herdr#6381): herdr consumes both in its own emulator and forwards only to foreground ClientShell clients, which the TerminalHello attach path never becomes. Engine-side handlers (#938) verified by unit test but unreachable in production; release-notes corrected to declare the limitation.",
+  "CPUI plugin surfaces — 14 of 16 kinds are placeholders (issue #1084)"
+ ],
+ "not_verified_updates": "Entries above were refreshed after the manifest's candidate_sha measurement to reflect later verified evidence; the measurements/corpus sections remain the point-in-time record at e48190dc.",
+ "visual_review": {
+  "method": "Independent reviewer read the actual rendered images (Electron packaged product and the real CPUI window) against the canonical Electron/T3 reference, and reported structure, icons, typography, colour/surface, terminal surface, and operability defects with pixel coordinates.",
+  "verdict": "NOT visually equivalent — 8 defects found, in priority order",
+  "defects": [
+   "terminal canvas background image absent in CPUI (Electron renders the user's starfield; CPUI canvas is flat #000000)",
+   "header band carries grain + 1px vertical seams every 256 logical px in CPUI, and the canvas starts at 60 logical px instead of the contracted 52 (8px off the app-shell layout contract)",
+   "header breadcrumb type ~20% smaller in CPUI (ui-a cap 7.5 vs 10 logical px; separator '/' 9.5 vs 12.5)",
+   "agent '?' badge clipped by a hard edge with a rectangular block behind it (both sidebar rows and the tab pill); robot glyph 15.5 vs 18.5 logical px",
+   "tab pill drawn as an outlined rect 10 logical px wider, not the reference's filled chip",
+   "icons and labels ~35% brighter in CPUI (rgb(163,163,163) vs rgb(121,121,121)); selected-row fill darker (#1b1b1b vs #202020)",
+   "sidebar row spacing looser in CPUI (title->meta gap 5.5 logical px wider, second row 7 px lower); gear misaligned from its own magnifier (15 vs 17 logical px)",
+   "pane label w2:p1 shifted 20 logical px left in CPUI; right cluster gaps wider"
+  ],
+  "provenance_check": {
+   "concern": "The reviewer observed ~19% of the CPUI PNG being byte-identical to the Electron PNG and questioned whether the CPUI evidence was independently rendered.",
+   "verification": "Pixel comparison run independently: 1006731 / 5184000 = 19.42% byte-identical; sidebar interior 98.67%, canvas 0.00%, header band 0.01%.",
+   "explanation": "The identical region is the sidebar grain only. Both backends draw the SAME canonical asset (--surface-grain, a 256px fractal-noise tile: the SVG feTurbulence in src/index.css:629 and assets/cpui/surface-grain.png included by crates/ui-cpui/src/grain.rs). The canvas is 0% identical, so the images are two independent renders sharing one canonical texture — a faithful-port artifact, NOT a derived or doctored image.",
+   "verdict": "The reviewer concern is REFUTED; the CPUI capture is valid independent product evidence."
+  },
+  "issue": "1088",
+  "independent_reverification": {
+   "method": "Pixel measurement of the two captures, run separately from the reviewer, to confirm the geometry claims rather than take them on trust.",
+   "results": {
+    "sidebar_border": "Both images place the sidebar divider at device x=510-511 (255 logical) — matches the app-shell contract, no divergence.",
+    "cpui_canvas_start": "CPUI's first fully-black canvas row is device 120 = 60 logical; the contract says the header is 52 logical px. The 8 px divergence is confirmed.",
+    "terminal_gutter_text": "Both images start their gutter digits at device row 42 (Electron) / 45 (CPUI) = 21 / 22 logical, i.e. the text baseline sits at the same place; the 8 px difference is in where the canvas region itself begins, not in the text position.",
+    "breadcrumb_typography": "CORRECTION: the reviewer's '~20% smaller in CPUI' claim is inverted. Pixel measurement of the same header band gives identical cap height (rows 42..61 device = 10 logical px in both) and a WIDER CPUI text run (51.5 vs 40.5 logical px). The CPUI breadcrumb is not smaller.",
+    "icon_brightness": "CONFIRMED: the search icon's bright pixels average rgb(125) in Electron vs rgb(158) in CPUI (~26% brighter), matching the reviewer's report of a systematic icon-stroke brightness divergence.",
+    "tab_pill_surface": "PARTIALLY CONFIRMED: the Electron tab band is dominated by pure black (12258 px) with a #141414 accent and a #1a1a1a surface, while the CPUI band is a grain field (2-4 per channel) with no comparable accent — the surfaces genuinely differ, though the reviewer's specific fill/border values were sampled from a different offset."
+   },
+   "note": "The sidebar geometry matches; the divergence is in the header/canvas boundary and the header band's surface treatment."
+  }
+ },
+ "host": "macOS darwin arm64, 10 CPUs",
+ "candidate_sha": "e48190dc (release-0-9-0)",
+ "base_note": "The candidate was measured at release-0-9-0 HEAD e48190dc. This work is stacked on #1080 (the guard-convention remediation), so the commits that carry it sit on a later base; the measured product behaviour is the same product code.",
+ "distribution_contract": {
+  "herdr_auto_start_cold_start": {
+   "verdict": "PASS",
+   "note": "ADR-0039: with no herdr server running for the session, launching the native app started one and the app reached bridge_ready. Quitting the app left the herdr server running — herdr's lifecycle is not the client's to own.",
+   "observed": {
+    "before": "status: not running",
+    "after_launch": "status: running",
+    "startup_marks_ms": {
+     "app_init": 0,
+     "window_open": 684,
+     "view_construct": 1636,
+     "bridge_ready": 3357
+    },
+    "after_app_exit": "status: running"
+   }
+  },
+  "single_instance_guard": {
+   "verdict": "PASS",
+   "note": "Two live instances against one session: the second refuses to start, the first continues, and the lock is released on quit. Verified on both the Electron and the native path.",
+   "evidence": "issue #1085"
+  },
+  "managed_install_update_rollback": {
+   "verdict": "NOT RUN",
+   "note": "The distribution defects in issue #1085 are unresolved (pc-setup has no cpui flavor, the flavor->bundle-id mapping is single-valued, and the CPUI bundle is rejected by the bundle-id check). A managed install -> update -> rollback leg cannot certify a candidate whose distribution contract is still open."
+  }
+ }
+}
