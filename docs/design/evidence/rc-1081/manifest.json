@@ -81,7 +81,10 @@
    "evidence": "docs/design/evidence/tui-parity/95f37046/gui/",
    "samples": {
     "startup.operable_ms": 4609,
-    "workspace.switch_ms": [413, 497],
+    "workspace.switch_ms": [
+     413,
+     497
+    ],
     "terminal.scroll_ms": 51,
     "terminal.input-delivery_ms": 68
    },
@@ -214,7 +217,7 @@
   }
  },
  "host": "macOS darwin arm64, 10 CPUs",
- "candidate_sha": "e48190dc (release-0-9-0)",
+ "candidate_sha": "7c677fcf (release-0-9-0) — freeze candidate; R5 legs in r5-ee204d25/ (macOS, tree-identical) + r5-7c677fcf/ (Windows)",
  "base_note": "The candidate was measured at release-0-9-0 HEAD e48190dc. This work is stacked on #1080 (the guard-convention remediation), so the commits that carry it sit on a later base; the measured product behaviour is the same product code.",
  "distribution_contract": {
   "herdr_auto_start_cold_start": {
@@ -241,5 +244,16 @@
    "verdict": "NOT RUN",
    "note": "The distribution defects in issue #1085 are unresolved (pc-setup has no cpui flavor, the flavor->bundle-id mapping is single-valued, and the CPUI bundle is rejected by the bundle-id check). A managed install -> update -> rollback leg cannot certify a candidate whose distribution contract is still open."
   }
+ },
+ "freeze_verification": {
+  "sha": "7c677fcff825234e47c074bf15ca9672f6013d5f",
+  "version": "0.10.0",
+  "macos_electron": "PASS — ci.sh, gui ×2, workflow.gui 6/6, soak-gui 600s (64 probes, heap flat 13MB)",
+  "macos_gpui_native": "PASS — packaged release build bridge_ready 942ms",
+  "windows_electron": "PASS — gui leg, bootprobe operable 1539ms; workflow.gui 5/6 (agents.blocked.prompt real-agent timing FAIL, documented nondeterminism)",
+  "evidence_dirs": [
+   "r5-ee204d25/",
+   "r5-7c677fcf/"
+  ]
  }
 }
