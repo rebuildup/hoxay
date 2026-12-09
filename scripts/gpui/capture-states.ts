@@ -390,6 +390,35 @@ function states(ws: string[]): StateDef[] {
       steps: [{ act: "settings.close" }, { observe: "state.settings_open" }],
     },
     {
+      name: "settings-terminal",
+      file: "34-settings-terminal",
+      steps: [
+        { act: "settings.open", params: { section: "terminal" } },
+        { observe: "state.settings_section" },
+      ],
+    },
+    {
+      name: "settings-connections",
+      file: "35-settings-connections",
+      steps: [
+        { act: "settings.open", params: { section: "connections" } },
+        { observe: "state.settings_section" },
+      ],
+    },
+    {
+      name: "settings-diagnostics",
+      file: "36-settings-diagnostics",
+      steps: [
+        { act: "settings.open", params: { section: "diagnostics" } },
+        { observe: "state.settings_section" },
+      ],
+    },
+    {
+      name: "settings-sections-closed",
+      file: "37-settings-closed",
+      steps: [{ act: "settings.close" }, { observe: "state.settings_open" }],
+    },
+    {
       name: "pane-split-right",
       file: "13-pane-split-right",
       steps: [{ act: "pane.split", params: { direction: "right" } }, { wait_ms: 800 }],
@@ -451,6 +480,41 @@ function states(ws: string[]): StateDef[] {
       name: "context-menu-closed",
       file: "21-context-menu-closed",
       steps: [{ act: "contextmenu.close" }, { observe: "state.context_menu_open" }],
+    },
+    {
+      // Paired with the Electron leg's workspace-menu → Rename… shot.
+      name: "rename-dialog",
+      file: "30-rename-dialog",
+      steps: [
+        { act: "dialog.rename", params: { id: a } },
+        { observe: "state.dialog_open" },
+      ],
+    },
+    {
+      name: "rename-closed",
+      file: "31-rename-closed",
+      steps: [{ act: "dialog.close" }, { observe: "state.dialog_open" }],
+    },
+    {
+      // Paired with the Electron leg's workspace-menu → Close →
+      // confirm dialog shot; needs confirmCloseWorkspace enabled on
+      // both legs (restored by the next state).
+      name: "confirm-close-dialog",
+      file: "32-confirm-close-dialog",
+      steps: [
+        { act: "settings.set-confirm-close", params: { enabled: true } },
+        { act: "workspace.close-request", params: { id: a } },
+        { observe: "state.dialog_open" },
+      ],
+    },
+    {
+      name: "confirm-close-closed",
+      file: "33-confirm-close-closed",
+      steps: [
+        { act: "dialog.close" },
+        { act: "settings.set-confirm-close", params: { enabled: false } },
+        { observe: "state.dialog_open" },
+      ],
     },
     {
       name: "right-panel-plugins",

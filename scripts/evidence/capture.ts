@@ -394,6 +394,16 @@ async function main() {
     await evaluate(`location.hash = "#/settings/appearance"`);
     await sleep(600);
     await shot("11-settings-appearance");
+    // Additional section pairs for GPUI 34–36.
+    for (const [section, file] of [
+      ["terminal", "34-settings-terminal"],
+      ["connections", "35-settings-connections"],
+      ["diagnostics", "36-settings-diagnostics"],
+    ] as const) {
+      await evaluate(`location.hash = "#/settings/${section}"`);
+      await sleep(600);
+      await shot(file);
+    }
     const backClicked = await evaluate(
       `document.querySelector('[aria-label="Back to workspaces"]')?.click() ?? false`,
     );
@@ -420,6 +430,67 @@ async function main() {
     await shot("20-context-menu-pane");
     await key("Escape", "Escape", 27);
     await sleep(400);
+
+    // Rename-dialog pair for GPUI 30-rename-dialog: workspace row
+    // context menu → "Rename…" opens the shared RenameDialog.
+    await contextMenuRow("ui-a");
+    await sleep(600);
+    await assertDom(`document.querySelectorAll('[role="menu"]').length > 0`, "workspace context menu open (rename)");
+    const renameClicked = await evaluate(`(() => {
+      const el = [...document.querySelectorAll('[role="menuitem"]')]
+        .find((e) => e.textContent.includes('Rename'));
+      if (!el) return false;
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      return true;
+    })()`);
+    if (renameClicked !== true) throw new Error("Rename menu item not found");
+    await assertDom(
+      `document.querySelector('[data-slot="dialog-popup"]') !== null`,
+      "rename dialog open",
+    );
+    await shot("30-rename-dialog");
+    await key("Escape", "Escape", 27);
+    await waitFor(
+      `document.querySelector('[data-slot="dialog-popup"]') === null`,
+      "rename dialog closed",
+      15_000,
+    );
+
+    // Confirm-close-dialog pair for GPUI 32-confirm-close-dialog:
+    // enable confirmCloseWorkspace through the real settings store
+    // (localStorage-backed), then workspace menu → Close → the
+    // WorkspaceSidebar confirm Dialog. Restored afterwards.
+    await evaluate(`(async () => {
+      const s = await import('/src/lib/settings.ts');
+      s.setGeneralSettings({ confirmCloseWorkspace: true });
+    })()`);
+    await contextMenuRow("ui-a");
+    await sleep(600);
+    await assertDom(`document.querySelectorAll('[role="menu"]').length > 0`, "workspace context menu open (close)");
+    const closeClicked = await evaluate(`(() => {
+      const el = [...document.querySelectorAll('[role="menuitem"]')]
+        .find((e) => e.textContent.trim().endsWith('Close'));
+      if (!el) return false;
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      return true;
+    })()`);
+    if (closeClicked !== true) throw new Error("Close menu item not found");
+    await assertDom(
+      `[...document.querySelectorAll('[data-slot="dialog-title"]')].some((e) => e.textContent.includes('Close workspace'))`,
+      "confirm close dialog open",
+      15_000,
+    );
+    await shot("32-confirm-close-dialog");
+    await key("Escape", "Escape", 27);
+    await waitFor(
+      `document.querySelector('[data-slot="dialog-popup"]') === null`,
+      "confirm close dialog closed",
+      15_000,
+    );
+    await evaluate(`(async () => {
+      const s = await import('/src/lib/settings.ts');
+      s.setGeneralSettings({ confirmCloseWorkspace: false });
+    })()`);
 
     // Split the focused pane, zoom, and unzoom via the "Pane actions"
     // dropdown (the topbar's dedicated icon buttons were folded into the
@@ -531,6 +602,39 @@ async function main() {
       mobile: false,
     });
     await waitFor(`window.innerWidth === 1440`, "viewport restored", 10_000);
+
+    // Attention-toast pair for GPUI 24-notices-toast: push the same
+    // notice through the real notices store. Vite serves the app
+    // modules, so a dynamic import resolves the same module instance
+    // the bridge diff uses; the lucide dep URL comes from the resource
+    // timing entries (attention.ts's ArrowUpRightIcon).
+    await evaluate(`(async () => {
+      const lucideUrl = performance.getEntriesByType('resource')
+        .map((e) => e.name).find((n) => n.includes('lucide-react'));
+      const lucide = await import(lucideUrl);
+      const n = await import('/src/shell/notices.ts');
+      window.__captureNoticeId = n.pushNotice({
+        kind: 'attention',
+        status: 'blocked',
+        agent: 'claude',
+        title: 'Agent needs input',
+        body: 'hoxay · workspace-a',
+        context: 'workspace-a · local',
+        action: { label: 'Open', icon: lucide.ArrowUpRightIcon, run: () => {} },
+      });
+    })()`);
+    await waitFor(
+      `[...document.querySelectorAll('[data-slot="toast-title"]')].some((e) => e.textContent.includes('Agent needs input'))`,
+      "attention toast visible",
+      15_000,
+    );
+    await shot("24-notices-toast");
+    // Dismiss so the narrow-viewport legs below stay clean.
+    await evaluate(`(async () => {
+      const n = await import('/src/shell/notices.ts');
+      for (const x of n.getNotices()) n.dismissNotice(x.id);
+    })()`);
+    await sleep(800);
 
     // Narrow viewport: mobile sidebar sheet (480px leg kept as
     // unpaired extra evidence — GPUI has no sheet-sidebar port).
