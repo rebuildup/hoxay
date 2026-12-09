@@ -20,6 +20,8 @@ state-projections = { path = "../state-projections" }
 terminal-core = { path = "../terminal-core" }
 terminal-render = { path = "../terminal-render" }
 terminal-surface = { path = "../terminal-surface" }
+ghostty-config = { path = "../ghostty-config" }
+image = "0.25"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2"
