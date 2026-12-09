@@ -50,9 +50,9 @@
   },
   "scopeApprovals": [
     {
-      "path": "crates/herdr-bridge/src/plugins.rs",
-      "baseBlob": "69e28bd71726fb8a223b7e49ff5b628a94c3b1d8",
-      "hunkSha256": "b7991584bfe61d996b02e519953b80c4eeb03419b5659b2d5b5c7ec25e3b0b6f",
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "db9910c94ac8545c3c7b09271416eb49665a0e88",
+      "hunkSha256": "5c76706dd86f862d7fd7e018dae731fd4b6f1a83b64b9a597307bbee2eb73838",
       "category": "foundation",
       "canonical": [
         {
@@ -60,12 +60,103 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "db9910c94ac8545c3c7b09271416eb49665a0e88",
+      "hunkSha256": "1e47efeaa680deb5c33aa37738d432644ebaf72df9d2f94fc47ffaf9be7ac625",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "db9910c94ac8545c3c7b09271416eb49665a0e88",
+      "hunkSha256": "cae3dd139b8b9c835216cf07da3e1f255b823864ee860ff4dde42f5c209c2925",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "db9910c94ac8545c3c7b09271416eb49665a0e88",
+      "hunkSha256": "02f532208c91f6f5c3b3316cb28d45651ecff64135a48b92d66183dccf62660e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "db9910c94ac8545c3c7b09271416eb49665a0e88",
+      "hunkSha256": "f19c92b52cba28cd6ff8f989715df8774691c1c9ffad797eb2c86f2853cc4053",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "db9910c94ac8545c3c7b09271416eb49665a0e88",
+      "hunkSha256": "a3d7ad477621f4fc97ff240448c84808a3f48b4219ce5e715d9854fbb7e73773",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "db9910c94ac8545c3c7b09271416eb49665a0e88",
+      "hunkSha256": "ddad5f45dfc3d291b9d724aaf12d1e32b60b9cafe5cd11dc94bdbd7d4e6cda6a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "db9910c94ac8545c3c7b09271416eb49665a0e88",
+      "hunkSha256": "c7bc2fffcedfb3accbe975a9e01c78b5d55af3bc693113d7cf1dcf2c9dab4eb4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
     },
     {
       "path": "crates/herdr-bridge/src/plugins.rs",
-      "baseBlob": "69e28bd71726fb8a223b7e49ff5b628a94c3b1d8",
-      "hunkSha256": "440f168dba82c41c9f2687a401f5c293ff2619d89a734096d09d43626d2a39ee",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "6dc16af182794f2ee1e2ee605e586bf42cbab45d245ae803d772b8b92e6eef27",
       "category": "foundation",
       "canonical": [
         {
@@ -73,12 +164,12 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
     },
     {
       "path": "crates/herdr-bridge/src/plugins.rs",
-      "baseBlob": "69e28bd71726fb8a223b7e49ff5b628a94c3b1d8",
-      "hunkSha256": "fe4eb3c5214543ad808a23d6aa4fdad32107ec24a3be92791f02065b13769ac4",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "d0ff643e77a83db3ccb2e7d4f2b3779df2889ac404f87ab9db21703c3d3d2c10",
       "category": "foundation",
       "canonical": [
         {
@@ -86,12 +177,12 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
     },
     {
       "path": "crates/herdr-bridge/src/plugins.rs",
-      "baseBlob": "69e28bd71726fb8a223b7e49ff5b628a94c3b1d8",
-      "hunkSha256": "fd3fbc16c2ec6b9e92dd18170bf29b74a25c07002efe6c440c6b0d96a766af7c",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "2981bd6c248cadee15444925a3de32c9fd35dcad27941eb9c2d775d505af7f75",
       "category": "foundation",
       "canonical": [
         {
@@ -99,12 +190,415 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "75df0a7dd2a1de9c1ec7fde7845c7597de4f9846d9c20a8acb35eb0cf7e6e8ad",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "75507ec9839cf003bf1047e29132abb61c8f83c7c584e34f85aaab447a1c2998",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "1585721e616b6d6f5c37bc438bb6d3315a7e9f0f428c5e796af60290d72b1afe",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "baaa36c11cfe263305976bcea0066508fcb6a5ccba824d7bee95792391cad666",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "cfb0287a6cf170704b5c7038cb107ee9b1d2897613b83162960aed8b1603f62d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "ea54a01c8e44fe4ee69e3a06c945e84ce8513a7e0d7185cf46561283c4cc0efa",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "9040854e8ef071262b4d468130f5ac79f2e358b93aa30f257ef07041afc88828",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "7d7969c7f1540f5acf01c501f3451a61515284fe30e4b8ce8cff0011ecf7e236",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "c439c4279780fb6400646f8bc8e4ce298f0a10c174df7f13b0d0511dec1935c4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "96146486a6c22a57237faa3f2fa74f502b7c5c9e59add1de0b20a8f48cc46059",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "baaec6e14349fb46de4d12b7fc9a2832d577030a46e006628837f3deac4dd6e5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "c959f9df802d1b17bad813c3fdf4f42d3d565ec34d54456bfd2ee632aceb3f3d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "cb8e400efda36860c920499427e434392031810cf44544d25809f130b1276652",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "919687eda5db852b542e498889a9b21a28d937de0812a4c83bdecbac6d84913c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "1a03edbba604c0f182e72f85d0bcf05514b0eb77a9660ba86ea94431e5510774",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "2737587acfb00b2f83b8e65547ea10e6ec13444e670a4b56bb0e0410e2f40ff0",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "10a05634e1f44ad1af1b57a316da5ec766b41f54b5be31009fb3013732eb2c25",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "f6fc9e3b18fe56755a2eecac3b85552058be12abdb9b107d8f10f262e6233668",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "17e49e8c3d715c364aaf77abda8d692e840f4c78c22d1c703c938942a45a8daf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "d87ca62f46758f1789dd97916107173bb7cd47e9e8a6aeb3d647efb2401661a3",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "5a260f4e4f489396da388826a71f0bb46e026851d976e0c2aa7c236bb59b5f02",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "f51ac990de086b9d4c9168ad11187c6cc7e860b37d94867deafe0b365432ea21",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "539151d0579720f988095c4839dba42b66541947d32ad9c6261839c0a45bd161",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "b7a3a10f7c1f2df3f66e0c92bbef5afd3d7475c36147d32e5930c25a44f1c36c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "375fe433179281e9def8d4cb92e480ceaf0b4282",
+      "hunkSha256": "7c124fa87c11646e088290d9e9dc44b31b9b6447d358ef1aa01a62961ccc3f78",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/src/ssh.rs",
+      "baseBlob": "bb2c6528f5ce4f25f4651578d7e78632c3183348",
+      "hunkSha256": "8857a904a2977897c7f7230a2f5b403c693992c8d49d5a1a4b7407f2b0bcd33f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/hub_registry.rs",
+      "baseBlob": "14fa328fa6418fa113c925fba27024ed758adc64",
+      "hunkSha256": "5489fac0382c86e89000efaef557512e1df6a3e814ea6c43f0422b33164d5cdb",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/hub_registry.rs",
+      "baseBlob": "14fa328fa6418fa113c925fba27024ed758adc64",
+      "hunkSha256": "cedaca06763aa2ffd858919b4a45606a63a7e345c755a17304f2cad2412ff75e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/plugin_contract.rs",
+      "baseBlob": "c1207c8414ce2d51e5532c15df7e6a6a9fcce970",
+      "hunkSha256": "cc80e146aa4743fbc76264982f0bf0b2559544ecd561014c3c1b48b7427ef6be",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/plugin_contract.rs",
+      "baseBlob": "c1207c8414ce2d51e5532c15df7e6a6a9fcce970",
+      "hunkSha256": "546681660d2b9bae5113f97bdbdfd29367974ca9bf2161f21daa4d3baf42f66d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/plugin_contract.rs",
+      "baseBlob": "c1207c8414ce2d51e5532c15df7e6a6a9fcce970",
+      "hunkSha256": "54ac613c9afd44a020173ac3c8f295154f1edc027c10e68b099e39cb67f66e3f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
     },
     {
       "path": "crates/herdr-bridge/tests/plugins.rs",
-      "baseBlob": "cbaafb19fa39a65c1d3a60bd5445f0a4fd1d20a8",
-      "hunkSha256": "fa9e2e708006e433afd838e539d3b8e20ff607d6f580920974a3282e647a8ac6",
+      "baseBlob": "19d61f675303d87e58f537f25f06a2a835a11d11",
+      "hunkSha256": "a5d24766ceae24b57ed3753997ee8fc84d1b9fa153a6811352705744837330e3",
       "category": "foundation",
       "canonical": [
         {
@@ -112,12 +606,12 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
     },
     {
       "path": "crates/herdr-bridge/tests/plugins.rs",
-      "baseBlob": "cbaafb19fa39a65c1d3a60bd5445f0a4fd1d20a8",
-      "hunkSha256": "82b71d5ec2e2f1baf775b61ad1061afb57b9bed3f49fb54eb91558bea3e5418a",
+      "baseBlob": "19d61f675303d87e58f537f25f06a2a835a11d11",
+      "hunkSha256": "0d92fdb5323c56051549958d108f16e07546b6686fdb9176954e4f9a46fbb25d",
       "category": "foundation",
       "canonical": [
         {
@@ -125,12 +619,12 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
     },
     {
       "path": "crates/herdr-bridge/tests/plugins.rs",
-      "baseBlob": "cbaafb19fa39a65c1d3a60bd5445f0a4fd1d20a8",
-      "hunkSha256": "a51b15eda68e5af33142e61b69c27f49cbde4c8bbe68e7c05e4b1c8a9ac771c0",
+      "baseBlob": "19d61f675303d87e58f537f25f06a2a835a11d11",
+      "hunkSha256": "dd2825f998a02a01f9080b7de890927f77464e0fc89c1ba0347eeeba4868e819",
       "category": "foundation",
       "canonical": [
         {
@@ -138,12 +632,12 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
     },
     {
       "path": "crates/herdr-bridge/tests/plugins.rs",
-      "baseBlob": "cbaafb19fa39a65c1d3a60bd5445f0a4fd1d20a8",
-      "hunkSha256": "3e594c18ac5ce6aa5083885efef308b362098b521931b8d82d09c11a777ba0e8",
+      "baseBlob": "19d61f675303d87e58f537f25f06a2a835a11d11",
+      "hunkSha256": "862dde26a5577a9245e09fee8ca4e2a9a2263638e0776002db93e9a19a7e7a5c",
       "category": "foundation",
       "canonical": [
         {
@@ -151,7 +645,106 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/plugins.rs",
+      "baseBlob": "19d61f675303d87e58f537f25f06a2a835a11d11",
+      "hunkSha256": "40484a9bc779caed10a408bf41eeb6a10c4528c74c4fa043c532e4f94eeeef0f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/plugins.rs",
+      "baseBlob": "19d61f675303d87e58f537f25f06a2a835a11d11",
+      "hunkSha256": "314dfcbd02e0d3cfcc594b92c5ed0acef728e7f6626e9ffac1035f7120523639",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/plugins.rs",
+      "baseBlob": "19d61f675303d87e58f537f25f06a2a835a11d11",
+      "hunkSha256": "14e62afaac86d795160e62a9826e72282c419110739e2d8ffacd10b4463b360d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "7803dccc760b7cb579e43c0f4e59737f4393343c",
+      "hunkSha256": "c6c04ac40deaaf07bcdbf46376ea98dc7b08a80c46beef099ce163b75bd65de8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/client/api.ts",
+          "sha256": "6eea2002d89546b44f0ff0e1a6c7a580593b6eda3d4232115d4bcda46b2918f4"
+        },
+        {
+          "path": "docs/design/parity/t3.md",
+          "sha256": "c42a6aa626071707b47550159238be01828016d12a22c4788054d993031ac265"
+        }
+      ],
+      "reason": "Wire codec for plugin_cancel client frame + PluginCancel variant (#1102 request lifecycle); mirrors the shared/protocol.ts frame contract consumed by src/lib/client/api.ts"
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "7803dccc760b7cb579e43c0f4e59737f4393343c",
+      "hunkSha256": "6a89178a3a991e323d4bada74b9aaf7ee34d9f69e91c3d2bd05473a53b455a97",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/client/api.ts",
+          "sha256": "6eea2002d89546b44f0ff0e1a6c7a580593b6eda3d4232115d4bcda46b2918f4"
+        },
+        {
+          "path": "docs/design/parity/t3.md",
+          "sha256": "c42a6aa626071707b47550159238be01828016d12a22c4788054d993031ac265"
+        }
+      ],
+      "reason": "Wire codec for plugin_cancel client frame + PluginCancel variant (#1102 request lifecycle); mirrors the shared/protocol.ts frame contract consumed by src/lib/client/api.ts"
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/agent/inbox.rs",
+      "baseBlob": "76cb906b81ad7fc920beb688b74ae020bc0ad3d3",
+      "hunkSha256": "ee03bb6eec453ac6b5301a77bfeda1ed36442162de419cbc215acf98aa0c9b69",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/errors.ts",
+          "sha256": "fc8a6fe04097bf8658a6eee7aded19731b3030c4499730d375c3c47577d7d9e7"
+        }
+      ],
+      "reason": "pluginBoundaryReason parity: map plugin_cancelled to unreachable, mirroring src/shell/plugins/errors.ts boundary vocabulary (#1102)"
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/agent/inbox.rs",
+      "baseBlob": "76cb906b81ad7fc920beb688b74ae020bc0ad3d3",
+      "hunkSha256": "7620c589761ba0e3b67d09439090f59a2dffc1f446e834b3684f59d20161120f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/errors.ts",
+          "sha256": "fc8a6fe04097bf8658a6eee7aded19731b3030c4499730d375c3c47577d7d9e7"
+        }
+      ],
+      "reason": "pluginBoundaryReason parity: map plugin_cancelled to unreachable, mirroring src/shell/plugins/errors.ts boundary vocabulary (#1102)"
     }
   ],
   "quarantine": {
