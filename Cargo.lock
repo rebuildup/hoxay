@@ -6784,6 +6784,7 @@ dependencies = [
  "cpui",
  "cpui-render",
  "herdr-bridge",
+ "libc",
  "objc",
  "png 0.17.16",
  "protocol-codec",
