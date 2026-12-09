@@ -24,6 +24,7 @@ type ExecResponder = Box<dyn Fn(&[String]) -> PluginExecOutcome + Send + Sync>;
 struct FakeHost {
     execs: Mutex<Vec<(Vec<String>, PluginExecOptions)>>,
     responder: ExecResponder,
+    local: bool,
 }
 
 impl FakeHost {
@@ -31,7 +32,15 @@ impl FakeHost {
         Self {
             execs: Mutex::new(Vec::new()),
             responder: Box::new(responder),
+            local: false,
         }
+    }
+
+    /// Mark the host as executing plugin argv on the local filesystem,
+    /// enabling the legacy `src/cli.ts` fallback probe (#1082).
+    fn local(mut self) -> Self {
+        self.local = true;
+        self
     }
 
     fn exec_count(&self) -> usize {
@@ -44,6 +53,10 @@ impl FakeHost {
 }
 
 impl PluginHost for FakeHost {
+    fn plugin_local(&self) -> bool {
+        self.local
+    }
+
     fn exec(&self, argv: &[String], options: &PluginExecOptions) -> PluginExecOutcome {
         self.execs
             .lock()
@@ -215,6 +228,77 @@ fn call_returns_plugin_document_and_gates_commands() {
 
     // `capability` itself is always allowed (the probe just answered).
     service.call("box", &call_req("capability")).expect("capability ok");
+}
+
+/// Responder for a plugin root on the local filesystem: discovery,
+/// capability probe and `status`, with `plugin_root` pointed at `root`.
+fn legacy_root_responder(
+    root: &str,
+) -> impl Fn(&[String]) -> PluginExecOutcome + Send + Sync + 'static {
+    let root = root.to_string();
+    move |argv| {
+        if argv.windows(3).any(|w| w == ["plugin", "list", "--json"]) {
+            return ok(json!({
+                "id": "r1",
+                "result": {
+                    "plugins": [{
+                        "plugin_id": "demo",
+                        "name": "Demo",
+                        "version": "1.2.3",
+                        "enabled": true,
+                        "plugin_root": root,
+                        "description": "demo plugin",
+                        "min_herdr_version": "0.7.0",
+                        "platforms": ["macos", "windows"]
+                    }]
+                }
+            }));
+        }
+        standard_responder(argv)
+    }
+}
+
+#[test]
+fn call_falls_back_to_src_cli_ts_only_for_local_legacy_installs() {
+    // #1082: a pre-#1061 plugin root ships `src/cli.ts` and no `bin/`
+    // binary. A local host must run it through `bun run`; a remote
+    // host cannot see the local fs and keeps the contract argv.
+    let dir = std::env::temp_dir().join(format!(
+        "hoxay-plugin-legacy-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(dir.join("src/cli.ts"), "// legacy entry\n").unwrap();
+    let root = dir.to_string_lossy().replace('\\', "/");
+    let name = root.rsplit('/').next().unwrap().to_string();
+
+    // Local host → `bun run src/cli.ts` fallback.
+    let local_host = Arc::new(FakeHost::new(legacy_root_responder(&root)).local());
+    let service = service_with(local_host.clone());
+    service.call("box", &call_req("status")).expect("call ok");
+    assert_eq!(
+        local_host.last_argv(),
+        vec!["bun", "run", "src/cli.ts", "status"]
+    );
+    {
+        let execs = local_host.execs.lock().unwrap();
+        assert_eq!(execs.last().unwrap().1.cwd.as_deref(), Some(root.as_str()));
+    }
+
+    // Remote host → contract binary argv, no local fs probe.
+    let remote_host = Arc::new(FakeHost::new(legacy_root_responder(&root)));
+    let service = service_with(remote_host.clone());
+    service.call("box", &call_req("status")).expect("call ok");
+    assert_eq!(
+        remote_host.last_argv(),
+        vec![format!("{root}/bin/{name}"), "status".to_string()]
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
