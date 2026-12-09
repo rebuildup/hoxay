@@ -8,9 +8,30 @@ impl Canvas<'_> {
     /// Copies the pixels of `area` within the writable region into `out`, row by row, reusing its
     /// capacity; returns the area copied.
     pub(crate) fn copy_into(&self, area: IRect, out: &mut Vec<u32>) -> IRect {
+        self.copy_where(area, self.region, out)
+    }
+
+    /// Like [`Self::copy_into`], but reads any row `px` holds, not only
+    /// the writable `region`: the backdrop a blur samples is already
+    /// painted outside a partial repaint's damage, and clipping the
+    /// read to `region` would clamp the kernel at damage boundaries.
+    pub(crate) fn copy_backdrop(&self, area: IRect, out: &mut Vec<u32>) -> IRect {
+        let rows = self.px.len() / self.stride.max(1);
+        let readable = IRect::new(
+            0,
+            self.top as i32,
+            self.width as i32,
+            (self.top + rows) as i32,
+        );
+        self.copy_where(area, readable, out)
+    }
+
+    /// The row copy behind [`Self::copy_into`] and [`Self::copy_backdrop`]: `area` cut to the
+    /// canvas and `within`, copied into `out`.
+    fn copy_where(&self, area: IRect, within: IRect, out: &mut Vec<u32>) -> IRect {
         out.clear();
         let all = IRect::new(0, 0, self.width as i32, self.height as i32);
-        let area = area.intersect(all).intersect(self.region);
+        let area = area.intersect(all).intersect(within);
         if area.is_empty() {
             return area;
         }
@@ -27,6 +48,26 @@ impl Canvas<'_> {
     pub(crate) fn paste(&mut self, area: IRect, px: &[u32]) {
         for (dst, src) in self.paste_rows(area, px) {
             self.px[dst].copy_from_slice(&px[src]);
+        }
+    }
+
+    /// Writes `src` — tight rows `bounds.width()` pixels wide covering
+    /// `bounds` — into the part of `dst` that falls inside `bounds`,
+    /// clipped to the writable region. `dst` and `bounds` are in canvas
+    /// pixels; used by [`Frame::backdrop_blur`](crate::Frame::backdrop_blur)
+    /// to write back only the blurred element's area.
+    pub(crate) fn paste_bounds(&mut self, dst: IRect, src: &[u32], bounds: IRect) {
+        let w = bounds.width();
+        let all = IRect::new(0, 0, self.width as i32, self.height as i32);
+        let clip = dst.intersect(bounds).intersect(all).intersect(self.region);
+        if clip.is_empty() || src.len() != w * bounds.height() {
+            return;
+        }
+        for y in clip.y0..clip.y1 {
+            let from = (y - bounds.y0) as usize * w + (clip.x0 - bounds.x0) as usize;
+            let to = from + clip.width();
+            let at = (y as usize - self.top) * self.stride + clip.x0 as usize;
+            self.px[at..at + clip.width()].copy_from_slice(&src[from..to]);
         }
     }
 

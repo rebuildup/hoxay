@@ -53,12 +53,6 @@
       "rule": "rules/code/identifier-case-ts",
       "path": "harness/lib/adapters/bridge.ts",
       "code": "typescript-snake-case-binding-name",
-      "message": "pane_id"
-    },
-    {
-      "rule": "rules/code/identifier-case-ts",
-      "path": "harness/lib/adapters/bridge.ts",
-      "code": "typescript-snake-case-binding-name",
       "message": "set_detail"
     },
     {
@@ -66,12 +60,6 @@
       "path": "harness/lib/adapters/bridge.ts",
       "code": "typescript-snake-case-binding-name",
       "message": "subscribe_terminal"
-    },
-    {
-      "rule": "rules/code/identifier-case-ts",
-      "path": "harness/lib/adapters/bridge.ts",
-      "code": "typescript-snake-case-binding-name",
-      "message": "terminal_id"
     },
     {
       "rule": "rules/code/identifier-case-ts",
@@ -102,6 +90,24 @@
       "path": "harness/lib/adapters/bridge.ts",
       "code": "typescript-snake-case-binding-name",
       "message": "unsubscribe_terminal"
+    },
+    {
+      "rule": "rules/code/registered-abbreviations-rust",
+      "path": "crates/herdr-ui/src/lib.rs",
+      "code": "rust-registered-long-form-token",
+      "message": "tabbing_identifier"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "harness/lib/adapters/bridge.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "pane_id"
+    },
+    {
+      "rule": "rules/code/identifier-case-ts",
+      "path": "harness/lib/adapters/bridge.ts",
+      "code": "typescript-snake-case-binding-name",
+      "message": "terminal_id"
     },
     {
       "rule": "rules/code/identifier-case-ts",
@@ -180,12 +186,6 @@
       "path": "spikes/src/main.rs",
       "code": "clippy::unnecessary_cast",
       "message": "casting to the same type is unnecessary (`u32` -> `u32`)"
-    },
-    {
-      "rule": "rules/code/registered-abbreviations-rust",
-      "path": "crates/herdr-ui/src/lib.rs",
-      "code": "rust-registered-long-form-token",
-      "message": "tabbing_identifier"
     },
     {
       "rule": "rules/code/registered-abbreviations-ts",

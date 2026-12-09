@@ -19,7 +19,7 @@
 #
 # Usage: scripts/electron/ui.sh [extra run.ts args...]
 set -euo pipefail
-REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 SESSION="${UI_SESSION:-ht3ui}"

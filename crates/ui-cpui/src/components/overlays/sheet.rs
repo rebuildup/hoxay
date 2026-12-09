@@ -4,16 +4,17 @@
 //! (`right`/`left` `w-[calc(100%-3rem)] max-w-md border-s/e`,
 //! `top`/`bottom` full-width strips `border-b/t`), `variant="inset"`
 //! = floating `sm:rounded-2xl sm:border` panel; backdrop =
-//! `bg-background/60 backdrop-blur-xs` (blur is a recorded diff).
+//! `bg-background/60 backdrop-blur-xs` (the scrim paints through
+//! [`paint_scrim`] on [`SCRIM_TAG`]).
 //! `SheetHeader`/`SheetTitle`/`SheetDescription` share the dialog
 //! metrics. CPUI 0.1.2 has no absolute positioning, margins or
 //! per-side borders, so docking uses flex rows/columns, the edge rule
 //! is a 1px hairline div and `inset` margins become wrapper padding —
-//! all recorded as open diffs. Transitions, drag and dismiss are
-//! recorded interaction diffs.
+//! all recorded as open diffs. Transitions and drag are recorded
+//! interaction diffs.
 
 use cpui::accesskit::Role;
-use cpui::{IconName, Place, Rect, Ui};
+use cpui::{CustomOptions, Frame, IconName, Place, Rect, Ui};
 use serde_json::Value;
 
 use crate::manifest::Node;
@@ -29,6 +30,23 @@ pub use super::dialog::render_header;
 pub use super::dialog::render_passthrough;
 pub use super::dialog::render_title;
 
+/// `ui.custom` paint tag for the `SheetBackdrop` scrim. Terminal
+/// mounts count up from 1 and the grain layers own `u32::MAX`/`MAX-1`,
+/// so foundation overlays take the next slot down.
+pub const SCRIM_TAG: u32 = u32::MAX - 2;
+
+/// `backdrop-blur-xs` — Tailwind's smallest blur step, a 4px gaussian.
+const SCRIM_BLUR: f32 = 4.0;
+
+/// Paints `SheetBackdrop`: `backdrop-filter: blur(4px)` over what is
+/// beneath, then `bg-background/60` (`color`) on top. Runs from
+/// `App::paint` on [`SCRIM_TAG`], in element order, so the blur sees
+/// the already-painted backdrop and not the sheet panel.
+pub fn paint_scrim(frame: &mut Frame<'_>, rect: Rect, color: cpui::Color) {
+    frame.backdrop_blur(rect, SCRIM_BLUR);
+    frame.rect(rect, color);
+}
+
 /// `SheetPopup` — backdrop + edge-docked `bg-popover` panel.
 pub fn render_popup(ui: &mut Ui<'_>, props: &Value, children: &[Node], cx: &mut MountCx) {
     let t = cx.tokens;
@@ -43,7 +61,7 @@ pub fn render_popup(ui: &mut Ui<'_>, props: &Value, children: &[Node], cx: &mut 
     // window like the Web portal does.
     ui.overlay(Place::Fill).children(|ui| {
         ui.stack().w_fill().h_fill().children(|ui| {
-            ui.column().w_fill().h_fill().bg(t.background.alpha(0.60));
+            ui.custom(SCRIM_TAG, cpui::Sizing::FILL, cpui::Sizing::FILL, CustomOptions::new());
             match side {
                 "left" => ui.row().w_fill().h_fill().children(|ui| {
                     hairline_v(ui, &t);

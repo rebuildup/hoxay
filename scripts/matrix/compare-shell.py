@@ -21,6 +21,7 @@ Usage:
   python3 scripts/matrix/compare-shell.py [MATRIX_DIR]
   default MATRIX_DIR: docs/design/evidence/shell-matrix
 """
+import json
 import os
 import sys
 
@@ -29,6 +30,14 @@ from PIL import Image
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "docs/design/evidence/shell-matrix"
 SAMPLE = 4          # pixel stride for whole-frame stats
 LIT_SUM = 120       # r+g+b above this counts as "lit"
+
+# Pair verdicts from <scenario>/pair.json (fail-closed same-state
+# classification, #1015 2026-12-08 review §1). `static` pairs carry no
+# surface contract; `valid-*` pairs are acceptance-eligible;
+# `invalid-*` pairs are reported but excluded from the tally — a
+# loading/mismatched/unobserved leg must never count as parity
+# evidence.
+ACCEPTED = {"static", "valid-content", "valid-error"}
 
 # Native window chrome the two capture paths can never share: the
 # Electron leg is a CDP Page.captureScreenshot (web contents only —
@@ -88,6 +97,16 @@ def pair_dirs(root):
         yield name, os.path.join(cpui_dir, settled[0]), elec
 
 
+def pair_verdict(sc_dir):
+    """Read <scenario>/pair.json written by capture-shell.sh; scenarios
+    captured before the classifier existed have no file — treat as
+    unclassified (reported, not silently accepted)."""
+    try:
+        return json.load(open(os.path.join(sc_dir, "pair.json"))).get("verdict", "unclassified")
+    except Exception:
+        return "unclassified"
+
+
 def main():
     if not os.path.isdir(ROOT):
         sys.exit(f"compare-shell-matrix: no such dir: {ROOT}")
@@ -99,10 +118,11 @@ def main():
     # scenario-fixed so pairs match, but guard anyway.
     rows = []
     for name, cpui_png, elec_png in pairs:
+        verdict = pair_verdict(os.path.join(ROOT, name))
         c = stats(cpui_png)
         e = stats(elec_png)
         if c["size"] != e["size"]:
-            rows.append((name, None, c, e, "size mismatch"))
+            rows.append((name, None, c, e, "size mismatch", verdict))
             continue
         # Second pass for mean-abs diff on the same stride.
         ca = Image.open(cpui_png).convert("RGB")
@@ -118,15 +138,21 @@ def main():
                 a, b = cp[x, y], ep[x, y]
                 acc += abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2])
                 n += 1
-        rows.append((name, acc / n / 3.0, c, e, ""))
+        rows.append((name, acc / n / 3.0, c, e, "", verdict))
 
-    print("| scenario | mean-abs diff | cpui band lum | elec band lum | cpui lit% | elec lit% |")
-    print("| --- | ---: | ---: | ---: | ---: | ---: |")
-    for name, mad, c, e, note in rows:
+    print("| scenario | verdict | mean-abs diff | cpui band lum | elec band lum | cpui lit% | elec lit% |")
+    print("| --- | --- | ---: | ---: | ---: | ---: | ---: |")
+    accepted = rejected = 0
+    for name, mad, c, e, note, verdict in rows:
+        eligible = verdict in ACCEPTED
+        accepted += eligible
+        rejected += not eligible
+        mark = "" if eligible else " **EXCLUDED**"
         if mad is None:
-            print(f"| {name} | — | {c['band']:.2f} | {e['band']:.2f} | {c['lit']*100:.1f} | {e['lit']*100:.1f} | {note}")
+            print(f"| {name} | {verdict}{mark} | — | {c['band']:.2f} | {e['band']:.2f} | {c['lit']*100:.1f} | {e['lit']*100:.1f} | {note}")
         else:
-            print(f"| {name} | {mad:.2f} | {c['band']:.2f} | {e['band']:.2f} | {c['lit']*100:.1f} | {e['lit']*100:.1f} |")
+            print(f"| {name} | {verdict}{mark} | {mad:.2f} | {c['band']:.2f} | {e['band']:.2f} | {c['lit']*100:.1f} | {e['lit']*100:.1f} |")
+    print(f"\nacceptance tally: {accepted} eligible, {rejected} excluded (invalid/unclassified)")
 
 
 if __name__ == "__main__":

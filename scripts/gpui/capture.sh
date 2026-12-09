@@ -29,7 +29,7 @@
 # (docs/design/parity/native-plan.md §4.1). Theme switching needs a
 # settings write; not wired yet — documented gap.
 set -euo pipefail
-REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 OUT="${1:-docs/design/evidence/gpui}"

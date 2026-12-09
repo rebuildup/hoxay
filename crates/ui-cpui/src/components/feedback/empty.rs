@@ -130,6 +130,7 @@ pub fn render_empty_title(ui: &mut Ui<'_>, _props: &Value, children: &[Node], cx
         .unwrap_or_else(|| "default".to_string());
     let (font, line) = title_metrics(&size);
     ui.column()
+        .w_fill()
         .min_h(line)
         .max_w(384.0)
         .items_center()
@@ -140,7 +141,9 @@ pub fn render_empty_title(ui: &mut Ui<'_>, _props: &Value, children: &[Node], cx
                     .text_size(font)
                     .line_height(line)
                     .font_semibold()
-                    .text_color(cx.tokens.foreground),
+                    .text_color(cx.tokens.foreground)
+                    .text_align(cpui::Align::Center)
+                    .w_fill(),
             );
             for child in children {
                 if !matches!(child, Node::Text { .. }) {
@@ -166,6 +169,7 @@ pub fn render_empty_description(
     let (font, line) = desc_metrics(&size);
     ui.column().pt(4.0).children(|ui| {
         ui.column()
+            .w_fill()
             .min_h(line)
             .max_w(384.0)
             .items_center()
@@ -175,7 +179,9 @@ pub fn render_empty_description(
                     ui.text(label)
                         .text_size(font)
                         .line_height(line)
-                        .text_color(cx.tokens.muted_foreground),
+                        .text_color(cx.tokens.muted_foreground)
+                        .text_align(cpui::Align::Center)
+                        .w_fill(),
                 );
                 for child in children {
                     if !matches!(child, Node::Text { .. }) {

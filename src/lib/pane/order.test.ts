@@ -2,15 +2,15 @@ import { describe, expect, it } from "bun:test";
 import type { PaneInfo, PaneLayoutSnapshot } from "../../../shared/protocol.ts";
 import { nextPaneInReadingOrder } from "./order.ts";
 
-const pane = (pane_id: string): PaneInfo =>
-  ({ pane_id, agent_status: "idle", focused: false, revision: 0, tab_id: "t", terminal_id: "x", workspace_id: "w" }) as PaneInfo;
+const pane = (paneId: string): PaneInfo =>
+  ({ pane_id: paneId, agent_status: "idle", focused: false, revision: 0, tab_id: "t", terminal_id: "x", workspace_id: "w" }) as PaneInfo;
 
 const layout = (rects: Record<string, { x: number; y: number }>): PaneLayoutSnapshot =>
   ({
     area: { x: 0, y: 0, width: 100, height: 100 },
     focused_pane_id: "",
-    panes: Object.entries(rects).map(([pane_id, r]) => ({
-      pane_id,
+    panes: Object.entries(rects).map(([paneId, r]) => ({
+      pane_id: paneId,
       focused: false,
       rect: { x: r.x, y: r.y, width: 50, height: 50 },
     })),

@@ -7,6 +7,7 @@ use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use crate::geometry::pixel;
 use crate::parallel;
 
+pub(crate) mod blur;
 mod layer;
 mod wall;
 mod wide;
@@ -468,6 +469,13 @@ pub(crate) struct Scratch {
     /// Coverage of one polygon row.
     pub(crate) cover: Vec<f32>,
     pub(crate) raster: RasterBuffers,
+    /// Ping-pong buffers for [`Frame::backdrop_blur`](crate::Frame::backdrop_blur),
+    /// sized to the blurred region.
+    pub(crate) blur: Vec<u32>,
+    pub(crate) blur_tmp: Vec<u32>,
+    /// Reduced-resolution buffer for large-area blurs; see
+    /// [`canvas::blur::gaussian`].
+    pub(crate) blur_small: Vec<u32>,
 }
 
 impl<'b> StrokeRaster<'b> {

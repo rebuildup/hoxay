@@ -30,7 +30,7 @@
 #        its cargo build; used when the main checkout has unrelated
 #        in-flight Rust edits).
 set -euo pipefail
-REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 RUN_ID="$(date +%Y%m%d-%H%M%S)-$$"
@@ -478,6 +478,35 @@ run_leg() { # $1 = scenario name (dashes ok), $2 = underscored fn suffix
   "mutate_$fn"
   "spec_$fn"
   write_spec "$sc"
+  # Plugin-surface fixture (#1015 normal-card evidence): surface-gated
+  # scenarios need saved machines for the `Saved machines` card — the
+  # plugin's `list` merges live `herdr machine list --json`, which reads
+  # <XDG_STATE_HOME>/herdr/client/endpoints.json. Seed valid entries for
+  # the leg window and restore afterwards: a persistent seed would flip
+  # every later scenario's sidebar into machine-folder grouping.
+  # Format contract (herdr machine registry): {version:1, ssh:[{id =
+  # 32 lowercase hex, label, target, session, enabled}]} — the
+  # multi-machine scenario below writes the same shape.
+  local endpoints_file="$ISO_STATE/herdr/client/endpoints.json"
+  local endpoints_backup="" endpoints_had=0
+  if [[ "${WAIT_SURFACE:-}" == "1" ]]; then
+    mkdir -p "$ISO_STATE/herdr/client"
+    if [[ -f "$endpoints_file" ]]; then
+      endpoints_backup="$(cat "$endpoints_file")"
+      endpoints_had=1
+    fi
+    cat >"$endpoints_file" <<'JSON'
+{"version":1,"ssh":[{"id":"aa000000000000000000000000000001","label":"fixture-alpha","target":"fixture-alpha.invalid:22","session":"default","enabled":true},{"id":"aa000000000000000000000000000002","label":"fixture-beta","target":"fixture-beta.invalid:22","session":"default","enabled":true}]}
+JSON
+  fi
+  restore_endpoints() {
+    [[ "${WAIT_SURFACE:-}" == "1" ]] || return 0
+    if [[ "$endpoints_had" == "1" ]]; then
+      printf '%s' "$endpoints_backup" >"$endpoints_file"
+    else
+      rm -f "$endpoints_file"
+    fi
+  }
   ELEC_UI_STATE_JSON="$TMP/electron-state-$sc.json" \
   ELEC_VIEWPORT="$SC_VIEWPORT" \
   ELEC_CDP_PORT="$CDP_PORT" \
@@ -486,20 +515,70 @@ run_leg() { # $1 = scenario name (dashes ok), $2 = underscored fn suffix
   UI_SESSION="$SESSION" \
     env CPUI_KEEP_FIXTURE=1 CPUI_SCENARIO="$sc" CPUI_WINDOW_SIZE="$SC_WIN" \
       CPUI_XDG_STATE_HOME="$ISO_STATE" CPUI_SKIP_LEASE=1 \
+      CPUI_WAIT_SURFACE="$WAIT_SURFACE" \
       STAGE="scenario-$sc-cpui" \
       scripts/capture22/cpui.sh "$OUT/$sc/cpui" || fail "cpui leg failed: $sc"
   STAGE="scenario-$sc-electron"
   ELEC_UI_STATE_JSON="$TMP/electron-state-$sc.json" \
+  ELEC_STATE_JSON="$OUT/$sc/electron-state.json" \
   ELEC_VIEWPORT="$SC_VIEWPORT" \
   ELEC_CDP_PORT="$CDP_PORT" \
   HERDR_T3_CDP_PROFILE="$ELECTRON_PROFILE" \
   ELEC_SELECT_WORKSPACE="$SC_SELECT_WS" \
   ELEC_ACTION="${SC_ACTION:-}" \
+  ELEC_EXPECT_PANEL="$EXPECT_PANEL" \
+  ELEC_EXPECT_SURFACE="$EXPECT_SURFACE" \
   UI_SESSION="$SESSION" \
   HERDR_SOCKET="$SOCK" \
   HERDR_VERIFY_SESSION="$SESSION" \
     bun scripts/electron/capture-state.ts "$OUT/$sc/electron.png" "$VITE_BASE" \
     || fail "electron leg failed: $sc"
+  # Fail-closed pair classification (#1015 2026-12-09 review): fold
+  # both legs' surface-state records into <scenario>/pair.json via the
+  # testable classifier (scripts/matrix/pair-verdict.ts). A pair whose
+  # legs reached different terminal classes — wrong/absent surface,
+  # loading, unobserved, settle timeout, status or reason mismatch —
+  # is INVALID and excluded from the acceptance tally by
+  # compare-shell.py. Same-state error pairs are valid *error-state*
+  # evidence, not normal-case proof.
+  GIT_SHA="$(git rev-parse HEAD 2>/dev/null || true)" \
+  PAIR_SPEC_SET="${SPEC_SET:-{}}" PAIR_WAIT_SURFACE="${WAIT_SURFACE:-}" \
+  PAIR_EXPECT_SURFACE="${EXPECT_SURFACE:-}" \
+    bun scripts/matrix/pair-verdict.ts "$OUT/$sc" "$sc" "$SESSION" \
+      "$WS_A_ID" "$PANE_A" "$PANE_B" || true
+  # Canvas sanity: the CPUI ready-file gate observes paint ops, not the
+  # presented surface — a window-server compositing flake can yield a
+  # fully black canvas while ops ran normally (observed 2026-12-08,
+  # 2 of 4 `single` runs). Warn when the settled CPUI canvas is
+  # degenerate vs the same-run Electron leg; healthy pairs sit near
+  # 50% lit-pixel ratio, the flake near 2%.
+  python3 - "$OUT/$sc" <<'PY' || true
+import glob, sys
+from PIL import Image
+import numpy as np
+
+sc_dir = sys.argv[1]
+settled = sorted(glob.glob(f"{sc_dir}/cpui/*-settled.png"))
+electron = f"{sc_dir}/electron.png"
+if not settled or not __import__("os").path.exists(electron):
+    sys.exit(0)
+
+def lit(path):
+    a = np.asarray(Image.open(path).convert("L"), dtype=np.float32)
+    h, w = a.shape
+    c = a[int(h * 0.075) :, int(w * 0.17) : int(w * 0.78)]
+    return int((c > 100).sum())
+
+e, c = lit(electron), lit(settled[-1])
+if e > 500 and c * 5 < e:
+    print(
+        f"capture-shell-matrix: warning — {sc_dir} canvas looks "
+        f"unpainted (cpui_lit={c} vs electron_lit={e}); suspect "
+        "window-server capture flake, re-run the scenario",
+        file=sys.stderr,
+    )
+PY
+  restore_endpoints
 }
 
 # --- scenario table -------------------------------------------------------
@@ -529,17 +608,31 @@ write_run_json
 for sc in "${SCENARIOS[@]}"; do
   # Per-scenario viewport/state/action knobs.
   SC_WIN="1440x900"; SC_VIEWPORT="1440x900"; SC_SELECT_WS="ui-a"; SC_ACTION=""
+  WAIT_SURFACE=""; EXPECT_PANEL=""; EXPECT_SURFACE=""
   case "$sc" in
     narrow) SC_WIN="900x640"; SC_VIEWPORT="900x640" ;;
     pane-menu) SC_ACTION="pane-menu" ;;
     panel-add) SC_ACTION="panel-add" ;;
   esac
+  # Scenarios whose right panel is open on a plugin surface wait for
+  # the surface to leave `loading` on both legs — panel-keep keeps the
+  # panel closed, so it is excluded. The expected surface is declared
+  # per scenario so both legs' settle gates and the pair verdict are
+  # fail-closed against the wrong/absent surface (#1015 2026-12-09).
+  case "$sc" in
+    panel-open|panel-add|narrow)
+      WAIT_SURFACE=1; EXPECT_PANEL=1; EXPECT_SURFACE="machines" ;;
+  esac
   # multi-machine runs last in the default order; it needs the bridge
   # restarted after endpoints.json appears.
   if [[ "$sc" == "multi-machine" && -z "${MATRIX_MULTI_DONE:-}" ]]; then
     mkdir -p "$ISO_STATE/herdr/client"
+    # Valid registry shape ({version:1, 32-hex ids}) — the previous
+    # version-less payload made `herdr machine list` fail catalog
+    # validation, so the unreachable-machine folder state never
+    # actually materialized for either leg.
     cat >"$ISO_STATE/herdr/client/endpoints.json" <<'JSON'
-{"ssh":[{"id":"m-matrix-fixture","label":"matrix-fixture","target":"matrix-fixture.invalid:22","session":"default","enabled":true}]}
+{"version":1,"ssh":[{"id":"bb000000000000000000000000000001","label":"matrix-fixture","target":"matrix-fixture.invalid:22","session":"default","enabled":true}]}
 JSON
     kill_tree "$BRIDGE_PID" bridge-restart
     BRIDGE_PID=""
