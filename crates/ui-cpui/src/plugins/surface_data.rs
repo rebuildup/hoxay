@@ -65,13 +65,20 @@ fn note_surface_settled() {
 
 /// Capture-harness state record (#1015 fail-closed evidence): the
 /// marker file only proves *a* surface settled; the acceptance
-/// manifest needs *which* surface reached *which* terminal status
-/// (`ready` content vs `unavailable` error vs still `loading`) so a
-/// same-state pair can be classified valid/invalid instead of warned.
-/// Appends one JSON line per settled surface to
-/// `HOXAY_CPUI_SURFACE_STATE_FILE` (JSONL). Diagnostics only — a no-op
-/// when the env var is unset, and never affects rendering.
-fn note_surface_state(surface: &str, status: &Value) {
+/// manifest needs *which* surface on *which* machine reached *which*
+/// terminal status (`ready` content vs `unavailable` error vs still
+/// `loading`) so a same-state pair can be classified valid/invalid
+/// instead of warned. Each record also carries `observations` — the
+/// number of props builds that produced that exact state — so the
+/// manifest evidences the terminal state persisted across rendered
+/// frames rather than being a single transient frame.
+///
+/// The file is rewritten (not appended) on each new distinct state
+/// and every 30 observations of an existing one, so the final snapshot
+/// is current to ~0.5s at 60fps. JSONL under
+/// `HOXAY_CPUI_SURFACE_STATE_FILE`. Diagnostics only — a no-op when
+/// the env var is unset, and never affects rendering.
+fn note_surface_state(surface: &str, machine: &str, status: &Value) {
     static STATE_FILE: OnceLock<Option<String>> = OnceLock::new();
     let Some(path) = STATE_FILE
         .get_or_init(|| std::env::var("HOXAY_CPUI_SURFACE_STATE_FILE").ok())
@@ -84,32 +91,43 @@ fn note_surface_state(surface: &str, status: &Value) {
         return;
     }
     // `detail` is deliberately omitted: it can carry local paths, and
-    // this file is copied into the committed evidence tree. The
-    // surface/kind/reason triple is the pairing contract; full detail
-    // stays in the (uncommitted) app log.
-    let record = json!({
+    // this file is copied into the committed evidence tree. Surface,
+    // machine, kind, reason, contract and version are the pairing
+    // contract; full detail stays in the (uncommitted) app log.
+    let mut record = json!({
         "surface": surface,
+        "machine": machine,
         "kind": kind,
         "reason": status.get("reason").cloned().unwrap_or(Value::Null),
     });
-    // Props rebuild every frame — record each distinct terminal state
-    // once per surface, not once per frame.
-    static SEEN: OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> =
+    if kind == "ready" {
+        record["contract"] = status.get("contract").cloned().unwrap_or(Value::Null);
+        record["version"] = status.get("version").cloned().unwrap_or(Value::Null);
+    }
+    // Props rebuild every frame — count observations per distinct
+    // terminal state instead of recording once per frame.
+    static SEEN: OnceLock<std::sync::Mutex<std::collections::HashMap<String, u64>>> =
         OnceLock::new();
     let key = record.to_string();
     let mut seen = SEEN.get_or_init(Default::default).lock().unwrap();
-    if !seen.insert(key.clone()) {
+    let count = seen.entry(key.clone()).or_insert(0);
+    let is_new = *count == 0;
+    *count += 1;
+    let count = *count;
+    if !is_new && !count.is_multiple_of(30) {
         return;
     }
+    let mut lines: Vec<String> = seen
+        .iter()
+        .map(|(k, n)| {
+            let mut v: Value = serde_json::from_str(k).unwrap_or(Value::Null);
+            v["observations"] = json!(n);
+            v.to_string()
+        })
+        .collect();
+    lines.sort();
     drop(seen);
-    use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
-    {
-        let _ = writeln!(f, "{key}");
-    }
+    let _ = std::fs::write(path, lines.join("\n") + "\n");
 }
 
 /// One in-flight bridge call awaiting its `rpc_result`.
@@ -1883,7 +1901,7 @@ impl SurfaceDataHost {
         };
         if status.get("kind").and_then(Value::as_str) != Some("loading") {
             note_surface_settled();
-            note_surface_state("machines", &status);
+            note_surface_state("machines", machine, &status);
         }
         let capability = state.capability.as_ref().map(|c| {
             let mut commands: Vec<String> = c.commands.iter().cloned().collect();
@@ -1984,7 +2002,7 @@ impl SurfaceDataHost {
         };
         if status.get("kind").and_then(Value::as_str) != Some("loading") {
             note_surface_settled();
-            note_surface_state("sessions", &status);
+            note_surface_state("sessions", machine, &status);
         }
         let capability = state.capability.as_ref().map(|c| {
             let mut commands: Vec<String> = c.commands.iter().cloned().collect();

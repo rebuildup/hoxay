@@ -39,6 +39,13 @@ const ACTION = process.env.ELEC_ACTION ?? "";
 // valid/invalid instead of warn-and-compare. Fields are enum-like
 // only; no paths or payloads (the file is committed evidence).
 const STATE_JSON = process.env.ELEC_STATE_JSON ?? "";
+// Expected right-panel surface for surface-gated scenarios (#1015
+// 2026-12-09 review): when set, a missing panel root can never count
+// as settled and the settle wait only completes once the *expected*
+// surface reports a terminal status — a stale/other surface's text
+// must not satisfy the gate.
+const EXPECT_PANEL = process.env.ELEC_EXPECT_PANEL === "1";
+const EXPECT_SURFACE = process.env.ELEC_EXPECT_SURFACE ?? "";
 const [VIEW_W, VIEW_H] = (process.env.ELEC_VIEWPORT ?? "1440x900")
   .split("x")
   .map((n) => Number(n));
@@ -69,7 +76,10 @@ async function launchChrome() {
     ],
     { stdout: "ignore", stderr: "pipe" },
   );
-  for (let i = 0; i < 50; i++) {
+  // Cold chrome under host load can take far longer than 10s to open
+  // the devtools endpoint (observed 2026-12-09 at load ~60).
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
     try {
       const res = await fetch(`http://127.0.0.1:${PORT}/json/list`);
       const targets = (await res.json()) as { type: string }[];
@@ -138,7 +148,11 @@ try {
 
   // Isolation guard: refuse to capture the maintainer's live session.
   await send("Page.navigate", { url: BASE });
-  await waitFor(`document.readyState === "complete"`, "load");
+  // Generous readiness budgets: on a loaded host vite's on-demand
+  // compile + cold chrome can exceed the old 15s default (observed
+  // 2026-12-09 at load ~60). These are readiness waits only — the
+  // fail-closed settle contract keeps its own 15s gate below.
+  await waitFor(`document.readyState === "complete"`, "load", 240_000);
   await assertBridgeTargetIsolated(BASE, {
     env: { ...process.env, UI_SESSION: SESSION },
   });
@@ -164,12 +178,13 @@ try {
   await waitFor(
     `!!document.querySelector("[data-workspace-id], nav, aside")`,
     "app shell",
+    90_000,
   );
   // Wait for bridge data: sidebar workspace rows rendered.
   await waitFor(
     `document.body.innerText.includes("ui-")`,
     "workspace rows",
-    20_000,
+    120_000,
   );
   if (SELECT_WORKSPACE) {
     const clicked = await evaluate(`(() => {
@@ -225,7 +240,7 @@ try {
       return false;
     })()`,
     "terminal canvas paint",
-    20_000,
+    90_000,
   );
   if (process.env.ELEC_DEBUG_TERMINAL) {
     const stats = await evaluate(`(() => {
@@ -257,59 +272,67 @@ try {
   // Right-panel surface settle (#1015): panel surfaces load plugin
   // data asynchronously after the terminal paints; capturing during
   // `loading …` photographs a transient the CPUI leg may already
-  // have left (observed as an error-vs-loading narrow diff). Wait for
-  // the seeded machines surface to reach a terminal status; timeout
-  // proceeds with a warning, matching the CPUI ready-file contract —
-  // and is recorded as `settled: false` in the state file so the pair
-  // classifier marks the comparison invalid rather than silently
-  // accepting a loading frame.
-  let surfaceSettled = true;
-  await waitFor(
-    `(() => {
-      const root = document.querySelector("[data-right-panel]")
-        ?? document.querySelector("[data-slot='sheet-popup']");
-      if (!root) return true;
-      const text = root.textContent || "";
-      if (text.includes("loading machines…") || text.includes("loading session…")) return false;
-      return /Saved machines|machine list unavailable|machines plugin|machines contract|machines host|machines unavailable/.test(text);
-    })()`,
-    "right-panel surface settle",
-    15_000,
-  ).catch(() => {
-    surfaceSettled = false;
-    console.error("capture-state: warning — panel surface did not settle; capturing anyway");
-  });
-  if (STATE_JSON) {
+  // have left (observed as an error-vs-loading narrow diff). The wait
+  // is fail-closed: when a panel surface is expected, a missing root
+  // polls until timeout (never counts as settled), and only the
+  // expected surface's terminal status completes the wait — matching
+  // text from a stale or different surface cannot satisfy it. Timeout
+  // records `settled: false` so the pair classifier marks the
+  // comparison invalid rather than silently accepting a loading
+  // frame.
+  const CLASSIFY_JS = `(() => {
+    const panel = document.querySelector("[data-right-panel]")
+      ?? document.querySelector("[data-slot='sheet-popup']");
+    if (!panel) return { surface: null, status: "absent", reason: null };
+    const tab = panel.querySelector("[data-active-tab] [data-panel-tab]");
+    const surface = tab ? tab.getAttribute("data-panel-tab") : null;
     // innerText (not textContent) excludes the display:none inactive
     // surface wrappers — every open surface stays mounted, so only
     // rendered text classifies the state the shot will show.
-    const surfaceState = (await evaluate(`(() => {
-      const panel = document.querySelector("[data-right-panel]")
-        ?? document.querySelector("[data-slot='sheet-popup']");
-      if (!panel) return { surface: null, status: "absent", reason: null };
-      const tab = panel.querySelector("[data-active-tab] [data-panel-tab]");
-      const surface = tab ? tab.getAttribute("data-panel-tab") : null;
-      const text = panel.innerText || "";
-      if (/loading (machines|sessions?)…/.test(text)) {
-        return { surface, status: "loading", reason: null };
-      }
-      const reasons = [
-        ["plugin not installed", "not_installed"],
-        ["plugin disabled", "disabled"],
-        ["contract incompatible", "incompatible"],
-        ["host unreachable", "unreachable"],
-      ];
-      for (const [frag, reason] of reasons) {
-        if (text.includes(frag)) return { surface, status: "unavailable", reason };
-      }
-      if (/machines unavailable|sessions unavailable/.test(text)) {
-        return { surface, status: "unavailable", reason: "error" };
-      }
-      if (/Saved machines|machine list unavailable on this host|no saved machines|no logical sessions|sessions shown|plugin rebuildup\\.(machines|sessions)/.test(text)) {
-        return { surface, status: "ready", reason: null };
-      }
-      return { surface, status: "unknown", reason: null };
-    })()`)) as { surface: string | null; status: string; reason: string | null };
+    const text = panel.innerText || "";
+    if (/loading (machines|sessions?)…/.test(text)) {
+      return { surface, status: "loading", reason: null };
+    }
+    const reasons = [
+      ["plugin not installed", "not_installed"],
+      ["plugin disabled", "disabled"],
+      ["contract incompatible", "incompatible"],
+      ["host unreachable", "unreachable"],
+    ];
+    for (const [frag, reason] of reasons) {
+      if (text.includes(frag)) return { surface, status: "unavailable", reason };
+    }
+    if (/machines unavailable|sessions unavailable/.test(text)) {
+      return { surface, status: "unavailable", reason: "error" };
+    }
+    if (/Saved machines|machine list unavailable on this host|no saved machines|no logical sessions|sessions shown|plugin rebuildup\\.(machines|sessions)/.test(text)) {
+      return { surface, status: "ready", reason: null };
+    }
+    return { surface, status: "unknown", reason: null };
+  })()`;
+  let surfaceSettled = true;
+  if (EXPECT_PANEL) {
+    await waitFor(
+      `(() => {
+        const s = ${CLASSIFY_JS};
+        if (s.status === "absent") return false;
+        if (${JSON.stringify(EXPECT_SURFACE)}
+            && s.surface !== ${JSON.stringify(EXPECT_SURFACE)}) return false;
+        return s.status === "ready" || s.status === "unavailable";
+      })()`,
+      "right-panel surface settle",
+      15_000,
+    ).catch(() => {
+      surfaceSettled = false;
+      console.error("capture-state: warning — panel surface did not settle; capturing anyway");
+    });
+  }
+  if (STATE_JSON) {
+    const surfaceState = (await evaluate(CLASSIFY_JS)) as {
+      surface: string | null;
+      status: string;
+      reason: string | null;
+    };
     await Bun.write(
       STATE_JSON,
       JSON.stringify({ settled: surfaceSettled, ...surfaceState }, null, 2) + "\n",
