@@ -85,6 +85,9 @@ pub struct ProductApp {
     /// Last forensics heartbeat instant — heartbeat runs on
     /// [`FORENSICS_HEARTBEAT`] cadence, not per UI pass.
     last_heartbeat: Instant,
+    /// `SheetBackdrop` tint (`bg-background/60`), refreshed each `ui()`
+    /// pass so `App::paint` — which sees no `Ui` — can fill the scrim.
+    scrim_color: cpui::Color,
 }
 
 impl ProductApp {
@@ -110,6 +113,7 @@ impl ProductApp {
             first_frame: false,
             ticker: None,
             last_heartbeat: Instant::now(),
+            scrim_color: cpui::Color::hex(0x000000).alpha(0.60),
         }
     }
 
@@ -241,6 +245,8 @@ impl App for ProductApp {
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
         if tag == crate::grain::SIDEBAR_TAG || tag == crate::grain::CONTENT_TAG {
             crate::grain::paint(frame, rect);
+        } else if tag == crate::components::sheet::SCRIM_TAG {
+            crate::components::sheet::paint_scrim(frame, rect, self.scrim_color);
         } else {
             self.terminals.paint(tag, frame, rect);
         }
@@ -328,6 +334,7 @@ impl App for ProductApp {
         self.terminals.suppress_input = self.palette.open || app_chord;
 
         let theme = ui.theme();
+        self.scrim_color = theme.background.alpha(0.60);
         let mut bridge = self.bridge.as_mut();
 
         // Root stack: body first, palette overlay last so it paints

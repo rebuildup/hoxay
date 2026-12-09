@@ -3581,20 +3581,23 @@ fn narrow_panel_sheet(
     } = chrome;
     let (win_w, win_h) = ui.window_size();
     let sheet_w = narrow_sheet_width(win_w);
-    let theme = ui.theme();
-    // Scrim: `bg-background/60` — blur is a recorded diff (cpui has no
-    // backdrop-filter). A press anywhere on it light-dismisses, the
+    // Scrim: `SheetBackdrop` — `backdrop-blur-xs` + `bg-background/60`
+    // painted by `App::paint` on `SCRIM_TAG`. A transparent layer on
+    // top keeps the light-dismiss press: anywhere on it closes, the
     // canonical `Sheet`/`Dialog` outside-press close.
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui
-            .column()
-            .w_fill()
-            .h_fill()
-            .bg(theme.background.alpha(0.60))
-            .children_with_response(|_| {});
-        if r.clicked() {
-            panel.store.set_panel_open(scope, false);
-        }
+        ui.stack().w_fill().h_fill().children(|ui| {
+            ui.custom(
+                crate::components::sheet::SCRIM_TAG,
+                cpui::Sizing::FILL,
+                cpui::Sizing::FILL,
+                cpui::CustomOptions::new(),
+            );
+            let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
+            if r.clicked() {
+                panel.store.set_panel_open(scope, false);
+            }
+        });
     });
     ui.overlay(cpui::Place::Exact(win_w - sheet_w, 0.0)).children(|ui| {
         // Explicit window height — `h_fill` inside an `Exact` overlay

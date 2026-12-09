@@ -1,7 +1,7 @@
 //! The `App` the story runner drives: renders one manifest case per
 //! `Context`/`Offscreen` pair (issue #913).
 
-use cpui::{App, Ui};
+use cpui::{App, Frame, Rect, Ui};
 
 use crate::manifest::Node;
 use crate::mount::{render_case, MountCx};
@@ -28,6 +28,15 @@ impl StoryApp {
 }
 
 impl App for StoryApp {
+    /// `ui.custom` paint dispatch — sheet scrims paint here so story
+    /// captures composite the same `SheetBackdrop` as the product.
+    fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
+        if tag == crate::components::sheet::SCRIM_TAG {
+            let color = self.cx.tokens.background.alpha(0.60);
+            crate::components::sheet::paint_scrim(frame, rect, color);
+        }
+    }
+
     fn ui(&mut self, ui: &mut Ui<'_>) {
         render_case(ui, self.root.as_ref(), &mut self.cx);
     }

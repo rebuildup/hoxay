@@ -1,6 +1,6 @@
 //! Fades, captured pixels for transitions, checkerboards and the background image layer.
 
-use crate::draw::canvas::IRect;
+use crate::draw::canvas::{self, IRect};
 use crate::{Color, Frame, Rect};
 
 /// Pixels copied from a frame by [`Frame::capture`], to draw again without repainting them.
@@ -195,6 +195,73 @@ impl Frame<'_> {
             self.settle(capture.area);
             (self.canvas).blend_layer(capture.area, &capture.px, opacity, scale, radius);
         }
+    }
+
+    /// Blurs the pixels already painted inside `rect` in place, like
+    /// `backdrop-filter: blur(radius)` — `radius` is the gaussian
+    /// standard deviation in logical pixels.
+    ///
+    /// The blur reads a margin of backdrop around `rect` (three box
+    /// radii, the gaussian tail), so edge pixels sample what lies
+    /// beneath the element's bounds, then only `rect` is rewritten.
+    /// Nothing is drawn outside `rect`; the caller paints the
+    /// element's own fill afterwards.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cpui_render::{Color, Rect};
+    /// # cpui_render::doctest::frame(|frame| {
+    /// frame.rect(Rect::new(0.0, 0.0, 40.0, 10.0), Color::hex(0xff0000));
+    /// frame.rect(Rect::new(20.0, 0.0, 20.0, 10.0), Color::hex(0x0000ff));
+    /// // A sheet scrim: soften what is beneath, then lay the tint.
+    /// frame.backdrop_blur(Rect::new(0.0, 0.0, 40.0, 10.0), 4.0);
+    /// frame.rect(Rect::new(0.0, 0.0, 40.0, 10.0), Color::hex(0x000000).alpha(0.6));
+    /// # });
+    /// ```
+    pub fn backdrop_blur(&mut self, rect: Rect, radius: f32) {
+        self.flush();
+        let sigma = radius * self.scale;
+        if !(sigma >= 0.5) {
+            return;
+        }
+        let write = rect
+            .to_pixels(self.scale)
+            .intersect(self.limit.to_pixels_outer(self.scale));
+        if write.is_empty() {
+            return;
+        }
+        // Odd box width whose three-fold variance matches `sigma`:
+        // 3 * (m² - 1) / 12 = σ², clamped so taps stay cheap.
+        let m = ((4.0 * sigma * sigma + 1.0).sqrt().round() as i64).clamp(3, 255);
+        let m = if m % 2 == 0 { m + 1 } else { m } as usize;
+        let reach = 3 * ((m - 1) / 2);
+        let all = IRect::new(0, 0, self.canvas.width as i32, self.canvas.height as i32);
+        let read = IRect::new(
+            write.x0 - reach as i32,
+            write.y0 - reach as i32,
+            write.x1 + reach as i32,
+            write.y1 + reach as i32,
+        )
+        .intersect(all);
+        if read.is_empty() {
+            return;
+        }
+        let read = self.canvas.copy_backdrop(read, &mut self.scratch.blur);
+        if read.is_empty() {
+            return;
+        }
+        let (w, h) = (read.width(), read.height());
+        self.scratch.blur_tmp.resize(w * h, 0);
+        canvas::blur::gaussian(
+            &mut self.scratch.blur,
+            &mut self.scratch.blur_tmp,
+            w,
+            h,
+            (m - 1) / 2,
+            self.canvas.threads,
+        );
+        self.canvas.paste_bounds(write, &self.scratch.blur, read);
     }
 
     /// Fills `rect` with a checkerboard of `cell`-sized squares (logical pixels), `first` at the
