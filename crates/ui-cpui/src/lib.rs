@@ -7,12 +7,15 @@
 
 #[path = "state/agent_organize.rs"]
 pub mod agent_organize;
+pub mod appearance;
 #[path = "plugins/activity/artifacts.rs"]
 pub mod artifacts;
 #[path = "plugins/activity/automations.rs"]
 pub mod automations;
 #[path = "host/bridge.rs"]
 pub mod bridge_host;
+#[path = "infra/bridge_status.rs"]
+pub mod bridge_status;
 #[path = "plugins/activity/checkpoints.rs"]
 pub mod checkpoints;
 pub mod components;
@@ -38,6 +41,8 @@ pub mod grain;
 pub mod handoffs;
 #[path = "infra/host.rs"]
 pub mod host;
+#[path = "infra/instance_lock.rs"]
+pub mod instance_lock;
 #[path = "plugins/agent/inbox.rs"]
 pub mod inbox;
 #[path = "chrome/inbox_view.rs"]

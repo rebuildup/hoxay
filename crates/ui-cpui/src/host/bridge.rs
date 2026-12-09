@@ -32,6 +32,7 @@ use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use crate::bridge_status::BridgeStatus;
 use crate::forensics::Forensics;
 use crate::startup;
 use herdr_bridge::client_session::{ClientSession, ConnectFactory, SessionHub, SessionHubOptions};
@@ -299,6 +300,10 @@ pub struct BridgeHost {
     /// ledger the heartbeat/dump reads. `None` in tests that build a
     /// bare host.
     forensics: Option<Arc<Mutex<Forensics>>>,
+    /// `bridge-status.json` writer (issue #1129) — the Electron
+    /// `reportStatus()` parity external verify (`verify.sh --live`)
+    /// reads. Fed from `handle_frame_value` on the same triggers.
+    status: BridgeStatus,
     /// Monotonic count of successfully parsed `ready`/`snapshot`
     /// frames — the view's deferred-focus gate waits for a bump so it
     /// acts on the post-mutation snapshot, not the stale pre-RPC canvas
@@ -380,6 +385,7 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            status: BridgeStatus::detached(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
             rename_draft: Rc::new(RefCell::new(String::new())),
@@ -494,6 +500,7 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            status: BridgeStatus::start(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
             rename_draft: Rc::new(RefCell::new(String::new())),
@@ -940,11 +947,23 @@ impl BridgeHost {
                 }
                 match protocol_codec::parse_session_snapshot(snap_v) {
                     Ok(snap) => {
+                        // Issue #1129: the Electron `send()` hook reports
+                        // every local ready/snapshot as bridge-status
+                        // `ok` with pane/workspace counts.
+                        if machine == LOCAL_MACHINE {
+                            let panes = snap.panes.as_ref().map_or(0, Vec::len);
+                            let workspaces = snap.workspaces.as_ref().map_or(0, Vec::len);
+                            self.status
+                                .note_ok(format!("{panes} panes, {workspaces} workspaces"));
+                        }
                         self.seed_pane_scroll(&machine, &snap);
                         self.snapshots.insert(machine.clone(), snap);
                         self.snapshot_seq += 1;
                     }
                     Err(e) => {
+                        if machine == LOCAL_MACHINE {
+                            self.status.note_err(e.as_str());
+                        }
                         self.machine_errors.insert(machine.clone(), e);
                         return true;
                     }
@@ -1040,6 +1059,12 @@ impl BridgeHost {
                         .and_then(Value::as_str)
                         .unwrap_or("rpc failed")
                         .to_string();
+                    // Issue #1129: the Electron `send()` hook flips
+                    // bridge-status to `ok:false` on local
+                    // boot/bridge-health failures only.
+                    if machine == LOCAL_MACHINE && (id == "boot" || id == "bridge-health") {
+                        self.status.note_err(msg.clone());
+                    }
                     self.machine_errors.insert(machine, msg);
                     return true;
                 }

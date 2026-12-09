@@ -50,95 +50,72 @@
   },
   "scopeApprovals": [
     {
-      "path": "Cargo.lock",
-      "baseBlob": "3d365426731941ee7c5e9c77e7d74853996c8776",
-      "hunkSha256": "76bf1d510a43bdd9e6de84edd0cb4cf3590bcc6f6bc89ec0116e7469b9a21062",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "291b3e7814013517df38cd27bc493e9f7d7ba9a3",
+      "hunkSha256": "eb3a5797b107dd85b9365ed2a206302165c8b95280b59b37782c4ce8b3857915",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/cpui/app-shell-layout.md",
-          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
-        }
-      ],
-      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "crates/ui-cpui/Cargo.toml",
-      "baseBlob": "b4fae3057fd7929b5c0b5cd8ee05ca05ba46b2d1",
-      "hunkSha256": "bf0d32b19423e6779f862dc1f27a41176f1279e6d04996cf8458fee5844e6b69",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/app-shell-layout.md",
-          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
-        }
-      ],
-      "reason": "ui-cpui crate manifest: libc/windows-sys deps backing the instance-lock lifecycle guard (#1085)"
-    },
-    {
-      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
-      "baseBlob": "ca0d045fbf11f52151da33c12aadc9b1c4601556",
-      "hunkSha256": "bc3de042fb8510ee2b88bea0321de65b01988a790ec5469bb068668568927a39",
-      "category": "foundation",
-      "canonical": [
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
         {
           "path": "docs/design/cpui/window.md",
           "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
-      "baseBlob": "ca0d045fbf11f52151da33c12aadc9b1c4601556",
-      "hunkSha256": "03e7797747ea2a5536805bab15a84ae0b23ecb72785149b3677c13cb2b6c812f",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "291b3e7814013517df38cd27bc493e9f7d7ba9a3",
+      "hunkSha256": "52c5854956d0dfacf29afbb12dc87cc0247eb8bac49962e1c1550e11de12cc3b",
       "category": "foundation",
       "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
         {
           "path": "docs/design/cpui/window.md",
           "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
-      "baseBlob": "ca0d045fbf11f52151da33c12aadc9b1c4601556",
-      "hunkSha256": "6234463fb985dd0e2678d3ee9b7a7f2a43f0ab266ca3ce03eda900fc3b6da0b0",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "291b3e7814013517df38cd27bc493e9f7d7ba9a3",
+      "hunkSha256": "f225a7837abdbd896f22383793b134a2635dc0e4b4d578b83d4970115f9dadc5",
       "category": "foundation",
       "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
         {
           "path": "docs/design/cpui/window.md",
           "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/infra/instance_lock.rs",
-      "baseBlob": "0000000000000000000000000000000000000000",
-      "hunkSha256": "f15225a66262522372f7adacd6854511beac56eeae08228b10c84166de9457de",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "291b3e7814013517df38cd27bc493e9f7d7ba9a3",
+      "hunkSha256": "1608fe5251b0559ba11f23dd04e0a072edae0a10545fb78110b2e289a15dd1ad",
       "category": "foundation",
       "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
         {
           "path": "docs/design/cpui/window.md",
           "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "Single-instance/session lock for the CPUI product host — window/app lifecycle parity with Electron sessionLock and GPUI instance_lock (#1085)"
-    },
-    {
-      "path": "crates/ui-cpui/src/lib.rs",
-      "baseBlob": "a2afd68ea9aafc522f24f58de0aeb4cadcc2f4e9",
-      "hunkSha256": "f139992c1a7142752bba8ce76f1c049db1600e408530c15f3abfe6170b1d7c52",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/app-shell-layout.md",
-          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
-        }
-      ],
-      "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     }
   ],
   "quarantine": {

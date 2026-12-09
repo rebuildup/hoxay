@@ -20,12 +20,21 @@ state-projections = { path = "../state-projections" }
 terminal-core = { path = "../terminal-core" }
 terminal-render = { path = "../terminal-render" }
 terminal-surface = { path = "../terminal-surface" }
+ghostty-config = { path = "../ghostty-config" }
+image = "0.25"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "windows")'.dependencies]
-windows-sys = { version = "0.60", features = ["Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.60", features = [
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_System_Threading",
+  "Win32_Foundation",
+] }
 
 [[bin]]
 name = "cpui-paint-repro"

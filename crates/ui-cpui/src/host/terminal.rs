@@ -33,29 +33,37 @@
 //! bounds.
 //! `HostRequest::Focus` sets the host-side focus flag, which *is* the
 //! focus action in this input model (keys route by `focused`, there
-//! is no OS-level focus to move). Surface colors follow the active
-//! theme via [`surface_colors`] — the Ghostty appearance-sync path
-//! (`cursorAccent`, synced palette) has no CPUI analogue yet, so the
-//! token/fallback ramp is the honest equivalent of
+//! is no OS-level focus to move). Surface colors and the window
+//! background follow the Ghostty appearance-sync path ported from the
+//! GPUI/Electron clients (issue #1097): `AppearanceMode::Ghostty`
+//! re-resolves `ghostty_config::load_palette` on a 2 s TTL, pushes the
+//! resolved palette through [`surface_colors_for`], and syncs
+//! `background-opacity`/`background-image` per mount — the
+//! `sync_terminal_background` port. Non-ghostty modes keep the
+//! token/fallback ramp, the honest equivalent of
 //! `getTerminalSurfaceColors` without sync.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cpui::{FontKind, FontSet, Frame, Rect, Response, Ui};
+use ghostty_config::{GhosttyMode, GhosttyPalette};
 use herdr_bridge::egress::ScrollInfo;
 use protocol_codec::decode_client_frame;
 use serde_json::{json, Map, Value};
 use terminal_core::ScreenRange;
-use terminal_render::TextMetrics;
+use terminal_render::{SceneBackgroundImage, TextMetrics};
 use terminal_surface::{
     HostScrollInfo, LinkRegion, MeasureInput, SurfaceColors, SurfaceMetrics, SurfaceRect,
 };
 
+use crate::appearance::AppearanceMode;
 use crate::bridge_host::{BridgeHost, RpcResultFrame, TerminalInbound};
 use crate::terminal::attach::{
     session_options, AttachChannel, AttachProbes, TerminalAttach, LINK_ACTIVATE_PREFIX,
@@ -63,39 +71,195 @@ use crate::terminal::attach::{
 use crate::terminal::metrics::CpuiTextMetrics;
 use crate::terminal::surface::{HostRequest, SurfaceConfig, TerminalSurface};
 
-/// `getTerminalSurfaceColors` without Ghostty appearance sync (the
-/// Electron sync bridge has no CPUI analogue yet): token-derived
-/// foreground/background/cursor plus the `FALLBACK_ANSI` /
-/// `FALLBACK_ANSI_LIGHT` ramps from `src/lib/prefs/theme.ts` — the same
-/// non-synced colours the TS client draws. `cursor_text` stays `None`
-/// (it only exists while sync is active, issue #382/#807).
-fn surface_colors(dark: bool) -> SurfaceColors {
-    /// `FALLBACK_ANSI` — xterm.js hues for the dark terminal.
-    const ANSI_DARK: [&str; 16] = [
-        "#2e3436", "#cc0000", "#4e9a06", "#c4a000", "#3465a4", "#75507b", "#06989a", "#d3d7cf",
-        "#555753", "#ef2929", "#8ae234", "#fce94f", "#729fcf", "#ad7fa8", "#34e2e2", "#eeeeec",
-    ];
-    /// `FALLBACK_ANSI_LIGHT` — same hues re-leveled for a light
-    /// background (issue #480).
-    const ANSI_LIGHT: [&str; 16] = [
-        "#2e3436", "#cc0000", "#4e9a06", "#a08000", "#3465a4", "#75507b", "#06989a", "#767676",
-        "#888a85", "#ef2929", "#3e7c00", "#967000", "#4a7ab5", "#8a5a91", "#0a7d7d", "#555753",
-    ];
+/// `FALLBACK_ANSI` — the xterm.js hues for the dark terminal
+/// (`src/lib/prefs/theme.ts`).
+const ANSI_DARK: [&str; 16] = [
+    "#2e3436", "#cc0000", "#4e9a06", "#c4a000", "#3465a4", "#75507b", "#06989a", "#d3d7cf",
+    "#555753", "#ef2929", "#8ae234", "#fce94f", "#729fcf", "#ad7fa8", "#34e2e2", "#eeeeec",
+];
+/// `FALLBACK_ANSI_LIGHT` — same hues re-leveled for a light
+/// background (issue #480).
+const ANSI_LIGHT: [&str; 16] = [
+    "#2e3436", "#cc0000", "#4e9a06", "#a08000", "#3465a4", "#75507b", "#06989a", "#767676",
+    "#888a85", "#ef2929", "#3e7c00", "#967000", "#4a7ab5", "#8a5a91", "#0a7d7d", "#555753",
+];
+
+/// The non-synced token/ramp colours for one resolved dark/light
+/// scheme — `(foreground, background, cursor, ansi)`.
+fn fallback_colors(dark: bool) -> (&'static str, &'static str, &'static str, &'static [&'static str; 16]) {
     // `--terminal-*` resolve to `--background`/`--foreground` plus the
     // scheme cursor overrides (`src/index.css`): light cursor
     // rgb(38 56 78), dark rgb(180 203 255); backgrounds/foregrounds
     // match `tokens()` — dark #000/#f5f5f5, light #fcfcfc/#18181b.
-    let (fg, bg, cursor, ansi) = if dark {
-        ("#f5f5f5", "#000000", "#b4cbff", &ANSI_DARK[..])
+    if dark {
+        ("#f5f5f5", "#000000", "#b4cbff", &ANSI_DARK)
     } else {
-        ("#18181b", "#fcfcfc", "#26384e", &ANSI_LIGHT[..])
-    };
+        ("#18181b", "#fcfcfc", "#26384e", &ANSI_LIGHT)
+    }
+}
+
+/// `getTerminalSurfaceColors` without Ghostty appearance sync:
+/// token-derived foreground/background/cursor plus the fallback
+/// ramps — the same non-synced colours the TS client draws.
+fn surface_colors(dark: bool) -> SurfaceColors {
+    let (fg, bg, cursor, ansi) = fallback_colors(dark);
     SurfaceColors {
         foreground: fg.into(),
         background: bg.into(),
         cursor: cursor.into(),
         cursor_text: None,
         ansi: ansi.iter().map(|c| c.to_string()).collect(),
+    }
+}
+
+/// `resolveDark()` in `src/lib/prefs/theme.ts`: manual modes pin the
+/// scheme, `System` follows the OS hint, `Ghostty` follows the
+/// resolved palette's mode and falls back to the OS hint while no
+/// palette resolves (the `isGhosttyActive()` gate).
+fn resolved_dark(mode: AppearanceMode, palette: Option<&GhosttyPalette>, system_dark: bool) -> bool {
+    match mode {
+        AppearanceMode::Dark => true,
+        AppearanceMode::Light => false,
+        AppearanceMode::System => system_dark,
+        AppearanceMode::Ghostty => palette
+            .map(|p| p.mode == GhosttyMode::Dark)
+            .unwrap_or(system_dark),
+    }
+}
+
+/// `getTerminalSurfaceColors` with Ghostty appearance sync (issue
+/// #1097): while `mode == Ghostty` and a palette resolved, the
+/// palette's colors override the fallback ramp slot-by-slot — sparse
+/// `palette[i]` entries keep the scheme ramp, matching the TS
+/// `theme?.[key] ?? fallback[i]` merge. `cursor_text` passes through
+/// verbatim: `cell-foreground`/`cell-background` keywords are resolved
+/// against the effective cell colors at paint time by the scene
+/// (`resolve_cursor_color`, upstream issue #382).
+fn surface_colors_for(
+    mode: AppearanceMode,
+    palette: Option<&GhosttyPalette>,
+    system_dark: bool,
+) -> SurfaceColors {
+    let dark = resolved_dark(mode, palette, system_dark);
+    let ghostty = (mode == AppearanceMode::Ghostty).then_some(palette).flatten();
+    let Some(p) = ghostty else {
+        return surface_colors(dark);
+    };
+    let (fg_fb, bg_fb, cursor_fb, ansi_fb) = fallback_colors(dark);
+    SurfaceColors {
+        foreground: p.foreground.clone().unwrap_or_else(|| fg_fb.into()),
+        background: p.background.clone().unwrap_or_else(|| bg_fb.into()),
+        cursor: p.cursor_color.clone().unwrap_or_else(|| cursor_fb.into()),
+        cursor_text: p.cursor_text.clone(),
+        ansi: (0..16)
+            .map(|i| {
+                p.palette[i]
+                    .clone()
+                    .unwrap_or_else(|| ansi_fb[i].to_string())
+            })
+            .collect(),
+    }
+}
+
+/// How often the Ghostty config/theme files are re-read while
+/// `AppearanceMode::Ghostty` is active — the bounded native stand-in
+/// for the Electron `onGhosttyTheme` watcher (`GHOSTTY_PALETTE_TTL`
+/// in `app_view.rs`).
+const GHOSTTY_PALETTE_TTL: Duration = Duration::from_secs(2);
+
+/// Decoded-pixel ceiling for a `background-image` — 64 MP ≈ 256 MiB
+/// of RGBA, matching `terminal-view`'s `MAX_BACKGROUND_PIXELS`.
+const MAX_BACKGROUND_PIXELS: u64 = 64 * 1024 * 1024;
+
+/// Decode a PNG/JPEG `background-image` file to straight RGBA8 —
+/// port of `terminal_view::decode_background_file` (issue #807).
+/// `None` on any failure (missing file, bad format, over the
+/// byte/pixel caps); the caller then falls back to the plain
+/// background like the TS `src === null` path.
+fn decode_background_file(path: &Path, max_bytes: u64) -> Option<(u32, u32, Vec<u8>)> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > max_bytes {
+        return None;
+    }
+    let img = image::ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?
+        .decode()
+        .ok()?;
+    let (w, h) = (img.width() as u64, img.height() as u64);
+    if w == 0 || h == 0 || w.saturating_mul(h) > MAX_BACKGROUND_PIXELS {
+        return None;
+    }
+    let rgba = img.to_rgba8();
+    Some((rgba.width(), rgba.height(), rgba.into_raw()))
+}
+
+/// A decoded `background-image` — `(width, height, rgba)` behind one
+/// Arc so the per-path cache shares the pixel buffer cheaply.
+struct DecodedBackground {
+    width: u32,
+    height: u32,
+    rgba: Arc<Vec<u8>>,
+}
+
+/// Per-path `background-image` decode state (issue #1134): `Loading`
+/// while a worker thread performs the blocking open/decode off the UI
+/// thread, `Ready` once the result lands — `None` inside caches a
+/// decode failure like the TS `backgroundImageCache` (issue #807).
+enum BgImageState {
+    Loading,
+    Ready(Option<Arc<DecodedBackground>>),
+}
+
+/// The inputs [`surface_colors_for`] reads, recorded after each
+/// applied sync — the change-detection key for `colors_state`.
+#[derive(Debug, Clone, PartialEq)]
+struct ColorsState {
+    mode: AppearanceMode,
+    palette: Option<GhosttyPalette>,
+    dark: bool,
+}
+
+/// The per-mount record of the last applied Ghostty window
+/// background — the `TerminalBackgroundState` half of the GPUI
+/// `bg_applied` compare (`PaneTerminal::bg_applied`).
+#[derive(Debug, Clone, PartialEq)]
+struct GhosttyBgApplied {
+    /// `background-opacity` — relative to the scene's opaque
+    /// background, clamped 0..=1 by the scene.
+    opacity: f64,
+    image: Option<BgImageApplied>,
+}
+
+/// The applied `background-image` — path plus the resolved spec
+/// fields (`SceneBackgroundImage` has no `PartialEq`, so the compare
+/// state stores the fields and rebuilds the spec on apply).
+#[derive(Debug, Clone, PartialEq)]
+struct BgImageApplied {
+    path: String,
+    width: u32,
+    height: u32,
+    /// `background-image-opacity` (relative to `background-opacity`,
+    /// may exceed 1).
+    opacity: f64,
+    position: String,
+    fit: String,
+    repeat: bool,
+}
+
+impl BgImageApplied {
+    /// The `set_background_image` spec — width/height are the decoded
+    /// pixel dimensions the scene needs for placement.
+    fn spec(&self) -> SceneBackgroundImage {
+        SceneBackgroundImage {
+            width: f64::from(self.width),
+            height: f64::from(self.height),
+            opacity: self.opacity,
+            position: self.position.clone(),
+            fit: self.fit.clone(),
+            repeat: self.repeat,
+        }
     }
 }
 
@@ -288,6 +452,10 @@ struct Mounted {
     /// Resolved link regions are installed on the surface — cleared
     /// when the probe goes away (`clearLinkHover` parity).
     link_regions_active: bool,
+    /// Last Ghostty window background pushed to this surface — the
+    /// `PaneTerminal::bg_applied` compare (issue #1097); `None` until
+    /// the first successful sync.
+    bg_applied: Option<GhosttyBgApplied>,
 }
 
 /// Diagnostics view of one mounted pane — see
@@ -411,9 +579,39 @@ pub struct TerminalHost {
     /// diagnostics pass — IME/pointer-capture wiring lands with the
     /// input slice of #1006.
     pub pending_requests: Vec<(String, HostRequest)>,
-    /// Theme the mounts were last colour-synced with — `frame`
-    /// re-applies [`surface_colors`] to every live surface on change.
-    theme_dark: Option<bool>,
+    /// Appearance override read from `herdr-t3:appearance` each frame
+    /// by the shell (`appearance::mode_from_storage`) — `System`
+    /// until the first `frame` pass.
+    appearance_mode: AppearanceMode,
+    /// Last resolved Ghostty palette while `appearance_mode` is
+    /// `Ghostty` — `None` otherwise (`isGhosttyActive()` parity).
+    ghostty_palette: Option<GhosttyPalette>,
+    /// Last `load_palette` attempt — the 2 s TTL refresh gate.
+    ghostty_checked_at: Option<Instant>,
+    /// `load_palette` runs on a worker thread (issue #1134 class):
+    /// config/theme file IO must not stall the UI thread. `loading`
+    /// suppresses duplicate spawns between TTL checks; the channel
+    /// carries `Some(palette)`/`None` results back to `sync_appearance`.
+    ghostty_palette_tx: mpsc::Sender<Option<GhosttyPalette>>,
+    ghostty_palette_rx: mpsc::Receiver<Option<GhosttyPalette>>,
+    ghostty_palette_loading: bool,
+    /// Per-path decode cache for `background-image` — `Ready(Some)`
+    /// holds the decoded pixels; `Ready(None)` caches a decode failure
+    /// like the TS `backgroundImageCache` (issue #807); `Loading` is
+    /// in flight on a worker thread (issue #1134).
+    bg_image_cache: HashMap<String, BgImageState>,
+    /// Worker→UI channel carrying finished `background-image` decodes
+    /// — `(path, decoded)`; drained at the top of the bg section each
+    /// frame (issue #1134).
+    bg_image_tx: mpsc::Sender<(String, Option<Arc<DecodedBackground>>)>,
+    bg_image_rx: mpsc::Receiver<(String, Option<Arc<DecodedBackground>>)>,
+    /// The `(appearance_mode, ghostty_palette, resolved_dark)` inputs
+    /// the mounts were last colour-synced with — `frame` re-applies
+    /// [`surface_colors_for`] to every live surface on change.
+    colors_state: Option<ColorsState>,
+    /// Last `ui.theme().is_dark()` — the OS/system appearance hint
+    /// `resolveDark()` falls back to.
+    system_dark: bool,
     /// Stall-forensics probe (issue #715 port) — shared with the app
     /// so attach subscribe/unsubscribe transitions and inbound
     /// data/close resolve the pending-frame ledger.
@@ -453,6 +651,8 @@ fn paste_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
 
 impl TerminalHost {
     pub fn new(fonts: FontSet) -> Self {
+        let (bg_image_tx, bg_image_rx) = mpsc::channel();
+        let (ghostty_palette_tx, ghostty_palette_rx) = mpsc::channel();
         Self {
             mounts: HashMap::new(),
             tags: HashMap::new(),
@@ -469,7 +669,17 @@ impl TerminalHost {
             metrics: None,
             advance_probe: None,
             pending_requests: Vec::new(),
-            theme_dark: None,
+            appearance_mode: AppearanceMode::System,
+            ghostty_palette: None,
+            ghostty_checked_at: None,
+            bg_image_cache: HashMap::new(),
+            bg_image_tx,
+            bg_image_rx,
+            ghostty_palette_tx,
+            ghostty_palette_rx,
+            ghostty_palette_loading: false,
+            colors_state: None,
+            system_dark: true,
             forensics: None,
             paint_calls: 0,
             diag_last_push_ms: 0.0,
@@ -489,6 +699,202 @@ impl TerminalHost {
     /// inbound and heartbeat marks land in one ledger.
     pub fn set_forensics(&mut self, forensics: Arc<Mutex<crate::forensics::Forensics>>) {
         self.forensics = Some(forensics);
+    }
+
+    /// `setAppearanceMode` — records the override and forces a fresh
+    /// Ghostty resolution on the next `frame` pass so toggling sync
+    /// on does not wait out the TTL (`AppView::set_appearance`
+    /// parity).
+    pub fn set_appearance_mode(&mut self, mode: AppearanceMode) {
+        if self.appearance_mode != mode {
+            self.appearance_mode = mode;
+            self.ghostty_checked_at = None;
+        }
+    }
+
+    /// The effective dark/light scheme the mounts currently resolve
+    /// to — `resolveDark()` parity; used by `paint` for chrome tokens.
+    fn resolved_dark(&self) -> bool {
+        resolved_dark(
+            self.appearance_mode,
+            self.ghostty_palette.as_ref(),
+            self.system_dark,
+        )
+    }
+
+    /// Appearance + Ghostty sync pass — runs once per `frame` before
+    /// input routing. Ports `AppView::effective_palette`'s TTL
+    /// refresh, `sync_terminal_colors` and `sync_terminal_background`:
+    ///
+    /// 1. `AppearanceMode::Ghostty` re-reads the Ghostty config at
+    ///    most every [`GHOSTTY_PALETTE_TTL`]; other modes keep the
+    ///    palette `None` (`isGhosttyActive()` parity).
+    /// 2. Colors re-apply through [`surface_colors_for`] whenever
+    ///    `(mode, palette, resolved_dark)` changes.
+    /// 3. `background-opacity`/`background-image` push to every mount
+    ///    whose [`GhosttyBgApplied`] record differs — decode failures
+    ///    cache per path and fall back to the plain background.
+    fn sync_appearance(&mut self, system_dark: bool) {
+        self.system_dark = system_dark;
+
+        // 1. palette refresh — `effective_palette` parity. The OS
+        //    hint selects `theme = dark:…,light:…` variants; outside
+        //    ghostty mode the palette stays cleared. `load_palette`
+        //    does synchronous config/theme file IO (theme dirs are
+        //    re-scanned every call), so it runs on a worker thread —
+        //    the same stall class as the background-image decode
+        //    (issue #1134): a slow or dataless path must not freeze
+        //    the UI thread. While a load is in flight the previous
+        //    palette stays applied.
+        while let Ok(palette) = self.ghostty_palette_rx.try_recv() {
+            self.ghostty_palette_loading = false;
+            if self.appearance_mode == AppearanceMode::Ghostty {
+                self.ghostty_palette = palette;
+            }
+        }
+        if self.appearance_mode == AppearanceMode::Ghostty {
+            let stale = self
+                .ghostty_checked_at
+                .is_none_or(|t| t.elapsed() >= GHOSTTY_PALETTE_TTL);
+            if stale && !self.ghostty_palette_loading {
+                self.ghostty_checked_at = Some(Instant::now());
+                self.ghostty_palette_loading = true;
+                let tx = self.ghostty_palette_tx.clone();
+                std::thread::spawn(move || {
+                    let _ = tx.send(ghostty_config::load_palette(system_dark));
+                });
+            }
+        } else {
+            self.ghostty_palette = None;
+        }
+
+        // 2. colors — the `(mode, palette, resolved_dark)` compare
+        //    covers every input `surface_colors_for` reads.
+        let dark = self.resolved_dark();
+        let next = ColorsState {
+            mode: self.appearance_mode,
+            palette: self.ghostty_palette.clone(),
+            dark,
+        };
+        if self.colors_state.as_ref() != Some(&next) {
+            self.colors_state = Some(next);
+            let colors = surface_colors_for(
+                self.appearance_mode,
+                self.ghostty_palette.as_ref(),
+                system_dark,
+            );
+            for m in self.mounts.values_mut() {
+                let _ = m.attach.surface.set_colors(colors.clone());
+            }
+        }
+
+        // 3. window background — `sync_terminal_background` parity.
+        //    `getTerminalBackground` only populates while sync is
+        //    active; outside ghostty mode the desired state is the
+        //    upstream `{ opacity: 1, image: null }`.
+        let g = if self.appearance_mode == AppearanceMode::Ghostty {
+            self.ghostty_palette.as_ref()
+        } else {
+            None
+        };
+        let bg = ghostty_config::terminal_background(g);
+        // Drain finished `background-image` decodes before resolving —
+        // a result that landed since the last frame applies now.
+        while let Ok((path, decoded)) = self.bg_image_rx.try_recv() {
+            self.bg_image_cache.insert(path, BgImageState::Ready(decoded));
+        }
+        // Resolve the configured image once per frame — decode runs on
+        // a worker thread (issue #1134): `decode_background_file` does
+        // a blocking open+decode that must not freeze the UI thread —
+        // a TCC-gated path (e.g. `~/Documents`) or a slow filesystem
+        // otherwise hangs the first frame before the window realizes.
+        // While `Loading`, the mount falls back to the plain
+        // background; the ticker's next pass applies the decoded
+        // pixels.
+        let image = bg.image.as_ref().and_then(|img| {
+            let decoded = match self.bg_image_cache.entry(img.path.clone()) {
+                std::collections::hash_map::Entry::Occupied(e) => match e.get() {
+                    BgImageState::Ready(d) => d.clone(),
+                    BgImageState::Loading => None,
+                },
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    let path = img.path.clone();
+                    let tx = self.bg_image_tx.clone();
+                    std::thread::spawn(move || {
+                        let decoded = decode_background_file(
+                            Path::new(&path),
+                            ghostty_config::MAX_IMAGE_BYTES,
+                        )
+                        .map(|(w, h, rgba)| {
+                            Arc::new(DecodedBackground {
+                                width: w,
+                                height: h,
+                                rgba: Arc::new(rgba),
+                            })
+                        });
+                        let _ = tx.send((path, decoded));
+                    });
+                    e.insert(BgImageState::Loading);
+                    None
+                }
+            }?;
+            // The TS `setBackgroundImage` call-site defaults
+            // (`center`/`contain`/no-repeat/opacity 1).
+            Some((
+                BgImageApplied {
+                    path: img.path.clone(),
+                    width: decoded.width,
+                    height: decoded.height,
+                    opacity: img.opacity.unwrap_or(1.0),
+                    position: img
+                        .position
+                        .clone()
+                        .unwrap_or_else(|| "center".to_string()),
+                    fit: img.fit.clone().unwrap_or_else(|| "contain".to_string()),
+                    repeat: img.repeat.unwrap_or(false),
+                },
+                decoded.rgba.clone(),
+            ))
+        });
+        for m in self.mounts.values_mut() {
+            let desired = GhosttyBgApplied {
+                opacity: bg.opacity,
+                image: image.as_ref().map(|(applied, _)| applied.clone()),
+            };
+            if m.bg_applied.as_ref() == Some(&desired) {
+                continue;
+            }
+            // Pixels land before the spec so the next painted frame
+            // can serve `ImageRef::Background`.
+            let mut ok = m.attach.surface.set_background_opacity(bg.opacity).is_ok();
+            if ok {
+                match &image {
+                    Some((applied, rgba)) => {
+                        ok = m
+                            .attach
+                            .surface
+                            .set_background_pixels(
+                                applied.width,
+                                applied.height,
+                                (**rgba).clone(),
+                            )
+                            .is_ok()
+                            && m
+                                .attach
+                                .surface
+                                .set_background_image(Some(applied.spec()))
+                                .is_ok();
+                    }
+                    None => {
+                        ok = m.attach.surface.clear_background_pixels().is_ok()
+                            && m.attach.surface.set_background_image(None).is_ok();
+                    }
+                }
+            }
+            if ok {
+                m.bg_applied = Some(desired);
+            }
+        }
     }
 
     /// Pane key for `(machine, pane_id)` — shared with the shell's
@@ -637,7 +1043,14 @@ impl TerminalHost {
 
         let (options, parts) = session_options(10_000);
         let config = SurfaceConfig {
-            colors: surface_colors(self.theme_dark.unwrap_or(true)),
+            // Same resolved inputs `sync_appearance` pushes on the
+            // first `frame` — mounts created mid-frame paint correct
+            // colors immediately instead of one frame late.
+            colors: surface_colors_for(
+                self.appearance_mode,
+                self.ghostty_palette.as_ref(),
+                self.system_dark,
+            ),
             // Every mounted surface is attach-bound: wheel/mouse must
             // reach the host (`HostAction::Wheel` → `terminal_scroll` /
             // `pane.scroll`; `HostAction::MouseReport` → `terminal_mouse`)
@@ -706,6 +1119,7 @@ impl TerminalHost {
                 ime_draws: 0,
                 link_probe: None,
                 link_regions_active: false,
+                bg_applied: None,
             },
         );
         self.tags.insert(tag, pane_key);
@@ -731,18 +1145,11 @@ impl TerminalHost {
     ) {
         let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
 
-        // Theme sync — `getTerminalSurfaceColors` re-read per render in
-        // the TS client; here `frame` re-applies on change so mounts
-        // created before the first `frame` pass (or across a theme
-        // flip) converge before paint.
-        let dark = ui.theme().is_dark();
-        if self.theme_dark != Some(dark) {
-            self.theme_dark = Some(dark);
-            let colors = surface_colors(dark);
-            for m in self.mounts.values_mut() {
-                let _ = m.attach.surface.set_colors(colors.clone());
-            }
-        }
+        // Appearance/Ghostty sync — `effective_palette` +
+        // `sync_terminal_colors`/`sync_terminal_background` parity:
+        // re-resolves the palette on its TTL, re-applies colors on
+        // change, and pushes window background to every mount.
+        self.sync_appearance(ui.theme().is_dark());
 
         // 1. inbound server frames — forensics resolves the attach
         // ledger on data/close (the GPUI `AppView` inbound pass).
@@ -1431,7 +1838,7 @@ impl TerminalHost {
         // bg-primary` (PaneTerminal), 900 ms per BEL.
         if m.bell_on {
             let dot = Rect::new(rect.x + 8.0, rect.y + 8.0, 8.0, 8.0);
-            let primary = crate::tokens::tokens(self.theme_dark.unwrap_or(true)).primary;
+            let primary = crate::tokens::tokens(self.resolved_dark()).primary;
             frame.rounded(dot, 4.0, primary);
         }
     }
@@ -1540,5 +1947,119 @@ mod tests {
         };
         assert!(!host.handle_link_result(&res));
         assert!(host.link_resolve_pending.is_empty());
+    }
+
+    /// A fully-populated `GhosttyPalette` for the sync tests — every
+    /// field explicit so overrides are unambiguous.
+    fn ghostty_palette(mode: GhosttyMode) -> GhosttyPalette {
+        GhosttyPalette {
+            background: Some("#101418".into()),
+            foreground: Some("#e8e6e3".into()),
+            palette: [const { None }; 16],
+            cursor_color: Some("#f0c674".into()),
+            cursor_text: Some("cell-background".into()),
+            selection_background: Some("#2a2d33".into()),
+            selection_foreground: None,
+            background_opacity: Some(0.85),
+            background_image: None,
+            theme_name: Some("Test".into()),
+            mode,
+        }
+    }
+
+    #[test]
+    fn resolved_dark_covers_all_modes() {
+        let dark_pal = ghostty_palette(GhosttyMode::Dark);
+        let light_pal = ghostty_palette(GhosttyMode::Light);
+        // Manual modes pin the scheme regardless of OS/palette.
+        assert!(resolved_dark(AppearanceMode::Dark, Some(&light_pal), false));
+        assert!(!resolved_dark(AppearanceMode::Light, Some(&dark_pal), true));
+        // System follows the OS hint.
+        assert!(resolved_dark(AppearanceMode::System, None, true));
+        assert!(!resolved_dark(AppearanceMode::System, None, false));
+        // Ghostty follows the palette mode; without a palette it falls
+        // back to the OS hint (`isGhosttyActive()` gate).
+        assert!(resolved_dark(AppearanceMode::Ghostty, Some(&dark_pal), false));
+        assert!(!resolved_dark(AppearanceMode::Ghostty, Some(&light_pal), true));
+        assert!(resolved_dark(AppearanceMode::Ghostty, None, true));
+        assert!(!resolved_dark(AppearanceMode::Ghostty, None, false));
+    }
+
+    #[test]
+    fn surface_colors_for_maps_ghostty_palette() {
+        let mut p = ghostty_palette(GhosttyMode::Dark);
+        p.palette[1] = Some("#ff0000".into());
+        p.palette[9] = Some("#00ff00".into());
+        let colors = surface_colors_for(AppearanceMode::Ghostty, Some(&p), false);
+        assert_eq!(colors.foreground, "#e8e6e3");
+        assert_eq!(colors.background, "#101418");
+        assert_eq!(colors.cursor, "#f0c674");
+        // `cell-*` keywords pass through — the scene resolves them at
+        // paint time (upstream issue #382).
+        assert_eq!(colors.cursor_text.as_deref(), Some("cell-background"));
+        assert_eq!(colors.ansi.len(), 16);
+        assert_eq!(colors.ansi[1], "#ff0000");
+        assert_eq!(colors.ansi[9], "#00ff00");
+        // Sparse slots fall back to the dark ramp.
+        assert_eq!(colors.ansi[0], ANSI_DARK[0]);
+        assert_eq!(colors.ansi[15], ANSI_DARK[15]);
+    }
+
+    #[test]
+    fn surface_colors_for_falls_back_per_field() {
+        // Palette with only an ANSI override and no fg/bg/cursor —
+        // every scalar falls back to the resolved scheme's ramp.
+        let mut p = ghostty_palette(GhosttyMode::Light);
+        p.foreground = None;
+        p.background = None;
+        p.cursor_color = None;
+        p.cursor_text = None;
+        p.palette = [const { None }; 16];
+        let colors = surface_colors_for(AppearanceMode::Ghostty, Some(&p), true);
+        // The palette's light mode resolves light regardless of the
+        // OS hint — the fallback ramp is the light one.
+        assert_eq!(colors.foreground, "#18181b");
+        assert_eq!(colors.background, "#fcfcfc");
+        assert_eq!(colors.cursor, "#26384e");
+        assert_eq!(colors.cursor_text, None);
+        assert_eq!(colors.ansi, ANSI_LIGHT.iter().map(|c| c.to_string()).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn surface_colors_for_ignores_palette_outside_ghostty() {
+        let p = ghostty_palette(GhosttyMode::Dark);
+        for (mode, dark) in [
+            (AppearanceMode::System, true),
+            (AppearanceMode::Dark, true),
+            (AppearanceMode::Light, false),
+        ] {
+            let colors = surface_colors_for(mode, Some(&p), true);
+            assert_eq!(colors.cursor_text, None);
+            assert_eq!(colors, surface_colors(dark));
+        }
+        // Ghostty mode without a resolved palette is the non-synced
+        // ramp too.
+        let colors = surface_colors_for(AppearanceMode::Ghostty, None, true);
+        assert_eq!(colors, surface_colors(true));
+    }
+
+    #[test]
+    fn bg_image_applied_spec_uses_call_site_defaults() {
+        let applied = BgImageApplied {
+            path: "/tmp/wall.png".into(),
+            width: 1920,
+            height: 1080,
+            opacity: 0.5,
+            position: "center".into(),
+            fit: "contain".into(),
+            repeat: false,
+        };
+        let spec = applied.spec();
+        assert_eq!(spec.width, 1920.0);
+        assert_eq!(spec.height, 1080.0);
+        assert_eq!(spec.opacity, 0.5);
+        assert_eq!(spec.position, "center");
+        assert_eq!(spec.fit, "contain");
+        assert!(!spec.repeat);
     }
 }

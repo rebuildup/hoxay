@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+ghostty-config = { path = "../ghostty-config" }
 gpui = "0.2.2"
 herdr-bridge = { path = "../herdr-bridge" }
 protocol-codec = { path = "../protocol-codec" }

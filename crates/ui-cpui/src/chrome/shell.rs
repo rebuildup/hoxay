@@ -1108,7 +1108,13 @@ impl ShellView {
         }
         // Per-frame terminal pass: inbound feed, subscribe lifecycle,
         // pointer/key routing, pump, link-result correlation — after
-        // every mount_element ran so the visible set is fresh.
+        // every mount_element ran so the visible set is fresh. The
+        // persisted appearance mode feeds the host's Ghostty sync
+        // (issue #1097) — read through the shared `LocalStorage` each
+        // frame so a settings write applies live, like `toast_position`.
+        host.set_appearance_mode(crate::appearance::mode_from_storage(
+            self.panel.store.storage(),
+        ));
         host.frame(ui, bridge, link_results);
 
         // Toast overlay last — window-absolute `Place::At` positions
