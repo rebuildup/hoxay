@@ -48,6 +48,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -200,6 +201,15 @@ struct DecodedBackground {
     width: u32,
     height: u32,
     rgba: Arc<Vec<u8>>,
+}
+
+/// Per-path `background-image` decode state (issue #1134): `Loading`
+/// while a worker thread performs the blocking open/decode off the UI
+/// thread, `Ready` once the result lands — `None` inside caches a
+/// decode failure like the TS `backgroundImageCache` (issue #807).
+enum BgImageState {
+    Loading,
+    Ready(Option<Arc<DecodedBackground>>),
 }
 
 /// The inputs [`surface_colors_for`] reads, recorded after each
@@ -563,10 +573,16 @@ pub struct TerminalHost {
     ghostty_palette: Option<GhosttyPalette>,
     /// Last `load_palette` attempt — the 2 s TTL refresh gate.
     ghostty_checked_at: Option<Instant>,
-    /// Per-path decode cache for `background-image` — `Some` holds
-    /// the decoded pixels; `None` caches a decode failure like the TS
-    /// `backgroundImageCache` (issue #807).
-    bg_image_cache: HashMap<String, Option<Arc<DecodedBackground>>>,
+    /// Per-path decode cache for `background-image` — `Ready(Some)`
+    /// holds the decoded pixels; `Ready(None)` caches a decode failure
+    /// like the TS `backgroundImageCache` (issue #807); `Loading` is
+    /// in flight on a worker thread (issue #1134).
+    bg_image_cache: HashMap<String, BgImageState>,
+    /// Worker→UI channel carrying finished `background-image` decodes
+    /// — `(path, decoded)`; drained at the top of the bg section each
+    /// frame (issue #1134).
+    bg_image_tx: mpsc::Sender<(String, Option<Arc<DecodedBackground>>)>,
+    bg_image_rx: mpsc::Receiver<(String, Option<Arc<DecodedBackground>>)>,
     /// The `(appearance_mode, ghostty_palette, resolved_dark)` inputs
     /// the mounts were last colour-synced with — `frame` re-applies
     /// [`surface_colors_for`] to every live surface on change.
@@ -613,6 +629,7 @@ fn paste_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
 
 impl TerminalHost {
     pub fn new(fonts: FontSet) -> Self {
+        let (bg_image_tx, bg_image_rx) = mpsc::channel();
         Self {
             mounts: HashMap::new(),
             tags: HashMap::new(),
@@ -632,6 +649,8 @@ impl TerminalHost {
             ghostty_palette: None,
             ghostty_checked_at: None,
             bg_image_cache: HashMap::new(),
+            bg_image_tx,
+            bg_image_rx,
             colors_state: None,
             system_dark: true,
             forensics: None,
@@ -736,26 +755,46 @@ impl TerminalHost {
             None
         };
         let bg = ghostty_config::terminal_background(g);
-        // Resolve the configured image once per frame — decode is
-        // cached per path for the app run.
+        // Drain finished `background-image` decodes before resolving —
+        // a result that landed since the last frame applies now.
+        while let Ok((path, decoded)) = self.bg_image_rx.try_recv() {
+            self.bg_image_cache.insert(path, BgImageState::Ready(decoded));
+        }
+        // Resolve the configured image once per frame — decode runs on
+        // a worker thread (issue #1134): `decode_background_file` does
+        // a blocking open+decode that must not freeze the UI thread —
+        // a TCC-gated path (e.g. `~/Documents`) or a slow filesystem
+        // otherwise hangs the first frame before the window realizes.
+        // While `Loading`, the mount falls back to the plain
+        // background; the ticker's next pass applies the decoded
+        // pixels.
         let image = bg.image.as_ref().and_then(|img| {
-            let decoded = self
-                .bg_image_cache
-                .entry(img.path.clone())
-                .or_insert_with(|| {
-                    decode_background_file(
-                        Path::new(&img.path),
-                        ghostty_config::MAX_IMAGE_BYTES,
-                    )
-                    .map(|(w, h, rgba)| {
-                        Arc::new(DecodedBackground {
-                            width: w,
-                            height: h,
-                            rgba: Arc::new(rgba),
-                        })
-                    })
-                })
-                .clone()?;
+            let decoded = match self.bg_image_cache.entry(img.path.clone()) {
+                std::collections::hash_map::Entry::Occupied(e) => match e.get() {
+                    BgImageState::Ready(d) => d.clone(),
+                    BgImageState::Loading => None,
+                },
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    let path = img.path.clone();
+                    let tx = self.bg_image_tx.clone();
+                    std::thread::spawn(move || {
+                        let decoded = decode_background_file(
+                            Path::new(&path),
+                            ghostty_config::MAX_IMAGE_BYTES,
+                        )
+                        .map(|(w, h, rgba)| {
+                            Arc::new(DecodedBackground {
+                                width: w,
+                                height: h,
+                                rgba: Arc::new(rgba),
+                            })
+                        });
+                        let _ = tx.send((path, decoded));
+                    });
+                    e.insert(BgImageState::Loading);
+                    None
+                }
+            }?;
             // The TS `setBackgroundImage` call-site defaults
             // (`center`/`contain`/no-repeat/opacity 1).
             Some((
