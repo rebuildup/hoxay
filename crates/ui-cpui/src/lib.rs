@@ -14,6 +14,8 @@ pub mod artifacts;
 pub mod automations;
 #[path = "host/bridge.rs"]
 pub mod bridge_host;
+#[path = "infra/bridge_status.rs"]
+pub mod bridge_status;
 #[path = "plugins/activity/checkpoints.rs"]
 pub mod checkpoints;
 pub mod components;
