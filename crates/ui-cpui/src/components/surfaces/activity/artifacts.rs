@@ -42,7 +42,7 @@ use cpui::{IconName, Rect, Sizing, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::overlay::{surface, type_line_height};
+use super::overlay::{surface, text_center, type_line_height};
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
 
@@ -741,7 +741,7 @@ fn muted_line(ui: &mut Ui<'_>, s: &str, alpha: f32, cx: &MountCx) {
 /// padding (same shape as `secrets_surface::centered_status`).
 fn centered_status(ui: &mut Ui<'_>, s: &str, color: cpui::Color) {
     ui.column().w_fill().py(16.0).items_center().children(|ui| {
-        styled_text(ui, s, 12.0, color, false, false, false);
+        text_center(ui, s, 12.0, color);
     });
 }
 

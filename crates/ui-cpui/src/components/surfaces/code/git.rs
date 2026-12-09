@@ -40,7 +40,7 @@ use cpui::{CursorIcon, IconName, Key, Place, Sizing, Ui};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
-use super::overlay::{hidden, text as txt};
+use super::overlay::{hidden, text as txt, text_center};
 use crate::git::{
     self, classify_forge_error, classify_git_error, supports, supports_mutation, CapTriState,
     GitCapability, GitClassified, GitCompareResult, GitDiffResult, GitFileEntry, GitFilesResult,
@@ -581,16 +581,15 @@ fn surface_empty(ui: &mut Ui<'_>, sn: &Sink, title: &str, desc: Option<&str>, cx
         push(sn, d);
     }
     let t = cx.tokens;
-    ui.column()
-        .w_fill()
-        .py(24.0)
-        .items_center()
-        .children(|ui| {
-            txt(ui, title, 14.0, t.foreground);
-            if let Some(d) = desc {
-                txt(ui, d, 12.0, t.muted_foreground);
-            }
-        });
+    ui.column().w_fill().py(24.0).items_center().children(|ui| {
+        // Web `SurfaceEmpty` inherits `text-center` — the run must
+        // claim the container width or `Sizing::Fit` shrink-wraps
+        // and wrapped lines stay left-aligned.
+        text_center(ui, title, 14.0, t.foreground);
+        if let Some(d) = desc {
+            text_center(ui, d, 12.0, t.muted_foreground);
+        }
+    });
 }
 
 /// `SurfaceLoadingRows` — `role="status"` skeleton block; the

@@ -81,8 +81,8 @@ export async function seedFixture(opts: FixtureOptions): Promise<Fixture> {
     const created = herdrJson<{
       result: { workspace: { workspace_id: string }; root_pane: { pane_id: string } };
     }>(opts.session, ["workspace", "create", "--label", label, "--no-focus"]);
-    const { workspace: { workspace_id }, root_pane: { pane_id } } = created.result;
-    panes.push({ workspaceId: workspace_id, paneId: pane_id, label });
+    const { workspace: { workspace_id: workspaceId }, root_pane: { pane_id: paneId } } = created.result;
+    panes.push({ workspaceId, paneId, label });
   }
 
   // Wait until the scrollback is actually there: a pane that has not

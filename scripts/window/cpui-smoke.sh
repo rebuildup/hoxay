@@ -14,7 +14,7 @@
 # session — this opens a real window briefly on the current Space.
 set -euo pipefail
 
-REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 OUT="docs/design/evidence/1014-window/smoke-$(uname -s | tr 'A-Z' 'a-z')-$(uname -m).json"

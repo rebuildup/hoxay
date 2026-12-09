@@ -36,7 +36,7 @@ use cpui::{IconName, Key, Rect, Sizing, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::overlay::{surface, type_line_height};
+use super::overlay::{surface, text_block, text_center, type_line_height};
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
 
@@ -1426,7 +1426,7 @@ fn execution_section(ui: &mut Ui<'_>, record: &RecordProps, cx: &mut MountCx) {
             );
         }
         if let Some(error) = &exec.error {
-            styled_text(
+            text_block(
                 ui,
                 &format!(
                     "failed at {}: {}{}",
@@ -1440,9 +1440,6 @@ fn execution_section(ui: &mut Ui<'_>, record: &RecordProps, cx: &mut MountCx) {
                 ),
                 11.0,
                 t.destructive,
-                false,
-                false,
-                false,
             );
         }
         if let Some(observed) = &exec.observed {
@@ -2042,15 +2039,7 @@ fn handoff_detail(
         return;
     }
     if let Some(error) = error {
-        styled_text(
-            ui,
-            &format!("status failed: {error}"),
-            11.0,
-            t.destructive,
-            false,
-            false,
-            false,
-        );
+        text_block(ui, &format!("status failed: {error}"), 11.0, t.destructive);
         return;
     }
     let Some(report) = report else {
@@ -2524,15 +2513,7 @@ fn resume_info(ui: &mut Ui<'_>, resume: &ResumeProps, cx: &mut MountCx) {
             return;
         }
         if let Some(error) = &resume.error {
-            styled_text(
-                ui,
-                &format!("resume-info failed: {error}"),
-                11.0,
-                t.destructive,
-                false,
-                false,
-                false,
-            );
+            text_block(ui, &format!("resume-info failed: {error}"), 11.0, t.destructive);
             return;
         }
         let Some(report) = &resume.report else {
@@ -2689,15 +2670,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                     .py(16.0)
                     .items_center()
                     .children(|ui| {
-                        styled_text(
-                            ui,
-                            s,
-                            12.0,
-                            t.muted_foreground,
-                            false,
-                            false,
-                            false,
-                        );
+                        text_center(ui, s, 12.0, t.muted_foreground);
                     });
             };
             match &state.status {
@@ -2774,15 +2747,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                         });
 
                         if let Some(error) = list_error {
-                            styled_text(
-                                ui,
-                                &format!("list failed: {error}"),
-                                11.0,
-                                t.destructive,
-                                false,
-                                false,
-                                false,
-                            );
+                            text_block(ui, &format!("list failed: {error}"), 11.0, t.destructive);
                         }
                         if list_loading {
                             muted_line(ui, "loading records…", 1.0, cx);

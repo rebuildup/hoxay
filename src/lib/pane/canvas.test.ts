@@ -2,14 +2,14 @@ import { describe, expect, it } from "bun:test";
 import type { PaneInfo, PaneLayoutSnapshot } from "../../../shared/protocol.ts";
 import { paneCanvasView } from "./canvas.ts";
 
-const pane = (pane_id: string, focused = false): PaneInfo =>
+const pane = (paneId: string, focused = false): PaneInfo =>
   ({
-    pane_id,
+    pane_id: paneId,
     agent_status: "idle",
     focused,
     revision: 0,
     tab_id: "t",
-    terminal_id: `term-${pane_id}`,
+    terminal_id: `term-${paneId}`,
     workspace_id: "w",
   }) as PaneInfo;
 
@@ -20,8 +20,8 @@ const layout = (
   ({
     area: opts.area ?? { x: 0, y: 0, width: 100, height: 100 },
     focused_pane_id: opts.focused_pane_id ?? "",
-    panes: Object.entries(rects).map(([pane_id, r]) => ({
-      pane_id,
+    panes: Object.entries(rects).map(([paneId, r]) => ({
+      pane_id: paneId,
       focused: false,
       rect: { x: r.x, y: r.y, width: r.width, height: r.height },
     })),

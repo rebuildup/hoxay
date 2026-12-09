@@ -832,7 +832,15 @@ impl TerminalHost {
         for (pane_key, m) in self.mounts.iter_mut() {
             let was_subscribed = m.attach.is_subscribed();
             if visible.contains(pane_key) {
-                m.attach.subscribe();
+                // Hold the subscribe until the surface grid is known:
+                // `subscribe()` falls back to (80, 24) while `grid` is
+                // None, and an observe attach renders at the size
+                // announced at open — a stale 80x24 open pins the pane
+                // viewport to 24 rows and later resizes do not correct
+                // it (#1015 canvas parity).
+                if m.attach.has_grid() {
+                    m.attach.subscribe();
+                }
             } else {
                 m.attach.unsubscribe();
             }

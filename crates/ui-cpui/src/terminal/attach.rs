@@ -485,6 +485,14 @@ impl TerminalAttach {
         self.subscribed
     }
 
+    /// Whether a surface `Resize` has populated the measured grid —
+    /// `subscribe()` only carries real dimensions once this is true;
+    /// before it, subscribe falls back to (80, 24) and an observe
+    /// attach renders at that announced size (#1015).
+    pub fn has_grid(&self) -> bool {
+        self.grid.is_some()
+    }
+
     /// Send `unsubscribe_terminal` and mark the slot unsubscribed.
     /// The surface itself stays mounted — disposal is the view's call,
     /// like GPUI's detach path.

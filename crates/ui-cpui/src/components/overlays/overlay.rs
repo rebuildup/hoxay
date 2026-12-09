@@ -82,6 +82,46 @@ pub fn text_nowrap(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color) {
         });
 }
 
+/// [`text`] variant for Web `text-center` block text (`py-4
+/// text-center` surface status lines): the run must claim the full
+/// container width or `Sizing::Fit` shrink-wraps to the longest line
+/// and `Align::Start` keeps every wrapped line left-aligned — long
+/// detail strings (plugin exec errors) then overflow the panel
+/// instead of wrapping centered like the Web `<p>`.
+pub fn text_center(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color) {
+    ui.column()
+        .w_fill()
+        .min_h(type_line_height(size))
+        .justify_center()
+        .children(|ui| {
+            drop(
+                ui.text(s.to_string())
+                    .text_size(size)
+                    .text_color(color)
+                    .text_align(cpui::Align::Center)
+                    .w_fill(),
+            );
+        });
+}
+
+/// [`text`] variant constrained to the container width for Web block
+/// text that wraps (`<p>` error/detail lines): `Sizing::Fit` text
+/// shrink-wraps and can push unbroken runs past the panel edge.
+pub fn text_block(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color) {
+    ui.column()
+        .w_fill()
+        .min_h(type_line_height(size))
+        .justify_center()
+        .children(|ui| {
+            drop(
+                ui.text(s.to_string())
+                    .text_size(size)
+                    .text_color(color)
+                    .w_fill(),
+            );
+        });
+}
+
 /// [`text`] with an explicit CSS `line-height` in px, for Web sources
 /// that override the `text-*` default with `leading-*`.
 pub fn text_lh(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color, lh: f32) {

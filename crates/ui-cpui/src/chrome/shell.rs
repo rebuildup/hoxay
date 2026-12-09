@@ -1499,12 +1499,13 @@ fn workspace_header(
 
                 // Frequent pane actions — `hidden sm:flex` icon buttons.
                 // Canonical renders them `disabled` (not absent) with no
-                // focused pane; `HeaderIconButton` tooltips unported.
+                // focused pane; `HeaderIconButton` carries the bottom
+                // label tooltip.
                 if win_w >= 640.0 {
                     // Canonical `WorkspaceHeader` split buttons.
-                    for (direction, icon_name) in [
-                        ("right", Icon::Columns2),
-                        ("down", Icon::Rows2),
+                    for (direction, icon_name, label) in [
+                        ("right", Icon::Columns2, "Split right"),
+                        ("down", Icon::Rows2, "Split down"),
                     ] {
                         let enabled = view.focused_pane.is_some();
                         let pane_id = view
@@ -1512,7 +1513,7 @@ fn workspace_header(
                             .and_then(|p| p.pane_id.clone());
                         let m = machine.to_string();
                         let dir = direction.to_string();
-                        header_icon_button(ui, icon_name, enabled, move || {
+                        header_icon_button(ui, icon_name, label, enabled, move || {
                             if let Some(pid) = pane_id {
                                 let _ = bridge.rpc(
                                     &m,
@@ -1533,8 +1534,8 @@ fn workspace_header(
                 // `contextCardStore` open flag; `variant` flips
                 // ghost → secondary while open, `disabled` without a
                 // focused pane. Always rendered (not `sm:`-gated).
-                // Tooltip ("Context") unported like the sibling
-                // `HeaderIconButton`s.
+                // Canonical `TooltipPopup side="bottom"` "Context" —
+                // same `header_tooltip` as the sibling icon buttons.
                 {
                     let card_scope = format!("{machine}\n{ws_id}");
                     let card_open = context_cards.snapshot(&card_scope).open;
@@ -1554,6 +1555,7 @@ fn workspace_header(
                     });
                     if card_enabled && card_resp.hovered() {
                         ui.set_cursor(CursorIcon::Pointer);
+                        header_tooltip(ui, card_resp.rect(), "Context");
                     }
                     if card_enabled && card_resp.clicked() {
                         context_cards.toggle(&card_scope);
@@ -2642,12 +2644,43 @@ fn header_button(
     }
 }
 
-/// `HeaderIconButton` — 28px ghost icon button (`size-7` equivalent);
-/// `enabled=false` renders the canonical `disabled:opacity-50`
-/// treatment with no hover/click.
+/// `HeaderIconButton`/`ContextCardTrigger` bottom tooltip — canonical
+/// `TooltipPopup side="bottom"` default variant (opaque `bg-popover` +
+/// `border`, `text-xs`, viewport `px-2 py-1`, `align="center"`,
+/// `sideOffset=4`). Immediate-on-hover like the sibling shell
+/// tooltips — the provider hover-delay tracker is unported (recorded
+/// approximation, same class as `pane_status_tooltip`).
+fn header_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, label: &str) {
+    let theme = ui.theme();
+    let t = crate::tokens::tokens(theme.is_dark());
+    ui.overlay(cpui::Place::Anchored {
+        anchor,
+        side: cpui::Side::Bottom,
+        align: cpui::Align::Center,
+        gap: cpui::FLOAT_GAP,
+    })
+    .children(|ui| {
+        ui.column()
+            .rounded(6.0)
+            .border(1.0, t.border)
+            .bg(t.popover)
+            .px(8.0)
+            .py(4.0)
+            .children(|ui| {
+                ui.text(label.to_string())
+                    .text_size(12.0)
+                    .text_color(t.foreground);
+            });
+    });
+}
+
+/// `HeaderIconButton` — 28px ghost icon button (`size-7` equivalent)
+/// with the canonical bottom `Tooltip`; `enabled=false` renders the
+/// canonical `disabled:opacity-50` treatment with no hover/click.
 fn header_icon_button(
     ui: &mut Ui<'_>,
     icon_name: Icon,
+    label: &str,
     enabled: bool,
     on_click: impl FnOnce(),
 ) {
@@ -2664,8 +2697,12 @@ fn header_icon_button(
     let (_, response) = row.children_with_response(|ui| {
         icon(ui, icon_name, 16.0, theme.muted_foreground);
     });
+    // Canonical `HeaderIconButton` wraps the ghost button in a bottom
+    // `Tooltip`; a disabled button emits no hover events, so the
+    // tooltip is gated on `enabled` the same way.
     if enabled && response.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
+        header_tooltip(ui, response.rect(), label);
     }
     if enabled && response.clicked() {
         on_click();
@@ -2909,7 +2946,7 @@ fn tab_strip(
             if !workspace_id.is_empty() {
                 let ws = workspace_id.to_string();
                 let m = machine.to_string();
-                header_icon_button(ui, Icon::Plus, true, move || {
+                header_icon_button(ui, Icon::Plus, "New tab", true, move || {
                     let _ = bridge.rpc(
                         &m,
                         "tab.create",
@@ -3544,20 +3581,23 @@ fn narrow_panel_sheet(
     } = chrome;
     let (win_w, win_h) = ui.window_size();
     let sheet_w = narrow_sheet_width(win_w);
-    let theme = ui.theme();
-    // Scrim: `bg-background/60` — blur is a recorded diff (cpui has no
-    // backdrop-filter). A press anywhere on it light-dismisses, the
+    // Scrim: `SheetBackdrop` — `backdrop-blur-xs` + `bg-background/60`
+    // painted by `App::paint` on `SCRIM_TAG`. A transparent layer on
+    // top keeps the light-dismiss press: anywhere on it closes, the
     // canonical `Sheet`/`Dialog` outside-press close.
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui
-            .column()
-            .w_fill()
-            .h_fill()
-            .bg(theme.background.alpha(0.60))
-            .children_with_response(|_| {});
-        if r.clicked() {
-            panel.store.set_panel_open(scope, false);
-        }
+        ui.stack().w_fill().h_fill().children(|ui| {
+            ui.custom(
+                crate::components::sheet::SCRIM_TAG,
+                cpui::Sizing::FILL,
+                cpui::Sizing::FILL,
+                cpui::CustomOptions::new(),
+            );
+            let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
+            if r.clicked() {
+                panel.store.set_panel_open(scope, false);
+            }
+        });
     });
     ui.overlay(cpui::Place::Exact(win_w - sheet_w, 0.0)).children(|ui| {
         // Explicit window height — `h_fill` inside an `Exact` overlay
@@ -4152,7 +4192,9 @@ fn panel_empty_state(
                     ui.text("Open a surface")
                         .text_size(14.0)
                         .font_medium()
-                        .text_color(theme.foreground);
+                        .text_color(theme.foreground)
+                        .text_align(cpui::Align::Center)
+                        .w_fill();
                     ui.column().w_fill().gap(2.0).children(|ui| {
                         for action in &actions {
                             add_action_row(ui, &mut panel.store, scope, action, false);
