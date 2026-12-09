@@ -1,0 +1,103 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "story": "surface.automations",
+  "level": "surface",
+  "case": "ready-expanded",
+  "theme": "dark",
+  "web_evidence": "harness/story/evidence/web/surface/automations/ready/expanded-dark.json",
+  "cpui_evidence": "harness/story/evidence/cpui/surface/automations/ready/expanded-dark.json",
+  "axes": {
+    "asset": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "icon": 17,
+          "svg": 0,
+          "img": 0
+        },
+        "cpui": {
+          "icon": 17,
+          "svg": 0,
+          "img": 0
+        },
+        "diffs": {}
+      }
+    },
+    "token": {
+      "status": "PASS",
+      "detail": {
+        "compared": 26,
+        "diffs": [],
+        "unresolved": []
+      }
+    },
+    "geometry": {
+      "status": "PASS",
+      "detail": {
+        "pairs": 15,
+        "unmatched_web": 0,
+        "violations": [],
+        "violation_count": 0
+      }
+    },
+    "structure": {
+      "status": "PASS",
+      "detail": {
+        "web_nodes": 15,
+        "cpui_nodes": 15,
+        "only_web": [],
+        "only_cpui": [],
+        "only_web_count": 0,
+        "only_cpui_count": 0
+      }
+    },
+    "pixel": {
+      "status": "PASS",
+      "detail": {
+        "mean_abs_diff": 1.451,
+        "changed_fraction": 0.0119,
+        "size": "2880x1800",
+        "heatmap": "surface.automations__ready-expanded__dark.diff.png",
+        "thresholds": {
+          "mean": 8.0,
+          "changed_fraction": 0.02,
+          "source": "compare-evidence.py (#802 baseline)"
+        }
+      }
+    },
+    "semantic": {
+      "status": "PASS",
+      "detail": {
+        "web_checks": 12,
+        "cpui_checks": 12,
+        "mismatches": [],
+        "false_checks": []
+      }
+    },
+    "interaction": {
+      "status": "UNVERIFIED",
+      "detail": "no actions declared"
+    },
+    "performance": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "frame_ms": 0.03166666666666667,
+          "method": "forced-reflow-blockmedian-of-5x300",
+          "raf_median_ms": 16.69999999999999
+        },
+        "cpui": {
+          "frame_ms": 0.052250000000000005,
+          "method": "ctx.frame-median-of-7"
+        },
+        "ratio": 1.65,
+        "budgets": {
+          "web_ms": 0.25,
+          "cpui_ms": 2.0
+        }
+      }
+    }
+  },
+  "overall": "UNVERIFIED"
+}

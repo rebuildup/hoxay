@@ -1,5 +1,5 @@
 //! "The program in this pane is waiting for a keypress" detection —
-//! the GPUI port of `src/lib/ghostty/awaitingInput.ts` (issue #651,
+//! the GPUI port of `src/lib/ghostty/input/awaiting.ts` (issue #651,
 //! ported for #686).
 //!
 //! Full-screen apps print their startup warnings and input-wait prompts

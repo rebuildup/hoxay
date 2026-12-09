@@ -1,6 +1,6 @@
 //! `SurfaceEffect` → scene-state / host-action translation.
 //!
-//! Mirrors `GhosttySurface.apply` in `src/lib/ghostty/surface.ts`: render
+//! Mirrors `GhosttySurface.apply` in `src/lib/ghostty/canvas/surface.ts`: render
 //! effects mutate the [`GhosttyScene`] (or are recorded for the painter),
 //! everything the DOM shell owned becomes a [`HostAction`] the GPUI view
 //! dispatches — input bytes to the attach stream, mouse/wheel reports to

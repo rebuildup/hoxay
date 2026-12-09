@@ -6,42 +6,42 @@
  */
 import { useEffect, useState } from "react";
 
-import { TooltipProvider } from "./components/ui/tooltip";
-import { SidebarInset } from "./components/ui/sidebar";
+import { TooltipProvider } from "./components/ui/overlays/tooltip.tsx";
+import { SidebarInset } from "./components/ui/layout/sidebar.tsx";
 import {
   initAppearance,
   onAppearanceChange,
   type AppearanceMode,
-} from "./lib/theme";
-import { getAppearanceMode } from "./lib/theme";
-import { syncDocumentElectronPlatformClasses, syncDocumentWindowControlsOverlayClass } from "./lib/windowControlsOverlay";
-import { AppShell } from "./shell/AppShell";
-import { WorkspaceHeader } from "./shell/WorkspaceHeader";
-import { WorkspaceCanvas } from "./shell/WorkspaceCanvas";
-import { RightPanel } from "./shell/RightPanel";
-import { SettingsModal } from "./shell/SettingsModal";
-import { CommandMenu } from "./shell/CommandMenu";
-import { NoticeToasts } from "./shell/NoticeToasts";
-import { observeSnapshotAttention } from "./shell/attention";
-import { initRouter, useRoute } from "./shell/router";
-import { callRpc, ensureMachine, getBridgeState, initBridge, selectWorkspace } from "./shell/bridge";
-import { useMachineSelection } from "./shell/view";
-import { initInbox } from "./shell/inbox";
-import { initAutomations } from "./shell/automations";
-import { initConversations } from "./shell/conversations";
-import { initUsage } from "./shell/usage";
-import { initArtifacts } from "./shell/artifacts";
-import { initHandoffs } from "./shell/handoffs";
-import { initSessions } from "./shell/sessions";
-import { initControls } from "./shell/controls";
-import { initTextgen } from "./shell/textgen";
-import { initSecrets } from "./shell/secrets";
-import { initMachines } from "./shell/machines";
-import { initMcp } from "./shell/mcp";
+} from "./lib/prefs/theme.ts";
+import { getAppearanceMode } from "./lib/prefs/theme.ts";
+import { syncDocumentElectronPlatformClasses, syncDocumentWindowControlsOverlayClass } from "./lib/desktop/controlsOverlay.ts";
+import { AppShell } from "./AppShell.tsx";
+import { WorkspaceHeader } from "./shell/chrome/WorkspaceHeader.tsx";
+import { WorkspaceCanvas } from "./shell/canvas/workspace.tsx";
+import { RightPanel } from "./shell/panels/RightPanel.tsx";
+import { SettingsModal } from "./shell/overlays/SettingsModal.tsx";
+import { CommandMenu } from "./shell/overlays/CommandMenu.tsx";
+import { NoticeToasts } from "./shell/overlays/NoticeToasts.tsx";
+import { observeSnapshotAttention } from "./shell/notifications/attention.ts";
+import { initRouter, useRoute } from "./shell/nav/router.ts";
+import { callRpc, ensureMachine, getBridgeState, initBridge, selectWorkspace } from "./shell/bridge/connection.ts";
+import { useMachineSelection } from "./shell/bridge/view.ts";
+import { initInbox } from "./shell/plugins/agent/inbox.ts";
+import { initAutomations } from "./shell/plugins/activity/automations.ts";
+import { initConversations } from "./shell/plugins/agent/conversations.ts";
+import { initUsage } from "./shell/plugins/platform/usage.ts";
+import { initArtifacts } from "./shell/plugins/activity/artifacts.ts";
+import { initHandoffs } from "./shell/plugins/agent/handoffs.ts";
+import { initSessions } from "./shell/plugins/agent/sessions.ts";
+import { initControls } from "./shell/plugins/agent/controls.ts";
+import { initTextgen } from "./shell/plugins/platform/textgen.ts";
+import { initSecrets } from "./shell/plugins/platform/secrets.ts";
+import { initMachines } from "./shell/plugins/platform/machines.ts";
+import { initMcp } from "./shell/plugins/platform/mcp.ts";
 
-import { onSnapshot } from "./lib/api";
+import { onSnapshot } from "./lib/client/api.ts";
 import type { SessionSnapshot } from "../shared/protocol";
-import { isElectron } from "./lib/env";
+import { isElectron } from "./lib/client/env.ts";
 
 export default function App() {
   const route = useRoute();

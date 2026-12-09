@@ -5,7 +5,7 @@
 //! any native) product host drives them through, mirroring the two TS
 //! call sites without copying them:
 //!
-//! - `src/lib/memoryBudget.ts` + `src/components/PaneTerminal.tsx` —
+//! - `src/lib/memory/budget.ts` + `src/components/pane/terminal.tsx` —
 //!   per-session probe registration on surface mount, shedder
 //!   registration per scene + decoded-image cache, `evaluate` on
 //!   register/dispose and on a ~30 s cadence ([`WATCH_INTERVAL_MS`]).

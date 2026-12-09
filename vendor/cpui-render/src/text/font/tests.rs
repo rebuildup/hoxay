@@ -625,8 +625,8 @@ fn missing_configured_fonts_are_no_error() {
 /// the platform's, which a browser lacks altogether.
 #[test]
 fn a_configured_font_is_the_other_kinds_last_resort() {
-    const INTER: &[u8] = include_bytes!("../../../../../assets/fonts/Inter-Regular.ttf");
-    const MONO: &[u8] = include_bytes!("../../../../../assets/fonts/GeistMono-Regular.ttf");
+    const INTER: &[u8] = include_bytes!("../../../assets/Inter-Regular.ttf");
+    const MONO: &[u8] = include_bytes!("../../../assets/GeistMono-Regular.ttf");
     let set = FontSet {
         ui: vec![FontSpec::Bytes(INTER)],
         mono: vec![FontSpec::Bytes(MONO)],

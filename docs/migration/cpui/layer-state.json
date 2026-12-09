@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "authority": "#908:2026-12-04",
+  "layers": {
+    "L0": {
+      "status": "partial",
+      "issue": 908,
+      "evidence": []
+    },
+    "L1a": {
+      "status": "partial",
+      "issue": 1014,
+      "evidence": []
+    },
+    "L1b": {
+      "status": "reacceptance-required",
+      "issue": 1015,
+      "evidence": []
+    },
+    "L1c": {
+      "status": "partial",
+      "issue": 1016,
+      "evidence": []
+    },
+    "L1d": {
+      "status": "partial",
+      "issue": 938,
+      "evidence": []
+    },
+    "L2": {
+      "status": "frozen",
+      "issue": 908,
+      "evidence": []
+    },
+    "L3": {
+      "status": "frozen",
+      "issue": 908,
+      "evidence": []
+    },
+    "L4": {
+      "status": "frozen",
+      "issue": 939,
+      "evidence": []
+    },
+    "L5": {
+      "status": "frozen",
+      "issue": 1006,
+      "evidence": []
+    }
+  },
+  "scopeApprovals": [
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "3d365426731941ee7c5e9c77e7d74853996c8776",
+      "hunkSha256": "76bf1d510a43bdd9e6de84edd0cb4cf3590bcc6f6bc89ec0116e7469b9a21062",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/Cargo.toml",
+      "baseBlob": "b4fae3057fd7929b5c0b5cd8ee05ca05ba46b2d1",
+      "hunkSha256": "bf0d32b19423e6779f862dc1f27a41176f1279e6d04996cf8458fee5844e6b69",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "ui-cpui crate manifest: libc/windows-sys deps backing the instance-lock lifecycle guard (#1085)"
+    },
+    {
+      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
+      "baseBlob": "ca0d045fbf11f52151da33c12aadc9b1c4601556",
+      "hunkSha256": "bc3de042fb8510ee2b88bea0321de65b01988a790ec5469bb068668568927a39",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
+      "baseBlob": "ca0d045fbf11f52151da33c12aadc9b1c4601556",
+      "hunkSha256": "03e7797747ea2a5536805bab15a84ae0b23ecb72785149b3677c13cb2b6c812f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
+      "baseBlob": "ca0d045fbf11f52151da33c12aadc9b1c4601556",
+      "hunkSha256": "6234463fb985dd0e2678d3ee9b7a7f2a43f0ab266ca3ce03eda900fc3b6da0b0",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/instance_lock.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "f15225a66262522372f7adacd6854511beac56eeae08228b10c84166de9457de",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Single-instance/session lock for the CPUI product host — window/app lifecycle parity with Electron sessionLock and GPUI instance_lock (#1085)"
+    },
+    {
+      "path": "crates/ui-cpui/src/lib.rs",
+      "baseBlob": "a2afd68ea9aafc522f24f58de0aeb4cadcc2f4e9",
+      "hunkSha256": "f139992c1a7142752bba8ce76f1c049db1600e408530c15f3abfe6170b1d7c52",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)"
+    }
+  ],
+  "quarantine": {
+    "issue": 1006,
+    "status": "blocked",
+    "remainingSurfaces": 8,
+    "preservedHeads": [
+      "3ef922377393a53c4fe69bbabe607890c452da5f",
+      "619e9c8751f7bb72251255e38d72a9f03c4cc5ee",
+      "114cdd1f70cc766fd01dde1099fd7ed405d57c73"
+    ],
+    "wipCheckpoint": "114cdd1f70cc766fd01dde1099fd7ed405d57c73",
+    "integrationEvidence": false
+  },
+  "contentApprovals": [],
+  "productInputs": [
+    {
+      "path": "scripts/icons/gen-lucide.ts",
+      "reason": "Generation source for crates/ui-cpui/src/theme/lucide.rs — changes to the glyph pipeline must be reviewed like product code",
+      "canonical": [
+        {
+          "path": "src/shell/panels/RightPanel.tsx",
+          "sha256": "f1a9b172183878b90bd2c700912ccbe70e67a306c28597f9d82e91817f190a35"
+        },
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        }
+      ]
+    }
+  ]
+}

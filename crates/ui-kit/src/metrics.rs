@@ -2,7 +2,7 @@
 //!
 //! Layout metrics, type scale, font families and motion timings ported
 //! from `src/index.css` `:root`. Dispositions for every source custom
-//! property are recorded in `docs/design/ui-kit-token-audit.md`; roles
+//! property are recorded in `docs/design/conformance/ui-kit-token-audit.md`; roles
 //! deferred to surface tickets (#805–#808) are not exposed here yet.
 //!
 //! Units: CSS `rem` resolves at the 16px root; GPUI wants logical px,

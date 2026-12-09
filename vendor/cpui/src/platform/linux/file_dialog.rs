@@ -10,6 +10,7 @@ use crate::file_dialog::{FileDialog, FileDialogKind};
 use crate::platform::Done;
 
 #[cfg(test)]
+#[path = "file_dialog_tests.rs"]
 mod tests;
 
 pub(crate) fn show(dialog: FileDialog, done: Done) {

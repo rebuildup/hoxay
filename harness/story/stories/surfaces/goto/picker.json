@@ -1,0 +1,130 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surface.goto-picker",
+  "title": "Surfaces/GotoPicker",
+  "level": "surface",
+  "component": "src/shell/overlays/GotoDialog.tsx#GotoDialogFixture",
+  "cases": [
+    {
+      "id": "groups",
+      "root": {
+        "component": "src/shell/overlays/GotoDialog.tsx#GotoDialogFixture",
+        "props": {
+          "groups": [
+            {
+              "key": "local:ws-1",
+              "label": "hoxay \u00b7 main",
+              "rows": [
+                {
+                  "id": "ws:local:ws-1",
+                  "kind": "workspace",
+                  "label": "hoxay",
+                  "meta": "main",
+                  "detail": "3 tabs",
+                  "current": true
+                },
+                {
+                  "id": "tab:local:t1",
+                  "kind": "tab",
+                  "label": "editor",
+                  "detail": "hoxay / editor"
+                },
+                {
+                  "id": "pane:local:p1",
+                  "kind": "pane",
+                  "label": "claude",
+                  "meta": "refactor auth",
+                  "detail": "hoxay / editor / p1",
+                  "agentKind": "claude",
+                  "status": "working"
+                }
+              ]
+            },
+            {
+              "key": "local:ws-2",
+              "label": "dotfiles",
+              "rows": [
+                {
+                  "id": "tab:local:t9",
+                  "kind": "tab",
+                  "label": "shell",
+                  "detail": "dotfiles / shell"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "textbox",
+            "count": 1
+          },
+          {
+            "role": "option",
+            "count": 4
+          },
+          {
+            "role": "listbox",
+            "count": 1
+          }
+        ],
+        "text": [
+          "hoxay \u00b7 main",
+          "dotfiles",
+          "refactor auth",
+          "Navigate",
+          "Jump",
+          "Close"
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": {
+            "role": "option",
+            "label": "shelldotfiles"
+          },
+          "then": {
+            "role": [
+              {
+                "role": "option",
+                "count": 4
+              },
+              {
+                "role": "listbox",
+                "count": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "root": {
+        "component": "src/shell/overlays/GotoDialog.tsx#GotoDialogFixture",
+        "props": {
+          "groups": []
+        }
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "textbox",
+            "count": 1
+          },
+          {
+            "role": "listbox",
+            "count": 1
+          }
+        ],
+        "text": [
+          "No matches."
+        ]
+      }
+    }
+  ]
+}

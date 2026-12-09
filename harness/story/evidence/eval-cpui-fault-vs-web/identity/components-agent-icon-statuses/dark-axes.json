@@ -1,0 +1,289 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "story": "components.agent-identity-icon",
+  "level": "component",
+  "case": "statuses",
+  "theme": "dark",
+  "web_evidence": "harness/story/evidence/web/components/agent/identity-icon/statuses-dark.json",
+  "cpui_evidence": "harness/story/evidence/cpui-fault-asset/components/agent-identity-icon/statuses-dark.json",
+  "axes": {
+    "asset": {
+      "status": "FAIL",
+      "detail": {
+        "web": {
+          "icon": 12,
+          "svg": 66,
+          "img": 18
+        },
+        "cpui": {
+          "icon": 12,
+          "svg": 64,
+          "img": 18
+        },
+        "diffs": {
+          "svg": {
+            "web": 66,
+            "cpui": 64
+          }
+        }
+      }
+    },
+    "token": {
+      "status": "PASS",
+      "detail": {
+        "compared": 26,
+        "diffs": [],
+        "unresolved": []
+      }
+    },
+    "geometry": {
+      "status": "FAIL",
+      "detail": {
+        "pairs": 18,
+        "unmatched_web": 0,
+        "violations": [
+          {
+            "role": "img",
+            "label": "",
+            "field": "x",
+            "web": 215.421875,
+            "cpui": 171.5,
+            "delta": 43.92,
+            "tol": 10.77
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "w",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "h",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "x",
+            "web": 267.125,
+            "cpui": 213.0,
+            "delta": 54.12,
+            "tol": 13.36
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "w",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "h",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "x",
+            "web": 310.515625,
+            "cpui": 248.5,
+            "delta": 62.02,
+            "tol": 15.53
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "w",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "h",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "x",
+            "web": 215.609375,
+            "cpui": 171.5,
+            "delta": 44.11,
+            "tol": 10.78
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "y",
+            "web": 92,
+            "cpui": 80.0,
+            "delta": 12.0,
+            "tol": 4.6
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "w",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "h",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "x",
+            "web": 267.3125,
+            "cpui": 213.0,
+            "delta": 54.31,
+            "tol": 13.37
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "y",
+            "web": 92,
+            "cpui": 80.0,
+            "delta": 12.0,
+            "tol": 4.6
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "w",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "h",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "x",
+            "web": 310.703125,
+            "cpui": 248.5,
+            "delta": 62.2,
+            "tol": 15.54
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "y",
+            "web": 92,
+            "cpui": 80.0,
+            "delta": 12.0,
+            "tol": 4.6
+          },
+          {
+            "role": "img",
+            "label": "",
+            "field": "w",
+            "web": 12,
+            "cpui": 20.0,
+            "delta": 8.0,
+            "tol": 2.0
+          }
+        ],
+        "violation_count": 69
+      }
+    },
+    "structure": {
+      "status": "PASS",
+      "detail": {
+        "web_nodes": 18,
+        "cpui_nodes": 18,
+        "only_web": [],
+        "only_cpui": [],
+        "only_web_count": 0,
+        "only_cpui_count": 0
+      }
+    },
+    "pixel": {
+      "status": "PASS",
+      "detail": {
+        "mean_abs_diff": 3.034,
+        "changed_fraction": 0.0184,
+        "size": "2880x1800",
+        "heatmap": "components.agent-identity-icon__statuses__dark.diff.png",
+        "thresholds": {
+          "mean": 8.0,
+          "changed_fraction": 0.02,
+          "source": "compare-evidence.py (#802 baseline)"
+        }
+      }
+    },
+    "semantic": {
+      "status": "PASS",
+      "detail": {
+        "web_checks": 13,
+        "cpui_checks": 13,
+        "mismatches": [],
+        "false_checks": []
+      }
+    },
+    "interaction": {
+      "status": "UNVERIFIED",
+      "detail": "no actions declared"
+    },
+    "performance": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "frame_ms": 0.01,
+          "method": "forced-reflow-mean-of-300",
+          "raf_median_ms": 16.69999999999999
+        },
+        "cpui": {
+          "frame_ms": 2.02175,
+          "method": "ctx.frame-median-of-7"
+        },
+        "ratio": 202.175,
+        "budgets": {
+          "web_ms": 0.1,
+          "cpui_ms": 3.0
+        }
+      }
+    }
+  },
+  "overall": "FAIL"
+}

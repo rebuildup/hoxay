@@ -112,30 +112,53 @@ mod guides {
     mod versioning_zh {}
 }
 
+#[path = "foundation/access.rs"]
 mod access;
+#[path = "input/action.rs"]
 mod action;
+#[path = "app/mod.rs"]
 mod app;
+#[path = "context/mod.rs"]
 mod context;
+#[path = "foundation/date.rs"]
 mod date;
 #[doc(hidden)]
+#[path = "foundation/doctest.rs"]
 pub mod doctest;
+#[path = "input/edit.rs"]
 mod edit;
+#[path = "render/element.rs"]
 mod element;
+#[path = "windowing/file_dialog.rs"]
 mod file_dialog;
 #[cfg(feature = "i18n")]
+#[path = "foundation/i18n.rs"]
 pub mod i18n;
+#[path = "foundation/id.rs"]
 mod id;
+#[path = "input/inertia.rs"]
 mod inertia;
+#[path = "input/keyboard.rs"]
 mod input;
+#[path = "render/layout.rs"]
 mod layout;
+#[path = "foundation/locale.rs"]
 mod locale;
+#[path = "render/offscreen.rs"]
 mod offscreen;
+#[path = "render/paint.rs"]
 mod paint;
+#[path = "platform/mod.rs"]
 mod platform;
+#[path = "render/style.rs"]
 mod style;
+#[path = "render/theme.rs"]
 mod theme;
+#[path = "ui/mod.rs"]
 mod ui;
+#[path = "windowing/window.rs"]
 mod window;
+#[path = "wrap/mod.rs"]
 mod wrap;
 
 pub use accesskit;
@@ -152,7 +175,7 @@ pub use date::Date;
 pub use file_dialog::{FileDialog, FileDialogKind, FileFilter};
 pub use id::Id;
 pub use input::{CursorIcon, Input, Key, KeyCode, Mods, Shortcut};
-pub use layout::{Place, Side};
+pub use layout::{FLOAT_GAP, Place, Side};
 pub use locale::{Locale, preferred_languages};
 
 /// Looks up a message of the installed [translations](i18n::Translations) in the current

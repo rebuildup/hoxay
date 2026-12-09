@@ -451,4 +451,5 @@ impl<'a> Body<'a> {
 }
 
 #[cfg(test)]
+#[path = "appearance_tests.rs"]
 mod tests;

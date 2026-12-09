@@ -45,7 +45,7 @@ row/control metrics — resolves through the same hook. With no
 ascent + descent, wrapped advance `max(1.5·size, line)`).
 
 hoxay uses this to reproduce Tailwind `text-*`/`leading-*` line boxes:
-`crates/ui-cpui/src/story_app.rs::cpui_theme` installs a px→line-height
+`crates/ui-cpui/src/app/story.rs::cpui_theme` installs a px→line-height
 table for the `text-*` scale, and components set `line_height`
 explicitly where the Web source uses `leading-*`. Upstream report:
 <https://github.com/DEEIX-AI/cpui/issues/74> (filed with the opsz work;
@@ -84,7 +84,7 @@ before calling `Frame::shadow`, which has no spread parameter.
 hoxay uses this for `dialog-glass`'s
 `box-shadow: 0 24px 64px -24px rgb(0 0 0 / 65%)` (light) /
 `0 24px 72px -20px rgb(0 0 0 / 90%)` (dark) in
-`crates/ui-cpui/src/components/dialog.rs`.
+`crates/ui-cpui/src/components/overlays/dialog.rs`.
 
 Upstream report for the theme API:
 <https://github.com/DEEIX-AI/cpui/issues/72>.
@@ -187,7 +187,7 @@ raster work to physical pixels and record DPI evidence; all layout
 stays in logical pixels.
 
 hoxay-local: the Electron-canonical chrome contract
-(`docs/design/cpui-window.md`) has no upstream equivalent, so this is
+(`docs/design/cpui/window.md`) has no upstream equivalent, so this is
 a deliberate divergence pending an upstream report; the vendored
 crate makes it a reviewable patch surface rather than a fork.
 
@@ -344,7 +344,52 @@ horizontal }`; `Ui::set_scroll_offset(handle, px)` queues a request in
 opens so it lands on the following build pass. Pending entries are
 dropped with their scroll state in the per-frame retain sweep.
 
-Twenty-third addition — `Resizable::reset_to` (hoxay #1015 L1b
+Twenty-third addition — unstyled text input (`TextInput::unstyled`,
+hoxay #1015 L1b search parity): the sidebar search row is a styled
+hover surface with a chromeless `SidebarInput` inside it, not a framed
+`ui.text_input`. `unstyled` drops the frame and padding like the
+combobox-only `bare` path but keeps the plain `TextInput` AccessKit
+role, so the search field stays a text field instead of being
+misreported as a combobox.
+
+Twenty-fourth addition — custom-aware base hoisting
+(`Context::declare_hints`, `src/context/damage.rs`, hoxay #1015 L1b
+panel-grain parity): the base-rect optimization hoists every plain
+opaque background into `frame.base`, which the renderer paints before
+all nodes. `ui.custom` elements paint arbitrary content in tree order
+and can act as an underlay — the surface-grain layer is exactly that —
+but a hoisted background always lands *under* the custom regardless of
+document order, so later opaque fills (e.g. the right panel's
+`bg-background`) were being covered by the grain instead of covering
+it. `declare_hints` now finds the first base-layer `Content::Custom`
+node and only allows hoisting for nodes before it; later backgrounds
+paint inline at their tree position. Frames without base-layer
+customs are bit-identical to upstream.
+
+Twenty-fifth addition — per-placement anchor gap
+(`Place::Anchored { gap }`, `src/layout.rs`, hoxay #1015 L1b menu
+parity): the anchored-placement `beside` helper hardcoded `FLOAT_GAP`
+between the anchor and the float, but the canonical Web menus carry a
+`sideOffset` prop — `MenuPopup`/`ContextMenuContent` default to 4
+(`FLOAT_GAP`), while the right-panel "+" add menu uses 6. `Anchored`
+gains a `gap` field threaded through `float_origin`/`beside` (window
+edge margins stay at `FLOAT_GAP`); `FLOAT_GAP` is exported so product
+code can name the default. `Place::Below` is unchanged at 4px.
+
+Twenty-sixth addition — canonical stroke icons (`Cmd::IconStrokes`,
+`Painter::icon_strokes`, `src/element.rs`/`src/paint.rs`/
+`src/ui/painter.rs`, hoxay #1015 L1b glyph parity): cpui-icons'
+`IconName` set is a different stroke approximation family, so the
+Electron canonical's `lucide-react` glyphs could not be reproduced.
+`ui-cpui` now generates flattened lucide segment tables
+(`scripts/icons/gen-lucide.ts` → `lucide.rs`) and paints them through
+`Painter::icon_strokes`: the rect is pixel-snapped, each segment is
+emitted as a round-capped `Stroke::Line` scaled from the icon grid,
+and joins approximate lucide's round linejoin. Damage hashing uses
+pointer+length identity of the static segment table — a given icon
+always hashes identically, so repaints stay stable.
+
+Twenty-seventh addition — `Resizable::reset_to` (hoxay #1015 L1b
 sidebar-rail parity): the canonical `SidebarRail` double-click resets
 the sidebar to its default width (`onDoubleClick={resetSidebarWidth}`),
 but the engine divider swallowed clicks without exposing them. The

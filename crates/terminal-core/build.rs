@@ -17,10 +17,16 @@ fn main() {
     let lib = native.join("static/ghostty-vt.lib");
     #[cfg(not(target_os = "windows"))]
     let lib = native.join("static/libghostty-vt.a");
-    assert!(
-        lib.exists(),
-        "native libghostty-vt missing: run scripts/ghostty-vt/build-native.sh first"
-    );
+    // The archive is gitignored, so guard's materialized-index clippy run
+    // never sees it. Emit the directives unconditionally and warn instead of
+    // asserting: `cargo check`/`clippy` never links, while a real build still
+    // fails at link time with the path printed here.
+    if !lib.exists() {
+        println!(
+            "cargo:warning=native libghostty-vt missing ({}): run scripts/ghostty-vt/build-native.sh first",
+            lib.display()
+        );
+    }
     println!("cargo:rustc-link-search=native={}", native.join("static").display());
     println!("cargo:rustc-link-lib=static=ghostty-vt");
     println!("cargo:rerun-if-changed={}", lib.display());

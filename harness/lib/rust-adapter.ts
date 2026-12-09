@@ -8,18 +8,18 @@ import type { Adapter, Observation } from "./types.ts";
  * Rust adapter client (issue #237, extended #275). Two binaries share the
  * "rust" adapter name, routed by op:
  *
- * - `crates/diff-adapter` — non-product reference for the attach codec
+ * - `../../crates/diff-adapter` — non-product reference for the attach codec
  *   (bincode-2 varint frames). Proves the harness pattern.
- * - `crates/protocol-codec` (`protocol-codec-adapter` bin) — the
+ * - `../../crates/protocol-codec` (`protocol-codec-adapter` bin) — the
  *   product-intended protocol.codec implementation (issue #275).
- * - `crates/state-projections` (`state-projections-adapter` bin) — the
+ * - `../../crates/state-projections` (`state-projections-adapter` bin) — the
  *   product-intended state projections (issue #281).
- * - `crates/terminal-core` (`terminal-core-adapter` bin) — the
+ * - `../../crates/terminal-core` (`terminal-core-adapter` bin) — the
  *   product-intended terminal engine/session (issue #286), native
  *   libghostty-vt via FFI.
- * - `crates/terminal-render` (`terminal-render-adapter` bin) — the
+ * - `../../crates/terminal-render` (`terminal-render-adapter` bin) — the
  *   product-intended paint scene (issue #294), port of
- *   src/lib/ghostty/scene.ts.
+ *   src/lib/ghostty/canvas/scene.ts.
  *
  * Both read a batch of steps as JSON and emit observations in the same
  * shape as the TS adapters, so the same fixtures and the same comparator

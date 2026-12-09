@@ -61,7 +61,7 @@ fn main() -> Result<(), cpui::Error> {
     // tokens here, so an appearance flip re-tints them for free.
     #[cfg(windows)]
     let options = options.title_bar(cpui::TitleBarStyle::HiddenOverlay {
-        height: ui_cpui::window_chrome::TOPBAR_HEIGHT,
+        height: ui_cpui::window_state::TOPBAR_HEIGHT,
         color: None,
         symbol_color: None,
     });

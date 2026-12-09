@@ -4,7 +4,8 @@ version = "0.0.0"
 edition.workspace = true
 rust-version.workspace = true
 publish = false
-description = "Product-intended Rust state projections for herdr-t3 (issue #281): pure derivations over SessionSnapshot mirroring src/lib/workspace.ts and src/shell/agents.ts — deriveWorkspace/workspaceTitle/paneTitle and the agent shelf projection (collectAgentEntries/partitionAgents and helpers). Depends on protocol-codec types."
+autobins = false
+description = "Product-intended Rust state projections for herdr-t3 (issue #281): pure derivations over SessionSnapshot mirroring src/lib/model/workspace.ts and src/shell/agents/logic.ts — deriveWorkspace/workspaceTitle/paneTitle and the agent shelf projection (collectAgentEntries/partitionAgents and helpers). Depends on protocol-codec types."
 
 [dependencies]
 protocol-codec = { path = "../protocol-codec" }
@@ -20,3 +21,12 @@ proptest = { version = "=1.11.0", default-features = false, features = ["std"] }
 # ADR-0025 issue #316 — no wasm consumer was retained: state-scale
 # payloads exceeded the small-data criterion).
 [lib]
+
+[[bin]]
+name = "projection-bench"
+path = "src/bin/projection-bench.rs"
+
+[[bin]]
+name = "state-projections-adapter"
+path = "src/bin/state_projections_adapter.rs"
+

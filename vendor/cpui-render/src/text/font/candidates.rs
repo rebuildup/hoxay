@@ -6,10 +6,15 @@ use super::Choices;
 use crate::GenericFamily;
 use crate::text::font_path::FontFile;
 
+#[path = "candidates/android.rs"]
 mod android;
+#[path = "candidates/apple.rs"]
 mod apple;
+#[path = "candidates/unix.rs"]
 mod unix;
+#[path = "candidates/web.rs"]
 mod web;
+#[path = "candidates/windows.rs"]
 mod windows;
 
 pub(super) struct Candidates {
@@ -164,4 +169,5 @@ fn cjk_language_of(locale: &str) -> String {
 }
 
 #[cfg(test)]
+#[path = "candidates/tests.rs"]
 mod tests;

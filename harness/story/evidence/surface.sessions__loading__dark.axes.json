@@ -5,8 +5,8 @@
   "level": "surface",
   "case": "loading",
   "theme": "dark",
-  "web_evidence": "harness/story/evidence/web/surface.sessions__loading__dark.json",
-  "cpui_evidence": "harness/story/evidence/cpui/surface.sessions__loading__dark.json",
+  "web_evidence": "harness/story/evidence/web/surface/sessions/loading-dark.json",
+  "cpui_evidence": "harness/story/evidence/cpui/surface/sessions/loading-dark.json",
   "axes": {
     "asset": {
       "status": "PASS",

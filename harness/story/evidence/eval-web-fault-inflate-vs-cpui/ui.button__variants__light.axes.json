@@ -6,7 +6,7 @@
   "case": "variants",
   "theme": "light",
   "web_evidence": "harness/story/evidence/web-fault-inflate/ui.button__variants__light.json",
-  "cpui_evidence": "harness/story/evidence/cpui/ui.button__variants__light.json",
+  "cpui_evidence": "harness/story/evidence/cpui/ui/button/variants-light.json",
   "axes": {
     "asset": {
       "status": "PASS",

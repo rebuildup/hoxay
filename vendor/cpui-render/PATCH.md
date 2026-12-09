@@ -108,3 +108,35 @@ to it. hoxay's toast auto-dismiss port needs the web's
 `document.visibilityState === "visible" && document.hasFocus()`
 analogue to pause `dismissAfterVisibleMs` budgets while the window is
 unfocused or fully covered.
+
+## hoxay patch — macOS mono stack order + `Metrics::line_height` (issue #1015)
+
+Two common-foundation changes for Electron↔CPUI terminal parity:
+
+- `text/font/candidates/apple.rs`: `defaults()` mono candidates now lead
+  with `Menlo.ttc` (SFNSMono/Monaco remain fallbacks). The canonical
+  `--font-mono` stack (`ui-monospace, "SF Mono", …, Menlo, …`) resolves
+  to Menlo in Chromium on macOS — "SF Mono" never matches the ".SF NS
+  Mono" family — so the web leg's terminal advance is Menlo's
+  1233/2048 em (7.8267px @13px), not SF Mono's 8.036px. This also
+  corrects the cols/rows/winsize the terminal reports to herdr.
+- `text.rs` + `text/glyphs.rs`: `Metrics` gains `line_height`, the
+  font's recommended line box — OS/2 typo metrics when the font sets
+  `USE_TYPO_METRICS` (fsSelection bit 7), else `ascent + descent +
+  leading`. This is the height a browser reports for
+  `line-height: normal`; hoxay's terminal measure probe floors it to
+  reproduce the canonical DOM probe's whole-pixel cell height
+  (Menlo @13px → 15px).
+
+## hoxay patch — glyph ink box `FontSystem::ink_box` (issue #1015)
+
+`GlyphCache::ink_box`/`FontSystem::ink_box` (`text/glyphs.rs`,
+`renderer.rs`) return the union of the scaled outline bounds of a text
+run as `(ascent, descent)` from the baseline — the same value a canvas
+`measureText(...).actualBoundingBoxAscent/Descent` probe reports.
+hoxay's terminal scene centers each line box on the "Mg" ink box (the
+canonical `src/lib/ghostty/canvas/scene.ts` `baselineFor` contract), not on
+font ascent/descent; without it every terminal baseline sat ~1.2px low
+at 13px Menlo. Styles share the upright face's box, matching a browser
+font string measured without a weight; `(0, 0)` when the face or
+glyphs have no outlines.

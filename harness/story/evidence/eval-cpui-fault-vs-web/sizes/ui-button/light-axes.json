@@ -1,0 +1,130 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "story": "ui.button",
+  "level": "primitive",
+  "case": "sizes",
+  "theme": "light",
+  "web_evidence": "harness/story/evidence/web/ui/button/sizes-light.json",
+  "cpui_evidence": "harness/story/evidence/cpui-fault-asset/ui/button/sizes-light.json",
+  "axes": {
+    "asset": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "icon": 0,
+          "svg": 0,
+          "img": 0
+        },
+        "cpui": {
+          "icon": 0,
+          "img": 0,
+          "svg": 0
+        },
+        "diffs": {}
+      }
+    },
+    "token": {
+      "status": "PASS",
+      "detail": {
+        "compared": 26,
+        "diffs": [],
+        "unresolved": []
+      }
+    },
+    "geometry": {
+      "status": "FAIL",
+      "detail": {
+        "pairs": 5,
+        "unmatched_web": 0,
+        "violations": [
+          {
+            "role": "button",
+            "label": "XS",
+            "field": "w",
+            "web": 32.078125,
+            "cpui": 30.0,
+            "delta": 2.08,
+            "tol": 2.0
+          },
+          {
+            "role": "button",
+            "label": "SM",
+            "field": "w",
+            "web": 41.1875,
+            "cpui": 39.0,
+            "delta": 2.19,
+            "tol": 2.06
+          },
+          {
+            "role": "button",
+            "label": "MD",
+            "field": "w",
+            "web": 46.359375,
+            "cpui": 44.0,
+            "delta": 2.36,
+            "tol": 2.32
+          },
+          {
+            "role": "button",
+            "label": "XL",
+            "field": "w",
+            "web": 51.734375,
+            "cpui": 49.0,
+            "delta": 2.73,
+            "tol": 2.59
+          }
+        ],
+        "violation_count": 4
+      }
+    },
+    "structure": {
+      "status": "PASS",
+      "detail": {
+        "web_nodes": 5,
+        "cpui_nodes": 5,
+        "only_web": [],
+        "only_cpui": [],
+        "only_web_count": 0,
+        "only_cpui_count": 0
+      }
+    },
+    "pixel": {
+      "status": "UNVERIFIED",
+      "detail": "capture missing: ui.button__sizes__light.png / ui.button__sizes__light.png"
+    },
+    "semantic": {
+      "status": "PASS",
+      "detail": {
+        "web_checks": 8,
+        "cpui_checks": 8,
+        "mismatches": [],
+        "false_checks": []
+      }
+    },
+    "interaction": {
+      "status": "UNVERIFIED",
+      "detail": "no actions declared"
+    },
+    "performance": {
+      "status": "FAIL",
+      "detail": {
+        "web": {
+          "frame_ms": 0.011000000014901161,
+          "method": "forced-reflow-mean-of-300",
+          "raf_median_ms": 16.69999999999999
+        },
+        "cpui": {
+          "frame_ms": 5.067959
+        },
+        "ratio": 460.724,
+        "budgets": {
+          "web_ms": 0.1,
+          "cpui_ms": 3.0
+        },
+        "reason": "cpui 5.068ms > 3.0ms"
+      }
+    }
+  },
+  "overall": "FAIL"
+}

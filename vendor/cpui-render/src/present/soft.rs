@@ -229,4 +229,5 @@ fn nonzero(value: u32) -> NonZeroU32 {
 }
 
 #[cfg(test)]
+#[path = "soft_tests.rs"]
 mod tests;

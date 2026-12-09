@@ -6,7 +6,7 @@
   "case": "disabled",
   "theme": "light",
   "web_evidence": "harness/story/evidence/web-fault-inflate/ui.button__disabled__light.json",
-  "cpui_evidence": "harness/story/evidence/cpui/ui.button__disabled__light.json",
+  "cpui_evidence": "harness/story/evidence/cpui/ui/button/disabled-light.json",
   "axes": {
     "asset": {
       "status": "PASS",

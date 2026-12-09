@@ -2,8 +2,8 @@
  * CPUI adapter for the UI conformance harness (issue #915, program #908).
  *
  * Speaks the same JSON-lines-over-stdio protocol as the GPUI adapter,
- * to `ui-cpui-host` — a headless semantic host in `crates/ui-cpui`
- * mirroring `crates/ui-test-host`'s fixture world and observe/act
+ * to `ui-cpui-host` — a headless semantic host in `../../../crates/ui-cpui`
+ * mirroring `../../../crates/ui-test-host`'s fixture world and observe/act
  * vocabulary. Scenarios are semantic (state.* / goto.* / dialog.* /
  * terminal.*), so a state-level host is the honest CPUI stand-in until
  * product surfaces are ported; CPUI pixel rendering arrives with the

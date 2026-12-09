@@ -1,0 +1,602 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surface.usage",
+  "title": "Surfaces/Usage",
+  "level": "surface",
+  "component": "src/components/plugins/services/UsageSurface.tsx#UsageSurfaceFixture",
+  "cases": [
+    {
+      "id": "ready",
+      "root": {
+        "component": "src/components/plugins/services/UsageSurface.tsx#UsageSurfaceFixture",
+        "props": {
+          "state": {
+            "status": { "kind": "ready", "contract": "herdr-plugins.usage/v1", "version": "1.2.0" },
+            "quota": {
+              "cache_ttl_seconds": 300,
+              "generated_at": null,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "status": "ok",
+                  "detail": null,
+                  "plan": "Max",
+                  "windows": [
+                    { "id": "5h", "label": "5-hour", "kind": "session", "used_percent": 42.5, "resets_at": null, "window_duration_mins": 300 },
+                    { "id": "week", "label": null, "kind": "weekly", "used_percent": 18, "resets_at": null, "window_duration_mins": 10080 }
+                  ],
+                  "checked_at": null,
+                  "fetched_at": null,
+                  "stale": false,
+                  "stale_reason": null,
+                  "reset_credits_available": 2,
+                  "cache": { "hit": true, "age_seconds": 42, "ttl_seconds": 300 }
+                },
+                {
+                  "provider": "codex",
+                  "status": "no_credential",
+                  "detail": "No API key configured for codex.",
+                  "plan": null,
+                  "windows": [],
+                  "checked_at": null,
+                  "fetched_at": null,
+                  "stale": false,
+                  "stale_reason": null,
+                  "reset_credits_available": null,
+                  "cache": null
+                }
+              ],
+              "hubs": [
+                {
+                  "id": "cliproxy",
+                  "kind": null,
+                  "endpoint": "https://cliproxy.example.com",
+                  "status": "ok",
+                  "detail": null,
+                  "checked_at": null,
+                  "fetched_at": null,
+                  "stale": false,
+                  "stale_reason": null,
+                  "cache": null,
+                  "accounts": [
+                    {
+                      "account": "acct-main",
+                      "provider": "claude",
+                      "status": "ok",
+                      "detail": null,
+                      "plan": "Pro",
+                      "windows": [
+                        { "id": "daily", "label": "Daily", "kind": null, "used_percent": null, "resets_at": null, "window_duration_mins": 1440 }
+                      ],
+                      "checked_at": null,
+                      "reset_credits_available": null
+                    }
+                  ]
+                }
+              ]
+            },
+            "quotaError": null
+          },
+          "capability": {
+            "contractOk": true,
+            "contract": "herdr-plugins.usage/v1",
+            "version": "1.2.0",
+            "readOnly": true,
+            "commands": [],
+            "mutationCommands": [],
+            "sources": [
+              { "id": "conversations-index", "kind": "index", "status": "available", "detail": null },
+              { "id": "quota", "kind": "plugin", "status": "available", "detail": null }
+            ]
+          },
+          "refreshing": false,
+          "filters": { "provider": "", "from": "", "to": "" },
+          "usage": {
+            "report": {
+              "window": { "from": null, "to": null },
+              "filters": { "pane_id": null, "session_id": null, "provider": null },
+              "totals": {
+                "events": 1284,
+                "sessions_with_usage": 12,
+                "input_tokens": 152000,
+                "output_tokens": 98400,
+                "cache_read_input_tokens": 2200000,
+                "cache_creation_input_tokens": 310000,
+                "thinking_tokens": 12400,
+                "thinking_token_events": 98,
+                "total_tokens": 2688400,
+                "provider_reported_cost_usd": 0.4218,
+                "provider_reported_cost_events": 1190,
+                "excluded_untimestamped_events": 0,
+                "duplicate_events_skipped": 3,
+                "events_without_event_id": 0
+              },
+              "cache_tokens": {
+                "providers": [
+                  { "provider": "claude", "status": "reported", "events": 900, "cache_read_input_tokens": 2100000, "cache_creation_input_tokens": 300000, "detail": null },
+                  { "provider": "codex", "status": "unknown", "events": 384, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "detail": "Provider does not report cache tokens." }
+                ]
+              },
+              "breakdowns": {
+                "by_provider": [
+                  { "key": "claude", "events": 900, "input_tokens": 120000, "output_tokens": 80000, "cache_read_input_tokens": 2100000, "cache_creation_input_tokens": 300000, "thinking_tokens": 10000, "total_tokens": 2300000, "provider_reported_cost_usd": 0.4218 },
+                  { "key": "codex", "events": 384, "input_tokens": 32000, "output_tokens": 18400, "cache_read_input_tokens": 100000, "cache_creation_input_tokens": 10000, "thinking_tokens": 2400, "total_tokens": 100400, "provider_reported_cost_usd": null }
+                ],
+                "by_model": [
+                  { "key": "claude-opus-4-5", "events": 700, "input_tokens": 100000, "output_tokens": 70000, "cache_read_input_tokens": 1900000, "cache_creation_input_tokens": 280000, "thinking_tokens": 9000, "total_tokens": 2050000, "provider_reported_cost_usd": 0.38 },
+                  { "key": "gpt-5-codex", "events": 384, "input_tokens": 32000, "output_tokens": 18400, "cache_read_input_tokens": 100000, "cache_creation_input_tokens": 10000, "thinking_tokens": 2400, "total_tokens": 100400, "provider_reported_cost_usd": null }
+                ],
+                "by_host": [
+                  { "key": "local", "events": 1284, "input_tokens": 152000, "output_tokens": 98400, "cache_read_input_tokens": 2200000, "cache_creation_input_tokens": 310000, "thinking_tokens": 12400, "total_tokens": 2688400, "provider_reported_cost_usd": 0.4218 }
+                ],
+                "by_project": [
+                  { "key": "hoxay", "events": 900, "input_tokens": 110000, "output_tokens": 72000, "cache_read_input_tokens": 1800000, "cache_creation_input_tokens": 250000, "thinking_tokens": 10000, "total_tokens": 2142000, "provider_reported_cost_usd": 0.39 },
+                  { "key": "dotfiles", "events": 384, "input_tokens": 42000, "output_tokens": 26400, "cache_read_input_tokens": 400000, "cache_creation_input_tokens": 60000, "thinking_tokens": 2400, "total_tokens": 546400, "provider_reported_cost_usd": 0.0318 }
+                ],
+                "by_session": [
+                  { "key": "sess-1", "events": 640, "input_tokens": 80000, "output_tokens": 50000, "cache_read_input_tokens": 1100000, "cache_creation_input_tokens": 160000, "thinking_tokens": 6000, "total_tokens": 1406000, "provider_reported_cost_usd": 0.21 }
+                ],
+                "by_pane": [
+                  { "key": "%1", "events": 700, "input_tokens": 90000, "output_tokens": 56000, "cache_read_input_tokens": 1300000, "cache_creation_input_tokens": 180000, "thinking_tokens": 7000, "total_tokens": 1603000, "provider_reported_cost_usd": 0.25 }
+                ]
+              },
+              "coverage": {
+                "sessions_total": 14,
+                "sessions_ok": 12,
+                "sessions_with_issues": 1,
+                "sessions_stale": 1,
+                "sessions_events_missing": 2,
+                "providers": []
+              },
+              "source": { "plugin": "rebuildup.usage", "contract": "herdr-plugins.usage/v1", "plugin_root": null, "resolved_via": null, "pages": 3, "complete": true },
+              "warnings": ["2 sessions skipped: missing timestamps"],
+              "hint": "Usage aggregates the conversations index; figures are estimates.",
+              "generated_at": null
+            },
+            "error": null,
+            "dimension": "by_provider"
+          },
+          "cost": {
+            "report": {
+              "window": { "from": null, "to": null },
+              "filters": { "pane_id": null, "session_id": null, "provider": null },
+              "totals": {
+                "events": 1284,
+                "sessions_with_usage": 12,
+                "input_tokens": 152000,
+                "output_tokens": 98400,
+                "cache_read_input_tokens": 2200000,
+                "cache_creation_input_tokens": 310000,
+                "thinking_tokens": 12400,
+                "thinking_token_events": 98,
+                "total_tokens": 2688400,
+                "provider_reported_cost_usd": 0.4218,
+                "provider_reported_cost_events": 1190,
+                "excluded_untimestamped_events": 0,
+                "duplicate_events_skipped": 3,
+                "events_without_event_id": 0
+              },
+              "cache_tokens": { "providers": [] },
+              "breakdowns": {
+                "by_provider": [], "by_model": [], "by_host": [],
+                "by_project": [], "by_session": [], "by_pane": []
+              },
+              "coverage": {
+                "sessions_total": 14, "sessions_ok": 12, "sessions_with_issues": 1,
+                "sessions_stale": 1, "sessions_events_missing": 2, "providers": []
+              },
+              "source": { "plugin": "rebuildup.usage", "contract": "herdr-plugins.usage/v1", "plugin_root": null, "resolved_via": null, "pages": 3, "complete": true },
+              "warnings": [],
+              "hint": null,
+              "generated_at": null,
+              "cost": {
+                "estimate": true,
+                "disclaimer": "Estimated from list prices; not a bill.",
+                "estimated_cost_usd": 0.1832,
+                "estimate_complete": false,
+                "priced_models": 4,
+                "unpriced_models": [ { "key": "gpt-5-codex", "events": 12, "total_tokens": 8400 } ],
+                "provider_reported_cost_usd": 0.4218,
+                "pricing": { "status": "ok", "source": "bundled", "fetched_at": null, "cache": null, "known_models": 42, "user_overrides": 1, "detail": null },
+                "by_model": [
+                  { "key": "claude-opus-4-5", "events": 700, "input_tokens": 100000, "output_tokens": 70000, "cache_read_input_tokens": 1900000, "cache_creation_input_tokens": 280000, "thinking_tokens": 9000, "total_tokens": 2050000, "provider_reported_cost_usd": 0.38, "estimated_cost_usd": 0.15, "cost_source": "model_priced" },
+                  { "key": "gpt-5-codex", "events": 12, "input_tokens": 4000, "output_tokens": 4400, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "thinking_tokens": 0, "total_tokens": 8400, "provider_reported_cost_usd": null, "estimated_cost_usd": null, "cost_source": "unpriced" }
+                ]
+              }
+            },
+            "error": null
+          },
+          "divergence": {
+            "report": {
+              "window": { "from": null, "to": null },
+              "filters": { "pane_id": null, "session_id": null, "provider": null },
+              "hubs": [],
+              "source": null,
+              "generated_at": null,
+              "hint": "Divergence compares like-for-like windows where possible.",
+              "comparisons": [
+                {
+                  "provider": "claude",
+                  "verdict": "different_units",
+                  "detail": "Quota reports a 5-hour window; measured usage spans a different period.",
+                  "quota": {
+                    "status": "ok", "detail": null, "plan": "Max", "checked_at": null,
+                    "stale": false,
+                    "windows": [
+                      { "id": "5h", "label": "5-hour", "kind": "session", "used_percent": 42.5, "resets_at": null, "window_duration_mins": 300 }
+                    ]
+                  },
+                  "measured": { "events": 900, "input_tokens": 120000, "output_tokens": 80000, "cache_read_input_tokens": 2100000, "cache_creation_input_tokens": 300000, "total_tokens": 2300000 },
+                  "window_alignment": "misaligned"
+                },
+                {
+                  "provider": "codex",
+                  "verdict": "quota_unavailable",
+                  "detail": null,
+                  "quota": { "status": "no_credential", "detail": "No API key configured for codex.", "plan": null, "checked_at": null, "stale": false, "windows": [] },
+                  "measured": { "events": 384, "input_tokens": 32000, "output_tokens": 18400, "cache_read_input_tokens": 100000, "cache_creation_input_tokens": 10000, "total_tokens": 100400 },
+                  "window_alignment": null
+                }
+              ],
+              "notes": [
+                "codex quota is credential-gated; divergence is one-sided.",
+                "Window boundaries differ across providers."
+              ]
+            },
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "role": [
+          { "role": "textbox", "label": "Provider filter" },
+          { "role": "textbox", "label": "From" },
+          { "role": "textbox", "label": "To" },
+          { "role": "combobox", "label": "by_provider" },
+          { "role": "img", "label": "5-hour: 42.5% used" },
+          { "role": "img", "label": "week: 18% used" }
+        ],
+        "text": [
+          "Token usage, subscription quota",
+          "Refresh",
+          "Quota",
+          "5-hour · session",
+          "42.5% used",
+          "2 reset credits",
+          "cached 42s",
+          "hub:cliproxy",
+          "acct-main",
+          "Usage",
+          "Cache tokens",
+          "Breakdown",
+          "Coverage: 14 indexed sessions",
+          "Estimated cost",
+          "Partial — unpriced models excluded",
+          "Unpriced: gpt-5-codex",
+          "Pricing ok · 42 models · 1 user override",
+          "Quota vs measured divergence",
+          "different_units",
+          "quota_unavailable",
+          "Quota cache ttl 300s (plugin-side)"
+        ],
+        "absent_text": [
+          "Usage unavailable",
+          "Conversations index unavailable",
+          "Loading usage"
+        ]
+      }
+    },
+    {
+      "id": "empty",
+      "root": {
+        "component": "src/components/plugins/services/UsageSurface.tsx#UsageSurfaceFixture",
+        "props": {
+          "state": {
+            "status": { "kind": "ready", "contract": "herdr-plugins.usage/v1", "version": "1.2.0" },
+            "quota": { "cache_ttl_seconds": null, "generated_at": null, "providers": [], "hubs": [] },
+            "quotaError": null
+          },
+          "capability": {
+            "contractOk": true,
+            "contract": "herdr-plugins.usage/v1",
+            "version": "1.2.0",
+            "readOnly": true,
+            "commands": [],
+            "mutationCommands": [],
+            "sources": [
+              { "id": "conversations-index", "kind": "index", "status": "available", "detail": null }
+            ]
+          },
+          "refreshing": false,
+          "filters": { "provider": "", "from": "", "to": "" },
+          "usage": {
+            "report": {
+              "window": { "from": null, "to": null },
+              "filters": { "pane_id": null, "session_id": null, "provider": null },
+              "totals": {
+                "events": 0, "sessions_with_usage": 0, "input_tokens": 0, "output_tokens": 0,
+                "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+                "thinking_tokens": null, "thinking_token_events": 0, "total_tokens": 0,
+                "provider_reported_cost_usd": null, "provider_reported_cost_events": 0,
+                "excluded_untimestamped_events": 0, "duplicate_events_skipped": 0,
+                "events_without_event_id": 0
+              },
+              "cache_tokens": { "providers": [] },
+              "breakdowns": {
+                "by_provider": [], "by_model": [], "by_host": [],
+                "by_project": [], "by_session": [], "by_pane": []
+              },
+              "coverage": {
+                "sessions_total": 0, "sessions_ok": 0, "sessions_with_issues": 0,
+                "sessions_stale": 0, "sessions_events_missing": 0, "providers": []
+              },
+              "source": { "plugin": "rebuildup.usage", "contract": "herdr-plugins.usage/v1", "plugin_root": null, "resolved_via": null, "pages": 0, "complete": true },
+              "warnings": [],
+              "hint": null,
+              "generated_at": null
+            },
+            "error": null,
+            "dimension": "by_provider"
+          },
+          "cost": {
+            "report": {
+              "window": { "from": null, "to": null },
+              "filters": { "pane_id": null, "session_id": null, "provider": null },
+              "totals": {
+                "events": 0, "sessions_with_usage": 0, "input_tokens": 0, "output_tokens": 0,
+                "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+                "thinking_tokens": null, "thinking_token_events": 0, "total_tokens": 0,
+                "provider_reported_cost_usd": null, "provider_reported_cost_events": 0,
+                "excluded_untimestamped_events": 0, "duplicate_events_skipped": 0,
+                "events_without_event_id": 0
+              },
+              "cache_tokens": { "providers": [] },
+              "breakdowns": {
+                "by_provider": [], "by_model": [], "by_host": [],
+                "by_project": [], "by_session": [], "by_pane": []
+              },
+              "coverage": {
+                "sessions_total": 0, "sessions_ok": 0, "sessions_with_issues": 0,
+                "sessions_stale": 0, "sessions_events_missing": 0, "providers": []
+              },
+              "source": { "plugin": "rebuildup.usage", "contract": "herdr-plugins.usage/v1", "plugin_root": null, "resolved_via": null, "pages": 0, "complete": true },
+              "warnings": [],
+              "hint": null,
+              "generated_at": null,
+              "cost": null
+            },
+            "error": null
+          },
+          "divergence": {
+            "report": {
+              "window": { "from": null, "to": null },
+              "filters": { "pane_id": null, "session_id": null, "provider": null },
+              "hubs": [],
+              "source": null,
+              "generated_at": null,
+              "hint": null,
+              "comparisons": [],
+              "notes": []
+            },
+            "error": null
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "No quota providers reported",
+          "No measured usage in this window",
+          "Coverage: 0 indexed sessions",
+          "No cost estimate in this window",
+          "No comparisons reported"
+        ],
+        "absent_text": [
+          "Usage warnings",
+          "Partial — unpriced models excluded",
+          "Usage unavailable"
+        ]
+      }
+    },
+    {
+      "id": "loading",
+      "root": {
+        "component": "src/components/plugins/services/UsageSurface.tsx#UsageSurfaceFixture",
+        "props": {
+          "state": {
+            "status": { "kind": "loading" },
+            "quota": null,
+            "quotaError": null
+          },
+          "capability": null,
+          "refreshing": false,
+          "filters": { "provider": "", "from": "", "to": "" },
+          "usage": { "report": null, "error": null, "dimension": "by_provider" },
+          "cost": { "report": null, "error": null },
+          "divergence": { "report": null, "error": null }
+        }
+      },
+      "expect": {
+        "role": [
+          { "role": "status", "label": "Loading usage" }
+        ],
+        "absent_text": [
+          "No quota providers reported",
+          "Usage unavailable",
+          "Conversations index unavailable"
+        ]
+      }
+    },
+    {
+      "id": "unavailable-stale",
+      "root": {
+        "component": "src/components/plugins/services/UsageSurface.tsx#UsageSurfaceFixture",
+        "props": {
+          "state": {
+            "status": { "kind": "unavailable", "reason": "unreachable", "detail": "socket timeout after 10s" },
+            "quota": {
+              "cache_ttl_seconds": null,
+              "generated_at": null,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "status": "ok",
+                  "detail": null,
+                  "plan": "Max",
+                  "windows": [
+                    { "id": "5h", "label": "5-hour", "kind": "session", "used_percent": 42.5, "resets_at": null, "window_duration_mins": 300 }
+                  ],
+                  "checked_at": null,
+                  "fetched_at": null,
+                  "stale": true,
+                  "stale_reason": "last fetch failed",
+                  "reset_credits_available": null,
+                  "cache": null
+                }
+              ],
+              "hubs": []
+            },
+            "quotaError": { "summary": "quota fetch failed", "detail": "ECONNRESET" }
+          },
+          "capability": null,
+          "refreshing": false,
+          "filters": { "provider": "", "from": "", "to": "" },
+          "usage": { "report": null, "error": null, "dimension": "by_provider" },
+          "cost": { "report": null, "error": null },
+          "divergence": { "report": null, "error": null }
+        }
+      },
+      "expect": {
+        "role": [
+          { "role": "alert" },
+          { "role": "img", "label": "5-hour: 42.5% used" }
+        ],
+        "text": [
+          "Usage unavailable",
+          "usage host unreachable — socket timeout after 10s (showing last known quota)",
+          "Quota failed",
+          "quota fetch failed — ECONNRESET",
+          "stale: last fetch failed",
+          "5-hour · session"
+        ],
+        "absent_text": [
+          "Loading usage",
+          "Conversations index unavailable"
+        ]
+      }
+    },
+    {
+      "id": "index-unavailable",
+      "root": {
+        "component": "src/components/plugins/services/UsageSurface.tsx#UsageSurfaceFixture",
+        "props": {
+          "state": {
+            "status": { "kind": "ready", "contract": "herdr-plugins.usage/v1", "version": "1.2.0" },
+            "quota": {
+              "cache_ttl_seconds": null,
+              "generated_at": null,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "status": "ok",
+                  "detail": null,
+                  "plan": null,
+                  "windows": [],
+                  "checked_at": null,
+                  "fetched_at": null,
+                  "stale": false,
+                  "stale_reason": null,
+                  "reset_credits_available": null,
+                  "cache": null
+                }
+              ],
+              "hubs": []
+            },
+            "quotaError": null
+          },
+          "capability": {
+            "contractOk": true,
+            "contract": "herdr-plugins.usage/v1",
+            "version": "1.2.0",
+            "readOnly": true,
+            "commands": [],
+            "mutationCommands": [],
+            "sources": [
+              { "id": "conversations-index", "kind": "index", "status": "unavailable", "detail": "index build failed" },
+              { "id": "quota", "kind": "plugin", "status": "available", "detail": null }
+            ]
+          },
+          "refreshing": false,
+          "filters": { "provider": "", "from": "", "to": "" },
+          "usage": { "report": null, "error": null, "dimension": "by_provider" },
+          "cost": { "report": null, "error": null },
+          "divergence": { "report": null, "error": null }
+        }
+      },
+      "expect": {
+        "role": [
+          { "role": "alert" }
+        ],
+        "text": [
+          "Conversations index unavailable",
+          "unavailable — index build failed Usage, cost and divergence will be empty",
+          "Quota is unaffected.",
+          "claude"
+        ],
+        "absent_text": [
+          "Usage unavailable",
+          "Loading usage"
+        ]
+      }
+    },
+    {
+      "id": "section-errors",
+      "root": {
+        "component": "src/components/plugins/services/UsageSurface.tsx#UsageSurfaceFixture",
+        "props": {
+          "state": {
+            "status": { "kind": "ready", "contract": "herdr-plugins.usage/v1", "version": "1.0.0" },
+            "quota": { "cache_ttl_seconds": null, "generated_at": null, "providers": [], "hubs": [] },
+            "quotaError": { "summary": "quota rpc timed out", "detail": "deadline exceeded" }
+          },
+          "capability": null,
+          "refreshing": true,
+          "filters": { "provider": "claude", "from": "2025-01-01T00:00", "to": "2025-01-31T23:59" },
+          "usage": {
+            "report": null,
+            "error": { "summary": "usage timed out", "detail": "after 30s" },
+            "dimension": "by_model"
+          },
+          "cost": {
+            "report": null,
+            "error": { "summary": "cost plugin missing", "detail": null }
+          },
+          "divergence": {
+            "report": null,
+            "error": { "summary": "divergence failed", "detail": "bad document" }
+          }
+        }
+      },
+      "expect": {
+        "role": [
+          { "role": "alert", "count": 4 }
+        ],
+        "text": [
+          "Quota failed",
+          "quota rpc timed out — deadline exceeded",
+          "Usage failed",
+          "usage timed out — after 30s",
+          "Cost failed",
+          "cost plugin missing",
+          "Divergence failed",
+          "divergence failed — bad document",
+          "No quota providers reported"
+        ],
+        "absent_text": [
+          "Loading usage",
+          "Usage unavailable"
+        ]
+      }
+    }
+  ]
+}
