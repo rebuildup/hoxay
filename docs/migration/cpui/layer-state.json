@@ -50,108 +50,106 @@
   },
   "scopeApprovals": [
     {
-      "path": "crates/ui-cpui/src/host/bridge.rs",
-      "baseBlob": "ba4a6a5d4123f773c5e4c07fe5c3667b6738577f",
-      "hunkSha256": "bcb0a9911d57f39c359600cbc0ed5d4acf04477d783204e458cbdad1225e5320",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "0f272f65a73fa38e2546ce2515e954140260218a",
+      "hunkSha256": "8142141bf595379772670023d7492d1b08a4e5efb9d271fa2a28ee3454d96fb0",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/host/bridge.rs",
-      "baseBlob": "ba4a6a5d4123f773c5e4c07fe5c3667b6738577f",
-      "hunkSha256": "8ffc42ff87d1a635395d601cfbabe8f52ee17eb707acffb6f3f44c316c0375b0",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "0f272f65a73fa38e2546ce2515e954140260218a",
+      "hunkSha256": "89d19841b26c50d0ab26c7f3a4bd7e4c034a95e2f97f71c58b1dc9ba71d7af6b",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/host/bridge.rs",
-      "baseBlob": "ba4a6a5d4123f773c5e4c07fe5c3667b6738577f",
-      "hunkSha256": "45cc3992df454d8d15f1dc8db0c3e677744c480f6964588387c110236d262236",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "0f272f65a73fa38e2546ce2515e954140260218a",
+      "hunkSha256": "5d2ebe9a1183537b9fdd4a1c5d0f2859058f88ed283426ac733589c4e29b1a7a",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/host/bridge.rs",
-      "baseBlob": "ba4a6a5d4123f773c5e4c07fe5c3667b6738577f",
-      "hunkSha256": "a587384081581264c07b80fde5075c3cc4b488ec418b5a796388cc50a9190c7c",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "0f272f65a73fa38e2546ce2515e954140260218a",
+      "hunkSha256": "67a579d16a9897d83e9920ad01f20d5a636e9f0a9953184f11b1c85c893de2df",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/host/bridge.rs",
-      "baseBlob": "ba4a6a5d4123f773c5e4c07fe5c3667b6738577f",
-      "hunkSha256": "412a6f7637e103fc9f242a62df3dc8eacbfffbcbdd456f776927f4dd9839bdd7",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "0f272f65a73fa38e2546ce2515e954140260218a",
+      "hunkSha256": "08b89d74c0ad8e3add84dd5382bfe83ee66da10ebdfccbae5f7f660bc437997b",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     },
     {
-      "path": "crates/ui-cpui/src/host/bridge.rs",
-      "baseBlob": "ba4a6a5d4123f773c5e4c07fe5c3667b6738577f",
-      "hunkSha256": "04e3712084ae4890a0f94cc705b0d47385ed4c8e73719d4f4d803accf16e679b",
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "0f272f65a73fa38e2546ce2515e954140260218a",
+      "hunkSha256": "7d1c7074080fcbdf610043a2cc620a7b3c34e494d9fffc44348fc52d87b8821e",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
-        }
-      ],
-      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "crates/ui-cpui/src/infra/bridge_status.rs",
-      "baseBlob": "0000000000000000000000000000000000000000",
-      "hunkSha256": "bfd53c7ad4a345e7cbc6a6ad700734102235dd4befc5a21ecc7bb7c9cdb4512e",
-      "category": "foundation",
-      "canonical": [
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
         {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
         }
       ],
-      "reason": "bridge-status.json status writer — Electron reportStatus() parity for external verify (issue #1129; foundation diagnostics plumbing, not surface work)"
-    },
-    {
-      "path": "crates/ui-cpui/src/lib.rs",
-      "baseBlob": "ebf57047d66e96f5ba25268315818f7d0e40305b",
-      "hunkSha256": "c1b31c795f62dc230b861141429c1ffa37e819c6adeff1c9f90908499e076dcd",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/app-shell-layout.md",
-          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
-        }
-      ],
-      "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)"
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
     }
   ],
   "quarantine": {
