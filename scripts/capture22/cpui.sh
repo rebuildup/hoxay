@@ -369,13 +369,15 @@ shot "02-${SCENARIO}-settled"
 # Stale-surface guard (#1015): `screencapture -l` can return the last
 # committed surface instead of the just-presented frame (same flake
 # class as the unpainted-canvas warning in capture-shell.sh). When the
-# scenario waited for a surface settle, the settled shot must differ
-# from the pre-settle initial shot — identical pixels mean the capture
-# path returned a stale frame, so retake once and warn if it persists.
+# surface settle lands BETWEEN the two shots, identical pixels mean
+# the capture path returned a stale frame — retake once and warn if it
+# persists. If the ready marker already predates shot 01 the surface
+# was settled before the initial capture, so identical shots are the
+# expected steady state, not evidence of staleness.
 if [[ "${CPUI_WAIT_SURFACE:-}" == "1" ]]; then
   shot1="$OUT/01-${SCENARIO}-initial.png"
   shot2="$OUT/02-${SCENARIO}-settled.png"
-  if [[ -f "$shot1" && -f "$shot2" ]] && cmp -s "$shot1" "$shot2"; then
+  if [[ -f "$shot1" && -f "$shot2" && -f "$SURFACE_READY_FILE" && "$SURFACE_READY_FILE" -nt "$shot1" ]] && cmp -s "$shot1" "$shot2"; then
     echo "capture-cpui: warning — settled shot identical to initial; possible stale surface capture, retaking" >&2
     sleep 1
     shot "02-${SCENARIO}-settled"
