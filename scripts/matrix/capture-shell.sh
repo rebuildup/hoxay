@@ -478,6 +478,35 @@ run_leg() { # $1 = scenario name (dashes ok), $2 = underscored fn suffix
   "mutate_$fn"
   "spec_$fn"
   write_spec "$sc"
+  # Plugin-surface fixture (#1015 normal-card evidence): surface-gated
+  # scenarios need saved machines for the `Saved machines` card — the
+  # plugin's `list` merges live `herdr machine list --json`, which reads
+  # <XDG_STATE_HOME>/herdr/client/endpoints.json. Seed valid entries for
+  # the leg window and restore afterwards: a persistent seed would flip
+  # every later scenario's sidebar into machine-folder grouping.
+  # Format contract (herdr machine registry): {version:1, ssh:[{id =
+  # 32 lowercase hex, label, target, session, enabled}]} — the
+  # multi-machine scenario below writes the same shape.
+  local endpoints_file="$ISO_STATE/herdr/client/endpoints.json"
+  local endpoints_backup="" endpoints_had=0
+  if [[ "${WAIT_SURFACE:-}" == "1" ]]; then
+    mkdir -p "$ISO_STATE/herdr/client"
+    if [[ -f "$endpoints_file" ]]; then
+      endpoints_backup="$(cat "$endpoints_file")"
+      endpoints_had=1
+    fi
+    cat >"$endpoints_file" <<'JSON'
+{"version":1,"ssh":[{"id":"aa000000000000000000000000000001","label":"fixture-alpha","target":"fixture-alpha.invalid:22","session":"default","enabled":true},{"id":"aa000000000000000000000000000002","label":"fixture-beta","target":"fixture-beta.invalid:22","session":"default","enabled":true}]}
+JSON
+  fi
+  restore_endpoints() {
+    [[ "${WAIT_SURFACE:-}" == "1" ]] || return 0
+    if [[ "$endpoints_had" == "1" ]]; then
+      printf '%s' "$endpoints_backup" >"$endpoints_file"
+    else
+      rm -f "$endpoints_file"
+    fi
+  }
   ELEC_UI_STATE_JSON="$TMP/electron-state-$sc.json" \
   ELEC_VIEWPORT="$SC_VIEWPORT" \
   ELEC_CDP_PORT="$CDP_PORT" \
@@ -583,12 +612,17 @@ elif cpui["status"] == "content":
 else:
     verdict = "invalid-unknown"
 
+try:
+    ui_spec = json.loads(spec_set)
+except Exception:
+    ui_spec = spec_set
+
 doc = {
     "scenario": sc,
     "gitSha": git_sha,
     "session": session,
     "fixture": {"workspaceA": ws_a, "paneA": pane_a, "paneB": pane_b},
-    "uiStateSpec": json.loads(spec_set) if spec_set.startswith("{") else spec_set,
+    "uiStateSpec": ui_spec,
     "surfaceGated": surface_gated,
     "cpui": cpui,
     "electron": elec,
@@ -631,6 +665,7 @@ if e > 500 and c * 5 < e:
         file=sys.stderr,
     )
 PY
+  restore_endpoints
 }
 
 # --- scenario table -------------------------------------------------------
@@ -676,8 +711,12 @@ for sc in "${SCENARIOS[@]}"; do
   # restarted after endpoints.json appears.
   if [[ "$sc" == "multi-machine" && -z "${MATRIX_MULTI_DONE:-}" ]]; then
     mkdir -p "$ISO_STATE/herdr/client"
+    # Valid registry shape ({version:1, 32-hex ids}) — the previous
+    # version-less payload made `herdr machine list` fail catalog
+    # validation, so the unreachable-machine folder state never
+    # actually materialized for either leg.
     cat >"$ISO_STATE/herdr/client/endpoints.json" <<'JSON'
-{"ssh":[{"id":"m-matrix-fixture","label":"matrix-fixture","target":"matrix-fixture.invalid:22","session":"default","enabled":true}]}
+{"version":1,"ssh":[{"id":"bb000000000000000000000000000001","label":"matrix-fixture","target":"matrix-fixture.invalid:22","session":"default","enabled":true}]}
 JSON
     kill_tree "$BRIDGE_PID" bridge-restart
     BRIDGE_PID=""
