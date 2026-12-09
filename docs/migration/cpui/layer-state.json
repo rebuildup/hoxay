@@ -50,146 +50,9 @@
   },
   "scopeApprovals": [
     {
-      "path": "crates/ui-cpui/src/host/terminal.rs",
-      "baseBlob": "4623285cf2d3e7dc16ba7aa04868d94ce5bbe058",
-      "hunkSha256": "81beca8f9cb8c03833965d3d905fb50fb1db4c83c1a63896955d96bfde0342a4",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        },
-        {
-          "path": "docs/design/cpui/window.md",
-          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
-        }
-      ],
-      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "crates/ui-cpui/src/host/terminal.rs",
-      "baseBlob": "4623285cf2d3e7dc16ba7aa04868d94ce5bbe058",
-      "hunkSha256": "7a8d3fe4159a159d9b43e6dc42903c5467611ff84a260135a0f6e6d6bf1a73f3",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        },
-        {
-          "path": "docs/design/cpui/window.md",
-          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
-        }
-      ],
-      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "crates/ui-cpui/src/host/terminal.rs",
-      "baseBlob": "4623285cf2d3e7dc16ba7aa04868d94ce5bbe058",
-      "hunkSha256": "efa19cbd6cf18f5da3b21c8c41380ec6a35cb3bcbee9e52a0bef09e7cc0dddf7",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        },
-        {
-          "path": "docs/design/cpui/window.md",
-          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
-        }
-      ],
-      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "crates/ui-cpui/src/host/terminal.rs",
-      "baseBlob": "4623285cf2d3e7dc16ba7aa04868d94ce5bbe058",
-      "hunkSha256": "9cce5ed37d73ef7bd8100806244f6279ba1f9d520a099c4d4af9fd19567d4dc8",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        },
-        {
-          "path": "docs/design/cpui/window.md",
-          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
-        }
-      ],
-      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "crates/ui-cpui/src/host/terminal.rs",
-      "baseBlob": "4623285cf2d3e7dc16ba7aa04868d94ce5bbe058",
-      "hunkSha256": "d6823d5eff61527641fc36ce12b91b1832cb544f45d3679b0d990701d6b7210d",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        },
-        {
-          "path": "docs/design/cpui/window.md",
-          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
-        }
-      ],
-      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "crates/ui-cpui/src/infra/forensics.rs",
-      "baseBlob": "0e68305852a0e7de9839610b32d70c2052c88a1e",
-      "hunkSha256": "7f30a806113f76e17fc70592efc104effeffcb141b31a9d0966fad57e7746c93",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "src/lib/client/diagProbe.ts",
-          "sha256": "293e3e6d0a028faf1cdbd54e47178a26a7a66d67403ccf78053d4ce6ba4ee1de"
-        }
-      ],
-      "reason": "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "vendor/cpui/PATCH.md",
-      "baseBlob": "d814c025b25c7ca2f7ae0e04c9d9691ad8fe38ee",
-      "hunkSha256": "63694237134b1bdbac5e57368734e8570bb4bf23bd0742dd4957c9356fee3b31",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
-        }
-      ],
-      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "vendor/cpui/src/app/view.rs",
-      "baseBlob": "7dd17db0906dd2091853fb89bad678c9ccb1266b",
-      "hunkSha256": "6cd140775776f8e5884474819c1fdf321d3db03c10e3d595608ec6b4cd599451",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
-        }
-      ],
-      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)"
-    },
-    {
-      "path": "Cargo.lock",
-      "baseBlob": "a3f20103284ac5c57cb6d9df9398dc0cf91c4f1c",
-      "hunkSha256": "6ada4a38adf1dd0c0f674a9864fbdac4abf7b2dabf55930b5615c824bb20abc5",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/app-shell-layout.md",
-          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
-        }
-      ],
-      "reason": "Workspace lockfile update for #1082 plugin-fallback deps and #1085 session-lock deps (libc/windows-sys features)"
-    },
-    {
-      "path": "crates/herdr-bridge/tests/remote_live.rs",
-      "baseBlob": "0000000000000000000000000000000000000000",
-      "hunkSha256": "8ed00da571d0d232d2b5e1e4b11338a19e11f7497835ca5e07058e9fceea1417",
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "69e28bd71726fb8a223b7e49ff5b628a94c3b1d8",
+      "hunkSha256": "b7991584bfe61d996b02e519953b80c4eeb03419b5659b2d5b5c7ec25e3b0b6f",
       "category": "foundation",
       "canonical": [
         {
@@ -197,12 +60,12 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "New env-gated live test driving SessionHub remote/SSH path for the #1081 native remote leg evidence"
+      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
     },
     {
-      "path": "crates/herdr-ui/Cargo.toml",
-      "baseBlob": "9ae15159c697e3feeedb90b9ae72685ed013d9df",
-      "hunkSha256": "3cf5df634b42f6b5333c81d15dd67e02b0f8ef53ed54e6a0494a4d92dbc5ee5c",
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "69e28bd71726fb8a223b7e49ff5b628a94c3b1d8",
+      "hunkSha256": "440f168dba82c41c9f2687a401f5c293ff2619d89a734096d09d43626d2a39ee",
       "category": "foundation",
       "canonical": [
         {
@@ -210,72 +73,85 @@
           "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "herdr-ui manifest: libc (unix) + windows-sys Threading/Foundation features required by the #1085 session instance lock (instance_lock.rs)"
+      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
     },
     {
-      "path": "spikes/src/main.rs",
-      "baseBlob": "c09cf37288edc3fb4e13dbfe4324f867d19f3359",
-      "hunkSha256": "acf1bc41ca3925fc91d1ba5c05856900132d4b5c3c7b051997b8a9f16bdf6d17",
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "69e28bd71726fb8a223b7e49ff5b628a94c3b1d8",
+      "hunkSha256": "fe4eb3c5214543ad808a23d6aa4fdad32107ec24a3be92791f02065b13769ac4",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Spike harness fixes from #1096 test-suite revival: u32 pixel-alpha arithmetic and push() char literal"
+      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
     },
     {
-      "path": "spikes/src/main.rs",
-      "baseBlob": "c09cf37288edc3fb4e13dbfe4324f867d19f3359",
-      "hunkSha256": "8faaa6158de08bca9e93b61e505d41ae63c9faa724e89e1423d71ef31be0a35c",
+      "path": "crates/herdr-bridge/src/plugins.rs",
+      "baseBlob": "69e28bd71726fb8a223b7e49ff5b628a94c3b1d8",
+      "hunkSha256": "fd3fbc16c2ec6b9e92dd18170bf29b74a25c07002efe6c440c6b0d96a766af7c",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Spike harness fixes from #1096 test-suite revival: u32 pixel-alpha arithmetic and push() char literal"
+      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
     },
     {
-      "path": "vendor/cpui/Cargo.lock",
-      "baseBlob": "b49470fa0dfcda858a87b00ba6ba05073bc54102",
-      "hunkSha256": "6dd39c341799908419eb62bb6d2b409f70492995492bcfd859516007e1dcabc8",
+      "path": "crates/herdr-bridge/tests/plugins.rs",
+      "baseBlob": "cbaafb19fa39a65c1d3a60bd5445f0a4fd1d20a8",
+      "hunkSha256": "fa9e2e708006e433afd838e539d3b8e20ff607d6f580920974a3282e647a8ac6",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Vendor manifest sync accompanying #1096 revived-suite workspace changes"
+      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
     },
     {
-      "path": "vendor/cpui/Cargo.lock",
-      "baseBlob": "b49470fa0dfcda858a87b00ba6ba05073bc54102",
-      "hunkSha256": "5cff8c67773f025cf2c865f0318c173831eab6697bf78c120d21b7558cabc190",
+      "path": "crates/herdr-bridge/tests/plugins.rs",
+      "baseBlob": "cbaafb19fa39a65c1d3a60bd5445f0a4fd1d20a8",
+      "hunkSha256": "82b71d5ec2e2f1baf775b61ad1061afb57b9bed3f49fb54eb91558bea3e5418a",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Vendor manifest sync accompanying #1096 revived-suite workspace changes"
+      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
     },
     {
-      "path": "vendor/cpui/Cargo.toml",
-      "baseBlob": "f077d888735eb6221a62ecec5dc48250f1e253a3",
-      "hunkSha256": "edafbcd3bbe03cf2ba8fecf55f2dd19c5490d4d8ba32f7f8a6321d1d4c067e61",
+      "path": "crates/herdr-bridge/tests/plugins.rs",
+      "baseBlob": "cbaafb19fa39a65c1d3a60bd5445f0a4fd1d20a8",
+      "hunkSha256": "a51b15eda68e5af33142e61b69c27f49cbde4c8bbe68e7c05e4b1c8a9ac771c0",
       "category": "foundation",
       "canonical": [
         {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
         }
       ],
-      "reason": "Vendor manifest sync accompanying #1096 revived-suite workspace changes"
+      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/plugins.rs",
+      "baseBlob": "cbaafb19fa39a65c1d3a60bd5445f0a4fd1d20a8",
+      "hunkSha256": "3e594c18ac5ce6aa5083885efef308b362098b521931b8d82d09c11a777ba0e8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Plugin host foundation: legacy src/cli.ts argv fallback for pre-#1061 installs, mirroring pluginCliArgv (#1082)"
     }
   ],
   "quarantine": {
@@ -294,7 +170,7 @@
   "productInputs": [
     {
       "path": "scripts/icons/gen-lucide.ts",
-      "reason": "Generation source for crates/ui-cpui/src/theme/lucide.rs \u2014 changes to the glyph pipeline must be reviewed like product code",
+      "reason": "Generation source for crates/ui-cpui/src/theme/lucide.rs — changes to the glyph pipeline must be reviewed like product code",
       "canonical": [
         {
           "path": "src/shell/panels/RightPanel.tsx",
