@@ -473,6 +473,9 @@ pub(crate) struct Scratch {
     /// sized to the blurred region.
     pub(crate) blur: Vec<u32>,
     pub(crate) blur_tmp: Vec<u32>,
+    /// Reduced-resolution buffer for large-area blurs; see
+    /// [`canvas::blur::gaussian`].
+    pub(crate) blur_small: Vec<u32>,
 }
 
 impl<'b> StrokeRaster<'b> {

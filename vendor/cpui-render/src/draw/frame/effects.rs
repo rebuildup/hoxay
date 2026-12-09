@@ -256,6 +256,7 @@ impl Frame<'_> {
         canvas::blur::gaussian(
             &mut self.scratch.blur,
             &mut self.scratch.blur_tmp,
+            &mut self.scratch.blur_small,
             w,
             h,
             (m - 1) / 2,

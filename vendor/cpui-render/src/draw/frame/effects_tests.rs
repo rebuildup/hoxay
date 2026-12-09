@@ -92,6 +92,32 @@ fn backdrop_blur_softens_only_its_rect() {
     assert_eq!(at(7), 0x0000ff);
 }
 
+/// Above `FULL_RES_PIXELS` the blur runs on a downsampled image; it
+/// must still soften the edge and leave distant pixels untouched.
+#[test]
+fn backdrop_blur_large_area_still_softens() {
+    // 1100×1000 device pixels; the blurred read region exceeds the
+    // full-resolution budget, forcing the downsampled path.
+    let mut renderer = renderer(1100.0, 1000.0);
+    renderer.draw(|frame| {
+        frame.rect(Rect::new(0.0, 0.0, 1100.0, 1000.0), Color::hex(0xff0000));
+        frame.rect(Rect::new(600.0, 0.0, 500.0, 1000.0), Color::hex(0x0000ff));
+        frame.backdrop_blur(Rect::new(0.0, 0.0, 1050.0, 1000.0), 8.0);
+    });
+    let pixels = &renderer.snapshot().unwrap().pixels;
+    let at = |x: usize| pixels[500 * 1100 + x] & 0xff_ffff;
+    // The boundary at x=600 sits inside the blurred rect.
+    let edge = at(600);
+    assert!(
+        edge & 0xff > 0 && edge >> 16 > 0 && edge >> 16 < 0xff,
+        "{edge:06x}"
+    );
+    // Uniform areas survive the round trip exactly, and the strip
+    // outside the blurred rect is never touched.
+    assert_eq!(at(100), 0xff0000);
+    assert_eq!(at(1085), 0x0000ff);
+}
+
 /// Paints the red|blue backdrop and the scrim sequence shared by the
 /// damage-equivalence tests: blur inside `scrim`, then the 60% tint.
 fn scrim_frame(frame: &mut crate::Frame<'_>, scrim: Rect) {
