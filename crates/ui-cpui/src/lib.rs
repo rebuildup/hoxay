@@ -7,6 +7,7 @@
 
 #[path = "state/agent_organize.rs"]
 pub mod agent_organize;
+pub mod appearance;
 #[path = "plugins/activity/artifacts.rs"]
 pub mod artifacts;
 #[path = "plugins/activity/automations.rs"]

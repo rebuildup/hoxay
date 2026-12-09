@@ -2352,6 +2352,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ghostty-config"
+version = "0.0.0"
+
+[[package]]
 name = "gif"
 version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2812,6 +2816,7 @@ dependencies = [
 name = "herdr-ui"
 version = "0.0.0"
 dependencies = [
+ "ghostty-config",
  "gpui",
  "herdr-bridge",
  "libc",
@@ -6783,7 +6788,9 @@ version = "0.0.0"
 dependencies = [
  "cpui",
  "cpui-render",
+ "ghostty-config",
  "herdr-bridge",
+ "image",
  "libc",
  "objc",
  "png 0.17.16",
