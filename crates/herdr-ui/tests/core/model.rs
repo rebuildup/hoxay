@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use herdr_ui::model::{build_shell_model, status_tone, PaneTerminalState, StatusTone};
+use herdr_ui::model::{build_shell_model, ShellModelInput, status_tone, PaneTerminalState, StatusTone};
 use protocol_codec::parse_session_snapshot;
 use serde_json::json;
 
@@ -72,13 +72,15 @@ fn local_machine() -> protocol_codec::MachineInfo {
     .unwrap()
 }
 
-fn fixture() -> (
+type ModelFixture = (
     Vec<protocol_codec::MachineInfo>,
     HashMap<String, protocol_codec::SessionSnapshot>,
     HashMap<String, Vec<String>>,
     HashMap<String, String>,
     HashMap<String, HashMap<String, String>>,
-) {
+);
+
+fn fixture() -> ModelFixture {
     let snap = parse_session_snapshot(&snapshot()).unwrap();
     let mut snapshots = HashMap::new();
     snapshots.insert("local".to_string(), snap);
@@ -105,11 +107,17 @@ fn fixture() -> (
 #[test]
 fn sidebar_lists_workspaces_in_herdr_order() {
     let (machines, snapshots, caps, errors, closed) = fixture();
-    let model = build_shell_model(
-        &machines, &snapshots, &caps, &errors, &closed, "local", None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     assert_eq!(model.sidebar.len(), 1);
     let group = &model.sidebar[0];
     assert_eq!(group.machine.id, "local");
@@ -126,11 +134,17 @@ fn sidebar_lists_workspaces_in_herdr_order() {
 #[test]
 fn content_uses_derive_workspace_defaults() {
     let (machines, snapshots, caps, errors, closed) = fixture();
-    let model = build_shell_model(
-        &machines, &snapshots, &caps, &errors, &closed, "local", None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     let content = model.content.expect("content for selected machine");
     assert_eq!(content.workspace_id.as_deref(), Some("w1"));
     assert_eq!(content.title, "ui-a");
@@ -153,17 +167,17 @@ fn content_uses_derive_workspace_defaults() {
 #[test]
 fn workspace_override_selects_other_workspace() {
     let (machines, snapshots, caps, errors, closed) = fixture();
-    let model = build_shell_model(
-        &machines,
-        &snapshots,
-        &caps,
-        &errors,
-        &closed,
-        "local",
-        Some("w2"),
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: Some("w2"),
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     let content = model.content.unwrap();
     assert_eq!(content.workspace_id.as_deref(), Some("w2"));
     assert_eq!(content.title, "herdr-t3");
@@ -183,17 +197,17 @@ fn missing_layout_falls_back_to_equal_stack() {
     snapshots.insert("local".to_string(), snap);
     let mut caps = HashMap::new();
     caps.insert("local".to_string(), vec![]);
-    let model = build_shell_model(
-        &[local_machine()],
-        &snapshots,
-        &caps,
-        &HashMap::new(),
-        &HashMap::new(),
-        "local",
-        None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &[local_machine()],
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &HashMap::new(),
+        closed_panes: &HashMap::new(),
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     let canvas = &model.content.unwrap().canvas;
     assert_eq!(canvas.len(), 2);
     // Vertical equal stack fallback.
@@ -209,17 +223,17 @@ fn pane_without_terminal_id_is_unavailable_not_faked() {
     let snap = parse_session_snapshot(&snap_v).unwrap();
     let mut snapshots = HashMap::new();
     snapshots.insert("local".to_string(), snap);
-    let model = build_shell_model(
-        &[local_machine()],
-        &snapshots,
-        &HashMap::new(),
-        &HashMap::new(),
-        &HashMap::new(),
-        "local",
-        None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &[local_machine()],
+        snapshots: &snapshots,
+        capabilities: &HashMap::new(),
+        machine_errors: &HashMap::new(),
+        closed_panes: &HashMap::new(),
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     let canvas = &model.content.unwrap().canvas;
     assert_eq!(canvas.len(), 1);
     assert_eq!(canvas[0].pane_id, "w1:p3");
@@ -230,17 +244,17 @@ fn pane_without_terminal_id_is_unavailable_not_faked() {
 fn unadvertised_capabilities_are_surfaced() {
     let (machines, snapshots, _caps, errors, closed) = fixture();
     // Empty capability set = backend advertised nothing (C5.8).
-    let model = build_shell_model(
-        &machines,
-        &snapshots,
-        &HashMap::new(),
-        &errors,
-        &closed,
-        "local",
-        None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &HashMap::new(),
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     let unavailable = &model.content.unwrap().unavailable;
     assert_eq!(unavailable.len(), 5);
     assert!(unavailable.iter().any(|u| u.contains("per-client scroll")));
@@ -249,11 +263,17 @@ fn unadvertised_capabilities_are_surfaced() {
 #[test]
 fn advertised_capabilities_produce_empty_unavailable() {
     let (machines, snapshots, caps, errors, closed) = fixture();
-    let model = build_shell_model(
-        &machines, &snapshots, &caps, &errors, &closed, "local", None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     assert!(model.content.unwrap().unavailable.is_empty());
 }
 
@@ -268,11 +288,17 @@ fn machine_without_snapshot_is_pending_not_dropped() {
         .unwrap(),
     );
     let (_m, snapshots, caps, errors, closed) = fixture();
-    let model = build_shell_model(
-        &machines, &snapshots, &caps, &errors, &closed, "local", None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     assert_eq!(model.sidebar.len(), 2);
     assert_eq!(model.pending_machines, vec!["remote".to_string()]);
     let remote = &model.sidebar[1];
@@ -289,11 +315,17 @@ fn closed_panes_are_marked() {
         "local".to_string(),
         HashMap::from([("w1:p1".to_string(), "attached client".to_string())]),
     );
-    let model = build_shell_model(
-        &machines, &snapshots, &caps, &errors, &closed, "local", None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     let canvas = &model.content.unwrap().canvas;
     assert!(canvas[0].closed);
     assert_eq!(
@@ -348,11 +380,17 @@ fn agents_populate_shelves_in_section_order() {
     let caps = HashMap::new();
     let errors = HashMap::new();
     let closed = HashMap::new();
-    let model = build_shell_model(
-        &machines, &snapshots, &caps, &errors, &closed, "local", None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
 
     // Non-empty shelves only, in AGENT_SECTIONS order: blocked lands
     // in Attention first, then Done, then Working. Idle/Snoozed/
@@ -385,11 +423,17 @@ fn agents_populate_shelves_in_section_order() {
 #[test]
 fn agents_empty_without_agent_records() {
     let (machines, snapshots, caps, errors, closed) = fixture();
-    let model = build_shell_model(
-        &machines, &snapshots, &caps, &errors, &closed, "local", None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     assert!(model.agents.is_empty());
 }
 
@@ -422,17 +466,17 @@ fn shelf_row_set(status: &str, n: usize, focused: Option<usize>) -> Vec<AgentRow
     let mut snapshots = HashMap::new();
     snapshots.insert("local".to_string(), snap);
     let (machines, _, caps, errors, closed) = fixture();
-    let model = build_shell_model(
-        &machines,
-        &snapshots,
-        &caps,
-        &errors,
-        &closed,
-        "local",
-        None,
-        &HashMap::new(),
-        &HashMap::new(),
-    );
+    let model = build_shell_model(ShellModelInput {
+        machines: &machines,
+        snapshots: &snapshots,
+        capabilities: &caps,
+        machine_errors: &errors,
+        closed_panes: &closed,
+        selected_machine: "local",
+        selected_workspace: None,
+        branches: &HashMap::new(),
+        organize: &HashMap::new(),
+    });
     // All rows land in the section `agent_status` maps to; find the
     // shelf holding them.
     let shelf = model

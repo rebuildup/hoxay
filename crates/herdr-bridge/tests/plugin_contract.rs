@@ -278,6 +278,7 @@ impl PluginHost for ScriptedHost {
                 stdout: String::new(),
                 stderr: format!("no scripted exec for {}", argv.join(" ")),
                 timed_out: false,
+                cancelled: false,
                 error: None,
             };
         };
@@ -287,6 +288,7 @@ impl PluginHost for ScriptedHost {
                 stdout: String::new(),
                 stderr: String::new(),
                 timed_out: true,
+                cancelled: false,
                 error: None,
             };
         }
@@ -295,6 +297,7 @@ impl PluginHost for ScriptedHost {
             stdout: step.stdout.clone(),
             stderr: step.stderr.clone(),
             timed_out: false,
+            cancelled: false,
             error: if step.exit.is_none() {
                 step.spawn_error.clone().or_else(|| Some("spawn failed".to_string()))
             } else {

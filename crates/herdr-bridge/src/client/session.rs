@@ -57,7 +57,9 @@ use crate::machines::{
     self, classify_ssh_failure, machine_output_ok, spawn_herdr, tail_chars, MachineInfo,
     MachineKind, MachineStatus, SshFailureKind,
 };
-use crate::plugins::{LocalPluginHost, PluginCallRequest, PluginHost, PluginHostResolver, PluginService};
+use crate::plugins::{
+    LocalPluginHost, PluginCallRequest, PluginHost, PluginHostResolver, PluginOp, PluginService,
+};
 use crate::session::{fetch_snapshot, BridgeSession};
 use crate::{rpc, HerdrError};
 use protocol_codec::{self, ClientFrame};
@@ -854,6 +856,16 @@ struct HubInner {
     info_order: Vec<String>,
     /// Last probe snapshot JSON pushed per machine, for dedupe (#212).
     last_probe: HashMap<String, String>,
+    /// In-flight `plugin_list`/`plugin_call` ops keyed by request id
+    /// (#1102): `plugin_cancel` and machine disconnect set the flag;
+    /// entries are removed when the op's `rpc_result` is sent.
+    plugin_ops: HashMap<String, PluginOpSlot>,
+}
+
+/// One registered plugin request (#1102).
+struct PluginOpSlot {
+    machine: String,
+    cancel: Arc<AtomicBool>,
 }
 
 /// Shared hub state — cloned into every worker thread (machine ops,
@@ -1219,6 +1231,7 @@ impl HubCtx {
                 ..
             } => self.machine_update(id, machine, label.as_deref(), *enabled),
             ClientFrame::PluginList { id, machine, .. } => self.plugin_list(id, machine.as_deref()),
+            ClientFrame::PluginCancel { id, .. } => self.plugin_cancel(id),
             ClientFrame::PluginCall {
                 id,
                 machine,
@@ -1614,6 +1627,38 @@ impl HubCtx {
 
     /* ------------------------- plugin boundary ------------------------- */
 
+    /// Register one plugin request's cancel slot (#1102) — returns the
+    /// `PluginOp` the service call consumes. The entry lives until the
+    /// op's `rpc_result` is sent or `plugin_cancel`/disconnect fires.
+    fn register_plugin_op(&self, id: &str, machine: &str) -> PluginOp {
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.inner.lock().unwrap().plugin_ops.insert(
+            id.to_string(),
+            PluginOpSlot {
+                machine: machine.to_string(),
+                cancel: cancel.clone(),
+            },
+        );
+        PluginOp {
+            id: id.to_string(),
+            cancel: Some(cancel),
+        }
+    }
+
+    fn unregister_plugin_op(&self, id: &str) {
+        self.inner.lock().unwrap().plugin_ops.remove(id);
+    }
+
+    /// `plugin_cancel` (#1102): fire the request's cancel flag. The op
+    /// still settles with a terminal `rpc_result` (`plugin_cancelled`)
+    /// — cancel is fire-and-forget, never an ack channel. Unknown ids
+    /// are ignored (already settled or never registered).
+    fn plugin_cancel(&self, id: &str) {
+        if let Some(slot) = self.inner.lock().unwrap().plugin_ops.remove(id) {
+            slot.cancel.store(true, Ordering::SeqCst);
+        }
+    }
+
     /// Plugin contract frames (ADR-0011): discovery and contract calls
     /// run as argv on the machine's own host — independent of whether
     /// its bridge session is up, but still requiring a resolvable host.
@@ -1624,8 +1669,9 @@ impl HubCtx {
             .unwrap_or(LOCAL_MACHINE)
             .to_string();
         let id = id.to_string();
+        let op = self.register_plugin_op(&id, &machine);
         self.spawn_op(move |ctx| {
-            let frame = match ctx.plugins.list_plugins(&machine) {
+            let frame = match ctx.plugins.list_plugins_lifecycle(&machine, Some(&op)) {
                 Ok(result) => json!({
                     "type": "rpc_result",
                     "id": id,
@@ -1636,6 +1682,7 @@ impl HubCtx {
                 Err(e) => plugin_error_frame(&id, &machine, &e),
             };
             (ctx.send)(frame);
+            ctx.unregister_plugin_op(&id);
         });
     }
 
@@ -1645,8 +1692,9 @@ impl HubCtx {
             .unwrap_or(LOCAL_MACHINE)
             .to_string();
         let id = id.to_string();
+        let op = self.register_plugin_op(&id, &machine);
         self.spawn_op(move |ctx| {
-            let frame = match ctx.plugins.call(&machine, &request) {
+            let frame = match ctx.plugins.call_lifecycle(&machine, &request, Some(&op)) {
                 Ok(result) => json!({
                     "type": "rpc_result",
                     "id": id,
@@ -1657,6 +1705,7 @@ impl HubCtx {
                 Err(e) => plugin_error_frame(&id, &machine, &e),
             };
             (ctx.send)(frame);
+            ctx.unregister_plugin_op(&id);
         });
     }
 
@@ -2088,6 +2137,26 @@ fn disconnect_full(
         guard.pending.remove(machine);
         guard.sessions.remove(machine)
     };
+    // #1102: disconnect cancels every in-flight plugin op for the
+    // machine — the ops still settle with `plugin_cancelled` results,
+    // but queue waits, stage boundaries and local execs abort instead
+    // of running to their deadlines against a dead endpoint.
+    let cancelled_ops: Vec<Arc<AtomicBool>> = {
+        let mut guard = inner.lock().unwrap();
+        let ids: Vec<String> = guard
+            .plugin_ops
+            .iter()
+            .filter(|(_, slot)| slot.machine == machine)
+            .map(|(id, _)| id.clone())
+            .collect();
+        ids.iter()
+            .filter_map(|id| guard.plugin_ops.remove(id))
+            .map(|slot| slot.cancel)
+            .collect()
+    };
+    for flag in cancelled_ops {
+        flag.store(true, Ordering::SeqCst);
+    }
     if let Some(s) = session {
         s.close();
     }

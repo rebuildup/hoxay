@@ -93,6 +93,56 @@ describe("CPUI freeze scope", () => {
     approve(base, layoutHunk);
     expect(checkChanges(base, base, [change(layoutHunk)], () => "changed canonical").join()).toContain("STALE_CANONICAL");
   });
+  // #1071 2026-12-07 repair contract: canonical drift is checked only
+  // for approvals/inputs the candidate diff actually uses. Consumed
+  // approvals whose hunks can no longer appear must not deadlock
+  // unrelated changes or approval-set replacement.
+  test("unused stale approvals do not block unrelated or state-only diffs", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    approve(base, "@@\n-old\n", "foundation", "vendor/cpui/src/app/view.rs");
+    // Every canonical read drifts — but no diff hunk consults them.
+    expect(checkChanges(base, base, [change("@@\n+docs only\n", "docs/design/x.md")], () => "drifted")).toEqual([]);
+    expect(checkChanges(base, base, [], () => "drifted")).toEqual([]);
+  });
+  test("a stale approval that matches a changed hunk still fails", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    // Canonical drift on the USED approval's evidence fails closed.
+    expect(checkChanges(base, base, [change(layoutHunk)], () => "drifted").join()).toContain("STALE_CANONICAL");
+    // And an unrelated fresh approval cannot launder it: the matched
+    // approval's own canonical is what gets checked.
+    approve(base, "@@\n-1\n+2\n", "foundation", "crates/ui-cpui/src/host/terminal.rs");
+    const errs = checkChanges(base, base, [change(layoutHunk)], (p) => (p === canonicalPath ? "drifted" : canonical)).join();
+    expect(errs).toContain("STALE_CANONICAL");
+  });
+  test("stale canonical on a used content approval fails; unused does not", () => {
+    const grainBlob = { headBlob: "c".repeat(40) };
+    const base = contract();
+    approveContent(base, "assets_cpui_surface-grain.png", grainBlob);
+    approveContent(base, "assets_cpui_other.png", { baseBlob: "1".repeat(40), headBlob: "2".repeat(40) });
+    const grain = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+    // Used approval's canonical drifted → fail.
+    expect(checkChanges(base, base, [grain], () => "drifted").join()).toContain("STALE_CANONICAL");
+    // Only the unused approval's canonical drifts → the used one is fresh.
+    const base2 = contract();
+    approveContent(base2, "assets_cpui_surface-grain.png", grainBlob);
+    approveContent(base2, "assets_cpui_other.png", { baseBlob: "1".repeat(40), headBlob: "2".repeat(40) });
+    base2.contentApprovals![1]!.canonical = [{ path: canonicalPath, sha256: digest("stale") }];
+    expect(checkChanges(base2, base2, [grain], () => canonical)).toEqual([]);
+  });
+  test("declared product input canonical is checked only when the input changes", () => {
+    const base = contract();
+    base.productInputs = [{ path: "scripts/gen-lucide-icons.ts", reason: "generates lucide.rs", canonical: [{ path: canonicalPath, sha256: digest("stale") }] }];
+    // Input untouched → stale declaration is inert.
+    expect(checkChanges(base, base, [change("@@\n+docs\n", "docs/design/x.md")], () => canonical)).toEqual([]);
+    // Input changed → declaration canonical drift fails closed.
+    const genChange: Change = { ...change("@@\n-old\n+new\n", "scripts/gen-lucide-icons.ts") };
+    approveContent(base, "scripts/gen-lucide-icons.ts", { baseBlob: "a".repeat(40), headBlob: "b".repeat(40) });
+    base.contentApprovals![0]!.canonical = [{ path: canonicalPath, sha256: digest(canonical) }];
+    const errs = checkChanges(base, base, [genChange], () => "drifted").join();
+    expect(errs).toContain("STALE_CANONICAL");
+  });
   test("ledger diffs, old PASS and fabricated acceptance do not unfreeze", () => {
     const base = contract();
     const head = state();

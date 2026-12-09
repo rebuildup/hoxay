@@ -21,6 +21,7 @@
  *   bun quality/terminal-parity/run.ts gui --cdp-port N --session NAME [--out DIR]
  *   bun quality/terminal-parity/run.ts tui --session NAME [--out DIR]
  *   bun quality/terminal-parity/run.ts soak-gui --cdp-port N --session NAME [--duration-ms M] [--interval-ms M]
+ *   bun quality/terminal-parity/run.ts soak-native --session NAME [--duration-ms M] [--interval-ms M]
  *   bun quality/terminal-parity/run.ts soak-tui --session NAME [--duration-ms M] [--interval-ms M]
  */
 import { execFileSync } from "node:child_process";
@@ -66,7 +67,7 @@ import {
   type Side,
   type WorkflowReport,
 } from "./lib/drivers/workflow.ts";
-import { startNativeHost, type NativeHost } from "./lib/drivers/native.ts";
+import { createNativeClient, startNativeHost, type NativeHost } from "./lib/drivers/native.ts";
 import {
   seedWorkflowFixture,
   workflowTasks,
@@ -876,6 +877,100 @@ export async function soakTui(
   };
 }
 
+/**
+ * Sustained-use leg for the native (GPUI) product path.
+ *
+ * The GPUI shell is the macOS default path, so its long-run behaviour is
+ * part of the release acceptance. The Electron soak drives the app over
+ * CDP; the native shell has no CDP surface, so this leg drives it through
+ * the same conformance transport the workflow leg uses
+ * (`herdr-parity-host`, issue #809) and measures the same quantity: does
+ * a routine operation still take effect after the client has been
+ * attached for a long time.
+ *
+ * Every probe is deadline-bounded — a hang is a failure, never a slow
+ * success. The liveness bound is deliberately looser than the 2 s
+ * operation contract the gui phase enforces: the probe measures hangs,
+ * not latency.
+ */
+export async function soakNative(
+  session: string,
+  fixture: Fixture,
+  durationMs: number,
+  intervalMs: number,
+  nativeBin?: string | undefined,
+): Promise<PhaseResult> {
+  const failures: string[] = [];
+  const probes: { at: number; ok: boolean; ms?: number }[] = [];
+  const bin =
+    nativeBin ??
+    process.env.HERDR_PARITY_HOST_BIN ??
+    join(import.meta.dir, "..", "..", "target", "debug", "herdr-parity-host");
+  const host = await startNativeHost({ binPath: bin });
+  const client = createNativeClient(host);
+  const [a, b] = fixture.panes;
+  let toggle = false;
+  try {
+    // Readiness: the client has to show the fixture workspaces before a
+    // probe measures anything. The workspace rows are the honest signal —
+    // an empty list means the client has not connected yet.
+    const readyBy = Date.now() + 30_000;
+    let ready = false;
+    while (Date.now() < readyBy) {
+      const rows = (await host
+        .call("observe", { assert: "state.workspaces" })
+        .then((r) => (r.ok ? r.value : null))
+        .catch(() => null)) as { workspace_id: string }[] | null;
+      if (rows && rows.length > 0) {
+        ready = true;
+        break;
+      }
+      await sleep(500);
+    }
+    if (!ready) {
+      failures.push("the native client never became operable for soak (30s bound)");
+      return {
+        phase: "stability.native-soak",
+        pass: false,
+        failures,
+        details: { durationMs, intervalMs, probes: 0 },
+      };
+    }
+    const deadline = Date.now() + durationMs;
+    while (Date.now() < deadline) {
+      const t0 = Date.now();
+      try {
+        // Alternate workspace switches — the heaviest routine operation,
+        // and the one #649 observed stalling in the packaged app.
+        const target = toggle && a && b ? b : a;
+        toggle = !toggle;
+        if (target) {
+          await client.selectWorkspace(target.label, target.workspaceId);
+        }
+        // The client must still answer after the switch: a wedged
+        // bridge shows up here as a failed observe, not as a slow switch.
+        const text = await client.visibleText();
+        if (typeof text !== "string") throw new Error("the native client returned no visible text");
+        probes.push({ at: Date.now(), ok: true, ms: Date.now() - t0 });
+      } catch (e) {
+        probes.push({ at: Date.now(), ok: false });
+        failures.push(
+          `native soak probe at +${Date.now() - (deadline - durationMs)}ms: ${(e as Error).message}`,
+        );
+      }
+      await sleep(intervalMs);
+    }
+  } finally {
+    await host.close();
+  }
+  return {
+    phase: "stability.native-soak",
+    pass: failures.length === 0,
+    failures,
+    details: { durationMs, intervalMs, probes: probes.length },
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* workflow phase (behavioural comparison)                              */
 /* ------------------------------------------------------------------ */
@@ -1403,6 +1498,25 @@ async function main(): Promise<number> {
       );
       break;
     }
+    case "soak-native": {
+      const session = opts["session"] ?? "ht3paritynative";
+      const fixturePath = opts["fixture"] ?? process.env.HERDR_T3_FIXTURE;
+      // Re-seeding here would close the workspaces the attached client is
+      // displaying — reuse the fixture the wrapper already seeded.
+      const fixture = fixturePath
+        ? (JSON.parse(await Bun.file(fixturePath).text()) as Fixture)
+        : await seedFixture({ session });
+      phases.push(
+        await soakNative(
+          session,
+          fixture,
+          Number(opts["duration-ms"] ?? 600_000),
+          Number(opts["interval-ms"] ?? 5_000),
+          opts["native-bin"],
+        ),
+      );
+      break;
+    }
     case "seed-workflow": {
       const session = opts["session"] ?? "ht3paritywf";
       const ctx = makeCtx(session, join("/tmp", `parity-workflow-${session}`), {});
@@ -1459,7 +1573,7 @@ async function main(): Promise<number> {
     }
     default:
       console.error(
-        "usage: run.ts <capability|efficiency|floor|gui|tui|pane-ops|workflow|seed-workflow|soak-gui|soak-tui|all> [options]",
+        "usage: run.ts <capability|efficiency|floor|gui|tui|pane-ops|workflow|seed-workflow|soak-gui|soak-tui|soak-native|all> [options]",
       );
       return 2;
   }

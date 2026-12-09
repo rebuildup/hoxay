@@ -321,6 +321,12 @@ pub fn is_client_frame(value: &Value) -> bool {
         Some("plugin_list") => {
             matches!(frame.get("id"), Some(Value::String(_))) && machine_ok(frame)
         }
+        Some("plugin_cancel") => {
+            // #1102: cancel is keyed by the request id alone — the hub
+            // registry maps id → (machine, flag), so no machine field
+            // is required or consulted.
+            matches!(frame.get("id"), Some(Value::String(_)))
+        }
         Some("plugin_call") => {
             matches!(frame.get("id"), Some(Value::String(_)))
                 && machine_ok(frame)
@@ -987,6 +993,11 @@ pub enum ClientFrame {
         id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         machine: Option<String>,
+        #[serde(flatten)]
+        extra: JsonMap,
+    },
+    PluginCancel {
+        id: String,
         #[serde(flatten)]
         extra: JsonMap,
     },

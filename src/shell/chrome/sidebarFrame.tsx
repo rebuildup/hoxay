@@ -1,7 +1,7 @@
 /*
  * Sidebar chrome — port of T3 Code's components/sidebar/SidebarChrome.tsx
  * structure (issue #83, ADR-0008): topbar-height drag-region header with
- * brand + Electron history navigation + environment-identification pill,
+ * brand + Electron history navigation + env-identification pill,
  * and a footer utility icon row.
  * Local changes: hoxay brand, real bridge machines for the pill, no
  * i18n/update-pill/undo-notice subsystems.

@@ -99,9 +99,9 @@ fn frame_types(frames: &[Value]) -> Vec<String> {
 #[test]
 fn attach_pending_pane_mounts_terminal_and_subscribes() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         // w1 is the selected workspace: exactly its one pane mounts.
@@ -130,14 +130,14 @@ fn attach_pending_pane_mounts_terminal_and_subscribes() {
 #[test]
 fn no_terminal_pane_keeps_placeholder() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) = cx.add_window_view(|window, cx| {
+    let (view, vcx) = cx.add_window_view(|window, cx| {
         AppView::with_model(
             window,
             cx,
             fixture_with_panes(vec![pane_json("w1:p1", "w1:t1", "w1", None)]),
         )
     });
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert_eq!(v.terminal_count(), 0);
@@ -156,8 +156,8 @@ fn closed_pane_does_not_mount() {
         .entry("local".to_string())
         .or_default()
         .insert("w1:p1".to_string(), "pane exited".to_string());
-    let (view, mut vcx) = cx.add_window_view(|window, cx| AppView::with_model(window, cx, data));
-    redraw(&mut vcx);
+    let (view, vcx) = cx.add_window_view(|window, cx| AppView::with_model(window, cx, data));
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert_eq!(v.terminal_count(), 0);
@@ -167,9 +167,9 @@ fn closed_pane_does_not_mount() {
 #[test]
 fn workspace_switch_detaches_and_remounts() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // Switch to w2 — w1's terminal detaches, w2's mounts.
     let bounds = vcx
@@ -183,7 +183,7 @@ fn workspace_switch_detaches_and_remounts() {
         },
         Modifiers::none(),
     );
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert_eq!(v.terminal_count(), 1);
@@ -204,9 +204,9 @@ fn workspace_switch_detaches_and_remounts() {
 #[test]
 fn terminal_input_reaches_frame_ledger() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // Paste through the real surface → engine-encoded bytes →
     // `on_input` → egress → `terminal_input` frame (fixture link is
@@ -246,9 +246,9 @@ fn wheel_scroll_sends_terminal_scroll_frame() {
     // frame — it must never fall through to the engine's local scroll,
     // which is what left `offset_from_bottom` frozen (#638).
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     let entity = view.read_with(&vcx.cx, |v, _| {
         v.terminal_entity("local", "w1:p1").expect("mounted")
@@ -315,9 +315,9 @@ fn mouse_press_sends_terminal_mouse_frame() {
     // parallel with local selection exactly like the TS surface; the
     // server gates it on the pane's mouse mode.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     let entity = view.read_with(&vcx.cx, |v, _| {
         v.terminal_entity("local", "w1:p1").expect("mounted")
@@ -373,9 +373,9 @@ fn mounted_terminal_gets_full_ansi_ramp() {
     // (`FALLBACK_ANSI`/`FALLBACK_ANSI_LIGHT` ported into
     // `Palette::terminal_ansi`) — not the old 16×`#000000` stub.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         let colors = v
@@ -402,9 +402,9 @@ fn palette_change_repushes_surface_colors() {
     // into every mounted surface without remounting (scrollback and
     // attach state survive).
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // Sentinel palette — proves the push happened regardless of which
     // appearance the headless window reports.
@@ -437,7 +437,7 @@ fn palette_change_repushes_surface_colors() {
     // The render pass itself re-pushes the *real* window palette —
     // this is the same pass that carries an OS appearance flip into
     // `set_colors` (issue #644), so the sentinel is replaced.
-    redraw(&mut vcx);
+    redraw(vcx);
     view.read_with(&vcx.cx, |v, _| {
         let colors = v
             .terminal_colors("local", "w1:p1")
@@ -453,15 +453,15 @@ fn attached_client_close_offers_takeover_and_resubscribes() {
     // clicking it clears the closed mark and the remount's
     // `subscribe_terminal` carries `takeover: true`.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.update(&mut vcx.cx, |v, cx| {
         v.inject_terminal_closed("local", "w1:p1", "attached client");
         cx.notify();
     });
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert_eq!(v.terminal_count(), 0);
@@ -484,7 +484,7 @@ fn attached_client_close_offers_takeover_and_resubscribes() {
         },
         Modifiers::none(),
     );
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert_eq!(v.terminal_count(), 1);
@@ -508,9 +508,9 @@ fn awaiting_input_badge_and_send_enter() {
     // live screen's bottom rows shows the badge, and Send Enter emits
     // a real Enter keystroke through the egress-gated input path.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     let entity = view.read_with(&vcx.cx, |v, _| {
         v.terminal_entity("local", "w1:p1").expect("mounted")
@@ -530,7 +530,7 @@ fn awaiting_input_badge_and_send_enter() {
         );
     });
     entity.update(&mut vcx.cx, |_, cx| cx.notify());
-    redraw(&mut vcx);
+    redraw(vcx);
 
     assert!(vcx.debug_bounds(sel("terminal.awaiting-input")).is_some());
     let enter_bounds = vcx
@@ -566,9 +566,9 @@ fn awaiting_input_badge_and_send_enter() {
 #[test]
 fn awaiting_input_badge_clears_on_redraw() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     let entity = view.read_with(&vcx.cx, |v, _| {
         v.terminal_entity("local", "w1:p1").expect("mounted")
@@ -580,7 +580,7 @@ fn awaiting_input_badge_clears_on_redraw() {
             .expect("attach write");
     });
     entity.update(&mut vcx.cx, |_, cx| cx.notify());
-    redraw(&mut vcx);
+    redraw(vcx);
     assert!(vcx.debug_bounds(sel("terminal.awaiting-input")).is_some());
 
     // The app redraws after the keypress — the prompt row is replaced
@@ -592,7 +592,7 @@ fn awaiting_input_badge_clears_on_redraw() {
             .expect("attach write");
     });
     entity.update(&mut vcx.cx, |_, cx| cx.notify());
-    redraw(&mut vcx);
+    redraw(vcx);
     entity.read_with(&vcx.cx, |tv, _| {
         assert_eq!(tv.surface().borrow().awaiting_prompt(), None);
     });
@@ -612,9 +612,9 @@ fn awaiting_input_badge_clears_on_redraw() {
 #[test]
 fn detach_unregisters_memory_probes() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     let sessions = |v: &AppView| -> Option<u64> {
         v.memory_diagnostics_json()
@@ -633,7 +633,7 @@ fn detach_unregisters_memory_probes() {
         v.inject_terminal_closed("local", "w1:p1", "pane exited");
         cx.notify();
     });
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert_eq!(v.terminal_count(), 0);
@@ -652,15 +652,15 @@ fn non_attached_client_close_has_no_takeover_but_revives_on_remount() {
     // dies with the unmounted component), so returning to the
     // workspace mounts fresh and resubscribes.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.update(&mut vcx.cx, |v, cx| {
         v.inject_terminal_closed("local", "w1:p1", "pane exited");
         cx.notify();
     });
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| assert_eq!(v.terminal_count(), 0));
     assert!(vcx.debug_bounds(sel("pane.takeover.w1:p1")).is_none());
@@ -677,7 +677,7 @@ fn non_attached_client_close_has_no_takeover_but_revives_on_remount() {
         },
         Modifiers::none(),
     );
-    redraw(&mut vcx);
+    redraw(vcx);
 
     // Back to w1 — the closed mark was pruned on unmount, so the pane
     // remounts and resubscribes like a fresh TS mount.
@@ -692,7 +692,7 @@ fn non_attached_client_close_has_no_takeover_but_revives_on_remount() {
         },
         Modifiers::none(),
     );
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         assert_eq!(v.terminal_count(), 1);
@@ -714,9 +714,9 @@ fn memory_host_events_drive_degraded_status() {
     use terminal_render::memory_host::MemoryHostEvent;
 
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.update(&mut vcx.cx, |v, _| {
         assert!(!v.memory_degraded());
@@ -759,9 +759,9 @@ fn memory_host_events_drive_degraded_status() {
 #[test]
 fn mounted_terminal_has_scrollback_cap_pair() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.read_with(&vcx.cx, |v, _| {
         let (lines, bytes) = v
@@ -785,9 +785,9 @@ fn mounted_terminal_has_scrollback_cap_pair() {
 #[test]
 fn font_probe_is_cached_across_painted_frames() {
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     let entity = view.read_with(&vcx.cx, |v, _| {
         v.terminal_entity("local", "w1:p1")
@@ -805,7 +805,7 @@ fn font_probe_is_cached_across_painted_frames() {
 
     // More painted frames, same inputs — no re-shaping.
     for _ in 0..3 {
-        paint(&mut vcx, &view);
+        paint(vcx, &view);
     }
     let steady = entity.read_with(&vcx.cx, |v, _| v.font_probe_recomputes());
     assert_eq!(
@@ -821,11 +821,11 @@ fn font_probe_is_cached_across_painted_frames() {
             .set_font(Some("menlo".to_string()), Some(20.0), None)
             .expect("set_font");
     });
-    paint(&mut vcx, &view);
+    paint(vcx, &view);
     let changed = entity.read_with(&vcx.cx, |v, _| v.font_probe_recomputes());
     assert_eq!(changed, first + 1, "font change re-probes once");
 
-    paint(&mut vcx, &view);
+    paint(vcx, &view);
     let after = entity.read_with(&vcx.cx, |v, _| v.font_probe_recomputes());
     assert_eq!(after, changed, "the new probe is cached too");
 }
@@ -843,23 +843,25 @@ fn link_probe_debounces_into_resolve_rpc() {
     // TS `onLinkPointerMove`: the hover cell is debounced 120 ms, then
     // `pane.link.resolve` goes out with `{pane_id, col, viewport_row}`.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.update(&mut vcx.cx, |v, _| {
         v.inject_link_probe("local", "w1:p1", Some((4, 2)));
-    });
-    // Inside the debounce window nothing is sent.
-    view.update(&mut vcx.cx, |v, _| {
+        // Sync in the same update: elapsed since inject is microseconds,
+        // far inside the 120 ms debounce — no wall-clock sleep, so host
+        // load cannot age the probe past the window mid-assert (#1086).
         assert!(!v.sync_terminal_links());
     });
     view.read_with(&vcx.cx, |v, _| {
         assert!(rpc_method(&v.terminal_frames("local", "w1:p1"), "pane.link.resolve").is_none());
     });
 
-    std::thread::sleep(std::time::Duration::from_millis(150));
+    // Age the probe past the debounce deterministically, then the next
+    // sync fires the resolve — no fixed sleep to race under load.
     view.update(&mut vcx.cx, |v, _| {
+        v.backdate_link_probe("local", "w1:p1");
         let _ = v.sync_terminal_links();
     });
     view.read_with(&vcx.cx, |v, _| {
@@ -896,9 +898,9 @@ fn link_resolve_result_installs_regions_and_leave_clears() {
     // press suppression; probe `None` (pointer leave) clears them —
     // the TS `setLinkHover`/`clearLinkHover` pair.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.update(&mut vcx.cx, |v, _| {
         v.inject_link_probe("local", "w1:p1", Some((4, 2)));
@@ -951,7 +953,7 @@ fn link_resolve_result_installs_regions_and_leave_clears() {
             .iter()
             .filter(|f| f.get("method").and_then(Value::as_str) == Some("pane.link.resolve"))
             .filter_map(|f| f.get("id").and_then(Value::as_str).map(str::to_string))
-            .last()
+            .next_back()
     });
     view.update(&mut vcx.cx, |v, cx| {
         v.inject_link_result(&id2.unwrap(), true, Some(json!({"regions": []})), cx);
@@ -966,9 +968,9 @@ fn stale_resolve_result_is_dropped() {
     // The TS `link.token` guard: a resolve answer that lands after the
     // pointer moved to another cell must not install regions.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     view.update(&mut vcx.cx, |v, _| {
         v.inject_link_probe("local", "w1:p1", Some((4, 2)));
@@ -1008,9 +1010,9 @@ fn link_gesture_sends_focus_and_activate() {
     // `pane.link.activate` rpc; the result's `url` queues for
     // `open_url` (drained by `take_link_urls`, the `cx`-owning caller).
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     let entity = view.read_with(&vcx.cx, |v, _| {
         v.terminal_entity("local", "w1:p1").expect("mounted")
@@ -1128,9 +1130,9 @@ fn multiline_insert_text_routes_pane_send_input() {
     // DECSET state for the engine to encode from), never as raw
     // `terminal_input` bytes that would execute line-by-line.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     let entity = view.read_with(&vcx.cx, |v, _| {
         v.terminal_entity("local", "w1:p1").expect("mounted")
@@ -1177,9 +1179,9 @@ fn single_line_insert_text_stays_on_input_path() {
     // Non-paste insertText (IME-less single-line text) keeps the
     // engine-encoded attach path — only newline-bearing text is a paste.
     let mut cx = TestAppContext::single();
-    let (view, mut vcx) =
+    let (view, vcx) =
         cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()));
-    redraw(&mut vcx);
+    redraw(vcx);
 
     let entity = view.read_with(&vcx.cx, |v, _| {
         v.terminal_entity("local", "w1:p1").expect("mounted")

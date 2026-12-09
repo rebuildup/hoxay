@@ -204,7 +204,23 @@ const RECONNECT_MAX_MS = 30_000;
 const RECONNECT_JITTER_MS = 250;
 let reconnectAttempts = 0;
 
+/*
+ * Plugin frames (`plugin_list`/`plugin_call`) are deferred until the
+ * first local snapshot lands (+ a small delay), with a fallback deadline
+ * when no snapshot ever arrives (issue #1098). Startup plugin discovery
+ * is pathologically slow on Windows — `plugin_list` alone measured
+ * ~16-20s — and the 12 plugin stores all refresh the moment machines
+ * come online, so the burst sits on the spawn->operable critical path.
+ * Plugin surfaces cannot render meaningfully before the first snapshot
+ * anyway, so holding their RPCs back costs nothing user-visible.
+ */
+let bridgeOpenAt = 0;
+let firstLocalSnapshotAt = 0;
+const PLUGIN_POST_SNAPSHOT_DELAY_MS = 500;
+const PLUGIN_FALLBACK_DELAY_MS = 15_000;
+
 function notifyStatus(state: "connecting" | "open" | "closed"): void {
+  if (state === "open" && bridgeOpenAt === 0) bridgeOpenAt = Date.now();
   for (const listener of statusListeners) listener(state);
 }
 
@@ -223,6 +239,13 @@ function handleFrame(frame: ServerFrame): void {
       // live session; fetchSession callers waiting for a real session must
       // not resolve on them.
       const probe = frame.type === "snapshot" && frame.probe === true;
+      if (
+        machine === LOCAL_MACHINE &&
+        firstLocalSnapshotAt === 0 &&
+        !probe
+      ) {
+        firstLocalSnapshotAt = Date.now();
+      }
       const detail = frame.detail === "summary" ? ("summary" as const) : undefined;
       for (const listener of wsListeners) listener(frame.snapshot, machine, probe || undefined, detail);
       return;
@@ -598,8 +621,21 @@ function machineCommand(frame: ClientFrame, timeoutMs?: number): Promise<unknown
     rpcWaiters.set(id, { resolve, reject, ...(timer !== null ? { timer } : {}) });
     // machine_* frames carry their own correlation id.
     (frame as { id: string }).id = id;
-    if (ipc) ipc.sendFrame(frame);
-    else ws?.send(JSON.stringify(frame));
+    const send = () => {
+      if (ipc) ipc.sendFrame(frame);
+      else ws?.send(JSON.stringify(frame));
+    };
+    if (frame.type === "plugin_list" || frame.type === "plugin_call") {
+      const readyAt =
+        firstLocalSnapshotAt > 0
+          ? firstLocalSnapshotAt + PLUGIN_POST_SNAPSHOT_DELAY_MS
+          : bridgeOpenAt + PLUGIN_FALLBACK_DELAY_MS;
+      const wait = readyAt - Date.now();
+      if (wait > 0) setTimeout(send, wait);
+      else send();
+    } else {
+      send();
+    }
   });
 }
 
