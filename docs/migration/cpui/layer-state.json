@@ -172,6 +172,110 @@
         }
       ],
       "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)"
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "a3f20103284ac5c57cb6d9df9398dc0cf91c4f1c",
+      "hunkSha256": "6ada4a38adf1dd0c0f674a9864fbdac4abf7b2dabf55930b5615c824bb20abc5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Workspace lockfile update for #1082 plugin-fallback deps and #1085 session-lock deps (libc/windows-sys features)"
+    },
+    {
+      "path": "crates/herdr-bridge/tests/remote_live.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "8ed00da571d0d232d2b5e1e4b11338a19e11f7497835ca5e07058e9fceea1417",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "New env-gated live test driving SessionHub remote/SSH path for the #1081 native remote leg evidence"
+    },
+    {
+      "path": "crates/herdr-ui/Cargo.toml",
+      "baseBlob": "9ae15159c697e3feeedb90b9ae72685ed013d9df",
+      "hunkSha256": "3cf5df634b42f6b5333c81d15dd67e02b0f8ef53ed54e6a0494a4d92dbc5ee5c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "herdr-ui manifest: libc (unix) + windows-sys Threading/Foundation features required by the #1085 session instance lock (instance_lock.rs)"
+    },
+    {
+      "path": "spikes/src/main.rs",
+      "baseBlob": "c09cf37288edc3fb4e13dbfe4324f867d19f3359",
+      "hunkSha256": "acf1bc41ca3925fc91d1ba5c05856900132d4b5c3c7b051997b8a9f16bdf6d17",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Spike harness fixes from #1096 test-suite revival: u32 pixel-alpha arithmetic and push() char literal"
+    },
+    {
+      "path": "spikes/src/main.rs",
+      "baseBlob": "c09cf37288edc3fb4e13dbfe4324f867d19f3359",
+      "hunkSha256": "8faaa6158de08bca9e93b61e505d41ae63c9faa724e89e1423d71ef31be0a35c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Spike harness fixes from #1096 test-suite revival: u32 pixel-alpha arithmetic and push() char literal"
+    },
+    {
+      "path": "vendor/cpui/Cargo.lock",
+      "baseBlob": "b49470fa0dfcda858a87b00ba6ba05073bc54102",
+      "hunkSha256": "6dd39c341799908419eb62bb6d2b409f70492995492bcfd859516007e1dcabc8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendor manifest sync accompanying #1096 revived-suite workspace changes"
+    },
+    {
+      "path": "vendor/cpui/Cargo.lock",
+      "baseBlob": "b49470fa0dfcda858a87b00ba6ba05073bc54102",
+      "hunkSha256": "5cff8c67773f025cf2c865f0318c173831eab6697bf78c120d21b7558cabc190",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendor manifest sync accompanying #1096 revived-suite workspace changes"
+    },
+    {
+      "path": "vendor/cpui/Cargo.toml",
+      "baseBlob": "f077d888735eb6221a62ecec5dc48250f1e253a3",
+      "hunkSha256": "edafbcd3bbe03cf2ba8fecf55f2dd19c5490d4d8ba32f7f8a6321d1d4c067e61",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendor manifest sync accompanying #1096 revived-suite workspace changes"
     }
   ],
   "quarantine": {
@@ -190,7 +294,7 @@
   "productInputs": [
     {
       "path": "scripts/icons/gen-lucide.ts",
-      "reason": "Generation source for crates/ui-cpui/src/theme/lucide.rs — changes to the glyph pipeline must be reviewed like product code",
+      "reason": "Generation source for crates/ui-cpui/src/theme/lucide.rs \u2014 changes to the glyph pipeline must be reviewed like product code",
       "canonical": [
         {
           "path": "src/shell/panels/RightPanel.tsx",
