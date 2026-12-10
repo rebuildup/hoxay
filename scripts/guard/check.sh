@@ -124,6 +124,13 @@ if [ -d "$tools_bin" ]; then
   export PATH
 fi
 
+# Guard's clippy external check runs cargo in offline mode; warm the
+# registry first so a cold CI runner does not fail on missing crates.
+if [ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1 \
+  && cargo clippy --version >/dev/null 2>&1; then
+  cargo fetch --locked >/dev/null 2>&1 || cargo fetch >/dev/null
+fi
+
 # --- effective config -----------------------------------------------------
 config_dir="$CACHE_DIR/config"
 mkdir -p "$config_dir"
