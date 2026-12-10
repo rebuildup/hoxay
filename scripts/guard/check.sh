@@ -124,11 +124,29 @@ if [ -d "$tools_bin" ]; then
   export PATH
 fi
 
-# Guard's clippy external check runs cargo in offline mode; warm the
-# registry first so a cold CI runner does not fail on missing crates.
-if [ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1 \
-  && cargo clippy --version >/dev/null 2>&1; then
-  cargo fetch --locked >/dev/null 2>&1 || cargo fetch >/dev/null
+# Guard's clippy external check runs `cargo clippy --offline` once per
+# Cargo workspace discovered in the index (vendor/ trees are skipped by
+# the adapter). Warm every non-vendor workspace root so a cold CI runner
+# does not fail closed on missing crates; member manifests resolve to
+# their workspace root, so only manifests declaring `[workspace]` need
+# a fetch.
+if command -v cargo >/dev/null 2>&1 && cargo clippy --version >/dev/null 2>&1; then
+  while IFS= read -r manifest; do
+    [ -f "$manifest" ] || continue
+    grep -q '^\[workspace\]' "$manifest" || continue
+    case "/$manifest/" in
+      */vendor/*) continue ;;
+    esac
+    dir="${manifest%/*}"
+    [ "$dir" = "$manifest" ] && dir="."
+    if [ -f "$dir/Cargo.lock" ]; then
+      cargo fetch --locked --manifest-path "$manifest" \
+        || echo "guard-check: warn: cargo fetch --locked failed for $manifest; the clippy external check may report a diagnostic" >&2
+    else
+      cargo fetch --manifest-path "$manifest" \
+        || echo "guard-check: warn: cargo fetch failed for $manifest; the clippy external check may report a diagnostic" >&2
+    fi
+  done < <(git ls-files '*Cargo.toml' 2>/dev/null || :)
 fi
 
 # --- effective config -----------------------------------------------------
