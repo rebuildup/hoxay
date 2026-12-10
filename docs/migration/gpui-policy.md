@@ -376,7 +376,12 @@ records the CPUI-specific boundary.
   propose|install` is the bulk procedure: it enumerates the exact diff,
   classifies against canonical sources, and installs only after
   re-verifying every hunk digest, blob pair and canonical hash —
-  candidates still cannot mint approvals for themselves. A candidate cannot promote its own
+  candidates still cannot mint approvals for themselves. `install`
+  merges into the trusted state rather than replacing it (#1144):
+  records are stamped with the approved candidate head and only that
+  candidate's own records are updated or revoked, so concurrent
+  candidates keep independent approvals; product-input registrations
+  upsert by path and are never dropped implicitly. A candidate cannot promote its own
   acceptance state or use gate edits, old PASS or port-ledger diffs to
   unfreeze itself. Layer acceptance needs a separate reviewed procedure
   with the #908 evidence; no automatic acceptance issuer exists.
