@@ -192,6 +192,12 @@
       "path": "src/shell/chrome/sidebarFrame.tsx",
       "code": "tsx-registered-long-form-token",
       "message": "data-environment-identification"
+    },
+    {
+      "rule": "rules/code/lint-baseline",
+      "path": "crates/herdr-ui/src/views/app_view.rs",
+      "code": "clippy::needless_return",
+      "message": "unneeded `return` statement"
     }
   ]
 }

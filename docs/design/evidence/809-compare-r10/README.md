@@ -10,7 +10,7 @@ Same isolated `ht3gpui` fixture, 1440x900@2x.
   (`pushNotice` + `ArrowUpRightIcon`), mirroring GPUI's
   `notice.push` act payload exactly, then dismisses before the
   narrow-viewport legs.
-- GPUI leg: `docs/design/evidence/gpui-states-r9/` reused — product
+- GPUI leg: `docs/design/evidence/gpui-states/r9.manifest.json` reused — product
   code identical between `6df7fd8` and `9d0c538` (r9 delta is
   docs/scripts only).
 - Pairing: `scripts/compare-evidence.py` → this dir's diff heatmaps,
