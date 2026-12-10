@@ -2395,6 +2395,8 @@ fn rename_dialog(
             .children(|ui| {
                 let mut submitted = false;
                 let mut cancelled = false;
+                let dialog_label = format!("Rename {kind}");
+                aria_surface(ui, Role::Dialog, &dialog_label, true, false, |ui| {
                 ui.column()
                     .w(360.0)
                     .rounded(10.0)
@@ -2430,6 +2432,7 @@ fn rename_dialog(
                                            label: &str,
                                            primary: bool,
                                            act: &str| {
+                                aria_button(ui, label, false, |ui| {
                                 let (_, r) = ui
                                     .row()
                                     .h(30.0)
@@ -2459,11 +2462,13 @@ fn rename_dialog(
                                         cancelled = true;
                                     }
                                 }
+                                });
                             };
                             btn(ui, "Cancel", false, "cancel");
                             btn(ui, "Save", true, "save");
                         });
                     });
+                });
                 if submitted {
                     let label_new = bridge.rename_draft.borrow().trim().to_string();
                     if !label_new.is_empty() {
@@ -2524,6 +2529,7 @@ fn pane_message_dialog(
             .children(|ui| {
                 let mut sent = false;
                 let mut cancelled = false;
+                aria_surface(ui, Role::Dialog, title, true, false, |ui| {
                 ui.column()
                     .w(380.0)
                     .rounded(10.0)
@@ -2564,6 +2570,7 @@ fn pane_message_dialog(
                                 |ui: &mut Ui<'_>, label: &str, primary: bool, is_send: bool| {
                                     let enabled =
                                         !is_send || !bridge.message_text.borrow().trim().is_empty();
+                                    aria_button(ui, label, false, |ui| {
                                     let (_, r) = ui
                                         .row()
                                         .h(30.0)
@@ -2594,11 +2601,13 @@ fn pane_message_dialog(
                                             cancelled = true;
                                         }
                                     }
+                                    });
                                 };
                             btn(ui, "Cancel", false, false);
                             btn(ui, send_label, true, true);
                         });
                     });
+                });
                 let close = |b: &BridgeHost| {
                     *b.message.borrow_mut() = None;
                     *b.message_text.borrow_mut() = String::new();
