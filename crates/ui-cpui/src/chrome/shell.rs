@@ -2916,6 +2916,8 @@ fn tab_strip(
                                 let show_close =
                                     selected || hovered_tab.as_deref() == Some(tab_id.as_str());
                                 if show_close {
+                                    let close_label = format!("Close {label}");
+                                    aria_button(ui, &close_label, false, |ui| {
                                     let (_, close) = ui
                                         .row()
                                         .w(24.0)
@@ -2937,6 +2939,7 @@ fn tab_strip(
                                             serde_json::json!({ "tab_id": tid }),
                                         );
                                     }
+                                    });
                                 } else {
                                     ui.row().w(24.0).h(24.0);
                                 }
@@ -3962,7 +3965,7 @@ fn right_panel(
                                                     .overflow_hidden()
                                                     .children(|ui| {
                                                         drop(
-                                                            ui.text(title)
+                                                            ui.text(title.clone())
                                                                 .text_size(12.0)
                                                                 .truncate()
                                                                 .text_color(if is_active {
@@ -3983,6 +3986,8 @@ fn right_panel(
                                         let show_close = is_active
                                             || hovered_chip.as_deref() == Some(sid.as_str());
                                         if show_close {
+                                            let close_label = format!("Close {title}");
+                                            aria_button(ui, &close_label, false, |ui| {
                                             let (_, x) = ui
                                                 .row()
                                                 .w(24.0)
@@ -4000,6 +4005,7 @@ fn right_panel(
                                             if x.clicked() {
                                                 panel.store.close_surface(scope, &sid);
                                             }
+                                            });
                                         } else {
                                             ui.row().w(24.0).h(24.0);
                                         }
