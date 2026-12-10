@@ -15,7 +15,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use cpui::{CursorIcon, Key, Ui};
+use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use crate::lucide::Icon;
 use protocol_codec::{MachineInfo, WorkspaceInfo};
 use serde_json::{json, Map, Value};
@@ -28,6 +28,7 @@ use state_projections::{
 
 use crate::bridge_host::BridgeHost;
 use crate::components::agent_status;
+use crate::components::overlay::surface;
 use crate::components::shell_rows;
 use crate::local_storage::LocalStorage;
 use crate::mount::MountCx;
@@ -69,6 +70,22 @@ struct AgentRowRef<'a> {
 struct AgentMenuCx {
     pending_nav: Rc<RefCell<Option<String>>>,
     agent_menu: Rc<RefCell<Option<AgentMenuTarget>>>,
+}
+
+/// ARIA row wrapper — canonical `WorkspaceRow`/`MachineFolderHeader`/
+/// `AgentRow` expose `ListItem > Button` semantics so assistive tech
+/// and verification automation can reach interactive rows (#1157).
+/// `surface` supplies the AccessKit node around the painted row.
+fn aria_row(ui: &mut Ui<'_>, label: &str, build: impl FnOnce(&mut Ui<'_>)) {
+    surface(ui, Role::ListItem, label, true, false, |ui| {
+        surface(ui, Role::Button, label, true, false, build);
+    });
+}
+
+/// Standalone ARIA button — icon buttons, disclosure headers and CTAs
+/// that are not list rows.
+fn aria_button(ui: &mut Ui<'_>, label: &str, fill_w: bool, build: impl FnOnce(&mut Ui<'_>)) {
+    surface(ui, Role::Button, label, fill_w, false, build);
 }
 
 const CONTENT_INSET: f32 = 8.0;
@@ -411,22 +428,24 @@ fn chrome_header(
         .gap(8.0)
         .window_drag()
         .children(|ui| {
-            let (_, brand) = ui
-                .row()
-                .h(28.0)
-                .items_center()
-                .children_with_response(|ui| {
-                    ui.text("hoxay")
-                        .text_size(14.0)
-                        .font_semibold()
-                        .text_color(t.foreground);
-                });
-            if brand.hovered() {
-                ui.set_cursor(CursorIcon::Pointer);
-            }
-            if brand.clicked() {
-                router.navigate("#/");
-            }
+            aria_button(ui, "hoxay home", false, |ui| {
+                let (_, brand) = ui
+                    .row()
+                    .h(28.0)
+                    .items_center()
+                    .children_with_response(|ui| {
+                        ui.text("hoxay")
+                            .text_size(14.0)
+                            .font_semibold()
+                            .text_color(t.foreground);
+                    });
+                if brand.hovered() {
+                    ui.set_cursor(CursorIcon::Pointer);
+                }
+                if brand.clicked() {
+                    router.navigate("#/");
+                }
+            });
             history_button(ui, router, true);
             history_button(ui, router, false);
             if let Some(label) = pill {
@@ -447,47 +466,58 @@ fn chrome_header(
 }
 
 fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
-    let t = ui.theme();
-    let enabled = router.can_navigate_history(if back {
-        HistoryDirection::Back
-    } else {
-        HistoryDirection::Forward
-    });
-    let color = if enabled {
-        t.foreground
-    } else {
-        t.muted_foreground.alpha(0.5)
-    };
-    let (_, response) = ui
-        .row()
-        .w(28.0)
-        .h(28.0)
-        .items_center()
-        .justify_center()
-        .rounded(6.0)
-        .when(enabled, |r| r.hover(|s| s.bg(t.muted)))
-        .children_with_response(|ui| {
-            icon(
-                ui,
-                if back {
-                    Icon::ArrowLeft
-                } else {
-                    Icon::ArrowRight
-                },
-                14.0,
-                color,
-            );
-        });
-    if response.hovered() && enabled {
-        ui.set_cursor(CursorIcon::Pointer);
-    }
-    if response.clicked() && enabled {
-        router.navigate_history(if back {
-            HistoryDirection::Back
+    aria_button(
+        ui,
+        if back {
+            "Navigate back"
         } else {
-            HistoryDirection::Forward
-        });
-    }
+            "Navigate forward"
+        },
+        false,
+        |ui| {
+            let t = ui.theme();
+            let enabled = router.can_navigate_history(if back {
+                HistoryDirection::Back
+            } else {
+                HistoryDirection::Forward
+            });
+            let color = if enabled {
+                t.foreground
+            } else {
+                t.muted_foreground.alpha(0.5)
+            };
+            let (_, response) = ui
+                .row()
+                .w(28.0)
+                .h(28.0)
+                .items_center()
+                .justify_center()
+                .rounded(6.0)
+                .when(enabled, |r| r.hover(|s| s.bg(t.muted)))
+                .children_with_response(|ui| {
+                    icon(
+                        ui,
+                        if back {
+                            Icon::ArrowLeft
+                        } else {
+                            Icon::ArrowRight
+                        },
+                        14.0,
+                        color,
+                    );
+                });
+            if response.hovered() && enabled {
+                ui.set_cursor(CursorIcon::Pointer);
+            }
+            if response.clicked() && enabled {
+                router.navigate_history(if back {
+                    HistoryDirection::Back
+                } else {
+                    HistoryDirection::Forward
+                });
+            }
+        },
+    );
 }
 
 /* ------------------------------- search row ---------------------------- */
@@ -532,25 +562,27 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .or_else(|| machines.iter().find(|m| mid(m) == "local"))
                     .or_else(|| machines.first())
                     .map(|m| mid(m).to_string());
-                let (_, btn) = ui
-                    .row()
-                    .w(28.0)
-                    .h(28.0)
-                    .items_center()
-                    .justify_center()
-                    .rounded(CONTROL_RADIUS)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
-                    .children_with_response(|ui| {
-                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
-                    });
-                if btn.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if btn.clicked() {
-                    if let Some(m) = target {
-                        let _ = bridge.rpc(&m, "workspace.create", json!({ "focus": true }));
+                aria_button(ui, "New workspace", false, |ui| {
+                    let (_, btn) = ui
+                        .row()
+                        .w(28.0)
+                        .h(28.0)
+                        .items_center()
+                        .justify_center()
+                        .rounded(CONTROL_RADIUS)
+                        .hover(|s| s.bg(t.sidebar_row_hover))
+                        .children_with_response(|ui| {
+                            icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
+                        });
+                    if btn.hovered() {
+                        ui.set_cursor(CursorIcon::Pointer);
                     }
-                }
+                    if btn.clicked() {
+                        if let Some(m) = target.as_deref() {
+                            let _ = bridge.rpc(m, "workspace.create", json!({ "focus": true }));
+                        }
+                    }
+                });
             });
     });
     ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
@@ -655,11 +687,12 @@ fn body(
                                 .w_fill();
                         });
                 }
-                ui.column()
-                    .w_fill()
-                    .px(CONTENT_INSET)
-                    .gap(1.0)
-                    .children(|ui| {
+                surface(ui, Role::List, "Workspaces", true, false, |ui| {
+                    ui.column()
+                        .w_fill()
+                        .px(CONTENT_INSET)
+                        .gap(1.0)
+                        .children(|ui| {
                         if grouped {
                             for m in &machines {
                                 let id = mid(m).to_string();
@@ -697,7 +730,8 @@ fn body(
                                 );
                             }
                         }
-                    });
+                        });
+                });
             });
         });
         // Hover-card state is per-frame: the hovered `agent_row`
@@ -744,29 +778,31 @@ fn empty_state(
                     .text_color(t.muted_foreground.alpha(0.7))
                     .text_align(cpui::Align::Center)
                     .w_fill();
-                let (_, btn) = ui
-                    .row()
-                    .h(24.0)
-                    .px(10.0)
-                    .items_center()
-                    .gap(6.0)
-                    .rounded(6.0)
-                    .border(1.0, t.border)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
-                    .children_with_response(|ui| {
-                        icon(ui, Icon::Plus, 12.0, t.sidebar_muted_foreground);
-                        ui.text("New workspace")
-                            .text_size(12.0)
-                            .text_color(t.sidebar_muted_foreground);
-                    });
-                if btn.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if btn.clicked() {
-                    if let Some(m) = target {
-                        let _ = bridge.rpc(&m, "workspace.create", json!({ "focus": true }));
+                aria_button(ui, "New workspace", false, |ui| {
+                    let (_, btn) = ui
+                        .row()
+                        .h(24.0)
+                        .px(10.0)
+                        .items_center()
+                        .gap(6.0)
+                        .rounded(6.0)
+                        .border(1.0, t.border)
+                        .hover(|s| s.bg(t.sidebar_row_hover))
+                        .children_with_response(|ui| {
+                            icon(ui, Icon::Plus, 12.0, t.sidebar_muted_foreground);
+                            ui.text("New workspace")
+                                .text_size(12.0)
+                                .text_color(t.sidebar_muted_foreground);
+                        });
+                    if btn.hovered() {
+                        ui.set_cursor(CursorIcon::Pointer);
                     }
-                }
+                    if btn.clicked() {
+                        if let Some(m) = target.as_deref() {
+                            let _ = bridge.rpc(m, "workspace.create", json!({ "focus": true }));
+                        }
+                    }
+                });
             });
         });
 }
@@ -791,60 +827,63 @@ fn folder_header(
         Some("online") | Some("connecting")
     );
     let show_plus = view.hovered_folder.as_deref() == Some(id.as_str());
-    let (_, response) = ui
-        .row()
-        .w_fill()
-        .h(32.0)
-        .px(ROW_INSET)
-        .items_center()
-        .gap(10.0)
-        .rounded(CONTROL_RADIUS)
-        .hover(|s| s.bg(t.sidebar_row_hover))
-        .children_with_response(|ui| {
-            icon(
-                ui,
-                if offline {
-                    Icon::WifiOff
-                } else {
-                    Icon::Monitor
-                },
-                16.0,
-                t.sidebar_muted_foreground,
-            );
-            ui.text(mlab(machine))
-                .text_size(14.0)
-                .font_medium()
-                .text_color(if offline {
-                    t.sidebar_muted_foreground
-                } else {
-                    t.sidebar_foreground.alpha(0.9)
-                });
-            ui.spacer();
-            if collapsed {
-                ui.text(count.to_string())
-                    .text_size(12.0)
-                    .text_color(t.sidebar_muted_foreground);
-            }
-            if show_plus {
-                icon(ui, Icon::Plus, 14.0, t.sidebar_muted_foreground);
-            }
-            if collapsed || count > 0 {
-                icon(ui, Icon::ChevronDown, 12.0, t.sidebar_muted_foreground);
-            }
-        });
-    view.hovered_folder = response.hovered().then_some(id.clone());
-    if response.hovered() {
-        ui.set_cursor(CursorIcon::Pointer);
-    }
-    if response.clicked() {
-        view.collapsed.insert(id.clone(), !collapsed);
-    }
-    // `ContextMenuTrigger` — right-click opens the folder context menu
-    // anchored at the header row (#1015 parity with
-    // `MachineFolderHeader`).
-    if response.secondary_clicked() {
-        *view.folder_menu.borrow_mut() = Some((response.rect(), id.clone()));
-    }
+    let aria_label = mlab(machine);
+    aria_row(ui, &aria_label, |ui| {
+        let (_, response) = ui
+            .row()
+            .w_fill()
+            .h(32.0)
+            .px(ROW_INSET)
+            .items_center()
+            .gap(10.0)
+            .rounded(CONTROL_RADIUS)
+            .hover(|s| s.bg(t.sidebar_row_hover))
+            .children_with_response(|ui| {
+                icon(
+                    ui,
+                    if offline {
+                        Icon::WifiOff
+                    } else {
+                        Icon::Monitor
+                    },
+                    16.0,
+                    t.sidebar_muted_foreground,
+                );
+                ui.text(mlab(machine))
+                    .text_size(14.0)
+                    .font_medium()
+                    .text_color(if offline {
+                        t.sidebar_muted_foreground
+                    } else {
+                        t.sidebar_foreground.alpha(0.9)
+                    });
+                ui.spacer();
+                if collapsed {
+                    ui.text(count.to_string())
+                        .text_size(12.0)
+                        .text_color(t.sidebar_muted_foreground);
+                }
+                if show_plus {
+                    icon(ui, Icon::Plus, 14.0, t.sidebar_muted_foreground);
+                }
+                if collapsed || count > 0 {
+                    icon(ui, Icon::ChevronDown, 12.0, t.sidebar_muted_foreground);
+                }
+            });
+        view.hovered_folder = response.hovered().then_some(id.clone());
+        if response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        if response.clicked() {
+            view.collapsed.insert(id.clone(), !collapsed);
+        }
+        // `ContextMenuTrigger` — right-click opens the folder context menu
+        // anchored at the header row (#1015 parity with
+        // `MachineFolderHeader`).
+        if response.secondary_clicked() {
+            *view.folder_menu.borrow_mut() = Some((response.rect(), id.clone()));
+        }
+    });
     // "+" affordance hit target is folded into the row — canonical opens
     // `newWorkspace` on that machine; approximated by row click on the
     // plus region is not separable in this pass (recorded diff).
@@ -993,46 +1032,53 @@ fn workspace_row(
     let wsid = ws_id.clone();
     let cur = current_machine.to_string();
     let t = view.cx.tokens;
-    let (_, response) = ui
-        .row()
-        .w_fill()
-        .py(6.0)
-        .when(in_folder, |r| r.pl(28.0).pr(ROW_INSET))
-        .when(!in_folder, |r| r.px(ROW_INSET))
-        .items_center()
-        .gap(10.0)
-        .rounded(CONTROL_RADIUS)
-        .when(is_active, |r| r.bg(t.sidebar_row_selected))
-        .when(!is_active, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
-        .children_with_response(|ui| {
-            agent_status::render_identity(
-                ui,
-                &json!({"agent": "", "status": status, "size": "sm"}),
-                &[],
-                &mut view.cx,
-            );
-            ui.column().w_fill().gap(1.0).children(|ui| {
-                ui.text(title)
-                    .text_size(14.0)
-                    .text_color(t.sidebar_foreground.alpha(0.9))
-                    .when(is_active, |x| x.font_medium());
-                ui.text(meta.join(" · "))
-                    .text_size(11.0)
-                    .text_color(t.sidebar_muted_foreground);
+    let mut aria_label = title.clone();
+    aria_label.push_str(&format!(" — {}", meta.join(" · ")));
+    if !in_folder {
+        aria_label.push_str(&format!(", {}", mlab(machine)));
+    }
+    aria_row(ui, &aria_label, |ui| {
+        let (_, response) = ui
+            .row()
+            .w_fill()
+            .py(6.0)
+            .when(in_folder, |r| r.pl(28.0).pr(ROW_INSET))
+            .when(!in_folder, |r| r.px(ROW_INSET))
+            .items_center()
+            .gap(10.0)
+            .rounded(CONTROL_RADIUS)
+            .when(is_active, |r| r.bg(t.sidebar_row_selected))
+            .when(!is_active, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
+            .children_with_response(|ui| {
+                agent_status::render_identity(
+                    ui,
+                    &json!({"agent": "", "status": status.clone(), "size": "sm"}),
+                    &[],
+                    &mut view.cx,
+                );
+                ui.column().w_fill().gap(1.0).children(|ui| {
+                    ui.text(title.clone())
+                        .text_size(14.0)
+                        .text_color(t.sidebar_foreground.alpha(0.9))
+                        .when(is_active, |x| x.font_medium());
+                    ui.text(meta.join(" · "))
+                        .text_size(11.0)
+                        .text_color(t.sidebar_muted_foreground);
+                });
             });
-        });
-    if response.hovered() {
-        ui.set_cursor(CursorIcon::Pointer);
-    }
-    if response.clicked() {
-        bridge.select_workspace(&m, &wsid, &cur);
-        router.navigate(&Router::workspace_hash(&m, &wsid));
-    }
-    // `ContextMenuTrigger` — right-click opens the workspace context
-    // menu anchored at the row (#1015 parity with `WorkspaceRow`).
-    if response.secondary_clicked() {
-        *view.ws_menu.borrow_mut() = Some((response.rect(), m.clone(), wsid.clone()));
-    }
+        if response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        if response.clicked() {
+            bridge.select_workspace(&m, &wsid, &cur);
+            router.navigate(&Router::workspace_hash(&m, &wsid));
+        }
+        // `ContextMenuTrigger` — right-click opens the workspace context
+        // menu anchored at the row (#1015 parity with `WorkspaceRow`).
+        if response.secondary_clicked() {
+            *view.ws_menu.borrow_mut() = Some((response.rect(), m.clone(), wsid.clone()));
+        }
+    });
 }
 
 /// Workspace `ContextMenu` — right-click on a `WorkspaceRow` (#1015
@@ -1380,82 +1426,91 @@ fn shelf(
     let (visible, hidden) = shelf_rows(list, expanded, limit, model.route_agent_key.as_deref());
 
     ui.column().w_fill().h(shelf_h).children(|ui| {
-        let (_, header) = ui
-            .row()
-            .w_fill()
-            .h(SHELF_HEADER_H)
-            .items_center()
-            .gap(6.0)
-            .children_with_response(|ui| {
-                icon(
-                    ui,
-                    if expanded {
-                        Icon::ChevronDown
-                    } else {
-                        Icon::ChevronRight
-                    },
-                    12.0,
-                    t.sidebar_muted_foreground,
-                );
-                ui.text(section_label(section))
-                    .text_size(12.0)
-                    .font_medium()
-                    .text_color(if section == AgentSection::Attention {
-                        t.warning
-                    } else {
-                        t.sidebar_muted_foreground
-                    });
-                ui.spacer();
-                ui.text(count.to_string())
-                    .text_size(12.0)
-                    .text_color(t.sidebar_muted_foreground);
-            });
-        if header.hovered() {
-            ui.set_cursor(CursorIcon::Pointer);
-        }
-        if header.clicked() {
-            let next = !expanded;
-            view.shelves.insert(key.clone(), next);
-            view.shelves_dirty = true;
-        }
-        if expanded && !visible.is_empty() {
-            ui.scroll()
+        let header_label = format!("{}, {}", section_label(section), count);
+        aria_button(ui, &header_label, true, |ui| {
+            let (_, header) = ui
+                .row()
                 .w_fill()
-                .h((shelf_h - SHELF_HEADER_H).max(0.0))
-                .children(|ui| {
-                    for &entry in visible.iter() {
-                        agent_row(ui, view, bridge, router, machine, model, entry, section);
-                    }
-                    if hidden > 0 {
-                        let remaining = hidden.min(agent_shelf_page(section));
-                        let lim_key = key.clone();
-                        let (_, more) = ui
-                            .row()
-                            .w_fill()
-                            .h(SHOW_MORE_H)
-                            .items_center()
-                            .justify_center()
-                            .rounded(CONTROL_RADIUS)
-                            .hover(|s| s.bg(t.sidebar_row_hover))
-                            .children_with_response(|ui| {
-                                ui.text(format!("Show {remaining} more"))
-                                    .text_size(12.0)
-                                    .text_color(t.sidebar_muted_foreground);
-                            });
-                        if more.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        if more.clicked() {
-                            let next = view
-                                .shelf_limits
-                                .get(&lim_key)
-                                .copied()
-                                .unwrap_or_else(|| agent_shelf_initial_limit(section))
-                                + agent_shelf_page(section);
-                            view.shelf_limits.insert(lim_key, next);
-                        }
-                    }
+                .h(SHELF_HEADER_H)
+                .items_center()
+                .gap(6.0)
+                .children_with_response(|ui| {
+                    icon(
+                        ui,
+                        if expanded {
+                            Icon::ChevronDown
+                        } else {
+                            Icon::ChevronRight
+                        },
+                        12.0,
+                        t.sidebar_muted_foreground,
+                    );
+                    ui.text(section_label(section))
+                        .text_size(12.0)
+                        .font_medium()
+                        .text_color(if section == AgentSection::Attention {
+                            t.warning
+                        } else {
+                            t.sidebar_muted_foreground
+                        });
+                    ui.spacer();
+                    ui.text(count.to_string())
+                        .text_size(12.0)
+                        .text_color(t.sidebar_muted_foreground);
                 });
+            if header.hovered() {
+                ui.set_cursor(CursorIcon::Pointer);
+            }
+            if header.clicked() {
+                let next = !expanded;
+                view.shelves.insert(key.clone(), next);
+                view.shelves_dirty = true;
+            }
+        });
+        if expanded && !visible.is_empty() {
+            let list_label = format!("{} agents", section_label(section));
+            surface(ui, Role::List, &list_label, true, false, |ui| {
+                ui.scroll()
+                    .w_fill()
+                    .h((shelf_h - SHELF_HEADER_H).max(0.0))
+                    .children(|ui| {
+                        for &entry in visible.iter() {
+                            agent_row(ui, view, bridge, router, machine, model, entry, section);
+                        }
+                        if hidden > 0 {
+                            let remaining = hidden.min(agent_shelf_page(section));
+                            let lim_key = key.clone();
+                            let more_label = format!("Show {remaining} more");
+                            aria_button(ui, &more_label, true, |ui| {
+                                let (_, more) = ui
+                                    .row()
+                                    .w_fill()
+                                    .h(SHOW_MORE_H)
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(CONTROL_RADIUS)
+                                    .hover(|s| s.bg(t.sidebar_row_hover))
+                                    .children_with_response(|ui| {
+                                        ui.text(more_label.clone())
+                                            .text_size(12.0)
+                                            .text_color(t.sidebar_muted_foreground);
+                                    });
+                                if more.hovered() {
+                                    ui.set_cursor(CursorIcon::Pointer);
+                                }
+                                if more.clicked() {
+                                    let next = view
+                                        .shelf_limits
+                                        .get(&lim_key)
+                                        .copied()
+                                        .unwrap_or_else(|| agent_shelf_initial_limit(section))
+                                        + agent_shelf_page(section);
+                                    view.shelf_limits.insert(lim_key.clone(), next);
+                                }
+                            });
+                        }
+                    });
+            });
         }
     });
 }
@@ -1512,82 +1567,88 @@ fn agent_row(
     .join(" · ");
     let t = view.cx.tokens;
     let cur = current_machine.to_string();
-    let (_, response) = ui
-        .row()
-        .w_fill()
-        .py(6.0)
-        .px(ROW_INSET)
-        .items_center()
-        .gap(ROW_GAP)
-        .rounded(CONTROL_RADIUS)
-        .when(focused, |r| r.bg(t.sidebar_row_selected))
-        .when(!focused, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
-        .children_with_response(|ui| {
-            agent_status::render_identity(
-                ui,
-                &json!({
-                    "agent": agent.agent.clone().unwrap_or_default(),
-                    "status": status,
-                    "size": "md",
-                }),
-                &[],
-                &mut view.cx,
-            );
-            ui.column().w_fill().gap(1.0).children(|ui| {
-                ui.text(context)
-                    .text_size(11.0)
-                    .text_color(t.sidebar_muted_foreground);
-                ui.row().w_fill().items_center().gap(8.0).children(|ui| {
-                    ui.text(title)
-                        .text_size(14.0)
-                        .text_color(t.sidebar_foreground.alpha(0.9))
-                        .when(focused, |x| x.font_medium());
-                    if !meta.is_empty() || !aux.is_empty() {
-                        let mut parts = meta.clone();
-                        parts.extend(aux.iter().cloned());
-                        ui.text(parts.join(" · "))
-                            .text_size(12.0)
-                            .text_color(t.muted_foreground);
-                    }
+    let mut aria_label = title.clone();
+    if !context.is_empty() {
+        aria_label.push_str(&format!(" — {context}"));
+    }
+    aria_row(ui, &aria_label, |ui| {
+        let (_, response) = ui
+            .row()
+            .w_fill()
+            .py(6.0)
+            .px(ROW_INSET)
+            .items_center()
+            .gap(ROW_GAP)
+            .rounded(CONTROL_RADIUS)
+            .when(focused, |r| r.bg(t.sidebar_row_selected))
+            .when(!focused, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
+            .children_with_response(|ui| {
+                agent_status::render_identity(
+                    ui,
+                    &json!({
+                        "agent": agent.agent.clone().unwrap_or_default(),
+                        "status": status.clone(),
+                        "size": "md",
+                    }),
+                    &[],
+                    &mut view.cx,
+                );
+                ui.column().w_fill().gap(1.0).children(|ui| {
+                    ui.text(context.clone())
+                        .text_size(11.0)
+                        .text_color(t.sidebar_muted_foreground);
+                    ui.row().w_fill().items_center().gap(8.0).children(|ui| {
+                        ui.text(title.clone())
+                            .text_size(14.0)
+                            .text_color(t.sidebar_foreground.alpha(0.9))
+                            .when(focused, |x| x.font_medium());
+                        if !meta.is_empty() || !aux.is_empty() {
+                            let mut parts = meta.clone();
+                            parts.extend(aux.iter().cloned());
+                            ui.text(parts.join(" · "))
+                                .text_size(12.0)
+                                .text_color(t.muted_foreground);
+                        }
+                    });
                 });
             });
-        });
-    if response.hovered() {
-        ui.set_cursor(CursorIcon::Pointer);
-    }
-    // `focusAgent`: selectWorkspace → navigate → pane.focus.
-    if response.clicked() {
-        bridge.select_workspace(&m, &ws_id, &cur);
-        router.navigate(&Router::workspace_hash(&m, &ws_id));
-        if !pane_id.is_empty() {
-            bridge.focus_pane(&m, &pane_id);
+        if response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
         }
-    }
-    // `ContextMenuTrigger` — right-click opens the agent context menu
-    // (#1015 parity with `AgentRow`).
-    if response.secondary_clicked() {
-        *view.agent_menu.borrow_mut() =
-            Some((response.rect(), m.clone(), ws_id.clone(), pane_id.clone()));
-    }
-    // `Tooltip`/`AgentHoverCard` — while the row is hovered, publish
-    // the card props + anchor for `render`'s overlay pass. Props are
-    // the JSON shape `render_agent_hover_card` consumes (same as the
-    // component-harness stories).
-    if response.hovered() {
-        view.hover_card = Some((
-            response.rect(),
-            json!({
-                "entry": {
-                    "machine": entry.machine,
-                    "agent": entry.agent,
-                    "workspaceTitle": entry.workspace_title,
-                    "tabLabel": entry.tab_label,
-                },
-                "pane": entry.pane,
-                "multiMachine": multi,
-            }),
-        ));
-    }
+        // `focusAgent`: selectWorkspace → navigate → pane.focus.
+        if response.clicked() {
+            bridge.select_workspace(&m, &ws_id, &cur);
+            router.navigate(&Router::workspace_hash(&m, &ws_id));
+            if !pane_id.is_empty() {
+                bridge.focus_pane(&m, &pane_id);
+            }
+        }
+        // `ContextMenuTrigger` — right-click opens the agent context menu
+        // (#1015 parity with `AgentRow`).
+        if response.secondary_clicked() {
+            *view.agent_menu.borrow_mut() =
+                Some((response.rect(), m.clone(), ws_id.clone(), pane_id.clone()));
+        }
+        // `Tooltip`/`AgentHoverCard` — while the row is hovered, publish
+        // the card props + anchor for `render`'s overlay pass. Props are
+        // the JSON shape `render_agent_hover_card` consumes (same as the
+        // component-harness stories).
+        if response.hovered() {
+            view.hover_card = Some((
+                response.rect(),
+                json!({
+                    "entry": {
+                        "machine": entry.machine,
+                        "agent": entry.agent,
+                        "workspaceTitle": entry.workspace_title,
+                        "tabLabel": entry.tab_label,
+                    },
+                    "pane": entry.pane,
+                    "multiMachine": multi,
+                }),
+            ));
+        }
+    });
 }
 
 /// `AgentHoverCard` overlay — canonical `TooltipPopup side="right"
@@ -1791,7 +1852,41 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                 if let Some((bm, bw)) = blocked.first() {
                     let (bm, bw) = (bm.clone(), bw.clone());
                     let count = blocked.len();
-                    let (_, attention) = ui
+                    let attention_label = format!("Blocked workspaces, {count}");
+                    aria_button(ui, &attention_label, false, |ui| {
+                        let (_, attention) = ui
+                            .row()
+                            .w(28.0)
+                            .h(28.0)
+                            .items_center()
+                            .justify_center()
+                            .rounded(CONTROL_RADIUS)
+                            .hover(|s| s.bg(t.sidebar_row_hover))
+                            .children_with_response(|ui| {
+                                icon(ui, Icon::CircleX, 16.0, t.warning);
+                                if count > 1 {
+                                    ui.text(count.to_string())
+                                        .text_size(10.0)
+                                        .text_color(t.warning_foreground);
+                                }
+                            });
+                        if attention.hovered() {
+                            ui.set_cursor(CursorIcon::Pointer);
+                        }
+                        if attention.clicked() {
+                            let cur = bridge
+                                .machines
+                                .first()
+                                .map(mid)
+                                .unwrap_or("local")
+                                .to_string();
+                            bridge.select_workspace(&bm, &bw, &cur);
+                            router.navigate(&Router::workspace_hash(&bm, &bw));
+                        }
+                    });
+                }
+                aria_button(ui, "Settings", false, |ui| {
+                    let (_, settings) = ui
                         .row()
                         .w(28.0)
                         .h(28.0)
@@ -1800,44 +1895,15 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                         .rounded(CONTROL_RADIUS)
                         .hover(|s| s.bg(t.sidebar_row_hover))
                         .children_with_response(|ui| {
-                            icon(ui, Icon::CircleX, 16.0, t.warning);
-                            if count > 1 {
-                                ui.text(count.to_string())
-                                    .text_size(10.0)
-                                    .text_color(t.warning_foreground);
-                            }
+                            icon(ui, Icon::Settings, 16.0, t.sidebar_muted_foreground);
                         });
-                    if attention.hovered() {
+                    if settings.hovered() {
                         ui.set_cursor(CursorIcon::Pointer);
                     }
-                    if attention.clicked() {
-                        let cur = bridge
-                            .machines
-                            .first()
-                            .map(mid)
-                            .unwrap_or("local")
-                            .to_string();
-                        bridge.select_workspace(&bm, &bw, &cur);
-                        router.navigate(&Router::workspace_hash(&bm, &bw));
+                    if settings.clicked() {
+                        router.navigate(&Router::settings_hash(None));
                     }
-                }
-                let (_, settings) = ui
-                    .row()
-                    .w(28.0)
-                    .h(28.0)
-                    .items_center()
-                    .justify_center()
-                    .rounded(CONTROL_RADIUS)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
-                    .children_with_response(|ui| {
-                        icon(ui, Icon::Settings, 16.0, t.sidebar_muted_foreground);
-                    });
-                if settings.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if settings.clicked() {
-                    router.navigate(&Router::settings_hash(None));
-                }
+                });
             });
     });
 }
