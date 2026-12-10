@@ -1309,20 +1309,26 @@ fn content_region(
 }
 
 fn settings_panel(ui: &mut Ui<'_>) {
-    ui.column()
-        .w_fill()
-        .h_fill()
-        .p(24.0)
-        .gap(12.0)
-        .children(|ui| {
-            ui.heading("Settings");
-            ui.text(
-                "Settings sections are ported as surfaces (#939); product \
-                 wiring into this route lands with the #1006 settings \
-                 commit.",
-            )
-            .muted();
-        });
+    ui.stack().w_fill().h_fill().children(|ui| {
+        ui.column()
+            .w_fill()
+            .h_fill()
+            .p(24.0)
+            .gap(12.0)
+            .children(|ui| {
+                ui.heading("Settings");
+                ui.text(
+                    "Settings sections are ported as surfaces (#939); product \
+                     wiring into this route lands with the #1006 settings \
+                     commit.",
+                )
+                .muted();
+            });
+        ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
+            .aria_role(Role::Form)
+            .aria_label("Settings".to_string())
+            .paint(|_| {});
+    });
 }
 
 /// Workspace content header — the Electron `WorkspaceHeader` 52px row
@@ -2023,7 +2029,9 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
         gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
-        ui.column()
+        let tip_label = lines.first().map(|(t, _)| t.clone()).unwrap_or_default();
+        ui.stack().children(|ui| {
+            ui.column()
             .max_w(256.0)
             .rounded(6.0)
             .border(1.0, t.dropdown_glass_border)
@@ -2042,6 +2050,11 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
                         });
                 }
             });
+            ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
+                .aria_role(Role::Tooltip)
+                .aria_label(tip_label)
+                .paint(|_| {});
+        });
     });
 }
 
@@ -3006,13 +3019,14 @@ fn tab_strip(
 #[cfg(windows)]
 fn caption_buttons(ui: &mut Ui<'_>) {
     let maximized = ui.is_maximized();
-    caption_button(ui, "–", CaptionAction::Minimize);
+    caption_button(ui, "–", "Minimize", CaptionAction::Minimize);
     caption_button(
         ui,
         if maximized { "❐" } else { "□" },
+        if maximized { "Restore" } else { "Maximize" },
         CaptionAction::ToggleMaximize,
     );
-    caption_button(ui, "×", CaptionAction::Close);
+    caption_button(ui, "×", "Close", CaptionAction::Close);
 }
 
 #[cfg(windows)]
@@ -3026,29 +3040,36 @@ enum CaptionAction {
 /// One caption-button hit target: 44×32 like the Windows caption
 /// button metrics, hover surface, pointer cursor.
 #[cfg(windows)]
-fn caption_button(ui: &mut Ui<'_>, glyph: &'static str, action: CaptionAction) {
+fn caption_button(
+    ui: &mut Ui<'_>,
+    glyph: &'static str,
+    label: &'static str,
+    action: CaptionAction,
+) {
     let theme = ui.theme();
-    let row = ui
-        .row()
-        .w(44.0)
-        .h(32.0)
-        .items_center()
-        .justify_center()
-        .rounded(4.0)
-        .hover(|s| s.bg(theme.muted));
-    let (_, response) = row.children_with_response(|ui| {
-        ui.text(glyph).text_sm();
-    });
-    if response.hovered() {
-        ui.set_cursor(CursorIcon::Pointer);
-    }
-    if response.clicked() {
-        match action {
-            CaptionAction::Minimize => ui.minimize_window(),
-            CaptionAction::ToggleMaximize => ui.toggle_maximized(),
-            CaptionAction::Close => ui.close_window(),
+    aria_button(ui, label, false, |ui| {
+        let (_, response) = ui
+            .row()
+            .w(44.0)
+            .h(32.0)
+            .items_center()
+            .justify_center()
+            .rounded(4.0)
+            .hover(|s| s.bg(theme.muted))
+            .children_with_response(|ui| {
+                ui.text(glyph).text_sm();
+            });
+        if response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
         }
-    }
+        if response.clicked() {
+            match action {
+                CaptionAction::Minimize => ui.minimize_window(),
+                CaptionAction::ToggleMaximize => ui.toggle_maximized(),
+                CaptionAction::Close => ui.close_window(),
+            }
+        }
+    });
 }
 
 /* ------------------------- canvas session state ---------------------- */
@@ -3128,14 +3149,20 @@ fn ensure_machine(bridge: &BridgeHost, machine: &str) {
 /// anomalous-pane presentations (`text-sm text-muted-foreground`).
 fn canvas_status(ui: &mut Ui<'_>, text: String) {
     let muted = ui.theme().muted_foreground;
-    ui.row()
-        .w_fill()
-        .h_fill()
-        .items_center()
-        .justify_center()
-        .children(|ui| {
-            ui.text(text).text_size(14.0).text_color(muted);
-        });
+    ui.stack().w_fill().h_fill().children(|ui| {
+        ui.row()
+            .w_fill()
+            .h_fill()
+            .items_center()
+            .justify_center()
+            .children(|ui| {
+                ui.text(text.clone()).text_size(14.0).text_color(muted);
+            });
+        ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
+            .aria_role(Role::Status)
+            .aria_label(text)
+            .paint(|_| {});
+    });
 }
 
 /// Side effect a canvas empty-state action triggers — resolved by the
@@ -3490,13 +3517,21 @@ fn panel_resize_handle(ui: &mut Ui<'_>, panel: &mut PanelState, max_w: f32) {
         t.border.alpha(0.0)
     };
     let ((), response) = ui
-        .column()
+        .stack()
         .w(4.0)
         .h_fill()
         .children_with_response(|ui| {
-            ui.column().w_fill().h_fill().items_start().children(|ui| {
-                ui.column().w(1.0).h_fill().bg(line_color);
+            ui.column().w_fill().h_fill().children(|ui| {
+                ui.column().w_fill().h_fill().items_start().children(|ui| {
+                    ui.column().w(1.0).h_fill().bg(line_color);
+                });
             });
+            // Canonical `role="separator"` on the resize handle —
+            // `Role::Splitter` is the observed vocabulary for it.
+            ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
+                .aria_role(Role::Splitter)
+                .aria_label("Resize right panel".to_string())
+                .paint(|_| {});
         });
     panel.panel_handle_hover = response.hovered();
     panel.panel_handle_focus = response.focused();
@@ -3570,16 +3605,23 @@ fn sidebar_resize_rail(
     let ((), response) = ui
         .overlay(cpui::Place::Exact(shown - 8.0, 0.0))
         .children_with_response(|ui| {
-            ui.column().w(16.0).h(win_h).children(|ui| {
-                ui.column()
-                    .w_fill()
-                    .h_fill()
-                    .items_center()
-                    .children(|ui| {
-                        if show_line {
-                            ui.column().w(2.0).h_fill().bg(line_color);
-                        }
-                    });
+            ui.stack().w(16.0).h(win_h).children(|ui| {
+                ui.column().w_fill().h_fill().children(|ui| {
+                    ui.column()
+                        .w_fill()
+                        .h_fill()
+                        .items_center()
+                        .children(|ui| {
+                            if show_line {
+                                ui.column().w(2.0).h_fill().bg(line_color);
+                            }
+                        });
+                });
+                // Canonical `role="separator"` resize rail.
+                ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
+                    .aria_role(Role::Splitter)
+                    .aria_label("Resize sidebar".to_string())
+                    .paint(|_| {});
             });
         });
     *hover = response.hovered();
@@ -3660,23 +3702,30 @@ fn narrow_panel_sheet(
         // resolves against the overlay's own (unbounded) box, not the
         // window, so the sheet would collapse to content height.
         ui.column().w(sheet_w).h(win_h).children(|ui| {
-            right_panel(
-                ui,
-                panel,
-                bridge,
-                WorkspaceCtx {
-                    machine,
-                    snapshot,
-                    workspace_id,
-                },
-                PanelChrome {
-                    scope,
-                    dark,
-                    max_w: panel_max_w,
-                },
-                router,
-                Some(sheet_w),
-            );
+            ui.stack().w_fill().h_fill().children(|ui| {
+                right_panel(
+                    ui,
+                    panel,
+                    bridge,
+                    WorkspaceCtx {
+                        machine,
+                        snapshot,
+                        workspace_id,
+                    },
+                    PanelChrome {
+                        scope,
+                        dark,
+                        max_w: panel_max_w,
+                    },
+                    router,
+                    Some(sheet_w),
+                );
+                // Canonical `Sheet` exposes `role="dialog"`.
+                ui.canvas(sheet_w, win_h)
+                    .aria_role(Role::Dialog)
+                    .aria_label("Right panel".to_string())
+                    .paint(|_| {});
+            });
         });
     });
 }
