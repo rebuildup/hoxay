@@ -22,9 +22,15 @@
  *      verifies every canonical evidence hash against the merge-base
  *      content, verifies complete coverage (no unapproved protected
  *      hunk, no unapproved product input, no stale approval), and only
- *      then writes the state file. The installed state reaches the
- *      trusted base exclusively through the normal reviewed PR path —
- *      candidates can never mint approvals for themselves.
+ *      then merges the batch into the state file (#1144): approvals
+ *      are stamped with the candidate provenance and only records owned
+ *      by the same candidate head are replaced, so independent
+ *      candidates' approvals and product-input registrations survive.
+ *      The read-merge-write runs under a lockfile with an atomic
+ *      rename so concurrent installs cannot lost-update each other.
+ *      The installed state reaches the trusted base exclusively
+ *      through the normal reviewed PR path — candidates can never
+ *      mint approvals for themselves.
  *
  * Usage:
  *   bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json>
@@ -32,8 +38,9 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { inspectChanges, digest, validateState, type Change, type LayerState } from "../scope/check-cpui";
+import { mkdirSync, openSync, closeSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { inspectChanges, digest, validateState, mergeInstallations, type Change, type InstallProvenance, type LayerState } from "../scope/check-cpui";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const gitBytes = (...args: string[]) => execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
@@ -362,6 +369,45 @@ function verifyProposal(proposal: Proposal): string[] {
   return errors;
 }
 
+/**
+ * Serialize read-merge-write on the state file (#1144). The lockfile
+ * is created with O_EXCL; a lock older than STALE_MS is treated as
+ * crashed and reclaimed. The state write itself is tmp+rename so a
+ * reader never observes a partial file.
+ */
+const LOCK_STALE_MS = 120_000;
+const LOCK_TIMEOUT_MS = 30_000;
+
+function withStateLock<T>(statePath: string, fn: () => T): T {
+  const lockPath = `${statePath}.lock`;
+  mkdirSync(dirname(statePath), { recursive: true });
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
+  let fd = -1;
+  for (;;) {
+    try {
+      fd = openSync(lockPath, "wx");
+      writeFileSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      try {
+        if (Date.now() - statSync(lockPath).mtimeMs > LOCK_STALE_MS) unlinkSync(lockPath);
+      } catch { /* lock vanished or unreadable — retry */ }
+      if (Date.now() > deadline) {
+        console.error(`cpui-approvals: state lock ${lockPath} held beyond ${LOCK_TIMEOUT_MS}ms; remove it if the holder crashed`);
+        process.exit(1);
+      }
+      Bun.sleepSync(100);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    closeSync(fd);
+    try { unlinkSync(lockPath); } catch { /* already gone */ }
+  }
+}
+
 function install(proposalPath: string, statePath: string): void {
   const proposal = JSON.parse(readFileSync(proposalPath, "utf8")) as Proposal;
   const errors = verifyProposal(proposal);
@@ -370,23 +416,41 @@ function install(proposalPath: string, statePath: string): void {
     console.error(`cpui-approvals: FAIL (${errors.length} problem(s))`);
     process.exit(1);
   }
-  const state = JSON.parse(readFileSync(statePath, "utf8")) as LayerState;
-  state.scopeApprovals = proposal.scopeApprovals.map((a) => ({
-    path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256,
-    category: a.category as Category, canonical: a.canonical, reason: a.reason,
-  }));
-  state.contentApprovals = proposal.contentApprovals.map((a) => ({
-    path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob,
-    category: a.category as Category, canonical: a.canonical, reason: a.reason,
-  }));
-  state.productInputs = proposal.productInputs.map((p) => ({ path: p.path, reason: p.reason, canonical: p.canonical }));
-  const stateErrors = validateState(state);
-  if (stateErrors.length) {
-    for (const e of stateErrors) console.error(`cpui-approvals: ${e}`);
-    process.exit(1);
-  }
-  writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n");
-  console.log(`cpui-approvals: installed ${proposal.scopeApprovals.length} hunk approvals, ${proposal.contentApprovals.length} content approvals, ${proposal.productInputs.length} product inputs -> ${statePath}`);
+  const baseSha = git("rev-parse", "--verify", `${proposal.base}^{commit}`).trim();
+  const headSha = git("rev-parse", "--verify", `${proposal.head}^{commit}`).trim();
+  const provenance: InstallProvenance = { base: baseSha, head: headSha, mergeBase: proposal.mergeBase };
+  withStateLock(statePath, () => {
+    const state = JSON.parse(readFileSync(statePath, "utf8")) as LayerState;
+    const preErrors = validateState(state);
+    if (preErrors.length) {
+      for (const e of preErrors) console.error(`cpui-approvals: ${e}`);
+      console.error("cpui-approvals: FAIL (existing state invalid; refusing to merge)");
+      process.exitCode = 1;
+      return;
+    }
+    const merged = mergeInstallations(state, {
+      scopeApprovals: proposal.scopeApprovals.map((a) => ({
+        path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256,
+        category: a.category as Category, canonical: a.canonical, reason: a.reason,
+      })),
+      contentApprovals: proposal.contentApprovals.map((a) => ({
+        path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob,
+        category: a.category as Category, canonical: a.canonical, reason: a.reason,
+      })),
+      productInputs: proposal.productInputs.map((p) => ({ path: p.path, reason: p.reason, canonical: p.canonical })),
+    }, provenance);
+    const stateErrors = [...merged.errors, ...validateState(merged.state)];
+    if (stateErrors.length) {
+      for (const e of stateErrors) console.error(`cpui-approvals: ${e}`);
+      console.error(`cpui-approvals: FAIL (${stateErrors.length} problem(s))`);
+      process.exitCode = 1;
+      return;
+    }
+    const tmp = `${statePath}.tmp-${process.pid}`;
+    writeFileSync(tmp, JSON.stringify(merged.state, null, 2) + "\n");
+    renameSync(tmp, statePath);
+    console.log(`cpui-approvals: installed ${proposal.scopeApprovals.length} hunk approvals, ${proposal.contentApprovals.length} content approvals, ${proposal.productInputs.length} product inputs (candidate ${provenance.head.slice(0, 12)}; preserved other candidates' records) -> ${statePath}`);
+  });
 }
 
 const [cmd, ...args] = process.argv.slice(2);
