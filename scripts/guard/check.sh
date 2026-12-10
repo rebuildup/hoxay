@@ -85,6 +85,45 @@ fi
 [ -f "$personal_rules/personal/structure/file-limit.json" ] \
   || die "personal rules catalog incomplete at $personal_rules"
 
+# --- external checkers ----------------------------------------------------
+# Several guard rules delegate to external linters (ast-grep/sg, oxlint,
+# knip) and `cargo clippy`. Managed workstations resolve them through
+# mise; CI runners do not, which surfaced as `diagnostic` failures with
+# zero rule violations (issue #1146 review). When any checker is missing
+# from PATH, install pinned copies under the cache dir and prepend their
+# .bin — versions match the managed-workstation pins so rule coverage is
+# identical across environments.
+AST_GREP_VERSION="${GUARD_AST_GREP_VERSION:-0.51.3}"
+OXLINT_VERSION="${GUARD_OXLINT_VERSION:-1.96.0}"
+KNIP_VERSION="${GUARD_KNIP_VERSION:-6.52.0}"
+tools_dir="$CACHE_DIR/tools"
+tools_bin="$tools_dir/node_modules/.bin"
+checker_missing=0
+for tool in ast-grep sg oxlint knip; do
+  command -v "$tool" >/dev/null 2>&1 || checker_missing=1
+done
+if ! cargo clippy --version >/dev/null 2>&1; then
+  command -v rustup >/dev/null 2>&1 && rustup component add clippy >/dev/null
+fi
+if [ "$checker_missing" -eq 1 ] && [ ! -x "$tools_bin/oxlint" ]; then
+  mkdir -p "$tools_dir"
+  cat > "$tools_dir/package.json" <<JSON
+{
+  "private": true,
+  "dependencies": {
+    "@ast-grep/cli": "$AST_GREP_VERSION",
+    "oxlint": "$OXLINT_VERSION",
+    "knip": "$KNIP_VERSION"
+  }
+}
+JSON
+  (cd "$tools_dir" && bun install)
+fi
+if [ -d "$tools_bin" ]; then
+  PATH="$tools_bin:$PATH"
+  export PATH
+fi
+
 # --- effective config -----------------------------------------------------
 config_dir="$CACHE_DIR/config"
 mkdir -p "$config_dir"
