@@ -33,6 +33,14 @@ jobs:
           path: native
           key: ghostty-vt-${{ runner.os }}-${{ runner.arch }}-${{ steps.cpu.outputs.key }}-${{ hashFiles('scripts/ghostty-vt/build-native.sh') }}
       - run: bun install --frozen-lockfile
+      # Guard rules contract over every tracked file on the merge
+      # candidate (issue #1146) — the local pre-commit hook alone let
+      # #906-era violations reach release-0-9-0.
+      - uses: actions/cache@v4
+        with:
+          path: .guard-cache
+          key: guard-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/guard/check.sh') }}
+      - run: ./scripts/guard/check.sh
       # GPUI crates (terminal-view, ui-kit, ui-test-host, herdr-ui) link
       # X11/Wayland/EGL on Linux; ubuntu-latest lacks the -dev packages.
       - name: Install Linux GUI deps for GPUI crates
