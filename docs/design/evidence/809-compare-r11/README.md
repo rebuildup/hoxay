@@ -7,7 +7,7 @@ Same isolated `ht3gpui` fixture, 1440x900@2x.
 - Electron leg: fresh captures → `docs/design/evidence/809-electron-r11/`
   (local, gitignored). New `30-rename-dialog` state drives the real
   workspace context menu → "Rename…" → `RenameDialog`, then Escape.
-- GPUI leg: `docs/design/evidence/gpui-states-r10/` — 31 states, zero
+- GPUI leg: `docs/design/evidence/gpui-states/r10.manifest.json` — 31 states, zero
   skips. New `dialog.rename`/`dialog.close`/`state.dialog_open` UI-RPC
   acts (capture hooks; `dialog.rename` resolves the row exactly like
   `contextmenu.open kind=workspace`).

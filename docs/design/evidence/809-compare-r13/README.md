@@ -7,7 +7,7 @@ Same isolated `ht3gpui` fixture, 1440x900@2x.
 - Electron leg: fresh captures → `docs/design/evidence/809-electron-r13/`
   (local, gitignored). New `34/35/36` states ride the settings hash
   routes (`#/settings/terminal|connections|diagnostics`).
-- GPUI leg: `docs/design/evidence/gpui-states-r10/` extended with the
+- GPUI leg: `docs/design/evidence/gpui-states/r10.manifest.json` extended with the
   matching `settings.open {section}` states (34–37).
 - Pairing: `scripts/compare-evidence.py` → this dir's diff heatmaps,
   side-by-sides and `manifest.json`.
