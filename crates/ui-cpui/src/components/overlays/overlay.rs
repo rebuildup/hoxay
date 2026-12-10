@@ -233,6 +233,21 @@ pub fn hidden(ui: &mut Ui<'_>, role: Role, label: &str) {
         .paint(|_| {});
 }
 
+/// `ListItem > Button` wrapper for live chrome rows — canonical Web
+/// rows (`WorkspaceRow`, `AgentRow`, tab pills) expose both roles so
+/// assistive tech and verification automation can reach them (#1157).
+pub fn list_item_button(ui: &mut Ui<'_>, label: &str, build: impl FnOnce(&mut Ui<'_>)) {
+    surface(ui, Role::ListItem, label, true, false, |ui| {
+        surface(ui, Role::Button, label, true, false, build);
+    });
+}
+
+/// Standalone `Button` surface for chrome controls that are not list
+/// rows (icon buttons, disclosure headers, CTAs).
+pub fn button(ui: &mut Ui<'_>, label: &str, fill_w: bool, build: impl FnOnce(&mut Ui<'_>)) {
+    surface(ui, Role::Button, label, fill_w, false, build);
+}
+
 /// Text content of the first descendant component whose export name
 /// is in `exports` — the ARIA-labelledby target (e.g. `DialogTitle`).
 pub fn child_text(children: &[Node], exports: &[&str]) -> Option<String> {

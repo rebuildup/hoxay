@@ -14,7 +14,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use cpui::{CursorIcon, Key, Sizing, Ui};
+use cpui::{accesskit::Role, CursorIcon, Key, Sizing, Ui};
 use crate::lucide::Icon;
 use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot, TabInfo};
 use serde_json::{Number, Value};
@@ -26,6 +26,7 @@ use state_projections::{
 
 use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
 use crate::components::notice_toasts::toast_entry_for_notice;
+use crate::components::overlay::{button as aria_button, surface};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
 use crate::mount::MountCx;
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
@@ -2690,29 +2691,31 @@ fn header_icon_button(
     enabled: bool,
     on_click: impl FnOnce(),
 ) {
-    let theme = ui.theme();
-    let row = ui
-        .row()
-        .w(28.0)
-        .h(28.0)
-        .items_center()
-        .justify_center()
-        .rounded(6.0)
-        .when(enabled, |x| x.hover(|s| s.bg(theme.muted)))
-        .when(!enabled, |x| x.opacity(0.5));
-    let (_, response) = row.children_with_response(|ui| {
-        icon(ui, icon_name, 16.0, theme.muted_foreground);
+    aria_button(ui, label, false, |ui| {
+        let theme = ui.theme();
+        let row = ui
+            .row()
+            .w(28.0)
+            .h(28.0)
+            .items_center()
+            .justify_center()
+            .rounded(6.0)
+            .when(enabled, |x| x.hover(|s| s.bg(theme.muted)))
+            .when(!enabled, |x| x.opacity(0.5));
+        let (_, response) = row.children_with_response(|ui| {
+            icon(ui, icon_name, 16.0, theme.muted_foreground);
+        });
+        // Canonical `HeaderIconButton` wraps the ghost button in a bottom
+        // `Tooltip`; a disabled button emits no hover events, so the
+        // tooltip is gated on `enabled` the same way.
+        if enabled && response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+            header_tooltip(ui, response.rect(), label);
+        }
+        if enabled && response.clicked() {
+            on_click();
+        }
     });
-    // Canonical `HeaderIconButton` wraps the ghost button in a bottom
-    // `Tooltip`; a disabled button emits no hover events, so the
-    // tooltip is gated on `enabled` the same way.
-    if enabled && response.hovered() {
-        ui.set_cursor(CursorIcon::Pointer);
-        header_tooltip(ui, response.rect(), label);
-    }
-    if enabled && response.clicked() {
-        on_click();
-    }
 }
 
 /// `TabStrip` — hairline-separated scroller of workspace tab pills:
@@ -2792,6 +2795,9 @@ fn tab_strip(
                         let m = machine.to_string();
                         let tid = tab_id.clone();
                         let is_renaming = renaming_tab.as_deref() == Some(tab_id.as_str());
+                        let pill_label = label.clone();
+                        surface(ui, Role::ListItem, &pill_label, false, false, |ui| {
+                        surface(ui, Role::Button, &pill_label, false, false, |ui| {
                         // Pill: `relative flex min-w-0 shrink-0 items-center
                         // gap-1.5 rounded-md px-2 py-1 pe-7 text-sm`.
                         let pill = ui
@@ -2918,6 +2924,8 @@ fn tab_strip(
                         if pill_response.hovered() {
                             cx.tab_hover = Some(tab_id.clone());
                         }
+                        });
+                        });
                     }
                 });
             // Canonical scroll-edge fade (`mask-image` last 2rem →
