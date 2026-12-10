@@ -3410,7 +3410,13 @@ fn pane_frame(
         .offset(x, y)
         .overflow_hidden()
         .when_some(hairline, |c, color| c.border(1.0, color));
+    let pane_label = format!("{} pane", pane_title(pane));
     let (_, response) = cell.children_with_response(|ui| {
+        // `surface()`'s stack+canvas cannot wrap the offset-positioned
+        // cell itself, so the ARIA node rides as a same-bounds canvas
+        // sibling inside the cell (#1159 — terminal content AX remains
+        // a separate gap).
+        ui.stack().w_fill().h_fill().children(|ui| {
         if dead {
             ui.column()
                 .w_fill()
@@ -3441,6 +3447,11 @@ fn pane_frame(
                 }
             });
         }
+        ui.canvas(w, h)
+            .aria_role(Role::Button)
+            .aria_label(pane_label.clone())
+            .paint(|_| {});
+        });
     });
     if response.clicked() {
         host.activate(bridge, machine, &pane_id);
