@@ -47,7 +47,7 @@ jobs:
         shell: bash
         run: cargo build -p herdr-ui -p herdr-parity-host
       # End-to-end bundle check: build-native.ts must produce
-      # native-dist/hoxay-windows-x64/hoxay.exe on Windows (issue #744
+      # native-dist.noindex/hoxay-windows-x64/hoxay.exe on Windows (issue #744
       # bundle/install path).
       - uses: oven-sh/setup-bun@v2
       - name: Bundle hoxay-windows-x64
@@ -56,9 +56,9 @@ jobs:
       - name: Verify bundle layout
         shell: bash
         run: |
-          test -f native-dist/hoxay-windows-x64/hoxay.exe
-          test -f native-dist/hoxay-windows-x64/VERSION.txt
-          ls -la native-dist/hoxay-windows-x64/
+          test -f native-dist.noindex/hoxay-windows-x64/hoxay.exe
+          test -f native-dist.noindex/hoxay-windows-x64/VERSION.txt
+          ls -la native-dist.noindex/hoxay-windows-x64/
       # CPUI candidate leg (issue #1007): the same bundle path for
       # `--ui cpui`. Green proves the Windows compile+bundle leg; red
       # is the tracked platform-gap signal this job exists to surface.
@@ -68,10 +68,10 @@ jobs:
       - name: Verify cpui bundle layout
         shell: bash
         run: |
-          test -f native-dist/hoxay-cpui-windows-x64/hoxay-cpui.exe
-          test -f native-dist/hoxay-cpui-windows-x64/VERSION.txt
-          grep -q "ui=cpui" native-dist/hoxay-cpui-windows-x64/VERSION.txt
-          ls -la native-dist/hoxay-cpui-windows-x64/
+          test -f native-dist.noindex/hoxay-cpui-windows-x64/hoxay-cpui.exe
+          test -f native-dist.noindex/hoxay-cpui-windows-x64/VERSION.txt
+          grep -q "ui=cpui" native-dist.noindex/hoxay-cpui-windows-x64/VERSION.txt
+          ls -la native-dist.noindex/hoxay-cpui-windows-x64/
       # L1a runtime leg (issue #1014): launch the real bundled exe on
       # Windows — window creation runs the HiddenOverlay chrome path
       # (WS_CAPTION strip + DWM glass + app-drawn caption buttons), and
@@ -105,7 +105,7 @@ jobs:
             local LOG="$PROFILE/stderr.$n.log" rc_mark dead=0
             : > "$LOG"
             HERDR_T3_CONFIG_DIR="$WIN_PROFILE\\config$n" \
-              ./native-dist/hoxay-cpui-windows-x64/hoxay-cpui.exe \
+              ./native-dist.noindex/hoxay-cpui-windows-x64/hoxay-cpui.exe \
               >"$PROFILE/stdout.$n.log" 2>"$LOG" &
             PID=$!
             local deadline=$((SECONDS + 90))
@@ -184,7 +184,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: hoxay-cpui-windows-x64
-          path: native-dist/hoxay-cpui-windows-x64/
+          path: native-dist.noindex/hoxay-cpui-windows-x64/
           retention-days: 14
       # Same leg for the shipping GPUI flavor (issue #744): real-machine
       # launch/attach verification needs the bundle on managed hardware,
@@ -193,5 +193,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: hoxay-windows-x64
-          path: native-dist/hoxay-windows-x64/
+          path: native-dist.noindex/hoxay-windows-x64/
           retention-days: 14
