@@ -1,5 +1,6 @@
 appId: com.github.rebuildup.herdr-t3
 productName: hoxay
+afterPack: scripts/build/after-pack.cjs
 directories:
   output: release
 files:

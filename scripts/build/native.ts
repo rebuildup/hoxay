@@ -51,6 +51,17 @@ const OUT = join(
 );
 const ICON = join(ROOT, "build", "icon.icns");
 
+// Build outputs must never surface as macOS launch candidates: a
+// `.metadata_never_index` marker keeps `native-dist/` out of the
+// Spotlight index (rebuildup/hoxay#1145). The file is committed, but a
+// wiped/recreated output dir would lose it — re-ensure on every build.
+if (!IS_WINDOWS) {
+  const distDir = join(ROOT, "native-dist");
+  mkdirSync(distDir, { recursive: true });
+  const marker = join(distDir, ".metadata_never_index");
+  if (!existsSync(marker)) writeFileSync(marker, "");
+}
+
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
 
 // crates/terminal-core links the native libghostty-vt archive; on a clean
