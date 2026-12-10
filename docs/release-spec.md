@@ -60,9 +60,9 @@ change; "not shipped" = must not appear in public install instructions.
 
 | OS | Backend | Distribution path | Status in candidate | Admission requirement |
 | --- | --- | --- | --- | --- |
-| macOS (arm64) | **GPUI** (`crates/herdr-ui` → `native-dist/hoxay.app`) | pc-setup `install.sh --flavor native` | **stable** — default since v0.9.0 | R5 real-machine leg on the frozen SHA |
-| macOS (arm64) | **Electron** (`desktop/main.ts` → `release/mac-arm64/hoxay.app`) | pc-setup `install.sh --flavor electron` | **explicit opt-in** (web fallback) | R5 packaged leg on the frozen SHA |
-| macOS (arm64) | **CPUI** (`crates/ui-cpui` → `native-dist/hoxay-cpui.app`) | pc-setup CPUI flavor (pc-setup #394) | **explicit opt-in** — candidate only | ADR-0041 equivalence evidence **or** a narrowed, explicitly-labelled subset; must never be presented as the default |
+| macOS (arm64) | **GPUI** (`crates/herdr-ui` → `native-dist.noindex/hoxay.app`) | pc-setup `install.sh --flavor native` | **stable** — default since v0.9.0 | R5 real-machine leg on the frozen SHA |
+| macOS (arm64) | **Electron** (`desktop/main.ts` → `release.noindex/mac-arm64/hoxay.app`) | pc-setup `install.sh --flavor electron` | **explicit opt-in** (web fallback) | R5 packaged leg on the frozen SHA |
+| macOS (arm64) | **CPUI** (`crates/ui-cpui` → `native-dist.noindex/hoxay-cpui.app`) | pc-setup CPUI flavor (pc-setup #394) | **explicit opt-in** — candidate only | ADR-0041 equivalence evidence **or** a narrowed, explicitly-labelled subset; must never be presented as the default |
 | Windows 11 | **Electron** | pc-setup `install.ps1` | **stable** — unchanged since v0.9.0 | R5 Windows leg on the frozen SHA |
 | Windows 11 | GPUI | — | **not shipped** (#744 open) | toolchain/bundle/install.ps1 legs + real device |
 | Windows 11 | CPUI | — | **not shipped** | #1007 Windows leg |
