@@ -1663,6 +1663,7 @@ fn pane_actions_menu(
     .children(|ui| {
         // Canonical `DropdownMenuContent width="content"` — `w-max
         // min-w-0`: shrink to the widest item, no floor.
+        aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
         ui.column()
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
@@ -1690,6 +1691,7 @@ fn pane_actions_menu(
                     let icon_color =
                         (if destructive { t.destructive } else { t.muted_foreground })
                             .alpha(0.8);
+                    aria_surface(ui, Role::MenuItem, label, true, false, |ui| {
                     let (_, r) = ui
                         .row()
                         .min_h(28.0)
@@ -1716,6 +1718,7 @@ fn pane_actions_menu(
                         }
                         *menu_state.borrow_mut() = None;
                     }
+                    });
                 };
                 let rpc = |method: &str, params: serde_json::Value| {
                     let (m, method, params) = (m.clone(), method.to_string(), params);
@@ -1966,6 +1969,7 @@ fn pane_actions_menu(
                     );
                 }
             });
+        });
     });
 }
 
@@ -2089,6 +2093,7 @@ fn tab_context_menu(
     .children(|ui| {
         // Canonical `ContextMenuContent` — `w-max min-w-40`: content
         // width with a 160px floor.
+        aria_surface(ui, Role::Menu, "Tab actions", true, false, |ui| {
         ui.column()
             .min_w(160.0)
             .rounded(8.0)
@@ -2112,6 +2117,7 @@ fn tab_context_menu(
                         let icon_color =
                             (if destructive { t.destructive } else { t.muted_foreground })
                                 .alpha(0.8);
+                        aria_surface(ui, Role::MenuItem, label, true, false, |ui| {
                         let (_, r) = ui
                             .row()
                             .min_h(28.0)
@@ -2137,6 +2143,7 @@ fn tab_context_menu(
                             }
                             cx.tab_menu = None;
                         }
+                        });
                     };
                 let rpc = |method: &str, params: serde_json::Value| {
                     let (m, method, params) = (m.clone(), method.to_string(), params);
@@ -2185,6 +2192,7 @@ fn tab_context_menu(
                     Some(rpc("tab.close", p))
                 });
             });
+        });
     });
 }
 
@@ -2228,6 +2236,7 @@ fn pane_context_menu(
     .children(|ui| {
         // Canonical `ContextMenuContent` — `w-max min-w-40`: content
         // width with a 160px floor.
+        aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
         ui.column()
             .min_w(160.0)
             .rounded(8.0)
@@ -2250,6 +2259,7 @@ fn pane_context_menu(
                     let icon_color =
                         (if destructive { t.destructive } else { t.muted_foreground })
                             .alpha(0.8);
+                    aria_surface(ui, Role::MenuItem, label, true, false, |ui| {
                     let (_, r) = ui
                         .row()
                         .min_h(28.0)
@@ -2276,6 +2286,7 @@ fn pane_context_menu(
                         }
                         *cm2.borrow_mut() = None;
                     }
+                    });
                 };
                 let rpc = |method: &str, params: serde_json::Value| {
                     let (m, method, params) = (m.clone(), method.to_string(), params);
@@ -2343,6 +2354,7 @@ fn pane_context_menu(
                     Some(rpc("pane.close", p))
                 });
             });
+        });
     });
 }
 
@@ -4276,6 +4288,7 @@ fn panel_add_menu(
     .children(|ui| {
         // Canonical `MenuPopup` default width — `min-w-[min(10rem,…)]`:
         // content width with a 160px floor.
+        aria_surface(ui, Role::Menu, "Add surface", true, false, |ui| {
         ui.column()
             .min_w(160.0)
             .rounded(8.0)
@@ -4289,6 +4302,7 @@ fn panel_add_menu(
                     }
                 }
             });
+        });
     });
 }
 
