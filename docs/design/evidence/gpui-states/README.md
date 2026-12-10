@@ -72,3 +72,15 @@ triage step that consumes these PNGs. Known leg differences:
 Electron narrow is 480x800 mobile-sheet; GPUI floors at 640px
 min-size so the narrow leg is 680x800 (same sub-768/980 layout
 modes, no mobile sheet chrome — GPUI has no sheet-sidebar port).
+
+## Run manifests
+
+Per-run capture logs from later #809 comparison rounds are kept beside
+this leg's manifest (the per-round `gpui-states-rN/` directories were
+collapsed into this directory to satisfy the single-child-directory
+guard rule; PNGs remain gitignored):
+
+- `r9.manifest.json` — r9 run, 29 states, zero skips (referenced by
+  `809-compare-r9`/`r10` READMEs).
+- `r10.manifest.json` — r10 run extended through r13, 31 states, zero
+  skips (referenced by `809-compare-r11`/`r12`/`r13` READMEs).

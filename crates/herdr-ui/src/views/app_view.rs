@@ -1921,7 +1921,7 @@ impl AppView {
                         }
                     }
                 }
-                return Err(format!("unknown workspace {id}"));
+                Err(format!("unknown workspace {id}"))
             }
             "dialog.close" => {
                 self.cancel_dialog(window, cx);
@@ -1962,7 +1962,7 @@ impl AppView {
                         }
                     }
                 }
-                return Err(format!("unknown workspace {id}"));
+                Err(format!("unknown workspace {id}"))
             }
             // Docked right panel (#806 store): `panel.open {surface}`
             // maps the surface vocabulary onto `DockedSurface` and

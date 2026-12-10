@@ -22,3 +22,4 @@ native-dist/
 harness/story/evidence/**/*.png
 
 spikes/**/target/
+.guard-cache/
