@@ -26,7 +26,7 @@ use state_projections::{
 
 use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
 use crate::components::notice_toasts::toast_entry_for_notice;
-use crate::components::overlay::{button as aria_button, surface};
+use crate::components::overlay::{button as aria_button, surface as aria_surface};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
 use crate::mount::MountCx;
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
@@ -2796,8 +2796,8 @@ fn tab_strip(
                         let tid = tab_id.clone();
                         let is_renaming = renaming_tab.as_deref() == Some(tab_id.as_str());
                         let pill_label = label.clone();
-                        surface(ui, Role::ListItem, &pill_label, false, false, |ui| {
-                        surface(ui, Role::Button, &pill_label, false, false, |ui| {
+                        aria_surface(ui, Role::ListItem, &pill_label, false, false, |ui| {
+                        aria_surface(ui, Role::Button, &pill_label, false, false, |ui| {
                         // Pill: `relative flex min-w-0 shrink-0 items-center
                         // gap-1.5 rounded-md px-2 py-1 pe-7 text-sm`.
                         let pill = ui
@@ -3814,6 +3814,9 @@ fn right_panel(
                                 let sid = surface.id().to_string();
                                 let is_active = active_id.as_deref() == Some(sid.as_str());
                                 let title = surface_tab_title(surface, snapshot);
+                                let chip_label = title.clone();
+                                aria_surface(ui, Role::ListItem, &chip_label, false, false, |ui| {
+                                aria_surface(ui, Role::Button, &chip_label, false, false, |ui| {
                                 // Chip — canonical `h-6 min-w-0 shrink-0
                                 // items-center gap-0.5 rounded-md pl-1 pr-1.5
                                 // text-xs`: active = `bg-accent` + inset-ring
@@ -3925,12 +3928,15 @@ fn right_panel(
                                 if chip_resp.hovered() {
                                     panel.panel_chip_hover = Some(sid.clone());
                                 }
+                                });
+                                });
                             }
                                 });
                             // "+" add-surface — canonical `Menu`/`MenuPopup
                             // align="start"` listing every `AddAction`; the
                             // popup renders as an overlay anchored to this
                             // button's rect (`MountCx::panel_add_menu`).
+                            aria_button(ui, "Add surface", false, |ui| {
                             let (_, add) = ui
                                 .row()
                                 .w(24.0)
@@ -3961,8 +3967,10 @@ fn right_panel(
                                     *panel.cx.capture_action.borrow_mut() = None;
                                 }
                             }
+                            });
                             // "Hide panel" — `setPanelOpen(scope, false)` keeps
                             // surfaces for reopen.
+                            aria_button(ui, "Hide panel", false, |ui| {
                             let (_, hide) = ui
                                 .row()
                                 .w(24.0)
@@ -3983,6 +3991,7 @@ fn right_panel(
                             if hide.clicked() {
                                 panel.store.set_panel_open(scope, false);
                             }
+                            });
                         });
                     ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
 
