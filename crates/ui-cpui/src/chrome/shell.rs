@@ -967,6 +967,7 @@ impl ShellView {
             let trigger_x = controls_left + 1.0;
             let trigger_y = (HEADER_HEIGHT - TITLEBAR_CONTROL_PX) / 2.0;
             ui.overlay(cpui::Place::At(trigger_x, trigger_y)).children(|ui| {
+                aria_button(ui, "Toggle sidebar", false, |ui| {
                 let (_, r) = ui
                     .row()
                     .w(TITLEBAR_CONTROL_PX)
@@ -989,6 +990,7 @@ impl ShellView {
                 if r.clicked() {
                     *pending.borrow_mut() = true;
                 }
+                });
             });
         }
         // Drain the SidebarControl toggle request into `toggle_sidebar`.
@@ -1477,6 +1479,7 @@ fn workspace_header(
                         header_button(
                             ui,
                             true,
+                            "Toggle zoom",
                             |ui| {
                                 let zoomed_now = view.layout.and_then(|l| l.zoomed) == Some(true);
                                 icon(
@@ -1543,7 +1546,7 @@ fn workspace_header(
                 // focused pane. Always rendered (not `sm:`-gated).
                 // Canonical `TooltipPopup side="bottom"` "Context" —
                 // same `header_tooltip` as the sibling icon buttons.
-                {
+                aria_button(ui, "Context", false, |ui| {
                     let card_scope = format!("{machine}\n{ws_id}");
                     let card_open = context_cards.snapshot(&card_scope).open;
                     let card_enabled = view.focused_pane.is_some();
@@ -1567,11 +1570,12 @@ fn workspace_header(
                     if card_enabled && card_resp.clicked() {
                         context_cards.toggle(&card_scope);
                     }
-                }
+                });
 
                 // Overflow "⋯" trigger — canonical opens the pane-actions
                 // DropdownMenu; menu contents are a recorded gap. Lucide
                 // `ellipsis` replaces the former text "⋯" approximation.
+                aria_button(ui, "Pane actions", false, |ui| {
                 let (_, more) = ui
                     .row()
                     .w(28.0)
@@ -1611,6 +1615,7 @@ fn workspace_header(
                         *cx.capture_action.borrow_mut() = None;
                     }
                 }
+                });
             }
             // Windows caption buttons (ADR-0042): the hidden titlebar
             // (`HiddenOverlay`) leaves Windows drawing no min/max/close,
@@ -2627,28 +2632,31 @@ fn known_agent_status(status: &str) -> bool {
 fn header_button(
     ui: &mut Ui<'_>,
     secondary: bool,
+    label: &str,
     content: impl FnOnce(&mut Ui<'_>),
     on_click: impl FnOnce(),
 ) {
-    let theme = ui.theme();
-    let row = ui
-        .row()
-        .h(28.0)
-        .px(8.0)
-        .items_center()
-        .gap(4.0)
-        .rounded(6.0)
-        .when(secondary, |r| r.bg(theme.secondary))
-        .hover(|s| s.bg(theme.muted));
-    let (_, response) = row.children_with_response(|ui| {
-        content(ui);
+    aria_button(ui, label, false, |ui| {
+        let theme = ui.theme();
+        let row = ui
+            .row()
+            .h(28.0)
+            .px(8.0)
+            .items_center()
+            .gap(4.0)
+            .rounded(6.0)
+            .when(secondary, |r| r.bg(theme.secondary))
+            .hover(|s| s.bg(theme.muted));
+        let (_, response) = row.children_with_response(|ui| {
+            content(ui);
+        });
+        if response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        if response.clicked() {
+            on_click();
+        }
     });
-    if response.hovered() {
-        ui.set_cursor(CursorIcon::Pointer);
-    }
-    if response.clicked() {
-        on_click();
-    }
 }
 
 /// `HeaderIconButton`/`ContextCardTrigger` bottom tooltip — canonical
@@ -3147,6 +3155,7 @@ fn canvas_empty(
                 .text_size(13.0)
                 .text_color(theme.muted_foreground);
             if let Some((label, _)) = action {
+                aria_button(ui, label, false, |ui| {
                 let (_, btn) = ui
                     .row()
                     .h(32.0)
@@ -3165,6 +3174,7 @@ fn canvas_empty(
                     ui.set_cursor(CursorIcon::Pointer);
                 }
                 clicked |= btn.clicked();
+                });
             }
         });
     clicked
@@ -4144,6 +4154,9 @@ fn add_action_row(
     };
     let surface = action.surface.clone();
     let enabled = action.enabled && surface.is_some();
+    let action_label = action.label.to_string();
+    let mut activated = false;
+    aria_button(ui, &action_label, true, |ui| {
     let icon_color = if menu {
         theme.muted_foreground.alpha(0.8)
     } else {
@@ -4179,9 +4192,10 @@ fn add_action_row(
         if let Some(surface) = surface {
             store.open_surface(scope, surface);
         }
-        return true;
+        activated = true;
     }
-    false
+    });
+    activated
 }
 
 /// `PanelEmptyState` (T3 `RightPanelEmptyState`) — zero open surfaces:
