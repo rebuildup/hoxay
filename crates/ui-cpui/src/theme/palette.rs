@@ -13,7 +13,10 @@
 //! (`Place::Center`) inside the root `ui.stack` — the last slice-D
 //! overlay mechanism this CPUI fork provides.
 
+use cpui::accesskit::Role;
 use cpui::{Key, Ui};
+
+use crate::components::overlay::surface as aria_surface;
 use protocol_codec::SessionSnapshot;
 
 /// Palette UI state. `open` is public so the app can gate terminal
@@ -306,6 +309,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
         .bg(theme.surface)
         .shadow_md()
         .children(|ui| {
+            aria_surface(ui, Role::Dialog, "Command palette", true, false, |ui| {
+            ui.column().w_fill().children(|ui| {
             // Query row.
             ui.column().w_fill().children(|ui| {
                 ui.row()
@@ -339,6 +344,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                 .p(6.0)
                 .gap(2.0)
                 .children(|ui| {
+                    aria_surface(ui, Role::ListBox, "Commands", true, false, |ui| {
+                    ui.column().w_fill().gap(2.0).children(|ui| {
                     if filtered.is_empty() {
                         ui.row().px(10.0).py(8.0).children(|ui| {
                             ui.text("No matching commands")
@@ -349,6 +356,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                     for (i, action) in filtered.iter().enumerate() {
                         let selected_row = i == palette.index();
                         let action = (*action).clone();
+                        let opt_label = action.label.clone();
+                        aria_surface(ui, Role::ListBoxOption, &opt_label, true, false, |ui| {
                         let row = ui
                             .row()
                             .w_fill()
@@ -377,7 +386,10 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                         if response.clicked() {
                             palette.pick(action);
                         }
+                        });
                     }
+                    });
+                    });
                 });
 
             // Footer hints.
@@ -395,6 +407,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                                 .text_color(theme.muted_foreground);
                         }
                     });
+            });
+            });
             });
         });
 }
