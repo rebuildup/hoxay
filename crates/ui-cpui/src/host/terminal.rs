@@ -43,7 +43,7 @@
 //! token/fallback ramp, the honest equivalent of
 //! `getTerminalSurfaceColors` without sync.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
@@ -456,6 +456,11 @@ struct Mounted {
     /// `PaneTerminal::bg_applied` compare (issue #1097); `None` until
     /// the first successful sync.
     bg_applied: Option<GhosttyBgApplied>,
+    /// Content revision fed to `CustomOptions::revision` — bumped on
+    /// every visual mutation (surface schedule, IME, bell, links,
+    /// color/background sync). A stable value lets damage tracking
+    /// skip the mount on frames where nothing changed (issue #1180).
+    paint_rev: u64,
 }
 
 /// Diagnostics view of one mounted pane — see
@@ -518,6 +523,13 @@ pub struct MountProbe {
     /// the `pane.link.resolve` → `set_link_regions` half of the
     /// hover/click chain (issue #751/#938 evidence).
     pub link_regions_active: bool,
+    /// Host pointer-capture latch — set by `HostRequest::PointerCapture`,
+    /// released when the gesture ends (issue #1181 diagnostics).
+    pub capture: bool,
+    /// A pointer gesture (select/mouse drag or commit settle) is in
+    /// flight on the surface — distinguishes a live drag from a
+    /// committed selection (issue #1181 diagnostics).
+    pub drag_active: bool,
 }
 
 /// Pane drag-swap state — canonical `WorkspaceCanvas` HTML5 drag
@@ -546,6 +558,16 @@ pub struct TerminalHost {
     /// Selection commits waiting for `ui.copy_text` — the clipboard
     /// sink cannot touch `Ui` from inside the attach, so it queues.
     pending_clipboard: Arc<Mutex<Vec<String>>>,
+    /// `copyOnSelect` mirror shared with every mount's attach — the
+    /// shell writes the stored setting once per frame; commits gate
+    /// on it (issue #440 contract, default OFF).
+    copy_on_select: Rc<Cell<bool>>,
+    /// An overlay (pane/tab/panel menu, rename/message/copy dialog)
+    /// owned the pointer at the *start* of this frame — set by the
+    /// shell before [`Self::frame`]. Pointer presses and keys stay
+    /// out of terminal surfaces while it is set; release edges still
+    /// deliver so in-flight gestures end cleanly (issue #1181).
+    pub overlay_open: bool,
     /// Host-side focused pane (click-to-focus); `None` = no terminal
     /// owns keys this frame.
     focused: Option<String>,
@@ -625,6 +647,9 @@ pub struct TerminalHost {
     /// `lnk-res-` id → `(pane_key, col, row)` — in-flight
     /// `pane.link.resolve` correlation (issue #751).
     link_resolve_pending: HashMap<String, (String, i64, i64)>,
+    /// Last frame's `input.preedit` non-empty state — IME lifecycle
+    /// transitions feed `Forensics::note_ime` (#938 device check).
+    ime_preedit_active: bool,
     /// URLs from `lnk-act-` results awaiting `open_url` — the poll
     /// caller owns the platform open like GPUI's `link_open_urls`.
     link_open_urls: Vec<String>,
@@ -649,6 +674,24 @@ fn paste_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
     })
 }
 
+/// The platform copy chord (issue #1181): Cmd+C on macOS, Ctrl+Shift+C
+/// elsewhere — the terminal-emulator convention, since plain Ctrl+C
+/// must stay the pane's interrupt. Returns the matching
+/// [`cpui::Shortcut`] so the host can drop its key event after
+/// copying the engine selection (`copy` event parity — the DOM path
+/// reads `textOf(selection)`, never the DOM selection).
+fn copy_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
+    let apple = cfg!(any(target_os = "macos", target_os = "ios"));
+    input.shortcuts.iter().copied().find(|s| {
+        s.key == cpui::KeyCode::Char('c')
+            && if apple {
+                s.mods.cmd && !s.mods.ctrl && !s.mods.alt && !s.mods.shift
+            } else {
+                s.mods.ctrl && s.mods.shift && !s.mods.cmd && !s.mods.alt
+            }
+    })
+}
+
 impl TerminalHost {
     pub fn new(fonts: FontSet) -> Self {
         let (bg_image_tx, bg_image_rx) = mpsc::channel();
@@ -660,6 +703,8 @@ impl TerminalHost {
             seen: HashSet::new(),
             fonts,
             pending_clipboard: Arc::new(Mutex::new(Vec::new())),
+            copy_on_select: Rc::new(Cell::new(false)),
+            overlay_open: false,
             focused: None,
             ctx_menu: Rc::new(RefCell::new(None)),
             pending_activate: Rc::new(RefCell::new(None)),
@@ -684,6 +729,7 @@ impl TerminalHost {
             paint_calls: 0,
             diag_last_push_ms: 0.0,
             link_resolve_pending: HashMap::new(),
+            ime_preedit_active: false,
             link_open_urls: Vec::new(),
             started: Instant::now(),
         }
@@ -710,6 +756,13 @@ impl TerminalHost {
             self.appearance_mode = mode;
             self.ghostty_checked_at = None;
         }
+    }
+
+    /// `copyOnSelect` mirror — the shell reads the stored terminal
+    /// settings once per frame; live mounts see the change through
+    /// the shared cell (issue #440).
+    pub fn set_copy_on_select(&mut self, on: bool) {
+        self.copy_on_select.set(on);
     }
 
     /// The effective dark/light scheme the mounts currently resolve
@@ -785,6 +838,7 @@ impl TerminalHost {
             );
             for m in self.mounts.values_mut() {
                 let _ = m.attach.surface.set_colors(colors.clone());
+                m.paint_rev += 1;
             }
         }
 
@@ -893,6 +947,7 @@ impl TerminalHost {
             }
             if ok {
                 m.bg_applied = Some(desired);
+                m.paint_rev += 1;
             }
         }
     }
@@ -960,6 +1015,11 @@ impl TerminalHost {
         if let Some(caret) = ime_caret {
             options = options.ime_caret(caret);
         }
+        // Stable content revision: damage tracking skips the mount on
+        // frames where the surface did not change, so ambient frames
+        // only repaint what actually moved (issue #1180).
+        let paint_rev = self.mounts.get(pane_key).map(|m| m.paint_rev).unwrap_or(0);
+        options = options.revision(paint_rev);
         let response = ui.custom(tag, cpui::Sizing::FILL, cpui::Sizing::FILL, options);
         self.tags.insert(tag, pane_key.to_string());
         if let Some(m) = self.mounts.get_mut(pane_key) {
@@ -1081,7 +1141,7 @@ impl TerminalHost {
             intent_hub.operator_intent(&intent_machine, &intent_pane);
         }) as Arc<dyn Fn() + Send + Sync>);
 
-        let attach = TerminalAttach::new(
+        let mut attach = TerminalAttach::new(
             surface,
             channel,
             scroll,
@@ -1089,6 +1149,7 @@ impl TerminalHost {
             write_clipboard,
             operator_intent,
         );
+        attach.set_copy_on_select(Rc::clone(&self.copy_on_select));
         let tag = self.next_tag;
         self.next_tag += 1;
         self.mounts.insert(
@@ -1120,9 +1181,24 @@ impl TerminalHost {
                 link_probe: None,
                 link_regions_active: false,
                 bg_applied: None,
+                paint_rev: 0,
             },
         );
         self.tags.insert(tag, pane_key);
+    }
+
+    /// Opaque mount bounds in window logical px, inset past the pane
+    /// chrome so rounded corners/translucent edges stay outside —
+    /// `surface-grain` uses them to skip tiles that can never be seen
+    /// (issue #1180).
+    pub fn grain_occluders(&self) -> Vec<Rect> {
+        const EDGE: f32 = 16.0;
+        self.mounts
+            .values()
+            .filter_map(|m| m.rect)
+            .map(|r| r.inset(EDGE, EDGE))
+            .filter(|r| r.w > 0.0 && r.h > 0.0)
+            .collect()
     }
 
     /// Per-frame host pass — call once per `ui()` after the shell has
@@ -1282,8 +1358,43 @@ impl TerminalHost {
         }
         self.seen.clear();
 
-        // 4. input routing — pointer to hovered mounts, keys to focus
+        // A mount that left the visible set this frame (tab/workspace
+        // switch, pane close, route change) keeps no pointer state:
+        // its last layout rect is stale, so feeding it would deliver
+        // gestures to an invisible surface — and a latched capture
+        // would starve every visible mount of pointer input (issue
+        // #1181). Cancel the gesture like an unmount does, then drop
+        // the cached rect/response so routing skips it.
+        for (pane_key, m) in self.mounts.iter_mut() {
+            if visible.contains(pane_key) {
+                continue;
+            }
+            if m.capture || m.pointer_inside || m.attach.surface.drag_active() {
+                let _ = m.attach.surface.pointer_cancel();
+            }
+            m.capture = false;
+            m.pointer_inside = false;
+            m.link_probe = None;
+            m.rect = None;
+            m.response = None;
+        }
+
+        // 4. input routing — pointer to hovered mounts, keys to focus.
+        // `suppress_input` (palette/app chord) and `overlay_open`
+        // (menus/dialogs that owned the pointer at frame start) both
+        // keep presses and keys out of terminal surfaces; in-flight
+        // gestures still see their release edges through
+        // `Input::release_edges` so a drag never loses its pointer-up
+        // (issue #1181 — DOM pointer capture retargets the release to
+        // the surface the same way).
         let input = ui.input();
+        let edge_buf;
+        let feed_input: &cpui::Input = if self.suppress_input || self.overlay_open {
+            edge_buf = input.release_edges();
+            &edge_buf
+        } else {
+            input
+        };
         let pointer = if self.suppress_input {
             // An overlay (palette) or app chord owns input this frame:
             // the scrim still reports hover geometrically, but the
@@ -1321,7 +1432,9 @@ impl TerminalHost {
                 None => inside,
             };
             if deliver {
-                let _ = m.attach.surface.feed_pointer(input, surface_rect);
+                if let Err(e) = m.attach.surface.feed_pointer(feed_input, surface_rect) {
+                    m.last_surface_error = Some(e);
+                }
             }
             if inside {
                 hovered_key = Some(pane_key.clone());
@@ -1333,8 +1446,10 @@ impl TerminalHost {
                 // — the TS `on_link_probe` handler parity. `inside`
                 // implies `pointer` is `Some`.
                 if let Some((x, y)) = pointer {
-                    let cell = m.attach.surface.link_probe_cell(x, y, surface_rect);
-                    set_link_probe(&mut m.link_probe, cell);
+                    if !self.overlay_open {
+                        let cell = m.attach.surface.link_probe_cell(x, y, surface_rect);
+                        set_link_probe(&mut m.link_probe, cell);
+                    }
                 }
             } else if m.pointer_inside {
                 m.pointer_inside = false;
@@ -1342,17 +1457,64 @@ impl TerminalHost {
                 m.link_probe = None;
             }
         }
+        // IME lifecycle forensics (#938 device check): `input.preedit`
+        // is window-global — a non-empty→empty transition with text on
+        // the same frame is a commit, without text a cancel. Recorded
+        // once per transition regardless of which mount is focused.
+        let preedit_active = !input.preedit.is_empty();
+        if preedit_active != self.ime_preedit_active {
+            if let Some(f) = &self.forensics {
+                let phase = if preedit_active {
+                    "preedit"
+                } else if !input.text.is_empty() {
+                    "commit"
+                } else {
+                    "cancel"
+                };
+                f.lock().unwrap().note_ime(
+                    phase,
+                    input.preedit.chars().count(),
+                    input.text.chars().count(),
+                );
+            }
+            self.ime_preedit_active = preedit_active;
+        }
         if let Some(focused) = self.focused.clone() {
-            // App overlays/chords own the keyboard this frame — the
-            // surface still sees pointer/scroll, just no keys/text.
-            if !self.suppress_input {
+            // App overlays/chords and shell menus/dialogs own the
+            // keyboard this frame — the surface still sees
+            // pointer/scroll, just no keys/text.
+            if !self.suppress_input && !self.overlay_open {
+                // `ui.input()` holds an immutable `Ui` borrow for the
+                // whole pass, so the explicit copy queues through the
+                // same serialized clipboard drain as commits/OSC 52
+                // (step 6) instead of calling `ui.copy_text` here.
+                let clip = Arc::clone(&self.pending_clipboard);
                 if let Some(m) = self.mounts.get_mut(&focused) {
+                    // Explicit copy chord (issue #1181): the engine
+                    // selection's committed text goes to the OS
+                    // clipboard once — `copy` event parity. With no
+                    // selection the chord falls through to the pane
+                    // like the DOM path (Ctrl+C stays the interrupt).
+                    if let Some(copy) = copy_shortcut(input) {
+                        let mut copied = false;
+                        if let Ok(text) = m.attach.surface.get_selection_text() {
+                            if !text.is_empty() {
+                                clip.lock().unwrap().push(text);
+                                m.attach.surface.play_copy_fx();
+                                copied = true;
+                            }
+                        }
+                        if copied {
+                            let _ = m.attach.surface.feed_keys(input, &copy);
+                        } else {
+                            let _ = m.attach.surface.feed_input(input);
+                        }
                     // Platform paste chord (L1c clipboard contract):
                     // cpui merges clipboard text into `input.text`, so
                     // reroute it through the mode-aware `pane.send_input`
                     // channel (issue #434 bracketed-paste parity) and
                     // feed the remaining key events minus the chord.
-                    if let Some(paste) = paste_shortcut(input) {
+                    } else if let Some(paste) = paste_shortcut(input) {
                         if !input.text.is_empty() {
                             m.attach.paste_text(&input.text);
                         }
@@ -1379,6 +1541,7 @@ impl TerminalHost {
                     if m.link_regions_active {
                         m.link_regions_active = false;
                         let _ = m.attach.surface.set_link_regions(Vec::new());
+                        m.paint_rev += 1;
                         link_changed = true;
                     }
                 }
@@ -1405,17 +1568,24 @@ impl TerminalHost {
                 m.last_surface_error = Some(e);
             }
             let pump = m.attach.pump();
+            if pump.repaint {
+                m.paint_rev += 1;
+            }
             repaint |= pump.repaint || pump.blink_arm_ms.is_some();
             // BEL → 900 ms dot (PaneTerminal `onBell` parity, #752):
-            // each count delta re-arms the window; the dot needs a
-            // repaint every frame while lit.
+            // each count delta re-arms the window; the dot is static
+            // while lit, so only its edges need a repaint.
             let bells = m.bells.load(Ordering::Relaxed);
             if bells != m.bell_seen {
                 m.bell_seen = bells;
                 m.bell_until = now_ms + 900.0;
             }
+            let bell_was = m.bell_on;
             m.bell_on = now_ms < m.bell_until;
-            repaint |= m.bell_on;
+            if m.bell_on != bell_was {
+                m.paint_rev += 1;
+                repaint = true;
+            }
             // OSC 52 writes ride the same platform-clipboard drain as
             // selection commits (`ui.copy_text`, step 6).
             pending_clip
@@ -1452,10 +1622,12 @@ impl TerminalHost {
                             font: font.clone(),
                             color: color.clone(),
                         });
+                        m.paint_rev += 1;
                         repaint = true;
                     }
                     HostRequest::ImeViewHide => {
                         m.ime_view = None;
+                        m.paint_rev += 1;
                         repaint = true;
                     }
                     HostRequest::ImeAnchor { rect } => {
@@ -1467,6 +1639,7 @@ impl TerminalHost {
                                 r.height as f32,
                             )
                         });
+                        m.paint_rev += 1;
                         repaint = true;
                     }
                     _ => {}
@@ -1479,6 +1652,7 @@ impl TerminalHost {
             // text itself is the platform preedit, mirrored per frame
             // onto the latched payload.
             if self.focused.as_deref() == Some(pane_key.as_str())
+                && !self.overlay_open
                 && !input.preedit.is_empty()
             {
                 if let Some(iv) = m.ime_view.as_mut() {
@@ -1487,10 +1661,19 @@ impl TerminalHost {
             }
         }
         // Pointer capture (L1c): `ui.grab` is per-frame, so every
-        // latched mount re-asserts it; primary release ends capture.
-        let released = input.released;
+        // latched mount re-asserts it; the gesture's end — any
+        // button's release while no button remains held, or a
+        // cancel — releases capture so a lost release cannot wedge
+        // input routing on one mount (issue #1181). Secondary and
+        // middle releases count: a right-click must not leave the
+        // latch pinning pointer delivery to this mount while every
+        // other surface starves.
+        let any_released =
+            input.released || input.secondary_released || input.middle_released;
+        let any_held = input.down || input.secondary_down || input.middle_down;
+        let gesture_ended = input.cancel || (any_released && !any_held);
         for m in self.mounts.values_mut() {
-            if released {
+            if gesture_ended {
                 m.capture = false;
             }
             if m.capture {
@@ -1584,6 +1767,8 @@ impl TerminalHost {
                         "outboxLen": frames.len(),
                         "frameOps": frame_ops,
                         "textOpsPainted": m.attach.surface.text_ops_painted(),
+                        "imeView": m.ime_view.is_some(),
+                        "imeDraws": m.ime_draws,
                     }),
                 )
             })
@@ -1591,6 +1776,7 @@ impl TerminalHost {
         json!({
             "paintCalls": self.paint_calls,
             "mountCount": self.mounts.len(),
+            "focused": self.focused.as_deref(),
             "mounts": Value::Object(mounts),
         })
     }
@@ -1621,6 +1807,7 @@ impl TerminalHost {
             let regions = parse_link_regions(payload);
             m.link_regions_active = !regions.is_empty();
             let _ = m.attach.surface.set_link_regions(regions);
+            m.paint_rev += 1;
             return true;
         }
         if result.id.starts_with(LINK_ACTIVATE_PREFIX) && result.ok {
@@ -1753,7 +1940,21 @@ impl TerminalHost {
             ime_anchor: m.ime_anchor,
             ime_draws_painted: m.ime_draws,
             link_regions_active: m.link_regions_active,
+            capture: m.capture,
+            drag_active: m.attach.surface.drag_active(),
         })
+    }
+
+    /// Feed raw attach-stream bytes into a mounted surface — the
+    /// `TerminalInbound::Data` path's test seam so pointer-gesture
+    /// rigs can give the engine real cell content without a session
+    /// (issue #1181 regression leg).
+    #[doc(hidden)]
+    pub fn feed_pane_data(&mut self, pane_key: &str, bytes: &[u8]) -> Result<(), String> {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return Err(format!("no mount for {pane_key}"));
+        };
+        m.attach.feed_data(bytes)
     }
 
     /// `App::paint(tag, ..)` entry — forward to the mounted surface.

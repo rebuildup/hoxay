@@ -654,6 +654,25 @@ impl View {
                 }
             }
             WindowEvent::Ime(ime) => {
+                // hoxay patch: trace-gated IME event log — real-OS IME
+                // device verification (#938) needs winit-level evidence
+                // that WM_IME_* reached the app, distinct from the
+                // app-side preedit pipeline the live test injects.
+                if trace {
+                    let preview = |t: &str| t.chars().take(24).collect::<String>();
+                    match &ime {
+                        Ime::Preedit(text, cursor) => eprintln!(
+                            "cpui: ime preedit {:?} cursor={:?}",
+                            preview(text),
+                            cursor
+                        ),
+                        Ime::Commit(text) => {
+                            eprintln!("cpui: ime commit {:?}", preview(text))
+                        }
+                        Ime::Enabled => eprintln!("cpui: ime enabled"),
+                        Ime::Disabled => eprintln!("cpui: ime disabled"),
+                    }
+                }
                 match ime {
                     Ime::Preedit(text, cursor) => {
                         (self.ctx.input.preedit, self.ctx.input.preedit_cursor) = (text, cursor);

@@ -406,14 +406,21 @@ impl BridgeHost {
     /// then runs the connect factory on its own hub worker
     /// (`ClientSession::start` blocks on the initial `session.snapshot`
     /// fetch) and picks up saved SSH machines for probing/on-demand
-    /// connect.
-    pub fn start() -> Self {
+    /// connect. `notify`, when given, runs on the producing worker
+    /// after each frame is queued — the UI wires it to its waker so
+    /// inbound data schedules a repaint immediately instead of
+    /// waiting out the idle tick (issue #1171).
+    pub fn start(notify: Option<Arc<dyn Fn() + Send + Sync>>) -> Self {
         startup::mark("bridge.hostStart");
         let (tx, frames) = sync_channel::<Value>(BRIDGE_FRAME_QUEUE_MAX);
         let frames_dropped = Arc::new(AtomicUsize::new(0));
         let send_dropped = Arc::clone(&frames_dropped);
+        let send_notify = notify.clone();
         let send: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(move |v| {
             push_bridge_frame(&tx, &send_dropped, v, BRIDGE_FRAME_SEND_TIMEOUT);
+            if let Some(notify) = &send_notify {
+                notify();
+            }
         });
 
         // Production wiring (issue #646): the same sources the TS
@@ -871,6 +878,47 @@ impl BridgeHost {
     /// borrowing the view.
     pub fn hub(&self) -> Arc<SessionHub> {
         self.hub.clone()
+    }
+
+    /// A bridge with no connect factory and no hub worker — every
+    /// session/probe/scroll query answers empty, client frames drop.
+    /// Diagnostics/tests only (`TerminalHost` mounts, pointer-routing
+    /// rigs); never wired to a real session.
+    #[doc(hidden)]
+    pub fn isolated_for_test() -> Self {
+        let (_tx, frames) = sync_channel::<Value>(BRIDGE_FRAME_QUEUE_MAX);
+        let send: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(|_| {});
+        Self {
+            hub: Arc::new(SessionHub::new(send, None)),
+            frames,
+            frames_dropped: Arc::new(AtomicUsize::new(0)),
+            snapshots: HashMap::new(),
+            capabilities: HashMap::new(),
+            machines: vec![local_machine_info()],
+            machine_errors: HashMap::new(),
+            closed_panes: HashMap::new(),
+            terminal_inbound: BoundedOpQueue::with_limits(
+                TERMINAL_INBOUND_MAX_OPS,
+                TERMINAL_INBOUND_MAX_BYTES,
+            ),
+            terminal_inbound_dropped: (0, 0),
+            pane_scroll: HashMap::new(),
+            summary_machines: HashSet::new(),
+            rpc_results: VecDeque::new(),
+            ready_marked: false,
+            forensics: None,
+            status: BridgeStatus::detached(),
+            snapshot_seq: 0,
+            rename: Rc::new(RefCell::new(None)),
+            rename_draft: Rc::new(RefCell::new(String::new())),
+            message: Rc::new(RefCell::new(None)),
+            message_text: Rc::new(RefCell::new(String::new())),
+            tab_rename: Rc::new(RefCell::new(None)),
+            tab_rename_draft: Rc::new(RefCell::new(String::new())),
+            open_surface: Rc::new(RefCell::new(None)),
+            copy_pane: Rc::new(RefCell::new(None)),
+            copy_session: Rc::new(RefCell::new(None)),
+        }
     }
 
     /// Clear one pane's `terminal_closed` mark — the view-side half of

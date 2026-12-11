@@ -325,6 +325,16 @@ pub struct TerminalSurface {
     /// last seen `Input::pointer`, for move synthesis — cpui reports
     /// position only, not move events
     last_pointer: Option<(f32, f32)>,
+    /// last pointer position ever seen, in window coordinates — the
+    /// fallback point for press/release edges that arrive while the
+    /// cursor is outside the window (`input.pointer == None`). DOM
+    /// pointer capture delivers the release to the gesture owner at
+    /// its last known position; dropping it wedges the drag (issue
+    /// #1181).
+    last_pos: Option<(f64, f64)>,
+    /// pointer was over the surface last fed frame — the leave edge
+    /// fires once on `None`, not every frame.
+    pointer_over: bool,
     images: Option<Box<dyn ImageSource>>,
     font_kind: FontKind,
     /// Cumulative `FillText` ops handed to the painter — live-evidence
@@ -373,6 +383,8 @@ impl TerminalSurface {
             fx_player: FxPlayer::default(),
             now_ms: 0.0,
             last_pointer: None,
+            last_pos: None,
+            pointer_over: false,
             images: None,
             font_kind,
             text_ops_painted: 0,
@@ -799,6 +811,10 @@ impl TerminalSurface {
     pub fn feed_pointer(&mut self, input: &cpui::Input, rect: SurfaceRect) -> Result<(), String> {
         let at = self.now_ms;
         let pos = input.pointer.map(|(x, y)| (f64::from(x), f64::from(y)));
+        if let Some(p) = pos {
+            self.last_pos = Some(p);
+            self.pointer_over = true;
+        }
 
         // Drag reports the held button (DOM numbering 0/1/2); `-1` is
         // a buttonless hover. Multi-button chords collapse to the
@@ -821,34 +837,50 @@ impl TerminalSurface {
                 self.pointer_move(pi, rect)?;
                 self.last_pointer = Some(p);
             }
+        } else if self.pointer_over {
+            self.pointer_leave()?;
+            self.pointer_over = false;
+            self.last_pointer = None;
         }
 
-        if let Some((x, y)) = pos {
-            for (edge, button) in [
-                (input.pressed, 0),
-                (input.secondary, 2),
-                (input.middle, 1),
+        // Press/release edges need a client point. `input.pointer` is
+        // `None` while the cursor is outside the window, but the
+        // gesture's edges still belong to this surface (pointer
+        // capture) — deliver them at the last seen position instead
+        // of dropping the release and wedging the drag (issue #1181).
+        if let Some((x, y)) = pos.or(self.last_pos) {
+            // The aggregate loses intra-frame ordering, so a button
+            // carrying both edges resolves by its final held state:
+            // still held ⇒ the release preceded the press (up→down),
+            // otherwise the press did (down→up). This keeps a
+            // release-then-press frame from swallowing the first
+            // gesture's `pointer_up` (and its commit) — the same
+            // `release_first` rule `Context::begin` applies to widget
+            // clicks.
+            for (pressed, released, held, button) in [
+                (input.pressed, input.released, input.down, 0),
+                (input.secondary, input.secondary_released, input.secondary_down, 2),
+                (input.middle, input.middle_released, input.middle_down, 1),
             ] {
-                if edge {
-                    let pi =
-                        input::pointer_input(button, x, y, input.shift, input.ctrl, input.alt, at);
-                    self.pointer_down(pi, rect)?;
+                // Deliver in resolved order: the down edge first
+                // normally, the up edge first when the release
+                // preceded the press.
+                let first_is_down = !(pressed && released && held);
+                for is_down in [first_is_down, !first_is_down] {
+                    let edge = if is_down { pressed } else { released };
+                    if !edge {
+                        continue;
+                    }
+                    let pi = input::pointer_input(
+                        button, x, y, input.shift, input.ctrl, input.alt, at,
+                    );
+                    if is_down {
+                        self.pointer_down(pi, rect)?;
+                    } else {
+                        self.pointer_up(pi, rect)?;
+                    }
                 }
             }
-            for (edge, button) in [
-                (input.released, 0),
-                (input.secondary_released, 2),
-                (input.middle_released, 1),
-            ] {
-                if edge {
-                    let pi =
-                        input::pointer_input(button, x, y, input.shift, input.ctrl, input.alt, at);
-                    self.pointer_up(pi, rect)?;
-                }
-            }
-        } else if self.last_pointer.is_some() {
-            self.pointer_leave()?;
-            self.last_pointer = None;
         }
 
         if input.cancel {
@@ -913,6 +945,11 @@ impl TerminalSurface {
 
     pub fn selection_range(&self) -> Option<ScreenRange> {
         self.core.selection_range()
+    }
+
+    /// Whether a pointer gesture is in flight — diagnostics/probes.
+    pub fn drag_active(&self) -> bool {
+        self.core.drag_active()
     }
 
     pub fn get_selection_text(&mut self) -> Result<String, String> {

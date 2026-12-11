@@ -6,7 +6,7 @@ v0.7.0 最終受入に先立つ、herdr TUI を実用ベースラインとした
 シナリオ・計測方法・判定基準・結果の置き場をここに固定する。
 
 - 比較対象: herdr 0.9.5 同梱の herdr TUI (baseline) と、packaged
-  hoxay (`release/<platform>/hoxay.app`)
+  hoxay (`release.noindex/<platform>/hoxay.app`)
 - 実行基盤: `quality/tui-parity/` (本書と一体。ハーネスの正本は
   コード側、判定基準の正本は `catalog.ts`、本書は手順と解釈)
 - 結果: `docs/design/evidence/tui-parity/<sha8>/report.json`

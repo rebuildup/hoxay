@@ -9,6 +9,7 @@ dist/
 .mise/
 .DS_Store
 desktop/main.cjs
+release.noindex/
 release/
 
 # Evidence: raw captures stay local; only optimized WebP + manifest are committed.
@@ -16,7 +17,9 @@ docs/design/evidence/**/*.png
 !docs/design/evidence/**/manifest.json
 native/
 vendor/**/target/
+native-dist.noindex/
 native-dist/
 harness/story/evidence/**/*.png
 
 spikes/**/target/
+.guard-cache/

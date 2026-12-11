@@ -10,7 +10,7 @@ Same isolated `ht3gpui` fixture, 1440x900@2x.
   (`setGeneralSettings`, localStorage-backed), drives workspace menu →
   Close → the `WorkspaceSidebar` confirm `Dialog`, then restores the
   setting.
-- GPUI leg: `docs/design/evidence/gpui-states-r10/` extended with
+- GPUI leg: `docs/design/evidence/gpui-states/r10.manifest.json` extended with
   `32-confirm-close-dialog`/`33-confirm-close-closed` via new
   `settings.set-confirm-close` + `workspace.close-request` UI-RPC acts
   (both ride the product's own write/request paths).
