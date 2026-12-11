@@ -9145,6 +9145,25 @@
         "mergeBase": "b07c9ad522366a16dbbc0dcc79a390006e6430c2",
         "pr": 1205
       }
+    },
+    {
+      "path": "crates/herdr-bridge/src/io.rs",
+      "baseBlob": "b1b77b6f3b48a35071ab4cdafbc4cddf5d0cc223",
+      "hunkSha256": "0c93bb59b8e3bfe2ae3d941a92daf3b94a7de502ca1e6ad8c316e125f450d57b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation lint fix: OVERLAPPED struct-update init required by #1213 / #1080 guard compliance",
+      "provenance": {
+        "base": "2470721f87220dd432b3164ea94034583d258e43",
+        "head": "bc124961a86941ae7ab8569f35ff077cef22a0e0",
+        "mergeBase": "2470721f87220dd432b3164ea94034583d258e43",
+        "pr": 1219
+      }
     }
   ],
   "quarantine": {
@@ -9175,10 +9194,10 @@
         }
       ],
       "provenance": {
-        "base": "b07c9ad522366a16dbbc0dcc79a390006e6430c2",
-        "head": "5d27afa7fd19ab5f14f5ce6b0a4d4160f2407138",
-        "mergeBase": "b07c9ad522366a16dbbc0dcc79a390006e6430c2",
-        "pr": 1205
+        "base": "2470721f87220dd432b3164ea94034583d258e43",
+        "head": "bc124961a86941ae7ab8569f35ff077cef22a0e0",
+        "mergeBase": "2470721f87220dd432b3164ea94034583d258e43",
+        "pr": 1219
       }
     }
   ]
