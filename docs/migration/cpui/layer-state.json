@@ -3498,6 +3498,3107 @@
       }
     },
     {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "4c1d5aeef5a80a7eb0f6100e513f5d637f134b2fe8df8669e007beb6d48203c0",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "ca3682d73649435778f970d3ef49cd930b45f53ee9d5934b8a1f2365583b27d3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "52337b25d28bd181cb735214bcd97d35da723d23aa6189ee7c05f21fa26fe189",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "bc008b377f7b5bd9e4a17173a372efd2310978bc0f543d52a8b0a66ce9c3c1f4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "d0bff2ee3e14fe30b090e0f676b30dd92a8d6af6e15b9f44a056fc1f53db1e7e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "50f45c529f5548f69144e4e76daed0587e9eaaae1561562e8d82c2bf58d3d470",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "f5275df2a3e4277b37b8a1977f930437afcb1e7dfd21c4753228ddea329302b5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "22fea2c47a9e60da9d6dd5cd209a96cc83d6dfccb42b9555d35affb3c23219df",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "f2a921a3899248a7e4c5c5738f1b8db8b3082417be9cb24b8497da688908b80f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "c1e45883dc3329a6099269c268c122fd069bae96c2599baa7b74f4938cdd7278",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "45ea08ae36705356a24a8bd37d115c414fa7b6af228edd18420333a1b3c0bf19",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "7641cdecc871f058d97062d45e14f14e08db75d2f0ed7a76e472df596fb936a8",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "910d9638f41186219a05d4ad81b58a84449ec288ad5c2737396d2633193c3deb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "693e050ee74dba944edc2013398158a9f00b541e1701b237b69c701d3f17fe42",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "b031a31ae52ae4fd88e0e7fd230bb6678ed85480a3119f86078b7f547973bf7e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "3c76065892c92a3a7c5022fa8eb917e6de17d84a13d8553c3cc3bab1c67499e5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "10f5846cc58c1faf45b579ff7bc142b904cabf0bc594dfdd1d3ace1ac39549d3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "065f569d3d33bde5eebd4fe9ee2a271feadd02983f91b83624e4cc10e3097754",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "cd2ecc750a0d62cd5723d855f3b851ae8838f8a351b974aa2ef877fa7e9babce",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "c188879a56d2fc96eff24dac9c5949709d36387f083c1a0590c9c15d805849b9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "e834c40da55d619ff8799a987330ec5a9c4981ab81e13885ed4bddd4282d9088",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "5b1a2f6cc19f95b3806af5848681c950b282135910333965a375025d5d3c6dee",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "c4305dee882a21c5f115e8840e1c8bbaaf94ee278d3456c7433acda1484e14a9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "3d2a206a948c656340fda968e7206ac9a473ec7b6445542043e68e3ce8ada0d5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "4f9ec099aefa6bed09df3616a08dc46adc5c6064b5e7f7ba4b17ab9b906eea88",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "7981da19aacb19b0a9e604070cfb85a3ec1342b8a8db05b144820e9f817b7b2e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "bb3a54fe7fe4e8a967da233ee60bcc454ccbd7bf3ac9e344208a02d1dbff8e1e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "cf3b824bfd8d43c05e07f85b068c12313095be671038eb05649c77e48ff6914b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "1d50d198b1ee9993114aad66662a95807495daf130ed45d05790f2ea45643ee0",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "5217ae433d4c98c17259c3cae6114da766388ef98b744db05b1ecbd7237584e2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "43ca0f6f3e27e14e13554b5e7952cc5136b93796d82ed5f8ea8f8774ad6b9f6c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
+      "hunkSha256": "306889381140502f178c79310a7d034b5408d114f2100562f661ccbb2ca69c19",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
+      "hunkSha256": "846f851fd39bdce44abb895c1bb21477c402c904440196ac8d71a7264e2247ef",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
+      "hunkSha256": "69d59838221ca5c9b5bda41e748bb793a27d74a15a8c9f3698bf61e2355826af",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
+      "hunkSha256": "aac7722ef4413518fc9a319b5d161df6be3350520bee2cb7ddedcc8b51ea4162",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
+      "hunkSha256": "3be49ebcf5d9c58e4da1db0a5303c12e698d9bf971d8556af96a87afa8aea77c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1158
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "1b96e4ba3a024e1384b143e5f1b9ccc17c0845ce0fd6a774cdfa627a34284471",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "8396863573986cb370ae53fc986f6d4fc9370f1981deedc695dfaea4a7982119",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "c3906ca1fbbe50def1ec9d5791600bf147b1654e22ea85a7cfc02f9f44cc43ac",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "fddb03acdb1103ac65540d5dc911ba332d5fb81eb491b442950a62053d4a0f64",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "a720ca5880085092437a85e643fb9d8bb8c9fcd34c0d39982356d282638ee475",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "c8b2514b1b2a67f2368f7792450f2f5fd1fa5eef8bc3c88e78407ca741ea5c06",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "37868d852fe211316e3436af6898975350c20cd82433d09517549cef18704101",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "3c391faaa347f0e7a74368034e064b55bfba5cda5f8307bca9b75ff76eb81ad8",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "58ee66beb69b08dc3f2ca27d60dca12ceca1a377dcf26661b482685bad842b3b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "4cb8510a33aea9d7547c37424eba1e10a0b692363388edab256663dd049dbbd5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "f0b04c9f4bf314dd69126bd402c75d82b31063fd66128631ae994cf89f54de8d",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "49935e9f42d42968b72735b8ee9f70e04a3c98cdc2ba5fb80e47c7793a676b9f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "fc17462355c2274808575015d2b12668647fe3ce92cc08556ad35418165137a2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "3ffdfb52fab4b584e9ba6d796030c4921fb19a16bccf4a47ee64d67dd2791d8b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "206317a5ac6727350d875d5b5503dab8811fd8d12384f1367714325015439681",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "88be39cffaf2c57e700736871c60b045b0f0c3e71774860810ac4a1de89fffe8",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "f4b8c457fa64b049aefd0d9533370c46be09bed2fa98d8640677651f3a9b92ff",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "49b89cfbcdfad8133594bad7b9aa10cda00d9e598a9a7160e5e245f7d98e749b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "83c5683ac589e7a432ddb5e67b27efee623cda5afaaddb35dc4363cd532bcdd5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "b5bd58e439df650df1662369709b7f70c4683bb4b7bbb97309a6a6fb83c89da9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "bbe7b481b9d7ebd2df7b5b6fb083160b9cd1217aee61114057cfaff7136d64c1",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "301a4952b56568242d3e5bb8e98400f3722d88e6f8fba0a66d57e502a9bf4b2a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "2905e65fbb63af52f6246414c50937121baecdce183412b96d356f160144f274",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "3d399433e52ab58c7bcf11ea0e8d50dbe943ff8500c1d0e748f40a77b7670d29",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "c21f59c5cbead8b20fefee44f6547cec8ac80df6913cbd10779ac8172baa4f93",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "e758de5954668a9afdb7a08546a8563a5281359d91c4256aa8bf10ad99dc0070",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "2600f7960d210bb573b85fd2214447e408e7964808a483f748ceede32ab91734",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "958504759d5980f06e04d24a25aa5bdb43769714f010ad6b968ab01cea25e7c9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "c84fd25ebad6be016582bc7efe565c15a0a928d0ebd24a4b4005ec661b3b53ea",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "fa898baebad583944768c6ef639e5ef993f8977a2bef552b287aa1f5e13d0461",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "41c2e231a35b77d1e14c8781af458629b4bc552d428d3af9ba10ae48fba21f37",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "d8116b50fbfc00d0237362e9faf82819c86ed2c79da3adff89737c14dc5a6af3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "8e61862eaf91b43e295eb2eb997614ea5cc639539a925a40927e5196f404bcaa",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "c1b6ff63308dad0e750c7ee97afda5b8df2c34630e3e4fdc635853ad9e4bfe01",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "6b42d556ae14f5b870ec3e4e64202b32086e2a5d06932f133a9bd367619a424b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "1437838c99462f5245d9c0fdd4a881737c9090f28a99dc67a4cf4a83ee9cec15",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "650ec396dc9d6087507bd2720f74220f83af048b8a6f8029a7f6978067dafe35",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "02a5d3192966cfe9868790962b762c44f355f46332f3f0196d2a7e837532c524",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "0aaa96c2040a3c446794cbd5e8d4e8bc5c9135e0b82bae1bd6c86ac7968e5a62",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "52e34e54cea8d1b40ea690e462783b7c1ece6838a123aa3d0e1e1bc4aecf429c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "2f51068e41f0a4edd8b3def36c926bc757eb9823a66161b8b28aa425a952fff9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "88f52915505e0be9c79b77f8ebe01f1e303866b65403eee9a96dc2dedb5bce0c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "5aa675f4276f86ecc918b75662396c4cf3c2b584d69cae6ca2dc75b5bad1a795",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "f0bf9f34c8cddddf11c67450ff21c594832aa43da4a57dcd6b622d938f5e191d",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "11da0d1d0137c66b8be3b8efe19f1267f5f12a88aa9a6d950c79b59b7bd21827",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "1a4f88033611d9b0a79ec29291c284e5b251d715e92274a147380dcff044faf2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "8172054886473c3f514c4e8b50b723516abe83c404778232118df8db3405c4af",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "1c3e407a690fcf4c4efae0ecb96100e1114de848d454382a4a6b94d476c5cba5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "a411c83aa9aae1676adad660de4e8439a1cc44bd880c9aa1f1fe22d235f8e7e9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "77f8d07c1b0b8f82ed004713b72b7f28e12e33adc7860b2cb2e21f76974757ab",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "31da3b4ece618e02fc601938ad9c398d07032cca0717d28ca5a9e68fb2b08bd5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
+      "hunkSha256": "d5c0f33cb97b2c310b6276db4872e7472e2395c91fe58335b493a8800376ddfa",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
+      "hunkSha256": "9c3e2a8fdfdebcb41c06b3c00742528d314069dee7f6967c8d94cde2690e70da",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
+      "hunkSha256": "841480f5b80e634a9d101d3275dc2d97631eeded8e22feebfd201e8e8b7fea21",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
+      "hunkSha256": "b9ab47dc951ada49ba40c39ab0616ff67da5947b7bb7d1acb6c560351b7ff98b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "ca78307e2ccbd59cf9f363a3b462daa2b930db6a74264cecb6f5f4e493f17579",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "72249d8f7883d18c148b93da7d26404b24f2db223f31f61516abfbccdd6bdba4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "e3a8b8e21129d48eedcae9edc4fadab48b10ffac79556028c55fcfc94973b541",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "a505ce691647a75377f1b319c1423fa0aac0e8698a276a66c32f86b5e077cafa",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "3c5d7aa41a719b21de2b3af7f5760373cf882847ea5fc5c9c09613a353b4e877",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "f9a7ff7d55f39b8315410b9c68b94722dc921c00214d63b66e2833534b15b482",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "c13d40c797a3a969261d73dcb56ed30b107cf7d9ca0a33f0b5fa49179b126a15",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "6678c91babf012308478144c64245463c1201cd8b6e5f0afa9451ef998fd7ce4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "842ceeb2f93b640a20bbe2df417b8b3d1db8b87530cb6ca2b958d1b4bc5e2786",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/state/pane_duplicate.rs",
+      "baseBlob": "1642060db63cf006deedddd7a2bd696c37c3fbbc",
+      "hunkSha256": "a3295bb92c4c0ec34a1323092b107a9d090b03c2a031094cbdcad7a5045e369f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/dialogs/PaneDuplicateDialog.tsx",
+          "sha256": "9ceaaeaf61306a08b754c88d09920761a31ed9bb033a59e974914560094aa631"
+        }
+      ],
+      "reason": "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "787837d2fea1ef959178fa58c32a1c7a2764d15b",
+      "hunkSha256": "4ab7092ba796f13105dac366254d8f84b7ab4f3cf9e9e8796ee2f11eb6419194",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "787837d2fea1ef959178fa58c32a1c7a2764d15b",
+      "hunkSha256": "bfa84d07cfd54138d409c43274e7e72bf323741c650c333fb94ec624d6b0b8f3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "787837d2fea1ef959178fa58c32a1c7a2764d15b",
+      "hunkSha256": "3c740de27559b496ca9aa0d7cf6d674b05d30a0bbaa36c6c7298b59a191566f3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "787837d2fea1ef959178fa58c32a1c7a2764d15b",
+      "hunkSha256": "f4c651e3a5fad5167a15ba4289986a7fc62abcf162a51235bd78ef3916588d43",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "787837d2fea1ef959178fa58c32a1c7a2764d15b",
+      "hunkSha256": "665a13e597ff72eeca9a1439055334d7201199a696a24ed2004a2a0420d5b4d2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "787837d2fea1ef959178fa58c32a1c7a2764d15b",
+      "hunkSha256": "9e21c62a391f6bd3011078a9ac312eb0002982f7a51f069699138118251ed920",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "5329be1dbbb024260ef1270d5c773425875299da",
+      "hunkSha256": "1c0f8597a9fa40218c53d66bc763a3c8bbae090ec48044517d8fbe1c32aef20c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Rebase reconciliation hunks: converge overlay.rs to the #1159 variant of the shared ARIA surface helpers (container-described nodes so semantic targets own their handlers, #1162); doc-comment/import/aria_row relocation only, no behavior change vs the #1158-merged variant — classification mirrors the reviewer-corrected canonical-layout for this file",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "e51e24b2d341dcd777afe637092caf71a184316c",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "5329be1dbbb024260ef1270d5c773425875299da",
+      "hunkSha256": "d266f98501be003612a914bd1a4a04f87a143eeaab1c8ef3a056e868c5b0875c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Rebase reconciliation hunks: converge overlay.rs to the #1159 variant of the shared ARIA surface helpers (container-described nodes so semantic targets own their handlers, #1162); doc-comment/import/aria_row relocation only, no behavior change vs the #1158-merged variant — classification mirrors the reviewer-corrected canonical-layout for this file",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "e51e24b2d341dcd777afe637092caf71a184316c",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "5329be1dbbb024260ef1270d5c773425875299da",
+      "hunkSha256": "4272801473d33492d83053bac9843da999ff3947c09aa54181be68bff8d7496c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Rebase reconciliation hunks: converge overlay.rs to the #1159 variant of the shared ARIA surface helpers (container-described nodes so semantic targets own their handlers, #1162); doc-comment/import/aria_row relocation only, no behavior change vs the #1158-merged variant — classification mirrors the reviewer-corrected canonical-layout for this file",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "e51e24b2d341dcd777afe637092caf71a184316c",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "5329be1dbbb024260ef1270d5c773425875299da",
+      "hunkSha256": "b9ab47dc951ada49ba40c39ab0616ff67da5947b7bb7d1acb6c560351b7ff98b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Rebase reconciliation hunks: converge overlay.rs to the #1159 variant of the shared ARIA surface helpers (container-described nodes so semantic targets own their handlers, #1162); doc-comment/import/aria_row relocation only, no behavior change vs the #1158-merged variant — classification mirrors the reviewer-corrected canonical-layout for this file",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "e51e24b2d341dcd777afe637092caf71a184316c",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1160
+      }
+    },
+    {
       "path": "crates/ui-cpui/src/app/product.rs",
       "baseBlob": "09fc3f21022e9707bc15174e0fad8b0ca85a12f6",
       "hunkSha256": "fb1c5e6d3e8624c19e99fff65a3e794935804fda12151e844b09308de6d302f2",
