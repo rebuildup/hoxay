@@ -149,7 +149,8 @@ public static class Iso {
   [DllImport("user32.dll")] static extern IntPtr GetFocus();
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
-  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] static extern int ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);
@@ -346,6 +347,8 @@ public static class Iso {
       case "clip-get": return OpClipGet();
       case "clip-set": return OpClipSet(rest);
       case "ime-info": return OpImeInfo(uint.Parse(rest));
+      case "setpos": return OpSetPos(rest, arg);
+      case "show": return OpShow(rest, arg);
       case "shot": return OpShot(uint.Parse(arg), rest);
       default: return "{\"error\":\"unknown op " + J(name) + "\"}";
     }
@@ -374,7 +377,7 @@ public static class Iso {
     bool att = true;
     if (targetTid != 0 && targetTid != myTid) att = AttachThreadInput(myTid, targetTid, true);
     int attErr = Marshal.GetLastWin32Error();
-    bool sw = ShowWindow(hwnd, (int)SW_RESTORE);
+    int sw = ShowWindow(hwnd, (int)SW_RESTORE);
     bool btw = BringWindowToTop(hwnd);
     bool sfgw = SetForegroundWindow(hwnd);
     int sfgwErr = Marshal.GetLastWin32Error();
@@ -602,6 +605,23 @@ public static class Iso {
     }
     return "{\"ok\":true,\"path\":\"" + J(path) + "\",\"w\":" + w + ",\"h\":" + ht + "}";
   }
+  static string OpSetPos(string arg, string pidStr) {
+    var p = arg.Split(',');
+    int x = int.Parse(p[0]), y = int.Parse(p[1]), w = int.Parse(p[2]), h = int.Parse(p[3]);
+    IntPtr hwnd = FindWindowByPid(uint.Parse(pidStr));
+    if (hwnd == IntPtr.Zero) return "{\"error\":\"no window\"}";
+    // SWP_NOZORDER|SWP_NOACTIVATE: pure geometry change, no activation.
+    bool ok = SetWindowPos(hwnd, IntPtr.Zero, x, y, w, h, 0x0014);
+    return "{\"ok\":" + (ok ? "true" : "false") + "}";
+  }
+  static string OpShow(string arg, string pidStr) {
+    int cmd = int.Parse(arg.Trim());
+    IntPtr hwnd = FindWindowByPid(uint.Parse(pidStr));
+    if (hwnd == IntPtr.Zero) return "{\"error\":\"no window\"}";
+    bool wasVisible = IsWindowVisible(hwnd);
+    int prev = ShowWindow(hwnd, cmd);
+    return "{\"ok\":true,\"prev\":" + prev + ",\"wasVisible\":" + (wasVisible ? "true" : "false") + "}";
+  }
 
   // default-desktop helpers (orchestrator thread)
   public static string ForegroundInfo() {
@@ -724,7 +744,10 @@ $marks = @()
 $wdeadline = (Get-Date).AddSeconds(90)
 while ((Get-Date) -lt $wdeadline) {
   if (Test-Path $errLog) {
-    $marks = [regex]::Matches((Get-Content $errLog -Raw), '"stage":"startup\.([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+    $rawErr = Get-Content $errLog -Raw -ErrorAction SilentlyContinue
+    if ($rawErr) {
+      $marks = [regex]::Matches($rawErr, '"stage":"startup\.([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+    }
     if ($marks -contains "view_firstFrame") { break }
   }
   if ([Iso]::HasExited($lr.Process)) { break }
@@ -762,6 +785,36 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
   Check "dpi_reported" ($probe0j.dpi -gt 0) "GetDpiForWindow=$($probe0j.dpi)"
 
   function ClientProbe { return IsoOp "probe:$pidStr" "" | ConvertFrom-Json }
+
+  # Window-management ops that need NO input route: SetWindowPos geometry
+  # (WM_SIZE -> client resize/reflow) and ShowWindow state changes
+  # (SW_MAXIMIZE/SW_MINIMIZE/SW_RESTORE -> IsZoomed/IsIconic). These
+  # exercise the same window-state code paths as caption clicks minus
+  # OS hit-testing, and work on a non-input desktop.
+  $geom0 = ClientProbe
+  $sp = IsoOp "setpos:40,40,980,640" $pidStr | ConvertFrom-Json
+  Start-Sleep -Milliseconds 800
+  $geom1 = ClientProbe
+  $dw = [Math]::Abs($geom1.client.w - $geom0.client.w)
+  $dh = [Math]::Abs($geom1.client.h - $geom0.client.h)
+  Check "resize_setwindowpos" (($sp.ok -eq $true) -and ($dw -gt 40) -and ($dh -gt 40)) "setpos=$($sp | ConvertTo-Json -Compress) client $($geom0.client.w)x$($geom0.client.h) -> $($geom1.client.w)x$($geom1.client.h)"
+
+  $sm = IsoOp "show:3" $pidStr | ConvertFrom-Json   # SW_MAXIMIZE
+  Start-Sleep -Milliseconds 800
+  $gm = ClientProbe
+  Check "show_maximize" ($gm.zoomed -eq $true) "show=$($sm | ConvertTo-Json -Compress) zoomed=$($gm.zoomed)"
+  $sr = IsoOp "show:9" $pidStr | ConvertFrom-Json   # SW_RESTORE
+  Start-Sleep -Milliseconds 800
+  $gr = ClientProbe
+  Check "show_restore" ($gr.zoomed -eq $false -and $gr.visible -eq $true) "zoomed=$($gr.zoomed) visible=$($gr.visible)"
+  $smin = IsoOp "show:6" $pidStr | ConvertFrom-Json # SW_MINIMIZE
+  Start-Sleep -Milliseconds 800
+  $gmin = ClientProbe
+  Check "show_minimize" ($gmin.iconic -eq $true) "iconic=$($gmin.iconic)"
+  IsoOp "show:9" $pidStr | Out-Null                # SW_RESTORE
+  Start-Sleep -Milliseconds 600
+  $gpost = ClientProbe
+  Check "show_restore_after_min" ($gpost.iconic -eq $false -and $gpost.visible -eq $true) "iconic=$($gpost.iconic) visible=$($gpost.visible)"
   function CapPts($p) {
     [pscustomobject]@{
       Y = $p.clientOrigin.y + 26
