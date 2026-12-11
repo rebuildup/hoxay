@@ -188,7 +188,11 @@ struct PanelDrag {
 
 impl PanelState {
     fn new() -> Self {
-        let mut store = RightPanelStore::load(crate::local_storage::LocalStorage::load());
+        Self::with_storage(crate::local_storage::LocalStorage::load())
+    }
+
+    fn with_storage(storage: crate::local_storage::LocalStorage) -> Self {
+        let mut store = RightPanelStore::load(storage);
         let storage = store.storage_mut();
         let panel_width = storage
             .get_json(PANEL_WIDTH_KEY)
@@ -511,7 +515,23 @@ fn toast_position(
 
 impl ShellView {
     pub fn new() -> Self {
-        let mut panel = PanelState::new();
+        Self::build(
+            PanelState::new(),
+            crate::local_storage::LocalStorage::load(),
+        )
+    }
+
+    /// Test constructor — every persisted store is in-memory so
+    /// parallel test rigs never share the user's UI-state document
+    /// (same isolation contract as `BridgeHost::for_test`).
+    pub fn new_for_test() -> Self {
+        Self::build(
+            PanelState::with_storage(crate::local_storage::LocalStorage::in_memory()),
+            crate::local_storage::LocalStorage::in_memory(),
+        )
+    }
+
+    fn build(mut panel: PanelState, cards_storage: crate::local_storage::LocalStorage) -> Self {
         let storage = panel.store.storage_mut();
         let sidebar_open = storage
             .get_json(SIDEBAR_OPEN_KEY)
@@ -538,9 +558,7 @@ impl ShellView {
             toasts: ToastState::new(),
             worktrees: WorktreeIndex::new(),
             sidebar_view,
-            context_cards: crate::context_card::ContextCardStore::load(
-                crate::local_storage::LocalStorage::load(),
-            ),
+            context_cards: crate::context_card::ContextCardStore::load(cards_storage),
         }
     }
 
@@ -3646,10 +3664,14 @@ fn sidebar_resize_rail(
     let show_line = *hover || drag.is_some();
     // `Place::Exact` — `At` clamps floats FLOAT_GAP inside the window,
     // which would inset a full-height strip; the rail spans `inset-y-0`.
-    let ((), response) = ui
+    // The response must live on the inner stack, not the overlay
+    // container: `Overlay`-mode responses only match `hot == overlay_id`
+    // exactly, and the ARIA `canvas` child always wins the hit — the
+    // rail could never report hovered/pressed (#1015 real-op proof).
+    let response = ui
         .overlay(cpui::Place::Exact(shown - 8.0, 0.0))
-        .children_with_response(|ui| {
-            ui.stack().w(16.0).h(win_h).children(|ui| {
+        .children(|ui| {
+            let (_, response) = ui.stack().w(16.0).h(win_h).children_with_response(|ui| {
                 ui.column().w_fill().h_fill().children(|ui| {
                     ui.column()
                         .w_fill()
@@ -3667,6 +3689,7 @@ fn sidebar_resize_rail(
                     .aria_label("Resize sidebar".to_string())
                     .paint(|_| {});
             });
+            response
         });
     *hover = response.hovered();
     if response.hovered() {
