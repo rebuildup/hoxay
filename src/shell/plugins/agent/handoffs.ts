@@ -1327,11 +1327,9 @@ const inflight = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
 let started = false;
 let snapshotTimer: ReturnType<typeof setTimeout> | null = null;
-let statesVersion = 0;
 let statesSnapshot: ReadonlyMap<string, HandoffMachineState> = new Map();
 
 function emit() {
-  statesVersion += 1;
   statesSnapshot = new Map(states);
   for (const listener of listeners) listener();
 }

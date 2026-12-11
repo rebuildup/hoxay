@@ -1056,11 +1056,9 @@ let snapshotTimer: ReturnType<typeof setTimeout> | null = null;
  */
 const SNAPSHOT_REFRESH_MIN_MS = 15_000;
 const lastRefreshAt = new Map<string, number>();
-let statesVersion = 0;
 let statesSnapshot: ReadonlyMap<string, ConversationsMachineState> = new Map();
 
 function emit() {
-  statesVersion += 1;
   statesSnapshot = new Map(states);
   for (const listener of listeners) listener();
 }
