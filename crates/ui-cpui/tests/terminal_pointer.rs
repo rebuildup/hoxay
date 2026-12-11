@@ -648,3 +648,48 @@ fn batched_press_release_clicks_press_position_widget() {
         rig.app.tab_last.get()
     );
 }
+
+/// The extreme batch: press, drag and release all inside ONE frame —
+/// `pointer` is the release position, `down` already false. Both
+/// edges replay at their recorded positions so the selection still
+/// spans press→release instead of collapsing to a point.
+#[test]
+fn single_frame_gesture_keeps_both_edge_positions() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    seed_text(&mut rig, PANE_A);
+
+    let (ax, ay) = rig.cell_point(PANE_A, 0, 1);
+    let (cx, cy) = rig.cell_point(PANE_A, 20, 5);
+
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((cx, cy));
+        i.pressed = true;
+        i.released = true;
+        i.down = false;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: true,
+            pos: Some((ax, ay)),
+        });
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: false,
+            pos: Some((cx, cy)),
+        });
+    }));
+    let p = rig.probe(PANE_A);
+    assert!(!p.drag_active, "single-frame gesture left a drag in flight");
+    let sel = p.selection.expect("single-frame gesture committed no selection");
+    assert!(
+        sel.start.x <= 1 && sel.start.y == 1,
+        "selection anchored at {:?}, expected the press cell ~(0,1)",
+        sel.start
+    );
+    assert!(
+        sel.end.x >= 19,
+        "selection ended at {:?}, expected near the release cell (20,5)",
+        sel.end
+    );
+}
