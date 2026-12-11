@@ -138,6 +138,26 @@ impl Rig {
         }
     }
 
+    fn focus(&mut self, pane_key: &str) {
+        let (x, y) = self.cell_point(pane_key, 0, 0);
+        self.frame(Some(&|i| {
+            i.pointer = Some((x, y));
+            i.pressed = true;
+            i.down = true;
+        }));
+        self.frame(Some(&|i| {
+            i.pointer = Some((x, y));
+            i.released = true;
+            i.down = false;
+        }));
+        assert!(self.probe(pane_key).focused);
+    }
+
+    fn shortcut(&mut self, key: char) {
+        self.frame(Some(&|i| i.shortcuts.push(cpui::Shortcut::command(key))));
+        self.pump(3);
+    }
+
     fn probe(&mut self, pane_key: &str) -> MountProbe {
         self.app
             .host
@@ -527,4 +547,122 @@ fn tab_click_works_during_terminal_drag() {
         1,
         "tab strip click did not reach the widget"
     );
+}
+
+#[test]
+fn terminal_font_shortcuts_remeasure_resize_and_reset_without_pty_input() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    seed_text(&mut rig, PANE_A);
+    rig.focus(PANE_A);
+    let baseline = rig.probe(PANE_A);
+    let initial = baseline.metrics.unwrap();
+    let wire_start = baseline.outbox.len();
+
+    rig.shortcut('=');
+    let larger = rig.probe(PANE_A);
+    let metrics = larger.metrics.unwrap();
+    assert!(metrics.cell_w > initial.cell_w);
+    assert!(metrics.cell_h > initial.cell_h);
+    assert!(metrics.cols < initial.cols);
+    assert!(metrics.rows < initial.rows);
+    assert_eq!(larger.rect, baseline.rect);
+    let content = |text: &str| {
+        text.lines()
+            .map(str::trim_end)
+            .filter(|line| !line.is_empty())
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    assert!(!content(&baseline.visible_text).is_empty());
+    assert_eq!(content(&larger.visible_text), content(&baseline.visible_text));
+    let frames = &larger.outbox[wire_start..];
+    assert!(frames.iter().any(|f| f["type"] == "terminal_resize"));
+    assert!(!frames.iter().any(|f| f["type"] == "terminal_input"));
+    assert_eq!(rig.probe(PANE_B).metrics.unwrap().cell_w, initial.cell_w);
+
+    rig.shortcut('-');
+    let smaller = rig.probe(PANE_A).metrics.unwrap();
+    assert_eq!(smaller.cell_w, initial.cell_w);
+    assert_eq!(smaller.cell_h, initial.cell_h);
+    rig.shortcut('+');
+    assert!(rig.probe(PANE_A).metrics.unwrap().cell_w > initial.cell_w);
+    rig.shortcut('0');
+    let reset = rig.probe(PANE_A).metrics.unwrap();
+    assert_eq!(reset.cell_w, initial.cell_w);
+    assert_eq!(reset.cell_h, initial.cell_h);
+    assert_eq!((reset.cols, reset.rows), (initial.cols, initial.rows));
+}
+
+#[test]
+fn terminal_font_adjustment_is_pane_local_and_survives_hiding() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    rig.focus(PANE_A);
+    rig.shortcut('=');
+    let a_size = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    rig.app.shown = vec![PANE_B.into()];
+    rig.pump(2);
+    rig.focus(PANE_B);
+    let b_size = rig.probe(PANE_B).metrics.unwrap().cell_w;
+    assert!(b_size < a_size);
+    rig.shortcut('=');
+    rig.app.shown = vec![PANE_A.into(), PANE_B.into()];
+    rig.pump(3);
+    rig.focus(PANE_A);
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, a_size);
+    rig.shortcut('0');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, b_size);
+    assert_eq!(rig.probe(PANE_B).metrics.unwrap().cell_w, a_size);
+}
+
+#[test]
+fn terminal_font_shortcuts_do_not_run_through_overlays_or_ime() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    let initial = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    rig.app.host.overlay_open = true;
+    rig.shortcut('=');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+    rig.app.host.overlay_open = false;
+    rig.app.host.suppress_input = true;
+    rig.shortcut('=');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+    rig.app.host.suppress_input = false;
+    rig.frame(Some(&|i| {
+        i.preedit = "composition".into();
+        i.shortcuts.push(cpui::Shortcut::command('='));
+    }));
+    rig.pump(3);
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+}
+
+#[test]
+fn repeated_font_shortcuts_saturate_and_reset() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    let initial = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    rig.frame(Some(&|i| {
+        i.shortcuts
+            .extend((0..300).map(|_| cpui::Shortcut::command('=')));
+    }));
+    rig.pump(3);
+    let maximum = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    assert!(maximum > initial);
+    rig.shortcut('=');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, maximum);
+    rig.frame(Some(&|i| {
+        i.shortcuts.extend((0..300).map(|_| cpui::Shortcut::command('-')));
+    }));
+    rig.pump(3);
+    let minimum = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    assert!(minimum > 0.0 && minimum < initial);
+    rig.shortcut('-');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, minimum);
+    rig.shortcut('0');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
 }

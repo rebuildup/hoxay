@@ -389,7 +389,7 @@ struct Mounted {
     rect: Option<Rect>,
     /// Painted size last fed to `measure_host` — re-measure only on
     /// change (the `measure_host_if_changed` role the GPUI leg has).
-    measured: Option<(f64, f64, f64)>,
+    measured: Option<(f64, f64, f64, f64)>,
     /// Pointer was inside `rect` last frame — drives leave synthesis.
     pointer_inside: bool,
     /// Last `mount_element` response — `ui.grab` needs it while the
@@ -581,7 +581,7 @@ pub struct TerminalHost {
     /// Font metrics for `measure_host` advance/line-height probes —
     /// built lazily on first mount.
     metrics: Option<CpuiTextMetrics>,
-    advance_probe: Option<(f64, f64)>,
+    advance_probe: Option<(f64, f64, f64)>,
     /// HostRequests collected from the last pump round, for the
     /// diagnostics pass — IME/pointer-capture wiring lands with the
     /// input slice of #1006.
@@ -1016,20 +1016,25 @@ impl TerminalHost {
     /// Lazily build the standalone font system and derive the
     /// `measure_host` advance / line-height probes from the same
     /// `FontSet` the app registered (the `CpuiTextMetrics` contract).
-    fn font_probes(&mut self) -> (f64, f64) {
-        if self.advance_probe.is_none() {
+    fn font_probes(&mut self, font_size: f64) -> (f64, f64) {
+        if !self
+            .advance_probe
+            .is_some_and(|(size, _, _)| size == font_size)
+        {
             if self.metrics.is_none() {
                 self.metrics = CpuiTextMetrics::new(&self.fonts, FontKind::Mono).ok();
             }
-            let spec = "13px mono".to_string();
+            let spec = format!("{font_size}px mono");
+            let fallback_advance = font_size * 0.6;
+            let fallback_height = font_size * 15.0 / 13.0;
             let advance = self
                 .metrics
                 .as_ref()
                 .map(|m| {
                     let w = m.measure("0123456789abcdef", &spec);
-                    if w > 0.0 { w / 16.0 } else { 7.8 }
+                    if w > 0.0 { w / 16.0 } else { fallback_advance }
                 })
-                .unwrap_or(7.8);
+                .unwrap_or(fallback_advance);
             let probe = self
                 .metrics
                 .as_ref()
@@ -1038,13 +1043,14 @@ impl TerminalHost {
                     // Chromium reports in whole pixels; flooring the
                     // font's line height reproduces it (Menlo 13px
                     // hhea 15.13 -> 15, #1015).
-                    let lh = m.line_height(13.0);
-                    if lh > 0.0 { lh.floor() } else { 15.0 }
+                    let lh = m.line_height(font_size);
+                    if lh > 0.0 { lh.floor().max(1.0) } else { fallback_height }
                 })
-                .unwrap_or(15.0);
-            self.advance_probe = Some((advance, probe));
+                .unwrap_or(fallback_height);
+            self.advance_probe = Some((font_size, advance, probe));
         }
-        self.advance_probe.unwrap()
+        let (_, advance, probe) = self.advance_probe.unwrap();
+        (advance, probe)
     }
 
     /// Create the attach for a pane that entered the visible set.
@@ -1949,28 +1955,33 @@ impl TerminalHost {
             return;
         };
         // Probes before the mounts borrow — `font_probes` needs &mut self.
-        let probes = self.font_probes();
-        let Some(m) = self.mounts.get_mut(&pane_key) else {
+        let Some(m) = self.mounts.get(&pane_key) else {
             return;
         };
+        let font_size = m.attach.surface.font_size();
+        let w = f64::from(rect.w);
+        let h = f64::from(rect.h);
+        let dpr = self.dpr;
+        let measurement = (w, h, dpr, font_size);
+        let probes = (m.measured != Some(measurement)).then(|| self.font_probes(font_size));
+        let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+        let m = self.mounts.get_mut(&pane_key).unwrap();
         // The painted rect is the authoritative surface bounds — cache
         // it for `feed_pointer`/`measure_host` (the documented
         // one-frame lag) and re-measure on size/dpr change.
         m.rect = Some(rect);
-        let w = f64::from(rect.w);
-        let h = f64::from(rect.h);
-        let dpr = self.dpr;
-        if m.measured != Some((w, h, dpr)) {
-            m.measured = Some((w, h, dpr));
-            let (advance, probe) = probes;
-            if let Err(e) = m.attach.surface.measure_host(MeasureInput {
+        if let Some((advance, probe)) = probes {
+            let result = m.attach.surface.measure_host(MeasureInput {
                 host_width: w,
                 host_height: h,
                 advance,
                 probe_line_height: probe,
                 dpr,
-            }) {
+            }).and_then(|()| m.attach.surface.tick_frame(now_ms));
+            if let Err(e) = result {
                 m.last_surface_error = Some(e);
+            } else {
+                m.measured = Some(measurement);
             }
         }
         let base = (rect.x, rect.y);

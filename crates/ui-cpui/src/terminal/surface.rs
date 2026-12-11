@@ -30,8 +30,8 @@ use terminal_render::{
     GhosttyScene, GhosttySceneOptions, SceneBackgroundImage, SceneFrame, SceneMetrics, SelectionFx,
 };
 use terminal_surface::{
-    CoreResult, HostScrollInfo, LinkRegion, MeasureInput, MetricsJson, PointerInput, RangeJson,
-    RectJson, SessionProvider, SurfaceColors, SurfaceCore, SurfaceEffect, SurfaceMetrics,
+    CoreResult, HostScrollInfo, KeyInput, LinkRegion, MeasureInput, MetricsJson, PointerInput,
+    RangeJson, RectJson, SessionProvider, SurfaceColors, SurfaceCore, SurfaceEffect, SurfaceMetrics,
     SurfaceRect, WheelInput,
 };
 
@@ -337,6 +337,7 @@ pub struct TerminalSurface {
     pointer_over: bool,
     images: Option<Box<dyn ImageSource>>,
     font_kind: FontKind,
+    initial_font_size: f64,
     /// Cumulative `FillText` ops handed to the painter — live-evidence
     /// runs (#938) distinguish "scene emitted text" from "pixels
     /// landed" across repaints.
@@ -387,6 +388,7 @@ impl TerminalSurface {
             pointer_over: false,
             images: None,
             font_kind,
+            initial_font_size: config.font_size,
             text_ops_painted: 0,
         })
     }
@@ -757,8 +759,7 @@ impl TerminalSurface {
     pub fn feed_input(&mut self, input: &cpui::Input) -> Result<(), String> {
         let composing = !input.preedit.is_empty();
         for key in input::key_inputs(input) {
-            let result = self.core.key_down(&key);
-            self.apply(result)?;
+            self.feed_key(&key, composing)?;
         }
         if composing && !self.core.composition_active() {
             let result = self.core.composition_start();
@@ -795,11 +796,25 @@ impl TerminalSurface {
                 continue;
             }
             if let Some(key) = input::key_input(shortcut) {
-                let result = self.core.key_down(&key);
-                self.apply(result)?;
+                self.feed_key(&key, !input.preedit.is_empty())?;
             }
         }
         Ok(())
+    }
+
+    fn feed_key(&mut self, key: &KeyInput, composing: bool) -> Result<(), String> {
+        if !composing && !self.core.composition_active() {
+            if let Some(size) =
+                input::font_size_for_key(key, self.core.font_size(), self.initial_font_size)
+            {
+                if size != self.core.font_size() {
+                    self.set_font(None, Some(size))?;
+                }
+                return Ok(());
+            }
+        }
+        let result = self.core.key_down(key);
+        self.apply(result)
     }
 
     /// Feed one frame of cpui pointer/wheel state, sequenced into
@@ -1025,6 +1040,10 @@ impl TerminalSurface {
         self.apply(r)
     }
 
+    pub fn font_size(&self) -> f64 {
+        self.core.font_size()
+    }
+
     pub fn set_font(
         &mut self,
         font_family: Option<&str>,
@@ -1033,7 +1052,9 @@ impl TerminalSurface {
         let r = self
             .core
             .set_font(font_family.map(str::to_string), font_size, None);
-        self.apply(r)
+        self.apply(r)?;
+        self.pending_actions.push(HostAction::ScheduleFrame);
+        Ok(())
     }
 
     pub fn report_focus(&mut self, focused: bool) -> Result<(), String> {
@@ -1161,6 +1182,52 @@ mod tests {
             .flatten()
             .collect();
         assert_eq!(bytes, b"hi".to_vec());
+    }
+
+    #[test]
+    fn font_reset_uses_initial_surface_size_and_preserves_committed_text() {
+        let mut s = TerminalSurface::new(
+            SessionOptions::default(),
+            SurfaceConfig {
+                font_size: 17.5,
+                ..SurfaceConfig::default()
+            },
+            &FontSet::default(),
+            FontKind::Mono,
+        )
+        .expect("surface");
+        let mut input = Input::default();
+        input.shortcuts.push(Shortcut::command('='));
+        input.text = "typed once".into();
+        s.feed_input(&input).expect("font and text");
+        assert_eq!(s.font_size(), 18.5);
+        let (actions, _) = s.take_host_output();
+        let bytes: Vec<u8> = actions
+            .iter()
+            .filter_map(|a| match a {
+                HostAction::Input { bytes } => Some(bytes.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert_eq!(bytes, b"typed once");
+        input.text.clear();
+        input.shortcuts = vec![Shortcut::command('0')];
+        s.feed_input(&input).expect("reset");
+        assert_eq!(s.font_size(), 17.5);
+    }
+
+    #[test]
+    fn font_shortcuts_share_copy_paste_skip_path() {
+        let mut s = measured();
+        let paste = Shortcut::command('v');
+        let mut input = Input::default();
+        input.shortcuts = vec![paste, Shortcut::command('=')];
+        input.text = "paste is owned by attach".into();
+        s.feed_keys(&input, &paste).expect("skip paste chord");
+        assert_eq!(s.font_size(), 14.0);
+        let (actions, _) = s.take_host_output();
+        assert!(!actions.iter().any(|a| matches!(a, HostAction::Input { .. })));
     }
 
     #[test]

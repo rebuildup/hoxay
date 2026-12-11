@@ -147,6 +147,19 @@ pub fn key_inputs(input: &Input) -> Vec<KeyInput> {
     input.shortcuts.iter().filter_map(key_input).collect()
 }
 
+pub fn font_size_for_key(key: &KeyInput, current: f64, initial: f64) -> Option<f64> {
+    let mac = cfg!(target_os = "macos");
+    if key.is_composing || key.alt_key || key.meta_key != mac || key.ctrl_key == mac {
+        return None;
+    }
+    match key.key.as_str() {
+        "=" | "+" => Some((current + 1.0).min(255.0)),
+        "-" if !key.shift_key => Some((current - 1.0).max(1.0)),
+        "0" if !key.shift_key => Some(initial.clamp(1.0, 255.0)),
+        _ => None,
+    }
+}
+
 /// The frame's committed text (typed chars, IME commits, paste via the
 /// platform chord). The surface decides bypass-vs-encode per key; this
 /// channel only ever carries insertable text.
@@ -256,6 +269,38 @@ mod tests {
         let k = key_input(&sc(KeyCode::Char('é'), Mods::default())).unwrap();
         assert_eq!(k.code, "é");
         assert_eq!(k.key, "é");
+    }
+
+    #[test]
+    fn font_chords_respect_modifiers_and_bounds() {
+        let font_key = |c| key_input(&Shortcut::command(c)).unwrap();
+        assert_eq!(font_size_for_key(&font_key('='), 13.0, 13.0), Some(14.0));
+        assert_eq!(font_size_for_key(&font_key('+'), 13.0, 13.0), Some(14.0));
+        assert_eq!(font_size_for_key(&font_key('-'), 13.0, 13.0), Some(12.0));
+        assert_eq!(font_size_for_key(&font_key('0'), 20.0, 13.0), Some(13.0));
+        assert_eq!(font_size_for_key(&font_key('='), 255.0, 13.0), Some(255.0));
+        assert_eq!(font_size_for_key(&font_key('-'), 1.0, 13.0), Some(1.0));
+        for c in ['=', '+', '-', '0'] {
+            let mut key = font_key(c);
+            key.alt_key = true;
+            assert_eq!(font_size_for_key(&key, 13.0, 13.0), None);
+            key.alt_key = false;
+            key.is_composing = true;
+            assert_eq!(font_size_for_key(&key, 13.0, 13.0), None);
+            key.is_composing = false;
+            key.ctrl_key = true;
+            key.meta_key = true;
+            assert_eq!(font_size_for_key(&key, 13.0, 13.0), None);
+            let plain = key_input(&sc(KeyCode::Char(c), Mods::default())).unwrap();
+            assert_eq!(font_size_for_key(&plain, 13.0, 13.0), None);
+        }
+        let mut shifted = font_key('=');
+        shifted.shift_key = true;
+        assert_eq!(font_size_for_key(&shifted, 13.0, 13.0), Some(14.0));
+        shifted.key = "0".into();
+        assert_eq!(font_size_for_key(&shifted, 13.0, 13.0), None);
+        shifted.key = "-".into();
+        assert_eq!(font_size_for_key(&shifted, 13.0, 13.0), None);
     }
 
     #[test]
