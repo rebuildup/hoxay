@@ -392,6 +392,13 @@ impl ToastState {
         }
 
         let entries: Vec<ToastEntry> = self.manager.toasts().to_vec();
+        // Live toasts animate (progress fill, exit fade) off
+        // `ui.elapsed()` — with the idle tick at heartbeat cadence
+        // (issue #1171) nothing else guarantees frames while a toast
+        // is mounted, so request repaints for the animation window.
+        if !entries.is_empty() || !self.exit_started.is_empty() {
+            ui.request_repaint();
+        }
         if entries.is_empty() {
             self.cx.hovered_toasts.clear();
             return;
