@@ -1,0 +1,756 @@
+{
+  "issue": 1250,
+  "source": {
+    "repo": "herdr",
+    "version": "0.9.5",
+    "commit": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
+    "enum_path": "src/input/keybindings.rs",
+    "enum_sha256": "c6d01acf8fb18812662ee64d7d570ccfac16d23e902aa3378c896d3c5b58f876",
+    "model_path": "src/config/model.rs",
+    "model_sha256": "22a0e0ea19728d63dca866ea8669ca558e516d8d4ccac346a262aba4ec6ad6b2"
+  },
+  "method": "Enumerate KeybindAction variants and KeysConfig default bindings from pinned herdr source. Default labels describe upstream defaults; effective bindings additionally depend on user config and binding-conflict resolution.",
+  "action_count": 52,
+  "unmapped_fields": [],
+  "navigate_bindings": {
+    "note": "Navigate-mode direct key bindings (unprefixed); not KeybindAction variants. Left/right arrows always focus the adjacent pane per the mode contract.",
+    "fields": {
+      "navigate_workspace_up": "up",
+      "navigate_workspace_down": "down",
+      "navigate_pane_left": "h",
+      "navigate_pane_down": "j",
+      "navigate_pane_up": "k",
+      "navigate_pane_right": "l"
+    }
+  },
+  "actions": [
+    {
+      "id": "herdr.action.NewWorkspace",
+      "variant": "NewWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 21
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+n",
+      "binding_field": "new_workspace",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NewWorktree",
+      "variant": "NewWorktree",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 22
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+g",
+      "binding_field": "new_worktree",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.OpenWorktree",
+      "variant": "OpenWorktree",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 23
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "open_worktree",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.RemoveWorktree",
+      "variant": "RemoveWorktree",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 24
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "remove_worktree",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.RenameWorkspace",
+      "variant": "RenameWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 25
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+w",
+      "binding_field": "rename_workspace",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CloseWorkspace",
+      "variant": "CloseWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 26
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+d",
+      "binding_field": "close_workspace",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwitchWorkspace",
+      "variant": "SwitchWorkspace",
+      "parameter": "usize",
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 27
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "switch_workspace",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwitchTab",
+      "variant": "SwitchTab",
+      "parameter": "usize",
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 28
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+1..9",
+      "binding_field": "switch_tab",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusAgent",
+      "variant": "FocusAgent",
+      "parameter": "usize",
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 29
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "focus_agent",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.WorkspacePicker",
+      "variant": "WorkspacePicker",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 30
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+w",
+      "binding_field": "workspace_picker",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.PreviousWorkspace",
+      "variant": "PreviousWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 31
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "previous_workspace",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NextWorkspace",
+      "variant": "NextWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 32
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "next_workspace",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.PreviousAgent",
+      "variant": "PreviousAgent",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 33
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "previous_agent",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NextAgent",
+      "variant": "NextAgent",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 34
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "next_agent",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NewTab",
+      "variant": "NewTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 35
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+c",
+      "binding_field": "new_tab",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.RenameTab",
+      "variant": "RenameTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 36
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+t",
+      "binding_field": "rename_tab",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.PreviousTab",
+      "variant": "PreviousTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 37
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+p",
+      "binding_field": "previous_tab",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NextTab",
+      "variant": "NextTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 38
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+n",
+      "binding_field": "next_tab",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.MoveTabPrevious",
+      "variant": "MoveTabPrevious",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 39
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "move_tab_previous",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.MoveTabNext",
+      "variant": "MoveTabNext",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 40
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "move_tab_next",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CloseTab",
+      "variant": "CloseTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 41
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+x",
+      "binding_field": "close_tab",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.RenamePane",
+      "variant": "RenamePane",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 42
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+p",
+      "binding_field": "rename_pane",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusPaneLeft",
+      "variant": "FocusPaneLeft",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 43
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+h",
+      "binding_field": "focus_pane_left",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusPaneDown",
+      "variant": "FocusPaneDown",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 44
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+j",
+      "binding_field": "focus_pane_down",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusPaneUp",
+      "variant": "FocusPaneUp",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 45
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+k",
+      "binding_field": "focus_pane_up",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusPaneRight",
+      "variant": "FocusPaneRight",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 46
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+l",
+      "binding_field": "focus_pane_right",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwapPaneLeft",
+      "variant": "SwapPaneLeft",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 47
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+h",
+      "binding_field": "swap_pane_left",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwapPaneDown",
+      "variant": "SwapPaneDown",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 48
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+j",
+      "binding_field": "swap_pane_down",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwapPaneUp",
+      "variant": "SwapPaneUp",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 49
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+k",
+      "binding_field": "swap_pane_up",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwapPaneRight",
+      "variant": "SwapPaneRight",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 50
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+l",
+      "binding_field": "swap_pane_right",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SplitVertical",
+      "variant": "SplitVertical",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 51
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+v",
+      "binding_field": "split_vertical",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SplitHorizontal",
+      "variant": "SplitHorizontal",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 52
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+minus",
+      "binding_field": "split_horizontal",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ClosePane",
+      "variant": "ClosePane",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 53
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+x",
+      "binding_field": "close_pane",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.EditScrollback",
+      "variant": "EditScrollback",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 54
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+e",
+      "binding_field": "edit_scrollback",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ClearPane",
+      "variant": "ClearPane",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 55
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "clear_pane",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CopyMode",
+      "variant": "CopyMode",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 56
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+[",
+      "binding_field": "copy_mode",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.Zoom",
+      "variant": "Zoom",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 57
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+z",
+      "binding_field": "zoom",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.EnterResizeMode",
+      "variant": "EnterResizeMode",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 58
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+r",
+      "binding_field": "resize_mode",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ResizePaneLeft",
+      "variant": "ResizePaneLeft",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 59
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "resize_pane_left",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ResizePaneDown",
+      "variant": "ResizePaneDown",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 60
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "resize_pane_down",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ResizePaneUp",
+      "variant": "ResizePaneUp",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 61
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "resize_pane_up",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ResizePaneRight",
+      "variant": "ResizePaneRight",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 62
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "resize_pane_right",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ToggleSidebar",
+      "variant": "ToggleSidebar",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 63
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+b",
+      "binding_field": "toggle_sidebar",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CyclePaneNext",
+      "variant": "CyclePaneNext",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 64
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+tab",
+      "binding_field": "cycle_pane_next",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CyclePanePrevious",
+      "variant": "CyclePanePrevious",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 65
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+tab",
+      "binding_field": "cycle_pane_previous",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.LastPane",
+      "variant": "LastPane",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 66
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": null,
+      "binding_field": "last_pane",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.Help",
+      "variant": "Help",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 67
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+?",
+      "binding_field": "help",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.Settings",
+      "variant": "Settings",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 68
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+s",
+      "binding_field": "settings",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ReloadConfig",
+      "variant": "ReloadConfig",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 69
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+shift+r",
+      "binding_field": "reload_config",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.OpenNotificationTarget",
+      "variant": "OpenNotificationTarget",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 70
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+o",
+      "binding_field": "open_notification_target",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.Detach",
+      "variant": "Detach",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 71
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+q",
+      "binding_field": "detach",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.OpenNavigator",
+      "variant": "OpenNavigator",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 72
+      },
+      "dispatch_evidence": "NOT_DERIVED",
+      "default_binding": "prefix+g",
+      "binding_field": "goto",
+      "semantic_classification": "PENDING",
+      "cpui_conformance": "NOT_ASSESSED"
+    }
+  ]
+}
