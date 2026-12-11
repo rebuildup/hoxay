@@ -72,9 +72,9 @@
       "why_missed": "derive_inventory.py fabricated the copy-mode binding instead of preserving missing evidence. The default-config template omits copy_mode and all four swap_pane actions despite their default implementations.",
       "correction": "Remove the fabricated binding, distinguish absent evidence from an explicit empty binding, retain independent source declarations including omitted actions, and preserve derivation inputs.",
       "local_validation": {
-        "command": "python3 -B -m unittest discover -s quality/terminal-parity/tui -p 'test_*.py' -v",
+        "command": "python3 -B -m unittest discover -s quality/terminal-parity/tui/tests -p 'test_*.py' -v",
         "before": "4 mode regressions FAIL",
-        "after": "8 tests PASS (4 mode regressions plus 4 declaration extraction tests)"
+        "after": "13 tests PASS (4 mode regressions, 4 declaration extraction, 5 client-action derivation)"
       },
       "product_copy_mode_conformance": "UNKNOWN",
       "native_verdict": "NOT_RUN"
@@ -98,17 +98,16 @@
         "ghostty@83fb9562:src/input/Binding.zig:388-407",
         "ghostty@83fb9562:src/config/Config.zig:6719-6743"
       ],
-      "cpui_status": "MISSING",
-      "verdict": "NOT_RUN",
-      "static_evidence": [
-        "host/terminal.rs:1019-1047 probes and caches fixed 13px metrics",
-        "host/terminal.rs:1088-1111 constructs SurfaceConfig with default font sizing",
-        "host/terminal.rs:1466-1508 routes copy/paste and remaining keyboard input without font-size actions",
-        "chrome/shortcuts.rs has no runtime terminal font-size action",
-        "TerminalSurface::set_font has no product-host caller"
+      "cpui_status": "FIX_IN_REVIEW",
+      "verdict": "OFFSCREEN_TESTS_PASS_NATIVE_NOT_RUN",
+      "fix_evidence": [
+        "branch 1251: terminal/input.rs font_size_for_key maps Cmd/Ctrl + =/+/−/0 to pane-local font sizes (1-255, reset to initial)",
+        "terminal/surface.rs feed_key intercepts font chords before key_down; set_font schedules a repaint; host/terminal.rs re-measures with font-dependent probes and emits terminal_resize",
+        "WSL offscreen: cargo test -p ui-cpui --lib 402 PASS; --test terminal_pointer 10 PASS incl. pane-local persistence, overlay/IME suppression, saturation/reset, no terminal_input leakage",
+        "NOT verified: native macOS/Windows chord delivery, managed deployment, live PTY resize acceptance"
       ],
       "why_missed": "The previous denominator inventoried herdr RPC/bindings and fixed workflows, not the independent outer-terminal action contract. Pane zoom is not terminal font zoom.",
-      "fix_state": "ISSUE_OPEN_IMPLEMENTATION_PENDING",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
       "scope_review": "NOT_RUN",
       "managed_delivery": "NOT_DONE"
     }
