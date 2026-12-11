@@ -523,6 +523,13 @@ pub struct MountProbe {
     /// the `pane.link.resolve` → `set_link_regions` half of the
     /// hover/click chain (issue #751/#938 evidence).
     pub link_regions_active: bool,
+    /// Host pointer-capture latch — set by `HostRequest::PointerCapture`,
+    /// released when the gesture ends (issue #1181 diagnostics).
+    pub capture: bool,
+    /// A pointer gesture (select/mouse drag or commit settle) is in
+    /// flight on the surface — distinguishes a live drag from a
+    /// committed selection (issue #1181 diagnostics).
+    pub drag_active: bool,
 }
 
 /// The product terminal registry. Single-owner state like the rest of
@@ -1335,6 +1342,27 @@ impl TerminalHost {
         }
         self.seen.clear();
 
+        // A mount that left the visible set this frame (tab/workspace
+        // switch, pane close, route change) keeps no pointer state:
+        // its last layout rect is stale, so feeding it would deliver
+        // gestures to an invisible surface — and a latched capture
+        // would starve every visible mount of pointer input (issue
+        // #1181). Cancel the gesture like an unmount does, then drop
+        // the cached rect/response so routing skips it.
+        for (pane_key, m) in self.mounts.iter_mut() {
+            if visible.contains(pane_key) {
+                continue;
+            }
+            if m.capture || m.pointer_inside || m.attach.surface.drag_active() {
+                let _ = m.attach.surface.pointer_cancel();
+            }
+            m.capture = false;
+            m.pointer_inside = false;
+            m.link_probe = None;
+            m.rect = None;
+            m.response = None;
+        }
+
         // 4. input routing — pointer to hovered mounts, keys to focus.
         // `suppress_input` (palette/app chord) and `overlay_open`
         // (menus/dialogs that owned the pointer at frame start) both
@@ -1388,7 +1416,9 @@ impl TerminalHost {
                 None => inside,
             };
             if deliver {
-                let _ = m.attach.surface.feed_pointer(feed_input, surface_rect);
+                if let Err(e) = m.attach.surface.feed_pointer(feed_input, surface_rect) {
+                    m.last_surface_error = Some(e);
+                }
             }
             if inside {
                 hovered_key = Some(pane_key.clone());
@@ -1615,12 +1645,19 @@ impl TerminalHost {
             }
         }
         // Pointer capture (L1c): `ui.grab` is per-frame, so every
-        // latched mount re-asserts it; primary release — or a gesture
-        // cancel — ends capture so a lost release cannot wedge input
-        // routing on one mount (issue #1181).
-        let released = input.released || input.cancel;
+        // latched mount re-asserts it; the gesture's end — any
+        // button's release while no button remains held, or a
+        // cancel — releases capture so a lost release cannot wedge
+        // input routing on one mount (issue #1181). Secondary and
+        // middle releases count: a right-click must not leave the
+        // latch pinning pointer delivery to this mount while every
+        // other surface starves.
+        let any_released =
+            input.released || input.secondary_released || input.middle_released;
+        let any_held = input.down || input.secondary_down || input.middle_down;
+        let gesture_ended = input.cancel || (any_released && !any_held);
         for m in self.mounts.values_mut() {
-            if released {
+            if gesture_ended {
                 m.capture = false;
             }
             if m.capture {
@@ -1887,7 +1924,21 @@ impl TerminalHost {
             ime_anchor: m.ime_anchor,
             ime_draws_painted: m.ime_draws,
             link_regions_active: m.link_regions_active,
+            capture: m.capture,
+            drag_active: m.attach.surface.drag_active(),
         })
+    }
+
+    /// Feed raw attach-stream bytes into a mounted surface — the
+    /// `TerminalInbound::Data` path's test seam so pointer-gesture
+    /// rigs can give the engine real cell content without a session
+    /// (issue #1181 regression leg).
+    #[doc(hidden)]
+    pub fn feed_pane_data(&mut self, pane_key: &str, bytes: &[u8]) -> Result<(), String> {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return Err(format!("no mount for {pane_key}"));
+        };
+        m.attach.feed_data(bytes)
     }
 
     /// `App::paint(tag, ..)` entry — forward to the mounted surface.

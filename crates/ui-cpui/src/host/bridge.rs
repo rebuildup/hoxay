@@ -840,6 +840,47 @@ impl BridgeHost {
         self.hub.clone()
     }
 
+    /// A bridge with no connect factory and no hub worker — every
+    /// session/probe/scroll query answers empty, client frames drop.
+    /// Diagnostics/tests only (`TerminalHost` mounts, pointer-routing
+    /// rigs); never wired to a real session.
+    #[doc(hidden)]
+    pub fn isolated_for_test() -> Self {
+        let (_tx, frames) = sync_channel::<Value>(BRIDGE_FRAME_QUEUE_MAX);
+        let send: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(|_| {});
+        Self {
+            hub: Arc::new(SessionHub::new(send, None)),
+            frames,
+            frames_dropped: Arc::new(AtomicUsize::new(0)),
+            snapshots: HashMap::new(),
+            capabilities: HashMap::new(),
+            machines: vec![local_machine_info()],
+            machine_errors: HashMap::new(),
+            closed_panes: HashMap::new(),
+            terminal_inbound: BoundedOpQueue::with_limits(
+                TERMINAL_INBOUND_MAX_OPS,
+                TERMINAL_INBOUND_MAX_BYTES,
+            ),
+            terminal_inbound_dropped: (0, 0),
+            pane_scroll: HashMap::new(),
+            summary_machines: HashSet::new(),
+            rpc_results: VecDeque::new(),
+            ready_marked: false,
+            forensics: None,
+            status: BridgeStatus::detached(),
+            snapshot_seq: 0,
+            rename: Rc::new(RefCell::new(None)),
+            rename_draft: Rc::new(RefCell::new(String::new())),
+            message: Rc::new(RefCell::new(None)),
+            message_text: Rc::new(RefCell::new(String::new())),
+            tab_rename: Rc::new(RefCell::new(None)),
+            tab_rename_draft: Rc::new(RefCell::new(String::new())),
+            open_surface: Rc::new(RefCell::new(None)),
+            copy_pane: Rc::new(RefCell::new(None)),
+            copy_session: Rc::new(RefCell::new(None)),
+        }
+    }
+
     /// Clear one pane's `terminal_closed` mark — the view-side half of
     /// attach revival (issue #644): takeover clicks and non-closed
     /// detaches (pane left the canvas, so a later return is a fresh
@@ -1319,39 +1360,7 @@ mod tests {
     static READY_MARKS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn host() -> BridgeHost {
-        let (_tx, frames) = sync_channel::<Value>(BRIDGE_FRAME_QUEUE_MAX);
-        let send: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(|_| {});
-        BridgeHost {
-            hub: Arc::new(SessionHub::new(send, None)),
-            frames,
-            frames_dropped: Arc::new(AtomicUsize::new(0)),
-            snapshots: HashMap::new(),
-            capabilities: HashMap::new(),
-            machines: vec![local_machine_info()],
-            machine_errors: HashMap::new(),
-            closed_panes: HashMap::new(),
-            terminal_inbound: BoundedOpQueue::with_limits(
-                TERMINAL_INBOUND_MAX_OPS,
-                TERMINAL_INBOUND_MAX_BYTES,
-            ),
-            terminal_inbound_dropped: (0, 0),
-            pane_scroll: HashMap::new(),
-            summary_machines: HashSet::new(),
-            rpc_results: VecDeque::new(),
-            ready_marked: false,
-            forensics: None,
-            status: BridgeStatus::detached(),
-            snapshot_seq: 0,
-            rename: Rc::new(RefCell::new(None)),
-            rename_draft: Rc::new(RefCell::new(String::new())),
-            message: Rc::new(RefCell::new(None)),
-            message_text: Rc::new(RefCell::new(String::new())),
-            tab_rename: Rc::new(RefCell::new(None)),
-            tab_rename_draft: Rc::new(RefCell::new(String::new())),
-            open_surface: Rc::new(RefCell::new(None)),
-            copy_pane: Rc::new(RefCell::new(None)),
-            copy_session: Rc::new(RefCell::new(None)),
-        }
+        BridgeHost::isolated_for_test()
     }
 
     fn snapshot_frame(detail: Option<&str>) -> Value {

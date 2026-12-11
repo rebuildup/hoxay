@@ -867,6 +867,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
         self.selection
     }
 
+    /// Whether a pointer gesture is in flight — an active select/mouse
+    /// drag or the post-release commit settle (issue #639 keeps `drag`
+    /// alive through settle). Hosts use it for capture/diagnostics.
+    pub fn drag_active(&self) -> bool {
+        self.drag.is_some()
+    }
+
     /// the selection range worth a transient response — a collapsed point
     /// never painted, so it earns no fx (issue #441; TS `paintedSelection`)
     fn painted_selection(&self) -> Option<ScreenRange> {
@@ -2095,6 +2102,23 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let Some(drag) = self.drag else {
             return void_result(effects);
         };
+        // A release naming a different button is not this gesture's
+        // end — each button reports its own edges, so a right/middle
+        // release must not commit a left-button drag (issue #1181).
+        if let Some(button) = drag.button {
+            let ours = match button {
+                MouseButton::Left => 0,
+                MouseButton::Middle => 1,
+                MouseButton::Right
+                | MouseButton::WheelUp
+                | MouseButton::WheelDown
+                | MouseButton::WheelLeft
+                | MouseButton::WheelRight => 2,
+            };
+            if input.button != ours {
+                return void_result(effects);
+            }
+        }
         // queued motion must reach the pane before the release
         self.flush_drag_motion(&mut effects);
         let cell = self
