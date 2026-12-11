@@ -3365,6 +3365,139 @@
       "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)"
     },
     {
+      "path": "vendor/cpui/PATCH.md",
+      "baseBlob": "d814c025b25c7ca2f7ae0e04c9d9691ad8fe38ee",
+      "hunkSha256": "8b8a9e3d80a6da6bb3105ecbaa0e2652f9cc8a18868ab0fbee1b7e10f24b0812",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "43a62c4d75e38fd6a1474fcdcdab1c1cd3118dba",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1164
+      }
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/container.rs",
+      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
+      "hunkSha256": "3fe00305a5c0ef199c68489aaabbd1bc3e46745b7d2d4321179dff24fccc6854",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "43a62c4d75e38fd6a1474fcdcdab1c1cd3118dba",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1164
+      }
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/container.rs",
+      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
+      "hunkSha256": "d8c09ef37870f8f98f8ba7c10275b1b80cd54b8b20a81a01c4c7a4b9dc756c2e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "43a62c4d75e38fd6a1474fcdcdab1c1cd3118dba",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1164
+      }
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/container.rs",
+      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
+      "hunkSha256": "efc26013ed37d10476e12fd1394b3900db2a71e33da9710c97051b66f3060b76",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "43a62c4d75e38fd6a1474fcdcdab1c1cd3118dba",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1164
+      }
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/container.rs",
+      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
+      "hunkSha256": "d032b29ef40d9088a016b2c90cb5b779b6c5b6bf89580651f30fe0849baf8162",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "43a62c4d75e38fd6a1474fcdcdab1c1cd3118dba",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1164
+      }
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/container.rs",
+      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
+      "hunkSha256": "dde2d70aacb8d72d561c86df616098d3709960a3881768cdde2af418734abf04",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "43a62c4d75e38fd6a1474fcdcdab1c1cd3118dba",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1164
+      }
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/container.rs",
+      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
+      "hunkSha256": "17d2fa7f4f98de938572055951603cc24ce941a9bac5d82bb1c10b4df79316bf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
+        "head": "43a62c4d75e38fd6a1474fcdcdab1c1cd3118dba",
+        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "pr": 1164
+      }
+    },
+    {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
       "baseBlob": "0bdf9538269a59bce1dc79910284452e0b02be77",
       "hunkSha256": "4c1d5aeef5a80a7eb0f6100e513f5d637f134b2fe8df8669e007beb6d48203c0",
@@ -4104,7 +4237,7 @@
       "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
       "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
       "hunkSha256": "846f851fd39bdce44abb895c1bb21477c402c904440196ac8d71a7264e2247ef",
-      "category": "foundation",
+      "category": "canonical-layout",
       "canonical": [
         {
           "path": "src/components/ui/overlays/menu.tsx",
@@ -4115,7 +4248,7 @@
           "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
         }
       ],
-      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — candidate-suggested classification, reviewer to confirm",
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
       "provenance": {
         "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
         "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
@@ -4127,7 +4260,7 @@
       "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
       "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
       "hunkSha256": "69d59838221ca5c9b5bda41e748bb793a27d74a15a8c9f3698bf61e2355826af",
-      "category": "foundation",
+      "category": "canonical-layout",
       "canonical": [
         {
           "path": "src/components/ui/overlays/menu.tsx",
@@ -4138,7 +4271,7 @@
           "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
         }
       ],
-      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — candidate-suggested classification, reviewer to confirm",
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
       "provenance": {
         "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
         "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
@@ -4150,7 +4283,7 @@
       "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
       "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
       "hunkSha256": "aac7722ef4413518fc9a319b5d161df6be3350520bee2cb7ddedcc8b51ea4162",
-      "category": "foundation",
+      "category": "canonical-layout",
       "canonical": [
         {
           "path": "src/components/ui/overlays/menu.tsx",
@@ -4161,7 +4294,7 @@
           "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
         }
       ],
-      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — candidate-suggested classification, reviewer to confirm",
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
       "provenance": {
         "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
         "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
@@ -4173,7 +4306,7 @@
       "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
       "baseBlob": "97208daf4ab779e061a1e8b90425ad794d7deffa",
       "hunkSha256": "3be49ebcf5d9c58e4da1db0a5303c12e698d9bf971d8556af96a87afa8aea77c",
-      "category": "foundation",
+      "category": "canonical-layout",
       "canonical": [
         {
           "path": "src/components/ui/overlays/menu.tsx",
@@ -4184,140 +4317,7 @@
           "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
         }
       ],
-      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — candidate-suggested classification, reviewer to confirm",
-      "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
-        "pr": 1158
-      }
-    },
-    {
-      "path": "vendor/cpui/PATCH.md",
-      "baseBlob": "d814c025b25c7ca2f7ae0e04c9d9691ad8fe38ee",
-      "hunkSha256": "8b8a9e3d80a6da6bb3105ecbaa0e2652f9cc8a18868ab0fbee1b7e10f24b0812",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
-        }
-      ],
-      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
-        "pr": 1158
-      }
-    },
-    {
-      "path": "vendor/cpui/src/ui/layout/container.rs",
-      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
-      "hunkSha256": "3fe00305a5c0ef199c68489aaabbd1bc3e46745b7d2d4321179dff24fccc6854",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
-        }
-      ],
-      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
-        "pr": 1158
-      }
-    },
-    {
-      "path": "vendor/cpui/src/ui/layout/container.rs",
-      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
-      "hunkSha256": "d8c09ef37870f8f98f8ba7c10275b1b80cd54b8b20a81a01c4c7a4b9dc756c2e",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
-        }
-      ],
-      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
-        "pr": 1158
-      }
-    },
-    {
-      "path": "vendor/cpui/src/ui/layout/container.rs",
-      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
-      "hunkSha256": "efc26013ed37d10476e12fd1394b3900db2a71e33da9710c97051b66f3060b76",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
-        }
-      ],
-      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
-        "pr": 1158
-      }
-    },
-    {
-      "path": "vendor/cpui/src/ui/layout/container.rs",
-      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
-      "hunkSha256": "d032b29ef40d9088a016b2c90cb5b779b6c5b6bf89580651f30fe0849baf8162",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
-        }
-      ],
-      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
-        "pr": 1158
-      }
-    },
-    {
-      "path": "vendor/cpui/src/ui/layout/container.rs",
-      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
-      "hunkSha256": "dde2d70aacb8d72d561c86df616098d3709960a3881768cdde2af418734abf04",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
-        }
-      ],
-      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
-        "pr": 1158
-      }
-    },
-    {
-      "path": "vendor/cpui/src/ui/layout/container.rs",
-      "baseBlob": "818bf7b9b41576c724afa0b8466a8d6a81f4f33e",
-      "hunkSha256": "17d2fa7f4f98de938572055951603cc24ce941a9bac5d82bb1c10b4df79316bf",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/cpui/rendering-input.md",
-          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
-        }
-      ],
-      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "reason": "Shared ARIA surface helpers reimplemented on container-described nodes so semantic targets own their handlers (#1162); canonical Web overlay semantics live in src/components/ui/overlays/* — classification corrected to canonical-layout on review: mirrors canonical Web overlay components",
       "provenance": {
         "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
         "head": "33f28768cdd36bb9a21450cdfcb8ce86c2082a52",
