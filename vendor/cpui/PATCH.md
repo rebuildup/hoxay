@@ -422,3 +422,23 @@ aria_click_reaches_the_containers_own_response` drives
 the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
 describe yet — they have no single handler `Id` to own.
 
+
+Thirty-first addition — native application menubar (`src/menu.rs`,
+`src/platform/apple/menu.rs`, hoxay #1014): winit's built-in menu only
+carries the app menu (About/Services/Hide/Quit), so the standard
+Edit/View/Window menus did not exist — the Window menu was empty and
+Enter Full Screen / Minimize / Zoom had no command path. `Options`
+gains `menus: Vec<MenuSpec>`; on `resumed` the runner installs the
+spec as `NSMenu`s on `NSApp.mainMenu`, replacing winit's default.
+Items are either `MenuEntry::Native` (standard AppKit selectors via
+the responder chain) or `MenuEntry::Command` (tag-indexed into a
+`cpuiMenuCommand:` IMP injected onto the app delegate, the same
+pattern as `quit.rs`; the callback proxies an `Event::MenuCommand`
+into the runner). `MenuCommand::Shortcut` is pushed into the next
+frame's `ctx.input.shortcuts` so menu chords take exactly the
+physical-key path; `Fullscreen` calls `toggleFullScreen:` on the
+key window's NSWindow (native Space transition, not winit's
+borderless fullscreen); `Quit` routes through `quit_requested` so
+every window is asked first. Verified live: App/Edit/View/Window
+menus render, Enter Full Screen toggles 1440x900 ↔ 1710x1074,
+Minimize/restore round-trips, Quit exits cleanly.

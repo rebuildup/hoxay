@@ -27,6 +27,133 @@ fn instance_guard() -> Option<(InstanceState, std::path::PathBuf, String)> {
     Some((state, state_dir, session))
 }
 
+/// The standard macOS menubar, mirroring what Electron's
+/// `autoHideMenuBar` leaves in place (issue #1014). `Command` items
+/// route back into the app: chord items re-enter the input pipeline as
+/// shortcuts so the existing copy/paste/select-all handling applies,
+/// and window items use the same output flags as the caption buttons.
+/// Only installed on macOS; other platforms have no global menubar.
+#[cfg(target_os = "macos")]
+fn app_menus() -> Vec<cpui::MenuSpec> {
+    use cpui::{Key, KeyCode, MenuCommand, MenuEntry, MenuSpec, Mods, NativeMenuAction, Shortcut};
+
+    let cmd = Mods {
+        cmd: true,
+        ..Mods::default()
+    };
+    let chord = |key: char, mods: Mods| {
+        MenuCommand::Shortcut(Shortcut {
+            key: KeyCode::Char(key),
+            mods,
+        })
+    };
+    let command = |title: &str, key: Option<Shortcut>, command: MenuCommand| MenuEntry::Command {
+        title: title.to_string(),
+        key,
+        command,
+    };
+    let sc = |key: char, mods: Mods| {
+        Some(Shortcut {
+            key: KeyCode::Char(key),
+            mods,
+        })
+    };
+
+    vec![
+        // The first menu's title is replaced by the app name.
+        MenuSpec::new(
+            "hoxay",
+            vec![
+                MenuEntry::Native {
+                    title: "About hoxay".into(),
+                    key: None,
+                    action: NativeMenuAction::About,
+                },
+                MenuEntry::Separator,
+                MenuEntry::Native {
+                    title: "Services".into(),
+                    key: None,
+                    action: NativeMenuAction::Services,
+                },
+                MenuEntry::Separator,
+                MenuEntry::Native {
+                    title: "Hide hoxay".into(),
+                    key: sc('h', cmd),
+                    action: NativeMenuAction::Hide,
+                },
+                MenuEntry::Native {
+                    title: "Hide Others".into(),
+                    key: sc('h', Mods { alt: true, ..cmd }),
+                    action: NativeMenuAction::HideOthers,
+                },
+                MenuEntry::Native {
+                    title: "Show All".into(),
+                    key: None,
+                    action: NativeMenuAction::ShowAll,
+                },
+                MenuEntry::Separator,
+                command("Quit hoxay", sc('q', cmd), MenuCommand::Quit),
+            ],
+        ),
+        MenuSpec::new(
+            "Edit",
+            vec![
+                command("Undo", sc('z', cmd), chord('z', cmd)),
+                command(
+                    "Redo",
+                    sc('z', Mods { shift: true, ..cmd }),
+                    chord('z', Mods { shift: true, ..cmd }),
+                ),
+                MenuEntry::Separator,
+                command("Cut", sc('x', cmd), chord('x', cmd)),
+                command("Copy", sc('c', cmd), chord('c', cmd)),
+                command("Paste", sc('v', cmd), chord('v', cmd)),
+                command(
+                    "Paste and Match Style",
+                    sc('v', Mods { alt: true, shift: true, ..cmd }),
+                    chord('v', Mods { alt: true, shift: true, ..cmd }),
+                ),
+                command(
+                    "Delete",
+                    None,
+                    MenuCommand::Shortcut(Shortcut {
+                        key: KeyCode::Named(Key::Delete),
+                        mods: Mods::default(),
+                    }),
+                ),
+                MenuEntry::Separator,
+                command("Select All", sc('a', cmd), chord('a', cmd)),
+            ],
+        ),
+        MenuSpec::new(
+            "View",
+            vec![command(
+                "Enter Full Screen",
+                sc('f', Mods { ctrl: true, ..cmd }),
+                MenuCommand::Fullscreen,
+            )],
+        ),
+        MenuSpec::window_menu(
+            "Window",
+            vec![
+                command("Minimize", sc('m', cmd), MenuCommand::Minimize),
+                command("Zoom", None, MenuCommand::Zoom),
+                MenuEntry::Separator,
+                MenuEntry::Native {
+                    title: "Bring All to Front".into(),
+                    key: None,
+                    action: NativeMenuAction::ArrangeInFront,
+                },
+            ],
+        ),
+    ]
+}
+
+#[cfg(not(target_os = "macos"))]
+fn app_menus() -> Vec<cpui::MenuSpec> {
+    Vec::new()
+}
+
 fn main() -> Result<(), cpui::Error> {
     // Issue #609 parity: anchor the startup clock at the earliest Rust
     // point, then mark each phase so spawn→operable stays measurable on
@@ -130,6 +257,14 @@ fn main() -> Result<(), cpui::Error> {
         color: None,
         symbol_color: None,
     });
+
+    // Issue #1014 (2026-12-12 real-use report): the macOS menubar must
+    // carry the standard App/Edit/View/Window menus. winit's built-in
+    // menu only has the app menu, so the Window menu was empty and
+    // Enter Full Screen / Minimize / Zoom had no command path.
+    // `autoHideMenuBar` on the Electron leg means the standard macOS
+    // menu set *is* the contract — no app-specific items.
+    let options = options.menus(app_menus());
 
     // cpui::run owns event-loop + window creation; the mark lands
     // immediately before it so `window.open→view.firstFrame` stays a

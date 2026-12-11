@@ -156,6 +156,34 @@ pub(crate) fn watch_appearance(changed: impl Fn() + Send + 'static) {
     windows::appearance::watch(changed);
 }
 
+/// Installs the application menubar where the platform has a global
+/// one (macOS). `command` runs on the main thread for each chosen
+/// [`MenuCommand`](crate::MenuCommand).
+#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+pub(crate) fn install_menus(
+    menus: &[crate::MenuSpec],
+    command: impl Fn(crate::MenuCommand) + Send + Sync + 'static,
+) {
+    #[cfg(target_os = "macos")]
+    apple::install_menus(menus, command);
+}
+
+/// Toggles fullscreen on `window`: native `toggleFullScreen:` on
+/// macOS, borderless fullscreen elsewhere.
+#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+pub(crate) fn toggle_fullscreen(window: &Window) {
+    #[cfg(target_os = "macos")]
+    apple::toggle_fullscreen(window);
+    #[cfg(not(target_os = "macos"))]
+    {
+        use winit::window::Fullscreen;
+        match window.fullscreen() {
+            Some(_) => window.set_fullscreen(None),
+            None => window.set_fullscreen(Some(Fullscreen::Borderless(None))),
+        }
+    }
+}
+
 /// Calls `request` when the user quits the application rather than closing a window: the Quit
 /// menu item, Command + Q or the Dock (macOS). Elsewhere quitting closes the windows.
 #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]

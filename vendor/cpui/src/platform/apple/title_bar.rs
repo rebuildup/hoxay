@@ -69,7 +69,7 @@ unsafe impl Encode for NsRect {
     );
 }
 
-fn ns_window(window: &Window) -> Option<*mut AnyObject> {
+pub(super) fn ns_window(window: &Window) -> Option<*mut AnyObject> {
     let view = ns_view(window)?;
     // SAFETY: `view` is a valid NSView and callers run on the main
     // thread; `window` on it is a valid NSWindow, used immediately.
