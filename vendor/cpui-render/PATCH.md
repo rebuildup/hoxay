@@ -140,3 +140,17 @@ font ascent/descent; without it every terminal baseline sat ~1.2px low
 at 13px Menlo. Styles share the upright face's box, matching a browser
 font string measured without a weight; `(0, 0)` when the face or
 glyphs have no outlines.
+
+## hoxay patch — `Frame::damage` per-pass repaint rect (issue #1236)
+
+`Frame` gains a `damage: Option<Rect>` field and a public `damage()`
+accessor (`draw/frame.rs`). The renderer's partial-damage path
+(`render/renderer.rs`) repaints once per declared damage rectangle
+with the canvas already clipped to it; each pass now records that
+rectangle on the `Frame` it hands to the paint callback. `None` means
+the pass covers the whole window — either no damage was declared or
+the declared area exceeded the partial-repaint limit. Paint callbacks
+can intersect `frame.damage()` with `frame.bounds()` to skip work —
+shaping, blits, opacity stacks — that cannot produce visible pixels.
+This is what lets hoxay's terminal painter skip off-band `fill_text`
+ops instead of paying shaping cost for rows that are not repainting.

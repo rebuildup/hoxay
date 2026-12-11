@@ -414,3 +414,59 @@ fn dispose_empties_frames() {
     let frame = s.render().unwrap();
     assert!(frame.text.is_empty() && frame.overlay.is_empty());
 }
+
+#[test]
+fn dirty_rows_track_pending_rows_across_render_full() {
+    let mut s = scene(20, 4);
+    s.session().write(b"aaa\r\nbbb\r\nccc").unwrap();
+    s.set_metrics(metrics(20, 4));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    // first frame: every painted row is dirty
+    assert_eq!(s.dirty_rows(), &[0, 1, 2, 3]);
+
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    // nothing changed — no row needs repaint
+    assert!(s.dirty_rows().is_empty());
+
+    // cursor-parked write dirties only its row
+    s.session().write(b"\x1b[3;1Hzzz").unwrap();
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[2]);
+}
+
+#[test]
+fn dirty_rows_cover_cursor_toggle_and_selection() {
+    let mut s = scene(20, 4);
+    s.session().write(b"hi").unwrap();
+    s.set_metrics(metrics(20, 4));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    // hiding the cursor still repaints its row (erase + restore)
+    s.set_cursor_visible(false);
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    let cursor_row = s.session().cursor_state().unwrap().y;
+    assert!(s.dirty_rows().contains(&cursor_row));
+
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    // a selection overlay spans cells but is row-aligned — the scene
+    // falls back to all rows rather than risk missing a partially
+    // covered cell band
+    s.set_selection(Some(terminal_core::ScreenRange {
+        start: terminal_core::ScreenPoint { x: 0, y: 0 },
+        end: terminal_core::ScreenPoint { x: 3, y: 1 },
+    }));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[0, 1, 2, 3]);
+}

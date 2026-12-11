@@ -22,7 +22,7 @@ use crate::theme::Theme;
 /// ```
 // `Eq` is dropped for the hoxay `ime_caret` patch: `Rect` holds `f32`
 // and cannot be `Eq` (PATCH.md seventeenth addition).
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct CustomOptions {
     /// Whether painting fills the whole area opaquely, so the background fill is skipped.
     pub opaque: bool,
@@ -38,6 +38,10 @@ pub struct CustomOptions {
     /// consulted when `ime` is set and this element wins the frame's
     /// IME target; `None` anchors at the element's full bounds.
     pub ime_caret: Option<Rect>,
+    /// Sub-rectangles (relative to the element's top-left corner) that
+    /// repaint when the content changes, instead of the whole element
+    /// (hoxay patch — see PATCH.md). Empty means the whole element.
+    pub damage: Vec<Rect>,
 }
 
 impl CustomOptions {
@@ -123,6 +127,28 @@ impl CustomOptions {
     /// ```
     pub fn ime_caret(mut self, rect: Rect) -> CustomOptions {
         self.ime_caret = Some(rect);
+        self
+    }
+
+    /// Limits the repaint to `rects` when the content changes (hoxay
+    /// patch): each rect is relative to the element's top-left corner.
+    /// Areas outside them keep the previous frame's pixels, so every
+    /// pixel the new content can change must be covered — declare the
+    /// full element when in doubt. Without this the whole element
+    /// repaints on every change.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cpui::{CustomOptions, Rect};
+    /// # cpui::doctest::show(move |ui| {
+    /// // A terminal repainting only its bottom rows.
+    /// let band = Rect::new(0.0, 180.0, 800.0, 20.0);
+    /// ui.custom(0, 800, 200, CustomOptions::new().damage_rects(vec![band]));
+    /// # });
+    /// ```
+    pub fn damage_rects(mut self, rects: Vec<Rect>) -> CustomOptions {
+        self.damage = rects;
         self
     }
 }

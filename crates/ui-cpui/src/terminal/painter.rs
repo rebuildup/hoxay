@@ -70,17 +70,63 @@ pub fn paint_ops<I: ImageSource + ?Sized>(
     frame: &mut Frame<'_>,
     ops: &[PaintOp],
     base: (f32, f32),
-    _cell_h: f64,
+    cell_h: f64,
     font_kind: FontKind,
     images: Option<&mut I>,
 ) -> PaintStats {
-    let clip = frame.bounds();
+    // The renderer clips drawing to the declared damage anyway; using
+    // it as the op clip skips shaping for ops that cannot show
+    // (issue #1236 — text shaping is the dominant repaint cost).
+    let clip = frame
+        .damage()
+        .map_or_else(|| frame.bounds(), |d| frame.bounds().intersect(d));
     let mut stats = PaintStats::default();
     let mut images = images;
     for op in ops {
+        if !op_may_paint(op, base, clip, cell_h) {
+            continue;
+        }
         paint_op(frame, op, base, font_kind, clip, &mut images, &mut stats);
     }
     stats
+}
+
+/// Whether `op` can produce pixels inside `clip` — conservative: only
+/// rejects ops provably outside it, so a false positive merely costs
+/// the shaping the clip would have discarded.
+fn op_may_paint(op: &PaintOp, base: (f32, f32), clip: CpRect, cell_h: f64) -> bool {
+    let ch = cell_h as f32;
+    let hits = |r: CpRect| {
+        let i = r.intersect(clip);
+        i.w > 0.0 && i.h > 0.0
+    };
+    match op {
+        PaintOp::Clear { .. } => true,
+        PaintOp::FillRect { rect, .. } => hits(shifted(rect, base)),
+        PaintOp::StrokeRect {
+            rect,
+            line_width,
+            ..
+        } => {
+            let pad = (*line_width as f32) / 2.0 + 1.0;
+            let r = shifted(rect, base);
+            hits(CpRect::new(r.x - pad, r.y - pad, r.w + 2.0 * pad, r.h + 2.0 * pad))
+        }
+        PaintOp::FillText { y, .. } => {
+            // `y` is the baseline; glyph ink can reach about a cell
+            // above and below it — reject only when the whole band is
+            // outside the clip.
+            let by = base.1 + *y as f32;
+            by + ch >= clip.y && by - ch <= clip.y + clip.h
+        }
+        PaintOp::DrawImage { dst, clip: op_clip, .. } => {
+            let c = match op_clip {
+                Some(r) => shifted(r, base).intersect(clip),
+                None => clip,
+            };
+            hits(shifted(dst, base)) && c.w > 0.0 && c.h > 0.0
+        }
+    }
 }
 
 /// Paint a whole [`terminal_render::SceneFrame`] — `text` ops then
@@ -234,6 +280,63 @@ mod tests {
         };
         assert!(serde_json::to_string(&k).unwrap().contains("kitty"));
     }
+
+    #[test]
+    fn op_may_paint_culls_ops_outside_damage() {
+        // One 800x50 band at y=100 — ops wholly outside it skip.
+        let clip = CpRect::new(0.0, 100.0, 800.0, 50.0);
+        let base = (10.0, 20.0);
+        let cell_h = 16.0;
+
+        // fill_rect intersecting the band paints; one far above does not
+        let hit = PaintOp::FillRect {
+            rect: Rect { x: 0.0, y: 85.0, w: 100.0, h: 16.0 }, // y 105..121 abs
+            color: "#fff".into(),
+            alpha: 1.0,
+        };
+        let miss = PaintOp::FillRect {
+            rect: Rect { x: 0.0, y: 0.0, w: 100.0, h: 16.0 }, // y 20..36 abs
+            color: "#fff".into(),
+            alpha: 1.0,
+        };
+        assert!(op_may_paint(&hit, base, clip, cell_h));
+        assert!(!op_may_paint(&miss, base, clip, cell_h));
+
+        // fill_text baseline inside the band paints; one cell above the
+        // band's top edge still reaches into it (glyph ink), one far
+        // below does not
+        let text_hit = PaintOp::FillText {
+            x: 0.0,
+            y: 90.0, // baseline abs y=110
+            text: "a".into(),
+            font: "f".into(),
+            color: "#fff".into(),
+            alpha: 1.0,
+        };
+        let text_edge = PaintOp::FillText {
+            x: 0.0,
+            y: 78.0, // baseline abs y=98 — ink reaches to ~114
+            text: "a".into(),
+            font: "f".into(),
+            color: "#fff".into(),
+            alpha: 1.0,
+        };
+        let text_miss = PaintOp::FillText {
+            x: 0.0,
+            y: 200.0, // baseline abs y=220
+            text: "a".into(),
+            font: "f".into(),
+            color: "#fff".into(),
+            alpha: 1.0,
+        };
+        assert!(op_may_paint(&text_hit, base, clip, cell_h));
+        assert!(op_may_paint(&text_edge, base, clip, cell_h));
+        assert!(!op_may_paint(&text_miss, base, clip, cell_h));
+
+        // clear is cheap and order-significant — never culled
+        let clear = PaintOp::Clear { rect: Rect { x: 0.0, y: 0.0, w: 10.0, h: 10.0 } };
+        assert!(op_may_paint(&clear, base, clip, cell_h));
+    }
 }
 
 #[cfg(test)]
@@ -306,5 +409,78 @@ mod render_tests {
         // Background #102030: B=0x30 dominant over R=0x10.
         assert!(bg & 0xff > ((bg >> 16) & 0xff), "bg pixel was {bg:#x}");
         assert_ne!(bg, got, "background did not paint distinctly");
+    }
+
+    /// `ui.custom` element that repaints a solid colour, optionally
+    /// declaring element-local `damage_rects` (issue #1236).
+    struct DamageApp {
+        rev: u64,
+        color: u32,
+        damage: Vec<cpui::Rect>,
+    }
+
+    impl App for DamageApp {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.custom(
+                0,
+                Sizing::FILL,
+                Sizing::FILL,
+                CustomOptions::new()
+                    .opaque()
+                    .revision(self.rev)
+                    .damage_rects(self.damage.clone()),
+            );
+        }
+
+        fn paint(&mut self, _tag: u32, frame: &mut Frame<'_>, rect: cpui::Rect) {
+            frame.rect(rect, cpui::Color::hex(self.color));
+        }
+    }
+
+    #[test]
+    fn declared_damage_repaints_only_its_bands() {
+        let mut app = DamageApp {
+            rev: 1,
+            color: 0x102030,
+            damage: Vec::new(),
+        };
+        let mut ctx = Context::new(crate::story_app::cpui_theme(true));
+        let mut off = Offscreen::new(200.0, 100.0, 1.0).expect("offscreen");
+        ctx.frame(&mut off, &mut app);
+
+        // Revision bump + top-half band: only that band repaints.
+        app.rev = 2;
+        app.color = 0xff0000;
+        app.damage = vec![cpui::Rect::new(0.0, 0.0, 200.0, 50.0)];
+        ctx.frame(&mut off, &mut app);
+        let snap = off.snapshot();
+        let px = |x: u32, y: u32| snap.pixels[(y * snap.width + x) as usize];
+        // Snapshot pixels are 0xAARRGGBB.
+        let top = px(100, 25);
+        assert_eq!(top & 0x00ff_ffff, 0x00ff0000, "damaged band was {top:#x}");
+        let bottom = px(100, 75);
+        assert_eq!(
+            bottom & 0x00ff_ffff,
+            0x00102030,
+            "undamaged band lost retained pixels: {bottom:#x}"
+        );
+    }
+
+    #[test]
+    fn stable_revision_skips_repaint() {
+        // `revision` unchanged → the paint callback does not run at
+        // all; pixels simply persist.
+        let mut app = DamageApp {
+            rev: 7,
+            color: 0x336699,
+            damage: Vec::new(),
+        };
+        let mut ctx = Context::new(crate::story_app::cpui_theme(true));
+        let mut off = Offscreen::new(100.0, 50.0, 1.0).expect("offscreen");
+        ctx.frame(&mut off, &mut app);
+        ctx.frame(&mut off, &mut app);
+        let snap = off.snapshot();
+        let px = snap.pixels[(25 * snap.width + 50) as usize];
+        assert_eq!(px & 0x00ff_ffff, 0x00336699, "pixel was {px:#x}");
     }
 }

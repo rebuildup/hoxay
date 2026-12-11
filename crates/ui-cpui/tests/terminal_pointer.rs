@@ -528,3 +528,50 @@ fn tab_click_works_during_terminal_drag() {
         "tab strip click did not reach the widget"
     );
 }
+
+/// Issue #1236: scene dirty rows flow into `damage_pending`, become
+/// declared band rects at `mount_element`, and drain once the paint
+/// they fed has run — while an unchanged frame keeps the bands stable
+/// so damage tracking still skips the mount (#1180).
+#[test]
+fn damage_bands_track_dirty_rows_across_frames() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump(4);
+    assert_eq!(
+        rig.probe(PANE_A).damage_pending_rows,
+        0,
+        "pending rows did not drain after settling"
+    );
+
+    // New output on a far row: bands declared this pass were computed
+    // from the *previous* render's dirty rows, so a row outside that
+    // prediction stays pending for the next pass.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[30;1Hfirst\r\n")
+        .expect("feed pane data");
+    rig.frame(None);
+    rig.frame(None);
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[10;1Hsecond\r\n")
+        .expect("feed pane data");
+    rig.frame(None);
+    let pending = rig.probe(PANE_A).damage_pending_rows;
+    assert!(pending > 0, "surprise dirty rows never became pending");
+
+    // Next pass: `mount_element` declares bands for exactly the
+    // pending rows; `frame` then drains them.
+    rig.frame(None);
+    let p = rig.probe(PANE_A);
+    assert_eq!(p.damage_pending_rows, 0, "declared rows stayed pending");
+    assert!(p.damage_bands > 0, "no band rects were declared");
+
+    // Settled: pending stays empty and the declared bands are stable,
+    // so the paint-entry hash keeps skipping unchanged frames.
+    rig.pump(3);
+    let p = rig.probe(PANE_A);
+    assert_eq!(p.damage_pending_rows, 0);
+    assert!(p.damage_bands > 0);
+}

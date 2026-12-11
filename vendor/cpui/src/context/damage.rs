@@ -93,6 +93,7 @@ impl Context {
             return w * h;
         }
         let mut area = 0.0;
+        let window = Rect::new(0.0, 0.0, w, h);
         let n = self.paints.len().max(self.painted.len());
         for i in 0..n {
             let (now, before) = (self.paints.get(i), self.painted.get(i));
@@ -103,6 +104,35 @@ impl Context {
             }
             // Count an unmoved rect once.
             let moved = before.filter(|b| now.is_none_or(|a| a.0 != b.0));
+            // hoxay patch: a custom element that declares element-local
+            // repaint sub-rects and changed in place damages only those
+            // — moved, removed, or newly appeared nodes still take the
+            // whole-rect path (a new node has no retained pixels to
+            // preserve outside its bands).
+            let sub = if moved.is_none() && before.is_some() {
+                self.custom_damage(i)
+            } else {
+                None
+            };
+            if let Some(rects) = sub {
+                let node = &self.tree.nodes[i];
+                let clip = self.clips[i];
+                for r in rects {
+                    let abs = Rect::new(
+                        node.rect.x + r.x,
+                        node.rect.y + r.y,
+                        r.w,
+                        r.h,
+                    )
+                    .intersect(clip)
+                    .intersect(window);
+                    if abs.w > 0.0 && abs.h > 0.0 {
+                        renderer.damage_next_frame(abs);
+                        area += abs.w * abs.h;
+                    }
+                }
+                continue;
+            }
             for &(rect, _) in now.into_iter().chain(moved) {
                 if rect.w > 0.0 && rect.h > 0.0 {
                     renderer.damage_next_frame(rect);
@@ -115,6 +145,15 @@ impl Context {
             renderer.damage_next_frame(Rect::new(0.0, 0.0, 0.0, 0.0));
         }
         area
+    }
+
+    /// The element-local repaint sub-rects of node `i`, when it is a
+    /// [`Content::Custom`] that declared any (hoxay patch).
+    fn custom_damage(&self, i: usize) -> Option<&[Rect]> {
+        match self.elements.get(i) {
+            Some(Content::Custom { damage, .. }) if !damage.is_empty() => Some(damage),
+            _ => None,
+        }
     }
 
     /// Paint rect and content hash of a node.
@@ -241,10 +280,23 @@ impl Context {
                 }
             }
             Content::Image(bitmap) => (7u8, bitmap.key(), bitmap.size()).hash(&mut h),
-            Content::Custom { key, revision } => {
+            Content::Custom {
+                key,
+                revision,
+                damage,
+            } => {
                 (4u8, key).hash(&mut h);
                 revision.unwrap_or(self.frames).hash(&mut h);
                 revision.is_some().hash(&mut h);
+                // hoxay patch: the declared repaint sub-rects are part
+                // of what changed — a shifted band set must redeclare
+                // damage even at a stable revision.
+                damage.len().hash(&mut h);
+                for r in damage {
+                    for v in [r.x, r.y, r.w, r.h] {
+                        v.to_bits().hash(&mut h);
+                    }
+                }
             }
         }
         (ink, h.finish())

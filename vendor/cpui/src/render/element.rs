@@ -74,6 +74,9 @@ pub(crate) enum Content {
     Custom {
         key: u32,
         revision: Option<u64>,
+        /// Element-local repaint sub-rects (hoxay patch); empty = whole
+        /// element. See `CustomOptions::damage_rects`.
+        damage: Vec<Rect>,
     },
 }
 
