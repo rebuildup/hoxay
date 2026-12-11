@@ -7,7 +7,7 @@
 //! `docs/migration/cpui/components.md`.
 
 use cpui::accesskit::Role;
-use cpui::{Sizing, Ui};
+use cpui::Ui;
 use serde_json::Value;
 
 use crate::manifest::Node;
@@ -153,11 +153,14 @@ pub fn prop_f32(props: &Value, key: &str) -> Option<f32> {
     props.get(key).and_then(Value::as_f64).map(|v| v as f32)
 }
 
-/// Stack wrapper carrying an AccessKit semantic node: `build` renders
-/// the visible content and the canvas overlay supplies `role`/`label`
-/// with the content's bounds — the CPUI analogue of the Web leg's
+/// Stack wrapper carrying an AccessKit semantic node on the stack
+/// element itself — `build` renders the visible content and the node
+/// reports the stack's bounds, the CPUI analogue of the Web leg's
 /// ARIA role + `textContent` label. `fill_w`/`fill_h` stretch the
 /// stack to the parent's width/height for `w-full`/`h-full` content.
+/// The node is semantic only: an assistive activation on it reaches no
+/// handler — interactive surfaces must put `aria_role`/`aria_label` on
+/// the element that owns `clicked` (see [`aria_row`], #1162).
 pub fn surface(
     ui: &mut Ui<'_>,
     role: Role,
@@ -169,13 +172,10 @@ pub fn surface(
     let stack = ui.stack();
     let stack = if fill_w { stack.w_fill() } else { stack };
     let stack = if fill_h { stack.h_fill() } else { stack };
-    stack.children(|ui| {
-        build(ui);
-        ui.canvas(Sizing::FILL, Sizing::FILL)
-            .aria_role(role)
-            .aria_label(label.to_string())
-            .paint(|_| {});
-    });
+    stack
+        .aria_role(role)
+        .aria_label(label.to_string())
+        .children(|ui| build(ui));
 }
 
 /// `surface` variant for components whose Web root shrink-wraps even
@@ -194,13 +194,18 @@ pub fn surface_fit(
     let stack = ui.stack().self_start();
     let stack = if fill_w { stack.w_fill() } else { stack };
     let stack = if fill_h { stack.h_fill() } else { stack };
-    stack.children(|ui| {
-        build(ui);
-        ui.canvas(Sizing::FILL, Sizing::FILL)
-            .aria_role(role)
-            .aria_label(label.to_string())
-            .paint(|_| {});
-    });
+    stack
+        .aria_role(role)
+        .aria_label(label.to_string())
+        .children(|ui| build(ui));
+}
+
+/// `ui.row()` carrying its own AccessKit node for `role`/`label` —
+/// the semantic target is the same element that owns `clicked`, so an
+/// assistive activation (`AXPress`/`accessibility_action`) reaches the
+/// row's response instead of a dead canvas overlay (#1157, #1162).
+pub fn aria_row<'u, 'a>(ui: &'u mut Ui<'a>, role: Role, label: &str) -> cpui::Container<'u, 'a> {
+    ui.row().aria_role(role).aria_label(label.to_string())
 }
 
 /// Lucide-style icon canvas metrics. Inside `ui.button` the Web

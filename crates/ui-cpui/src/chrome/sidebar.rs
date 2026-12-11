@@ -15,8 +15,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use crate::lucide::Icon;
+use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use protocol_codec::{MachineInfo, WorkspaceInfo};
 use serde_json::{json, Map, Value};
 use state_projections::{
@@ -28,7 +28,7 @@ use state_projections::{
 
 use crate::bridge_host::BridgeHost;
 use crate::components::agent_status;
-use crate::components::overlay::surface;
+use crate::components::overlay::{aria_row as aria_el, surface};
 use crate::components::shell_rows;
 use crate::local_storage::LocalStorage;
 use crate::mount::MountCx;
@@ -72,20 +72,15 @@ struct AgentMenuCx {
     agent_menu: Rc<RefCell<Option<AgentMenuTarget>>>,
 }
 
-/// ARIA row wrapper — canonical `WorkspaceRow`/`MachineFolderHeader`/
-/// `AgentRow` expose `ListItem > Button` semantics so assistive tech
-/// and verification automation can reach interactive rows (#1157).
-/// `surface` supplies the AccessKit node around the painted row.
+/// `ListItem` wrapper for interactive rows — canonical
+/// `WorkspaceRow`/`MachineFolderHeader`/`AgentRow` expose
+/// `ListItem > Button` semantics so assistive tech and verification
+/// automation can reach them (#1157). The Button half must sit on the
+/// element that owns `clicked`: build the row with
+/// `overlay::aria_row(ui, Role::Button, label)` — a press on this
+/// ListItem's node reaches no handler (#1162).
 fn aria_row(ui: &mut Ui<'_>, label: &str, build: impl FnOnce(&mut Ui<'_>)) {
-    surface(ui, Role::ListItem, label, true, false, |ui| {
-        surface(ui, Role::Button, label, true, false, build);
-    });
-}
-
-/// Standalone ARIA button — icon buttons, disclosure headers and CTAs
-/// that are not list rows.
-fn aria_button(ui: &mut Ui<'_>, label: &str, fill_w: bool, build: impl FnOnce(&mut Ui<'_>)) {
-    surface(ui, Role::Button, label, fill_w, false, build);
+    surface(ui, Role::ListItem, label, true, false, build);
 }
 
 const CONTENT_INSET: f32 = 8.0;
@@ -334,7 +329,14 @@ impl SidebarView {
             );
         }
         if let Some((anchor, mid)) = self.folder_menu.borrow().clone() {
-            folder_context_menu(ui, bridge, anchor, &mid, &mut self.cx, self.folder_menu.clone());
+            folder_context_menu(
+                ui,
+                bridge,
+                anchor,
+                &mid,
+                &mut self.cx,
+                self.folder_menu.clone(),
+            );
         }
         if let Some((anchor, m, wsid, pid)) = self.agent_menu.borrow().clone() {
             agent_context_menu(
@@ -358,7 +360,15 @@ impl SidebarView {
             agent_hover_card(ui, anchor, &props, &mut self.cx);
         }
         if let Some((m, wsid)) = self.confirm_close.borrow().clone() {
-            confirm_close_dialog(ui, bridge, worktrees, &mut self.cx, &m, &wsid, self.confirm_close.clone());
+            confirm_close_dialog(
+                ui,
+                bridge,
+                worktrees,
+                &mut self.cx,
+                &m,
+                &wsid,
+                self.confirm_close.clone(),
+            );
         }
         // Drain a context-menu navigation request now that `router` is
         // free (the item closures only record the target hash).
@@ -428,24 +438,21 @@ fn chrome_header(
         .gap(8.0)
         .window_drag()
         .children(|ui| {
-            aria_button(ui, "hoxay home", false, |ui| {
-                let (_, brand) = ui
-                    .row()
-                    .h(28.0)
-                    .items_center()
-                    .children_with_response(|ui| {
-                        ui.text("hoxay")
-                            .text_size(14.0)
-                            .font_semibold()
-                            .text_color(t.foreground);
-                    });
-                if brand.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if brand.clicked() {
-                    router.navigate("#/");
-                }
-            });
+            let (_, brand) = aria_el(ui, Role::Button, "hoxay home")
+                .h(28.0)
+                .items_center()
+                .children_with_response(|ui| {
+                    ui.text("hoxay")
+                        .text_size(14.0)
+                        .font_semibold()
+                        .text_color(t.foreground);
+                });
+            if brand.hovered() {
+                ui.set_cursor(CursorIcon::Pointer);
+            }
+            if brand.clicked() {
+                router.navigate("#/");
+            }
             history_button(ui, router, true);
             history_button(ui, router, false);
             if let Some(label) = pill {
@@ -466,58 +473,52 @@ fn chrome_header(
 }
 
 fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
-    aria_button(
-        ui,
-        if back {
-            "Navigate back"
-        } else {
-            "Navigate forward"
-        },
-        false,
-        |ui| {
-            let t = ui.theme();
-            let enabled = router.can_navigate_history(if back {
-                HistoryDirection::Back
-            } else {
-                HistoryDirection::Forward
-            });
-            let color = if enabled {
-                t.foreground
-            } else {
-                t.muted_foreground.alpha(0.5)
-            };
-            let (_, response) = ui
-                .row()
-                .w(28.0)
-                .h(28.0)
-                .items_center()
-                .justify_center()
-                .rounded(6.0)
-                .when(enabled, |r| r.hover(|s| s.bg(t.muted)))
-                .children_with_response(|ui| {
-                    icon(
-                        ui,
-                        if back {
-                            Icon::ArrowLeft
-                        } else {
-                            Icon::ArrowRight
-                        },
-                        14.0,
-                        color,
-                    );
-                });
-            if response.hovered() && enabled {
-                ui.set_cursor(CursorIcon::Pointer);
-            }
-            if response.clicked() && enabled {
-                router.navigate_history(if back {
-                    HistoryDirection::Back
+    let label = if back {
+        "Navigate back"
+    } else {
+        "Navigate forward"
+    };
+    let t = ui.theme();
+    let enabled = router.can_navigate_history(if back {
+        HistoryDirection::Back
+    } else {
+        HistoryDirection::Forward
+    });
+    let color = if enabled {
+        t.foreground
+    } else {
+        t.muted_foreground.alpha(0.5)
+    };
+    let (_, response) = aria_el(ui, Role::Button, label)
+        .w(28.0)
+        .h(28.0)
+        .items_center()
+        .justify_center()
+        .rounded(6.0)
+        .when(enabled, |r| r.hover(|s| s.bg(t.muted)))
+        .disabled(!enabled)
+        .children_with_response(|ui| {
+            icon(
+                ui,
+                if back {
+                    Icon::ArrowLeft
                 } else {
-                    HistoryDirection::Forward
-                });
-            }
-        },
-    );
+                    Icon::ArrowRight
+                },
+                14.0,
+                color,
+            );
+        });
+    if response.hovered() && enabled {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    if response.clicked() && enabled {
+        router.navigate_history(if back {
+            HistoryDirection::Back
+        } else {
+            HistoryDirection::Forward
+        });
+    }
 }
 
 /* ------------------------------- search row ---------------------------- */
@@ -562,27 +563,24 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .or_else(|| machines.iter().find(|m| mid(m) == "local"))
                     .or_else(|| machines.first())
                     .map(|m| mid(m).to_string());
-                aria_button(ui, "New workspace", false, |ui| {
-                    let (_, btn) = ui
-                        .row()
-                        .w(28.0)
-                        .h(28.0)
-                        .items_center()
-                        .justify_center()
-                        .rounded(CONTROL_RADIUS)
-                        .hover(|s| s.bg(t.sidebar_row_hover))
-                        .children_with_response(|ui| {
-                            icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
-                        });
-                    if btn.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
+                let (_, btn) = aria_el(ui, Role::Button, "New workspace")
+                    .w(28.0)
+                    .h(28.0)
+                    .items_center()
+                    .justify_center()
+                    .rounded(CONTROL_RADIUS)
+                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .children_with_response(|ui| {
+                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
+                    });
+                if btn.hovered() {
+                    ui.set_cursor(CursorIcon::Pointer);
+                }
+                if btn.clicked() {
+                    if let Some(m) = target.as_deref() {
+                        let _ = bridge.rpc(m, "workspace.create", json!({ "focus": true }));
                     }
-                    if btn.clicked() {
-                        if let Some(m) = target.as_deref() {
-                            let _ = bridge.rpc(m, "workspace.create", json!({ "focus": true }));
-                        }
-                    }
-                });
+                }
             });
     });
     ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
@@ -693,43 +691,44 @@ fn body(
                         .px(CONTENT_INSET)
                         .gap(1.0)
                         .children(|ui| {
-                        if grouped {
-                            for m in &machines {
-                                let id = mid(m).to_string();
-                                let wss =
-                                    workspaces_by_machine.get(&id).cloned().unwrap_or_default();
-                                let collapsed = view.collapsed.get(&id).copied().unwrap_or(false);
-                                folder_header(ui, view, bridge, m, wss.len(), collapsed);
-                                if !collapsed {
-                                    for ws in wss {
-                                        let branch = worktrees.branch(
-                                            mid(m),
-                                            ws.workspace_id.as_deref().unwrap_or(""),
-                                        );
-                                        let is_active = active
-                                            == Some((
+                            if grouped {
+                                for m in &machines {
+                                    let id = mid(m).to_string();
+                                    let wss =
+                                        workspaces_by_machine.get(&id).cloned().unwrap_or_default();
+                                    let collapsed =
+                                        view.collapsed.get(&id).copied().unwrap_or(false);
+                                    folder_header(ui, view, bridge, m, wss.len(), collapsed);
+                                    if !collapsed {
+                                        for ws in wss {
+                                            let branch = worktrees.branch(
                                                 mid(m),
                                                 ws.workspace_id.as_deref().unwrap_or(""),
-                                            ));
-                                        workspace_row(
-                                            ui, view, bridge, router, machine, m, ws, branch, true,
-                                            is_active,
-                                        );
+                                            );
+                                            let is_active = active
+                                                == Some((
+                                                    mid(m),
+                                                    ws.workspace_id.as_deref().unwrap_or(""),
+                                                ));
+                                            workspace_row(
+                                                ui, view, bridge, router, machine, m, ws, branch,
+                                                true, is_active,
+                                            );
+                                        }
                                     }
                                 }
+                            } else {
+                                for (m, ws) in &filtered {
+                                    let branch = worktrees
+                                        .branch(mid(m), ws.workspace_id.as_deref().unwrap_or(""));
+                                    let is_active = active
+                                        == Some((mid(m), ws.workspace_id.as_deref().unwrap_or("")));
+                                    workspace_row(
+                                        ui, view, bridge, router, machine, m, ws, branch, false,
+                                        is_active,
+                                    );
+                                }
                             }
-                        } else {
-                            for (m, ws) in &filtered {
-                                let branch = worktrees
-                                    .branch(mid(m), ws.workspace_id.as_deref().unwrap_or(""));
-                                let is_active = active
-                                    == Some((mid(m), ws.workspace_id.as_deref().unwrap_or("")));
-                                workspace_row(
-                                    ui, view, bridge, router, machine, m, ws, branch, false,
-                                    is_active,
-                                );
-                            }
-                        }
                         });
                 });
             });
@@ -778,31 +777,28 @@ fn empty_state(
                     .text_color(t.muted_foreground.alpha(0.7))
                     .text_align(cpui::Align::Center)
                     .w_fill();
-                aria_button(ui, "New workspace", false, |ui| {
-                    let (_, btn) = ui
-                        .row()
-                        .h(24.0)
-                        .px(10.0)
-                        .items_center()
-                        .gap(6.0)
-                        .rounded(6.0)
-                        .border(1.0, t.border)
-                        .hover(|s| s.bg(t.sidebar_row_hover))
-                        .children_with_response(|ui| {
-                            icon(ui, Icon::Plus, 12.0, t.sidebar_muted_foreground);
-                            ui.text("New workspace")
-                                .text_size(12.0)
-                                .text_color(t.sidebar_muted_foreground);
-                        });
-                    if btn.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
+                let (_, btn) = aria_el(ui, Role::Button, "New workspace")
+                    .h(24.0)
+                    .px(10.0)
+                    .items_center()
+                    .gap(6.0)
+                    .rounded(6.0)
+                    .border(1.0, t.border)
+                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .children_with_response(|ui| {
+                        icon(ui, Icon::Plus, 12.0, t.sidebar_muted_foreground);
+                        ui.text("New workspace")
+                            .text_size(12.0)
+                            .text_color(t.sidebar_muted_foreground);
+                    });
+                if btn.hovered() {
+                    ui.set_cursor(CursorIcon::Pointer);
+                }
+                if btn.clicked() {
+                    if let Some(m) = target.as_deref() {
+                        let _ = bridge.rpc(m, "workspace.create", json!({ "focus": true }));
                     }
-                    if btn.clicked() {
-                        if let Some(m) = target.as_deref() {
-                            let _ = bridge.rpc(m, "workspace.create", json!({ "focus": true }));
-                        }
-                    }
-                });
+                }
             });
         });
 }
@@ -829,8 +825,7 @@ fn folder_header(
     let show_plus = view.hovered_folder.as_deref() == Some(id.as_str());
     let aria_label = mlab(machine);
     aria_row(ui, &aria_label, |ui| {
-        let (_, response) = ui
-            .row()
+        let (_, response) = aria_el(ui, Role::Button, &aria_label)
             .w_fill()
             .h(32.0)
             .px(ROW_INSET)
@@ -911,12 +906,7 @@ fn folder_context_menu(
         .machines
         .iter()
         .find(|m| mid(m) == machine)
-        .map(|m| {
-            !matches!(
-                m.status.as_deref(),
-                Some("online") | Some("connecting")
-            )
-        })
+        .map(|m| !matches!(m.status.as_deref(), Some("online") | Some("connecting")))
         .unwrap_or(false);
 
     let fm = folder_menu.clone();
@@ -974,19 +964,34 @@ fn folder_context_menu(
 
                 if offline {
                     let m = machine.clone();
-                    item(ui, Some(Icon::Wifi), "Connect", Box::new(move || {
-                        bridge.machine_connect(&m);
-                    }));
+                    item(
+                        ui,
+                        Some(Icon::Wifi),
+                        "Connect",
+                        Box::new(move || {
+                            bridge.machine_connect(&m);
+                        }),
+                    );
                 } else {
                     let m = machine.clone();
-                    item(ui, Some(Icon::WifiOff), "Disconnect", Box::new(move || {
-                        bridge.machine_disconnect(&m);
-                    }));
+                    item(
+                        ui,
+                        Some(Icon::WifiOff),
+                        "Disconnect",
+                        Box::new(move || {
+                            bridge.machine_disconnect(&m);
+                        }),
+                    );
                 }
                 let m = machine.clone();
-                item(ui, Some(Icon::SquarePen), "New workspace here", Box::new(move || {
-                    let _ = bridge.rpc(&m, "workspace.create", json!({ "focus": true }));
-                }));
+                item(
+                    ui,
+                    Some(Icon::SquarePen),
+                    "New workspace here",
+                    Box::new(move || {
+                        let _ = bridge.rpc(&m, "workspace.create", json!({ "focus": true }));
+                    }),
+                );
             });
     });
 }
@@ -1038,8 +1043,7 @@ fn workspace_row(
         aria_label.push_str(&format!(", {}", mlab(machine)));
     }
     aria_row(ui, &aria_label, |ui| {
-        let (_, response) = ui
-            .row()
+        let (_, response) = aria_el(ui, Role::Button, &aria_label)
             .w_fill()
             .py(6.0)
             .when(in_folder, |r| r.pl(28.0).pr(ROW_INSET))
@@ -1129,16 +1133,23 @@ fn workspace_context_menu(
             .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
-                                icon_name: Option<Icon>,
-                                label: &str,
-                                destructive: bool,
-                                copy: Option<String>,
-                                on_click: Option<Box<dyn FnOnce()>>| {
-                    let fg = if destructive { t.destructive } else { t.foreground };
+                            icon_name: Option<Icon>,
+                            label: &str,
+                            destructive: bool,
+                            copy: Option<String>,
+                            on_click: Option<Box<dyn FnOnce()>>| {
+                    let fg = if destructive {
+                        t.destructive
+                    } else {
+                        t.foreground
+                    };
                     let has_icon = icon_name.is_some();
-                    let icon_color =
-                        (if destructive { t.destructive } else { t.muted_foreground })
-                            .alpha(0.8);
+                    let icon_color = (if destructive {
+                        t.destructive
+                    } else {
+                        t.muted_foreground
+                    })
+                    .alpha(0.8);
                     let (_, r) = ui
                         .row()
                         .min_h(28.0)
@@ -1152,9 +1163,7 @@ fn workspace_context_menu(
                             if let Some(name) = icon_name {
                                 icon(ui, name, 16.0, icon_color);
                             }
-                            ui.text(label.to_string())
-                                .text_size(14.0)
-                                .text_color(fg);
+                            ui.text(label.to_string()).text_size(14.0).text_color(fg);
                         });
                     if r.hovered() {
                         ui.set_cursor(CursorIcon::Pointer);
@@ -1195,7 +1204,10 @@ fn workspace_context_menu(
                         .snapshots
                         .get(&mid)
                         .and_then(|s| s.workspaces.as_deref())
-                        .and_then(|ws| ws.iter().find(|w| w.workspace_id.as_deref() == Some(wsid.as_str())))
+                        .and_then(|ws| {
+                            ws.iter()
+                                .find(|w| w.workspace_id.as_deref() == Some(wsid.as_str()))
+                        })
                         .map(|w| w.label.clone().unwrap_or_default())
                         .unwrap_or_default();
                     let rn = bridge.rename.clone();
@@ -1204,16 +1216,35 @@ fn workspace_context_menu(
                         *rn.borrow_mut() = Some(("workspace".to_string(), w3, l3, m3));
                     }))
                 });
-                item(ui, Some(Icon::SquarePen), "New workspace here", false, None, {
-                    let p = serde_json::json!({"focus": true});
-                    Some(rpc("workspace.create", p))
-                });
+                item(
+                    ui,
+                    Some(Icon::SquarePen),
+                    "New workspace here",
+                    false,
+                    None,
+                    {
+                        let p = serde_json::json!({"focus": true});
+                        Some(rpc("workspace.create", p))
+                    },
+                );
                 // Copy workspace ID — canonical `navigator.clipboard`
                 // write; `ui.copy_text` is the cpui clipboard path.
-                item(ui, Some(Icon::Copy), "Copy workspace ID", false, Some(wsid.clone()), None);
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
+                item(
+                    ui,
+                    Some(Icon::Copy),
+                    "Copy workspace ID",
+                    false,
+                    Some(wsid.clone()),
+                    None,
+                );
+                ui.column()
+                    .h(9.0)
+                    .w_fill()
+                    .px(8.0)
+                    .justify_center()
+                    .children(|ui| {
+                        ui.column().h(1.0).w_fill().bg(t.border);
+                    });
                 // Close — canonical `requestClose`: with
                 // `confirmCloseWorkspace` on and `pane_count > 0` the
                 // workspace-close dialog opens instead of sending
@@ -1427,46 +1458,43 @@ fn shelf(
 
     ui.column().w_fill().h(shelf_h).children(|ui| {
         let header_label = format!("{}, {}", section_label(section), count);
-        aria_button(ui, &header_label, true, |ui| {
-            let (_, header) = ui
-                .row()
-                .w_fill()
-                .h(SHELF_HEADER_H)
-                .items_center()
-                .gap(6.0)
-                .children_with_response(|ui| {
-                    icon(
-                        ui,
-                        if expanded {
-                            Icon::ChevronDown
-                        } else {
-                            Icon::ChevronRight
-                        },
-                        12.0,
-                        t.sidebar_muted_foreground,
-                    );
-                    ui.text(section_label(section))
-                        .text_size(12.0)
-                        .font_medium()
-                        .text_color(if section == AgentSection::Attention {
-                            t.warning
-                        } else {
-                            t.sidebar_muted_foreground
-                        });
-                    ui.spacer();
-                    ui.text(count.to_string())
-                        .text_size(12.0)
-                        .text_color(t.sidebar_muted_foreground);
-                });
-            if header.hovered() {
-                ui.set_cursor(CursorIcon::Pointer);
-            }
-            if header.clicked() {
-                let next = !expanded;
-                view.shelves.insert(key.clone(), next);
-                view.shelves_dirty = true;
-            }
-        });
+        let (_, header) = aria_el(ui, Role::Button, &header_label)
+            .w_fill()
+            .h(SHELF_HEADER_H)
+            .items_center()
+            .gap(6.0)
+            .children_with_response(|ui| {
+                icon(
+                    ui,
+                    if expanded {
+                        Icon::ChevronDown
+                    } else {
+                        Icon::ChevronRight
+                    },
+                    12.0,
+                    t.sidebar_muted_foreground,
+                );
+                ui.text(section_label(section))
+                    .text_size(12.0)
+                    .font_medium()
+                    .text_color(if section == AgentSection::Attention {
+                        t.warning
+                    } else {
+                        t.sidebar_muted_foreground
+                    });
+                ui.spacer();
+                ui.text(count.to_string())
+                    .text_size(12.0)
+                    .text_color(t.sidebar_muted_foreground);
+            });
+        if header.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        if header.clicked() {
+            let next = !expanded;
+            view.shelves.insert(key.clone(), next);
+            view.shelves_dirty = true;
+        }
         if expanded && !visible.is_empty() {
             let list_label = format!("{} agents", section_label(section));
             surface(ui, Role::List, &list_label, true, false, |ui| {
@@ -1481,33 +1509,30 @@ fn shelf(
                             let remaining = hidden.min(agent_shelf_page(section));
                             let lim_key = key.clone();
                             let more_label = format!("Show {remaining} more");
-                            aria_button(ui, &more_label, true, |ui| {
-                                let (_, more) = ui
-                                    .row()
-                                    .w_fill()
-                                    .h(SHOW_MORE_H)
-                                    .items_center()
-                                    .justify_center()
-                                    .rounded(CONTROL_RADIUS)
-                                    .hover(|s| s.bg(t.sidebar_row_hover))
-                                    .children_with_response(|ui| {
-                                        ui.text(more_label.clone())
-                                            .text_size(12.0)
-                                            .text_color(t.sidebar_muted_foreground);
-                                    });
-                                if more.hovered() {
-                                    ui.set_cursor(CursorIcon::Pointer);
-                                }
-                                if more.clicked() {
-                                    let next = view
-                                        .shelf_limits
-                                        .get(&lim_key)
-                                        .copied()
-                                        .unwrap_or_else(|| agent_shelf_initial_limit(section))
-                                        + agent_shelf_page(section);
-                                    view.shelf_limits.insert(lim_key.clone(), next);
-                                }
-                            });
+                            let (_, more) = aria_el(ui, Role::Button, &more_label)
+                                .w_fill()
+                                .h(SHOW_MORE_H)
+                                .items_center()
+                                .justify_center()
+                                .rounded(CONTROL_RADIUS)
+                                .hover(|s| s.bg(t.sidebar_row_hover))
+                                .children_with_response(|ui| {
+                                    ui.text(more_label.clone())
+                                        .text_size(12.0)
+                                        .text_color(t.sidebar_muted_foreground);
+                                });
+                            if more.hovered() {
+                                ui.set_cursor(CursorIcon::Pointer);
+                            }
+                            if more.clicked() {
+                                let next = view
+                                    .shelf_limits
+                                    .get(&lim_key)
+                                    .copied()
+                                    .unwrap_or_else(|| agent_shelf_initial_limit(section))
+                                    + agent_shelf_page(section);
+                                view.shelf_limits.insert(lim_key.clone(), next);
+                            }
                         }
                     });
             });
@@ -1572,8 +1597,7 @@ fn agent_row(
         aria_label.push_str(&format!(" — {context}"));
     }
     aria_row(ui, &aria_label, |ui| {
-        let (_, response) = ui
-            .row()
+        let (_, response) = aria_el(ui, Role::Button, &aria_label)
             .w_fill()
             .py(6.0)
             .px(ROW_INSET)
@@ -1655,12 +1679,7 @@ fn agent_row(
 /// align="start" sideOffset=16`; surface is `dropdown-glass`
 /// (popover @83.6% + fg 10% border — backdrop blur unported).
 /// Content reuses the component-harness renderer.
-fn agent_hover_card(
-    ui: &mut Ui<'_>,
-    anchor: cpui::Rect,
-    props: &Value,
-    cx: &mut MountCx,
-) {
+fn agent_hover_card(ui: &mut Ui<'_>, anchor: cpui::Rect, props: &Value, cx: &mut MountCx) {
     let t = cx.tokens;
     ui.overlay(cpui::Place::Anchored {
         anchor,
@@ -1735,10 +1754,10 @@ fn agent_context_menu(
             .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
-                                icon_name: Option<Icon>,
-                                label: &str,
-                                copy: Option<String>,
-                                on_click: Option<Box<dyn FnOnce()>>| {
+                            icon_name: Option<Icon>,
+                            label: &str,
+                            copy: Option<String>,
+                            on_click: Option<Box<dyn FnOnce()>>| {
                     let has_icon = icon_name.is_some();
                     let icon_color = t.muted_foreground.alpha(0.8);
                     let (_, r) = ui
@@ -1799,11 +1818,22 @@ fn agent_context_menu(
                         }))
                     });
                 }
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
+                ui.column()
+                    .h(9.0)
+                    .w_fill()
+                    .px(8.0)
+                    .justify_center()
+                    .children(|ui| {
+                        ui.column().h(1.0).w_fill().bg(t.border);
+                    });
                 if has_pane {
-                    item(ui, Some(Icon::Copy), "Copy pane ID", Some(pid.clone()), None);
+                    item(
+                        ui,
+                        Some(Icon::Copy),
+                        "Copy pane ID",
+                        Some(pid.clone()),
+                        None,
+                    );
                 }
                 item(
                     ui,
@@ -1853,41 +1883,7 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                     let (bm, bw) = (bm.clone(), bw.clone());
                     let count = blocked.len();
                     let attention_label = format!("Blocked workspaces, {count}");
-                    aria_button(ui, &attention_label, false, |ui| {
-                        let (_, attention) = ui
-                            .row()
-                            .w(28.0)
-                            .h(28.0)
-                            .items_center()
-                            .justify_center()
-                            .rounded(CONTROL_RADIUS)
-                            .hover(|s| s.bg(t.sidebar_row_hover))
-                            .children_with_response(|ui| {
-                                icon(ui, Icon::CircleX, 16.0, t.warning);
-                                if count > 1 {
-                                    ui.text(count.to_string())
-                                        .text_size(10.0)
-                                        .text_color(t.warning_foreground);
-                                }
-                            });
-                        if attention.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        if attention.clicked() {
-                            let cur = bridge
-                                .machines
-                                .first()
-                                .map(mid)
-                                .unwrap_or("local")
-                                .to_string();
-                            bridge.select_workspace(&bm, &bw, &cur);
-                            router.navigate(&Router::workspace_hash(&bm, &bw));
-                        }
-                    });
-                }
-                aria_button(ui, "Settings", false, |ui| {
-                    let (_, settings) = ui
-                        .row()
+                    let (_, attention) = aria_el(ui, Role::Button, &attention_label)
                         .w(28.0)
                         .h(28.0)
                         .items_center()
@@ -1895,15 +1891,43 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                         .rounded(CONTROL_RADIUS)
                         .hover(|s| s.bg(t.sidebar_row_hover))
                         .children_with_response(|ui| {
-                            icon(ui, Icon::Settings, 16.0, t.sidebar_muted_foreground);
+                            icon(ui, Icon::CircleX, 16.0, t.warning);
+                            if count > 1 {
+                                ui.text(count.to_string())
+                                    .text_size(10.0)
+                                    .text_color(t.warning_foreground);
+                            }
                         });
-                    if settings.hovered() {
+                    if attention.hovered() {
                         ui.set_cursor(CursorIcon::Pointer);
                     }
-                    if settings.clicked() {
-                        router.navigate(&Router::settings_hash(None));
+                    if attention.clicked() {
+                        let cur = bridge
+                            .machines
+                            .first()
+                            .map(mid)
+                            .unwrap_or("local")
+                            .to_string();
+                        bridge.select_workspace(&bm, &bw, &cur);
+                        router.navigate(&Router::workspace_hash(&bm, &bw));
                     }
-                });
+                }
+                let (_, settings) = aria_el(ui, Role::Button, "Settings")
+                    .w(28.0)
+                    .h(28.0)
+                    .items_center()
+                    .justify_center()
+                    .rounded(CONTROL_RADIUS)
+                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .children_with_response(|ui| {
+                        icon(ui, Icon::Settings, 16.0, t.sidebar_muted_foreground);
+                    });
+                if settings.hovered() {
+                    ui.set_cursor(CursorIcon::Pointer);
+                }
+                if settings.clicked() {
+                    router.navigate(&Router::settings_hash(None));
+                }
             });
     });
 }
