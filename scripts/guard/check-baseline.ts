@@ -11,9 +11,14 @@
  *
  * This gate makes the trusted base the authority: every finding recorded
  * in the candidate baseline must already exist in the base revision's
- * baseline. Removals and reorderings pass; ANY new entry fails closed.
- * Distilled from the cpui-scope trusted-base pattern: the candidate never
- * supplies its own permission.
+ * baseline OR be inherited unchanged from the merge-base. Entries the
+ * merge-base had but the base has since removed are not PR-introduced:
+ * the PR did not add them, and on checkouts that are not the synthetic
+ * merge ref (push events, workflow_dispatch, head checkouts) the
+ * candidate tree still carries them. Removals and reorderings pass; ANY
+ * entry new relative to both base and merge-base fails closed. Distilled
+ * from the cpui-scope trusted-base pattern: the candidate never supplies
+ * its own permission.
  *
  * Base resolution order:
  *   GUARD_BASELINE_BASE   explicit ref/sha (tests, unusual CI)
@@ -53,7 +58,7 @@ function git(args: string[]): string | null {
       cwd: REPO_ROOT,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
-    });
+    }).trim();
   } catch {
     return null;
   }
@@ -109,6 +114,19 @@ function resolveBaseRef(): string | null {
   return "HEAD^";
 }
 
+/**
+ * The commit whose history defines "what the candidate inherited".
+ *
+ * On pull_request CI, actions/checkout checks out the synthetic merge
+ * commit (parents: base tip, PR head). merge-base(HEAD, base-tip) is the
+ * base tip itself, which would make every base-removed entry look
+ * candidate-added; HEAD^2 (the PR head) gives the real branch point.
+ * On push/direct checkouts HEAD^2 does not exist and HEAD is used.
+ */
+function candidateHead(): string {
+  return git(["rev-parse", "--verify", "--quiet", "HEAD^2"]) ?? "HEAD";
+}
+
 function main(): number {
   // Candidate = the index blob, matching guard's own snapshot semantics
   // (guard reads .guard/baseline.json from the git index, not the worktree).
@@ -122,7 +140,26 @@ function main(): number {
     if (baseText !== null) base = parseBaseline(baseText, `${BASELINE_PATH} @ ${baseRef}`);
   }
 
-  const added = [...candidate].filter((k) => !base.has(k)).sort();
+  // Entries present at the merge-base were inherited, not introduced by
+  // this change; the merge itself resolves them toward the trusted base.
+  // Unresolvable merge-base -> empty set -> strictest comparison.
+  let inherited = new Set<string>();
+  if (baseRef !== null) {
+    const mergeBase = git(["merge-base", candidateHead(), baseRef]);
+    if (mergeBase !== null) {
+      const mbText = git(["show", `${mergeBase}:${BASELINE_PATH}`]);
+      if (mbText !== null) {
+        inherited = parseBaseline(mbText, `${BASELINE_PATH} @ merge-base ${mergeBase}`);
+      }
+    }
+  }
+
+  if (process.env["GUARD_BASELINE_DEBUG"]) {
+    console.error(`debug: baseRef=${baseRef} base=${base.size} inherited=${inherited.size} candidate=${candidate.size}`);
+    console.error(`debug: inherited keys=${JSON.stringify([...inherited])}`);
+    console.error(`debug: candidate keys=${JSON.stringify([...candidate])}`);
+  }
+  const added = [...candidate].filter((k) => !base.has(k) && !inherited.has(k)).sort();
   if (added.length === 0) {
     console.log(
       `check-baseline: ok — ${candidate.size} baseline finding(s), none added vs ${baseRef ?? "(no base)"}`,

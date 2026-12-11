@@ -55,6 +55,11 @@ const ONE =
   '{\n  "version": 1,\n  "findings": [\n' +
   '    {"rule":"r","path":"p.ts","code":"c","message":"m"}\n' +
   '  ]\n}\n';
+const TWO =
+  '{\n  "version": 1,\n  "findings": [\n' +
+  '    {"rule":"r","path":"p.ts","code":"c","message":"m"},\n' +
+  '    {"rule":"r2","path":"q.ts","code":"c2","message":"m2"}\n' +
+  '  ]\n}\n';
 
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -104,6 +109,38 @@ describe("check-baseline", () => {
     commit(dir, ".guard/baseline.json", ONE);
     const res = runGate(dir, base);
     expect(res.code).toBe(1);
+  });
+
+  test("accepts findings inherited from the merge-base that base has removed", () => {
+    const dir = makeRepo();
+    commit(dir, ".guard/baseline.json", ONE);
+    commit(dir, "a.txt", "a");
+    const mergeBase = git(dir, ["rev-parse", "HEAD"]);
+    // Trusted base advances and cleans the baseline.
+    commit(dir, ".guard/baseline.json", EMPTY);
+    const base = git(dir, ["rev-parse", "HEAD"]);
+    // Candidate branched at the merge-base and never touched the file:
+    // its tree still carries the old entry, but the merge keeps the
+    // base's deletion — nothing is reintroduced.
+    git(dir, ["checkout", "-qb", "cand", mergeBase]);
+    const res = runGate(dir, base);
+    expect(res.code).toBe(0);
+  });
+
+  test("still rejects an entry the candidate adds on top of an old base", () => {
+    const dir = makeRepo();
+    commit(dir, ".guard/baseline.json", ONE);
+    commit(dir, "a.txt", "a");
+    const mergeBase = git(dir, ["rev-parse", "HEAD"]);
+    commit(dir, ".guard/baseline.json", EMPTY);
+    const base = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["checkout", "-qb", "cand", mergeBase]);
+    writeFileSync(join(dir, ".guard/baseline.json"), TWO);
+    git(dir, ["add", ".guard/baseline.json"]);
+    const res = runGate(dir, base);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain("r2");
+    expect(res.out).not.toContain("+ r p.ts");
   });
 
   test("fails closed on malformed candidate JSON", () => {

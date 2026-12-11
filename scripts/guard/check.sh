@@ -32,7 +32,8 @@ die() { echo "guard-check: $*" >&2; exit 1; }
 # exemptions, but `guard check` trusts whatever the file contains, so
 # baseline growth was self-authorizing (e94b95bd, aa4178f3, ab2b2822).
 # The trusted base is the authority: candidate findings must be a subset
-# of the base revision's. Removals pass; any addition fails closed.
+# of the base revision's plus what the merge-base already had (inherited,
+# not introduced). Removals pass; any addition fails closed.
 # Runs first so an unapproved baseline fails before the expensive checks.
 if command -v bun >/dev/null 2>&1; then
   bun "$REPO_ROOT/scripts/guard/check-baseline.ts" \
