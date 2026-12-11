@@ -50,7 +50,15 @@ type Evidence = { path: string; sha256: string };
  * `head` is the approved candidate head SHA; records without provenance
  * predate the merge contract and are treated as legacy (always kept).
  */
-export type InstallProvenance = { base: string; head: string; mergeBase: string };
+export type InstallProvenance = {
+  base: string;
+  head: string;
+  mergeBase: string;
+  /** Owning pull request number, when the install records one (#1144). */
+  pr?: number;
+  /** Reference to the independent review that authorized the install. */
+  review?: string;
+};
 export type Approval = {
   path: string;
   baseBlob: string;
@@ -154,7 +162,10 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
   if (state.quarantine && (!Array.isArray(state.quarantine.preservedHeads) || state.quarantine.preservedHeads.some((h) => !/^[a-f0-9]{40}$/.test(h)))) errors.push("STATE_QUARANTINE: preserved heads must be full commit SHAs");
   const validProvenance = (p: unknown) => {
     const v = p as InstallProvenance | undefined;
-    return v === undefined || (v && [v.base, v.head, v.mergeBase].every((s) => typeof s === "string" && /^[a-f0-9]{40}$/.test(s)));
+    return v === undefined
+      || (v && [v.base, v.head, v.mergeBase].every((s) => typeof s === "string" && /^[a-f0-9]{40}$/.test(s))
+        && (v.pr === undefined || (Number.isInteger(v.pr) && v.pr > 0))
+        && (v.review === undefined || (typeof v.review === "string" && v.review.trim().length > 0 && v.review.length <= 500)));
   };
   for (const a of state.scopeApprovals) if (!validProvenance(a.provenance)) errors.push(`STATE_SCOPE: invalid provenance for ${a.path}`);
   for (const a of state.contentApprovals ?? []) if (!validProvenance(a.provenance)) errors.push(`STATE_CONTENT: invalid provenance for ${a?.path}`);
@@ -308,6 +319,39 @@ export function mergeInstallations(
     })(),
   };
   return { state: next, errors };
+}
+
+/**
+ * Explicitly reclaim records owned by one install (#1144): consumed,
+ * closed, revoked or stale candidates are removed by matching their
+ * provenance — `head` and `pr` are ANDed when both are given. Records
+ * without provenance (legacy) and records owned by other candidates
+ * are always kept. Product-input registrations are persistent
+ * protection state and are only removed when `includeInputs` is set;
+ * approval revocation alone never silently drops coverage.
+ */
+export function revokeInstallations(
+  state: LayerState,
+  match: { head?: string; pr?: number },
+  options: { includeInputs?: boolean } = {},
+): { state: LayerState; removed: { scopeApprovals: number; contentApprovals: number; productInputs: number } } {
+  const hits = (p?: InstallProvenance) =>
+    p !== undefined
+    && (match.head === undefined || p.head === match.head)
+    && (match.pr === undefined || p.pr === match.pr);
+  const scopeApprovals = state.scopeApprovals.filter((a) => !hits(a.provenance));
+  const contentApprovals = (state.contentApprovals ?? []).filter((a) => !hits(a.provenance));
+  const productInputs = options.includeInputs
+    ? (state.productInputs ?? []).filter((p) => !hits(p.provenance))
+    : state.productInputs;
+  return {
+    state: { ...state, scopeApprovals, contentApprovals, productInputs },
+    removed: {
+      scopeApprovals: state.scopeApprovals.length - scopeApprovals.length,
+      contentApprovals: (state.contentApprovals ?? []).length - contentApprovals.length,
+      productInputs: options.includeInputs ? (state.productInputs ?? []).length - (productInputs?.length ?? 0) : 0,
+    },
+  };
 }
 
 function git(...args: string[]): string {
