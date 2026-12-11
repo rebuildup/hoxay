@@ -43,7 +43,7 @@
 //! token/fallback ramp, the honest equivalent of
 //! `getTerminalSurfaceColors` without sync.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
@@ -535,6 +535,16 @@ pub struct TerminalHost {
     /// Selection commits waiting for `ui.copy_text` — the clipboard
     /// sink cannot touch `Ui` from inside the attach, so it queues.
     pending_clipboard: Arc<Mutex<Vec<String>>>,
+    /// `copyOnSelect` mirror shared with every mount's attach — the
+    /// shell writes the stored setting once per frame; commits gate
+    /// on it (issue #440 contract, default OFF).
+    copy_on_select: Rc<Cell<bool>>,
+    /// An overlay (pane/tab/panel menu, rename/message/copy dialog)
+    /// owned the pointer at the *start* of this frame — set by the
+    /// shell before [`Self::frame`]. Pointer presses and keys stay
+    /// out of terminal surfaces while it is set; release edges still
+    /// deliver so in-flight gestures end cleanly (issue #1181).
+    pub overlay_open: bool,
     /// Host-side focused pane (click-to-focus); `None` = no terminal
     /// owns keys this frame.
     focused: Option<String>,
@@ -634,6 +644,24 @@ fn paste_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
     })
 }
 
+/// The platform copy chord (issue #1181): Cmd+C on macOS, Ctrl+Shift+C
+/// elsewhere — the terminal-emulator convention, since plain Ctrl+C
+/// must stay the pane's interrupt. Returns the matching
+/// [`cpui::Shortcut`] so the host can drop its key event after
+/// copying the engine selection (`copy` event parity — the DOM path
+/// reads `textOf(selection)`, never the DOM selection).
+fn copy_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
+    let apple = cfg!(any(target_os = "macos", target_os = "ios"));
+    input.shortcuts.iter().copied().find(|s| {
+        s.key == cpui::KeyCode::Char('c')
+            && if apple {
+                s.mods.cmd && !s.mods.ctrl && !s.mods.alt && !s.mods.shift
+            } else {
+                s.mods.ctrl && s.mods.shift && !s.mods.cmd && !s.mods.alt
+            }
+    })
+}
+
 impl TerminalHost {
     pub fn new(fonts: FontSet) -> Self {
         let (bg_image_tx, bg_image_rx) = mpsc::channel();
@@ -645,6 +673,8 @@ impl TerminalHost {
             seen: HashSet::new(),
             fonts,
             pending_clipboard: Arc::new(Mutex::new(Vec::new())),
+            copy_on_select: Rc::new(Cell::new(false)),
+            overlay_open: false,
             focused: None,
             ctx_menu: Rc::new(RefCell::new(None)),
             pending_activate: Rc::new(RefCell::new(None)),
@@ -694,6 +724,13 @@ impl TerminalHost {
             self.appearance_mode = mode;
             self.ghostty_checked_at = None;
         }
+    }
+
+    /// `copyOnSelect` mirror — the shell reads the stored terminal
+    /// settings once per frame; live mounts see the change through
+    /// the shared cell (issue #440).
+    pub fn set_copy_on_select(&mut self, on: bool) {
+        self.copy_on_select.set(on);
     }
 
     /// The effective dark/light scheme the mounts currently resolve
@@ -1065,7 +1102,7 @@ impl TerminalHost {
             intent_hub.operator_intent(&intent_machine, &intent_pane);
         }) as Arc<dyn Fn() + Send + Sync>);
 
-        let attach = TerminalAttach::new(
+        let mut attach = TerminalAttach::new(
             surface,
             channel,
             scroll,
@@ -1073,6 +1110,7 @@ impl TerminalHost {
             write_clipboard,
             operator_intent,
         );
+        attach.set_copy_on_select(Rc::clone(&self.copy_on_select));
         let tag = self.next_tag;
         self.next_tag += 1;
         self.mounts.insert(
@@ -1266,8 +1304,22 @@ impl TerminalHost {
         }
         self.seen.clear();
 
-        // 4. input routing — pointer to hovered mounts, keys to focus
+        // 4. input routing — pointer to hovered mounts, keys to focus.
+        // `suppress_input` (palette/app chord) and `overlay_open`
+        // (menus/dialogs that owned the pointer at frame start) both
+        // keep presses and keys out of terminal surfaces; in-flight
+        // gestures still see their release edges through
+        // `Input::release_edges` so a drag never loses its pointer-up
+        // (issue #1181 — DOM pointer capture retargets the release to
+        // the surface the same way).
         let input = ui.input();
+        let edge_buf;
+        let feed_input: &cpui::Input = if self.suppress_input || self.overlay_open {
+            edge_buf = input.release_edges();
+            &edge_buf
+        } else {
+            input
+        };
         let pointer = if self.suppress_input {
             // An overlay (palette) or app chord owns input this frame:
             // the scrim still reports hover geometrically, but the
@@ -1305,7 +1357,7 @@ impl TerminalHost {
                 None => inside,
             };
             if deliver {
-                let _ = m.attach.surface.feed_pointer(input, surface_rect);
+                let _ = m.attach.surface.feed_pointer(feed_input, surface_rect);
             }
             if inside {
                 hovered_key = Some(pane_key.clone());
@@ -1317,8 +1369,10 @@ impl TerminalHost {
                 // — the TS `on_link_probe` handler parity. `inside`
                 // implies `pointer` is `Some`.
                 if let Some((x, y)) = pointer {
-                    let cell = m.attach.surface.link_probe_cell(x, y, surface_rect);
-                    set_link_probe(&mut m.link_probe, cell);
+                    if !self.overlay_open {
+                        let cell = m.attach.surface.link_probe_cell(x, y, surface_rect);
+                        set_link_probe(&mut m.link_probe, cell);
+                    }
                 }
             } else if m.pointer_inside {
                 m.pointer_inside = false;
@@ -1327,16 +1381,41 @@ impl TerminalHost {
             }
         }
         if let Some(focused) = self.focused.clone() {
-            // App overlays/chords own the keyboard this frame — the
-            // surface still sees pointer/scroll, just no keys/text.
-            if !self.suppress_input {
+            // App overlays/chords and shell menus/dialogs own the
+            // keyboard this frame — the surface still sees
+            // pointer/scroll, just no keys/text.
+            if !self.suppress_input && !self.overlay_open {
+                // `ui.input()` holds an immutable `Ui` borrow for the
+                // whole pass, so the explicit copy queues through the
+                // same serialized clipboard drain as commits/OSC 52
+                // (step 6) instead of calling `ui.copy_text` here.
+                let clip = Arc::clone(&self.pending_clipboard);
                 if let Some(m) = self.mounts.get_mut(&focused) {
+                    // Explicit copy chord (issue #1181): the engine
+                    // selection's committed text goes to the OS
+                    // clipboard once — `copy` event parity. With no
+                    // selection the chord falls through to the pane
+                    // like the DOM path (Ctrl+C stays the interrupt).
+                    if let Some(copy) = copy_shortcut(input) {
+                        let mut copied = false;
+                        if let Ok(text) = m.attach.surface.get_selection_text() {
+                            if !text.is_empty() {
+                                clip.lock().unwrap().push(text);
+                                m.attach.surface.play_copy_fx();
+                                copied = true;
+                            }
+                        }
+                        if copied {
+                            let _ = m.attach.surface.feed_keys(input, &copy);
+                        } else {
+                            let _ = m.attach.surface.feed_input(input);
+                        }
                     // Platform paste chord (L1c clipboard contract):
                     // cpui merges clipboard text into `input.text`, so
                     // reroute it through the mode-aware `pane.send_input`
                     // channel (issue #434 bracketed-paste parity) and
                     // feed the remaining key events minus the chord.
-                    if let Some(paste) = paste_shortcut(input) {
+                    } else if let Some(paste) = paste_shortcut(input) {
                         if !input.text.is_empty() {
                             m.attach.paste_text(&input.text);
                         }
@@ -1463,6 +1542,7 @@ impl TerminalHost {
             // text itself is the platform preedit, mirrored per frame
             // onto the latched payload.
             if self.focused.as_deref() == Some(pane_key.as_str())
+                && !self.overlay_open
                 && !input.preedit.is_empty()
             {
                 if let Some(iv) = m.ime_view.as_mut() {
@@ -1471,8 +1551,10 @@ impl TerminalHost {
             }
         }
         // Pointer capture (L1c): `ui.grab` is per-frame, so every
-        // latched mount re-asserts it; primary release ends capture.
-        let released = input.released;
+        // latched mount re-asserts it; primary release — or a gesture
+        // cancel — ends capture so a lost release cannot wedge input
+        // routing on one mount (issue #1181).
+        let released = input.released || input.cancel;
         for m in self.mounts.values_mut() {
             if released {
                 m.capture = false;
