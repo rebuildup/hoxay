@@ -8634,6 +8634,120 @@
         "mergeBase": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
         "pr": 1060
       }
+    },
+    {
+      "path": "crates/herdr-bridge/src/lib.rs",
+      "baseBlob": "87a4132264f1b95a49288fde1334e24822d27f02",
+      "hunkSha256": "ab38933739c648766dcf5e9af6c6b56970f77d90b76fa275f59d2616b460acca",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Export herdr_bridge::live_guard — fail-closed live-session admission for herdr live tests (#1194)",
+      "provenance": {
+        "base": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "head": "cdffdafd238e2abcf8447c956b14c135bddd9ba9",
+        "mergeBase": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "pr": 1196
+      }
+    },
+    {
+      "path": "crates/herdr-bridge/src/lifecycle.rs",
+      "baseBlob": "edd6f0a81d1bc1e5ef6703d7adb3342573ed46b6",
+      "hunkSha256": "7b6a248ae673daccd48b02f99cf9df42f0ab28cfd3b7dd2cca81245c5cd49369",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "live_guard module: marker+socket+ambient-env admission check and env pinning (#1194)",
+      "provenance": {
+        "base": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "head": "cdffdafd238e2abcf8447c956b14c135bddd9ba9",
+        "mergeBase": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "pr": 1196
+      }
+    },
+    {
+      "path": "crates/herdr-bridge/tests/remote_live.rs",
+      "baseBlob": "7c7a98380870adf9c464a8427c8b2e2228287c62",
+      "hunkSha256": "d75b122a8341a9c515bf34f551971f0dcf1ca5c1f6ad591230bf503d504606e0",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "remote_live adopts live_guard admission instead of ambient socket env (#1194)",
+      "provenance": {
+        "base": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "head": "cdffdafd238e2abcf8447c956b14c135bddd9ba9",
+        "mergeBase": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "pr": 1196
+      }
+    },
+    {
+      "path": "crates/herdr-bridge/tests/remote_live.rs",
+      "baseBlob": "7c7a98380870adf9c464a8427c8b2e2228287c62",
+      "hunkSha256": "5f5087e5afa184bdbd6db2a87fbfc077b824f099ea62c768f1acb3d23731c176",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "remote_live adopts live_guard admission instead of ambient socket env (#1194)",
+      "provenance": {
+        "base": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "head": "cdffdafd238e2abcf8447c956b14c135bddd9ba9",
+        "mergeBase": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "pr": 1196
+      }
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_live.rs",
+      "baseBlob": "622598df20d2707151651d442c2968f0674c7f33",
+      "hunkSha256": "2e972af17e436ba7d3d07add32a4a18196200d78b5929278c89ccce955d04e84",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal_live adopts live_guard admission instead of ambient socket env (#1194)",
+      "provenance": {
+        "base": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "head": "cdffdafd238e2abcf8447c956b14c135bddd9ba9",
+        "mergeBase": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "pr": 1196
+      }
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_live.rs",
+      "baseBlob": "622598df20d2707151651d442c2968f0674c7f33",
+      "hunkSha256": "b0eb7150bbbd3060527c2d3ae4829192e1c33f1ec1eee95932060a3bf883bea8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal_live adopts live_guard admission instead of ambient socket env (#1194)",
+      "provenance": {
+        "base": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "head": "cdffdafd238e2abcf8447c956b14c135bddd9ba9",
+        "mergeBase": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "pr": 1196
+      }
     }
   ],
   "quarantine": {
@@ -8664,10 +8778,10 @@
         }
       ],
       "provenance": {
-        "base": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
-        "head": "601c2d801b615b7dc0265485e7808e39a8f624c2",
-        "mergeBase": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
-        "pr": 1060
+        "base": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "head": "cdffdafd238e2abcf8447c956b14c135bddd9ba9",
+        "mergeBase": "9eeed57cf19d22018b58993cba7e31800304a823",
+        "pr": 1196
       }
     }
   ]
