@@ -216,8 +216,10 @@ mod platform {
         if event.is_null() {
             return Err(io::Error::last_os_error());
         }
-        let mut ov = OVERLAPPED::default();
-        ov.hEvent = event;
+        let mut ov = OVERLAPPED {
+            hEvent: event,
+            ..Default::default()
+        };
         let mut done: u32 = 0;
         let ok = if write {
             WriteFile(handle, buf as *const u8, len, std::ptr::null_mut(), &mut ov)
