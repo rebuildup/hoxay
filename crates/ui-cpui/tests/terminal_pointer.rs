@@ -45,6 +45,10 @@ struct PaneRig {
     /// Tab-strip click counter — widget-level clicks must keep working
     /// while terminal pointer state is in flight.
     tab_clicks: Cell<u32>,
+    /// Index into the tab list of the last clicked tab (-1 = none) —
+    /// batched press/release must activate the widget under the press
+    /// position, not wherever the frame's pointer ended (issue #1181).
+    tab_last: Cell<i64>,
 }
 
 impl PaneRig {
@@ -54,6 +58,7 @@ impl PaneRig {
             bridge: BridgeHost::isolated_for_test(),
             shown: vec![PANE_A.to_string(), PANE_B.to_string()],
             tab_clicks: Cell::new(0),
+            tab_last: Cell::new(-1),
         }
     }
 }
@@ -70,11 +75,13 @@ impl App for PaneRig {
         let bridge = &mut self.bridge;
         let shown = self.shown.clone();
         let tab_clicks = &self.tab_clicks;
+        let tab_last = &self.tab_last;
         // Tab strip — a real widget hit target above the panes.
         ui.row().h(TAB_H).px(8.0).gap(8.0).children(|ui| {
-            for name in ["Tab A", "Tab B"] {
+            for (idx, name) in ["Tab A", "Tab B"].into_iter().enumerate() {
                 if ui.button(name).clicked() {
                     tab_clicks.set(tab_clicks.get() + 1);
+                    tab_last.set(idx as i64);
                 }
             }
         });
@@ -526,5 +533,163 @@ fn tab_click_works_during_terminal_drag() {
         rig.app.tab_clicks.get(),
         1,
         "tab strip click did not reach the widget"
+    );
+}
+
+/* --------------------- batched-edge positions (#1181) ------------------ */
+
+/// The production failure mode the reopen report describes: the winit
+/// adapter batches several OS events into one frame, so a gesture's
+/// press, intermediate moves and release can all land in a single
+/// `Input`. `pointer` then holds only the *latest* position — without
+/// `pointer_edges` the down edge anchors wherever the cursor had
+/// already drifted, and the committed selection starts at the wrong
+/// cell ("press→held motion→release→commit が成立していない").
+#[test]
+fn batched_gesture_keeps_edge_positions() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    seed_text(&mut rig, PANE_A);
+
+    let (ax, ay) = rig.cell_point(PANE_A, 0, 1);
+    let (bx, by) = rig.cell_point(PANE_A, 10, 3);
+    let (cx, cy) = rig.cell_point(PANE_A, 20, 5);
+
+    // Frame 1 — press at A while the cursor has already drifted to B
+    // in the same batch: `pointer` is B, the edge records A.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((bx, by));
+        i.pressed = true;
+        i.down = true;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: true,
+            pos: Some((ax, ay)),
+        });
+    }));
+    assert!(rig.probe(PANE_A).drag_active, "batched press did not start a drag");
+
+    // The coalesced motion continues the drag at B.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((bx, by));
+        i.down = true;
+    }));
+
+    // Frame 2 — release at C; the edge records C.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((cx, cy));
+        i.released = true;
+        i.down = false;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: false,
+            pos: Some((cx, cy)),
+        });
+    }));
+    let p = rig.probe(PANE_A);
+    assert!(!p.drag_active, "batched release left the drag in flight");
+    let sel = p.selection.expect("batched drag committed no selection");
+    // Anchor must be the press cell (0,1) — pre-fix the down edge was
+    // delivered at the drifted position (10,3).
+    assert!(
+        sel.start.x <= 1 && sel.start.y == 1,
+        "selection anchored at {:?}, expected the press cell ~(0,1)",
+        sel.start
+    );
+    assert!(
+        sel.end.x >= 19,
+        "selection ended at {:?}, expected near the release cell (20,5)",
+        sel.end
+    );
+}
+
+/// Same batching at the widget layer: press lands on "Tab A" while
+/// the frame's pointer already sits on "Tab B". The click must
+/// activate the press-position widget — pre-fix `active`/`clicked`
+/// both resolved at the latest pointer, so the wrong tab fired (or
+/// the press was swallowed when press and release straddled widgets).
+#[test]
+fn batched_press_release_clicks_press_position_widget() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+
+    // Tab strip centers (y < TAB_H): "Tab A" ≈ x30, "Tab B" ≈ x95.
+    let (ax, ay) = (30.0_f32, TAB_H / 2.0);
+    let (bx, by) = (95.0_f32, TAB_H / 2.0);
+
+    // Press on A, pointer already at B — one batched frame.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((bx, by));
+        i.pressed = true;
+        i.down = true;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: true,
+            pos: Some((ax, ay)),
+        });
+    }));
+    // Release back on A — pointer still reports B.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((bx, by));
+        i.released = true;
+        i.down = false;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: false,
+            pos: Some((ax, ay)),
+        });
+    }));
+    assert_eq!(
+        rig.app.tab_last.get(),
+        0,
+        "batched click activated tab {} instead of the press-position tab 0",
+        rig.app.tab_last.get()
+    );
+}
+
+/// The extreme batch: press, drag and release all inside ONE frame —
+/// `pointer` is the release position, `down` already false. Both
+/// edges replay at their recorded positions so the selection still
+/// spans press→release instead of collapsing to a point.
+#[test]
+fn single_frame_gesture_keeps_both_edge_positions() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    seed_text(&mut rig, PANE_A);
+
+    let (ax, ay) = rig.cell_point(PANE_A, 0, 1);
+    let (cx, cy) = rig.cell_point(PANE_A, 20, 5);
+
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((cx, cy));
+        i.pressed = true;
+        i.released = true;
+        i.down = false;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: true,
+            pos: Some((ax, ay)),
+        });
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: false,
+            pos: Some((cx, cy)),
+        });
+    }));
+    let p = rig.probe(PANE_A);
+    assert!(!p.drag_active, "single-frame gesture left a drag in flight");
+    let sel = p.selection.expect("single-frame gesture committed no selection");
+    assert!(
+        sel.start.x <= 1 && sel.start.y == 1,
+        "selection anchored at {:?}, expected the press cell ~(0,1)",
+        sel.start
+    );
+    assert!(
+        sel.end.x >= 19,
+        "selection ended at {:?}, expected near the release cell (20,5)",
+        sel.end
     );
 }

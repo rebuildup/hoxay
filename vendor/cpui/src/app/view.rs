@@ -551,6 +551,14 @@ impl View {
                     ElementState::Pressed => (input.pressed, input.down) = (true, true),
                     ElementState::Released => (input.released, input.down) = (true, false),
                 }
+                // hoxay patch (#1181): record the edge with the pointer
+                // position it happened at — later CursorMoved events in
+                // the same frame must not move the press/release anchor.
+                input.pointer_edges.push(crate::input::PointerEdge {
+                    button: crate::input::PointerButton::Primary,
+                    down: state == ElementState::Pressed,
+                    pos: input.pointer,
+                });
                 self.touched = true;
                 self.redraw();
             }
@@ -567,6 +575,11 @@ impl View {
                         (input.secondary_released, input.secondary_down) = (true, false)
                     }
                 }
+                input.pointer_edges.push(crate::input::PointerEdge {
+                    button: crate::input::PointerButton::Secondary,
+                    down: state == ElementState::Pressed,
+                    pos: input.pointer,
+                });
                 if trace {
                     eprintln!("cpui: secondary press at {:?}", self.ctx.input.pointer);
                 }
@@ -589,6 +602,11 @@ impl View {
                         (input.middle_released, input.middle_down) = (true, false)
                     }
                 }
+                input.pointer_edges.push(crate::input::PointerEdge {
+                    button: crate::input::PointerButton::Middle,
+                    down: state == ElementState::Pressed,
+                    pos: input.pointer,
+                });
                 self.touched = true;
                 self.redraw();
             }

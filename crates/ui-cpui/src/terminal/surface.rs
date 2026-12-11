@@ -829,6 +829,67 @@ impl TerminalSurface {
             -1
         };
 
+        if !input.pointer_edges.is_empty() {
+            // Edge-accurate path (hoxay #1181): the adapter records
+            // each button edge with the pointer position it happened
+            // at, so a batched "press at A, drag to B, release at C"
+            // keeps its true anchor and commit points instead of
+            // collapsing onto the frame's latest pointer. The
+            // aggregated move still lands once — after the edges,
+            // where the latest cursor position belongs — so a press
+            // frame's coalesced motion continues the new drag and a
+            // release frame's motion stays a post-commit hover.
+            for edge in &input.pointer_edges {
+                let button = match edge.button {
+                    cpui::PointerButton::Primary => 0,
+                    cpui::PointerButton::Secondary => 2,
+                    cpui::PointerButton::Middle => 1,
+                };
+                let edge_pos = edge
+                    .pos
+                    .map(|(x, y)| (f64::from(x), f64::from(y)))
+                    .or(pos)
+                    .or(self.last_pos);
+                if let Some((x, y)) = edge_pos {
+                    // The core derives the drag's moving end from
+                    // `pointer_move`, not from the up edge's own
+                    // coordinates — step the tracked position to the
+                    // edge point first so a release commits at the
+                    // release position (and a press anchors motion
+                    // from the press position).
+                    let p = (x as f32, y as f32);
+                    if self.last_pointer != Some(p) {
+                        let pi = input::pointer_input(
+                            drag_button, x, y, input.shift, input.ctrl, input.alt, at,
+                        );
+                        self.pointer_move(pi, rect)?;
+                        self.last_pointer = Some(p);
+                    }
+                    let pi = input::pointer_input(
+                        button, x, y, input.shift, input.ctrl, input.alt, at,
+                    );
+                    if edge.down {
+                        self.pointer_down(pi, rect)?;
+                    } else {
+                        self.pointer_up(pi, rect)?;
+                    }
+                }
+            }
+            if let Some((x, y)) = pos {
+                let p = (x as f32, y as f32);
+                if self.last_pointer != Some(p) {
+                    let pi = input::pointer_input(
+                        drag_button, x, y, input.shift, input.ctrl, input.alt, at,
+                    );
+                    self.pointer_move(pi, rect)?;
+                    self.last_pointer = Some(p);
+                }
+            } else if self.pointer_over {
+                self.pointer_leave()?;
+                self.pointer_over = false;
+                self.last_pointer = None;
+            }
+        } else {
         if let Some((x, y)) = pos {
             let p = (x as f32, y as f32);
             if self.last_pointer != Some(p) {
@@ -881,6 +942,7 @@ impl TerminalSurface {
                     }
                 }
             }
+        }
         }
 
         if input.cancel {
