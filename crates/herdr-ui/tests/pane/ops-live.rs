@@ -379,7 +379,38 @@ fn rename_via_palette(
         }
         assert!(Instant::now() < deadline, "rename dialog never opened for {query}");
     }
-    // Clear the seeded label: 64 backspaces covers any realistic seed.
+    type_rename(vcx, label);
+}
+
+/// Tab rename rides the inline tab-strip field (`tab_rename`), not the
+/// shared rename dialog — same seed/clear/type contract, different
+/// open signal.
+fn rename_tab_via_palette(
+    vcx: &mut gpui::VisualTestContext,
+    view: &gpui::Entity<AppView>,
+    query: &str,
+    row_id: &str,
+    label: &str,
+) {
+    run_palette(vcx, view, query, row_id);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        pump(vcx, 100);
+        let open = view.read_with(&vcx.cx, |v, _| v.tab_rename_draft().is_some());
+        if open {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "tab rename field never opened for {query}"
+        );
+    }
+    type_rename(vcx, label);
+}
+
+/// Shared editing tail: 64 backspaces cover any realistic seed, then
+/// the new label and Enter commit.
+fn type_rename(vcx: &mut gpui::VisualTestContext, label: &str) {
     let clears = "backspace ".repeat(64);
     vcx.simulate_keystrokes(clears.trim_end());
     redraw(vcx);
@@ -481,7 +512,7 @@ fn live_pane_ops_reproduce_corpus_sequence() {
         let tabs = ws_tabs(s, &ws_id);
         tabs.len() == 2 && tabs.iter().any(|t| t.get("focused").and_then(Value::as_bool) == Some(true))
     });
-    rename_via_palette(vcx, &view, "rename tab", "rename-tab", "parity-tab");
+    rename_tab_via_palette(vcx, &view, "rename tab", "rename-tab", "parity-tab");
     expect(&env, vcx, "rename-tab", |s| {
         tab_labeled_focused(s, &ws_id, "parity-tab")
     });
