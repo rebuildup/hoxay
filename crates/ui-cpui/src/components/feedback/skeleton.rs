@@ -48,7 +48,7 @@ pub fn render(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut Mount
     let w = css_px(style.and_then(|s| s.get("width")), 0.0);
     let h = css_px(style.and_then(|s| s.get("height")), 0.0);
 
-    ui.request_repaint();
+    crate::components::ambient_repaint(ui);
     let elapsed = ui.elapsed().as_secs_f32();
     let strength = 0.75 + 0.25 * (elapsed * TAU / 2.4).cos();
     let mut el = ui.container(

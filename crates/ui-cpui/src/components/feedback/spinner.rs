@@ -45,7 +45,7 @@ pub fn render(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut Mount
         cx.assets_icon += 1;
     }
 
-    ui.request_repaint();
+    crate::components::ambient_repaint(ui);
     let elapsed = ui.elapsed().as_secs_f32();
     let rotation = elapsed * TAU / 0.9; // ~1 rev / 0.9s, close to CSS spin
     ui.canvas(size, size)

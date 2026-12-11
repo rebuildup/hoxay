@@ -1109,6 +1109,20 @@ impl TerminalHost {
         self.tags.insert(tag, pane_key);
     }
 
+    /// Opaque mount bounds in window logical px, inset past the pane
+    /// chrome so rounded corners/translucent edges stay outside —
+    /// `surface-grain` uses them to skip tiles that can never be seen
+    /// (issue #1180).
+    pub fn grain_occluders(&self) -> Vec<Rect> {
+        const EDGE: f32 = 16.0;
+        self.mounts
+            .values()
+            .filter_map(|m| m.rect)
+            .map(|r| r.inset(EDGE, EDGE))
+            .filter(|r| r.w > 0.0 && r.h > 0.0)
+            .collect()
+    }
+
     /// Per-frame host pass — call once per `ui()` after the shell has
     /// rendered (mounts exist, rects are fresh):
     /// 1. drain bridge terminal inbound → feed the matching attach,
