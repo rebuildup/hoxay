@@ -19,6 +19,7 @@ use crate::context::{Context, FrameOutput};
 use crate::id::Id;
 use crate::input::{CursorIcon, Key, KeyCode, Shortcut};
 use crate::locale::Locale;
+use crate::menu::MenuCommand;
 use crate::platform::{self, Instant, MOBILE, Native};
 use crate::theme::Theme;
 use crate::window::Window;
@@ -189,6 +190,25 @@ impl View {
         self.ctx.set_system_dark(platform::system_dark(&window));
         window.set_theme(window_theme(self.appearance));
         window.request_redraw();
+    }
+
+    /// A native menu item was chosen. Window operations set the same
+    /// output flags the caption buttons do; a [`MenuCommand::Shortcut`]
+    /// enters the next frame's input exactly like a physical key press,
+    /// so app chords handle it unchanged.
+    pub(super) fn menu_command(&mut self, command: MenuCommand) {
+        match command {
+            MenuCommand::Shortcut(shortcut) => self.ctx.input.shortcuts.push(shortcut),
+            MenuCommand::Minimize => self.ctx.minimize_window = true,
+            MenuCommand::Zoom => self.ctx.toggle_maximized = true,
+            MenuCommand::Close => self.ctx.close_window = true,
+            MenuCommand::Quit => self.ctx.quit = true,
+            MenuCommand::Fullscreen => {
+                if let Some(window) = self.window() {
+                    platform::toggle_fullscreen(window);
+                }
+            }
+        }
     }
 
     pub(super) fn has_frame_clock(&self) -> bool {

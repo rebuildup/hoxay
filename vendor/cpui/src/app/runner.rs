@@ -15,6 +15,7 @@ use super::{App, Error, Options};
 use crate::action::Keymap;
 use crate::id::Id;
 use crate::input::CursorIcon;
+use crate::menu::MenuCommand;
 use crate::platform::{self, Instant, MOBILE, Native};
 use crate::window::Window;
 
@@ -28,6 +29,8 @@ pub(super) enum Event {
     FileDialog(Window, Arc<Id>, Option<Vec<PathBuf>>),
     /// The user quit the application (macOS).
     Quit,
+    /// A native menu item was chosen (macOS menubar).
+    MenuCommand(MenuCommand),
 }
 
 impl From<accesskit_winit::Event> for Event {
@@ -280,6 +283,15 @@ impl<A: App> ApplicationHandler<Event> for Runner<A> {
                 }
             }
             Event::Quit => self.quit_requested(event_loop),
+            Event::MenuCommand(MenuCommand::Quit) => self.quit_requested(event_loop),
+            Event::MenuCommand(command) => {
+                // Menus are app-global; window commands act on the main
+                // window, matching the single-menubar contract.
+                if let Some(view) = self.views.first_mut() {
+                    view.menu_command(command);
+                    view.redraw();
+                }
+            }
         }
     }
 
@@ -306,6 +318,19 @@ impl<A: App> ApplicationHandler<Event> for Runner<A> {
         platform::ask_before_quit(move || {
             let _ = proxy.send_event(Event::Quit);
         });
+        // The menubar is app-global; only the main window's `Options`
+        // declares it, like `keymap`.
+        let menus = self
+            .views
+            .first()
+            .map(|view| view.options.menus.clone())
+            .unwrap_or_default();
+        if !menus.is_empty() {
+            let proxy = self.shared.proxy.clone();
+            platform::install_menus(&menus, move |command| {
+                let _ = proxy.send_event(Event::MenuCommand(command));
+            });
+        }
         for index in 0..self.views.len() {
             if self.views[index].surface.is_some() {
                 continue;
