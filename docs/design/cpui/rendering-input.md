@@ -48,6 +48,26 @@ load the SF Pro variable font and falls back to Helvetica, making text
 ~4–8% narrower and producing the systematic geometry/pixel FAILs tracked
 in #936. The vendored stack resolves the family candidates correctly.
 
+### Runtime terminal font size
+
+Ghostty 1.4.0's default terminal font actions are a separate contract from
+pane zoom (#1250, #1251): Cmd+= / Cmd++ increase, Cmd+- decreases, and
+Cmd+0 resets on macOS; Ctrl replaces Cmd on Windows. Only the focused
+terminal consumes these chords. Overlays and IME composition retain input
+ownership; Alt and extra command/control modifiers do not trigger them.
+
+The adjustment belongs to the mounted pane, survives hiding/switching,
+and resets to its initial `SurfaceConfig.font_size`. It is transient:
+it does not rewrite preferences or the Ghostty configuration. Size bounds
+follow Ghostty's surface actions (1–255). This does not add arbitrary
+custom Ghostty keybinding execution or import its font-size configuration.
+
+Font changes invalidate both drawing and the font-dependent measurement.
+Glyphs, cell metrics, cursor/IME geometry and attach `terminal_resize`
+use the new size; the PTY/session identity and user input stay unchanged.
+An offscreen test establishes only that host/scene contract, not native
+OS chord delivery or managed-deployment acceptance.
+
 ## 2. IME
 
 The web terminal receives IME composition inside the engine surface and
