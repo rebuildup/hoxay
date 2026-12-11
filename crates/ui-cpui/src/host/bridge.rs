@@ -359,6 +359,46 @@ pub struct PluginCallSpec {
 }
 
 impl BridgeHost {
+    /// Bare host for unit tests — no hub workers, no connections;
+    /// `send_client_frame`/`plugin_call` frames land on a drained
+    /// channel the test can inspect.
+    #[cfg(test)]
+    pub(crate) fn for_test() -> Self {
+        let (_tx, frames) = sync_channel::<Value>(BRIDGE_FRAME_QUEUE_MAX);
+        let send: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(|_| {});
+        Self {
+            hub: Arc::new(SessionHub::new(send, None)),
+            frames,
+            frames_dropped: Arc::new(AtomicUsize::new(0)),
+            snapshots: HashMap::new(),
+            capabilities: HashMap::new(),
+            machines: vec![local_machine_info()],
+            machine_errors: HashMap::new(),
+            closed_panes: HashMap::new(),
+            terminal_inbound: BoundedOpQueue::with_limits(
+                TERMINAL_INBOUND_MAX_OPS,
+                TERMINAL_INBOUND_MAX_BYTES,
+            ),
+            terminal_inbound_dropped: (0, 0),
+            pane_scroll: HashMap::new(),
+            summary_machines: HashSet::new(),
+            rpc_results: VecDeque::new(),
+            ready_marked: false,
+            forensics: None,
+            status: BridgeStatus::detached(),
+            snapshot_seq: 0,
+            rename: Rc::new(RefCell::new(None)),
+            rename_draft: Rc::new(RefCell::new(String::new())),
+            message: Rc::new(RefCell::new(None)),
+            message_text: Rc::new(RefCell::new(String::new())),
+            tab_rename: Rc::new(RefCell::new(None)),
+            tab_rename_draft: Rc::new(RefCell::new(String::new())),
+            open_surface: Rc::new(RefCell::new(None)),
+            copy_pane: Rc::new(RefCell::new(None)),
+            copy_session: Rc::new(RefCell::new(None)),
+        }
+    }
+
     /// Create the host and start the hub on a worker thread: the
     /// initial registry refresh (endpoints.json + ssh-metadata reads,
     /// probe/connect worker spawns — issue #609) must not block the UI
@@ -1360,7 +1400,7 @@ mod tests {
     static READY_MARKS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn host() -> BridgeHost {
-        BridgeHost::isolated_for_test()
+        BridgeHost::for_test()
     }
 
     fn snapshot_frame(detail: Option<&str>) -> Value {

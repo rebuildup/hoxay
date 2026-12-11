@@ -532,6 +532,17 @@ pub struct MountProbe {
     pub drag_active: bool,
 }
 
+/// Pane drag-swap state — canonical `WorkspaceCanvas` HTML5 drag
+/// (issue #111): `id` is the dragged pane, `start` the press point,
+/// `active` once the 4px threshold passes, `drop` the other pane
+/// currently under the pointer (drop-target ring target).
+pub struct PaneDragState {
+    pub id: String,
+    pub start: (f32, f32),
+    pub active: bool,
+    pub drop: Option<String>,
+}
+
 /// The product terminal registry. Single-owner state like the rest of
 /// the shell: `ProductApp` calls [`Self::frame`] once per `ui()` pass
 /// and [`Self::paint`] from `App::paint`.
@@ -569,6 +580,10 @@ pub struct TerminalHost {
     /// drained by the shell each frame so `&mut TerminalHost` stays out
     /// of the `FnOnce` item closures.
     pub pending_activate: Rc<RefCell<Option<(String, String)>>>,
+    /// Pane drag-swap state (issue #111 parity, #1015) — press on a
+    /// pane frame arms, 4px movement activates, the drop target is the
+    /// other pane under the pointer, release commits `pane.swap`.
+    pub pane_drag: Option<PaneDragState>,
     /// Set by the app each frame: an overlay (command palette) or a
     /// matched app chord owns the keyboard, so terminal surfaces get
     /// no `feed_input` this frame. Every keystroke lands in
@@ -693,6 +708,7 @@ impl TerminalHost {
             focused: None,
             ctx_menu: Rc::new(RefCell::new(None)),
             pending_activate: Rc::new(RefCell::new(None)),
+            pane_drag: None,
             suppress_input: false,
             dpr: 1.0,
             metrics: None,

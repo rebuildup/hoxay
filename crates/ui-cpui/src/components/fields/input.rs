@@ -104,7 +104,25 @@ fn scoped_theme(ui: &Ui<'_>, t: &Tokens, spec: SizeSpec) -> cpui::Theme {
 
 /// Next editing-state slot for a text widget: `(component_index,
 /// ordinal)` so several inputs inside one component stay independent.
+/// A `stateKey` prop opts into the named-slot path — stable across
+/// frames on the product mount where `node_counter` never resets
+/// (issue #1015 surface filter inputs).
 fn next_input_state(cx: &mut MountCx, props: &Value) -> Rc<RefCell<String>> {
+    if let Some(key) = props.get("stateKey").and_then(Value::as_str) {
+        return cx
+            .named_inputs
+            .entry(key.to_string())
+            .or_insert_with(|| {
+                Rc::new(RefCell::new(
+                    props
+                        .get("value")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
+                ))
+            })
+            .clone();
+    }
     if cx.input_component != cx.component_index {
         cx.input_component = cx.component_index;
         cx.input_ordinal = 0;

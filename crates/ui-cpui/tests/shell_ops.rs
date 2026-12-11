@@ -1,0 +1,615 @@
+//! Shell operation proofs (issue #1015 L1b re-acceptance): real
+//! input-path gestures on the production `ShellView` — `Offscreen` +
+//! `Context::inject_input`, the same per-frame `Input` aggregation the
+//! winit adapter produces — covering the contracts the static
+//! shell-matrix cannot reach:
+//!
+//! - right-panel dock open → hide → reopen, "+" add-menu open/dismiss
+//! - panel edge-drag resize with canonical clamps
+//! - sidebar ⌘B toggle + resize-rail drag
+//! - window resize → narrow `Sheet` overlay transition and back
+//!
+//! Assertions read two independent truths: the persisted
+//! `RightPanelStore`/`ShellView` state and the painted offscreen
+//! snapshot (the panel's 1px `border-l` column is the width landmark;
+//! the narrow scrim dims the canvas underneath).
+//!
+//! The bridge is `BridgeHost::isolated_for_test` — no session, no
+//! connect factory — with a hand-built `SessionSnapshot` so the
+//! workspace/tab/pane chrome and the pane aria canvas (the context
+//! menu's hit target) render exactly as in the product window.
+
+use cpui::{App, Context, Frame, Offscreen, Rect, Ui};
+use protocol_codec::{
+    PaneInfo, PaneLayoutPane, PaneLayoutRect, PaneLayoutSnapshot, SessionSnapshot, TabInfo,
+    WorkspaceInfo,
+};
+use ui_cpui::bridge_host::BridgeHost;
+use ui_cpui::router::Router;
+use ui_cpui::shell::ShellView;
+use ui_cpui::story_app::cpui_theme;
+use ui_cpui::terminal_host::TerminalHost;
+use ui_cpui::tokens::tokens;
+
+const WIN_W: f32 = 1200.0;
+const WIN_H: f32 = 800.0;
+const SCALE: f32 = 1.0;
+
+/// `scope_key("local", "w1")` — the focused workspace's panel scope.
+const SCOPE: &str = "local\nw1";
+
+fn num(v: f64) -> serde_json::Number {
+    serde_json::Number::from_f64(v).expect("finite")
+}
+
+/* ------------------------------ fixture ------------------------------ */
+
+/// One workspace / one tab / one pane / one full-frame layout — the
+/// smallest snapshot that renders the real sidebar row, header tab
+/// strip, canvas pane (with its aria hit target) and panel scope.
+fn seed_snapshot(bridge: &mut BridgeHost) {
+    let snapshot = SessionSnapshot {
+        focused_workspace_id: Some("w1".into()),
+        focused_tab_id: Some("t1".into()),
+        focused_pane_id: Some("p1".into()),
+        workspaces: Some(vec![WorkspaceInfo {
+            workspace_id: Some("w1".into()),
+            active_tab_id: Some("t1".into()),
+            focused: Some(true),
+            label: Some("ui-a".into()),
+            ..Default::default()
+        }]),
+        tabs: Some(vec![TabInfo {
+            tab_id: Some("t1".into()),
+            workspace_id: Some("w1".into()),
+            focused: Some(true),
+            label: Some("1".into()),
+            ..Default::default()
+        }]),
+        panes: Some(vec![PaneInfo {
+            pane_id: Some("p1".into()),
+            tab_id: Some("t1".into()),
+            focused: Some(true),
+            label: Some("shell".into()),
+            ..Default::default()
+        }]),
+        layouts: Some(vec![PaneLayoutSnapshot {
+            workspace_id: Some("w1".into()),
+            tab_id: Some("t1".into()),
+            focused_pane_id: Some("p1".into()),
+            panes: Some(vec![PaneLayoutPane {
+                pane_id: Some("p1".into()),
+                focused: Some(true),
+                rect: Some(PaneLayoutRect {
+                    x: Some(num(0.0)),
+                    y: Some(num(0.0)),
+                    width: Some(num(1.0)),
+                    height: Some(num(1.0)),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        }]),
+        ..Default::default()
+    };
+    bridge
+        .snapshots
+        .insert(ui_cpui::bridge_host::LOCAL_MACHINE.to_string(), snapshot);
+}
+
+/* -------------------------------- rig --------------------------------- */
+
+struct ShellApp {
+    shell: ShellView,
+    bridge: BridgeHost,
+    router: Router,
+    terminals: TerminalHost,
+}
+
+struct ShellRig {
+    ctx: Context,
+    off: Offscreen,
+    app: ShellApp,
+}
+
+impl ShellRig {
+    fn new() -> Self {
+        let fonts = cpui::FontSet::default();
+        let off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &fonts).expect("offscreen");
+        let mut bridge = BridgeHost::isolated_for_test();
+        seed_snapshot(&mut bridge);
+        ShellRig {
+            ctx: Context::new(cpui_theme(true)),
+            off,
+            app: ShellApp {
+                shell: ShellView::new_for_test(),
+                bridge,
+                router: Router::new_default(),
+                terminals: TerminalHost::new(cpui::FontSet::default()),
+            },
+        }
+    }
+
+    /// One driven frame: optional injected input, then `ctx.frame`.
+    fn frame(&mut self, inject: Option<&dyn Fn(&mut cpui::Input)>) {
+        if let Some(f) = inject {
+            self.ctx.inject_input(|input| f(input));
+        }
+        self.ctx.frame(&mut self.off, &mut self.app);
+    }
+
+    fn pump(&mut self, n: usize) {
+        for _ in 0..n {
+            self.frame(None);
+        }
+    }
+
+    fn click(&mut self, x: f32, y: f32) {
+        self.frame(Some(&move |i| {
+            i.pointer = Some((x, y));
+            i.pressed = true;
+            i.down = true;
+        }));
+        self.frame(Some(&move |i| {
+            i.pointer = Some((x, y));
+            i.released = true;
+            i.down = false;
+        }));
+        self.pump(2);
+    }
+
+    /// Press at `from`, drag through `steps` intermediate points, release
+    /// at `to` — one edge per frame like the winit adapter batches them.
+    fn drag(&mut self, from: (f32, f32), to: (f32, f32), steps: usize) {
+        let (fx, fy) = from;
+        self.frame(Some(&move |i| {
+            i.pointer = Some((fx, fy));
+            i.pressed = true;
+            i.down = true;
+        }));
+        for k in 1..=steps {
+            let x = fx + (to.0 - fx) * (k as f32 / steps as f32);
+            let y = fy + (to.1 - fy) * (k as f32 / steps as f32);
+            self.frame(Some(&move |i| {
+                i.pointer = Some((x, y));
+                i.down = true;
+            }));
+        }
+        let (tx, ty) = to;
+        self.frame(Some(&move |i| {
+            i.pointer = Some((tx, ty));
+            i.released = true;
+            i.down = false;
+        }));
+        self.pump(2);
+    }
+
+    fn press_chord(&mut self, key: char) {
+        let sc = cpui::Shortcut::command(key);
+        self.frame(Some(&move |i| {
+            i.shortcuts.push(sc);
+        }));
+        self.pump(2);
+    }
+
+    /* ------------------------- pixel probes -------------------------- */
+
+    /// Device-pixel snapshot as `(width, height, &[u32])` — 0xAARRGGBB.
+    fn pixels(&self) -> (u32, u32, &[u32]) {
+        let snap = self.off.snapshot();
+        (snap.width, snap.height, &snap.pixels)
+    }
+
+    /// `(r,g,b)` at logical `(x, y)` — SCALE is 1 so device == logical.
+    fn rgb(&self, x: usize, y: usize) -> (u8, u8, u8) {
+        let (w, _h, px) = self.pixels();
+        let v = px[y * w as usize + x];
+        (
+            ((v >> 16) & 0xff) as u8,
+            ((v >> 8) & 0xff) as u8,
+            (v & 0xff) as u8,
+        )
+    }
+
+    /// x positions of near-full-height columns painted in the theme
+    /// `border` tone — the panel's `border-l` and the sidebar's
+    /// `border-r` are the shell's only full-height 1px rules, so each
+    /// column marks a docked chrome edge.
+    fn border_columns(&self) -> Vec<u32> {
+        let t = tokens(true);
+        let (br, bg, bb) = (
+            (t.border.r * 255.0) as i32,
+            (t.border.g * 255.0) as i32,
+            (t.border.b * 255.0) as i32,
+        );
+        let (w, h, px) = self.pixels();
+        let (w, h) = (w as usize, h as usize);
+        let mut out = Vec::new();
+        'col: for x in 0..w {
+            let mut hits = 0u32;
+            let mut n = 0u32;
+            for y in (8..h - 8).step_by(4) {
+                let v = px[y * w + x];
+                let (r, g, b) = (
+                    ((v >> 16) & 0xff) as i32,
+                    ((v >> 8) & 0xff) as i32,
+                    (v & 0xff) as i32,
+                );
+                n += 1;
+                if (r - br).abs() <= 8 && (g - bg).abs() <= 8 && (b - bb).abs() <= 8 {
+                    hits += 1;
+                }
+            }
+            if hits * 10 >= n * 8 {
+                out.push(x as u32);
+            }
+            if out.len() > 8 {
+                break 'col;
+            }
+        }
+        out
+    }
+
+    /// Rightmost border column strictly left of `right_edge` — the
+    /// panel's left border when docked.
+    fn panel_border_x(&self, right_edge: u32) -> Option<u32> {
+        self.border_columns()
+            .into_iter()
+            .filter(|x| *x + 2 < right_edge)
+            .max()
+    }
+}
+
+/// `App` adapter: `ShellView::ui` needs `&mut` on four fields at
+/// once, so the test groups them in one view struct.
+impl App for ShellApp {
+    /// `ui.custom` paint dispatch — mirrors `ProductApp::paint` so
+    /// sheet scrims and grain composite exactly like the product
+    /// (without it the `SCRIM_TAG` layer is silently skipped).
+    fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
+        if tag == ui_cpui::grain::SIDEBAR_TAG || tag == ui_cpui::grain::CONTENT_TAG {
+            ui_cpui::grain::paint(frame, rect, &[]);
+        } else if tag == ui_cpui::components::sheet::SCRIM_TAG {
+            let color = cpui::Color::hex(0x000000).alpha(0.60);
+            ui_cpui::components::sheet::paint_scrim(frame, rect, color);
+        } else {
+            self.terminals.paint(tag, frame, rect);
+        }
+    }
+
+    fn ui(&mut self, ui: &mut Ui<'_>) {
+        self.shell
+            .ui(ui, &mut self.bridge, &mut self.router, &mut self.terminals);
+    }
+}
+
+/// `HERDR_T3_CONFIG_DIR` → fresh temp dir so `LocalStorage` /
+/// `RightPanelStore` persistence never touches the user's profile.
+/// Set once per test binary; every rig shares the dir but each test
+/// fn gets a fresh `mkdtemp` via [`fresh_rig`].
+fn scope_state(rig: &ShellRig) -> ui_cpui::right_panel::PanelScopeState {
+    rig.app.shell.panel.store.get(SCOPE)
+}
+
+fn panel_is_open(rig: &ShellRig) -> bool {
+    scope_state(rig).is_open
+}
+
+/// Persisted `LocalStorage` value as f64 — the shell's settle-time
+/// commit point for panel/sidebar widths (and the ⌘B open flag).
+fn stored_f64(rig: &ShellRig, key: &str) -> Option<f64> {
+    rig.app.shell.panel.store.storage().get_json(key)?.as_f64()
+}
+
+fn stored_bool(rig: &ShellRig, key: &str) -> Option<bool> {
+    rig.app.shell.panel.store.storage().get_json(key)?.as_bool()
+}
+
+/// Panel-open pixel landmark: the tab bar's bottom rule
+/// (`border.alpha(0.6)`, 1px at y=52) spans `[panel_left, win_w)`
+/// only while the docked panel renders — the canvas header paints
+/// nothing on that row, so any lit pixel at y=52 right of x=400 is
+/// panel chrome. Returns the lit run's left edge.
+fn panel_separator_left(rig: &ShellRig) -> Option<usize> {
+    (400..(WIN_W as usize)).find(|x| {
+        let (r, g, b) = rig.rgb(*x, 52);
+        r as u32 + g as u32 + b as u32 > 8
+    })
+}
+
+/* ------------------------------ scenarios ---------------------------- */
+
+/// Dock open via the production `open_surface` drain (the same
+/// hand-off the palette action and ⋯ menu items take), then "Hide
+/// panel" click closes, then reopen — all through real frames.
+#[test]
+fn panel_dock_open_hide_reopen() {
+    let mut rig = ShellRig::new();
+    rig.pump(8);
+
+    // Open: record the pending surface exactly like a menu/palette
+    // item does; the shell drains it into the scope store.
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines {
+            id: "machines".into(),
+        });
+    rig.pump(4);
+    let st = scope_state(&rig);
+    assert!(st.is_open, "panel did not open after surface drain");
+    assert!(
+        st.surfaces.iter().any(|s| s.kind() == "machines"),
+        "machines surface missing: {:?}",
+        st.surfaces.iter().map(|s| s.kind()).collect::<Vec<_>>()
+    );
+
+    // Painted chrome: the tab-bar separator must span from the panel's
+    // left edge to the window edge (default width 540 → ~x660).
+    let sep = panel_separator_left(&rig).expect("panel separator missing");
+    assert!(
+        (630..=690).contains(&sep),
+        "panel separator starts at x={sep}, expected ~660"
+    );
+
+    // "Hide panel" — 24px button, rect ≈ x1170..1194 y14..38. The
+    // centered icon glyph is a hit-blocking leaf, so click the top
+    // padding ring.
+    rig.click(WIN_W - 18.0, 16.0);
+    assert!(!panel_is_open(&rig), "Hide panel click did not close");
+    assert!(
+        panel_separator_left(&rig).is_none(),
+        "panel separator survived close"
+    );
+
+    // Reopen through the same drain.
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines {
+            id: "machines".into(),
+        });
+    rig.pump(4);
+    assert!(panel_is_open(&rig), "panel did not reopen");
+    assert!(panel_separator_left(&rig).is_some());
+}
+
+/// "+" add-menu opens on click and light-dismisses on an outside
+/// press — detected by the painted popup region, not internal state.
+#[test]
+fn panel_add_menu_open_and_dismiss() {
+    let mut rig = ShellRig::new();
+    rig.pump(8);
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines {
+            id: "machines".into(),
+        });
+    rig.pump(4);
+    assert!(panel_is_open(&rig));
+
+    // Region under the "+" button (popup opens downward from the
+    // 52px tab bar): sample a patch right of the button where menu
+    // rows paint text/icons.
+    let probe = |rig: &ShellRig| -> u64 {
+        let mut lit = 0u64;
+        for y in 60..300usize {
+            for x in (WIN_W as usize - 320)..(WIN_W as usize - 40) {
+                let (r, g, b) = rig.rgb(x, y);
+                if r as u32 + g as u32 + b as u32 > 240 {
+                    lit += 1;
+                }
+            }
+        }
+        lit
+    };
+    let before = probe(&rig);
+
+    // "+" button rect ≈ x1142..1166, y14..38 — same icon-glyph
+    // hit-block, so click the top padding ring.
+    rig.click(WIN_W - 46.0, 16.0);
+    let during = probe(&rig);
+    assert!(
+        during > before + 200,
+        "add-surface menu did not paint (lit {before} -> {during})"
+    );
+
+    // Outside press on the canvas dismisses (canonical light-dismiss).
+    rig.click(500.0, 400.0);
+    let after = probe(&rig);
+    assert!(
+        after < during,
+        "outside press did not dismiss the menu (lit {during} -> {after})"
+    );
+    assert!(panel_is_open(&rig), "dismiss closed the panel itself");
+}
+
+/// Panel edge drag resizes within the canonical clamps; the
+/// persisted width (`herdr-t3:right-panel-width`, written on pointer
+/// release) is the contract value — `min(0.7*win, row-360)` floored,
+/// ≥ 360. The painted border column tracks the layout width.
+#[test]
+fn panel_resize_drag_clamps() {
+    let mut rig = ShellRig::new();
+    rig.pump(8);
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines {
+            id: "machines".into(),
+        });
+    rig.pump(4);
+
+    let edge0 = rig.panel_border_x(WIN_W as u32).expect("border");
+    let stored = |rig: &ShellRig| {
+        stored_f64(rig, "herdr-t3:right-panel-width").expect("width not persisted")
+    };
+
+    // max_w = min(floor(0.7*1200)=840, floor(944-360)=584) = 584.
+    // Drag far left → clamp. NOTE: at the cap the canvas column's
+    // min-content (~370px) exceeds the 360px sibling reserve, so the
+    // painted panel overflows the window's right edge by ~10px — a
+    // recorded #1015 residual; the stored contract width still clamps.
+    rig.drag((edge0 as f32 + 2.0, 400.0), (500.0, 400.0), 8);
+    let w_max = stored(&rig);
+    assert!(
+        (w_max - 584.0).abs() <= 1.0,
+        "max clamp width {w_max}, expected ~584"
+    );
+    let edge_max = rig
+        .panel_border_x(WIN_W as u32)
+        .expect("border after max drag");
+    assert!(edge_max < edge0, "panel did not grow on max drag");
+
+    // Drag far right → min clamp 360.
+    rig.drag((edge_max as f32 + 2.0, 400.0), (1150.0, 400.0), 10);
+    let w_min = stored(&rig);
+    assert!(
+        (w_min - 360.0).abs() <= 1.0,
+        "min clamp width {w_min}, expected ~360"
+    );
+    let edge_min = rig
+        .panel_border_x(WIN_W as u32)
+        .expect("border after min drag");
+    assert!(edge_min > edge_max, "panel did not shrink on min drag");
+
+    // Partial drag lands between clamps: from min, drag left 100px
+    // → width ~460.
+    rig.drag(
+        (edge_min as f32 + 2.0, 400.0),
+        (edge_min as f32 - 98.0, 400.0),
+        6,
+    );
+    let w_mid = stored(&rig);
+    assert!(
+        (w_mid - 460.0).abs() <= 3.0,
+        "mid drag width {w_mid}, expected ~460"
+    );
+}
+
+/// ⌘B toggles the sidebar column; the rail drag resizes it. The
+/// persisted `herdr-t3:sidebar-open` flag is the contract; the
+/// topbar control's glyph patch (`PanelLeftClose` ↔ `PanelLeft`)
+/// proves the chrome state flipped in the painted frame.
+#[test]
+fn sidebar_toggle_and_rail_resize() {
+    let mut rig = ShellRig::new();
+    rig.pump(8);
+
+    // SidebarControl overlay: 28px control at ~(91,12) — its icon
+    // glyph is the painted open/closed affordance.
+    let control_patch = |rig: &ShellRig| -> u64 {
+        let mut n = 0u64;
+        for y in 10..42usize {
+            for x in 88..122usize {
+                let c = rig.rgb(x, y);
+                if c.0 as u32 + c.1 as u32 + c.2 as u32 > 60 {
+                    n += 1;
+                }
+            }
+        }
+        n
+    };
+    let open_patch = control_patch(&rig);
+
+    // ⌘B closes — flag persists false, glyph patch changes.
+    rig.press_chord('b');
+    rig.pump(4);
+    assert_eq!(stored_bool(&rig, "herdr-t3:sidebar-open"), Some(false));
+    let closed_patch = control_patch(&rig);
+    assert_ne!(
+        open_patch, closed_patch,
+        "sidebar toggle did not repaint the control glyph"
+    );
+
+    // ⌘B reopens — flag true, glyph returns to the open-state patch.
+    rig.press_chord('b');
+    rig.pump(4);
+    assert_eq!(stored_bool(&rig, "herdr-t3:sidebar-open"), Some(true));
+    assert_eq!(
+        control_patch(&rig),
+        open_patch,
+        "sidebar reopen did not restore the control glyph"
+    );
+
+    // Rail drag: the 16px strip centered on the sidebar's right edge
+    // (~x248..264); drag +60 → width ~316, persisted on release.
+    rig.drag((256.0, 400.0), (316.0, 400.0), 6);
+    let w = stored_f64(&rig, "herdr-t3:sidebar-width").expect("width not persisted");
+    assert!(
+        (w - 316.0).abs() <= 4.0,
+        "rail drag width {w}, expected ~316"
+    );
+}
+
+/// Window resize across `NARROW_PANEL_QUERY` (980px): docked panel →
+/// scrim + right-edge `Sheet`; growing back restores the dock.
+#[test]
+fn window_resize_narrow_sheet_transition() {
+    let mut rig = ShellRig::new();
+    rig.pump(8);
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines {
+            id: "machines".into(),
+        });
+    rig.pump(4);
+    assert!(panel_is_open(&rig));
+    let edge0 = rig.panel_border_x(WIN_W as u32).expect("docked border");
+
+    // Scrim probe: the brightest lit pixel in the canvas region — the
+    // `bg-background/60` scrim must dim whatever is underneath (the
+    // docked canvas is mostly #000, so a fixed probe point can be
+    // legitimately unchanged).
+    // Probe the workspace header strip — lit text/buttons the
+    // full-window scrim must dim (the canvas itself is #000 in this
+    // fixture, so a canvas probe can legitimately stay black).
+    let brightest = |rig: &ShellRig| -> ((usize, usize), (u8, u8, u8), u32) {
+        let mut best = ((0usize, 0usize), (0u8, 0u8, 0u8), 0u32);
+        for y in (8..48).step_by(2) {
+            for x in (300..500).step_by(2) {
+                let c = rig.rgb(x, y);
+                let sum = c.0 as u32 + c.1 as u32 + c.2 as u32;
+                if sum > best.2 {
+                    best = ((x, y), c, sum);
+                }
+            }
+        }
+        best
+    };
+    let (_probe_pos, _probe_rgb, probe_sum) = brightest(&rig);
+    assert!(probe_sum > 100, "no lit header pixel to probe");
+
+    // Shrink below 980 → narrow sheet.
+    rig.off = Offscreen::with_fonts(900.0, WIN_H, SCALE, &cpui::FontSet::default())
+        .expect("offscreen resize");
+    rig.pump(6);
+    // Header relayouts at 900px so the brightest pixel moves — the
+    // scrim contract is that the brightest lit pixel dims overall.
+    let (_pos2, _rgb2, sum2) = brightest(&rig);
+    assert!(
+        sum2 * 10 < probe_sum * 7,
+        "narrow scrim did not dim the header ({probe_sum} -> {sum2})"
+    );
+    // Sheet paints `bg-popover` at the right edge — brighter than the
+    // #000 docked background. At 900px the sheet is ~378px wide.
+    let sheet_px = rig.rgb(880, 400);
+    assert!(
+        sheet_px.0 + sheet_px.1 + sheet_px.2 > 25,
+        "sheet surface not painted at right edge: {sheet_px:?}"
+    );
+    // Store state is untouched by the mode switch (canonical keeps
+    // `isOpen` + surfaces; only the chrome changes).
+    assert!(panel_is_open(&rig), "narrow mode closed the panel store");
+
+    // Grow back → docked border returns at ~540 width (900→1200 regrow
+    // restores the stored width per `clampedWidth` parity).
+    rig.off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &cpui::FontSet::default())
+        .expect("offscreen regrow");
+    rig.pump(6);
+    let edge1 = rig
+        .panel_border_x(WIN_W as u32)
+        .expect("docked border after regrow");
+    assert_eq!(
+        edge0, edge1,
+        "panel edge did not restore after regrow ({edge0} -> {edge1})"
+    );
+    let (_, _, sum3) = brightest(&rig);
+    assert!(
+        (sum3 as i64 - probe_sum as i64).abs() <= 30,
+        "header did not restore after regrow ({probe_sum} -> {sum3})"
+    );
+}

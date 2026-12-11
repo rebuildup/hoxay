@@ -422,3 +422,11 @@ aria_click_reaches_the_containers_own_response` drives
 the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
 describe yet — they have no single handler `Id` to own.
 
+Twenty-ninth addition — `Resizable::reset_to` (hoxay #1015 L1b
+sidebar-rail parity): the canonical `SidebarRail` double-click resets
+the sidebar to its default width (`onDoubleClick={resetSidebarWidth}`),
+but the engine divider swallowed clicks without exposing them. The
+builder carries an optional reset size; when the divider response
+reports `double_clicked` (already computed by `Ui::respond`), the
+first-pane value resets before the keyboard/pointer math so a same-frame
+drag still wins. Default (`None`) preserves stock behavior.

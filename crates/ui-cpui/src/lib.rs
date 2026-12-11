@@ -21,10 +21,16 @@ pub mod checkpoints;
 pub mod components;
 #[path = "state/context_card.rs"]
 pub mod context_card;
+#[path = "chrome/context_card/layout.rs"]
+pub mod context_card_layout;
+#[path = "chrome/context_card/view.rs"]
+pub mod context_card_view;
 #[path = "plugins/agent/controls.rs"]
 pub mod controls;
 #[path = "plugins/agent/conversations.rs"]
 pub mod conversations;
+#[path = "chrome/details_card_items.rs"]
+pub mod details_card_items;
 #[path = "infra/forensics.rs"]
 pub mod forensics;
 #[path = "plugins/code/git.rs"]
@@ -41,6 +47,8 @@ pub mod identity;
 pub mod instance_lock;
 #[path = "plugins/agent/inbox.rs"]
 pub mod inbox;
+#[path = "chrome/inbox_view.rs"]
+pub mod inbox_view;
 #[path = "infra/local_storage.rs"]
 pub mod local_storage;
 #[path = "theme/lucide.rs"]

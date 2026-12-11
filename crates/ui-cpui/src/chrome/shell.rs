@@ -14,20 +14,21 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use cpui::{accesskit::Role, CursorIcon, Key, Sizing, Ui};
 use crate::lucide::Icon;
-use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot, TabInfo};
+use cpui::{accesskit::Role, CursorIcon, IconName, Key, Sizing, Ui};
+use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot, TabInfo, WorkspaceInfo};
 use serde_json::{Number, Value};
 use state_projections::notices::{AttentionTracker, NoticeStore};
 use state_projections::{
-    derive_workspace, next_pane_in_reading_order, pane_canvas_view, panel_focused_pane,
-    pane_title, workspace_title,
+    derive_workspace, next_pane_in_reading_order, pane_canvas_view, pane_title, panel_focused_pane,
+    workspace_title,
 };
 
 use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{aria_row, surface as aria_surface};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
+use crate::inbox_view::InboxView;
 use crate::mount::MountCx;
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
 use crate::router::{Router, ShellRoute};
@@ -141,6 +142,11 @@ pub struct ShellView {
     /// for the workspace `ContextCardTrigger`/card, persisted under
     /// `herdr-t3:context-card:v1`.
     context_cards: crate::context_card::ContextCardStore,
+    /// Inbox organize wiring (issue #1015) — `plugin_list`/`capability`/
+    /// `list` refresh chains per machine, settle/snooze/restore
+    /// mutations, and the one-shot #173 legacy migration; feeds the
+    /// sidebar's agent shelves and context-menu organize section.
+    inbox: InboxView,
 }
 
 /// Right-panel composition state — the Electron `RightPanel` docked
@@ -178,6 +184,20 @@ pub struct PanelState {
     /// the same one-frame lag.
     panel_handle_hover: bool,
     panel_handle_focus: bool,
+
+    /// In-flight chip drag-reorder (canonical HTML5 drag): press
+    /// origin + surface id; `active` once the pointer passes the 4px
+    /// threshold, `drop` is the live insert index.
+    panel_chip_drag: Option<PanelChipDrag>,
+}
+
+/// In-flight right-panel chip drag: surface id + press origin,
+/// activation threshold, and the live drop-insert index.
+struct PanelChipDrag {
+    id: String,
+    start_x: f32,
+    active: bool,
+    drop: Option<usize>,
 }
 
 /// In-flight right-panel edge drag: pointer origin + width at grab.
@@ -188,7 +208,11 @@ struct PanelDrag {
 
 impl PanelState {
     fn new() -> Self {
-        let mut store = RightPanelStore::load(crate::local_storage::LocalStorage::load());
+        Self::with_storage(crate::local_storage::LocalStorage::load())
+    }
+
+    fn with_storage(storage: crate::local_storage::LocalStorage) -> Self {
+        let mut store = RightPanelStore::load(storage);
         let storage = store.storage_mut();
         let panel_width = storage
             .get_json(PANEL_WIDTH_KEY)
@@ -213,6 +237,7 @@ impl PanelState {
             panel_chip_hover: None,
             panel_handle_hover: false,
             panel_handle_focus: false,
+            panel_chip_drag: None,
         };
         // §2.6 capture hook — `hoxay-cpui:capture-action` names an
         // interaction state the matrix legs photograph (menus/dialogs
@@ -305,6 +330,36 @@ impl ToastState {
             self.cx = MountCx::new(tokens(dark), dark);
             self.cx_dark = dark;
         }
+    }
+
+    /// Ad-hoc notice → `pushNotice` parity for non-attention sources
+    /// (inbox mutation/migration failures, automations mutation and
+    /// reconcile outcomes, #1015) — pushes a `notice-{seq}` toast
+    /// exactly like an attention draft.
+    fn push_notice(
+        &mut self,
+        kind: state_projections::notices::NoticeKind,
+        title: &str,
+        body: Option<String>,
+    ) {
+        let draft = state_projections::notices::NoticeDraft {
+            kind,
+            status: None,
+            agent: None,
+            title: title.to_string(),
+            body,
+            context: None,
+            action: None,
+        };
+        let id = self.store.push(draft);
+        if let Some(notice) = self.store.notices().iter().find(|n| n.id == id) {
+            let entry = toast_entry_for_notice(notice, now_ms());
+            self.manager.add(entry);
+        }
+    }
+
+    fn push_error(&mut self, title: &str, body: Option<String>) {
+        self.push_notice(state_projections::notices::NoticeKind::Error, title, body);
     }
 
     /// `observeSnapshotAttention` per machine on each snapshot batch —
@@ -511,7 +566,24 @@ fn toast_position(
 
 impl ShellView {
     pub fn new() -> Self {
-        let mut panel = PanelState::new();
+        Self::build(
+            PanelState::new(),
+            crate::local_storage::LocalStorage::load(),
+        )
+    }
+
+    /// Test constructor — every persisted store is in-memory so
+    /// parallel test rigs never share
+    /// `<config>/hoxay-cpui-ui-state.json` (same isolation contract as
+    /// `BridgeHost::isolated_for_test`).
+    pub fn new_for_test() -> Self {
+        Self::build(
+            PanelState::with_storage(crate::local_storage::LocalStorage::in_memory()),
+            crate::local_storage::LocalStorage::in_memory(),
+        )
+    }
+
+    fn build(mut panel: PanelState, cards_storage: crate::local_storage::LocalStorage) -> Self {
         let storage = panel.store.storage_mut();
         let sidebar_open = storage
             .get_json(SIDEBAR_OPEN_KEY)
@@ -538,9 +610,8 @@ impl ShellView {
             toasts: ToastState::new(),
             worktrees: WorktreeIndex::new(),
             sidebar_view,
-            context_cards: crate::context_card::ContextCardStore::load(
-                crate::local_storage::LocalStorage::load(),
-            ),
+            context_cards: crate::context_card::ContextCardStore::load(cards_storage),
+            inbox: InboxView::new(),
         }
     }
 
@@ -629,9 +700,26 @@ impl ShellView {
         let mut passthrough = Vec::new();
         let now = self.panel.now_ms();
         self.panel.data.poll(bridge, &mut passthrough, now);
+        // Inbox organize chains claim their `inb-` rpc_results out of
+        // the same passthrough, then lifecycle/refresh kickoff runs —
+        // `initInbox` parity (issue #1015).
+        self.inbox.poll_results(&mut passthrough, bridge);
+        self.inbox.sync(bridge, now);
         // `initSessions` lifecycle — machine-list prune + online
         // transitions (sessions.ts), once per frame beside the pump.
         self.panel.data.sessions_sync_machines(bridge, now);
+        // `initMcp` lifecycle — prune departed machines, refresh on
+        // online transitions / first sight (mcp.ts).
+        self.panel.data.mcp_sync_machines(bridge, now);
+        // `initUsage` lifecycle — same shape (usage.ts, #417).
+        self.panel.data.usage_sync_machines(bridge, now);
+        // `initAutomations` lifecycle — same shape (automations.ts, #362).
+        self.panel.data.automations_sync_machines(bridge, now);
+        // `initConversations` lifecycle — same shape (conversations.ts, #422).
+        self.panel.data.conversations_sync_machines(bridge, now);
+        // `initSecrets` lifecycle — machine transitions plus the
+        // 800 ms post-snapshot revalidation debounce (secrets.ts, #939).
+        self.panel.data.secrets_sync_machines(bridge, now);
         let (wt_results, rest): (Vec<_>, Vec<_>) = passthrough
             .into_iter()
             .partition(|f| f.id.starts_with(WT_ID_PREFIX));
@@ -654,6 +742,18 @@ impl ShellView {
             .and_then(|s| s.focused_workspace_id.clone())
             .unwrap_or_default();
         let scope = scope_key(&machine, &focused_workspace);
+        // `WorktreesSurface` unmount parity — the surface (and its
+        // `useState`, incl. the create-form fields in `cx.worktrees`)
+        // exists only while the right panel is open on this scope; a
+        // close or scope switch drops the host state. `right_panel`
+        // can't own this: it isn't called while closed.
+        let live_scope = if self.panel.store.get(&scope).is_open {
+            scope.as_str()
+        } else {
+            ""
+        };
+        self.panel.data.worktrees_retain_scope(live_scope);
+        self.panel.cx.worktrees.retain(|k, _| k == live_scope);
         // #990 live-device proof hooks — both env-gated and inert in
         // normal runs. `HOXAY_CPUI_OPEN_SURFACE=sessions` docks the
         // sessions surface for the focused scope; `HOXAY_CPUI_
@@ -762,6 +862,7 @@ impl ShellView {
             sidebar_drag,
             sidebar_rail_hover,
             panel,
+            inbox,
             context_cards,
             ..
         } = self;
@@ -801,6 +902,7 @@ impl ShellView {
                             &machine,
                             active_route,
                             &self.worktrees,
+                            inbox,
                             confirm_close_ws,
                         );
                     });
@@ -825,6 +927,7 @@ impl ShellView {
                     is_settings,
                     dark,
                     panel_max_w,
+                    row_w,
                     narrow_panel,
                     frame_area_w,
                     frame_area_h,
@@ -845,6 +948,7 @@ impl ShellView {
                     is_settings,
                     dark,
                     panel_max_w,
+                    row_w,
                     narrow_panel,
                     frame_area_w,
                     frame_area_h,
@@ -854,6 +958,18 @@ impl ShellView {
                 );
             }
         });
+        // Agent-row organize mutations — the context-menu item closures
+        // queue `InboxAction`s (they can't hold `&mut`); drained here
+        // into `inboxOrganize` (`plugin_call` + refresh, #1015).
+        for action in self.sidebar_view.take_inbox_actions() {
+            inbox.organize(
+                bridge,
+                &action.machine,
+                &action.pane_id,
+                &action.action,
+                action.snooze_spec.as_deref(),
+            );
+        }
         // `⋯` pane-actions dropdown — anchored below the trigger's rect
         // (`align="end"`). Reads the transient `MountCx::pane_menu` the
         // trigger set on click. Rendered before the `self.panel`/`bridge`
@@ -987,32 +1103,40 @@ impl ShellView {
             // controls-left ≈ traffic-light inset (90) on macOS,
             // safe-area+12 elsewhere; +1 for `ml-px`. y centers the
             // 28px control in the 52px topbar row.
-            let controls_left = if cfg!(target_os = "macos") { 90.0 } else { 12.0 };
+            let controls_left = if cfg!(target_os = "macos") {
+                90.0
+            } else {
+                12.0
+            };
             let trigger_x = controls_left + 1.0;
             let trigger_y = (HEADER_HEIGHT - TITLEBAR_CONTROL_PX) / 2.0;
-            ui.overlay(cpui::Place::At(trigger_x, trigger_y)).children(|ui| {
-                let (_, r) = aria_row(ui, Role::Button, "Toggle sidebar")
-                    .w(TITLEBAR_CONTROL_PX)
-                    .h(TITLEBAR_CONTROL_PX)
-                    .items_center()
-                    .justify_center()
-                    .rounded(6.0)
-                    .hover(move |s| s.bg(hover_bg))
-                    .children_with_response(|ui| {
-                        let name = if sidebar_open {
-                            Icon::PanelLeftClose
-                        } else {
-                            Icon::PanelLeft
-                        };
-                        icon(ui, name, 16.0, icon_fg);
-                    });
-                if r.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if r.clicked() {
-                    *pending.borrow_mut() = true;
-                }
-            });
+            ui.overlay(cpui::Place::At(trigger_x, trigger_y))
+                .children(|ui| {
+                    let (_, r) = aria_row(ui, Role::Button, "Toggle sidebar")
+                        .w(TITLEBAR_CONTROL_PX)
+                        .h(TITLEBAR_CONTROL_PX)
+                        .items_center()
+                        .justify_center()
+                        .rounded(6.0)
+                        .hover(move |s| s.bg(hover_bg))
+                        .children_with_response(|ui| {
+                            let name = if sidebar_open {
+                                Icon::PanelLeftClose
+                            } else {
+                                Icon::PanelLeft
+                            };
+                            icon(ui, name, 16.0, icon_fg);
+                        });
+                    if r.hovered() {
+                        ui.set_cursor(CursorIcon::Pointer);
+                    }
+                    if r.clicked() {
+                        *pending.borrow_mut() = true;
+                    }
+                    // Canonical `TooltipPopup side="bottom"` —
+                    // engine-native tooltip (rest delay + warm re-show).
+                    ui.tooltip(&r, "Toggle main sidebar (⌘B)");
+                });
         }
         // Drain the SidebarControl toggle request into `toggle_sidebar`.
         if *self.sidebar_toggle_pending.borrow() {
@@ -1060,6 +1184,34 @@ impl ShellView {
         // The stack position is the persisted notifications setting
         // (`useNotificationPosition` parity): read through the shared
         // `LocalStorage` each frame so a settings write applies live.
+        // Inbox failure notices → toast pipeline (`pushNotice` parity).
+        for (title, body) in self.inbox.take_notices() {
+            self.toasts.push_error(&title, body);
+        }
+        // Automations mutation/reconcile `pushNotice` outcomes.
+        for (kind, title, body) in self.panel.data.take_automations_notices() {
+            let kind = match kind {
+                "info" => state_projections::notices::NoticeKind::Info,
+                _ => state_projections::notices::NoticeKind::Error,
+            };
+            self.toasts.push_notice(kind, &title, body);
+        }
+        // Conversations `Index now` `pushNotice` outcomes.
+        for (kind, title, body) in self.panel.data.take_conversations_notices() {
+            let kind = match kind {
+                "info" => state_projections::notices::NoticeKind::Info,
+                _ => state_projections::notices::NoticeKind::Error,
+            };
+            self.toasts.push_notice(kind, &title, body);
+        }
+        // Context-card `runScript` `pushNotice` outcomes.
+        for (kind, title, body) in self.panel.data.take_card_notices() {
+            let kind = match kind {
+                "info" => state_projections::notices::NoticeKind::Info,
+                _ => state_projections::notices::NoticeKind::Error,
+            };
+            self.toasts.push_notice(kind, &title, body);
+        }
         let toast_position = toast_position(self.panel.store.storage());
         self.toasts.frame(
             ui,
@@ -1115,6 +1267,14 @@ fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
     ui.canvas(size, size).paint(move |p| {
         let (data, width) = icon.strokes();
         p.icon_strokes(data, width, cpui::Rect::new(0.0, 0.0, size, size), color);
+    });
+}
+
+/// cpui `IconName` glyph painter — the context-card view's icon set
+/// predates the lucide migration; kept until its icon ledger lands.
+pub(crate) fn icon_name(ui: &mut Ui<'_>, name: IconName, size: f32, color: cpui::Color) {
+    ui.canvas(size, size).paint(move |p| {
+        p.icon(name, cpui::Rect::new(0.0, 0.0, size, size), color);
     });
 }
 
@@ -1256,6 +1416,7 @@ fn content_region(
     is_settings: bool,
     dark: bool,
     panel_max_w: f32,
+    row_w: f32,
     narrow_panel: bool,
     frame_area_w: f32,
     frame_area_h: f32,
@@ -1263,8 +1424,21 @@ fn content_region(
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
 ) {
-    ui.row().w_fill().h_fill().children(|ui| {
-        ui.column().w_fill().h_fill().children(|ui| {
+    // `ContextCardTrigger` anchor rect — written by the header, read by
+    // the card render below (the popover-mode anchor).
+    let trigger_rect_cell = std::cell::Cell::new(None::<cpui::Rect>);
+    // `w(row_w)` — the contract chrome math (`win_w - sidebar_block`)
+    // already fixes this row's width. `w_fill` lets the engine size the
+    // row to its content minimum instead: the canvas column's merged
+    // header/pane chrome has ~410px min-content, which overflows the
+    // 360px sibling reserve and pushes the docked panel past the
+    // window's right edge at `panel_max_w` (#1015 real-op proof).
+    ui.row().w(row_w).h_fill().children(|ui| {
+        // `min-w-0`: the canvas column must be allowed to shrink to the
+        // panel contract's 360px sibling reserve — the layout engine
+        // otherwise floors it at min-content and the docked panel
+        // overflows the window's right edge at `panel_max_w`.
+        ui.column().w_fill().h_fill().min_w(0.0).children(|ui| {
             if !is_settings {
                 workspace_header(
                     ui,
@@ -1275,24 +1449,90 @@ fn content_region(
                     worktrees,
                     context_cards,
                     &mut panel.cx,
+                    &trigger_rect_cell,
                 );
             }
             if is_settings {
                 settings_panel(ui);
             } else {
-                pane_grid(
-                    ui,
-                    bridge,
-                    WorkspaceCtx {
-                        machine,
-                        snapshot,
-                        workspace_id,
-                    },
-                    host,
-                    frame_area_w,
-                    frame_area_h,
-                    router,
+                // The canvas container the inline card positions in —
+                // the TS `canvasAreaRef` ResizeObserver analog.
+                let (_, canvas_resp) = ui.column().w_fill().h_fill().children_with_response(|ui| {
+                    pane_grid(
+                        ui,
+                        bridge,
+                        WorkspaceCtx {
+                            machine,
+                            snapshot,
+                            workspace_id,
+                        },
+                        host,
+                        frame_area_w,
+                        frame_area_h,
+                        router,
+                    );
+                });
+                // `WorkspaceContextCard` — rendered while the persisted
+                // per-scope open flag is set and a focused pane exists.
+                // The scope keys off the workspace *record* id, matching
+                // the header trigger's scope exactly.
+                let view = derive_workspace(snapshot, workspace_id);
+                let card_scope = format!(
+                    "{machine}\n{}",
+                    view.workspace
+                        .and_then(|w| w.workspace_id.as_deref())
+                        .unwrap_or("")
                 );
+                if context_cards.snapshot(&card_scope).open {
+                    if let Some(focused) = view.focused_pane {
+                        if let Some(anchor) = trigger_rect_cell.get() {
+                            let agents: Vec<protocol_codec::AgentInfo> =
+                                snapshot.and_then(|s| s.agents.clone()).unwrap_or_default();
+                            let focused_agent = agents
+                                .iter()
+                                .find(|a| a.pane_id.as_deref() == focused.pane_id.as_deref())
+                                .cloned();
+                            let machine_label = bridge
+                                .machines
+                                .iter()
+                                .find(|m| m.id.as_deref() == Some(machine))
+                                .and_then(|m| m.label.clone().or_else(|| m.id.clone()))
+                                .unwrap_or_else(|| machine.to_string());
+                            let ws_id = view
+                                .workspace
+                                .and_then(|w| w.workspace_id.as_deref())
+                                .unwrap_or("");
+                            let branch = worktrees.branch(machine, ws_id).map(str::to_string);
+                            let input = crate::context_card_view::ContextCardInput {
+                                machine,
+                                machine_label: &machine_label,
+                                show_machine: bridge.machines.len() > 1,
+                                pane: focused,
+                                agent: focused_agent.as_ref(),
+                                workspace: view.workspace,
+                                branch: branch.as_deref(),
+                                agents: &agents,
+                                scope: &card_scope,
+                            };
+                            let now = panel.now_ms();
+                            let close_requested = std::cell::Cell::new(false);
+                            crate::context_card_view::workspace_context_card(
+                                ui,
+                                bridge,
+                                panel,
+                                &input,
+                                canvas_resp.rect(),
+                                anchor,
+                                dark,
+                                now,
+                                &close_requested,
+                            );
+                            if close_requested.get() {
+                                context_cards.set_open(&card_scope, false);
+                            }
+                        }
+                    }
+                }
             }
         });
         // Right panel: the panel column with its overlaid edge-drag
@@ -1390,6 +1630,7 @@ fn workspace_header(
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
     cx: &mut MountCx,
+    trigger_rect_out: &std::cell::Cell<Option<cpui::Rect>>,
 ) {
     let theme = ui.theme();
     let view = derive_workspace(snapshot, workspace_id);
@@ -1406,6 +1647,11 @@ fn workspace_header(
     ui.row()
         .w_fill()
         .h(HEADER_HEIGHT)
+        .min_w(0.0)
+        // Canonical header is `min-w-0` + truncating children: a clipped
+        // row reports zero min-content to the layout engine, so the
+        // canvas column can reach the panel contract's 360px reserve.
+        .overflow_hidden()
         .px(px)
         .gap(12.0)
         .items_center()
@@ -1467,22 +1713,14 @@ fn workspace_header(
                             // Canonical: title `min-w-0 truncate`,
                             // agent `min-w-0 max-w-28 shrink truncate`
                             // (agent metadata yields width first).
-                            ui.row()
-                                .min_w(0.0)
-                                .items_center()
-                                .gap(6.0)
-                                .children(|ui| {
-                                    ui.text(focused_title).truncate();
-                                    if !agent_name.is_empty() {
-                                        ui.row()
-                                            .max_w(112.0)
-                                            .overflow_hidden()
-                                            .children(|ui| {
-                                                ui.text(format!("· {agent_name}"))
-                                                    .truncate();
-                                            });
-                                    }
-                                });
+                            ui.row().min_w(0.0).items_center().gap(6.0).children(|ui| {
+                                ui.text(focused_title).truncate();
+                                if !agent_name.is_empty() {
+                                    ui.row().max_w(112.0).overflow_hidden().children(|ui| {
+                                        ui.text(format!("· {agent_name}")).truncate();
+                                    });
+                                }
+                            });
                             if focused_pane.is_some() && known_agent_status(&status) {
                                 crate::components::agent_status::render_badge(
                                     ui,
@@ -1557,9 +1795,7 @@ fn workspace_header(
                         ("down", Icon::Rows2, "Split down"),
                     ] {
                         let enabled = view.focused_pane.is_some();
-                        let pane_id = view
-                            .focused_pane
-                            .and_then(|p| p.pane_id.clone());
+                        let pane_id = view.focused_pane.and_then(|p| p.pane_id.clone());
                         let m = machine.to_string();
                         let dir = direction.to_string();
                         header_icon_button(ui, icon_name, label, enabled, move || {
@@ -1607,6 +1843,41 @@ fn workspace_header(
                 }
                 if card_enabled && card_resp.clicked() {
                     context_cards.toggle(&card_scope);
+                }
+
+                // `ContextCardTrigger` (issue #390) — canonical
+                // `Button size="icon-sm"` toggling the per-scope
+                // `contextCardStore` open flag; `variant` flips
+                // ghost → secondary while open, `disabled` without a
+                // focused pane. Always rendered (not `sm:`-gated).
+                {
+                    let card_scope = format!("{machine}\n{ws_id}");
+                    let card_open = context_cards.snapshot(&card_scope).open;
+                    let card_enabled = view.focused_pane.is_some();
+                    let card_row = ui
+                        .row()
+                        .w(TITLEBAR_CONTROL_PX)
+                        .h(TITLEBAR_CONTROL_PX)
+                        .items_center()
+                        .justify_center()
+                        .rounded(6.0)
+                        .when(card_open, |r| r.bg(theme.secondary))
+                        .when(card_enabled, |r| r.hover(|s| s.bg(theme.muted)))
+                        .when(!card_enabled, |r| r.opacity(0.5));
+                    let (_, card_resp) = card_row.children_with_response(|ui| {
+                        icon(ui, Icon::Info, 16.0, theme.muted_foreground);
+                    });
+                    if card_enabled && card_resp.hovered() {
+                        ui.set_cursor(CursorIcon::Pointer);
+                    }
+                    if card_enabled && card_resp.clicked() {
+                        context_cards.toggle(&card_scope);
+                    }
+                    // Stash the trigger rect for the card's popover-mode
+                    // anchor (`contextCardStore.anchors` analog — the TS
+                    // registers the element; cpui passes rects).
+                    trigger_rect_out.set(Some(card_resp.rect()));
+                    ui.tooltip(&card_resp, "Context");
                 }
 
                 // Overflow "⋯" trigger — canonical opens the pane-actions
@@ -1698,7 +1969,7 @@ fn pane_actions_menu(
         // Canonical `DropdownMenuContent width="content"` — `w-max
         // min-w-0`: shrink to the widest item, no floor.
         aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
-        ui.column()
+            ui.column()
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
@@ -2058,24 +2329,22 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
         let tip_label = lines.first().map(|(t, _)| t.clone()).unwrap_or_default();
         ui.stack().children(|ui| {
             ui.column()
-            .max_w(256.0)
-            .rounded(6.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .px(8.0)
-            .py(4.0)
-            .gap(2.0)
-            .children(|ui| {
-                for (text, muted) in lines {
-                    ui.text(text)
-                        .text_size(12.0)
-                        .text_color(if muted {
+                .max_w(256.0)
+                .rounded(6.0)
+                .border(1.0, t.dropdown_glass_border)
+                .bg(t.dropdown_glass)
+                .px(8.0)
+                .py(4.0)
+                .gap(2.0)
+                .children(|ui| {
+                    for (text, muted) in lines {
+                        ui.text(text).text_size(12.0).text_color(if muted {
                             theme.muted_foreground
                         } else {
                             theme.foreground
                         });
-                }
-            });
+                    }
+                });
             ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
                 .aria_role(Role::Tooltip)
                 .aria_label(tip_label)
@@ -2133,102 +2402,125 @@ fn tab_context_menu(
         // Canonical `ContextMenuContent` — `w-max min-w-40`: content
         // width with a 160px floor.
         aria_surface(ui, Role::Menu, "Tab actions", true, false, |ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                let mut item =
-                    |ui: &mut Ui<'_>,
-                     icon_name: Option<Icon>,
-                     label: &str,
-                     enabled: bool,
-                     destructive: bool,
-                     on_click: Option<Box<dyn FnOnce()>>| {
-                        let fg = if destructive {
-                            t.destructive
-                        } else {
-                            t.foreground
-                        };
-                        let has_icon = icon_name.is_some();
-                        let icon_color =
-                            (if destructive { t.destructive } else { t.muted_foreground })
-                                .alpha(0.8);
-                        let (_, r) = aria_row(ui, Role::MenuItem, label)
-                            .min_h(28.0)
-                            .w_fill()
-                            .items_center()
-                            .rounded(4.0)
-                            .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                            .when(!has_icon, |x| x.px(8.0))
-                            .when(enabled, |x| x.hover(|s| s.bg(t.accent)))
-                            .when(!enabled, |x| x.opacity(0.5))
-                            .disabled(!enabled)
-                            .children_with_response(|ui| {
-                                if let Some(name) = icon_name {
-                                    icon(ui, name, 16.0, icon_color);
-                                }
-                                ui.text(label.to_string()).text_size(14.0).text_color(fg);
-                            });
-                        if enabled && r.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        if enabled && r.clicked() {
-                            if let Some(f) = on_click {
-                                f();
+            ui.column()
+                .min_w(160.0)
+                .rounded(8.0)
+                .border(1.0, t.dropdown_glass_border)
+                .bg(t.dropdown_glass)
+                .p(4.0)
+                .children(|ui| {
+                    let mut item =
+                        |ui: &mut Ui<'_>,
+                         icon_name: Option<Icon>,
+                         label: &str,
+                         enabled: bool,
+                         destructive: bool,
+                         on_click: Option<Box<dyn FnOnce()>>| {
+                            let fg = if destructive {
+                                t.destructive
+                            } else {
+                                t.foreground
+                            };
+                            let has_icon = icon_name.is_some();
+                            let icon_color = (if destructive {
+                                t.destructive
+                            } else {
+                                t.muted_foreground
+                            })
+                            .alpha(0.8);
+                            let (_, r) = aria_row(ui, Role::MenuItem, label)
+                                .min_h(28.0)
+                                .w_fill()
+                                .items_center()
+                                .rounded(4.0)
+                                .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
+                                .when(!has_icon, |x| x.px(8.0))
+                                .when(enabled, |x| x.hover(|s| s.bg(t.accent)))
+                                .when(!enabled, |x| x.opacity(0.5))
+                                .disabled(!enabled)
+                                .children_with_response(|ui| {
+                                    if let Some(name) = icon_name {
+                                        icon(ui, name, 16.0, icon_color);
+                                    }
+                                    ui.text(label.to_string()).text_size(14.0).text_color(fg);
+                                });
+                            if enabled && r.hovered() {
+                                ui.set_cursor(CursorIcon::Pointer);
                             }
-                            cx.tab_menu = None;
-                        }
+                            if enabled && r.clicked() {
+                                if let Some(f) = on_click {
+                                    f();
+                                }
+                                cx.tab_menu = None;
+                            }
+                        };
+                    let rpc = |method: &str, params: serde_json::Value| {
+                        let (m, method, params) = (m.clone(), method.to_string(), params);
+                        Box::new(move || {
+                            let _ = bridge.rpc(&m, &method, params);
+                        }) as Box<dyn FnOnce()>
                     };
-                let rpc = |method: &str, params: serde_json::Value| {
-                    let (m, method, params) = (m.clone(), method.to_string(), params);
-                    Box::new(move || {
-                        let _ = bridge.rpc(&m, &method, params);
-                    }) as Box<dyn FnOnce()>
-                };
 
-                // Focus tab — disabled on the already-selected tab.
-                item(ui, Some(Icon::MousePointerClick), "Focus tab", !selected, false, {
-                    let (m2, tid2) = (m.clone(), tid.clone());
-                    Some(Box::new(move || {
-                        bridge.focus_tab(&m2, &tid2);
-                    }))
+                    // Focus tab — disabled on the already-selected tab.
+                    item(
+                        ui,
+                        Some(Icon::MousePointerClick),
+                        "Focus tab",
+                        !selected,
+                        false,
+                        {
+                            let (m2, tid2) = (m.clone(), tid.clone());
+                            Some(Box::new(move || {
+                                bridge.focus_tab(&m2, &tid2);
+                            }))
+                        },
+                    );
+                    // Rename… — opens the shared `RenameDialog` via
+                    // `bridge.rename` (label from the tab's own info).
+                    item(ui, Some(Icon::Pencil), "Rename…", true, false, {
+                        let tab_label = view
+                            .tabs
+                            .iter()
+                            .find(|t| t.tab_id.as_deref() == Some(tab_id))
+                            .and_then(|t| t.label.clone())
+                            .unwrap_or_default();
+                        let rn = bridge.rename.clone();
+                        let (m3, t3, l3) = (m.clone(), tid.clone(), tab_label);
+                        Some(Box::new(move || {
+                            *rn.borrow_mut() = Some(("tab".to_string(), t3, l3, m3));
+                        }))
+                    });
+                    // Move left/right — `tab.move` pre-removal insert_index.
+                    let idx = index.unwrap_or(0);
+                    item(ui, Some(Icon::ChevronLeft), "Move left", idx > 0, false, {
+                        let p =
+                            serde_json::json!({"tab_id":tid,"insert_index":idx.saturating_sub(1)});
+                        Some(rpc("tab.move", p))
+                    });
+                    item(
+                        ui,
+                        Some(Icon::ChevronRight),
+                        "Move right",
+                        index.is_some() && !last,
+                        false,
+                        {
+                            let p = serde_json::json!({"tab_id":tid,"insert_index":idx + 2});
+                            Some(rpc("tab.move", p))
+                        },
+                    );
+                    ui.column()
+                        .h(9.0)
+                        .w_fill()
+                        .px(8.0)
+                        .justify_center()
+                        .children(|ui| {
+                            ui.column().h(1.0).w_fill().bg(t.border);
+                        });
+                    item(ui, Some(Icon::X), "Close tab", true, true, {
+                        let p = serde_json::json!({"tab_id":tid});
+                        Some(rpc("tab.close", p))
+                    });
                 });
-                // Rename… — opens the shared `RenameDialog` via
-                // `bridge.rename` (label from the tab's own info).
-                item(ui, Some(Icon::Pencil), "Rename…", true, false, {
-                    let tab_label = view
-                        .tabs
-                        .iter()
-                        .find(|t| t.tab_id.as_deref() == Some(tab_id))
-                        .and_then(|t| t.label.clone())
-                        .unwrap_or_default();
-                    let rn = bridge.rename.clone();
-                    let (m3, t3, l3) = (m.clone(), tid.clone(), tab_label);
-                    Some(Box::new(move || {
-                        *rn.borrow_mut() = Some(("tab".to_string(), t3, l3, m3));
-                    }))
-                });
-                // Move left/right — `tab.move` pre-removal insert_index.
-                let idx = index.unwrap_or(0);
-                item(ui, Some(Icon::ChevronLeft), "Move left", idx > 0, false, {
-                    let p = serde_json::json!({"tab_id":tid,"insert_index":idx.saturating_sub(1)});
-                    Some(rpc("tab.move", p))
-                });
-                item(ui, Some(Icon::ChevronRight), "Move right", index.is_some() && !last, false, {
-                    let p = serde_json::json!({"tab_id":tid,"insert_index":idx + 2});
-                    Some(rpc("tab.move", p))
-                });
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
-                item(ui, Some(Icon::X), "Close tab", true, true, {
-                    let p = serde_json::json!({"tab_id":tid});
-                    Some(rpc("tab.close", p))
-                });
-            });
         });
     });
 }
@@ -2274,7 +2566,7 @@ fn pane_context_menu(
         // Canonical `ContextMenuContent` — `w-max min-w-40`: content
         // width with a 160px floor.
         aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
-        ui.column()
+            ui.column()
             .min_w(160.0)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
@@ -2431,74 +2723,89 @@ fn rename_dialog(
                 let mut cancelled = false;
                 let dialog_label = format!("Rename {kind}");
                 aria_surface(ui, Role::Dialog, &dialog_label, true, false, |ui| {
-                ui.column()
-                    .w(360.0)
-                    .rounded(10.0)
-                    .border(1.0, t.border)
-                    .bg(t.popover)
-                    .p(16.0)
-                    .gap(10.0)
-                    .children(|ui| {
-                        ui.text(format!("Rename {kind}"))
-                            .text_size(15.0)
-                            .font_medium()
-                            .text_color(t.foreground);
-                        ui.text(format!("Shown in the {kind} list and tab strip."))
-                            .text_size(12.0)
-                            .text_color(t.muted_foreground);
-                        // Editable draft via rename_draft RefCell —
-                        // scoped borrow_mut + drop (git_surface pattern).
-                        {
-                            let mut value = bridge.rename_draft.borrow_mut();
-                            let el = ui.text_input(&mut value).w_fill().placeholder("Name");
-                            drop(el);
-                        }
-                        // Enter submits, Escape cancels.
-                        let pressed = ui.input().keys.clone();
-                        if pressed.contains(&Key::Enter) {
-                            submitted = true;
-                        }
-                        if pressed.contains(&Key::Escape) {
-                            cancelled = true;
-                        }
-                        ui.row().justify_end().gap(8.0).children(|ui| {
-                            let mut btn = |ui: &mut Ui<'_>,
-                                           label: &str,
-                                           primary: bool,
-                                           act: &str| {
-                                let (_, r) = aria_row(ui, Role::Button, label)
-                                    .h(30.0)
-                                    .px(12.0)
-                                    .items_center()
-                                    .rounded(6.0)
-                                    .when(primary, |x| x.bg(t.primary).hover(|s| s.bg(t.primary)))
-                                    .when(!primary, |x| {
-                                        x.border(1.0, t.border).hover(|s| s.bg(t.muted))
-                                    })
-                                    .children_with_response(|ui| {
-                                        ui.text(label.to_string()).text_size(13.0).text_color(
-                                            if primary {
-                                                t.primary_foreground
-                                            } else {
-                                                t.foreground
-                                            },
-                                        );
-                                    });
-                                if r.hovered() {
-                                    ui.set_cursor(CursorIcon::Pointer);
-                                }
-                                if r.clicked() {
-                                    if act == "save" {
-                                        submitted = true;
-                                    } else {
-                                        cancelled = true;
-                                    }
-                                }
+                    ui.column()
+                        .w(360.0)
+                        .rounded(10.0)
+                        .border(1.0, t.border)
+                        .bg(t.popover)
+                        .p(16.0)
+                        .gap(10.0)
+                        .children(|ui| {
+                            ui.text(format!("Rename {kind}"))
+                                .text_size(15.0)
+                                .font_medium()
+                                .text_color(t.foreground);
+                            ui.text(format!("Shown in the {kind} list and tab strip."))
+                                .text_size(12.0)
+                                .text_color(t.muted_foreground);
+                            // Editable draft via rename_draft RefCell —
+                            // scoped borrow_mut + drop (git_surface pattern).
+                            // Canonical focuses (and selects) the input on
+                            // open — claim focus once per dialog session;
+                            // the select-all tail is a recorded gap (cpui
+                            // has no programmatic selection).
+                            let input_resp = {
+                                let mut value = bridge.rename_draft.borrow_mut();
+                                ui.text_input(&mut value)
+                                    .w_fill()
+                                    .placeholder("Name")
+                                    .response()
                             };
-                            btn(ui, "Cancel", false, "cancel");
-                            btn(ui, "Save", true, "save");
+                            let claimed = ui.local(("rename-dialog-autofocus", kind, id), || false);
+                            if !claimed && !input_resp.focused() {
+                                ui.focus(&input_resp);
+                            }
+                            ui.local_mut(
+                                ("rename-dialog-autofocus", kind, id),
+                                || false,
+                                |v| *v = true,
+                            );
+                            // Enter submits, Escape cancels.
+                            let pressed = ui.input().keys.clone();
+                            if pressed.contains(&Key::Enter) {
+                                submitted = true;
+                            }
+                            if pressed.contains(&Key::Escape) {
+                                cancelled = true;
+                            }
+                            ui.row().justify_end().gap(8.0).children(|ui| {
+                                let mut btn =
+                                    |ui: &mut Ui<'_>, label: &str, primary: bool, act: &str| {
+                                        let (_, r) = aria_row(ui, Role::Button, label)
+                                            .h(30.0)
+                                            .px(12.0)
+                                            .items_center()
+                                            .rounded(6.0)
+                                            .when(primary, |x| {
+                                                x.bg(t.primary).hover(|s| s.bg(t.primary))
+                                            })
+                                            .when(!primary, |x| {
+                                                x.border(1.0, t.border).hover(|s| s.bg(t.muted))
+                                            })
+                                            .children_with_response(|ui| {
+                                                ui.text(label.to_string())
+                                                    .text_size(13.0)
+                                                    .text_color(if primary {
+                                                        t.primary_foreground
+                                                    } else {
+                                                        t.foreground
+                                                    });
+                                            });
+                                        if r.hovered() {
+                                            ui.set_cursor(CursorIcon::Pointer);
+                                        }
+                                        if r.clicked() {
+                                            if act == "save" {
+                                                submitted = true;
+                                            } else {
+                                                cancelled = true;
+                                            }
+                                        }
+                                    };
+                                btn(ui, "Cancel", false, "cancel");
+                                btn(ui, "Save", true, "save");
+                            });
                         });
-                    });
                 });
                 if submitted {
                     let label_new = bridge.rename_draft.borrow().trim().to_string();
@@ -2561,81 +2868,81 @@ fn pane_message_dialog(
                 let mut sent = false;
                 let mut cancelled = false;
                 aria_surface(ui, Role::Dialog, title, true, false, |ui| {
-                ui.column()
-                    .w(380.0)
-                    .rounded(10.0)
-                    .border(1.0, t.border)
-                    .bg(t.popover)
-                    .p(16.0)
-                    .gap(10.0)
-                    .children(|ui| {
-                        ui.text(title)
-                            .text_size(15.0)
-                            .font_medium()
-                            .text_color(t.foreground);
-                        ui.text(desc).text_size(12.0).text_color(t.muted_foreground);
-                        // Editable draft via message_text RefCell — same
-                        // scoped borrow_mut + drop pattern as
-                        // `git_surface::area_input` (the input persists
-                        // through MountCx ordinal state).
-                        {
-                            let mut value = bridge.message_text.borrow_mut();
-                            let el = ui
-                                .textarea(&mut value)
-                                .placeholder(placeholder)
-                                .w_fill()
-                                .min_h(96.0);
-                            drop(el);
-                        }
-                        // Cmd/Ctrl+Enter submits, Escape cancels.
-                        let pressed = ui.input().keys.clone();
-                        let cmd = ui.input().command || ui.input().ctrl;
-                        if pressed.contains(&Key::Enter) && cmd {
-                            sent = true;
-                        }
-                        if pressed.contains(&Key::Escape) {
-                            cancelled = true;
-                        }
-                        ui.row().justify_end().gap(8.0).children(|ui| {
-                            let mut btn =
-                                |ui: &mut Ui<'_>, label: &str, primary: bool, is_send: bool| {
-                                    let enabled =
-                                        !is_send || !bridge.message_text.borrow().trim().is_empty();
-                                    let (_, r) = aria_row(ui, Role::Button, label)
-                                        .h(30.0)
-                                        .px(12.0)
-                                        .items_center()
-                                        .rounded(6.0)
-                                        .when(primary, |x| x.bg(t.primary))
-                                        .when(!primary, |x| {
-                                            x.border(1.0, t.border).hover(|s| s.bg(t.muted))
-                                        })
-                                        .when(!enabled, |x| x.opacity(0.5))
-                                        .disabled(!enabled)
-                                        .children_with_response(|ui| {
-                                            ui.text(label.to_string()).text_size(13.0).text_color(
-                                                if primary {
-                                                    t.primary_foreground
-                                                } else {
-                                                    t.foreground
-                                                },
-                                            );
-                                        });
-                                    if enabled && r.hovered() {
-                                        ui.set_cursor(CursorIcon::Pointer);
-                                    }
-                                    if enabled && r.clicked() {
-                                        if is_send {
-                                            sent = true;
-                                        } else {
-                                            cancelled = true;
+                    ui.column()
+                        .w(380.0)
+                        .rounded(10.0)
+                        .border(1.0, t.border)
+                        .bg(t.popover)
+                        .p(16.0)
+                        .gap(10.0)
+                        .children(|ui| {
+                            ui.text(title)
+                                .text_size(15.0)
+                                .font_medium()
+                                .text_color(t.foreground);
+                            ui.text(desc).text_size(12.0).text_color(t.muted_foreground);
+                            // Editable draft via message_text RefCell — same
+                            // scoped borrow_mut + drop pattern as
+                            // `git_surface::area_input` (the input persists
+                            // through MountCx ordinal state).
+                            {
+                                let mut value = bridge.message_text.borrow_mut();
+                                let el = ui
+                                    .textarea(&mut value)
+                                    .placeholder(placeholder)
+                                    .w_fill()
+                                    .min_h(96.0);
+                                drop(el);
+                            }
+                            // Cmd/Ctrl+Enter submits, Escape cancels.
+                            let pressed = ui.input().keys.clone();
+                            let cmd = ui.input().command || ui.input().ctrl;
+                            if pressed.contains(&Key::Enter) && cmd {
+                                sent = true;
+                            }
+                            if pressed.contains(&Key::Escape) {
+                                cancelled = true;
+                            }
+                            ui.row().justify_end().gap(8.0).children(|ui| {
+                                let mut btn =
+                                    |ui: &mut Ui<'_>, label: &str, primary: bool, is_send: bool| {
+                                        let enabled = !is_send
+                                            || !bridge.message_text.borrow().trim().is_empty();
+                                        let (_, r) = aria_row(ui, Role::Button, label)
+                                            .h(30.0)
+                                            .px(12.0)
+                                            .items_center()
+                                            .rounded(6.0)
+                                            .when(primary, |x| x.bg(t.primary))
+                                            .when(!primary, |x| {
+                                                x.border(1.0, t.border).hover(|s| s.bg(t.muted))
+                                            })
+                                            .when(!enabled, |x| x.opacity(0.5))
+                                            .disabled(!enabled)
+                                            .children_with_response(|ui| {
+                                                ui.text(label.to_string())
+                                                    .text_size(13.0)
+                                                    .text_color(if primary {
+                                                        t.primary_foreground
+                                                    } else {
+                                                        t.foreground
+                                                    });
+                                            });
+                                        if enabled && r.hovered() {
+                                            ui.set_cursor(CursorIcon::Pointer);
                                         }
-                                    }
-                                };
-                            btn(ui, "Cancel", false, false);
-                            btn(ui, send_label, true, true);
+                                        if enabled && r.clicked() {
+                                            if is_send {
+                                                sent = true;
+                                            } else {
+                                                cancelled = true;
+                                            }
+                                        }
+                                    };
+                                btn(ui, "Cancel", false, false);
+                                btn(ui, send_label, true, true);
+                            });
                         });
-                    });
                 });
                 let close = |b: &BridgeHost| {
                     *b.message.borrow_mut() = None;
@@ -2769,6 +3076,7 @@ fn header_icon_button(
     if enabled && response.clicked() {
         on_click();
     }
+    ui.tooltip(&response, label);
 }
 
 /// `TabStrip` — hairline-separated scroller of workspace tab pills:
@@ -2825,6 +3133,16 @@ fn tab_strip(
             // instead of pinning to the strip's right edge.
             let tabs_max_w = (ui.available_width() - 36.0).max(44.0);
             let tabs_handle = ui.scroll_handle();
+            // Drag-reorder render state (canonical `TabStrip` HTML5
+            // drag): dragged pill at `opacity-50`, 2px primary insert
+            // bar at the live insert index. `drop` is already the
+            // canonical pre-removal insert index, so before/after
+            // collapse onto the same gap except at the strip end.
+            let drag_render = cx
+                .tab_drag
+                .as_ref()
+                .and_then(|d| if d.active { Some((d.id.clone(), d.drop)) } else { None });
+            let mut rects: Vec<(String, cpui::Rect)> = Vec::new();
             ui.scroll_tracked(tabs_handle)
                 .flex_row()
                 .w(Sizing::Fit)
@@ -2833,11 +3151,25 @@ fn tab_strip(
                 .items_center()
                 .gap(4.0)
                 .children(|ui| {
-                    for tab in tabs {
+                    // Visible-pill counter — insert indexes count
+                    // rendered pills only (empty-id tabs skip).
+                    let mut vidx = 0usize;
+                    for tab in tabs.iter() {
                         let tab_id = tab.tab_id.clone().unwrap_or_default();
                         if tab_id.is_empty() {
                             continue;
                         }
+                        let index = vidx;
+                        vidx += 1;
+                        let is_dragged = drag_render
+                            .as_ref()
+                            .map(|(id, _)| id == &tab_id)
+                            .unwrap_or(false);
+                        let insert_before = drag_render
+                            .as_ref()
+                            .and_then(|(_, d)| *d)
+                            .map(|d| d == index)
+                            .unwrap_or(false);
                         let label = tab
                             .label
                             .clone()
@@ -2873,7 +3205,8 @@ fn tab_strip(
                                 },
                             )
                             .when(selected, |r| r.bg(accent))
-                            .when(!selected, |r| r.hover(|s| s.bg(theme.muted)));
+                            .when(!selected, |r| r.hover(|s| s.bg(theme.muted)))
+                            .when(is_dragged, |r| r.opacity(0.5));
                         let mut pill_hovered = false;
                         let (_, pill_hit) = pill.children_with_response(|ui| {
                         let (_, pill_response) = aria_row(ui, Role::Button, &pill_label)
@@ -2881,21 +3214,68 @@ fn tab_strip(
                             .gap(6.0)
                             .min_w(0.0)
                             .children_with_response(|ui| {
+                                // Drop-insert bar — canonical `absolute
+                                // -left-0.5 w-0.5 bg-primary` on the
+                                // target pill: zero-width slot +
+                                // negative offset overlays the pill's
+                                // left edge (border 1 + pl 8 → child x
+                                // is pill.x+9; bar covers x-2..x).
+                                if insert_before {
+                                    ui.row()
+                                        .w(0.0)
+                                        .h(24.0)
+                                        .children(|ui| {
+                                            ui.container(
+                                                cpui::Style::default()
+                                                    .w(2.0)
+                                                    .h(cpui::Sizing::FILL),
+                                            )
+                                            .offset(-11.0, 0.0)
+                                            .bg(crate::tokens::tokens(theme.is_dark()).primary)
+                                            .children(|_| {});
+                                        });
+                                }
                                 if is_renaming {
                                     // Canonical inline rename: the pill's
                                     // button content swaps for a `w-24`
-                                    // input; Enter commits `tab.rename`,
-                                    // Escape cancels (blur-commit is a
-                                    // recorded gap — CPUI has no blur
-                                    // hook on `ui.text_input` yet).
-                                    {
+                                    // autoFocus input; Enter commits
+                                    // `tab.rename`, blur commits too
+                                    // (`onBlur={() => onRenameCommit(t)}`),
+                                    // Escape cancels. Focus edges ride
+                                    // `ui.local` keyed slots — they drop
+                                    // with the input when the session
+                                    // ends, so no reset wiring is needed.
+                                    let rename_resp = {
                                         let mut value = bridge.tab_rename_draft.borrow_mut();
-                                        let el = ui.text_input(&mut value).w(96.0);
-                                        drop(el);
+                                        ui.text_input(&mut value).w(96.0).response()
+                                    };
+                                    // `autoFocus` — claim focus once per
+                                    // session, never wrestle it back.
+                                    let autofocused = ui.local(
+                                        ("rename-autofocus", tab_id.as_str()),
+                                        || false,
+                                    );
+                                    if !autofocused && !rename_resp.focused() {
+                                        ui.focus(&rename_resp);
                                     }
+                                    ui.local_mut(
+                                        ("rename-autofocus", tab_id.as_str()),
+                                        || false,
+                                        |v| *v = true,
+                                    );
+                                    let was_focused = ui.local(
+                                        ("rename-focus", tab_id.as_str()),
+                                        || false,
+                                    );
+                                    let blurred = was_focused && !rename_resp.focused();
+                                    ui.local_mut(
+                                        ("rename-focus", tab_id.as_str()),
+                                        || false,
+                                        |v| *v = rename_resp.focused(),
+                                    );
                                     let pressed = ui.input().keys.clone();
-                                    let commit = pressed.contains(&Key::Enter);
-                                    let cancel = pressed.contains(&Key::Escape);
+                                    let commit = pressed.contains(&Key::Enter) || blurred;
+                                    let cancel = pressed.contains(&Key::Escape) && !blurred;
                                     if commit || cancel {
                                         let new_label = bridge.tab_rename_draft.borrow().trim().to_string();
                                         if commit && !new_label.is_empty() {
@@ -2964,7 +3344,26 @@ fn tab_strip(
                         if pill_response.hovered() {
                             ui.set_cursor(CursorIcon::Pointer);
                         }
-                        if pill_response.clicked() {
+                        // Press begins a potential drag (canonical
+                        // `draggable` — suppressed while renaming);
+                        // the click-focus below is suppressed once
+                        // the drag passes its threshold.
+                        if pill_response.pressed() && !is_renaming {
+                            if let Some((x, _)) = ui.input().pointer {
+                                cx.tab_drag = Some(crate::mount::TabDragState {
+                                    id: tab_id.clone(),
+                                    start_x: x,
+                                    active: false,
+                                    drop: None,
+                                });
+                            }
+                        }
+                        let dragging = cx
+                            .tab_drag
+                            .as_ref()
+                            .map(|d| d.active)
+                            .unwrap_or(false);
+                        if pill_response.clicked() && !dragging {
                             bridge.focus_tab(machine, &tab_id);
                         }
                         // `ContextMenuTrigger` — right-click opens the
@@ -2990,7 +3389,24 @@ fn tab_strip(
                         if pill_hit.hovered() {
                             ui.set_cursor(CursorIcon::Pointer);
                         }
-                        if pill_hit.clicked() {
+                        // Padding/close-slot presses start the same
+                        // potential drag the label region does.
+                        if pill_hit.pressed() && !is_renaming {
+                            if let Some((x, _)) = ui.input().pointer {
+                                cx.tab_drag = Some(crate::mount::TabDragState {
+                                    id: tab_id.clone(),
+                                    start_x: x,
+                                    active: false,
+                                    drop: None,
+                                });
+                            }
+                        }
+                        let tab_dragging = cx
+                            .tab_drag
+                            .as_ref()
+                            .map(|d| d.active)
+                            .unwrap_or(false);
+                        if pill_hit.clicked() && !tab_dragging {
                             bridge.focus_tab(machine, &tab_id);
                         }
                         if pill_hit.secondary_clicked() {
@@ -3000,9 +3416,101 @@ fn tab_strip(
                             *bridge.tab_rename_draft.borrow_mut() = label.clone();
                             *bridge.tab_rename.borrow_mut() = Some(tab_id.clone());
                         }
+                        // Full-pill rect for the drag state machine —
+                        // `pill_hit` covers padding + close slot, the
+                        // union the canonical `draggable` row occupies.
+                        rects.push((tab_id.clone(), pill_hit.rect()));
                         });
                     }
+                    // Strip-end insert bar (insert == visible count —
+                    // the after-half of the last pill).
+                    if drag_render
+                        .as_ref()
+                        .and_then(|(_, d)| *d)
+                        .map(|d| d == vidx)
+                        .unwrap_or(false)
+                    {
+                        ui.row()
+                            .w(0.0)
+                            .h(24.0)
+                            .children(|ui| {
+                                ui.container(
+                                    cpui::Style::default()
+                                        .w(2.0)
+                                        .h(cpui::Sizing::FILL),
+                                )
+                                .offset(-1.0, 0.0)
+                                .bg(crate::tokens::tokens(theme.is_dark()).primary)
+                                .children(|_| {});
+                            });
+                    }
                 });
+            // Tab drag state machine — one pass per frame: 4px
+            // threshold activation, live insert index from the
+            // pointer's pill midpoint (no update over the dragged
+            // pill, like the canonical dragover guard), release
+            // commit via `tab.move` — herdr `insert_index` is
+            // pre-removal and adjacent drops are no-ops
+            // (`moveInsertIndex`, verified against herdr 0.9.5).
+            // Dropping back on the dragged pill cancels.
+            let mut held_tab_drag = cx.tab_drag.take();
+            if let Some(drag) = held_tab_drag.as_mut() {
+                if ui.input().down {
+                    if let Some((x, _)) = ui.input().pointer {
+                        if !drag.active && (x - drag.start_x).abs() > 4.0 {
+                            drag.active = true;
+                        }
+                        if drag.active {
+                            for (idx, (id, r)) in rects.iter().enumerate() {
+                                if *id == drag.id {
+                                    continue;
+                                }
+                                if x >= r.x && x < r.x + r.w {
+                                    drag.drop = Some(
+                                        if x < r.x + r.w / 2.0 { idx } else { idx + 1 },
+                                    );
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    let commit = drag.active.then(|| (drag.id.clone(), drag.drop));
+                    held_tab_drag = None;
+                    if let Some((drag_id, drop)) = commit {
+                        // Canonical fires the move only when the drop
+                        // lands on a non-dragged pill — releasing
+                        // outside the strip or back on the dragged
+                        // pill is a dragend-only cancel.
+                        let over_target = ui
+                            .input()
+                            .pointer
+                            .map(|(x, _)| {
+                                rects.iter().any(|(id, r)| {
+                                    *id != drag_id && x >= r.x && x < r.x + r.w
+                                })
+                            })
+                            .unwrap_or(false);
+                        if let (Some(to), true) = (drop, over_target) {
+                            if let Some(from) =
+                                rects.iter().position(|(id, _)| *id == drag_id)
+                            {
+                                if to != from && to != from + 1 {
+                                    let _ = bridge.rpc(
+                                        machine,
+                                        "tab.move",
+                                        serde_json::json!({
+                                            "tab_id": drag_id,
+                                            "insert_index": to,
+                                        }),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            cx.tab_drag = held_tab_drag;
             // Canonical scroll-edge fade (`mask-image` last 2rem →
             // transparent when `scrollWidth > clientWidth + 1`): cpui
             // has no mask, so stepped `background`-alpha strips paint
@@ -3344,11 +3852,15 @@ fn pane_grid(
             router.navigate(&Router::settings_hash(Some("connections")));
         }
         Some(CanvasAction::NewWorkspace) => {
+            // Canonical `newWorkspace`: ensure then create, then back
+            // to the default route so the herdr-focused workspace shows.
+            ensure_machine(bridge, machine);
             let _ = bridge.rpc(
                 machine,
                 "workspace.create",
                 serde_json::json!({ "focus": true }),
             );
+            router.navigate("#/");
         }
         _ => {}
     }
@@ -3368,11 +3880,13 @@ fn pane_grid(
             format!("{machine_label} has no workspaces in this herdr session."),
             Some(("New workspace", CanvasAction::NewWorkspace)),
         ) {
+            ensure_machine(bridge, machine);
             let _ = bridge.rpc(
                 machine,
                 "workspace.create",
                 serde_json::json!({ "focus": true }),
             );
+            router.navigate("#/");
         }
         return;
     }
@@ -3388,6 +3902,10 @@ fn pane_grid(
         canvas_status(ui, "No panes in this tab.".into());
         return;
     }
+    // Visible pane frames this frame — `(pane_id, rect)` feeding the
+    // drag-swap state machine below.
+    let mut pane_entries: Vec<(String, cpui::Rect)> = Vec::new();
+    let can_drag = canvas.can_drag_panes;
     ui.stack()
         .w_fill()
         .h_fill()
@@ -3403,7 +3921,8 @@ fn pane_grid(
                 if w <= 0.0 || h <= 0.0 {
                     continue;
                 }
-                pane_frame(
+                let pid = pane_view.pane.pane_id.clone().unwrap_or_default();
+                let (rect, _) = pane_frame(
                     ui,
                     bridge,
                     machine,
@@ -3413,15 +3932,68 @@ fn pane_grid(
                     w,
                     h,
                     host,
+                    can_drag,
                 );
+                if !pid.is_empty() {
+                    pane_entries.push((pid, rect));
+                }
             }
         });
+    // Pane drag-swap state machine (issue #111 parity) — the simplest
+    // of the three canvas drag machines: no insert index, the drop
+    // target is simply the *other* pane under the pointer (canonical
+    // `dragover` guards exclude the dragged pane), release over a drop
+    // target commits `pane.swap {source_pane_id, target_pane_id}`;
+    // release anywhere else cancels (`dragend` semantics).
+    let mut held_pane_drag = host.pane_drag.take();
+    if let Some(drag) = held_pane_drag.as_mut() {
+        if ui.input().down {
+            if let Some((px, py)) = ui.input().pointer {
+                if !drag.active && (px - drag.start.0).abs() + (py - drag.start.1).abs() > 4.0 {
+                    drag.active = true;
+                }
+                if drag.active {
+                    drag.drop = pane_entries
+                        .iter()
+                        .find(|(id, r)| {
+                            *id != drag.id
+                                && px >= r.x
+                                && px < r.x + r.w
+                                && py >= r.y
+                                && py < r.y + r.h
+                        })
+                        .map(|(id, _)| id.clone());
+                }
+            }
+        } else {
+            let commit = drag.active.then(|| (drag.id.clone(), drag.drop.clone()));
+            held_pane_drag = None;
+            if let Some((source, Some(target))) = commit {
+                if source != target {
+                    let _ = bridge.rpc(
+                        machine,
+                        "pane.swap",
+                        serde_json::json!({
+                            "source_pane_id": source,
+                            "target_pane_id": target,
+                        }),
+                    );
+                }
+            }
+        }
+    }
+    host.pane_drag = held_pane_drag;
 }
 
 /// One pane frame at its herdr rect — hairline emphasis border per
 /// `PaneFrameEmphasis` (interaction.md §1: focused gets the stronger
 /// hairline, never a full frame; single-pane/zoomed get none),
 /// `overflow-hidden`, terminal attach filling the interior.
+/// Drag-swap (issue #111 parity): press arms `host.pane_drag` when
+/// `can_drag`, the drop-target pane gets the canonical
+/// `ring-2 ring-inset ring-primary` (2px primary border), and an
+/// active drag suppresses click→operator promotion. Returns the frame
+/// rect + pressed flag for the canvas drag machine.
 #[allow(clippy::too_many_arguments)]
 fn pane_frame(
     ui: &mut Ui<'_>,
@@ -3433,13 +4005,14 @@ fn pane_frame(
     w: f32,
     h: f32,
     host: &mut TerminalHost,
-) {
+    can_drag: bool,
+) -> (cpui::Rect, bool) {
     use state_projections::PaneFrameEmphasis as Emphasis;
     let theme = ui.theme();
     let pane = pane_view.pane;
     let pane_id = pane.pane_id.clone().unwrap_or_default();
     if pane_id.is_empty() {
-        return;
+        return (cpui::Rect::default(), false);
     }
     let cwd = pane.cwd.clone().unwrap_or_default();
 
@@ -3456,6 +4029,22 @@ fn pane_frame(
         Emphasis::Focused => Some(theme.foreground.alpha(if dark { 0.30 } else { 0.15 })),
         Emphasis::Unfocused => Some(theme.border.alpha(0.4)),
     };
+    // Canonical drag-swap render state: the drop-target pane swaps its
+    // hairline for `ring-2 ring-inset ring-primary` (2px primary
+    // border — inset geometry loss inside `overflow-hidden` is
+    // negligible), and an active drag suppresses click→operator
+    // promotion (`onClick` never fires mid-drag in the DOM either).
+    let drop_target = host
+        .pane_drag
+        .as_ref()
+        .map(|d| d.active && d.drop.as_deref() == Some(pane_id.as_str()))
+        .unwrap_or(false);
+    let drag_active = host.pane_drag.as_ref().map(|d| d.active).unwrap_or(false);
+    let frame_border = if drop_target {
+        Some((2.0, crate::tokens::tokens(dark).primary))
+    } else {
+        hairline.map(|c| (1.0, c))
+    };
 
     let cell = ui
         .column()
@@ -3463,7 +4052,7 @@ fn pane_frame(
         .h(h)
         .offset(x, y)
         .overflow_hidden()
-        .when_some(hairline, |c, color| c.border(1.0, color));
+        .when_some(frame_border, |c, (bw, color)| c.border(bw, color));
     let pane_label = format!("{} pane", pane_title(pane));
     let (_, response) = cell.children_with_response(|ui| {
         // `surface()`'s stack+canvas cannot wrap the offset-positioned
@@ -3471,61 +4060,74 @@ fn pane_frame(
         // sibling inside the cell (#1159 — terminal content AX remains
         // a separate gap).
         ui.stack().w_fill().h_fill().children(|ui| {
-        if dead {
-            ui.column()
-                .w_fill()
-                .h_fill()
-                .p(8.0)
-                .gap(4.0)
-                .children(|ui| {
-                    if !cwd.is_empty() {
-                        ui.text(cwd.clone())
-                            .text_sm()
-                            .text_color(theme.muted_foreground);
+            if dead {
+                ui.column()
+                    .w_fill()
+                    .h_fill()
+                    .p(8.0)
+                    .gap(4.0)
+                    .children(|ui| {
+                        if !cwd.is_empty() {
+                            ui.text(cwd.clone())
+                                .text_sm()
+                                .text_color(theme.muted_foreground);
+                        }
+                        ui.text(format!(
+                            "terminal closed{}",
+                            dead_reason.map(|r| format!(": {r}")).unwrap_or_default()
+                        ))
+                        .text_sm()
+                        .text_color(theme.muted_foreground);
+                    });
+            } else {
+                // The live terminal surface — painted via `App::paint`
+                // on the host-assigned custom tag; its bounds drive
+                // `measure_host` → the attach-link pty resize.
+                ui.column().w_fill().h_fill().children(|ui| {
+                    let element = host.mount_element(ui, &pane_key);
+                    if element.clicked() && !drag_active {
+                        host.activate(bridge, machine, &pane_id);
                     }
-                    ui.text(format!(
-                        "terminal closed{}",
-                        dead_reason.map(|r| format!(": {r}")).unwrap_or_default()
-                    ))
-                    .text_sm()
-                    .text_color(theme.muted_foreground);
                 });
-        } else {
-            // The live terminal surface — painted via `App::paint`
-            // on the host-assigned custom tag; its bounds drive
-            // `measure_host` → the attach-link pty resize.
-            ui.column().w_fill().h_fill().children(|ui| {
-                let element = host.mount_element(ui, &pane_key);
-                if element.clicked() {
-                    host.activate(bridge, machine, &pane_id);
-                }
-            });
-        }
-        // The ARIA canvas is painted last inside the stack, so it is
-        // the topmost hit target across the whole cell — the cell's
-        // own response (and the mount element's) never see pointer
-        // edges. Its `Response` is therefore the interaction source
-        // for activate/context-menu (issue #1181: right-click was
-        // dead because `response.secondary_clicked()` could never be
-        // true while this sibling shadowed the cell).
-        let aria = ui
-            .canvas(w, h)
-            .aria_role(Role::Button)
-            .aria_label(pane_label.clone())
-            .paint(|_| {});
-        if aria.clicked() {
-            host.activate(bridge, machine, &pane_id);
-        }
-        // `ContextMenuTrigger` — right-click opens the pane context menu
-        // anchored at the cell (issue #113 parity). `pane_id` rides along
-        // for the items' RPC dispatch.
-        if aria.secondary_clicked() {
-            *host.ctx_menu.borrow_mut() = Some((aria.rect(), pane_id.clone()));
-        }
+            }
+            // The ARIA canvas is painted last inside the stack, so it is
+            // the topmost hit target across the whole cell — the cell's
+            // own response (and the mount element's) never see pointer
+            // edges. Its `Response` is therefore the interaction source
+            // for activate/context-menu (issue #1181: right-click was
+            // dead because `response.secondary_clicked()` could never be
+            // true while this sibling shadowed the cell).
+            let aria = ui
+                .canvas(w, h)
+                .aria_role(Role::Button)
+                .aria_label(pane_label.clone())
+                .paint(|_| {});
+            if aria.clicked() {
+                host.activate(bridge, machine, &pane_id);
+            }
+            // `ContextMenuTrigger` — right-click opens the pane context menu
+            // anchored at the cell (issue #113 parity). `pane_id` rides along
+            // for the items' RPC dispatch.
+            if aria.secondary_clicked() {
+                *host.ctx_menu.borrow_mut() = Some((aria.rect(), pane_id.clone()));
+            }
         });
     });
-    if response.clicked() {
+    let pressed = response.pressed();
+    if response.clicked() && !drag_active {
         host.activate(bridge, machine, &pane_id);
+    }
+    // Drag-swap arming — canonical `draggable` on the pane frame;
+    // disabled while zoomed or single-pane (`canDragPanes`).
+    if pressed && can_drag {
+        if let Some(p) = ui.input().pointer {
+            host.pane_drag = Some(crate::terminal_host::PaneDragState {
+                id: pane_id.clone(),
+                start: p,
+                active: false,
+                drop: None,
+            });
+        }
     }
     // `ContextMenuTrigger` — right-click opens the pane context menu
     // anchored at the cell (issue #113 parity). `pane_id` rides along
@@ -3533,6 +4135,7 @@ fn pane_frame(
     if response.secondary_clicked() {
         *host.ctx_menu.borrow_mut() = Some((response.rect(), pane_id.clone()));
     }
+    (response.rect(), pressed)
 }
 
 /* ------------------------------ right panel --------------------------- */
@@ -3560,23 +4163,19 @@ fn panel_resize_handle(ui: &mut Ui<'_>, panel: &mut PanelState, max_w: f32) {
     } else {
         t.border.alpha(0.0)
     };
-    let ((), response) = ui
-        .stack()
-        .w(4.0)
-        .h_fill()
-        .children_with_response(|ui| {
-            ui.column().w_fill().h_fill().children(|ui| {
-                ui.column().w_fill().h_fill().items_start().children(|ui| {
-                    ui.column().w(1.0).h_fill().bg(line_color);
-                });
+    let ((), response) = ui.stack().w(4.0).h_fill().children_with_response(|ui| {
+        ui.column().w_fill().h_fill().children(|ui| {
+            ui.column().w_fill().h_fill().items_start().children(|ui| {
+                ui.column().w(1.0).h_fill().bg(line_color);
             });
-            // Canonical `role="separator"` on the resize handle —
-            // `Role::Splitter` is the observed vocabulary for it.
-            ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
-                .aria_role(Role::Splitter)
-                .aria_label("Resize right panel".to_string())
-                .paint(|_| {});
         });
+        // Canonical `role="separator"` on the resize handle —
+        // `Role::Splitter` is the observed vocabulary for it.
+        ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
+            .aria_role(Role::Splitter)
+            .aria_label("Resize right panel".to_string())
+            .paint(|_| {});
+    });
     panel.panel_handle_hover = response.hovered();
     panel.panel_handle_focus = response.focused();
     if response.hovered() {
@@ -3646,20 +4245,20 @@ fn sidebar_resize_rail(
     let show_line = *hover || drag.is_some();
     // `Place::Exact` — `At` clamps floats FLOAT_GAP inside the window,
     // which would inset a full-height strip; the rail spans `inset-y-0`.
-    let ((), response) = ui
+    // The response must live on the inner stack, not the overlay
+    // container: `Overlay`-mode responses only match `hot == overlay_id`
+    // exactly, and the ARIA `canvas` child always wins the hit — the
+    // rail could never report hovered/pressed (#1015 real-op proof).
+    let response = ui
         .overlay(cpui::Place::Exact(shown - 8.0, 0.0))
-        .children_with_response(|ui| {
-            ui.stack().w(16.0).h(win_h).children(|ui| {
+        .children(|ui| {
+            let (_, response) = ui.stack().w(16.0).h(win_h).children_with_response(|ui| {
                 ui.column().w_fill().h_fill().children(|ui| {
-                    ui.column()
-                        .w_fill()
-                        .h_fill()
-                        .items_center()
-                        .children(|ui| {
-                            if show_line {
-                                ui.column().w(2.0).h_fill().bg(line_color);
-                            }
-                        });
+                    ui.column().w_fill().h_fill().items_center().children(|ui| {
+                        if show_line {
+                            ui.column().w(2.0).h_fill().bg(line_color);
+                        }
+                    });
                 });
                 // Canonical `role="separator"` resize rail.
                 ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
@@ -3667,6 +4266,7 @@ fn sidebar_resize_rail(
                     .aria_label("Resize sidebar".to_string())
                     .paint(|_| {});
             });
+            response
         });
     *hover = response.hovered();
     if response.hovered() {
@@ -3741,37 +4341,38 @@ fn narrow_panel_sheet(
             }
         });
     });
-    ui.overlay(cpui::Place::Exact(win_w - sheet_w, 0.0)).children(|ui| {
-        // Explicit window height — `h_fill` inside an `Exact` overlay
-        // resolves against the overlay's own (unbounded) box, not the
-        // window, so the sheet would collapse to content height.
-        ui.column().w(sheet_w).h(win_h).children(|ui| {
-            ui.stack().w_fill().h_fill().children(|ui| {
-                right_panel(
-                    ui,
-                    panel,
-                    bridge,
-                    WorkspaceCtx {
-                        machine,
-                        snapshot,
-                        workspace_id,
-                    },
-                    PanelChrome {
-                        scope,
-                        dark,
-                        max_w: panel_max_w,
-                    },
-                    router,
-                    Some(sheet_w),
-                );
-                // Canonical `Sheet` exposes `role="dialog"`.
-                ui.canvas(sheet_w, win_h)
-                    .aria_role(Role::Dialog)
-                    .aria_label("Right panel".to_string())
-                    .paint(|_| {});
+    ui.overlay(cpui::Place::Exact(win_w - sheet_w, 0.0))
+        .children(|ui| {
+            // Explicit window height — `h_fill` inside an `Exact` overlay
+            // resolves against the overlay's own (unbounded) box, not the
+            // window, so the sheet would collapse to content height.
+            ui.column().w(sheet_w).h(win_h).children(|ui| {
+                ui.stack().w_fill().h_fill().children(|ui| {
+                    right_panel(
+                        ui,
+                        panel,
+                        bridge,
+                        WorkspaceCtx {
+                            machine,
+                            snapshot,
+                            workspace_id,
+                        },
+                        PanelChrome {
+                            scope,
+                            dark,
+                            max_w: panel_max_w,
+                        },
+                        router,
+                        Some(sheet_w),
+                    );
+                    // Canonical `Sheet` exposes `role="dialog"`.
+                    ui.canvas(sheet_w, win_h)
+                        .aria_role(Role::Dialog)
+                        .aria_label("Right panel".to_string())
+                        .paint(|_| {});
+                });
             });
         });
-    });
 }
 
 /// `RightPanel` narrow sheet width — `w-[min(42vw,28rem)] min-w-80`
@@ -3811,11 +4412,7 @@ fn right_panel(
         snapshot,
         workspace_id,
     } = ctx;
-    let PanelChrome {
-        scope,
-        dark,
-        max_w,
-    } = chrome;
+    let PanelChrome { scope, dark, max_w } = chrome;
     let state = panel.store.get(scope);
     // Canonical renders the column whenever `isOpen`, including with
     // zero surfaces (the "Open a surface" launcher below).
@@ -3827,6 +4424,8 @@ fn right_panel(
     // See `tab_strip`: canonical accent surfaces use the T3 token,
     // not the engine `accent` (= primary).
     let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
+    // Canonical `bg-primary` drop-insert bar — the real T3 primary.
+    let primary = crate::tokens::tokens(ui.theme().is_dark()).primary;
     let active_id = state
         .active_surface_id
         .clone()
@@ -3852,11 +4451,20 @@ fn right_panel(
     // `checkpoints` add actions (canonical `RightPanel` resolves the
     // layout-focused pane across all snapshot panes, then the view
     // model's `focusedPane`; no `snapshot.focused_pane_id` fallback).
-    let focused_pane_id = panel_focused_pane(snapshot, workspace_id)
-        .and_then(|p| p.pane_id.clone());
+    let focused_pane_id =
+        panel_focused_pane(snapshot, workspace_id).and_then(|p| p.pane_id.clone());
     // Canonical `group-hover` × reveal state from last frame's chip
     // hover — `take` resets so a pointer leaving all chips clears it;
     // each chip re-publishes below when hovered.
+    // `workspace` — the canonical `RightPanel` surface prop: the
+    // workspace this panel scope renders for, resolved from the
+    // snapshot by id.
+    let workspace = snapshot
+        .and_then(|s| s.workspaces.as_deref())
+        .and_then(|list| {
+            workspace_id
+                .and_then(|wid| list.iter().find(|w| w.workspace_id.as_deref() == Some(wid)))
+        });
     let hovered_chip = panel.panel_chip_hover.take();
     // Canonical `clampedWidth`: the stored width is never rewritten by
     // the cap — only the painted column clamps, so the panel restores
@@ -3871,150 +4479,216 @@ fn right_panel(
     } else {
         theme.background
     };
-    ui.stack().h_fill().children(|ui| {
-        ui.row().h_fill().children(|ui| {
-            // Canonical `border-l border-border`: 1px inside the
-            // clamped width (border-box) — its own column because cpui
-            // borders are uniform-only.
-            ui.column().w(1.0).h_fill().bg(theme.border);
-            ui.column()
-                .w(panel_w - 1.0)
-                .h_fill()
-                // Canonical `RightPanel` root is `bg-background` (#000), not
-                // the raised `surface`/`card` tone — the panel sits flush on
-                // the inset canvas. Narrow sheet mode uses `bg-popover`
-                // (see `panel_bg`).
-                .bg(panel_bg)
-                .children(|ui| {
-                    // Canonical narrow sheet title row — `narrow &&
-                    // activeSurface !== null`: a 52px `border-b` strip
-                    // with the surface icon (size-3.5 muted) and the
-                    // `text-sm font-medium` truncated title.
-                    if let Some(surface) = narrow_title_surface.as_ref() {
-                        ui.row()
-                            .w_fill()
-                            .h(52.0)
-                            .pl(8.0)
-                            .pr(8.0)
-                            .gap(6.0)
-                            .items_center()
-                            .children(|ui| {
-                                icon(
-                                    ui,
-                                    surface_icon(surface.kind()),
-                                    14.0,
-                                    theme.muted_foreground,
-                                );
-                                ui.row()
-                                    .w_fill()
-                                    .overflow_hidden()
-                                    .children(|ui| {
+    // `w(panel_w)` + `min_w(panel_w)`: the docked panel is a fixed-width
+    // flex item — canonical `clampedWidth` — so taffy must not shrink it
+    // to the surface content's min-content (~534px for the machines
+    // fixture) and starve the canvas of its 360px sibling reserve.
+    ui.stack()
+        .w(panel_w)
+        .min_w(panel_w)
+        .h_fill()
+        .children(|ui| {
+            ui.row().h_fill().children(|ui| {
+                // Canonical `border-l border-border`: 1px inside the
+                // clamped width (border-box) — its own column because cpui
+                // borders are uniform-only.
+                ui.column().w(1.0).h_fill().bg(theme.border);
+                ui.column()
+                    .w(panel_w - 1.0)
+                    .h_fill()
+                    // Canonical `RightPanel` root is `bg-background` (#000), not
+                    // the raised `surface`/`card` tone — the panel sits flush on
+                    // the inset canvas. Narrow sheet mode uses `bg-popover`
+                    // (see `panel_bg`).
+                    .bg(panel_bg)
+                    .children(|ui| {
+                        // Canonical narrow sheet title row — `narrow &&
+                        // activeSurface !== null`: a 52px `border-b` strip
+                        // with the surface icon (size-3.5 muted) and the
+                        // `text-sm font-medium` truncated title.
+                        if let Some(surface) = narrow_title_surface.as_ref() {
+                            ui.row()
+                                .w_fill()
+                                .h(52.0)
+                                .pl(8.0)
+                                .pr(8.0)
+                                .gap(6.0)
+                                .items_center()
+                                .children(|ui| {
+                                    icon(
+                                        ui,
+                                        surface_icon(surface.kind()),
+                                        14.0,
+                                        theme.muted_foreground,
+                                    );
+                                    ui.row().w_fill().overflow_hidden().children(|ui| {
                                         ui.text(surface_tab_title(surface, snapshot))
                                             .text_size(14.0)
                                             .font_medium()
                                             .truncate();
                                     });
-                            });
-                        ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
-                    }
-                    // Tab bar — canonical 52px row (`--workspace-topbar-height`,
-                    // border-b border-border/60): scrollable chip tabs (surface
-                    // icon + title, active accent+ring, hover ×), "+" add
-                    // `Menu`, "Hide panel" button. On Electron the inline panel
-                    // owns the desktop titlebar (`ownsDesktopTitleBar`) — the
-                    // CPUI window's drag regions mark the same strip.
-                    ui.row()
-                        .w_fill()
-                        .h(52.0)
-                        .pl(8.0)
-                        .pr(6.0)
-                        .gap(4.0)
-                        .items_center()
-                        .overflow_hidden()
-                        .window_drag()
-                        .children(|ui| {
-                            // Canonical `ScrollArea` — the chip strip scrolls
-                            // horizontally (cpui scroll areas go horizontal
-                            // after `.flex_row()`); chevron buttons,
-                            // scrollIntoView and drag-reorder stay unported
-                            // (no public scroll-offset API).
-                            ui.scroll()
-                                .flex_row()
-                                .w_fill()
-                                .h(28.0)
-                                .items_center()
-                                .gap(4.0)
-                                .children(|ui| {
-                            for surface in &state.surfaces {
-                                let sid = surface.id().to_string();
-                                let is_active = active_id.as_deref() == Some(sid.as_str());
-                                let title = surface_tab_title(surface, snapshot);
-                                let chip_label = title.clone();
-                                aria_surface(ui, Role::ListItem, &chip_label, false, false, |ui| {
-                                // Chip — canonical `h-6 min-w-0 shrink-0
-                                // items-center gap-0.5 rounded-md pl-1 pr-1.5
-                                // text-xs`: active = `bg-accent` + inset-ring
-                                // (1px border approx) + foreground; inactive =
-                                // muted, `hover:bg-accent/60`. Activate
-                                // region and close are sibling buttons — a
-                                // Button node speaks for its children, so a
-                                // nested close would be unreachable (#1162).
-                                let chip = ui
-                                    .row()
-                                    .h(24.0)
+                                });
+                            ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
+                        }
+                        // Tab bar — canonical 52px row (`--workspace-topbar-height`,
+                        // border-b border-border/60): scrollable chip tabs (surface
+                        // icon + title, active accent+ring, hover ×), "+" add
+                        // `Menu`, "Hide panel" button. On Electron the inline panel
+                        // owns the desktop titlebar (`ownsDesktopTitleBar`) — the
+                        // CPUI window's drag regions mark the same strip.
+                        ui.row()
+                            .w_fill()
+                            .h(52.0)
+                            .pl(8.0)
+                            .pr(6.0)
+                            .gap(4.0)
+                            .items_center()
+                            .overflow_hidden()
+                            .window_drag()
+                            .children(|ui| {
+                                // Canonical `ScrollArea` + chevron group (issue
+                                // #417): the chip strip scrolls horizontally; while
+                                // it overflows, ghost icon-xs chevrons page it by
+                                // `max(120, viewport * 0.75)` and the active chip
+                                // stays scrolled into view (`scrollIntoView`
+                                // nearest). `scroll_tracked` exposes the offset
+                                // metrics the canonical `tabScrollState` reads.
+                                let tabs_handle = ui.scroll_handle();
+                                let (chip_rects, strip) = ui
+                                    .scroll_tracked(tabs_handle)
+                                    .flex_row()
+                                    .w_fill()
+                                    .h(28.0)
                                     .items_center()
-                                    .gap(2.0)
-                                    .pl(4.0)
-                                    .pr(6.0)
-                                    .rounded(6.0)
-                                    .border(
-                                        1.0,
-                                        if is_active {
-                                            theme.border
-                                        } else {
-                                            theme.border.alpha(0.0)
-                                        },
-                                    )
-                                    .when(is_active, |r| r.bg(accent))
-                                    .when(
-                                        !is_active,
-                                        |r| r.hover(|s| s.bg(accent.alpha(0.6))),
-                                    );
-                                let mut chip_hovered = false;
-                                let (_, chip_hit) = chip.children_with_response(|ui| {
-                                let (_, chip_resp) = aria_row(ui, Role::Button, &chip_label)
-                                    .h(24.0)
-                                    .items_center()
-                                    .gap(2.0)
-                                    .min_w(0.0)
+                                    .gap(4.0)
                                     .children_with_response(|ui| {
-                                        // Inner tab `<button>` — `flex
-                                        // min-w-0 items-center gap-1.5 px-1.5
-                                        // py-0.5`: icon size-3.5 + `max-w-36
-                                        // truncate` text-xs label.
-                                        ui.row()
-                                            .items_center()
-                                            .gap(6.0)
-                                            .px(6.0)
-                                            .py(2.0)
-                                            .children(|ui| {
-                                                icon(
+                                        let mut rects = Vec::new();
+                                        // Drag-reorder render state (canonical HTML5 drag):
+                                        // dragged chip at `opacity-50`, 2px primary insert
+                                        // bar at the drop index's chip edge.
+                                        let drag_render =
+                                            panel.panel_chip_drag.as_ref().and_then(|d| {
+                                                if d.active {
+                                                    Some((d.id.clone(), d.drop))
+                                                } else {
+                                                    None
+                                                }
+                                            });
+                                        for (index, surface) in state.surfaces.iter().enumerate() {
+                                            let sid = surface.id().to_string();
+                                            let is_active =
+                                                active_id.as_deref() == Some(sid.as_str());
+                                            let is_dragged = drag_render
+                                                .as_ref()
+                                                .map(|(id, _)| id == &sid)
+                                                .unwrap_or(false);
+                                            let insert_before = drag_render
+                                                .as_ref()
+                                                .and_then(|(_, d)| *d)
+                                                .map(|d| d == index)
+                                                .unwrap_or(false);
+                                            let title = surface_tab_title(surface, snapshot);
+                                            let chip_label = title.clone();
+                                            aria_surface(
+                                                ui,
+                                                Role::ListItem,
+                                                &chip_label,
+                                                false,
+                                                false,
+                                                |ui| {
+                                                    // Chip — canonical `h-6 min-w-0 shrink-0
+                                                    // items-center gap-0.5 rounded-md pl-1 pr-1.5
+                                                    // text-xs`: active = `bg-accent` + inset-ring
+                                                    // (1px border approx) + foreground; inactive =
+                                                    // muted, `hover:bg-accent/60`. Activate
+                                                    // region and close are sibling buttons — a
+                                                    // Button node speaks for its children, so a
+                                                    // nested close would be unreachable (#1162).
+                                                    let chip = ui
+                                                        .row()
+                                                        .h(24.0)
+                                                        .items_center()
+                                                        .gap(2.0)
+                                                        .pl(4.0)
+                                                        .pr(6.0)
+                                                        .rounded(6.0)
+                                                        .border(
+                                                            1.0,
+                                                            if is_active {
+                                                                theme.border
+                                                            } else {
+                                                                theme.border.alpha(0.0)
+                                                            },
+                                                        )
+                                                        .when(is_active, |r| r.bg(accent))
+                                                        .when(!is_active, |r| {
+                                                            r.hover(|s| s.bg(accent.alpha(0.6)))
+                                                        })
+                                                        .when(is_dragged, |r| r.opacity(0.5));
+                                                    let mut chip_hovered = false;
+                                                    let (_, chip_hit) = chip
+                                                        .children_with_response(|ui| {
+                                                            let (_, chip_resp) =
+                                                                aria_row(
+                                                                    ui,
+                                                                    Role::Button,
+                                                                    &chip_label,
+                                                                )
+                                                                .h(24.0)
+                                                                .items_center()
+                                                                .gap(2.0)
+                                                                .min_w(0.0)
+                                                                .children_with_response(|ui| {
+                                                                    // Drop-insert indicator — canonical
+                                                                    // `absolute -left-0.5 w-0.5 h-full
+                                                                    // bg-primary`: zero-width slot +
+                                                                    // negative offset overlays the chip's
+                                                                    // left edge without layout space (the
+                                                                    // before/after forms coincide except
+                                                                    // at the strip end, which follows the
+                                                                    // loop below).
+                                                                    if insert_before {
+                                                                        ui.row()
+                                                                            .w(0.0)
+                                                                            .h(24.0)
+                                                                            .children(|ui| {
+                                                                                ui.container(
+                                                        cpui::Style::default()
+                                                            .w(2.0)
+                                                            .h(cpui::Sizing::FILL),
+                                                    )
+                                                    .offset(-7.0, 0.0)
+                                                    .bg(primary)
+                                                    .children(|_| {});
+                                                                            });
+                                                                    }
+                                                                    // Inner tab `<button>` — `flex
+                                                                    // min-w-0 items-center gap-1.5 px-1.5
+                                                                    // py-0.5`: icon size-3.5 + `max-w-36
+                                                                    // truncate` text-xs label.
+                                                                    ui.row()
+                                                                        .items_center()
+                                                                        .gap(6.0)
+                                                                        .px(6.0)
+                                                                        .py(2.0)
+                                                                        .children(|ui| {
+                                                                            icon(
                                                     ui,
                                                     surface_icon(surface.kind()),
                                                     14.0,
                                                     theme.muted_foreground,
                                                 );
-                                                // `max-w-36 truncate` — cpui
-                                                // text has no max-width; the
-                                                // wrapper row clamps layout
-                                                // and clips (ellipsis is the
-                                                // recorded diff, same as
-                                                // tab_strip's max-w-40).
-                                                ui.row()
-                                                    .max_w(144.0)
-                                                    .overflow_hidden()
-                                                    .children(|ui| {
-                                                        drop(
+                                                                            // `max-w-36 truncate` — cpui
+                                                                            // text has no max-width; the
+                                                                            // wrapper row clamps layout
+                                                                            // and clips (ellipsis is the
+                                                                            // recorded diff, same as
+                                                                            // tab_strip's max-w-40).
+                                                                            ui.row()
+                                                                                .max_w(144.0)
+                                                                                .overflow_hidden()
+                                                                                .children(|ui| {
+                                                                                    drop(
                                                             ui.text(title.clone())
                                                                 .text_size(12.0)
                                                                 .truncate()
@@ -4024,217 +4698,534 @@ fn right_panel(
                                                                     theme.muted_foreground
                                                                 }),
                                                         );
-                                                    });
-                                            });
-                                    });
-                                // Close `Button size="icon-xs" variant=
-                                // "ghost"` — 24px box, `XIcon size-3`,
-                                // `mr-1` wrapper spacing; canonical
-                                // `opacity-0 group-hover:opacity-100`
-                                // on inactive chips (active always
-                                // visible), 24px slot stays mounted so
-                                // chip width doesn't jump.
-                                let show_close = is_active
-                                    || hovered_chip.as_deref() == Some(sid.as_str());
-                                if show_close {
-                                    let close_label = format!("Close {title}");
-                                    let (_, x) = aria_row(ui, Role::Button, &close_label)
-                                        .w(24.0)
-                                        .h(24.0)
-                                        .items_center()
-                                        .justify_center()
-                                        .rounded(4.0)
-                                        .hover(|s| s.bg(theme.muted))
-                                        .children_with_response(|ui| {
-                                            icon(ui, Icon::X, 12.0, theme.muted_foreground);
-                                        });
-                                    if x.hovered() {
-                                        ui.set_cursor(CursorIcon::Pointer);
-                                    }
-                                    if x.clicked() {
-                                        panel.store.close_surface(scope, &sid);
-                                    }
-                                } else {
-                                    ui.row().w(24.0).h(24.0);
-                                }
-                                // `mr-1` on the close wrapper.
-                                ui.container(cpui::Style::default().w(4.0))
-                                    .children(|_| {});
-                                if chip_resp.hovered() {
-                                    ui.set_cursor(CursorIcon::Pointer);
-                                }
-                                if chip_resp.clicked() {
-                                    panel.store.activate_surface(scope, &sid);
-                                }
-                                chip_hovered = chip_resp.hovered();
-                                });
-                                // Publish this frame's chip hover for next
-                                // frame's × reveal (see `hovered_chip`).
-                                // `chip_hit` covers the chip's padding and
-                                // close slot; `chip_resp` the label region.
-                                if chip_hovered || chip_hit.hovered() {
-                                    panel.panel_chip_hover = Some(sid.clone());
-                                }
-                                if chip_hit.hovered() {
-                                    ui.set_cursor(CursorIcon::Pointer);
-                                }
-                                if chip_hit.clicked() {
-                                    panel.store.activate_surface(scope, &sid);
-                                }
-                                });
-                            }
-                                });
-                            // "+" add-surface — canonical `Menu`/`MenuPopup
-                            // align="start"` listing every `AddAction`; the
-                            // popup renders as an overlay anchored to this
-                            // button's rect (`MountCx::panel_add_menu`).
-                            let (_, add) = aria_row(ui, Role::Button, "Add surface")
-                                .w(24.0)
-                                .h(24.0)
-                                .items_center()
-                                .justify_center()
-                                .rounded(6.0)
-                                .hover(|s| s.bg(theme.muted))
-                                .children_with_response(|ui| {
-                                    icon(ui, Icon::Plus, 14.0, theme.muted_foreground);
-                                });
-                            if add.hovered() {
-                                ui.set_cursor(CursorIcon::Pointer);
-                            }
-                            if add.clicked() {
-                                let mut pm = panel.cx.panel_add_menu.borrow_mut();
-                                *pm = if pm.is_some() { None } else { Some(add.rect()) };
-                            }
-                            // Capture-scenario hook (#1015 §2.6): same
-                            // open-state a click would, anchored at the real
-                            // "+" rect; consumed once `rect` reports bounds.
-                            if panel.cx.panel_add_menu.borrow().is_none()
-                                && panel.cx.capture_action.borrow().as_deref() == Some("panel-add")
-                            {
-                                let r = add.rect();
-                                if r.w > 0.0 && r.h > 0.0 {
-                                    *panel.cx.panel_add_menu.borrow_mut() = Some(r);
-                                    *panel.cx.capture_action.borrow_mut() = None;
-                                }
-                            }
-                            // "Hide panel" — `setPanelOpen(scope, false)` keeps
-                            // surfaces for reopen.
-                            let (_, hide) = aria_row(ui, Role::Button, "Hide panel")
-                                .w(24.0)
-                                .h(24.0)
-                                .items_center()
-                                .justify_center()
-                                .rounded(6.0)
-                                .hover(|s| s.bg(theme.muted))
-                                .children_with_response(|ui| {
-                                    // `PanelLeftCloseIcon` size-3.5 — same
-                                    // `Icon::PanelLeftClose` approximation
-                                    // as the SidebarControl open state.
-                                    icon(ui, Icon::PanelLeftClose, 14.0, theme.muted_foreground);
-                                });
-                            if hide.hovered() {
-                                ui.set_cursor(CursorIcon::Pointer);
-                            }
-                            if hide.clicked() {
-                                panel.store.set_panel_open(scope, false);
-                            }
-                        });
-                    ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
-
-                    // `PanelEmptyState` — zero surfaces: centered "Open a
-                    // surface" launcher listing the same `AddAction`s as the
-                    // "+" menu (T3 `RightPanelEmptyState`).
-                    if state.surfaces.is_empty() {
-                        panel_empty_state(ui, panel, scope, focused_pane_id.as_deref());
-                        return;
-                    }
-
-                    // Keep-mounted semantics: every open surface's data pump
-                    // stays live while hidden (canonical keeps all surfaces
-                    // mounted); only the active surface paints below.
-                    let pump_now = panel.now_ms();
-                    for surface in &state.surfaces {
-                        match surface.kind() {
-                            "machines" => panel.data.ensure_machines(bridge, machine, pump_now),
-                            "sessions" => panel.data.ensure_sessions(bridge, machine, pump_now),
-                            // `usePaneDiagnostics` mount effect — fires once
-                            // per (machine, paneId, isAgent) signature; only
-                            // when the pane resolves in the snapshot (the
-                            // canonical `paneId === null` early return).
-                            "agent-details" => {
-                                if let Some(pane_id) = surface.pane_id() {
-                                    let pane = snapshot
-                                        .and_then(|s| s.panes.as_ref())
-                                        .and_then(|panes| {
-                                            panes.iter().find(|p| {
-                                                p.pane_id.as_deref() == Some(pane_id)
-                                            })
-                                        });
-                                    match pane {
-                                        Some(p) => {
-                                            let is_agent = p
-                                                .agent
-                                                .as_ref()
-                                                .map(|a| !a.is_empty())
-                                                .unwrap_or(false);
-                                            panel.data.ensure_agent_details(
-                                                bridge, machine, pane_id, is_agent,
+                                                                                });
+                                                                        });
+                                                                });
+                                                            // Close `Button size="icon-xs" variant=
+                                                            // "ghost"` — 24px box, `XIcon size-3`,
+                                                            // `mr-1` wrapper spacing; canonical
+                                                            // `opacity-0 group-hover:opacity-100`
+                                                            // on inactive chips (active always
+                                                            // visible), 24px slot stays mounted so
+                                                            // chip width doesn't jump.
+                                                            let show_close = is_active
+                                                                || hovered_chip.as_deref()
+                                                                    == Some(sid.as_str());
+                                                            if show_close {
+                                                                let close_label =
+                                                                    format!("Close {title}");
+                                                                let (_, x) = aria_row(
+                                                                    ui,
+                                                                    Role::Button,
+                                                                    &close_label,
+                                                                )
+                                                                .w(24.0)
+                                                                .h(24.0)
+                                                                .items_center()
+                                                                .justify_center()
+                                                                .rounded(4.0)
+                                                                .hover(|s| s.bg(theme.muted))
+                                                                .children_with_response(|ui| {
+                                                                    icon(
+                                                                        ui,
+                                                                        Icon::X,
+                                                                        12.0,
+                                                                        theme.muted_foreground,
+                                                                    );
+                                                                });
+                                                                if x.hovered() {
+                                                                    ui.set_cursor(
+                                                                        CursorIcon::Pointer,
+                                                                    );
+                                                                }
+                                                                if x.clicked() {
+                                                                    panel
+                                                                        .store
+                                                                        .close_surface(scope, &sid);
+                                                                }
+                                                            } else {
+                                                                ui.row().w(24.0).h(24.0);
+                                                            }
+                                                            // `mr-1` on the close wrapper.
+                                                            ui.container(
+                                                                cpui::Style::default().w(4.0),
+                                                            )
+                                                            .children(|_| {});
+                                                            if chip_resp.hovered() {
+                                                                ui.set_cursor(CursorIcon::Pointer);
+                                                            }
+                                                            // Press begins a potential drag; the click
+                                                            // activate below is suppressed once the drag
+                                                            // passes its threshold.
+                                                            if chip_resp.pressed() {
+                                                                if let Some((x, _)) =
+                                                                    ui.input().pointer
+                                                                {
+                                                                    panel.panel_chip_drag =
+                                                                        Some(PanelChipDrag {
+                                                                            id: sid.clone(),
+                                                                            start_x: x,
+                                                                            active: false,
+                                                                            drop: None,
+                                                                        });
+                                                                }
+                                                            }
+                                                            let dragging = panel
+                                                                .panel_chip_drag
+                                                                .as_ref()
+                                                                .map(|d| d.active)
+                                                                .unwrap_or(false);
+                                                            if chip_resp.clicked() && !dragging {
+                                                                panel
+                                                                    .store
+                                                                    .activate_surface(scope, &sid);
+                                                            }
+                                                            chip_hovered = chip_resp.hovered();
+                                                        });
+                                                    // Publish this frame's chip hover for next
+                                                    // frame's × reveal (see `hovered_chip`).
+                                                    // `chip_hit` covers the chip's padding and
+                                                    // close slot; `chip_resp` the label region.
+                                                    if chip_hovered || chip_hit.hovered() {
+                                                        panel.panel_chip_hover = Some(sid.clone());
+                                                    }
+                                                    if chip_hit.hovered() {
+                                                        ui.set_cursor(CursorIcon::Pointer);
+                                                    }
+                                                    // Padding/close-slot presses start the
+                                                    // same potential drag the label region
+                                                    // does.
+                                                    if chip_hit.pressed() {
+                                                        if let Some((x, _)) = ui.input().pointer {
+                                                            panel.panel_chip_drag =
+                                                                Some(PanelChipDrag {
+                                                                    id: sid.clone(),
+                                                                    start_x: x,
+                                                                    active: false,
+                                                                    drop: None,
+                                                                });
+                                                        }
+                                                    }
+                                                    let chip_dragging = panel
+                                                        .panel_chip_drag
+                                                        .as_ref()
+                                                        .map(|d| d.active)
+                                                        .unwrap_or(false);
+                                                    if chip_hit.clicked() && !chip_dragging {
+                                                        panel.store.activate_surface(scope, &sid);
+                                                    }
+                                                    // Full-chip rect for the drag state
+                                                    // machine — `chip_hit` covers padding +
+                                                    // close slot, the union the canonical
+                                                    // `draggable` chip occupies.
+                                                    rects.push((sid.clone(), chip_hit.rect()));
+                                                },
                                             );
                                         }
-                                        // `paneId === null` — the canonical
-                                        // effect resets every slot.
-                                        None => panel
-                                            .data
-                                            .reset_agent_details(machine, pane_id),
+                                        // Strip-end insert bar (`insertAfter` on the last
+                                        // chip has no next sibling to coincide with).
+                                        if drag_render
+                                            .as_ref()
+                                            .and_then(|(_, d)| *d)
+                                            .map(|d| d == state.surfaces.len())
+                                            .unwrap_or(false)
+                                        {
+                                            ui.row().w(0.0).h(24.0).children(|ui| {
+                                                ui.container(
+                                                    cpui::Style::default()
+                                                        .w(2.0)
+                                                        .h(cpui::Sizing::FILL),
+                                                )
+                                                .offset(-1.0, 0.0)
+                                                .bg(primary)
+                                                .children(|_| {});
+                                            });
+                                        }
+                                        rects
+                                    });
+                                let strip_rect = strip.rect();
+                                let metrics = ui.scroll_metrics(tabs_handle);
+                                let (overflow, can_left, can_right) = metrics
+                                    .map(|m| {
+                                        (
+                                            m.overflow,
+                                            m.offset > 1.0,
+                                            m.offset < (m.extent - m.viewport) - 1.0,
+                                        )
+                                    })
+                                    .unwrap_or((false, false, false));
+                                panel.panel_tab_rects = chip_rects.into_iter().collect();
+                                // Chip drag state machine — one pass per frame:
+                                // 4px threshold activation, live insert index from
+                                // the pointer's chip (canonical midpoint rule; no
+                                // update over the dragged chip itself), release
+                                // commit via `moveSurface` with the canonical
+                                // post-removal index adjustment. Dropping back on
+                                // the dragged chip is a no-op, as is the canonical
+                                // `drag === surface.id` guard.
+                                let mut held_drag = panel.panel_chip_drag.take();
+                                if let Some(drag) = held_drag.as_mut() {
+                                    if ui.input().down {
+                                        if let Some((x, _)) = ui.input().pointer {
+                                            if !drag.active && (x - drag.start_x).abs() > 4.0 {
+                                                drag.active = true;
+                                            }
+                                            if drag.active {
+                                                for (idx, surface) in
+                                                    state.surfaces.iter().enumerate()
+                                                {
+                                                    let id = surface.id().to_string();
+                                                    if id == drag.id {
+                                                        continue;
+                                                    }
+                                                    if let Some(r) = panel.panel_tab_rects.get(&id)
+                                                    {
+                                                        if x >= r.x && x < r.x + r.w {
+                                                            drag.drop =
+                                                                Some(if x < r.x + r.w / 2.0 {
+                                                                    idx
+                                                                } else {
+                                                                    idx + 1
+                                                                });
+                                                            break;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        let commit =
+                                            drag.active.then(|| (drag.id.clone(), drag.drop));
+                                        held_drag = None;
+                                        if let Some((drag_id, drop)) = commit {
+                                            // Canonical fires the move only when
+                                            // the drop lands on a non-dragged chip
+                                            // — releasing outside the strip or
+                                            // back on the dragged chip cancels.
+                                            let over_target = ui
+                                                .input()
+                                                .pointer
+                                                .map(|(x, _)| {
+                                                    panel.panel_tab_rects.iter().any(|(id, r)| {
+                                                        *id != drag_id && x >= r.x && x < r.x + r.w
+                                                    })
+                                                })
+                                                .unwrap_or(false);
+                                            if let (Some(insert), true) = (drop, over_target) {
+                                                let from = state
+                                                    .surfaces
+                                                    .iter()
+                                                    .position(|s| s.id() == drag_id);
+                                                if let Some(from) = from {
+                                                    let adjusted = if insert > from {
+                                                        insert - 1
+                                                    } else {
+                                                        insert
+                                                    };
+                                                    panel
+                                                        .store
+                                                        .move_surface(scope, &drag_id, adjusted);
+                                                }
+                                            }
+                                        }
                                     }
                                 }
-                            }
-                            _ => {}
-                        }
-                    }
-
-                    // Active surface content.
-                    ui.column()
-                        .w_fill()
-                        .h_fill()
-                        .children(|ui| match active.as_ref().map(|s| s.kind()) {
-                            Some("machines") => machines_surface(ui, panel, bridge, machine),
-                            Some("sessions") => sessions_surface(ui, panel, bridge, machine, scope),
-                            Some("agent-details") => {
-                                let pane_id = active
-                                    .as_ref()
-                                    .and_then(|s| s.pane_id())
-                                    .unwrap_or("")
-                                    .to_string();
-                                agent_details_surface(ui, panel, bridge, machine, snapshot, &pane_id);
-                            }
-                            Some(kind) => {
-                                let title = active.as_ref().map(|s| s.title()).unwrap_or("Surface");
-                                ui.column()
-                                    .w_fill()
-                                    .h_fill()
-                                    .p(16.0)
-                                    .gap(8.0)
-                                    .children(|ui| {
-                                        ui.text(title).text_sm().font_medium();
-                                        ui.text(format!(
-                                            "{kind} surface — plugin data wiring \
-                                             lands with the remaining #1006 slices."
-                                        ))
-                                        .text_sm()
-                                        .text_color(theme.muted_foreground);
+                                panel.panel_chip_drag = held_drag;
+                                // `scrollIntoView` nearest — the canonical effect
+                                // re-runs on `activeSurfaceId` change and when the
+                                // strip starts overflowing; last frame's chip rects
+                                // + metrics give the minimal delta.
+                                if active_id != panel.panel_last_active
+                                    || (overflow && !panel.panel_had_overflow)
+                                {
+                                    panel.panel_scroll_reveal = active_id.clone();
+                                }
+                                panel.panel_last_active = active_id.clone();
+                                panel.panel_had_overflow = overflow;
+                                if let Some(aid) = panel.panel_scroll_reveal.clone() {
+                                    if let (Some(m), Some(chip)) =
+                                        (metrics, panel.panel_tab_rects.get(&aid).copied())
+                                    {
+                                        let before = chip.x - strip_rect.x;
+                                        let after =
+                                            (chip.x + chip.w) - (strip_rect.x + strip_rect.w);
+                                        let delta = if before < 0.0 {
+                                            before
+                                        } else if after > 0.0 {
+                                            after
+                                        } else {
+                                            0.0
+                                        };
+                                        if delta != 0.0 {
+                                            let max = (m.extent - m.viewport).max(0.0);
+                                            ui.set_scroll_offset(
+                                                tabs_handle,
+                                                (m.offset + delta).clamp(0.0, max),
+                                            );
+                                        }
+                                        panel.panel_scroll_reveal = None;
+                                    }
+                                }
+                                // Overflow chevron group — canonical renders it
+                                // only while the strip overflows; each ghost
+                                // icon-xs button pages `max(120, viewport * 0.75)`
+                                // and disables at its edge (`TAB_SCROLL_EDGE_
+                                // TOLERANCE = 1`).
+                                if overflow {
+                                    for (dir, enabled, glyph, chev_label) in [
+                                        (-1.0_f32, can_left, Icon::ChevronLeft, "Scroll tabs left"),
+                                        (
+                                            1.0_f32,
+                                            can_right,
+                                            Icon::ChevronRight,
+                                            "Scroll tabs right",
+                                        ),
+                                    ] {
+                                        let (_, chev) = ui
+                                            .row()
+                                            .w(24.0)
+                                            .h(24.0)
+                                            .items_center()
+                                            .justify_center()
+                                            .rounded(6.0)
+                                            .when(enabled, |r| r.hover(|s| s.bg(theme.muted)))
+                                            .children_with_response(|ui| {
+                                                icon(
+                                                    ui,
+                                                    glyph,
+                                                    14.0,
+                                                    if enabled {
+                                                        theme.muted_foreground
+                                                    } else {
+                                                        theme.muted_foreground.alpha(0.5)
+                                                    },
+                                                );
+                                            });
+                                        if chev.hovered() && enabled {
+                                            ui.set_cursor(CursorIcon::Pointer);
+                                        }
+                                        if enabled && chev.clicked() {
+                                            if let Some(m) = metrics {
+                                                let step = (m.viewport * 0.75).max(120.0) * dir;
+                                                let max = (m.extent - m.viewport).max(0.0);
+                                                ui.set_scroll_offset(
+                                                    tabs_handle,
+                                                    (m.offset + step).clamp(0.0, max),
+                                                );
+                                            }
+                                        }
+                                        ui.tooltip(&chev, chev_label);
+                                    }
+                                }
+                                // "+" add-surface — canonical `Menu`/`MenuPopup
+                                // align="start"` listing every `AddAction`; the
+                                // popup renders as an overlay anchored to this
+                                // button's rect (`MountCx::panel_add_menu`).
+                                let (_, add) = aria_row(ui, Role::Button, "Add surface")
+                                    .w(24.0)
+                                    .h(24.0)
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(6.0)
+                                    .hover(|s| s.bg(theme.muted))
+                                    .children_with_response(|ui| {
+                                        icon(ui, Icon::Plus, 14.0, theme.muted_foreground);
                                     });
+                                if add.hovered() {
+                                    ui.set_cursor(CursorIcon::Pointer);
+                                }
+                                if add.clicked() {
+                                    let mut pm = panel.cx.panel_add_menu.borrow_mut();
+                                    *pm = if pm.is_some() { None } else { Some(add.rect()) };
+                                }
+                                // Capture-scenario hook (#1015 §2.6): same
+                                // open-state a click would, anchored at the real
+                                // "+" rect; consumed once `rect` reports bounds.
+                                if panel.cx.panel_add_menu.borrow().is_none()
+                                    && panel.cx.capture_action.borrow().as_deref()
+                                        == Some("panel-add")
+                                {
+                                    let r = add.rect();
+                                    if r.w > 0.0 && r.h > 0.0 {
+                                        *panel.cx.panel_add_menu.borrow_mut() = Some(r);
+                                        *panel.cx.capture_action.borrow_mut() = None;
+                                    }
+                                }
+                                // "Hide panel" — `setPanelOpen(scope, false)` keeps
+                                // surfaces for reopen.
+                                let (_, hide) = aria_row(ui, Role::Button, "Hide panel")
+                                    .w(24.0)
+                                    .h(24.0)
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(6.0)
+                                    .hover(|s| s.bg(theme.muted))
+                                    .children_with_response(|ui| {
+                                        // `PanelLeftCloseIcon` size-3.5 — same
+                                        // `PanelLeftCloseIcon` size-3.5 — same
+                                        // `Icon::PanelLeftClose` approximation
+                                        // as the SidebarControl open state.
+                                        icon(
+                                            ui,
+                                            Icon::PanelLeftClose,
+                                            14.0,
+                                            theme.muted_foreground,
+                                        );
+                                    });
+                                if hide.hovered() {
+                                    ui.set_cursor(CursorIcon::Pointer);
+                                }
+                                if hide.clicked() {
+                                    panel.store.set_panel_open(scope, false);
+                                }
+                                ui.tooltip(&hide, "Hide panel");
+                            });
+                        ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
+
+                        // `PanelEmptyState` — zero surfaces: centered "Open a
+                        // surface" launcher listing the same `AddAction`s as the
+                        // "+" menu (T3 `RightPanelEmptyState`).
+                        if state.surfaces.is_empty() {
+                            panel_empty_state(ui, panel, scope, focused_pane_id.as_deref());
+                            return;
+                        }
+
+                        // Keep-mounted semantics: every open surface's data pump
+                        // stays live while hidden (canonical keeps all surfaces
+                        // mounted); only the active surface paints below.
+                        let pump_now = panel.now_ms();
+                        for surface in &state.surfaces {
+                            match surface.kind() {
+                                "machines" => panel.data.ensure_machines(bridge, machine, pump_now),
+                                "sessions" => panel.data.ensure_sessions(bridge, machine, pump_now),
+                                // `usePaneDiagnostics` mount effect — fires once
+                                // per (machine, paneId, isAgent) signature; only
+                                // when the pane resolves in the snapshot (the
+                                // canonical `paneId === null` early return).
+                                "agent-details" => {
+                                    if let Some(pane_id) = surface.pane_id() {
+                                        let pane = snapshot
+                                            .and_then(|s| s.panes.as_ref())
+                                            .and_then(|panes| {
+                                                panes
+                                                    .iter()
+                                                    .find(|p| p.pane_id.as_deref() == Some(pane_id))
+                                            });
+                                        match pane {
+                                            Some(p) => {
+                                                let is_agent = p
+                                                    .agent
+                                                    .as_ref()
+                                                    .map(|a| !a.is_empty())
+                                                    .unwrap_or(false);
+                                                panel.data.ensure_agent_details(
+                                                    bridge, machine, pane_id, is_agent,
+                                                );
+                                            }
+                                            // `paneId === null` — the canonical
+                                            // effect resets every slot.
+                                            None => {
+                                                panel.data.reset_agent_details(machine, pane_id)
+                                            }
+                                        }
+                                    }
+                                }
+                                // `WorktreesSurface.load` — one `worktree.list`
+                                // per request key; the reload/inflight gates make
+                                // the per-frame keep-mounted call a no-op.
+                                "worktrees" => panel
+                                    .data
+                                    .ensure_worktrees(bridge, machine, scope, workspace, snapshot),
+                                // `McpSurface` mount effect — refresh while the
+                                // status reads `loading`; the store dedups.
+                                "mcp" => panel.data.ensure_mcp(bridge, machine, pump_now),
+                                // `UsageSurface` mount path — filter readback,
+                                // capability probe, store refresh, lazy sections.
+                                "usage" => panel.data.ensure_usage(
+                                    bridge,
+                                    machine,
+                                    pump_now,
+                                    &panel.cx.named_inputs,
+                                ),
+                                // `AutomationsSurface` mount path — store refresh
+                                // heartbeat, capability probe, lazy runs.
+                                "automations" => {
+                                    panel.data.ensure_automations(bridge, machine, pump_now)
+                                }
+                                // `ConversationsSurface` mount path — search
+                                // readback, store refresh heartbeat, capability
+                                // probe.
+                                "conversations" => panel.data.ensure_conversations(
+                                    bridge,
+                                    machine,
+                                    pump_now,
+                                    &panel.cx.named_inputs,
+                                ),
+                                // `SecretsSurface` mount path — input readbacks +
+                                // the loading-status refresh effect.
+                                "secrets" => panel.data.ensure_secrets(
+                                    bridge,
+                                    machine,
+                                    &panel.cx.named_inputs,
+                                ),
+                                _ => {}
                             }
-                            None => {}
+                        }
+
+                        // Active surface content.
+                        ui.column().w_fill().h_fill().children(|ui| {
+                            match active.as_ref().map(|s| s.kind()) {
+                                Some("machines") => machines_surface(ui, panel, bridge, machine),
+                                Some("sessions") => {
+                                    sessions_surface(ui, panel, bridge, machine, scope)
+                                }
+                                Some("agent-details") => {
+                                    let pane_id = active
+                                        .as_ref()
+                                        .and_then(|s| s.pane_id())
+                                        .unwrap_or("")
+                                        .to_string();
+                                    agent_details_surface(
+                                        ui, panel, bridge, machine, snapshot, &pane_id,
+                                    );
+                                }
+                                Some("worktrees") => {
+                                    worktrees_surface(ui, panel, scope, workspace);
+                                }
+                                Some("mcp") => mcp_surface(ui, panel, machine),
+                                Some("usage") => usage_surface(ui, panel, machine),
+                                Some("automations") => automations_surface(ui, panel, machine),
+                                Some("conversations") => conversations_surface(ui, panel, machine),
+                                Some("secrets") => secrets_surface(ui, panel, machine),
+                                Some(kind) => {
+                                    let title =
+                                        active.as_ref().map(|s| s.title()).unwrap_or("Surface");
+                                    ui.column()
+                                        .w_fill()
+                                        .h_fill()
+                                        .p(16.0)
+                                        .gap(8.0)
+                                        .children(|ui| {
+                                            ui.text(title).text_sm().font_medium();
+                                            ui.text(format!(
+                                                "{kind} surface — plugin data wiring \
+                                             lands with the remaining #1006 slices."
+                                            ))
+                                            .text_sm()
+                                            .text_color(theme.muted_foreground);
+                                        });
+                                }
+                                None => {}
+                            }
                         });
+                    });
             });
+            if sheet_w.is_none() {
+                // The resize handle is docked-panel chrome only — the
+                // canonical narrow `Sheet` has no drag affordance.
+                panel_resize_handle(ui, panel, max_w);
+            }
         });
-        if sheet_w.is_none() {
-            // The resize handle is docked-panel chrome only — the
-            // canonical narrow `Sheet` has no drag affordance.
-            panel_resize_handle(ui, panel, max_w);
-        }
-    });
 
     // Drain component click events — route by the active surface kind:
     // machines Refresh/Probe and sessions row/dialog/binding actions
@@ -4260,16 +5251,33 @@ fn right_panel(
                 &event,
                 now,
             );
+        } else if active_kind == Some("worktrees") {
+            panel.data.worktrees_action(
+                bridge,
+                machine,
+                scope,
+                workspace.and_then(|w| w.workspace_id.as_deref()),
+                &event,
+                &panel.cx,
+            );
+        } else if active_kind == Some("mcp") {
+            panel.data.mcp_action(bridge, machine, &event, now);
+        } else if active_kind == Some("usage") {
+            panel.data.usage_action(bridge, machine, &event, now);
+        } else if active_kind == Some("automations") {
+            panel.data.automations_action(bridge, machine, &event, now);
+        } else if active_kind == Some("conversations") {
+            panel
+                .data
+                .conversations_action(bridge, machine, &event, now);
+        } else if active_kind == Some("secrets") {
+            panel.data.secrets_action(bridge, machine, &event);
         } else {
             panel.data.machines_action(bridge, machine, &event, now);
         }
     }
 }
 
-/// Shared `AddAction` row chrome — the `PanelEmptyState` launcher row
-/// and the "+" `MenuItem` differ only in metrics (`h-8 px-2.5 text-sm`
-/// vs menu `min-h-7 px-2 text-[13px]`). Returns `true` when the row
-/// was activated so callers can close their popup.
 fn add_action_row(
     ui: &mut Ui<'_>,
     store: &mut RightPanelStore,
@@ -4414,19 +5422,19 @@ fn panel_add_menu(
         // Canonical `MenuPopup` default width — `min-w-[min(10rem,…)]`:
         // content width with a 160px floor.
         aria_surface(ui, Role::Menu, "Add surface", true, false, |ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                for action in panel_add_actions(focused_pane) {
-                    if add_action_row(ui, &mut panel.store, scope, &action, true) {
-                        *menu_state.borrow_mut() = None;
+            ui.column()
+                .min_w(160.0)
+                .rounded(8.0)
+                .border(1.0, t.dropdown_glass_border)
+                .bg(t.dropdown_glass)
+                .p(4.0)
+                .children(|ui| {
+                    for action in panel_add_actions(focused_pane) {
+                        if add_action_row(ui, &mut panel.store, scope, &action, true) {
+                            *menu_state.borrow_mut() = None;
+                        }
                     }
-                }
-            });
+                });
         });
     });
 }
@@ -4438,6 +5446,59 @@ fn machines_surface(ui: &mut Ui<'_>, panel: &mut PanelState, bridge: &BridgeHost
     panel.data.ensure_machines(bridge, machine, now);
     let props = panel.data.machines_props(machine);
     crate::components::machines_surface::render_fixture(ui, &props, &[], &mut panel.cx);
+}
+
+/// `worktrees.surface` — build the live prop bag and render the
+/// ported `WorktreesSurface` component (canonical #114/#333). Data
+/// ensure already ran in the keep-mounted pump; `worktrees_props`
+/// derives `current`/`loading`/`createDisabled`/confirm gating.
+fn worktrees_surface(
+    ui: &mut Ui<'_>,
+    panel: &mut PanelState,
+    scope: &str,
+    workspace: Option<&WorkspaceInfo>,
+) {
+    let props = panel.data.worktrees_props(scope, workspace);
+    crate::components::worktrees_surface::render_fixture(ui, &props, &[], &mut panel.cx);
+}
+
+/// `mcp.surface` — build the live prop bag and render the ported
+/// `McpSurface` fixture component (canonical #454 diagnostics).
+fn mcp_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
+    let props = panel.data.mcp_props(machine);
+    crate::components::mcp_surface::render_fixture(ui, &props, &[], &mut panel.cx);
+}
+
+/// `usage.surface` — build the live prop bag and render the ported
+/// `UsageSurface` fixture component (canonical #417 read-only plugin
+/// surface; data ensure ran in the keep-mounted pump).
+fn usage_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
+    let props = panel.data.usage_props(machine);
+    crate::components::usage_surface::render_fixture(ui, &props, &[], &mut panel.cx);
+}
+
+/// `automations.surface` — build the live prop bag and render the
+/// ported `AutomationsSurface` fixture component (canonical #362
+/// plugin surface; data ensure ran in the keep-mounted pump).
+fn automations_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
+    let props = panel.data.automations_props(machine);
+    crate::components::automations_surface::render_fixture(ui, &props, &[], &mut panel.cx);
+}
+
+/// `conversations.surface` — build the live prop bag and render the
+/// ported `ConversationsSurface` fixture component (canonical #422
+/// plugin surface; data ensure ran in the keep-mounted pump).
+fn conversations_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
+    let props = panel.data.conversations_props(machine, panel.now_ms());
+    crate::components::conversations_surface::render_fixture(ui, &props, &[], &mut panel.cx);
+}
+
+/// `secrets.surface` — build the live prop bag and render the ported
+/// `SecretsSurface` fixture component (canonical #939 plugin surface;
+/// data ensure ran in the keep-mounted pump).
+fn secrets_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
+    let props = panel.data.secrets_props(machine);
+    crate::components::secrets_surface::render_fixture(ui, &props, &[], &mut panel.cx);
 }
 
 /// `sessions.surface` — ensure data (the throttled visible-surface
@@ -4680,10 +5741,8 @@ fn agent_details_surface(
                 ad_section(ui, "Agent state", false, |ui| {
                     // Canonical has no explain loading arm — `null`
                     // and `[]` both render the empty note.
-                    let explain: &[(String, String)] = diag
-                        .as_ref()
-                        .map(|d| d.explain.as_slice())
-                        .unwrap_or(&[]);
+                    let explain: &[(String, String)] =
+                        diag.as_ref().map(|d| d.explain.as_slice()).unwrap_or(&[]);
                     if explain.is_empty() {
                         ad_note(ui, "no explanation available");
                     } else {

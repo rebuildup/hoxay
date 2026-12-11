@@ -297,8 +297,10 @@ fn path_covers(entry_path: &str, target: &str) -> bool {
 
 /// `workspaceCwd` — first usable cwd for a workspace: any pane's cwd,
 /// preferring `foreground_cwd` (TS: `p.foreground_cwd ?? p.cwd` on the
-/// first matching pane in snapshot order).
-fn workspace_cwd(
+/// first matching pane in snapshot order). `pub(crate)` for the
+/// `worktrees` surface's `worktree.list` `{cwd}` param resolution
+/// (issue #1015 surface wiring).
+pub(crate) fn workspace_cwd(
     workspace_id: &str,
     panes: &[protocol_codec::PaneInfo],
 ) -> Option<String> {
