@@ -389,7 +389,16 @@ and joins approximate lucide's round linejoin. Damage hashing uses
 pointer+length identity of the static segment table — a given icon
 always hashes identically, so repaints stay stable.
 
-Twenty-seventh addition — aria on containers (`Container::aria_role`,
+Twenty-seventh addition — IME event trace logging (hoxay #938 L1c/L1d
+device verification): the `WindowEvent::Ime` arm logs each variant
+(`enabled`/`disabled`/`preedit`/`commit`, preedit and commit text
+truncated to 24 chars) under the existing `CPUI_TRACE` flag. Real-OS
+IME verification needs winit-level evidence that `WM_IME_*` reached
+the app — the app-side preedit pipeline is already covered by the
+`inject_input` live test, but OS-delivered composition events are a
+distinct layer only observable on real hardware.
+
+Twenty-eighth addition — aria on containers (`Container::aria_role`,
 `aria_label`, `aria_value`, `aria_range`,
 `src/ui/layout/container.rs`, hoxay #1162): the `surface()`-style
 canvas-sibling pattern described an AX node whose `Id` belonged to the
@@ -412,3 +421,4 @@ aria_click_reaches_the_containers_own_response` drives
 `Response::clicked` → state change; disabled refuses; modal removes
 the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
 describe yet — they have no single handler `Id` to own.
+

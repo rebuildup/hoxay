@@ -625,6 +625,9 @@ pub struct TerminalHost {
     /// `lnk-res-` id → `(pane_key, col, row)` — in-flight
     /// `pane.link.resolve` correlation (issue #751).
     link_resolve_pending: HashMap<String, (String, i64, i64)>,
+    /// Last frame's `input.preedit` non-empty state — IME lifecycle
+    /// transitions feed `Forensics::note_ime` (#938 device check).
+    ime_preedit_active: bool,
     /// URLs from `lnk-act-` results awaiting `open_url` — the poll
     /// caller owns the platform open like GPUI's `link_open_urls`.
     link_open_urls: Vec<String>,
@@ -703,6 +706,7 @@ impl TerminalHost {
             paint_calls: 0,
             diag_last_push_ms: 0.0,
             link_resolve_pending: HashMap::new(),
+            ime_preedit_active: false,
             link_open_urls: Vec::new(),
             started: Instant::now(),
         }
@@ -1407,6 +1411,28 @@ impl TerminalHost {
                 m.link_probe = None;
             }
         }
+        // IME lifecycle forensics (#938 device check): `input.preedit`
+        // is window-global — a non-empty→empty transition with text on
+        // the same frame is a commit, without text a cancel. Recorded
+        // once per transition regardless of which mount is focused.
+        let preedit_active = !input.preedit.is_empty();
+        if preedit_active != self.ime_preedit_active {
+            if let Some(f) = &self.forensics {
+                let phase = if preedit_active {
+                    "preedit"
+                } else if !input.text.is_empty() {
+                    "commit"
+                } else {
+                    "cancel"
+                };
+                f.lock().unwrap().note_ime(
+                    phase,
+                    input.preedit.chars().count(),
+                    input.text.chars().count(),
+                );
+            }
+            self.ime_preedit_active = preedit_active;
+        }
         if let Some(focused) = self.focused.clone() {
             // App overlays/chords and shell menus/dialogs own the
             // keyboard this frame — the surface still sees
@@ -1688,6 +1714,8 @@ impl TerminalHost {
                         "outboxLen": frames.len(),
                         "frameOps": frame_ops,
                         "textOpsPainted": m.attach.surface.text_ops_painted(),
+                        "imeView": m.ime_view.is_some(),
+                        "imeDraws": m.ime_draws,
                     }),
                 )
             })
@@ -1695,6 +1723,7 @@ impl TerminalHost {
         json!({
             "paintCalls": self.paint_calls,
             "mountCount": self.mounts.len(),
+            "focused": self.focused.as_deref(),
             "mounts": Value::Object(mounts),
         })
     }

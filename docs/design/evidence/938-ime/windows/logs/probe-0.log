@@ -1,0 +1,23 @@
+﻿cpui: event KeyboardInput
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=7
+[trace] link.tx_done len=7
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+[trace] link.rx_data welcomed=true len=74 terminal=term_66203e2ce2c361
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+

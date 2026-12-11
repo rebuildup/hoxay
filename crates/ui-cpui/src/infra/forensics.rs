@@ -359,6 +359,13 @@ pub struct Forensics {
     terminal_diag: Option<Value>,
     /// perf-gpui measurement counters (issue #791) — see [`PerfState`].
     perf: PerfState,
+    /// IME lifecycle counters (issue #938) — cumulative per-phase event
+    /// counts plus the total, emitted alongside each `ime` ring event.
+    ime_events: u64,
+    ime_preedit: u64,
+    ime_commit: u64,
+    ime_cancel: u64,
+    ime_other: u64,
 }
 
 impl Forensics {
@@ -414,6 +421,11 @@ impl Forensics {
             dump_path,
             terminal_diag: None,
             perf: PerfState::default(),
+            ime_events: 0,
+            ime_preedit: 0,
+            ime_commit: 0,
+            ime_cancel: 0,
+            ime_other: 0,
         }
     }
 
@@ -566,6 +578,32 @@ impl Forensics {
     /// inbound-data state without needing a live probe.
     pub fn note_terminal_diag(&mut self, diag: Value) {
         self.terminal_diag = Some(diag);
+    }
+
+    /// Record an IME composition lifecycle transition observed at the
+    /// focused terminal mount's `feed_input` boundary (#938 device
+    /// verification): `preedit` when marked text first appears,
+    /// `commit` when it clears carrying `input.text`, `cancel` when it
+    /// clears empty. Content-independent metadata only (#1071 review):
+    /// phase, character counts and cumulative counters — preedit/commit
+    /// text is real user input and must never land in the diagnostic
+    /// ring or dump log.
+    pub fn note_ime(&mut self, phase: &str, preedit_chars: usize, text_chars: usize) {
+        self.ime_events += 1;
+        let phase_count = match phase {
+            "preedit" => &mut self.ime_preedit,
+            "commit" => &mut self.ime_commit,
+            "cancel" => &mut self.ime_cancel,
+            _ => &mut self.ime_other,
+        };
+        *phase_count += 1;
+        let mut fields = Map::new();
+        fields.insert("phase".into(), json!(phase));
+        fields.insert("preedit_chars".into(), json!(preedit_chars));
+        fields.insert("text_chars".into(), json!(text_chars));
+        fields.insert("ime_events".into(), json!(self.ime_events));
+        fields.insert("phase_count".into(), json!(*phase_count));
+        self.push_event("ime", fields);
     }
 
     /// Register an attach-direction frame awaiting a wire reply —
@@ -1460,5 +1498,44 @@ mod tests {
         // dump exposes the counters too
         let dump = f.dump_json("manual");
         assert_eq!(dump["perf"]["deliveryBytesTotal"], json!(4_096));
+    }
+
+    #[test]
+    fn ime_events_record_metadata_only() {
+        // #1071 review: IME forensics must never carry preedit/commit
+        // text — only phase, character counts and cumulative counters.
+        let (mut f, _, _p) = manual();
+        f.note_ime("preedit", 5, 0);
+        f.note_ime("commit", 0, 7);
+        f.note_ime("cancel", 0, 0);
+        f.note_ime("unexpected", 3, 4);
+        let ime: Vec<_> = f.events.iter().filter(|e| e.kind == "ime").collect();
+        assert_eq!(ime.len(), 4);
+        for e in &ime {
+            let mut keys: Vec<&str> = e.fields.keys().map(String::as_str).collect();
+            keys.sort_unstable();
+            assert_eq!(
+                keys,
+                ["ime_events", "phase", "phase_count", "preedit_chars", "text_chars"]
+            );
+            // `phase` is the only string field; every other value is a
+            // number — no text body can ride along.
+            for (k, v) in &e.fields {
+                if k == "phase" {
+                    assert!(v.is_string());
+                } else {
+                    assert!(v.is_number(), "non-numeric field {k}");
+                }
+            }
+        }
+        assert_eq!(ime[0].fields["ime_events"], json!(1));
+        assert_eq!(ime[0].fields["phase_count"], json!(1));
+        assert_eq!(ime[1].fields["ime_events"], json!(2));
+        assert_eq!(ime[1].fields["phase_count"], json!(1));
+        assert_eq!(ime[3].fields["ime_events"], json!(4));
+        // The serialized dump carries no body-carrying keys either.
+        let dump = serde_json::to_string(&f.dump_json("manual")).unwrap();
+        assert!(!dump.contains("\"preedit\":"), "{dump}");
+        assert!(!dump.contains("\"text\":"), "{dump}");
     }
 }
