@@ -6786,6 +6786,7 @@ dependencies = [
 name = "ui-cpui"
 version = "0.0.0"
 dependencies = [
+ "accesskit_consumer",
  "cpui",
  "cpui-render",
  "ghostty-config",

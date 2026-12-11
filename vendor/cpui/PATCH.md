@@ -422,3 +422,26 @@ aria_click_reaches_the_containers_own_response` drives
 the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
 describe yet — they have no single handler `Id` to own.
 
+Twenty-ninth addition — text-selection accessibility for inputs
+(`Access::text_selection`, `Context::access_selection`,
+`edit::char_ord`/`char_byte`, `TextInput` wiring,
+`src/foundation/access.rs`, `src/context/mod.rs`,
+`src/input/edit.rs`, `src/ui/fields/text_input.rs`, hoxay #1204):
+cpui text inputs advertised only `SetValue`, so assistive technology
+had no `AXSelectedText`/`AXSelectedTextRange` path — VoiceOver range
+reading and AX-driven select/type fell back to synthetic keystrokes.
+Editable roles (`TextInput`, `MultilineTextInput`, `PasswordInput`)
+now emit a `TextRun` child carrying the displayed value (masked dots
+for passwords, one selectable character per typed character) with
+`character_lengths` as per-character UTF-8 byte counts, and the node
+reports the editor cursor as `text_selection` in character ordinals.
+`Action::SetTextSelection` is advertised alongside `SetValue` and
+`Focus`; `accessibility_action` records the requested (anchor, focus)
+ordinals and the widget converts them to byte offsets via
+`edit::char_byte` (out-of-range ordinals clamp to the text length)
+into `Cursor::span`, applied before key handling so the same frame's
+input sees the new selection. Read-only inputs accept selection but
+still refuse `SetValue`. Regression coverage:
+`crates/ui-cpui/tests/cpui_access.rs` (ui-cpui dev-dependency
+`accesskit_consumer` validates the tree the way platform adapters
+consume it).

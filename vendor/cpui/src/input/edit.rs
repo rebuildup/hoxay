@@ -166,6 +166,24 @@ pub(crate) fn word_at(text: &str, pos: usize) -> Range<usize> {
     last
 }
 
+/// Character ordinal of the position `pos` bytes into `text` — the
+/// accesskit `character_index` unit (one per `char`). A `pos` inside a
+/// character rounds to the ordinal after it; `pos` past the end gives
+/// the character count.
+pub(crate) fn char_ord(text: &str, pos: usize) -> usize {
+    text.char_indices()
+        .take_while(|&(at, _)| at < pos)
+        .count()
+}
+
+/// Byte index where character ordinal `ord` starts, or the end of
+/// `text` when `ord` is past the last character.
+pub(crate) fn char_byte(text: &str, ord: usize) -> usize {
+    text.char_indices()
+        .nth(ord)
+        .map_or(text.len(), |(at, _)| at)
+}
+
 #[cfg(test)]
 #[path = "../edit_tests.rs"]
 mod tests;
