@@ -1041,6 +1041,14 @@ impl TerminalSurface {
         self.apply(r)
     }
 
+    /// Host-side blink timeout fired — flips the cursor phase; the
+    /// next `tick_frame` renders it and re-arms `BlinkArm` while the
+    /// cursor keeps blinking (DOM `blinkTimer` parity, issue #1240).
+    pub fn blink_toggle(&mut self) -> Result<(), String> {
+        let r = self.core.blink_toggle();
+        self.apply(r)
+    }
+
     pub fn paste(&mut self, text: &str) -> Result<(), String> {
         let r = self.core.paste(text);
         self.apply(r)

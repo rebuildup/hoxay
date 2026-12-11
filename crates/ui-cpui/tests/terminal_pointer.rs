@@ -528,3 +528,43 @@ fn tab_click_works_during_terminal_drag() {
         "tab strip click did not reach the widget"
     );
 }
+
+/// Issue #1240: a blinking cursor (DECSCUSR 5) arms
+/// `blink_deadline_ms` through the real attach stream; once the arm
+/// expires the host flips the phase and the core re-arms — the idle
+/// `request_repaint_after` wake keeps the cycle alive. A steady style
+/// (DECSCUSR 0) disarms and clears the deadline.
+#[test]
+fn cursor_blink_arms_fires_and_disarms() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump(2);
+
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[5 qhello")
+        .expect("feed pane data");
+    // cursor_state reads the last frame's render state — one pass
+    // renders the new style, the next tick reports BlinkArm.
+    rig.pump(3);
+    let armed = rig.probe(PANE_A).blink_deadline_ms;
+    assert!(armed.is_some(), "BlinkArm never reached the host deadline");
+
+    // Wait out the 530 ms arm: the deadline firing flips the phase
+    // and the core re-arms, so the deadline stays populated.
+    std::thread::sleep(std::time::Duration::from_millis(600));
+    rig.frame(None);
+    rig.frame(None);
+    assert!(
+        rig.probe(PANE_A).blink_deadline_ms.is_some(),
+        "blink cycle did not re-arm after the phase flip"
+    );
+
+    // Steady block cursor → BlinkDisarm → deadline clears for good.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[0 q")
+        .expect("feed pane data");
+    rig.pump(3);
+    assert_eq!(rig.probe(PANE_A).blink_deadline_ms, None);
+}
