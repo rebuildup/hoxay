@@ -35,6 +35,8 @@ pub mod grain;
 pub mod handoffs;
 #[path = "infra/host.rs"]
 pub mod host;
+#[path = "infra/identity.rs"]
+pub mod identity;
 #[path = "infra/instance_lock.rs"]
 pub mod instance_lock;
 #[path = "plugins/agent/inbox.rs"]
