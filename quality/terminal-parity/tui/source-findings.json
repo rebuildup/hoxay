@@ -134,6 +134,42 @@
       "evidence_comment": "https://github.com/rebuildup/hoxay/issues/1016#issuecomment-7637562039",
       "fix_state": "TRACKED_IN_1016_NOT_IMPLEMENTED",
       "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "terminal-keyboard-scroll-selection",
+      "kind": "PRODUCT_GAP",
+      "issue": 1255,
+      "priority": "P2",
+      "operations": [
+        "ghostty.action.scroll_page_up",
+        "ghostty.action.scroll_page_down",
+        "ghostty.action.scroll_to_top",
+        "ghostty.action.scroll_to_bottom",
+        "ghostty.action.scroll_to_selection",
+        "ghostty.action.adjust_selection",
+        "ghostty.action.select_all"
+      ],
+      "precondition": "A visible terminal pane with a running herdr PTY; no overlay owns the keyboard.",
+      "action": "Press the Ghostty default keyboard scroll chords (super+page_up/page_down/home/end/j) or keyboard selection chords (shift+arrow/page_*/home/end, super+a).",
+      "observable_outcome": "Viewport scrolls or the selection extends exactly as in Ghostty; selected text reaches the existing copy path.",
+      "source": [
+        "ghostty@83fb9562 installed `+list-keybinds` -> quality/terminal-parity/tui/ghostty-keybinds.json",
+        "ghostty@83fb9562:src/input/Binding.zig (adjust_selection/scroll_*/select_all semantics)",
+        "cpui:crates/terminal-surface/src/lib.rs:1791 (meta chords swallowed, no host scroll/select handler)",
+        "cpui:crates/ui-cpui/src/host/terminal.rs (no keyboard scroll or selection path)"
+      ],
+      "cpui_status": "MISSING",
+      "electron_leg": "ALSO_MISSING (product-wide gap, not a CPUI regression)",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "why_missed": "Prior inventories covered herdr RPC/bindings and pointer selection; the outer-terminal keyboard operation contract was never enumerated until the installed Ghostty keybind list became a denominator.",
+      "related_ledger_rows": [
+        "ghostty.action.jump_to_prompt (NOT_ESTABLISHED: needs Ghostty shell integration; triggers collide with pane-focus chord)",
+        "ghostty.action.write_screen_file (MISSING)",
+        "ghostty.action.paste_from_selection (MISSING)",
+        "ghostty.action.text / esc readline helpers (PARTIAL/UNVERIFIED)"
+      ],
+      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "native_verdict": "NOT_RUN"
     }
   ],
   "known_counterexample_controls": {

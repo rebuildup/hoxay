@@ -1,0 +1,580 @@
+{
+  "issue": 1250,
+  "denominator": "ghostty-keybinds.json",
+  "audited_hoxay_commit": "4f76ffee",
+  "cpui_leg_commit": "7570d533",
+  "note": "Per-action adjudication of the installed Ghostty 1.4.0 effective keybinds against the CPUI terminal surface and hoxay shell. 'MISSING' means the operation has no reachable path in the CPUI product; Electron-leg parity is noted where checked. Native runtime verification is NOT_RUN for every row.",
+  "actions": [
+    {
+      "id": "ghostty.action.copy_to_clipboard",
+      "triggers": [
+        "copy",
+        "super+c"
+      ],
+      "scope": "terminal",
+      "cpui_status": "IMPLEMENTED",
+      "evidence": [
+        "crates/ui-cpui/src/host/terminal.rs:668 copy_shortcut (Cmd+C macOS / Ctrl+Shift+C elsewhere)",
+        "crates/ui-cpui/src/host/terminal.rs:1488-1501 selection text -> pending_clipboard -> ui.copy_text; empty selection falls through to the pane",
+        "platform `copy` trigger (edit-menu Copy) has no cpui key event equivalent — residual gap, low impact"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.paste_from_clipboard",
+      "triggers": [
+        "paste",
+        "super+v"
+      ],
+      "scope": "terminal",
+      "cpui_status": "IMPLEMENTED",
+      "evidence": [
+        "crates/ui-cpui/src/host/terminal.rs:652 paste_shortcut",
+        "crates/ui-cpui/src/host/terminal.rs:1507-1511 input.text rerouted through mode-aware paste_text (bracketed-paste parity)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.increase_font_size",
+      "triggers": [
+        "super+=",
+        "super++"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1251 / PR #1253: font_size_for_key + host re-measure; offscreen tests pass, native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.decrease_font_size",
+      "triggers": [
+        "super+-"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1251 / PR #1253"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.reset_font_size",
+      "triggers": [
+        "super+0"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1251 / PR #1253: resets to initial surface size"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.adjust_selection",
+      "triggers": [
+        "shift+arrow_left",
+        "shift+arrow_right",
+        "shift+arrow_up",
+        "shift+arrow_down",
+        "shift+page_up",
+        "shift+page_down",
+        "shift+home",
+        "shift+end"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "terminal-surface key_down has no selection branch; shift+arrow reaches the PTY encoder as a modified arrow",
+        "selection is pointer-drag only (pointer_drag_kind / drag state)",
+        "Electron leg (src/lib/ghostty) also lacks keyboard selection — product-wide gap, not a CPUI regression"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.select_all",
+      "triggers": [
+        "super+a"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "meta-only chords are swallowed by the engine platform-shortcut guard (terminal-surface lib.rs:1791) and no host handler selects all scrollback",
+        "no select_all path in TerminalHost or TerminalSurface"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.scroll_to_top",
+      "triggers": [
+        "super+home"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "no keyboard scroll path: meta chords are swallowed and TerminalHost has no scroll-key handling (wheel -> pane.scroll only)"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.scroll_to_bottom",
+      "triggers": [
+        "super+end"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "same as scroll_to_top"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.scroll_page_up",
+      "triggers": [
+        "super+page_up"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "same as scroll_to_top"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.scroll_page_down",
+      "triggers": [
+        "super+page_down"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "same as scroll_to_top"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.scroll_to_selection",
+      "triggers": [
+        "super+j"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "same as scroll_to_top; also presupposes a selection, which keyboard selection lacks"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.jump_to_prompt",
+      "triggers": [
+        "super+arrow_up",
+        "super+shift+arrow_up",
+        "super+arrow_down",
+        "super+shift+arrow_down"
+      ],
+      "scope": "terminal",
+      "cpui_status": "NOT_ESTABLISHED",
+      "evidence": [
+        "Ghostty semantics require shell integration semantic prompts (ghostty@83fb9562:src/input/Binding.zig:512-515); herdr panes do not provide Ghostty prompt marks",
+        "trigger conflict: super+arrow_* is the hoxay pane-focus chord (chrome/shortcuts.rs:175) — a deliberate T3 contract, so even a future implementation needs different triggers",
+        "super+shift+arrow_* is also consumed by pane_focus_chord (shift unconstrained)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.start_search",
+      "triggers": [
+        "super+f"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "issue #1243: find chord suppresses input but no find UI exists; core search/search_step are implemented but unwired"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.search_selection",
+      "triggers": [
+        "super+e"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "depends on find UI (#1243) and selection text; no path"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.end_search",
+      "triggers": [
+        "super+shift+f",
+        "escape"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "depends on find UI (#1243)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.navigate_search",
+      "triggers": [
+        "super+g",
+        "super+shift+g"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "depends on find UI (#1243)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.write_screen_file",
+      "triggers": [
+        "super+ctrl+shift+j",
+        "super+shift+j",
+        "super+alt+shift+j"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "no screen-dump/snapshot-to-file or clipboard action in TerminalHost/TerminalSurface",
+        "core exposes get_selection_text only for the live selection, not scrollback dump"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.text",
+      "triggers": [
+        "super+arrow_right->\\x05",
+        "super+arrow_left->\\x01",
+        "super+backspace->\\x15"
+      ],
+      "scope": "terminal",
+      "cpui_status": "PARTIAL",
+      "evidence": [
+        "readline helpers (ctrl-E/A/U equivalents): super+arrow_* collides with the hoxay pane-focus chord — deliberate conflict, recorded not defected",
+        "super+backspace (ctrl-U kill-line) has no equivalent; meta chords are swallowed with no host handler"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.esc",
+      "triggers": [
+        "alt+arrow_left->esc:b",
+        "alt+arrow_right->esc:f"
+      ],
+      "scope": "terminal",
+      "cpui_status": "UNVERIFIED",
+      "evidence": [
+        "alt+arrow reaches the key encoder; whether libghostty-vt emits ESC b/f (readline word jump) vs an alt-modified arrow sequence is not established — needs engine-level check"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.paste_from_selection",
+      "triggers": [
+        "super+shift+v"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "primary-selection paste has no cpui path; paste_shortcut requires !shift"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.clear_screen",
+      "triggers": [
+        "super+k"
+      ],
+      "scope": "app",
+      "cpui_status": "CONFLICT_RECORDED",
+      "evidence": [
+        "super+k is the hoxay command-palette chord on every platform (chrome/shortcuts.rs:153) — deliberate T3 contract; terminal clear-screen has no chord"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.toggle_command_palette",
+      "triggers": [
+        "super+shift+p"
+      ],
+      "scope": "app",
+      "cpui_status": "APP_EQUIVALENT",
+      "evidence": [
+        "hoxay palette is super+k / ctrl+k (palette_chord)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.previous_tab",
+      "triggers": [
+        "ctrl+shift+tab",
+        "super+shift+["
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "hoxay tab model is workspace tabs driven by herdr; keyboard tab cycling not confirmed"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.next_tab",
+      "triggers": [
+        "ctrl+tab",
+        "super+shift+]"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "same as previous_tab"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.goto_tab",
+      "triggers": [
+        "super+digit_1..8",
+        "super+1..8"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "direct tab jumps not confirmed in cpui chrome"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.last_tab",
+      "triggers": [
+        "super+9"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.new_tab",
+      "triggers": [
+        "super+t"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "hoxay tabs are herdr tabs; keyboard new-tab chord not confirmed"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.close_tab",
+      "triggers": [
+        "super+alt+w"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.close_surface",
+      "triggers": [
+        "super+w"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.close_window",
+      "triggers": [
+        "super+shift+w"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.close_all_windows",
+      "triggers": [
+        "super+alt+shift+w"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.new_window",
+      "triggers": [
+        "super+n"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.new_split",
+      "triggers": [
+        "super+d",
+        "super+shift+d"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "hoxay pane split is a herdr operation; keyboard chord not confirmed"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.goto_split",
+      "triggers": [
+        "super+[",
+        "super+]",
+        "super+alt+arrow_*"
+      ],
+      "scope": "app",
+      "cpui_status": "APP_EQUIVALENT_PARTIAL",
+      "evidence": [
+        "pane focus exists via ⌘+Arrow (macOS) / Ctrl+Alt+Arrow (chrome/shortcuts.rs:175) -> pane.focus_direction; super+[/] split-cycle has no confirmed equivalent"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.resize_split",
+      "triggers": [
+        "super+ctrl+arrow_*"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "pane resize keyboard chords not confirmed"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.equalize_splits",
+      "triggers": [
+        "super+ctrl+="
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.toggle_split_zoom",
+      "triggers": [
+        "super+shift+enter"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "herdr has its own zoom action; keyboard chord parity not confirmed"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.toggle_fullscreen",
+      "triggers": [
+        "super+enter",
+        "super+ctrl+f"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "window fullscreen is OS/window-manager scope; not confirmed"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.quit",
+      "triggers": [
+        "super+q"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "app quit chord not confirmed"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.reload_config",
+      "triggers": [
+        "super+shift+,"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "Ghostty config file has no hoxay equivalent; settings live in the app"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.open_config",
+      "triggers": [
+        "super+,"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "same as reload_config"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.inspector",
+      "triggers": [
+        "super+alt+i"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "Ghostty dev inspector; no hoxay counterpart required"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.undo",
+      "triggers": [
+        "super+shift+t",
+        "super+z"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "Ghostty undo semantics target surface text history; applicability to a pty terminal unverified"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.redo",
+      "triggers": [
+        "super+shift+z"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_ADJUDICATED",
+      "evidence": [
+        "same as undo"
+      ],
+      "native_verdict": "NOT_RUN"
+    }
+  ]
+}

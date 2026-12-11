@@ -2,7 +2,7 @@ import sys
 import unittest
 import pathlib
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "derive"))
 
 from source_inventory import declarations
 

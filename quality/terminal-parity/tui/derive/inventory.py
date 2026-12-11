@@ -7,9 +7,9 @@ installed herdr binary, so the comparison can be re-run against any
 herdr version and the diff between baselines is meaningful.
 
 Usage:
-    python3 quality/terminal-parity/tui/derive_inventory.py [--herdr-bin herdr] [--out PATH]
+    python3 quality/terminal-parity/tui/derive/inventory.py [--herdr-bin herdr] [--out PATH]
 
-Outputs (default: next to this script):
+Outputs (default: the parent `tui/` directory):
     inventory.json   the machine-readable baseline
 """
 import argparse
@@ -19,7 +19,7 @@ import re
 import subprocess
 import sys
 
-HERE = pathlib.Path(__file__).resolve().parent
+HERE = pathlib.Path(__file__).resolve().parent.parent
 
 
 def run(binary: str, *args: str) -> str:

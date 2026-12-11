@@ -3,9 +3,9 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "derive"))
 
-from derive_inventory import parse_modes
+from inventory import parse_modes
 
 
 class ModeTests(unittest.TestCase):
