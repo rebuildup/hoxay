@@ -765,6 +765,18 @@ impl View {
                 key,
             };
             input.shortcuts.push(shortcut);
+            // hoxay patch (#1227): the produced text per keystroke —
+            // `event.text` is what the key would insert (shifted
+            // symbols included), the DOM `event.key` equivalent the
+            // terminal encoder contract needs. Control characters
+            // (Enter's CR, Tab's HT) are not produced text.
+            input.key_texts.push(
+                event
+                    .text
+                    .as_ref()
+                    .filter(|t| !t.chars().any(char::is_control))
+                    .map(|t| t.to_string()),
+            );
             editing = shortcut.editing();
             if shortcut.mods.command() && key == KeyCode::Char('v') {
                 if let Some(text) = platform::clipboard_text() {

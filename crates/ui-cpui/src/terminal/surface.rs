@@ -790,11 +790,15 @@ impl TerminalSurface {
         input: &cpui::Input,
         skip: &cpui::Shortcut,
     ) -> Result<(), String> {
-        for shortcut in &input.shortcuts {
+        for (i, shortcut) in input.shortcuts.iter().enumerate() {
             if shortcut == skip {
                 continue;
             }
-            if let Some(key) = input::key_input(shortcut) {
+            let produced = input
+                .key_texts
+                .get(i)
+                .and_then(|t| t.as_deref());
+            if let Some(key) = input::key_input(shortcut, produced) {
                 let result = self.core.key_down(&key);
                 self.apply(result)?;
             }

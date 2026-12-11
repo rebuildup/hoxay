@@ -641,6 +641,13 @@ pub struct Input {
     pub alt: bool,
     /// Key presses, including those also in `keys` and `text`.
     pub shortcuts: Vec<Shortcut>,
+    /// The text each `shortcuts` entry produced (hoxay patch), parallel
+    /// to `shortcuts`: `Some` is the would-be-inserted string for keys
+    /// that produce text (the DOM `event.key` / GPUI `key_char`
+    /// equivalent — shifted symbols like `!` or `|` included), `None`
+    /// for named keys, bare modifiers and injected commands. Every
+    /// `shortcuts.push` must push here too; `end_frame` clears both.
+    pub key_texts: Vec<Option<String>>,
     /// Typed or committed text.
     pub text: String,
     /// Composing text of the input method.
@@ -691,6 +698,7 @@ impl Input {
         self.dropped.clear();
         self.file_dialog = None;
         self.shortcuts.clear();
+        self.key_texts.clear();
         self.text.clear();
     }
 }
