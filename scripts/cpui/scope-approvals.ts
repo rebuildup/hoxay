@@ -121,6 +121,12 @@ const CLASSIFICATION: [RegExp, Category, string[], string][] = [
     ["src/shell/overlays/SettingsModal.tsx"],
     "Canonical settings modal token/metric parity"],
   // --- foundation: engine, bridge, terminal, build ---
+  [/crates\/terminal-(?:core|view)\/src\/awaiting_input\.rs$/, "foundation",
+    ["src/lib/ghostty/input/awaiting.ts"],
+    "Shared awaiting-input detector shared by the terminal legs (awaiting.ts parity, #1248)"],
+  [/crates\/terminal-(?:core|view)\//, "foundation",
+    ["docs/design/terminal-io.md"],
+    "Shared terminal engine/view crate — foundation plumbing for the CPUI product"],
   [/crates\/ui-cpui\/src\/host\/bridge.rs$/, "foundation",
     ["docs/design/parity/herdr.md"],
     "Bridge host plumbing for the CPUI shell (foundation, not surface work)"],
