@@ -198,6 +198,12 @@
       "path": "crates/herdr-ui/src/views/app_view.rs",
       "code": "clippy::needless_return",
       "message": "unneeded `return` statement"
+    },
+    {
+      "rule": "rules/code/lint-baseline",
+      "path": "crates/herdr-bridge/src/io.rs",
+      "code": "clippy::field_reassign_with_default",
+      "message": "field assignment outside of initializer for an instance created with Default::default()"
     }
   ]
 }

@@ -35,24 +35,38 @@ if [ -z "$guard_bin" ]; then
     darwin-x86_64)                 target="x86_64-apple-darwin" ;;
     linux-x86_64|linux-amd64)      target="x86_64-unknown-linux-gnu" ;;
     linux-aarch64|linux-arm64)     target="aarch64-unknown-linux-gnu" ;;
+    # Git Bash / MSYS2 / Cygwin on Windows report MINGW64_NT-*/MSYS_NT-*/
+    # CYGWIN_NT-*; guard ships a windows-msvc zip asset instead of tar.gz.
+    mingw*-x86_64|msys*-x86_64|cygwin*-x86_64)
+                                    target="x86_64-pc-windows-msvc" ;;
     *) die "unsupported platform $os-$arch" ;;
   esac
-  asset="guard-${GUARD_VERSION#v}-${target}.tar.gz"
+  asset_ext="tar.gz"
+  exe_name="guard"
+  case "$target" in
+    *windows*) asset_ext="zip"; exe_name="guard.exe" ;;
+  esac
+  asset="guard-${GUARD_VERSION#v}-${target}.${asset_ext}"
   base="https://github.com/rebuildup/guard/releases/download/${GUARD_VERSION}"
   bin_dir="$CACHE_DIR/bin/${GUARD_VERSION}-${target}"
-  guard_bin="$bin_dir/guard"
-  if [ ! -x "$guard_bin" ]; then
+  guard_bin="$bin_dir/$exe_name"
+  if [ ! -f "$guard_bin" ]; then
     mkdir -p "$bin_dir"
     tmp="$(mktemp -d)"
     curl -fsSL "$base/$asset" -o "$tmp/$asset"
     curl -fsSL "$base/$asset.sha256" -o "$tmp/$asset.sha256"
     (cd "$tmp" && shasum -a 256 -c "$asset.sha256" >/dev/null 2>&1 || sha256sum -c "$asset.sha256" >/dev/null)
-    tar -xzf "$tmp/$asset" -C "$bin_dir"
-    # Release tarballs nest the binary under <asset-name>/.
-    nested="$(find "$bin_dir" -type f -name guard | head -1)"
+    case "$asset_ext" in
+      zip) unzip -q -o "$tmp/$asset" -d "$bin_dir" ;;
+      *)   tar -xzf "$tmp/$asset" -C "$bin_dir" ;;
+    esac
+    # Release archives nest the binary under <asset-name>/.
+    nested="$(find "$bin_dir" -type f -name "$exe_name" | head -1)"
     [ -n "$nested" ] || die "guard binary missing in $asset"
-    chmod +x "$nested"
-    ln -sf "$nested" "$guard_bin"
+    chmod +x "$nested" 2>/dev/null || true
+    if [ "$nested" != "$guard_bin" ]; then
+      ln -sf "$nested" "$guard_bin" 2>/dev/null || cp "$nested" "$guard_bin"
+    fi
     rm -rf "$tmp"
   fi
 fi
