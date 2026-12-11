@@ -6505,6 +6505,98 @@
         "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
         "pr": 1160
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "5329be1dbbb024260ef1270d5c773425875299da",
+      "hunkSha256": "1c0f8597a9fa40218c53d66bc763a3c8bbae090ec48044517d8fbe1c32aef20c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Rebase reconciliation hunks: converge overlay.rs to the #1159 variant of the shared ARIA surface helpers (container-described nodes so semantic targets own their handlers, #1162); doc-comment/import/aria_row relocation only, no behavior change vs the #1158-merged variant — classification mirrors the reviewer-corrected canonical-layout for this file",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "e51e24b2d341dcd777afe637092caf71a184316c",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "5329be1dbbb024260ef1270d5c773425875299da",
+      "hunkSha256": "d266f98501be003612a914bd1a4a04f87a143eeaab1c8ef3a056e868c5b0875c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Rebase reconciliation hunks: converge overlay.rs to the #1159 variant of the shared ARIA surface helpers (container-described nodes so semantic targets own their handlers, #1162); doc-comment/import/aria_row relocation only, no behavior change vs the #1158-merged variant — classification mirrors the reviewer-corrected canonical-layout for this file",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "e51e24b2d341dcd777afe637092caf71a184316c",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "5329be1dbbb024260ef1270d5c773425875299da",
+      "hunkSha256": "4272801473d33492d83053bac9843da999ff3947c09aa54181be68bff8d7496c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Rebase reconciliation hunks: converge overlay.rs to the #1159 variant of the shared ARIA surface helpers (container-described nodes so semantic targets own their handlers, #1162); doc-comment/import/aria_row relocation only, no behavior change vs the #1158-merged variant — classification mirrors the reviewer-corrected canonical-layout for this file",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "e51e24b2d341dcd777afe637092caf71a184316c",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1160
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "5329be1dbbb024260ef1270d5c773425875299da",
+      "hunkSha256": "b9ab47dc951ada49ba40c39ab0616ff67da5947b7bb7d1acb6c560351b7ff98b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        }
+      ],
+      "reason": "Rebase reconciliation hunks: converge overlay.rs to the #1159 variant of the shared ARIA surface helpers (container-described nodes so semantic targets own their handlers, #1162); doc-comment/import/aria_row relocation only, no behavior change vs the #1158-merged variant — classification mirrors the reviewer-corrected canonical-layout for this file",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "e51e24b2d341dcd777afe637092caf71a184316c",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1160
+      }
     }
   ],
   "quarantine": {
@@ -6535,9 +6627,9 @@
         }
       ],
       "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "e51e24b2d341dcd777afe637092caf71a184316c",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
         "pr": 1160
       }
     }
