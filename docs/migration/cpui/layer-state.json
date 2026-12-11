@@ -6505,6 +6505,44 @@
         "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
         "pr": 1160
       }
+    },
+    {
+      "path": "vendor/cpui-render/src/render/renderer.rs",
+      "baseBlob": "082b9e3f17c64cda0db5469cc3f79be9adf02b55",
+      "hunkSha256": "11120cc14cf965de38ed87bc2ff9e9bf4d8abfe7da1d55ffde39fd369ee36b6c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "9f1953086827f9ca9b30e5184a9b619c5c0cb6b5",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1176
+      }
+    },
+    {
+      "path": "vendor/cpui/src/ui/mod.rs",
+      "baseBlob": "40fe5fd3c4d353fd0c86ef70d4eee7a29d2694ca",
+      "hunkSha256": "91635c1dc5fcdc93ef2d91040ddeb96753d8f68dac59d33ffb87042bde7dfb3c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "997e5d0e7a928da7cb8ea5efaac2b2f0080d1264cc70635c3202c03d6e559bb8"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "9f1953086827f9ca9b30e5184a9b619c5c0cb6b5",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1176
+      }
     }
   ],
   "quarantine": {
@@ -6535,10 +6573,10 @@
         }
       ],
       "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "89a9b1fa25a73c91cf5fc0bc186e7fd7d0ec2e6e",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
-        "pr": 1160
+        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "head": "9f1953086827f9ca9b30e5184a9b619c5c0cb6b5",
+        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
+        "pr": 1176
       }
     }
   ]
