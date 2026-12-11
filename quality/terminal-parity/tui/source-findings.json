@@ -1,0 +1,138 @@
+{
+  "issue": 1250,
+  "audited_hoxay_commit": "4f76ffee",
+  "overall_acceptance": "NOT_ESTABLISHED",
+  "independent_review": "NOT_RUN",
+  "environment_observation": {
+    "date": "2026-12-12",
+    "os": "macOS Darwin 27.2.0",
+    "herdr_version": "0.9.5",
+    "herdr_source_commit": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
+    "herdr_binary_to_source_identity": "VERSION_TAG_MAPPING_ONLY",
+    "ghostty_version": "1.4.0 stable",
+    "ghostty_source_commit": "83fb95624b0439ee660c2679b43b38c8b63769cd",
+    "ghostty_installed_action_set": {
+      "command": "/Applications/Ghostty.app/Contents/MacOS/ghostty +list-actions",
+      "source": "src/input/Binding.zig:Action",
+      "members": 88,
+      "comparison": "EXACT_SET_MATCH",
+      "limitation": "Matching the action set does not establish binary provenance or implementation equivalence."
+    },
+    "aude_skills": {
+      "latest_release": "v0.17.0",
+      "commit": "8ed53889b1d517422940bafdf54e693d04b8aab6"
+    },
+    "managed_hoxay": {
+      "commit": "a5213f93f88d28197de93004c412684a03788610",
+      "version": "0.10.0",
+      "flavor": "cpui",
+      "previous": "b07c9ad522366a16dbbc0dcc79a390006e6430c2",
+      "evidence": [
+        "Managed executable --version output",
+        "Read-only current, previous, flavor and installed state-file comparison"
+      ],
+      "launch_discovery": "NOT_RETESTED",
+      "practical_acceptance": "NOT_ESTABLISHED",
+      "deployment_changed": false
+    },
+    "installed_configuration": {
+      "herdr": {
+        "onboarding": false,
+        "toast_delivery": "system",
+        "panel_background": "reset",
+        "theme": "tokyo-night",
+        "auto_switch": false,
+        "allow_nested": true,
+        "manage_ssh_config": false,
+        "key_overrides": false
+      },
+      "ghostty": {
+        "background_opacity": 0.85,
+        "background_blur": 20,
+        "background_image": "CONFIGURED_PRIVATE_PATH_NOT_PUBLISHED",
+        "background_image_fit": "cover",
+        "background_image_position": "center",
+        "background_image_opacity": 1,
+        "background": "#000000",
+        "keybind_overrides": false
+      },
+      "effective_defaults_and_include_resolution": "NOT_COMPLETED",
+      "plugin_manifest_audit": "NOT_COMPLETED"
+    }
+  },
+  "findings": [
+    {
+      "id": "source-copy-binding",
+      "kind": "AUDIT_DEFECT",
+      "source": [
+        "herdr@2ecf19a9:src/config/model.rs:1159-1169",
+        "herdr@2ecf19a9:src/client/shell/copy_mode.rs:104-263"
+      ],
+      "problem": "The old inventory equated copy mode with edit_scrollback (prefix+e). The source gives copy_mode its own prefix+[ binding and a keyboard selection/search state machine.",
+      "why_missed": "derive_inventory.py fabricated the copy-mode binding instead of preserving missing evidence. The default-config template omits copy_mode and all four swap_pane actions despite their default implementations.",
+      "correction": "Remove the fabricated binding, distinguish absent evidence from an explicit empty binding, retain independent source declarations including omitted actions, and preserve derivation inputs.",
+      "local_validation": {
+        "command": "python3 -B -m unittest discover -s quality/terminal-parity/tui -p 'test_*.py' -v",
+        "before": "4 mode regressions FAIL",
+        "after": "8 tests PASS (4 mode regressions plus 4 declaration extraction tests)"
+      },
+      "product_copy_mode_conformance": "UNKNOWN",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "terminal-runtime-font-size",
+      "kind": "PRODUCT_GAP",
+      "issue": 1251,
+      "priority": "P1",
+      "operations": [
+        "ghostty.action.increase_font_size",
+        "ghostty.action.decrease_font_size",
+        "ghostty.action.reset_font_size",
+        "ghostty.action.set_font_size"
+      ],
+      "precondition": "A visible terminal pane with a running herdr PTY; no text-entry overlay owns input.",
+      "action": "Use Ghostty default font increase/decrease/reset chords (Cmd+=, Cmd++, Cmd+-, Cmd+0 on macOS), or its explicit set_font_size action.",
+      "observable_outcome": "Glyph metrics and terminal rows/columns change coherently while the same PTY, cursor, selection and IME geometry remain consistent; reset restores the configured baseline.",
+      "next_or_recovery": "Continue typing, switch panes, resize and reset without restarting herdr or returning to Ghostty.",
+      "source": [
+        "ghostty@83fb9562:src/input/Binding.zig:388-407",
+        "ghostty@83fb9562:src/config/Config.zig:6719-6743"
+      ],
+      "cpui_status": "MISSING",
+      "verdict": "NOT_RUN",
+      "static_evidence": [
+        "host/terminal.rs:1019-1047 probes and caches fixed 13px metrics",
+        "host/terminal.rs:1088-1111 constructs SurfaceConfig with default font sizing",
+        "host/terminal.rs:1466-1508 routes copy/paste and remaining keyboard input without font-size actions",
+        "chrome/shortcuts.rs has no runtime terminal font-size action",
+        "TerminalSurface::set_font has no product-host caller"
+      ],
+      "why_missed": "The previous denominator inventoried herdr RPC/bindings and fixed workflows, not the independent outer-terminal action contract. Pane zoom is not terminal font zoom.",
+      "fix_state": "ISSUE_OPEN_IMPLEMENTATION_PENDING",
+      "scope_review": "NOT_RUN",
+      "managed_delivery": "NOT_DONE"
+    }
+  ],
+  "known_counterexample_controls": {
+    "verdict": "NOT_RUN",
+    "required": [
+      "Pointer press/drag/release sticking, including release outside the window and batching",
+      "Tab click delivery",
+      "machine_idle to usable attachment recovery",
+      "Layout focus to keyboard-input recipient synchronization",
+      "Shifted pipe character delivery",
+      "Cursor shape, visibility and blink",
+      "Native menu and fullscreen",
+      "Configured terminal background",
+      "Required installed plugin availability"
+    ],
+    "limitation": "The new declaration inventory alone cannot detect these runtime failures. Existing PASS results are not inherited."
+  },
+  "known_model_gaps": [
+    "Declaration extraction is not dispatch, branch or transition coverage; aliases and container members still require semantic classification.",
+    "Source-level absence does not prove the behavior of a different installed commit.",
+    "Local tests do not exercise native OS key events, pointer delivery, accessibility, IME or clipboard.",
+    "No independent reviewer has reconciled source families, installed configuration or the conformance decisions.",
+    "Remote-machine and Windows installations have not been observed in this audit."
+  ]
+}
