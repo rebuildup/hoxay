@@ -6803,6 +6803,41 @@
         "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
         "pr": 1176
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "1baeee8d7a9439bbe38a5c5f4a96109bef56e518",
+      "hunkSha256": "4b5bb26880461152caf7bd89aa79296255b6f65b711c192ab334b2b2fb371e43",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8b1434abaa7852b1c60082393eea4f98fc925e0d",
+        "head": "31caac27960c3db73813994693013ecb5d2c0879",
+        "mergeBase": "8b1434abaa7852b1c60082393eea4f98fc925e0d",
+        "pr": 1172
+      }
     }
   ],
   "quarantine": {
@@ -6833,10 +6868,10 @@
         }
       ],
       "provenance": {
-        "base": "0b26a1088c493e9f07016b75301b298f1a0c518f",
-        "head": "9f1953086827f9ca9b30e5184a9b619c5c0cb6b5",
-        "mergeBase": "0b26a1088c493e9f07016b75301b298f1a0c518f",
-        "pr": 1176
+        "base": "8b1434abaa7852b1c60082393eea4f98fc925e0d",
+        "head": "31caac27960c3db73813994693013ecb5d2c0879",
+        "mergeBase": "8b1434abaa7852b1c60082393eea4f98fc925e0d",
+        "pr": 1172
       }
     }
   ]
