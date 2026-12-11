@@ -6838,6 +6838,25 @@
         "mergeBase": "8b1434abaa7852b1c60082393eea4f98fc925e0d",
         "pr": 1172
       }
+    },
+    {
+      "path": "crates/herdr-bridge/tests/ssh.rs",
+      "baseBlob": "587ff248a4d1844bf33f164f1eb7364c10fc1259",
+      "hunkSha256": "ff9ed899e4c7cb9a0c53d6846d95ca415ccc9c2e70b43b64ec94c26edae7486e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "16da57ed438f133b4096e593378a1ac64921e560",
+        "head": "531789114f2194c9eea4f7b74e0b0d7accd57299",
+        "mergeBase": "16da57ed438f133b4096e593378a1ac64921e560",
+        "pr": 1183
+      }
     }
   ],
   "quarantine": {
@@ -6868,10 +6887,10 @@
         }
       ],
       "provenance": {
-        "base": "8b1434abaa7852b1c60082393eea4f98fc925e0d",
-        "head": "31caac27960c3db73813994693013ecb5d2c0879",
-        "mergeBase": "8b1434abaa7852b1c60082393eea4f98fc925e0d",
-        "pr": 1172
+        "base": "16da57ed438f133b4096e593378a1ac64921e560",
+        "head": "531789114f2194c9eea4f7b74e0b0d7accd57299",
+        "mergeBase": "16da57ed438f133b4096e593378a1ac64921e560",
+        "pr": 1183
       }
     }
   ]
