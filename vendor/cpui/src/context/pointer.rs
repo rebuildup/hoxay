@@ -153,15 +153,19 @@ impl Context {
         }
     }
 
-    /// Releasing on the pressed widget clicks it.
-    pub(super) fn release(&mut self) {
-        self.clicked = self.active.filter(|&a| self.hot == Some(a));
+    /// Releasing on the pressed widget clicks it. `release_pos` is the
+    /// pointer position the release edge happened at — the frame's
+    /// `input.pointer` can already be a later position when events
+    /// batch (hoxay #1181).
+    pub(super) fn release(&mut self, release_pos: Option<(f32, f32)>) {
+        let release_hot = self.topmost_at(&self.hits, release_pos).map(|(id, _)| id);
+        self.clicked = self.active.filter(|&a| release_hot == Some(a));
         self.active = None;
     }
 
     /// Extends the click count if within [`DOUBLE_CLICK_TIME`] and [`DOUBLE_CLICK_DISTANCE`].
-    pub(super) fn count_click(&mut self, now: Instant) {
-        let at = self.input.pointer.unwrap_or_default();
+    pub(super) fn count_click(&mut self, now: Instant, press_pos: Option<(f32, f32)>) {
+        let at = press_pos.or(self.input.pointer).unwrap_or_default();
         let near = self.last_press.is_some_and(|(t, p)| {
             now.saturating_duration_since(t) <= DOUBLE_CLICK_TIME
                 && (at.0 - p.0).abs() <= DOUBLE_CLICK_DISTANCE
@@ -179,7 +183,18 @@ impl Context {
 
     /// Higher layers win, then later declarations.
     pub(super) fn topmost(&self, hits: &[(Id, Rect, u16)]) -> Option<(Id, u16)> {
-        let (x, y) = self.input.pointer?;
+        self.topmost_at(hits, self.input.pointer)
+    }
+
+    /// [`Self::topmost`] at an explicit pointer position — press and
+    /// release edges carry their own positions when events batch
+    /// (hoxay #1181).
+    pub(super) fn topmost_at(
+        &self,
+        hits: &[(Id, Rect, u16)],
+        pointer: Option<(f32, f32)>,
+    ) -> Option<(Id, u16)> {
+        let (x, y) = pointer?;
         let mut best: Option<(Id, u16)> = None;
         for &(id, rect, layer) in hits {
             if rect.contains(x, y) && best.is_none_or(|(_, top)| layer >= top) {

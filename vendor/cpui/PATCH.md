@@ -422,3 +422,31 @@ aria_click_reaches_the_containers_own_response` drives
 the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
 describe yet — they have no single handler `Id` to own.
 
+
+Thirtieth addition — pointer-edge positions (`Input::pointer_edges`,
+hoxay #1181): the winit adapter batches OS events per frame, so
+`pressed`/`released`/`down` flags plus the single `pointer` position
+cannot express "pressed at A, moved to B, released at C" when it all
+lands in one frame — press/release anchors collapsed onto the latest
+cursor position (terminal selection anchored at the wrong cell,
+widget clicks activating the widget under the drifted point).
+`Input` gains `pointer_edges: Vec<PointerEdge>` —
+`{button, down, pos}` recorded in `WindowEvent::MouseInput` handlers
+(`src/app/view.rs`) at event time, before later `CursorMoved` events
+overwrite `pointer`. `Input::release_edges` forwards only release
+edges (a press arriving while an overlay owns the pointer stays
+suppressed); `end_frame` clears the vec. Consumers keep a
+flag-based fallback when the vec is empty (synthetic/test input):
+`Context::begin` resolves the press target (`active`), the release
+target (`clicked`) and the secondary press target via
+`topmost_at(hits, pos)` at the edge positions
+(`src/context/mod.rs`, `src/context/pointer.rs` — `topmost` gained a
+position parameter, `release`/`count_click` take the edge positions),
+and `TerminalSurface::feed_pointer` replays edges in delivery order —
+stepping a `pointer_move` to each edge point first because the core
+derives the drag's moving end from moves, not the up edge's
+coordinates — then delivers the aggregated move once at the latest
+position. `PointerButton`/`PointerEdge` are exported from the crate
+root. Regression coverage: `terminal_pointer.rs`
+`batched_gesture_keeps_edge_positions` and
+`batched_press_release_clicks_press_position_widget`.
