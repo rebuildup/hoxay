@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { localPluginHost, pluginChildEnv, PluginService, PLUGIN_ENV_SCRUB, type PluginExecOptions, type PluginExecOutcome, type PluginHost } from "./host.ts";
 import { HerdrError } from "../herdr/client.ts";
 import { pluginHerdrSkew, type PluginListEntry } from "../../shared/protocol.ts";
@@ -1052,6 +1054,133 @@ describe("plugin host session/socket targeting (issue #289)", () => {
     expect(empty.stdout.trim()).toBe("eof");
     // Real subprocess spawns; same headroom as the tests above.
   }, 120_000);
+});
+
+describe("legacy plugin layout fallback (issue #1082)", () => {
+  // #1061 switched the contract CLI argv to `<plugin_root>/bin/<name>` and
+  // removed the legacy `src/cli.ts` fallback. Installs that predate the
+  // native-binary layout (ADR-0035/0037) still carry only `src/cli.ts`,
+  // so without a fallback every capability probe fails and all plugin
+  // surfaces report unavailable for those installs.
+
+  /**
+   * A plugin root laid out the legacy way: only `src/cli.ts`. The plugin
+   * name is the last path segment of the root (the contract derives it
+   * from the directory), so the root must be named after the plugin.
+   */
+  function legacyRoot(name = "inbox"): string {
+    const base = mkdtempSync(join(tmpdir(), "hoxay-legacy-plugin-"));
+    const root = join(base, name);
+    mkdirSync(join(root, "src"), { recursive: true });
+    writeFileSync(join(root, "src", "cli.ts"), "export {};\n");
+    return root;
+  }
+
+  /** A plugin root laid out the current way: `bin/<name>` exists. */
+  function binaryRoot(name = "inbox"): string {
+    const base = mkdtempSync(join(tmpdir(), "hoxay-binary-plugin-"));
+    const root = join(base, name);
+    mkdirSync(join(root, "bin"), { recursive: true });
+    writeFileSync(join(root, "bin", name), "#!/bin/sh\nexit 0\n");
+    return root;
+  }
+
+  function hostForRoot(pluginRoot: string) {
+    const list = {
+      id: "x",
+      result: {
+        plugins: [
+          {
+            plugin_id: "rebuildup.inbox",
+            name: "Inbox",
+            version: "0.1.0",
+            enabled: true,
+            plugin_root: pluginRoot,
+            min_herdr_version: "0.9.0",
+            platforms: ["macos", "windows"],
+          },
+        ],
+      },
+    };
+    return fakeHost([
+      // Discovery argv is `herdr plugin list --json` locally and
+      // `<remote herdr> plugin list --json` over ssh — match on the
+      // command words, not on argv[0].
+      { match: (a) => a.includes("plugin") && a.includes("list"), outcome: ok(list) },
+      { match: (a) => a.includes("capability"), outcome: ok(CAPABILITY) },
+      { match: (a) => a.includes("settle"), outcome: ok({ ok: true }) },
+    ]);
+  }
+
+  test("falls back to `bun run src/cli.ts` when the plugin root has no bin/<name>", async () => {
+    const root = legacyRoot();
+    const host = hostForRoot(root);
+    await serviceFor(host).call("local", {
+      plugin: "rebuildup.inbox",
+      command: "settle",
+      args: ["w1:p1"],
+    });
+    const exec = host.calls.find((c) => c.includes("settle"));
+    expect(exec).toEqual(["bun", "run", "src/cli.ts", "settle", "w1:p1"]);
+  });
+
+  test("prefers the native binary when bin/<name> exists", async () => {
+    const root = binaryRoot();
+    const host = hostForRoot(root);
+    await serviceFor(host).call("local", {
+      plugin: "rebuildup.inbox",
+      command: "settle",
+      args: ["w1:p1"],
+    });
+    const exec = host.calls.find((c) => c.includes("settle"));
+    expect(exec).toEqual([`${root}/bin/inbox`, "settle", "w1:p1"]);
+  });
+
+  test("keeps the binary argv when neither layout is present (fail closed, no guess)", async () => {
+    const base = mkdtempSync(join(tmpdir(), "hoxay-empty-plugin-"));
+    const root = join(base, "inbox");
+    mkdirSync(root, { recursive: true });
+    const host = hostForRoot(root);
+    await serviceFor(host).call("local", {
+      plugin: "rebuildup.inbox",
+      command: "settle",
+      args: ["w1:p1"],
+    });
+    const exec = host.calls.find((c) => c.includes("settle"));
+    expect(exec).toEqual([`${root}/bin/inbox`, "settle", "w1:p1"]);
+  });
+
+  test("a remote (ssh) host keeps the binary argv — the remote resolves its own layout", async () => {
+    const root = legacyRoot();
+    const host = { ...hostForRoot(root), herdrArgv: ["/usr/local/bin/herdr"] };
+    await serviceFor(host).call("remote-machine", {
+      plugin: "rebuildup.inbox",
+      command: "settle",
+      args: ["w1:p1"],
+    });
+    const exec = host.calls.find((c) => c.includes("settle"));
+    expect(exec).toEqual([`${root}/bin/inbox`, "settle", "w1:p1"]);
+  });
+
+  test("the fallback keeps the session/socket targeting argv", async () => {
+    const root = legacyRoot();
+    const host = { ...hostForRoot(root), pluginSocket: "/tmp/herdr.sock" };
+    await serviceFor(host).call("local", {
+      plugin: "rebuildup.inbox",
+      command: "settle",
+      args: ["w1:p1"],
+    });
+    const exec = host.calls.find((c) => c.includes("settle"));
+    expect(exec).toEqual([
+      "bun",
+      "run",
+      "src/cli.ts",
+      "settle",
+      "w1:p1",
+      "--socket",
+      "/tmp/herdr.sock",
+    ]);
+  });
 });
 
 describe("localPluginHost exec bounds (issue #537)", () => {

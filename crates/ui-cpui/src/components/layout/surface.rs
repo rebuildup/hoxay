@@ -68,7 +68,7 @@ pub fn render_loading_rows(ui: &mut Ui<'_>, props: &Value, _children: &[Node], c
         .and_then(Value::as_f64)
         .map(|v| v as f32)
         .unwrap_or(px);
-    ui.request_repaint();
+    crate::components::ambient_repaint(ui);
     // No `w_fill`: the Web root is a plain `flex flex-col` div — it
     // stretches under `items-stretch` parents and shrink-wraps under
     // `items-start` (the story runner's default align), which is what
@@ -102,7 +102,7 @@ pub fn render_skeleton_rows(ui: &mut Ui<'_>, props: &Value, _children: &[Node], 
     // SKELETON_LINES widths: w-2/3, w-1/2, w-3/5, w-2/5 (capped at 4).
     const FRACTIONS: [f32; 4] = [2.0 / 3.0, 0.5, 0.6, 0.4];
 
-    ui.request_repaint();
+    crate::components::ambient_repaint(ui);
     // Same shrink/stretch contract as `render_loading_rows`: no
     // `w_fill`, so `items-start` parents collapse the percent bars.
     ui.stack().children(|ui| {
@@ -145,6 +145,26 @@ fn body_text(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color, medium: bo
         .justify_center()
         .children(|ui| {
             let t = ui.text(s.to_string()).text_size(size).text_color(color);
+            drop(if medium { t.font_medium() } else { t });
+        });
+}
+
+/// `body_text` variant for `SurfaceEmpty`'s `text-center` column: the
+/// run claims the container width so wrapping engages and each line
+/// centers — `Sizing::Fit` + `Align::Start` otherwise clips long
+/// titles/descriptions at the panel edge.
+fn centered_body_text(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color, medium: bool) {
+    ui.column()
+        .w_fill()
+        .min_h(super::overlay::type_line_height(size))
+        .justify_center()
+        .children(|ui| {
+            let t = ui
+                .text(s.to_string())
+                .text_size(size)
+                .text_color(color)
+                .text_align(cpui::Align::Center)
+                .w_fill();
             drop(if medium { t.font_medium() } else { t });
         });
 }
@@ -443,9 +463,9 @@ pub fn render_surface_empty(ui: &mut Ui<'_>, props: &Value, children: &[Node], c
                 .items_center()
                 .gap(4.0)
                 .children(|ui| {
-                    body_text(ui, &title, 14.0, cx.tokens.foreground, true);
+                    centered_body_text(ui, &title, 14.0, cx.tokens.foreground, true);
                     if let Some(d) = &desc {
-                        body_text(ui, d, 12.0, cx.tokens.muted_foreground, false);
+                        centered_body_text(ui, d, 12.0, cx.tokens.muted_foreground, false);
                     }
                     if !children.is_empty() {
                         // Web wraps actions in `mt-2` — cpui has no

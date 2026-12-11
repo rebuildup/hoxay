@@ -1111,6 +1111,7 @@ impl Forensics {
             "now": self.unix_now(),
             "uptimeMs": now,
             "reason": reason,
+            "app": crate::identity::current(),
             "pendingRpcs": self.pending_snapshot(),
             "pendingRpcCount": self.pending_rpcs.len(),
             "pendingFrames": self.pending_frame_snapshot(),

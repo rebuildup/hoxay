@@ -945,6 +945,14 @@ impl TerminalSurface {
         Ok(())
     }
 
+    /// Window-background alpha (`background-opacity`, issue #807) —
+    /// the core op routes `RenderSetBackgroundOpacity` to the scene,
+    /// which clamps to 0..=1.
+    pub fn set_background_opacity(&mut self, alpha: f64) -> Result<(), String> {
+        let r = self.core.set_background_opacity(alpha);
+        self.apply(r)
+    }
+
     /// Install host-decoded `background-image` pixels on the image
     /// source — call *before* [`Self::set_background_image`] so the
     /// next painted frame can serve `ImageRef::Background`.

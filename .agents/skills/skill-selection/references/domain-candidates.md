@@ -4,6 +4,8 @@
 
 ## 領域別の優先候補と責務分離
 
+- **macOS native GUI (`macos-native-gui-driver`)**: 実 native app の動作確認・デバッグを行う project に限り公式 [cua-driver](https://github.com/trycua/cua/tree/main/libs/cua-driver/rust/Skills/cua-driver) を標準担当として選定。採用可能な driver release/channel と対応 Skill を照合し project-local にコピー、lock・参照を確認する。catalog の reviewed_rev は調査証跡。root contract の発火条件は「実 native GUI が必要」であり tool 名の指定は不要。実行認定・非干渉・hard timeout・入力承認は [debug-execution](https://github.com/rebuildup/aude-skills/blob/main/skills/debug-execution/SKILL.md) が担当。Cua Driver は唯一の既定GUI操作経路、他手段は認定済みでも個別明示承認が必要。実機確認必須でも前面fallbackは禁止。未認定の操作は不可。Cua Spaces/Lume や非GUI project への一律導入はしない。
+
 - **Web (`web-platform`)**: HTML/CSS・DOM・Web UI・client-side JSを扱うprojectは `web-platform` を初回判定し、`GoogleChrome/modern-web-guidance` を優先評価する。framework・デザイン・品質のSkillとは別担当。backend・infra・CLI専用には不要。上流の広いMANDATORY triggerを組織共通routerとして流用しない。例: `bunx skills add GoogleChrome/modern-web-guidance --skill modern-web-guidance --copy`（revision・license・ブラウザ対応方針を確認）。
 - **Lean 4 (`lean4-proof` / [`mathlib-build`](https://github.com/leanprover/skills/blob/7d3da028/skills/mathlib-build/SKILL.md))**: Lean 4で定理・補題の証明を作成・修正する場合は `lean4-proof` を判定し、公式 `leanprover/skills` の [`lean-proof`](https://github.com/leanprover/skills/blob/7d3da028/skills/lean-proof/SKILL.md) を優先評価する。[`mathlib-build`](https://github.com/leanprover/skills/blob/7d3da028/skills/mathlib-build/SKILL.md) はMathlib本体をビルド・修正する場合に限定し、Mathlibを依存利用するだけのprojectには導入しない。保証対象とruntime modelの対応は引き続き [`correctness-assurance`](https://github.com/rebuildup/aude-skills/blob/main/skills/correctness-assurance/SKILL.md) が設計する。[`lean-proof`](https://github.com/leanprover/skills/blob/7d3da028/skills/lean-proof/SKILL.md) は作業中の `sorry` を認めているが、未解決の証明を完了扱いにしてはならない。
 - **視覚・UI設計およびレビューの能力分離**:
@@ -21,7 +23,7 @@
 
 - **version 1**: `.git` と `node_modules` を除いた各fileの相対pathと中身を、pathの大文字小文字を区別しない順に連結したsha256。
 - **version 2（skills CLI 1.9以降）**: CLIの `hashSkillFiles` と同じ byte-wise path sort・`path NUL length NUL content` framing・CRLF正規化（NUL byte を含む binary file は正規化せずそのまま hash）・`metadata.json`/cache dir（`.git`, `__pycache__`, `__pypackages__`）除外のsha256。
-- aude-skillsの `evals/policy-evaluation/vendored-skills-contract.mts` と同じ検査をprojectのquality gateに入れる。修正が必要なら正本へPRを出す。
+- aude-skillsの `checks/gates/skill-lock.mts` と同じ検査をprojectのquality gateに入れる。修正が必要なら正本へPRを出す。
 
 ## [`candidates.tsv`](https://github.com/rebuildup/aude-skills/blob/main/catalog/candidates.tsv) の列の値
 
@@ -29,3 +31,7 @@
 - `review_depth`: `listed`（存在と説明のみ確認）、`skimmed`（主要部分を読んだ）、`read`（全体を読んだ）、`evaluated`（比較評価まで実施）
 - `invocation`: `auto`（descriptionで自動起動）、`manual`（明示呼出しまたはroot contractからのpath指定）
 - `skill` 列の `*` はpackage全体や複数Skillのまとめ記録を表し、`default` には使えない。
+
+## aude-skills adoption
+
+At initial work or resume, resolve the latest official non-draft, non-prerelease [GitHub Release](https://github.com/rebuildup/aude-skills/releases/latest), and verify the tag/ref and commit. If installed contents and lock prove the selected tag is current, keep them; otherwise reinstall only required skills and transitive dependencies from the tagged source with `--copy`. Floating third-party sources may use their supported update command; a tagged source requires reinstallation from the new tag. Preserve project-local configuration and verify file/lock/dependency consistency in the same change. Before reinstalled Skill files are used, review the diff between the adopted tag and the selected tag in a PR or an equivalent recorded review; tag and lock checks establish provenance and consistency, not content review. If an update stops after reinstalling and updating the lock but before the review is recorded, preserve the predecessor tag and the pending-review state, and check that state before using the files even when the keep branch matches. A previous instruction's tag/SHA is provenance, not future policy. Explicit version requests, reproduction and candidate freeze may pin only for the stated purpose/duration; keep candidate/predecessor SHA and evidence immutable. On resolution failure report unverified, never call the installed version latest; continue only work safe on the available version. Child tasks reuse the parent's checked resolution rather than repeating network calls.

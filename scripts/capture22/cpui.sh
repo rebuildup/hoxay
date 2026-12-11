@@ -22,11 +22,14 @@
 #        CPUI_SETTLE_MS (default 4000 — frames + first paint),
 #        CPUI_READY_TIMEOUT_MS (default 20000 — max wait for the app's
 #        first-terminal-paint marker before capturing anyway),
+#        CPUI_SURFACE_TIMEOUT_MS (default 45000 — max wait for the
+#        right-panel surface's first non-loading props; plugin call
+#        chains can exceed the paint budget on cold starts),
 #        CPUI_APP_BIN (skip the cargo build; use a prebuilt binary),
 #        UI_BUDGET_RUN / UI_LEASE_FILE (watchdog/lease, same as
 #        ui-electron.sh).
 set -euo pipefail
-REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 OUT="${1:-docs/design/evidence/cpui}"
@@ -74,6 +77,9 @@ ISO_STATE="${CPUI_XDG_STATE_HOME:-$(mktemp -d -t cpui-capture-state)}"
 HERDR_LOG="$DIAG_DIR/herdr.log"
 APP_LOG="$DIAG_DIR/hoxay-cpui.log"
 READY_FILE="$DIAG_DIR/cpui-terminal-painted"
+SURFACE_READY_FILE="$DIAG_DIR/cpui-surface-settled"
+SURFACE_STATE_FILE="$DIAG_DIR/cpui-surface-state.jsonl"
+SURFACE_WAIT_FILE="$DIAG_DIR/cpui-surface-wait.txt"
 WATCHDOG_LOG="$DIAG_DIR/watchdog.log"
 HERDR_PID=""
 APP_PID=""
@@ -197,6 +203,8 @@ env HERDR_SOCKET="$SOCK" \
 XDG_STATE_HOME="$ISO_STATE" \
 HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" \
 HOXAY_CPUI_READY_FILE="$READY_FILE" \
+HOXAY_CPUI_SURFACE_READY_FILE="$SURFACE_READY_FILE" \
+HOXAY_CPUI_SURFACE_STATE_FILE="$SURFACE_STATE_FILE" \
 ${WIN_SIZE_ENV[@]+"${WIN_SIZE_ENV[@]}"} \
 "$APP_BIN" >"$APP_LOG" 2>&1 &
 APP_PID=$!
@@ -327,7 +335,62 @@ while [[ ! -f "$READY_FILE" ]]; do
 done
 
 shot "01-${SCENARIO}-initial"
+
+# Panel-surface settle (CPUI_WAIT_SURFACE=1, set by the matrix driver
+# for scenarios whose right panel is open): the surface-ready file is
+# written when the visible plugin surface first reports a non-loading
+# status — the same contract as the Electron leg's settle waitFor, so
+# neither leg photographs a `loading …` transient.
+if [[ "${CPUI_WAIT_SURFACE:-}" == "1" ]]; then
+  # Plugin surface chains (plugin_list → capability → list) queue behind
+  # the bridge op pool and can exceed the terminal-paint budget on cold
+  # starts — observed >20s stalls that captured `loading …` frames.
+  # The wait outcome is recorded for the pair manifest: `settled` vs
+  # `timeout` decides whether this leg can enter the acceptance tally.
+  surface_deadline=$((SECONDS + ${CPUI_SURFACE_TIMEOUT_MS:-45000} / 1000 + 1))
+  surface_wait="timeout"
+  while [[ ! -f "$SURFACE_READY_FILE" ]]; do
+    if ! kill -0 "$APP_PID" 2>/dev/null; then
+      fail "hoxay-cpui exited before surface settle; log: $APP_LOG"
+    fi
+    if (( SECONDS >= surface_deadline )); then
+      echo "capture-cpui: warning — surface did not settle within ${CPUI_SURFACE_TIMEOUT_MS:-45000}ms; capturing anyway" >&2
+      break
+    fi
+    sleep 0.25
+  done
+  [[ -f "$SURFACE_READY_FILE" ]] && surface_wait="settled"
+  echo "$surface_wait" >"$SURFACE_WAIT_FILE"
+fi
+
 sleep 2
 shot "02-${SCENARIO}-settled"
+
+# Stale-surface guard (#1015): `screencapture -l` can return the last
+# committed surface instead of the just-presented frame (same flake
+# class as the unpainted-canvas warning in capture-shell.sh). When the
+# surface settle lands BETWEEN the two shots, identical pixels mean
+# the capture path returned a stale frame — retake once and warn if it
+# persists. If the ready marker already predates shot 01 the surface
+# was settled before the initial capture, so identical shots are the
+# expected steady state, not evidence of staleness.
+if [[ "${CPUI_WAIT_SURFACE:-}" == "1" ]]; then
+  shot1="$OUT/01-${SCENARIO}-initial.png"
+  shot2="$OUT/02-${SCENARIO}-settled.png"
+  if [[ -f "$shot1" && -f "$shot2" && -f "$SURFACE_READY_FILE" && "$SURFACE_READY_FILE" -nt "$shot1" ]] && cmp -s "$shot1" "$shot2"; then
+    echo "capture-cpui: warning — settled shot identical to initial; possible stale surface capture, retaking" >&2
+    sleep 1
+    shot "02-${SCENARIO}-settled"
+    if cmp -s "$shot1" "$OUT/02-${SCENARIO}-settled.png"; then
+      echo "capture-cpui: warning — settled shot still identical to initial after retake" >&2
+    fi
+  fi
+fi
+
+# Persist the surface-state record + wait outcome next to the shots —
+# the matrix driver folds them into the per-scenario pair manifest
+# (fail-closed same-state classification, #1015 2026-12-08 review).
+[[ -f "$SURFACE_STATE_FILE" ]] && cp "$SURFACE_STATE_FILE" "$OUT/cpui-surface-state.jsonl"
+[[ -f "$SURFACE_WAIT_FILE" ]] && cp "$SURFACE_WAIT_FILE" "$OUT/cpui-surface-wait.txt"
 
 echo "done: $OUT (diagnostics: $DIAG_DIR)"

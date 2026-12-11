@@ -10,7 +10,7 @@
   ],
   "macos": {
     "host": "local macOS arm64 dev machine",
-    "script": "scripts/cpui-ime-verify.swift",
+    "script": "scripts/cpui_ime_verify.swift",
     "exe": "target/debug/hoxay-cpui (938 branch)",
     "session": "hoximeime (isolated herdr session, pane w1:p1 running cat)",
     "ime": "com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese",
@@ -31,18 +31,18 @@
   },
   "windows": {
     "host": "UUU devnode, Windows 11, interactive session via scheduled task (InteractiveToken)",
-    "script": "scripts/cpui-ime-verify.ps1",
+    "script": "scripts/cpui_ime_verify.ps1",
     "exe": "C:\\Users\\rebui\\work\\hoxay\\target\\debug\\hoxay-cpui.exe (938 branch)",
     "session": "hox938ime (isolated herdr session, pane w1:p1 running a line-echo powershell)",
     "ime": "Microsoft IME (TSF, langid 0x0411; window thread layout 0x4110411 via WM_INPUTLANGCHANGEREQUEST; Alt+` toggles open state)",
     "result": "PASS — verify.json: launch/startup_marks/ime_source_select/ime_composition_active/ime.marked-text-pixels(8154 and 10893 px on two runs)/ime.preedit-not-committed/ime.commit-reaches-pty all ok",
     "files": {
       "verify.json": "machine-readable check results",
-      "ime-events.log": "CPUI_TRACE cpui: ime lines — Enabled -> Preedit sequence -> Commit; also records the Esc-cancelled probe composition (commit \"\") and the Alt+` Disabled/Enabled toggle",
-      "probe-0.log / probe-1.log": "stderr slices per probe attempt — attempt 0 direct-input KeyboardInput, attempt 1 Ime events",
-      "stderr.log": "full CPUI_TRACE stderr for the run",
+      "logs/ime-events.log": "CPUI_TRACE cpui: ime lines — Enabled -> Preedit sequence -> Commit; also records the Esc-cancelled probe composition (commit \"\") and the Alt+` Disabled/Enabled toggle",
+      "logs/probe-0.log / logs/probe-1.log": "stderr slices per probe attempt — attempt 0 direct-input KeyboardInput, attempt 1 Ime events",
+      "logs/stderr.log": "full CPUI_TRACE stderr for the run",
       "pane-baseline.txt / pane-postclick.txt / pane-composition.txt / pane-final.txt": "herdr pane read snapshots",
-      "before.webp / composition.webp": "window captures before typing and during composition (raw PNGs kept local)"
+      "captures/before.webp / captures/composition.webp": "window captures before typing and during composition (raw PNGs kept local)"
     },
     "notes": "MS-IME committed 'こんいちは' (its own kana segmentation of the romaji stream); conpty echoes the committed text through the console codepage so pane-final.txt shows the console-rendered form. The leading 'k' in pane-final is a deliberately leaked direct-input probe char absorbed into the post-click baseline."
   }

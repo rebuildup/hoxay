@@ -486,6 +486,12 @@ export type ClientFrame =
    */
   | { type: "plugin_list"; id: string; machine?: string }
   /**
+   * Cancel one in-flight `plugin_list`/`plugin_call` by request id
+   * (#1102). Fire-and-forget: the op still settles with a terminal
+   * `rpc_result` (`plugin_cancelled`); unknown ids are ignored.
+   */
+  | { type: "plugin_cancel"; id: string }
+  /**
    * One plugin contract command on one host (ADR-0011): resolves the
    * installed plugin, verifies its `capability`, then runs
    * `<plugin_root>/src/cli.ts <command> [args]` as argv — never through
@@ -494,7 +500,10 @@ export type ClientFrame =
    * `stdin` is written to the child's stdin and closed immediately —
    * contracts that read a payload from stdin (e.g. textgen-v1 `generate`)
    * need it because `--input FILE` has no remote write channel; it is
-   * bounded and never logged.
+   * bounded and never logged. `timeout_ms` is the *aggregate* deadline
+   * for the whole request — discovery, capability probe and exec share
+   * it (#1102); absent = 5s for normal reads — long operations pass an
+   * explicit value.
    */
   | {
       type: "plugin_call";
@@ -912,6 +921,8 @@ export function isClientFrame(value: unknown): value is ClientFrame {
       );
     case "plugin_list":
       return typeof frame["id"] === "string" && machineOk;
+    case "plugin_cancel":
+      return typeof frame["id"] === "string";
     case "plugin_call":
       return (
         typeof frame["id"] === "string" &&

@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+ghostty-config = { path = "../ghostty-config" }
 gpui = "0.2.2"
 herdr-bridge = { path = "../herdr-bridge" }
 protocol-codec = { path = "../protocol-codec" }
@@ -21,8 +22,15 @@ ui-kit = { path = "../ui-kit" }
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "windows")'.dependencies]
-windows-sys = { version = "0.60", features = ["Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.60", features = [
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_System_Threading",
+  "Win32_Foundation",
+] }
 
 [dev-dependencies]
 gpui = { version = "0.2.2", features = ["test-support"] }

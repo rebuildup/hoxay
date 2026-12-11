@@ -7,7 +7,7 @@
 //! `docs/migration/cpui/components.md`.
 
 use cpui::accesskit::Role;
-use cpui::{Sizing, Ui};
+use cpui::{Container, Ui};
 use serde_json::Value;
 
 use crate::manifest::Node;
@@ -82,6 +82,46 @@ pub fn text_nowrap(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color) {
         });
 }
 
+/// [`text`] variant for Web `text-center` block text (`py-4
+/// text-center` surface status lines): the run must claim the full
+/// container width or `Sizing::Fit` shrink-wraps to the longest line
+/// and `Align::Start` keeps every wrapped line left-aligned — long
+/// detail strings (plugin exec errors) then overflow the panel
+/// instead of wrapping centered like the Web `<p>`.
+pub fn text_center(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color) {
+    ui.column()
+        .w_fill()
+        .min_h(type_line_height(size))
+        .justify_center()
+        .children(|ui| {
+            drop(
+                ui.text(s.to_string())
+                    .text_size(size)
+                    .text_color(color)
+                    .text_align(cpui::Align::Center)
+                    .w_fill(),
+            );
+        });
+}
+
+/// [`text`] variant constrained to the container width for Web block
+/// text that wraps (`<p>` error/detail lines): `Sizing::Fit` text
+/// shrink-wraps and can push unbroken runs past the panel edge.
+pub fn text_block(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color) {
+    ui.column()
+        .w_fill()
+        .min_h(type_line_height(size))
+        .justify_center()
+        .children(|ui| {
+            drop(
+                ui.text(s.to_string())
+                    .text_size(size)
+                    .text_color(color)
+                    .w_fill(),
+            );
+        });
+}
+
 /// [`text`] with an explicit CSS `line-height` in px, for Web sources
 /// that override the `text-*` default with `leading-*`.
 pub fn text_lh(ui: &mut Ui<'_>, s: &str, size: f32, color: cpui::Color, lh: f32) {
@@ -113,11 +153,15 @@ pub fn prop_f32(props: &Value, key: &str) -> Option<f32> {
     props.get(key).and_then(Value::as_f64).map(|v| v as f32)
 }
 
-/// Stack wrapper carrying an AccessKit semantic node: `build` renders
-/// the visible content and the canvas overlay supplies `role`/`label`
-/// with the content's bounds — the CPUI analogue of the Web leg's
-/// ARIA role + `textContent` label. `fill_w`/`fill_h` stretch the
-/// stack to the parent's width/height for `w-full`/`h-full` content.
+/// Stack wrapper carrying an AccessKit semantic node on the stack
+/// itself (hoxay #1162: container aria describes the element's own
+/// `Id`, so assistive actions land on the same node app code can
+/// answer). `build` renders the visible content. `fill_w`/`fill_h`
+/// stretch the stack to the parent's width/height for
+/// `w-full`/`h-full` content. For roles that advertise `Click`
+/// (Button, MenuItem, ListBoxOption, …) the *interactive element
+/// inside* must carry the aria instead — a press on this stack's node
+/// reaches no handler.
 pub fn surface(
     ui: &mut Ui<'_>,
     role: Role,
@@ -129,13 +173,10 @@ pub fn surface(
     let stack = ui.stack();
     let stack = if fill_w { stack.w_fill() } else { stack };
     let stack = if fill_h { stack.h_fill() } else { stack };
-    stack.children(|ui| {
-        build(ui);
-        ui.canvas(Sizing::FILL, Sizing::FILL)
-            .aria_role(role)
-            .aria_label(label.to_string())
-            .paint(|_| {});
-    });
+    stack
+        .aria_role(role)
+        .aria_label(label.to_string())
+        .children(|ui| build(ui));
 }
 
 /// `surface` variant for components whose Web root shrink-wraps even
@@ -154,13 +195,10 @@ pub fn surface_fit(
     let stack = ui.stack().self_start();
     let stack = if fill_w { stack.w_fill() } else { stack };
     let stack = if fill_h { stack.h_fill() } else { stack };
-    stack.children(|ui| {
-        build(ui);
-        ui.canvas(Sizing::FILL, Sizing::FILL)
-            .aria_role(role)
-            .aria_label(label.to_string())
-            .paint(|_| {});
-    });
+    stack
+        .aria_role(role)
+        .aria_label(label.to_string())
+        .children(|ui| build(ui));
 }
 
 /// Lucide-style icon canvas metrics. Inside `ui.button` the Web
@@ -186,6 +224,17 @@ pub fn hidden(ui: &mut Ui<'_>, role: Role, label: &str) {
         .aria_role(role)
         .aria_label(label.to_string())
         .paint(|_| {});
+}
+
+/// `ui.row()` pre-annotated with an ARIA node on the row's own element
+/// (hoxay #1162): `children_with_response` reports `clicked` for this
+/// `Id`, so an assistive press is the same event a pointer click
+/// produces — unlike [`surface`], whose stack node owns no handler.
+/// Use for roles that advertise `Click` (Button, MenuItem,
+/// ListBoxOption, …); pair with [`surface`] for non-actionable
+/// ancestors like `ListItem`.
+pub fn aria_row<'u, 'a>(ui: &'u mut Ui<'a>, role: Role, label: &str) -> Container<'u, 'a> {
+    ui.row().aria_role(role).aria_label(label)
 }
 
 /// Text content of the first descendant component whose export name

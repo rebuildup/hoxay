@@ -28,6 +28,7 @@
 //! - Scroll/IME/focus `HostRequest`s are returned to the view in
 //!   [`AttachPump::requests`]; acting on them is view-side work.
 
+use std::cell::Cell;
 use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -400,6 +401,11 @@ pub struct TerminalAttach {
     /// Clipboard sink for `SelectionCommit` — the view supplies the
     /// platform clipboard; `None` drops commits like an unwired host.
     write_clipboard: Option<Rc<dyn Fn(String)>>,
+    /// `copyOnSelect` setting mirror (issue #440 contract, default
+    /// OFF) — gates the clipboard write *and* the copy fx together,
+    /// `terminal-view`'s `self.clipboard` parity. Shared with the
+    /// host so a settings change applies to live mounts.
+    copy_on_select: Rc<Cell<bool>>,
     /// Operating-intent promotion — production wires
     /// `SessionHub::operator_intent`.
     operator_intent: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -437,8 +443,14 @@ impl TerminalAttach {
             history_fetches_dropped: 0,
             replies,
             write_clipboard,
+            copy_on_select: Rc::new(Cell::new(false)),
             operator_intent,
         }
+    }
+
+    /// `set_clipboard(copy)` parity — the host's `copyOnSelect` mirror.
+    pub fn set_copy_on_select(&mut self, cell: Rc<Cell<bool>>) {
+        self.copy_on_select = cell;
     }
 
     /// Diagnostic frame ledger (oldest first).
@@ -483,6 +495,14 @@ impl TerminalAttach {
     /// transitions (issue #715 port).
     pub fn is_subscribed(&self) -> bool {
         self.subscribed
+    }
+
+    /// Whether a surface `Resize` has populated the measured grid —
+    /// `subscribe()` only carries real dimensions once this is true;
+    /// before it, subscribe falls back to (80, 24) and an observe
+    /// attach renders at that announced size (#1015).
+    pub fn has_grid(&self) -> bool {
+        self.grid.is_some()
     }
 
     /// Send `unsubscribe_terminal` and mark the slot unsubscribed.
@@ -606,9 +626,16 @@ impl TerminalAttach {
                 // No host handler on the GPUI leg either — dropped.
             }
             HostAction::SelectionCommit { text } => {
-                if let Some(write) = &self.write_clipboard {
-                    write(text.clone());
-                    self.surface.play_copy_fx();
+                // `copyOnSelect` default OFF (issue #440): the commit
+                // still lands for the view's own bookkeeping, but the
+                // OS clipboard write + copy fx only run when the
+                // setting is on — explicit copy (Cmd+C) is the
+                // commit-independent path.
+                if self.copy_on_select.get() {
+                    if let Some(write) = &self.write_clipboard {
+                        write(text.clone());
+                        self.surface.play_copy_fx();
+                    }
                 }
             }
             HostAction::Resize { cols, rows } => {
@@ -976,5 +1003,91 @@ mod tests {
         t.feed_data(b"hello\r\n").expect("write");
         let out = t.pump();
         assert!(out.repaint, "engine output must request a repaint");
+    }
+
+    /// Issue #1181/#440: a committed non-empty selection writes the OS
+    /// clipboard *only* when `copyOnSelect` is on (default OFF) —
+    /// `terminal-view`'s `self.clipboard` gate parity.
+    #[test]
+    fn selection_commit_respects_copy_on_select() {
+        use std::cell::RefCell;
+
+        for enabled in [false, true] {
+            let clip = Rc::new(RefCell::new(Vec::<String>::new()));
+            let sink = Rc::clone(&clip);
+            let f = Fixture::new(true, true);
+            let (options, parts) = session_options(1000);
+            let mut surface = TerminalSurface::new(
+                options,
+                SurfaceConfig {
+                    has_on_mouse: true,
+                    has_on_wheel: true,
+                    ..SurfaceConfig::default()
+                },
+                &FontSet::default(),
+                FontKind::Mono,
+            )
+            .expect("surface");
+            surface
+                .measure_host(MeasureInput {
+                    host_width: 144.0,
+                    host_height: 57.6,
+                    advance: 7.2,
+                    probe_line_height: 14.4,
+                    dpr: 1.0,
+                })
+                .expect("measure");
+            let intents = Arc::clone(&f.intents);
+            let mut t = TerminalAttach::new(
+                surface,
+                f.channel(),
+                ScrollInfo { offset: 0, max: 0 },
+                parts.replies,
+                Some(Rc::new(move |text: String| {
+                    sink.borrow_mut().push(text);
+                })),
+                Some(Arc::new(move || {
+                    intents.fetch_add(1, Ordering::Relaxed);
+                })),
+            );
+            let flag = Rc::new(Cell::new(enabled));
+            t.set_copy_on_select(Rc::clone(&flag));
+
+            t.feed_data(b"hello world, this is selectable text\r\n")
+                .expect("write");
+            t.pump();
+
+            // Primary-drag across the first row — commits on release.
+            let rect = SurfaceRect {
+                left: 0.0,
+                top: 0.0,
+            };
+            let mut input = Input::default();
+            input.pointer = Some((5.0, 5.0));
+            t.surface.feed_pointer(&input, rect).expect("hover");
+            input.pressed = true;
+            t.surface.feed_pointer(&input, rect).expect("press");
+            input.pressed = false;
+            input.down = true;
+            input.pointer = Some((120.0, 5.0));
+            t.surface.feed_pointer(&input, rect).expect("drag");
+            input.down = false;
+            input.released = true;
+            t.surface.feed_pointer(&input, rect).expect("release");
+            t.pump();
+
+            let writes = clip.borrow();
+            assert_eq!(
+                writes.is_empty(),
+                !enabled,
+                "copy_on_select={enabled}: clipboard writes {writes:?}"
+            );
+            if enabled {
+                assert!(
+                    writes.iter().any(|t| t.contains("hello")),
+                    "committed text missing: {writes:?}"
+                );
+            }
+        }
     }
 }

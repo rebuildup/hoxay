@@ -540,7 +540,12 @@ fn install_fake_ssh(dir: &std::path::Path, mode: &str) -> String {
         ),
     };
     let path = dir.join("fake-ssh.sh");
-    std::fs::write(&path, script).unwrap();
+    // Write-then-rename: the exec target must never exist at its final
+    // path while still open for writing, or spawn can race the close and
+    // fail with ETXTBSY (os error 26, issue #1174).
+    let tmp = dir.join(format!("fake-ssh.sh.tmp-{}", std::process::id()));
+    std::fs::write(&tmp, script).unwrap();
+    std::fs::rename(&tmp, &path).unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
     path.to_string_lossy().into_owned()
 }

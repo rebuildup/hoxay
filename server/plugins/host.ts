@@ -12,6 +12,7 @@
  * stay distinct instead of collapsing into an empty result.
  */
 import { spawn, type SpawnOptions } from "node:child_process";
+import { existsSync } from "node:fs";
 import type { PluginCallResult, PluginListEntry, PluginListResult } from "../../shared/protocol.ts";
 import { HerdrError, herdrSocketPath } from "../herdr/client.ts";
 import { metricInc, metricTimed } from "../bridge/metrics.ts";
@@ -884,20 +885,20 @@ export class PluginService {
     const plugins: PluginListEntry[] = [];
     for (const entry of pluginsRaw) {
       if (!isRecord(entry)) continue;
-      const { plugin_id, name, version, enabled, plugin_root, description, min_herdr_version, platforms } = entry;
-      if (typeof plugin_id !== "string" || typeof plugin_root !== "string") continue;
+      const { plugin_id: pluginId, name, version, enabled, plugin_root: pluginRoot, description, min_herdr_version: minHerdrVersion, platforms } = entry;
+      if (typeof pluginId !== "string" || typeof pluginRoot !== "string") continue;
       const item: PluginListEntry = {
-        plugin_id,
-        name: typeof name === "string" ? name : plugin_id,
+        plugin_id: pluginId,
+        name: typeof name === "string" ? name : pluginId,
         version: typeof version === "string" ? version : "",
         enabled: enabled !== false,
-        plugin_root,
+        plugin_root: pluginRoot,
       };
       if (typeof description === "string") item.description = description;
       // herdr >= 0.9.x reports these (issue #539); absent on older hosts —
       // forward only well-formed values, never fabricate.
-      if (typeof min_herdr_version === "string" && min_herdr_version.length > 0) {
-        item.min_herdr_version = min_herdr_version;
+      if (typeof minHerdrVersion === "string" && minHerdrVersion.length > 0) {
+        item.min_herdr_version = minHerdrVersion;
       }
       if (
         Array.isArray(platforms) &&
@@ -1144,13 +1145,35 @@ function pluginTargetArgs(host: PluginHost): string[] {
 /**
  * Contract CLI argv (issue #1061): `<plugin_root>/bin/<name>
  * <command> [args] [--socket|--session]` — every published plugin is a
- * native binary under `bin/` named after its plugin directory; the
- * retired `src/cli.ts` layout no longer exists. Forward slashes are used
- * because `plugin_root` may be a remote path executed through ssh from
- * any client OS.
+ * native binary under `bin/` named after its plugin directory. Forward
+ * slashes are used because `plugin_root` may be a remote path executed
+ * through ssh from any client OS.
+ *
+ * Issue #1082: a plugin install that predates the native-binary layout
+ * (ADR-0035/0037 retired the TypeScript tree) still carries only
+ * `src/cli.ts`. Without a fallback the capability probe fails for every
+ * such install and all plugin surfaces report unavailable — which is
+ * exactly the failure #1061 set out to remove. The binary layout is
+ * preferred; the legacy layout is used only when the binary is absent.
+ *
+ * The probe is filesystem-local, so it is only meaningful for a
+ * local plugin root. A remote root (reached over ssh) keeps the binary
+ * argv, which is what the remote contract specifies; the remote host
+ * resolves its own layout. `herdrArgv` is set only on SSH hosts, so it
+ * is the signal for "the argv runs on another machine".
  */
 function pluginCliArgv(pluginRoot: string, command: string, args: string[], host: PluginHost): string[] {
   const root = pluginRoot.replace(/[\\/]+$/, "");
   const name = root.split(/[\\/]/).pop() || "cli";
-  return [`${root}/bin/${name}`, command, ...args, ...pluginTargetArgs(host)];
+  const target = pluginTargetArgs(host);
+  const binary = `${root}/bin/${name}`;
+  const isRemote = host.herdrArgv !== undefined;
+  if (!isRemote && !existsSync(binary) && existsSync(`${root}/src/cli.ts`)) {
+    // Legacy install: the contract CLI is still a TypeScript entry point
+    // executed with bun. `bun run src/cli.ts <command>` runs from the
+    // plugin root (cwd), which is how the pre-#1061 argv worked.
+    return ["bun", "run", "src/cli.ts", command, ...args, ...target];
+  }
+  return [binary, command, ...args, ...target];
 }
+

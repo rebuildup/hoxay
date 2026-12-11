@@ -178,7 +178,18 @@ export function TabStrip({
                   autoFocus
                   value={renameDraft}
                   onChange={(e) => onRenameDraftChange(e.target.value)}
-                  onBlur={() => onRenameCommit(t)}
+                  onBlur={(e) => {
+                    // Activating "Rename tab" from the pane-actions menu
+                    // moves focus onto the closing menu item for a tick;
+                    // that programmatic blur must not commit (and thereby
+                    // cancel) the rename the user just asked for.
+                    const rt = e.relatedTarget as HTMLElement | null;
+                    if (rt?.closest('[data-slot="menu-item"], [data-slot="menu-popup"], [data-slot="menu-positioner"]')) {
+                      e.currentTarget.focus();
+                      return;
+                    }
+                    onRenameCommit(t);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") onRenameCommit(t);
                     if (e.key === "Escape") onRenameCancel();

@@ -165,6 +165,17 @@ fn append_log(line: &str) {
     }
 }
 
+/// Append one caller-shaped JSON record to `<config>/logs/hoxay-cpui.log`
+/// (issue #1182 runtime identity). Same best-effort contract as
+/// [`append_log`]: an unwritable profile never breaks the caller.
+/// `record` must already be a complete JSON line (no trailing newline).
+pub fn log_record(record: &str) {
+    if cfg!(test) || !diag_enabled() {
+        return;
+    }
+    append_log(record);
+}
+
 /// Snapshot of recorded `(stage, ms)` marks in emission order.
 pub fn marks() -> Vec<(String, u128)> {
     marks_slot().lock().unwrap().clone()

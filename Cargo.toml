@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/diff-adapter",
+    "crates/ghostty-config",
     "crates/herdr-bridge",
     "crates/herdr-parity-host",
     "crates/herdr-ui",

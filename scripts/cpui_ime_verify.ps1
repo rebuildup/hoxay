@@ -1,5 +1,5 @@
 # CPUI Windows real-OS IME verification (issues #938/#1016, L1c/L1d of
-# the #908 CPUI migration). Windows leg of scripts/cpui-ime-verify.swift.
+# the #908 CPUI migration). Windows leg of scripts/cpui_ime_verify.swift.
 #
 # Runs INSIDE the interactive session (scheduled task /it or console):
 # launches hoxay-cpui.exe against an *isolated* herdr session whose pane
@@ -18,7 +18,7 @@
 # probing goes through the app's own CPUI_TRACE stderr (`cpui: event
 # Ime` / `cpui: ime preedit` vs `cpui: event KeyboardInput`).
 #
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File cpui-ime-verify.ps1
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File cpui_ime_verify.ps1
 #        [-ExePath ...] [-Session hox938ime] [-PaneId w1:p1] [-EvidenceDir ...]
 param(
   [string]$ExePath = "",

@@ -4,15 +4,19 @@
  * program #718/#720).
  *
  * The native shell is the desktop product path; the Electron/web build
- * remains the fallback. Output: `native-dist/hoxay.app` /
- * `native-dist/hoxay-windows-x64/` (gitignored).
+ * remains the fallback. Output: `native-dist.noindex/hoxay.app` /
+ * `native-dist.noindex/hoxay-windows-x64/` (gitignored). The `.noindex`
+ * suffix keeps the whole output root out of the macOS Spotlight index
+ * so build artifacts never surface as launch candidates next to the
+ * managed app (rebuildup/hoxay#1145; `.metadata_never_index` markers
+ * are ignored by current macOS — rebuildup/pc-setup#493).
  *
  *   bun scripts/build/native.ts            # debug binary (fast, dev smoke)
  *   bun scripts/build/native.ts --release  # release binary (distribution)
  *   bun scripts/build/native.ts --ui cpui  # CPUI candidate bundle (#1007)
  *
  * `--ui cpui` builds `ui-cpui`/`hoxay-cpui` into a *separate* bundle
- * (`native-dist/hoxay-cpui.app` / `hoxay-cpui-windows-x64/`, bundle id
+ * (`native-dist.noindex/hoxay-cpui.app` / `hoxay-cpui-windows-x64/`, bundle id
  * `…herdr-t3.cpui`) so the GPUI product path stays the default — the
  * switch waits for the ADR-0041 equivalence evidence (issue #1007).
  *
@@ -42,7 +46,7 @@ const IS_CPUI = UI === "cpui";
 const BUNDLE_NAME = IS_CPUI ? "hoxay-cpui" : "hoxay";
 const OUT = join(
   ROOT,
-  "native-dist",
+  "native-dist.noindex",
   IS_WINDOWS
     ? IS_CPUI
       ? "hoxay-cpui-windows-x64"

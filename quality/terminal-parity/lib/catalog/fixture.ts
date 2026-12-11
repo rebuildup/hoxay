@@ -81,16 +81,31 @@ export async function seedFixture(opts: FixtureOptions): Promise<Fixture> {
     const created = herdrJson<{
       result: { workspace: { workspace_id: string }; root_pane: { pane_id: string } };
     }>(opts.session, ["workspace", "create", "--label", label, "--no-focus"]);
-    const { workspace: { workspace_id }, root_pane: { pane_id } } = created.result;
-    panes.push({ workspaceId: workspace_id, paneId: pane_id, label });
+    const { workspace: { workspace_id: workspaceId }, root_pane: { pane_id: paneId } } = created.result;
+    panes.push({ workspaceId, paneId, label });
   }
 
   // Wait until the scrollback is actually there: a pane that has not
   // produced output yet would make a scroll measurement meaningless.
   // `pane run` executes the command directly (no shell), so a compound
-  // command has to go through `sh -c`. The trailing `cat` keeps the
+  // command has to go through a shell. The trailing `cat` keeps the
   // pane's foreground process alive, so attach is measured against a
   // running pty and not an idle shell.
+  //
+  // The pane's shell is the host's default: `sh` on Unix, PowerShell on
+  // Windows. `sh -c` is not available on Windows, so the command is
+  // selected per platform — otherwise the fixture can never produce
+  // scrollback there and every downstream leg fails on the readiness
+  // check rather than on the thing it measures (issue #1081).
+  const scrollbackCommand = (start: number, end: number): string =>
+    process.platform === "win32"
+      ? // PowerShell: `a..b` is the range operator and prints the
+        // numbers; `Get-Content -Wait` then blocks on stdin, which keeps
+        // the pane's foreground process alive like `cat` does on Unix.
+        // No pipeline or braces, so the command survives the pane shell
+        // verbatim.
+        `${start}..${end}; Get-Content -Wait`
+      : `sh -c 'seq ${start} ${end}; cat'`;
   const deadline = Date.now() + timeout;
   for (const pane of panes) {
     const [start, end] = ranges[pane.label] ?? [1, rows];
@@ -100,7 +115,7 @@ export async function seedFixture(opts: FixtureOptions): Promise<Fixture> {
     // echo into scrollback, pushing the readiness marker out of the
     // read window (a real failure mode this fixture hit).
     try {
-      herdr(opts.session, ["pane", "run", pane.paneId, `sh -c 'seq ${start} ${end}; cat'`]);
+      herdr(opts.session, ["pane", "run", pane.paneId, scrollbackCommand(start, end)]);
     } catch {
       /* the pane may not be ready yet — the scrollback check decides */
     }

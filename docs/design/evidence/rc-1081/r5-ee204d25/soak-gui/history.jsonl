@@ -1,0 +1,1 @@
+{"recorded_at":"2026-12-09T09:00:12.564Z","git_sha":"ee204d254be3d60d4f982c5f7ab6a4dee90f44b2","phase":"stability.gui-soak","load_class":"quiet","pass":true,"failures":[],"host":{"platform":"darwin","arch":"arm64","loadavg":[3.10693359375,4.18115234375,3.9541015625],"cpus":10},"details":{"durationMs":600000,"intervalMs":5000,"probes":64,"heapMb":{"first":13,"last":13,"max":13}}}

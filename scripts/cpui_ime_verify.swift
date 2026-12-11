@@ -22,7 +22,7 @@ import Carbon
 //   ime.commit-reaches-pty    :: after Return, `herdr pane read` shows
 //     the committed こんにちは (proves insertText/Commit -> pty)
 //
-// Usage: swift cpui-ime-verify.swift [exe-path] [session] [pane-id]
+// Usage: swift cpui_ime_verify.swift [exe-path] [session] [pane-id]
 //        [evidence-dir]
 
 let args = CommandLine.arguments
@@ -38,7 +38,7 @@ let evidenceDir = args.count > 4
     ? args[4]
     : "/Users/rebui/work/hoxay/docs/design/evidence/938-ime"
 
-let profile = NSTemporaryDirectory() + "cpui-ime-verify-" + UUID().uuidString
+let profile = NSTemporaryDirectory() + "cpui_ime_verify-" + UUID().uuidString
 try? FileManager.default.createDirectory(
     atPath: profile + "/config", withIntermediateDirectories: true)
 try? FileManager.default.createDirectory(
@@ -53,7 +53,7 @@ guard FileManager.default.fileExists(atPath: socket) else {
 
 // --- launch through a minimal .app bundle (same trick as
 // cpui-macos-verify.swift: bare executables cannot become frontmost).
-let appPath = "/tmp/hoxay-cpui-ime-verify.app"
+let appPath = "/tmp/hoxay-cpui_ime_verify.app"
 let wrapDir = appPath + "/Contents/MacOS"
 try? FileManager.default.createDirectory(atPath: wrapDir, withIntermediateDirectories: true)
 let plist = """
@@ -61,8 +61,8 @@ let plist = """
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>hoxay-cpui</string>
-<key>CFBundleIdentifier</key><string>dev.hoxay.cpui-ime-verify</string>
-<key>CFBundleName</key><string>hoxay-cpui-ime-verify</string>
+<key>CFBundleIdentifier</key><string>dev.hoxay.cpui_ime_verify</string>
+<key>CFBundleName</key><string>hoxay-cpui_ime_verify</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 </dict></plist>
 """
@@ -87,7 +87,7 @@ var appPid: pid_t = 0
 for _ in 0..<40 where appPid == 0 {
     let opts: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
     if let list = CGWindowListCopyWindowInfo(opts, kCGNullWindowID) as? [[String: Any]] {
-        for w in list where (w["kCGWindowOwnerName"] as? String) == "hoxay-cpui-ime-verify" {
+        for w in list where (w["kCGWindowOwnerName"] as? String) == "hoxay-cpui_ime_verify" {
             appPid = w["kCGWindowOwnerPID"] as? pid_t ?? 0
         }
     }

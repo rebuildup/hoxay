@@ -371,14 +371,14 @@ function policyApiConnector(conns: PolicyApiConn[], snapshots: SessionSnapshot[]
   };
 }
 
-function pane(pane_id: string, terminal_id: string): SessionSnapshot["panes"][number] {
+function pane(paneId: string, terminalId: string): SessionSnapshot["panes"][number] {
   return {
     agent_status: "idle",
     focused: false,
-    pane_id,
+    pane_id: paneId,
     revision: 1,
     tab_id: "t1",
-    terminal_id,
+    terminal_id: terminalId,
     workspace_id: "w1",
   };
 }

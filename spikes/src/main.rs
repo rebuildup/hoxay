@@ -125,11 +125,10 @@ fn snapshot_ppm(off: &Offscreen, path: &str) {
         let (r, g, b): (u8, u8, u8) = if a == 255 {
             (r as u8, g as u8, b as u8)
         } else {
-            let a = a as u32;
             (
-                ((r as u32 * a + 255 * (255 - a)) / 255) as u8,
-                ((g as u32 * a + 255 * (255 - a)) / 255) as u8,
-                ((b as u32 * a + 255 * (255 - a)) / 255) as u8,
+                ((r * a + 255 * (255 - a)) / 255) as u8,
+                ((g * a + 255 * (255 - a)) / 255) as u8,
+                ((b * a + 255 * (255 - a)) / 255) as u8,
             )
         };
         f.write_all(&[r, g, b]).unwrap();
@@ -216,7 +215,7 @@ fn main() -> Result<(), cpui::Error> {
     let n = 200;
     let mut drawn = 0;
     for _ in 0..n {
-        ctx.input.text.push_str("x");
+        ctx.input.text.push('x');
         if ctx.frame(&mut off, &mut app).drawn {
             drawn += 1;
         }

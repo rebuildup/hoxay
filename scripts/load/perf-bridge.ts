@@ -545,16 +545,16 @@ async function runLeg(
     // when /api/metrics is available.
     verdict.notes.push(`plugin exec pids observed ${pidsObserved} vs ${issuedCalls} issued calls (lower bound)`);
   }
-  const client_frames: Record<string, number> = {};
+  const clientFrames: Record<string, number> = {};
   for (const [k, v] of Object.entries(client.frameCounts)) {
     const d = v - (framesBefore[k] ?? 0);
-    if (d > 0) client_frames[k] = d;
+    if (d > 0) clientFrames[k] = d;
   }
   return {
     delta,
     issued,
     verdict,
-    client_frames,
+    client_frames: clientFrames,
     plugin_exec_pids_observed: pidsObserved,
   };
 }

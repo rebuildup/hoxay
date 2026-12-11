@@ -45,13 +45,28 @@ const STATUSES = ["partial", "reacceptance-required", "frozen", "accepted"];
 const CATEGORIES = ["canonical-layout", "foundation", "frozen-removal"] as const;
 type Category = (typeof CATEGORIES)[number];
 type Evidence = { path: string; sha256: string };
-type Approval = {
+/**
+ * Which reviewed install produced an approval/input record (#1144).
+ * `head` is the approved candidate head SHA; records without provenance
+ * predate the merge contract and are treated as legacy (always kept).
+ */
+export type InstallProvenance = {
+  base: string;
+  head: string;
+  mergeBase: string;
+  /** Owning pull request number, when the install records one (#1144). */
+  pr?: number;
+  /** Reference to the independent review that authorized the install. */
+  review?: string;
+};
+export type Approval = {
   path: string;
   baseBlob: string;
   hunkSha256: string;
   category: Category;
   canonical: Evidence[];
   reason: string;
+  provenance?: InstallProvenance;
 };
 /**
  * Exact-content approval for a product input that cannot be judged as
@@ -61,13 +76,14 @@ type Approval = {
  * marks the absent side (added/deleted). Any byte change produces a
  * different blob id, so post-approval edits fail closed.
  */
-type ContentApproval = {
+export type ContentApproval = {
   path: string;
   baseBlob: string | null;
   headBlob: string | null;
   category: Category;
   canonical: Evidence[];
   reason: string;
+  provenance?: InstallProvenance;
 };
 /**
  * An indirect product input declared in the trusted base contract:
@@ -76,7 +92,7 @@ type ContentApproval = {
  * Declared paths are scope targets even when no protected file
  * references them by an include_* macro.
  */
-type ProductInput = { path: string; reason: string; canonical: Evidence[] };
+export type ProductInput = { path: string; reason: string; canonical: Evidence[]; provenance?: InstallProvenance };
 export type LayerState = {
   schemaVersion: number;
   authority: string;
@@ -144,6 +160,16 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
   }
   if (state.quarantine?.issue !== 1006 || state.quarantine.status !== "blocked" || state.quarantine.integrationEvidence !== false) errors.push("STATE_QUARANTINE: #1006 is blocked, not integration evidence");
   if (state.quarantine && (!Array.isArray(state.quarantine.preservedHeads) || state.quarantine.preservedHeads.some((h) => !/^[a-f0-9]{40}$/.test(h)))) errors.push("STATE_QUARANTINE: preserved heads must be full commit SHAs");
+  const validProvenance = (p: unknown) => {
+    const v = p as InstallProvenance | undefined;
+    return v === undefined
+      || (v && [v.base, v.head, v.mergeBase].every((s) => typeof s === "string" && /^[a-f0-9]{40}$/.test(s))
+        && (v.pr === undefined || (Number.isInteger(v.pr) && v.pr > 0))
+        && (v.review === undefined || (typeof v.review === "string" && v.review.trim().length > 0 && v.review.length <= 500)));
+  };
+  for (const a of state.scopeApprovals) if (!validProvenance(a.provenance)) errors.push(`STATE_SCOPE: invalid provenance for ${a.path}`);
+  for (const a of state.contentApprovals ?? []) if (!validProvenance(a.provenance)) errors.push(`STATE_CONTENT: invalid provenance for ${a?.path}`);
+  for (const p of state.productInputs ?? []) if (!validProvenance(p.provenance)) errors.push(`STATE_INPUTS: invalid provenance for ${p?.path}`);
   return errors;
 }
 
@@ -155,20 +181,25 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
   // the state file itself is accepted into the base.
   const approvals = options.bootstrap ? [] : trusted.scopeApprovals;
   const contentApprovals = options.bootstrap ? [] : trusted.contentApprovals ?? [];
-  const declaredInputs = new Set((options.bootstrap ? [] : trusted.productInputs ?? []).map((p) => p.path));
-  const canonicalEvidence = [
-    ...approvals.flatMap((a) => a.canonical),
-    ...contentApprovals.flatMap((a) => a.canonical),
-    ...(options.bootstrap ? [] : trusted.productInputs ?? []).flatMap((p) => p.canonical),
-  ];
-  for (const evidence of canonicalEvidence) {
-    if (digest(readBase(evidence.path)) !== evidence.sha256) errors.push(`STALE_CANONICAL: ${evidence.path}`);
-  }
+  const productInputs = options.bootstrap ? [] : trusted.productInputs ?? [];
+  const declaredInputs = new Set(productInputs.map((p) => p.path));
+  // Canonical evidence binds lazily (#1071 2026-12-07 repair contract):
+  // only approvals and product inputs actually consulted by THIS diff
+  // get their canonical hashes verified. Superseded approvals whose
+  // hunks can no longer appear in a merge-base diff are dead weight —
+  // their stale canonical must not fail closed every unrelated PR,
+  // while an approval that DOES match a changed hunk still fails on
+  // canonical drift.
+  const usedScope = new Set<Approval>();
+  const usedContent = new Set<ContentApproval>();
+  const usedInputs = new Set<string>();
   const ZERO = "0".repeat(40);
   const contentApproved = (change: Change) => {
     const baseBlob = change.baseBlob === ZERO ? null : change.baseBlob;
     const approval = contentApprovals.find((a) => a.path === change.path && a.baseBlob === baseBlob && a.headBlob === change.headBlob);
     if (!approval) return false;
+    usedContent.add(approval);
+    if (declaredInputs.has(change.path)) usedInputs.add(change.path);
     if (approval.category === "frozen-removal" && change.headBlob !== null) {
       errors.push(`NOT_REMOVAL: ${change.path}`);
       return true;
@@ -202,12 +233,125 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
       const approval = approvals.find((a) => a.path === change.path && a.baseBlob === change.baseBlob && a.hunkSha256 === digest(hunk));
       if (!approval) {
         errors.push(`FROZEN_UNCLASSIFIED: ${change.path} hunk=${digest(hunk)} baseBlob=${change.baseBlob}; #908 requires accepted L0-L4 before plugin/surface/application work; canonical L1b/foundation/removal changes need independently reviewed exact-hunk scope in the base contract`);
-      } else if (approval.category === "frozen-removal" && hunk.split("\n").some((line) => line.startsWith("+") && !line.startsWith("+++"))) {
-        errors.push(`NOT_REMOVAL: ${change.path}`);
+      } else {
+        usedScope.add(approval);
+        if (approval.category === "frozen-removal" && hunk.split("\n").some((line) => line.startsWith("+") && !line.startsWith("+++"))) {
+          errors.push(`NOT_REMOVAL: ${change.path}`);
+        }
       }
     }
   }
+  const seenCanonical = new Set<string>();
+  const checkCanonical = (entries: Evidence[]) => {
+    for (const evidence of entries) {
+      const key = `${evidence.path}${evidence.sha256}`;
+      if (seenCanonical.has(key)) continue;
+      seenCanonical.add(key);
+      if (digest(readBase(evidence.path)) !== evidence.sha256) errors.push(`STALE_CANONICAL: ${evidence.path}`);
+    }
+  };
+  checkCanonical([...usedScope].flatMap((a) => a.canonical));
+  checkCanonical([...usedContent].flatMap((a) => a.canonical));
+  checkCanonical(productInputs.filter((p) => usedInputs.has(p.path)).flatMap((p) => p.canonical));
   return errors;
+}
+
+/**
+ * Merge one reviewed install batch into the trusted state (#1144).
+ *
+ * Approvals and content approvals belong to the candidate head that
+ * produced them: an install replaces only records carrying the same
+ * `provenance.head` (explicit update/revocation for that candidate) and
+ * preserves every other candidate's records, including legacy records
+ * without provenance. Product inputs are persistent protection
+ * registrations managed independently: same-path entries are upserted
+ * by the reviewed batch, unrelated registrations are always kept, and
+ * nothing is removed implicitly.
+ *
+ * Duplicate keys (same path/blob/digest binding) are deduplicated
+ * deterministically; a key collision whose reviewed content differs is
+ * a conflict and fails closed rather than silently picking a winner.
+ */
+export function mergeInstallations(
+  state: LayerState,
+  batch: { scopeApprovals: Approval[]; contentApprovals: ContentApproval[]; productInputs: ProductInput[] },
+  provenance: InstallProvenance,
+): { state: LayerState; errors: string[] } {
+  const errors: string[] = [];
+  const sameCandidate = (p?: InstallProvenance) => p !== undefined && p.head === provenance.head;
+  const dedupe = <T extends { provenance?: InstallProvenance }>(kept: T[], incoming: T[], keyOf: (a: T) => string, label: string, contentOf: (a: T) => unknown): T[] => {
+    const merged = [...kept.filter((a) => !sameCandidate(a.provenance)), ...incoming.map((a) => ({ ...a, provenance }))];
+    const byKey = new Map<string, T>();
+    for (const a of merged) {
+      const key = keyOf(a);
+      const prev = byKey.get(key);
+      if (prev === undefined) { byKey.set(key, a); continue; }
+      if (JSON.stringify(contentOf(prev)) !== JSON.stringify(contentOf(a))) {
+        errors.push(`INSTALL_CONFLICT: ${label} ${key} approved with differing content`);
+      }
+    }
+    return [...byKey.values()];
+  };
+  const next: LayerState = {
+    ...state,
+    scopeApprovals: dedupe(
+      state.scopeApprovals,
+      batch.scopeApprovals,
+      (a) => `${a.path} ${a.baseBlob} ${a.hunkSha256}`,
+      "scope approval",
+      (a) => ({ path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256, category: a.category, canonical: a.canonical, reason: a.reason }),
+    ),
+    contentApprovals: dedupe(
+      state.contentApprovals ?? [],
+      batch.contentApprovals,
+      (a) => `${a.path} ${a.baseBlob ?? "-"} ${a.headBlob ?? "-"}`,
+      "content approval",
+      (a) => ({ path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob, category: a.category, canonical: a.canonical, reason: a.reason }),
+    ),
+    productInputs: (() => {
+      // Persistent registrations: unrelated paths are always kept;
+      // the reviewed batch upserts its own paths (explicit canonical
+      // updates) and never removes anything implicitly.
+      const byPath = new Map<string, ProductInput>();
+      for (const p of state.productInputs ?? []) if (!sameCandidate(p.provenance)) byPath.set(p.path, p);
+      for (const p of batch.productInputs) byPath.set(p.path, { ...p, provenance });
+      return [...byPath.values()];
+    })(),
+  };
+  return { state: next, errors };
+}
+
+/**
+ * Explicitly reclaim records owned by one install (#1144): consumed,
+ * closed, revoked or stale candidates are removed by matching their
+ * provenance — `head` and `pr` are ANDed when both are given. Records
+ * without provenance (legacy) and records owned by other candidates
+ * are always kept. Product-input registrations are persistent
+ * protection state and are only removed when `includeInputs` is set;
+ * approval revocation alone never silently drops coverage.
+ */
+export function revokeInstallations(
+  state: LayerState,
+  match: { head?: string; pr?: number },
+  options: { includeInputs?: boolean } = {},
+): { state: LayerState; removed: { scopeApprovals: number; contentApprovals: number; productInputs: number } } {
+  const hits = (p?: InstallProvenance) =>
+    p !== undefined
+    && (match.head === undefined || p.head === match.head)
+    && (match.pr === undefined || p.pr === match.pr);
+  const scopeApprovals = state.scopeApprovals.filter((a) => !hits(a.provenance));
+  const contentApprovals = (state.contentApprovals ?? []).filter((a) => !hits(a.provenance));
+  const productInputs = options.includeInputs
+    ? (state.productInputs ?? []).filter((p) => !hits(p.provenance))
+    : state.productInputs;
+  return {
+    state: { ...state, scopeApprovals, contentApprovals, productInputs },
+    removed: {
+      scopeApprovals: state.scopeApprovals.length - scopeApprovals.length,
+      contentApprovals: (state.contentApprovals ?? []).length - contentApprovals.length,
+      productInputs: options.includeInputs ? (state.productInputs ?? []).length - (productInputs?.length ?? 0) : 0,
+    },
+  };
 }
 
 function git(...args: string[]): string {

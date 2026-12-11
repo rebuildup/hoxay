@@ -845,28 +845,35 @@ struct Tx {
     medium: bool,
     mono: bool,
     nowrap: bool,
+    /// Web `text-center` block text — the run claims the container
+    /// width so wrapping engages and each line centers.
+    center: bool,
 }
 
 fn tx(ui: &mut Ui<'_>, sn: Option<&Sink>, s: &str, size: f32, color: cpui::Color, st: Tx) {
     if let Some(sn) = sn {
         push(sn, s);
     }
-    ui.column()
-        .min_h(type_line_height(size))
-        .justify_center()
-        .children(|ui| {
-            let mut el = ui.text(s.to_string()).text_size(size).text_color(color);
-            if st.medium {
-                el = el.font_medium();
-            }
-            if st.mono {
-                el = el.mono();
-            }
-            if st.nowrap {
-                el = el.truncate();
-            }
-            drop(el);
-        });
+    let mut col = ui.column().min_h(type_line_height(size)).justify_center();
+    if st.center {
+        col = col.w_fill();
+    }
+    col.children(|ui| {
+        let mut el = ui.text(s.to_string()).text_size(size).text_color(color);
+        if st.medium {
+            el = el.font_medium();
+        }
+        if st.mono {
+            el = el.mono();
+        }
+        if st.nowrap {
+            el = el.truncate();
+        }
+        if st.center {
+            el = el.text_align(cpui::Align::Center).w_fill();
+        }
+        drop(el);
+    });
 }
 
 /// Plain run, pushed to the section sink.
@@ -932,9 +939,31 @@ fn surface_empty(ui: &mut Ui<'_>, sn: &Sink, title: &str, desc: Option<&str>, py
         .py(py)
         .items_center()
         .children(|ui| {
-            tx(ui, None, title, 14.0, t.foreground, Tx { medium: true, ..Tx::default() });
+            // Web `SurfaceEmpty` inherits `text-center`.
+            tx(
+                ui,
+                None,
+                title,
+                14.0,
+                t.foreground,
+                Tx {
+                    medium: true,
+                    center: true,
+                    ..Tx::default()
+                },
+            );
             if let Some(d) = desc {
-                tx(ui, None, d, 12.0, t.muted_foreground, Tx::default());
+                tx(
+                    ui,
+                    None,
+                    d,
+                    12.0,
+                    t.muted_foreground,
+                    Tx {
+                        center: true,
+                        ..Tx::default()
+                    },
+                );
             }
         });
 }
@@ -4103,7 +4132,9 @@ pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &m
                                 ui.text("Checkpoints plugin unavailable".to_string())
                                     .text_size(14.0)
                                     .font_semibold()
-                                    .text_color(t.foreground),
+                                    .text_color(t.foreground)
+                                    .text_align(cpui::Align::Center)
+                                    .w_fill(),
                             );
                             drop(
                                 ui.text(
@@ -4111,7 +4142,9 @@ pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &m
                                         .to_string(),
                                 )
                                 .text_size(12.0)
-                                .text_color(t.muted_foreground),
+                                .text_color(t.muted_foreground)
+                                .text_align(cpui::Align::Center)
+                                .w_fill(),
                             );
                         });
                 }

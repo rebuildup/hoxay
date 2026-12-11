@@ -33,15 +33,15 @@ use serde_json::json;
 use crate::forensics::{self, Forensics};
 use crate::router::{Router, ShellRoute};
 
-/// UI poll cadence — the GPUI host's 50 ms `poll_bridge` tick
-/// (issue #688 cadence).
-const UI_TICK: Duration = Duration::from_millis(50);
-
-/// Forensics heartbeat cadence — `forensics::HEARTBEAT_MS` (the TS
-/// `HEARTBEAT_MS` = 250 ms). The tick thread wakes the UI every
-/// [`UI_TICK`]; `heartbeat()` itself runs on this cadence so the
-/// measured gap is real UI-thread lag, not the poll interval.
-const FORENSICS_HEARTBEAT: Duration = Duration::from_millis(forensics::HEARTBEAT_MS);
+/// Idle UI tick cadence — `forensics::HEARTBEAT_MS` (the TS
+/// `HEARTBEAT_MS` = 250 ms). Bridge inbound frames wake the UI
+/// directly through the producer notify wired in
+/// [`BridgeHost::start`](crate::bridge_host::BridgeHost::start), so
+/// this ticker only remains for cadence-bound work that must keep
+/// running while idle — `heartbeat()` itself runs on this cadence so
+/// the measured gap stays real UI-thread lag, not the poll interval
+/// (issue #1171).
+const IDLE_TICK: Duration = Duration::from_millis(forensics::HEARTBEAT_MS);
 
 /// The product root view. Owns shell state that later slices populate:
 /// `router` (#1004, live), bridge-driven stores (#1005), composed
@@ -83,8 +83,11 @@ pub struct ProductApp {
     /// `ui()` pass captured the waker.
     ticker: Option<Arc<AtomicBool>>,
     /// Last forensics heartbeat instant — heartbeat runs on
-    /// [`FORENSICS_HEARTBEAT`] cadence, not per UI pass.
+    /// [`IDLE_TICK`] cadence, not per UI pass.
     last_heartbeat: Instant,
+    /// `SheetBackdrop` tint (`bg-background/60`), refreshed each `ui()`
+    /// pass so `App::paint` — which sees no `Ui` — can fill the scrim.
+    scrim_color: cpui::Color,
 }
 
 impl ProductApp {
@@ -110,6 +113,7 @@ impl ProductApp {
             first_frame: false,
             ticker: None,
             last_heartbeat: Instant::now(),
+            scrim_color: cpui::Color::hex(0x000000).alpha(0.60),
         }
     }
 
@@ -149,11 +153,14 @@ impl ProductApp {
         &mut self.terminals
     }
 
-    /// Spawn the UI-tick waker thread once — CPUI's `App` trait has no
-    /// background executor, so a plain thread wakes the window every
-    /// [`UI_TICK`] (the GPUI host's 50 ms poll cadence). The flag stops
-    /// it on window close; an already-queued wake after exit is a
-    /// harmless no-op redraw request.
+    /// Spawn the idle-tick waker thread once — CPUI's `App` trait has
+    /// no background executor, so a plain thread wakes the window on
+    /// [`IDLE_TICK`]. Bridge frames wake it directly through the
+    /// producer notify (issue #1171); this tick only keeps
+    /// cadence-bound work (forensics heartbeat, toast/exit clocks)
+    /// alive while nothing else repaints. The flag stops it on window
+    /// close; an already-queued wake after exit is a harmless no-op
+    /// redraw request.
     fn start_ticker(&mut self, waker: Waker) {
         if self.ticker.is_some() {
             return;
@@ -161,7 +168,7 @@ impl ProductApp {
         let running = Arc::new(AtomicBool::new(true));
         let flag = Arc::clone(&running);
         std::thread::spawn(move || loop {
-            std::thread::sleep(UI_TICK);
+            std::thread::sleep(IDLE_TICK);
             if !flag.load(Ordering::Relaxed) {
                 break;
             }
@@ -196,7 +203,7 @@ impl ProductApp {
         // Heartbeat on its own cadence — the gap between calls is the
         // UI-thread-lag measurement (a blocked UI thread delays the
         // next heartbeat exactly like the TS `setInterval` analogue).
-        if self.last_heartbeat.elapsed() >= FORENSICS_HEARTBEAT {
+        if self.last_heartbeat.elapsed() >= IDLE_TICK {
             self.last_heartbeat = Instant::now();
             self.forensics.lock().unwrap().heartbeat();
         }
@@ -239,8 +246,16 @@ impl App for ProductApp {
     /// `ui.custom` paint dispatch — terminal surfaces paint here on
     /// their host-assigned tags (issue #1006).
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
-        if tag == crate::grain::SIDEBAR_TAG || tag == crate::grain::CONTENT_TAG {
-            crate::grain::paint(frame, rect);
+        if tag == crate::grain::SIDEBAR_TAG {
+            crate::grain::paint(frame, rect, &[]);
+        } else if tag == crate::grain::CONTENT_TAG {
+            // Tiles under opaque terminal mounts are invisible — skip
+            // them so ambient frames don't pay the full-window blend
+            // (issue #1180).
+            let occluders = self.terminals.grain_occluders();
+            crate::grain::paint(frame, rect, &occluders);
+        } else if tag == crate::components::sheet::SCRIM_TAG {
+            crate::components::sheet::paint_scrim(frame, rect, self.scrim_color);
         } else {
             self.terminals.paint(tag, frame, rect);
         }
@@ -260,7 +275,14 @@ impl App for ProductApp {
             // production `ConnectFactory` (local → `ensure_local_server`
             // + socket connectors; others → ssh) and defers `SessionHub::
             // start` to a worker so registry IO never blocks first frame.
-            let mut bridge = crate::bridge_host::BridgeHost::start();
+            // The producer notify wakes the UI as soon as a server
+            // frame lands in the queue — the idle tick only covers
+            // cadence-bound work, so inbound latency no longer waits
+            // out a poll interval (issue #1171).
+            let notify_waker = ui.waker();
+            let mut bridge = crate::bridge_host::BridgeHost::start(Some(Arc::new(
+                move || notify_waker.wake(),
+            )));
             bridge.set_forensics(self.forensics.clone());
             self.terminals.set_forensics(self.forensics.clone());
             self.bridge = Some(bridge);
@@ -328,6 +350,7 @@ impl App for ProductApp {
         self.terminals.suppress_input = self.palette.open || app_chord;
 
         let theme = ui.theme();
+        self.scrim_color = theme.background.alpha(0.60);
         let mut bridge = self.bridge.as_mut();
 
         // Root stack: body first, palette overlay last so it paints
@@ -349,7 +372,11 @@ impl App for ProductApp {
                         crate::grain::CONTENT_TAG,
                         cpui::Sizing::FILL,
                         cpui::Sizing::FILL,
-                        cpui::CustomOptions::new(),
+                        // The tile is static; theme/size changes already
+                        // force a full redraw, so a constant revision
+                        // keeps ambient frames from damaging the whole
+                        // window (issue #1180).
+                        cpui::CustomOptions::new().revision(0),
                     );
                     ui.column().fill().children(|ui| {
                     // Body: composed shell (#1006) — sidebar + canvas

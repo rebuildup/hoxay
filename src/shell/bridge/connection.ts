@@ -21,6 +21,7 @@ import {
   LOCAL_MACHINE,
   machineConnect,
   machineSelect,
+  onHerdrEvent,
   onMachineStatus,
   onMachines,
   onSnapshot,
@@ -315,6 +316,38 @@ export function initBridge(): () => void {
   const offMachineStatus = onMachineStatus((machine) => {
     patch({ machines: { ...state.machines, [machine.id]: machine } });
   });
+  // `pane.scroll_changed` is deliberately excluded from the snapshot
+  // refetch path (server/bridge/core.ts, issues #416/#527), so the held
+  // snapshot's `panes[].scroll` would stay stale until an unrelated
+  // structure event. Merge the event's authoritative offset into the
+  // held snapshot instead — observe()/UiState readers see fresh scroll
+  // state without paying a snapshot fetch per wheel tick.
+  const offScroll = onHerdrEvent((frame, machine) => {
+    if (frame.event !== "pane.scroll_changed") return;
+    const data = frame.data as
+      | {
+          pane_id?: string;
+          scroll?: { offset_from_bottom?: number; max_offset_from_bottom?: number; viewport_rows?: number } | null;
+        }
+      | undefined;
+    const paneId = data?.pane_id;
+    const scroll = data?.scroll;
+    if (!paneId || !scroll) return;
+    const snap = state.snapshots[machine];
+    if (!snap) return;
+    let changed = false;
+    const panes = snap.panes.map((pane) => {
+      if (pane.pane_id !== paneId) return pane;
+      changed = true;
+      const merged: Record<string, unknown> = { ...(pane.scroll ?? {}) };
+      for (const [key, value] of Object.entries(scroll)) {
+        if (typeof value === "number") merged[key] = value;
+      }
+      return { ...pane, scroll: merged };
+    });
+    if (!changed) return;
+    patch({ snapshots: { ...state.snapshots, [machine]: { ...snap, panes } } });
+  });
   const disconnect = connectBridge();
   // Aggregate WASM/session memory budget watch (issue #499): sheds rebuildable
   // caches on pressure and logs when the summed probes exceed the budget.
@@ -328,5 +361,6 @@ export function initBridge(): () => void {
     offStatus();
     offMachines();
     offMachineStatus();
+    offScroll();
   };
 }

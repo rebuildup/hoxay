@@ -38,6 +38,8 @@ repositoryの実際の状態から、各能力の `needed_when` が成り立つ�
 
 **コード品質の基本能力**: コードがある、またはコードを生成・変更するprojectでは、リネーム依頼がなくても [`code-naming`](https://github.com/rebuildup/aude-skills/blob/main/skills/code-naming/SKILL.md) を選定し、[`system-quality`](https://github.com/rebuildup/aude-skills/blob/main/skills/system-quality/SKILL.md) と役割分担する（Skill導入だけで品質成立と扱わない）。
 
+**macOS native GUI**: 実ウィンドウの操作・検証が必要なら [debug-execution](https://github.com/rebuildup/aude-skills/blob/main/skills/debug-execution/SKILL.md) と公式 [cua-driver](https://github.com/trycua/cua/tree/main/libs/cua-driver/rust/Skills/cua-driver) を選定し、root contract に両者への条件付き導線を置く。実行許可は前者の認定・個別承認境界に従う。
+
 **領域別の優先候補**: Web（`web-platform` / [`modern-web-guidance`](https://github.com/GoogleChrome/modern-web-guidance/blob/4dd9683/skills/modern-web-guidance/SKILL.md)）、Lean 4（`lean4-proof` / [`mathlib-build`](https://github.com/leanprover/skills/blob/7d3da028/skills/mathlib-build/SKILL.md)）、視覚・UI設計およびレビュー（`visual-design-foundation`・`visual-design`・`visual-composition-audit`・[`visual-review`](https://github.com/rebuildup/design-skills/blob/v0.7.0/skills/visual-review/SKILL.md)・`functional-ui-review` は別能力として分離）の判定条件と昇格境界は [領域別候補とカタログ詳細](references/domain-candidates.md) を参照する。単にUIを変更しただけで毎ticketに全画面・実機レビューを追加せず、未release・未実測の候補（例: [`functional-aesthetics-review`](https://github.com/rebuildup/design-skills/blob/118efc77f/skills/functional-aesthetics-review/SKILL.md)）を `default` や検証済みとして扱わない。
 
 ## 2. 候補を集める
@@ -66,12 +68,12 @@ repositoryの実際の状態から、各能力の `needed_when` が成り立つ�
 
 ## 4. 導入する
 
-frontmatterの `metadata.requires-skills`（空白区切りSkill名）を確認し、推移的な依存も同じ導入で解決する。Skill名だけが一致する未評価の別実装を依存充足とみなさない。aude-skillsの設計・判断・品質・評価・選定Skillには[system-quality](https://github.com/rebuildup/aude-skills/blob/main/skills/system-quality/SKILL.md)が必要。例: `bunx skills add rebuildup/aude-skills --skill engineering-decisions system-quality code-naming --copy`。導入後に実fileと参照先を確認し、missing dependencyを完了にしない。Skill間・文書への明示参照には[標準Markdownリンク](https://github.com/rebuildup/aude-skills/blob/main/docs/specs/standard-document-references.md)を使い、同じ版の導入済み正本があれば優先する。
+frontmatterの `metadata.requires-skills`（空白区切りSkill名）を確認し、推移的な依存も同じ導入で解決する。Skill名だけが一致する未評価の別実装を依存充足とみなさない。aude-skillsの設計・判断・品質・評価・選定Skillには[system-quality](https://github.com/rebuildup/aude-skills/blob/main/skills/system-quality/SKILL.md)が必要。例: `bunx skills add "https://github.com/rebuildup/aude-skills/tree/<tag>" --skill engineering-decisions system-quality code-naming --copy`。導入後に実fileと参照先を確認し、missing dependencyを完了にしない。Skill間・文書への明示参照には[標準Markdownリンク](https://github.com/rebuildup/aude-skills/blob/main/docs/specs/standard-document-references.md)を使い、同じ版の導入済み正本があれば優先する。
 
 - project-localに入れる。`--global` は使わない。
 - packを丸ごと入れず、`bunx skills add <source> --skill <name>` で個別に入れる。Web向け例: `bunx skills add GoogleChrome/modern-web-guidance --skill modern-web-guidance --copy`（revision・license・ブラウザ対応方針を確認）。
 - `--copy` で導入し、導入されたSkillのfileと `skills-lock.json` を両方commitする。`skills-lock.json` だけでは再現にならないためである。2026-10時点の `skills experimental_install` は、lockの `computedHash` と照合せずに配布元の現在の内容を取得し、導入先も `.agents/skills/` に固定される。
-- 更新は `bunx skills update` で行い、Skill fileのdiffをPRで確認してから取り込む。配布元の変更を、確認せずに取り込まないためである。
+- 更新はsource/refに合う方法を選ぶ。aude-skillsは着手・再開時に[最新正式Release](https://github.com/rebuildup/aude-skills/releases/latest)を解決し、採用証跡と版固定を区別する。詳細は[採用版の解決](references/domain-candidates.md#aude-skills-adoption)に従う。
 - `rebuildup/project-init` の旧名がlockに残る場合は、[移行記録 #212](https://github.com/rebuildup/aude-skills/issues/212) を参照する。`skills update` でsourceが変わるとは限らない。採用済みのSkillとrevisionを確認し、新URLから対象のSkillを `--copy` で再導入する。同じrevisionを再現できない場合や内容差分が出る場合は、採用判断を記録してから取り込む。
 - 導入した複製は直接編集せず、内容が `skills-lock.json` の `computedHash`（v1 / v2 の仕様は [domain-candidates.md](references/domain-candidates.md)）と一致し続ける状態を `vendored-skills-contract.mts` 同等のgateで検証する。修正は正本へPRを出す。
 - 配布元がtagを付けているなら、`https://github.com/<owner>/<repo>/tree/<tag>` で導入してlockの `ref` をtagに固定する。commit SHAは `ref` に使えない。

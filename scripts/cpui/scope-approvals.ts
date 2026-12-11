@@ -22,9 +22,15 @@
  *      verifies every canonical evidence hash against the merge-base
  *      content, verifies complete coverage (no unapproved protected
  *      hunk, no unapproved product input, no stale approval), and only
- *      then writes the state file. The installed state reaches the
- *      trusted base exclusively through the normal reviewed PR path —
- *      candidates can never mint approvals for themselves.
+ *      then merges the batch into the state file (#1144): approvals
+ *      are stamped with the candidate provenance and only records owned
+ *      by the same candidate head are replaced, so independent
+ *      candidates' approvals and product-input registrations survive.
+ *      The read-merge-write runs under a lockfile with an atomic
+ *      rename so concurrent installs cannot lost-update each other.
+ *      The installed state reaches the trusted base exclusively
+ *      through the normal reviewed PR path — candidates can never
+ *      mint approvals for themselves.
  *
  * Usage:
  *   bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json>
@@ -32,8 +38,9 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { inspectChanges, digest, validateState, type Change, type LayerState } from "../scope/check-cpui";
+import { mkdirSync, openSync, closeSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { inspectChanges, digest, validateState, mergeInstallations, revokeInstallations, type Change, type InstallProvenance, type LayerState } from "../scope/check-cpui";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const gitBytes = (...args: string[]) => execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
@@ -53,76 +60,79 @@ const CANON_ROOT = /^(src\/|docs\/design\/)/;
  */
 const CLASSIFICATION: [RegExp, Category, string[], string][] = [
   // --- canonical product shell (L1b re-acceptance, #1015) ---
-  [/crates\/ui-cpui\/src\/shell\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/chrome\/shell.rs$/, "canonical-layout",
     ["src/AppShell.tsx", "src/shell/chrome/WorkspaceSidebar.tsx", "src/shell/canvas/workspace.tsx", "src/shell/chrome/WorkspaceHeader.tsx", "src/shell/chrome/TabStrip.tsx"],
     "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas"],
-  [/crates\/ui-cpui\/src\/sidebar\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/chrome\/sidebar.rs$/, "canonical-layout",
     ["src/shell/chrome/WorkspaceSidebar.tsx", "src/shell/chrome/sidebarFrame.tsx"],
     "Canonical workspace sidebar structure and rows"],
-  [/crates\/ui-cpui\/src\/components\/shell_rows\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/components\/nav\/shell_rows.rs$/, "canonical-layout",
     ["src/shell/chrome/WorkspaceRow.tsx", "src/shell/chrome/AgentRow.tsx"],
     "Canonical workspace/agent row metrics and content"],
-  [/crates\/ui-cpui\/src\/components\/workspace_sidebar\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/components\/nav\/workspace_sidebar.rs$/, "canonical-layout",
     ["src/shell/chrome/WorkspaceSidebar.tsx"],
     "Canonical workspace sidebar composition"],
-  [/crates\/ui-cpui\/src\/right_panel\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/chrome\/right_panel.rs$/, "canonical-layout",
     ["src/shell/panels/RightPanel.tsx"],
     "Canonical right-panel surface registry, dock/resize/overlay structure"],
-  [/crates\/ui-cpui\/src\/surface_data\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/plugins\/surface_data.rs$/, "canonical-layout",
     ["src/shell/panels/RightPanel.tsx", "src/components/plugins/agents/AgentDetailsSurface.tsx"],
     "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added"],
-  [/crates\/ui-cpui\/src\/product_app\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/app\/product.rs$/, "canonical-layout",
     ["src/AppShell.tsx"],
     "Canonical product shell composition and shell-grain parity"],
-  [/crates\/ui-cpui\/src\/pane_copy\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/state\/pane_duplicate.rs$/, "canonical-layout",
     ["src/components/dialogs/PaneDuplicateDialog.tsx"],
     "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit)"],
-  [/crates\/ui-cpui\/src\/palette\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/theme\/palette.rs$/, "canonical-layout",
     ["src/shell/overlays/CommandMenu.tsx"],
     "Canonical command palette structure"],
-  [/crates\/ui-cpui\/src\/controls\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/plugins\/agent\/controls.rs$/, "canonical-layout",
     ["src/shell/plugins/agent/controls.ts"],
     "Canonical controls helpers"],
-  [/crates\/ui-cpui\/src\/mount\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/infra\/mount.rs$/, "canonical-layout",
     ["src/AppShell.tsx"],
     "Canonical shell mount composition"],
-  [/crates\/ui-cpui\/src\/tokens\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/theme\/tokens.rs$/, "canonical-layout",
     ["src/index.css"],
     "Canonical design tokens parity with src/index.css"],
-  [/crates\/ui-cpui\/src\/grain\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/theme\/grain.rs$/, "canonical-layout",
     ["src/index.css"],
     "Canonical --surface-grain parity (src/index.css surface-grain utility)"],
-  [/crates\/ui-cpui\/src\/lucide\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/theme\/lucide.rs$/, "canonical-layout",
     ["src/shell/panels/RightPanel.tsx", "src/components/ui/overlays/menu.tsx"],
     "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts"],
-  [/crates\/ui-cpui\/src\/components\/agent_status\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/components\/feedback\/agent_status.rs$/, "canonical-layout",
     ["src/components/agent/statusBadge.tsx", "src/shell/chrome/AgentRow.tsx"],
     "Canonical agent status badge parity"],
-  [/crates\/ui-cpui\/src\/components\/menu\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/components\/overlays\/menu.rs$/, "canonical-layout",
     ["src/components/ui/overlays/menu.tsx", "src/components/ui/overlays/context-menu.tsx"],
     "Canonical MenuItem sm spec parity"],
-  [/crates\/ui-cpui\/src\/components\/popover\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/components\/overlays\/popover.rs$/, "canonical-layout",
     ["src/components/ui/overlays/popover.tsx"],
     "Canonical popover surface contract"],
-  [/crates\/ui-cpui\/src\/components\/tooltip\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/components\/overlays\/tooltip.rs$/, "canonical-layout",
     ["src/components/ui/overlays/tooltip.tsx"],
     "Canonical tooltip parity"],
-  [/crates\/ui-cpui\/src\/components\/toast\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/components\/feedback\/toast.rs$/, "canonical-layout",
     ["src/components/ui/feedback/toast.tsx", "src/shell/overlays/NoticeToasts.tsx"],
     "Canonical toast parity"],
-  [/crates\/ui-cpui\/src\/components\/settings_modal\.rs$/, "canonical-layout",
+  [/crates\/ui-cpui\/src\/components\/overlays\/settings_modal.rs$/, "canonical-layout",
     ["src/shell/overlays/SettingsModal.tsx"],
     "Canonical settings modal token/metric parity"],
   // --- foundation: engine, bridge, terminal, build ---
-  [/crates\/ui-cpui\/src\/bridge_host\.rs$/, "foundation",
+  [/crates\/ui-cpui\/src\/host\/bridge.rs$/, "foundation",
     ["docs/design/parity/herdr.md"],
     "Bridge host plumbing for the CPUI shell (foundation, not surface work)"],
   [/crates\/ui-cpui\/src\/terminal\//, "foundation",
     ["docs/design/terminal-io.md"],
     "Terminal attach/metrics/surface foundation (canonical terminal-io contract)"],
-  [/crates\/ui-cpui\/src\/terminal_host\.rs$/, "foundation",
+  [/crates\/ui-cpui\/src\/host\/terminal\.rs$/, "foundation",
     ["docs/design/terminal-io.md", "docs/design/cpui/window.md"],
-    "Terminal host foundation: font metrics ink-box parity, resize propagation"],
+    "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938)"],
+  [/crates\/ui-cpui\/src\/infra\/forensics\.rs$/, "foundation",
+    ["src/lib/client/diagProbe.ts"],
+    "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification)"],
   [/crates\/ui-cpui\/src\/lib\.rs$/, "foundation",
     ["docs/design/cpui/app-shell-layout.md"],
     "Crate surface/module wiring for the CPUI product"],
@@ -157,7 +167,7 @@ const DECLARED_INPUTS: { path: string; reason: string; canonical: string[] }[] =
 
 /** Product inputs needing exact content approval (proposed categories). */
 const CONTENT_CLASSIFICATION: [RegExp, Category, string[], string][] = [
-  [/^assets\/cpui\/surface-grain\.png$/, "canonical-layout",
+  [/^assets_cpui_surface-grain\.png$/, "canonical-layout",
     ["src/index.css"],
     "Canonical --surface-grain tile consumed via include_bytes! in crates/ui-cpui/src/theme/grain.rs"],
   [/^scripts\/icons\/gen-lucide\.ts$/, "foundation",
@@ -194,16 +204,19 @@ type Proposal = {
   base: string;
   head: string;
   mergeBase: string;
+  /** Owning PR number and review proof stamped onto every installed record (#1144). */
+  pr?: number;
+  reviewRef?: string;
   scopeApprovals: { path: string; baseBlob: string; hunkSha256: string; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
   contentApprovals: { path: string; baseBlob: string | null; headBlob: string | null; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
   productInputs: { path: string; reason: string; canonical: Canon[] }[];
   review: string[];
 };
 
-function propose(base: string, head: string): Proposal {
+function propose(base: string, head: string, meta: { pr?: number; reviewRef?: string } = {}): Proposal {
   const mergeBase = git("merge-base", base, head).trim();
   const changes = inspectChanges(base, head);
-  const proposal: Proposal = { base, head, mergeBase, scopeApprovals: [], contentApprovals: [], productInputs: [], review: [] };
+  const proposal: Proposal = { base, head, mergeBase, ...meta, scopeApprovals: [], contentApprovals: [], productInputs: [], review: [] };
 
   const declaredPaths = new Set(DECLARED_INPUTS.map((d) => d.path));
   for (const change of changes) {
@@ -274,6 +287,8 @@ function propose(base: string, head: string): Proposal {
 
 function verifyProposal(proposal: Proposal): string[] {
   const errors: string[] = [];
+  if (proposal.pr !== undefined && (!Number.isInteger(proposal.pr) || proposal.pr <= 0)) errors.push(`PROPOSAL_PR: invalid pr ${proposal.pr}`);
+  if (proposal.reviewRef !== undefined && (typeof proposal.reviewRef !== "string" || !proposal.reviewRef.trim() || proposal.reviewRef.length > 500)) errors.push("PROPOSAL_REVIEW: reviewRef must be a non-empty reference of at most 500 chars");
   const baseSha = git("rev-parse", "--verify", `${proposal.base}^{commit}`).trim();
   const headSha = git("rev-parse", "--verify", `${proposal.head}^{commit}`).trim();
   const mergeBase = git("merge-base", baseSha, headSha).trim();
@@ -359,6 +374,45 @@ function verifyProposal(proposal: Proposal): string[] {
   return errors;
 }
 
+/**
+ * Serialize read-merge-write on the state file (#1144). The lockfile
+ * is created with O_EXCL; a lock older than STALE_MS is treated as
+ * crashed and reclaimed. The state write itself is tmp+rename so a
+ * reader never observes a partial file.
+ */
+const LOCK_STALE_MS = 120_000;
+const LOCK_TIMEOUT_MS = 30_000;
+
+function withStateLock<T>(statePath: string, fn: () => T): T {
+  const lockPath = `${statePath}.lock`;
+  mkdirSync(dirname(statePath), { recursive: true });
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
+  let fd = -1;
+  for (;;) {
+    try {
+      fd = openSync(lockPath, "wx");
+      writeFileSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      try {
+        if (Date.now() - statSync(lockPath).mtimeMs > LOCK_STALE_MS) unlinkSync(lockPath);
+      } catch { /* lock vanished or unreadable — retry */ }
+      if (Date.now() > deadline) {
+        console.error(`cpui-approvals: state lock ${lockPath} held beyond ${LOCK_TIMEOUT_MS}ms; remove it if the holder crashed`);
+        process.exit(1);
+      }
+      Bun.sleepSync(100);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    closeSync(fd);
+    try { unlinkSync(lockPath); } catch { /* already gone */ }
+  }
+}
+
 function install(proposalPath: string, statePath: string): void {
   const proposal = JSON.parse(readFileSync(proposalPath, "utf8")) as Proposal;
   const errors = verifyProposal(proposal);
@@ -367,33 +421,124 @@ function install(proposalPath: string, statePath: string): void {
     console.error(`cpui-approvals: FAIL (${errors.length} problem(s))`);
     process.exit(1);
   }
-  const state = JSON.parse(readFileSync(statePath, "utf8")) as LayerState;
-  state.scopeApprovals = proposal.scopeApprovals.map((a) => ({
-    path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256,
-    category: a.category as Category, canonical: a.canonical, reason: a.reason,
-  }));
-  state.contentApprovals = proposal.contentApprovals.map((a) => ({
-    path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob,
-    category: a.category as Category, canonical: a.canonical, reason: a.reason,
-  }));
-  state.productInputs = proposal.productInputs.map((p) => ({ path: p.path, reason: p.reason, canonical: p.canonical }));
-  const stateErrors = validateState(state);
-  if (stateErrors.length) {
-    for (const e of stateErrors) console.error(`cpui-approvals: ${e}`);
-    process.exit(1);
+  const baseSha = git("rev-parse", "--verify", `${proposal.base}^{commit}`).trim();
+  const headSha = git("rev-parse", "--verify", `${proposal.head}^{commit}`).trim();
+  const provenance: InstallProvenance = {
+    base: baseSha, head: headSha, mergeBase: proposal.mergeBase,
+    ...(proposal.pr !== undefined ? { pr: proposal.pr } : {}),
+    ...(proposal.reviewRef !== undefined ? { review: proposal.reviewRef } : {}),
+  };
+  withStateLock(statePath, () => {
+    const state = JSON.parse(readFileSync(statePath, "utf8")) as LayerState;
+    const preErrors = validateState(state);
+    if (preErrors.length) {
+      for (const e of preErrors) console.error(`cpui-approvals: ${e}`);
+      console.error("cpui-approvals: FAIL (existing state invalid; refusing to merge)");
+      process.exitCode = 1;
+      return;
+    }
+    const merged = mergeInstallations(state, {
+      scopeApprovals: proposal.scopeApprovals.map((a) => ({
+        path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256,
+        category: a.category as Category, canonical: a.canonical, reason: a.reason,
+      })),
+      contentApprovals: proposal.contentApprovals.map((a) => ({
+        path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob,
+        category: a.category as Category, canonical: a.canonical, reason: a.reason,
+      })),
+      productInputs: proposal.productInputs.map((p) => ({ path: p.path, reason: p.reason, canonical: p.canonical })),
+    }, provenance);
+    const stateErrors = [...merged.errors, ...validateState(merged.state)];
+    if (stateErrors.length) {
+      for (const e of stateErrors) console.error(`cpui-approvals: ${e}`);
+      console.error(`cpui-approvals: FAIL (${stateErrors.length} problem(s))`);
+      process.exitCode = 1;
+      return;
+    }
+    const tmp = `${statePath}.tmp-${process.pid}`;
+    writeFileSync(tmp, JSON.stringify(merged.state, null, 2) + "\n");
+    renameSync(tmp, statePath);
+    console.log(`cpui-approvals: installed ${proposal.scopeApprovals.length} hunk approvals, ${proposal.contentApprovals.length} content approvals, ${proposal.productInputs.length} product inputs (candidate ${provenance.head.slice(0, 12)}; preserved other candidates' records) -> ${statePath}`);
+  });
+}
+
+/**
+ * Explicit reclamation for consumed/closed/revoked installs (#1144).
+ * Removes approval records whose provenance matches --head and/or --pr;
+ * product-input registrations additionally require --include-inputs so
+ * a routine approval revoke never silently drops protection coverage.
+ * The change reaches the trusted base only through the normal reviewed
+ * PR path, same as install.
+ */
+function revoke(args: string[]): void {
+  const [statePath, ...rest] = args;
+  let head: string | undefined;
+  let pr: number | undefined;
+  let includeInputs = false;
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i]!;
+    if (arg === "--head" && rest[i + 1] !== undefined) head = rest[++i];
+    else if (arg === "--pr" && rest[i + 1] !== undefined) pr = Number(rest[++i]);
+    else if (arg === "--include-inputs") includeInputs = true;
+    else {
+      console.error(`cpui-approvals: unknown revoke argument ${arg}`);
+      process.exit(2);
+    }
   }
-  writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n");
-  console.log(`cpui-approvals: installed ${proposal.scopeApprovals.length} hunk approvals, ${proposal.contentApprovals.length} content approvals, ${proposal.productInputs.length} product inputs -> ${statePath}`);
+  if (statePath === undefined || (head === undefined && pr === undefined)) {
+    console.error("usage: bun scripts/cpui/scope-approvals.ts revoke <state-file> --head <40-hex-sha> [--pr <n>] [--include-inputs]");
+    process.exit(2);
+  }
+  if (head !== undefined && !/^[0-9a-f]{40}$/.test(head)) {
+    console.error(`cpui-approvals: --head must be a full 40-char SHA (got: ${head})`);
+    process.exit(2);
+  }
+  if (pr !== undefined && (!Number.isInteger(pr) || pr <= 0)) {
+    console.error(`cpui-approvals: --pr must be a positive integer (got: ${pr})`);
+    process.exit(2);
+  }
+  withStateLock(statePath, () => {
+    const state = JSON.parse(readFileSync(statePath, "utf8")) as LayerState;
+    const preErrors = validateState(state);
+    if (preErrors.length) {
+      for (const e of preErrors) console.error(`cpui-approvals: ${e}`);
+      console.error("cpui-approvals: FAIL (existing state invalid; refusing to revoke)");
+      process.exitCode = 1;
+      return;
+    }
+    const { state: next, removed } = revokeInstallations(state, { head, pr }, { includeInputs });
+    const stateErrors = validateState(next);
+    if (stateErrors.length) {
+      for (const e of stateErrors) console.error(`cpui-approvals: ${e}`);
+      console.error(`cpui-approvals: FAIL (${stateErrors.length} problem(s))`);
+      process.exitCode = 1;
+      return;
+    }
+    const tmp = `${statePath}.tmp-${process.pid}`;
+    writeFileSync(tmp, JSON.stringify(next, null, 2) + "\n");
+    renameSync(tmp, statePath);
+    console.log(`cpui-approvals: revoked ${removed.scopeApprovals} scope / ${removed.contentApprovals} content / ${removed.productInputs} product-input records (head=${head ?? "*"} pr=${pr ?? "*"}) -> ${statePath}`);
+  });
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-if (cmd === "propose" && args.length === 3) {
-  const proposal = propose(args[0]!, args[1]!);
+if (cmd === "propose" && args.length >= 3) {
+  const meta: { pr?: number; reviewRef?: string } = {};
+  for (let i = 3; i < args.length; i++) {
+    if (args[i] === "--pr" && args[i + 1] !== undefined) meta.pr = Number(args[++i]);
+    else if (args[i] === "--review" && args[i + 1] !== undefined) meta.reviewRef = args[++i];
+    else {
+      console.error(`cpui-approvals: unknown propose argument ${args[i]}`);
+      process.exit(2);
+    }
+  }
+  const proposal = propose(args[0]!, args[1]!, meta);
   writeFileSync(args[2]!, JSON.stringify(proposal, null, 2) + "\n");
   const manifest = [
     `# scope approval proposal`,
     ``,
     `base=${proposal.base} head=${proposal.head} mergeBase=${proposal.mergeBase}`,
+    `pr=${proposal.pr ?? "-"} review=${proposal.reviewRef ?? "-"}`,
     `scopeApprovals=${proposal.scopeApprovals.length} contentApprovals=${proposal.contentApprovals.length} productInputs=${proposal.productInputs.length}`,
     ``,
     `## review items`,
@@ -412,7 +557,9 @@ if (cmd === "propose" && args.length === 3) {
   console.log(manifest);
 } else if (cmd === "install" && args.length === 2) {
   install(args[0]!, args[1]!);
+} else if (cmd === "revoke") {
+  revoke(args);
 } else {
-  console.error("usage: bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json> | install <proposal.json> <state-file>");
+  console.error("usage: bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json> [--pr <n>] [--review <ref>] | install <proposal.json> <state-file> | revoke <state-file> --head <sha> [--pr <n>] [--include-inputs]");
   process.exit(2);
 }
