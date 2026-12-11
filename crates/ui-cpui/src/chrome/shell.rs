@@ -739,6 +739,23 @@ impl ShellView {
         let frame_area_w = (content_w - 2.0 * CANVAS_PAD).max(0.0);
         let frame_area_h = (win_h - HEADER_HEIGHT - 2.0 * CANVAS_PAD).max(0.0);
 
+        // Overlay ownership snapshot (issue #1181): whether a menu,
+        // dialog or sheet already owned the pointer when this frame
+        // began — taken before the body render below mutates the
+        // transient menu/dialog state. The terminal host suppresses
+        // presses/keys on this signal while still delivering release
+        // edges, so an overlay that *opens* during this pass (e.g. the
+        // pane context menu on a right-press) does not swallow the
+        // gesture that opened it.
+        let overlay_open_at_start = host.ctx_menu.borrow().is_some()
+            || bridge.rename.borrow().is_some()
+            || bridge.message.borrow().is_some()
+            || bridge.tab_rename.borrow().is_some()
+            || bridge.copy_session.borrow().is_some()
+            || self.panel.cx.pane_menu.borrow().is_some()
+            || self.panel.cx.tab_menu.is_some()
+            || self.panel.cx.panel_add_menu.borrow().is_some()
+            || (panel_open && narrow_panel);
         let ShellView {
             sidebar_open,
             sidebar_width,
@@ -1024,6 +1041,18 @@ impl ShellView {
         host.set_appearance_mode(crate::appearance::mode_from_storage(
             self.panel.store.storage(),
         ));
+        // `copyOnSelect` — same live settings read; the attach gates
+        // selection-commit clipboard writes on it (issue #440/#1181).
+        host.set_copy_on_select(
+            self.panel
+                .store
+                .storage()
+                .get_json(crate::settings::TERMINAL_KEY)
+                .and_then(|v| v.as_object().cloned())
+                .map(|m| crate::settings::parse_terminal_settings(&m).copy_on_select)
+                .unwrap_or(false),
+        );
+        host.overlay_open = overlay_open_at_start;
         host.frame(ui, bridge, link_results);
 
         // Toast overlay last — window-absolute `Place::At` positions
@@ -3472,10 +3501,27 @@ fn pane_frame(
                 }
             });
         }
-        ui.canvas(w, h)
+        // The ARIA canvas is painted last inside the stack, so it is
+        // the topmost hit target across the whole cell — the cell's
+        // own response (and the mount element's) never see pointer
+        // edges. Its `Response` is therefore the interaction source
+        // for activate/context-menu (issue #1181: right-click was
+        // dead because `response.secondary_clicked()` could never be
+        // true while this sibling shadowed the cell).
+        let aria = ui
+            .canvas(w, h)
             .aria_role(Role::Button)
             .aria_label(pane_label.clone())
             .paint(|_| {});
+        if aria.clicked() {
+            host.activate(bridge, machine, &pane_id);
+        }
+        // `ContextMenuTrigger` — right-click opens the pane context menu
+        // anchored at the cell (issue #113 parity). `pane_id` rides along
+        // for the items' RPC dispatch.
+        if aria.secondary_clicked() {
+            *host.ctx_menu.borrow_mut() = Some((aria.rect(), pane_id.clone()));
+        }
         });
     });
     if response.clicked() {
