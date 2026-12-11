@@ -8535,6 +8535,105 @@
         "mergeBase": "ddb260f853eb9e736d116f10d2804310a1600837",
         "pr": 1060
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "9f22cce3b03248cf991697fe7396820dc66155ad",
+      "hunkSha256": "9f6edd2b69b6c2ddaba481eee11981403051b5157fa37540086ad713a32dc4c7",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "head": "601c2d801b615b7dc0265485e7808e39a8f624c2",
+        "mergeBase": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "pr": 1060
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/forensics.rs",
+      "baseBlob": "e75e839c1b30fe7899569e0aec8cef2f7ab21d98",
+      "hunkSha256": "e536eec84b56d6841dcbd32aa663be52c0db6ce9a2231675b2fea40fccd18914",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/client/diagProbe.ts",
+          "sha256": "58e39be559d04801235874f0899c167f6c2b830b6ed88827e00e237590d765de"
+        }
+      ],
+      "reason": "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "head": "601c2d801b615b7dc0265485e7808e39a8f624c2",
+        "mergeBase": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "pr": 1060
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/forensics.rs",
+      "baseBlob": "e75e839c1b30fe7899569e0aec8cef2f7ab21d98",
+      "hunkSha256": "aa2acef1aa46326ffe37ff02816ab7efe7cfa53c98e28506f7b4216a5d069c63",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/client/diagProbe.ts",
+          "sha256": "58e39be559d04801235874f0899c167f6c2b830b6ed88827e00e237590d765de"
+        }
+      ],
+      "reason": "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "head": "601c2d801b615b7dc0265485e7808e39a8f624c2",
+        "mergeBase": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "pr": 1060
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/forensics.rs",
+      "baseBlob": "e75e839c1b30fe7899569e0aec8cef2f7ab21d98",
+      "hunkSha256": "a7fe8c089fd4ee97749d99a34c6a989b9856ad24ae65faccd30653f61c18691c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/client/diagProbe.ts",
+          "sha256": "58e39be559d04801235874f0899c167f6c2b830b6ed88827e00e237590d765de"
+        }
+      ],
+      "reason": "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "head": "601c2d801b615b7dc0265485e7808e39a8f624c2",
+        "mergeBase": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "pr": 1060
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/forensics.rs",
+      "baseBlob": "e75e839c1b30fe7899569e0aec8cef2f7ab21d98",
+      "hunkSha256": "298e84e3e3dc7d0b09e40f7b266d10e1d5d39203dfbf96c5e02dd2711682d89b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/client/diagProbe.ts",
+          "sha256": "58e39be559d04801235874f0899c167f6c2b830b6ed88827e00e237590d765de"
+        }
+      ],
+      "reason": "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "head": "601c2d801b615b7dc0265485e7808e39a8f624c2",
+        "mergeBase": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "pr": 1060
+      }
     }
   ],
   "quarantine": {
@@ -8565,9 +8664,9 @@
         }
       ],
       "provenance": {
-        "base": "ddb260f853eb9e736d116f10d2804310a1600837",
-        "head": "90d3b6dd80e66dc7d052a974e1382124b28d69fb",
-        "mergeBase": "ddb260f853eb9e736d116f10d2804310a1600837",
+        "base": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
+        "head": "601c2d801b615b7dc0265485e7808e39a8f624c2",
+        "mergeBase": "4529a66547b5f01876bc7c6f44f9ea9daf5edefa",
         "pr": 1060
       }
     }
