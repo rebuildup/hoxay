@@ -528,3 +528,75 @@ fn tab_click_works_during_terminal_drag() {
         "tab strip click did not reach the widget"
     );
 }
+
+/// Issue #1215 regression: a wire `terminal_closed` (`machine_idle`
+/// on a summary downgrade) marks the mount dead only while the
+/// bridge's `closed_panes` mark stands. The #644 revival triggers —
+/// here `clear_closed`, the view-side half of ready/detail-upgrade/
+/// offline→online — must revive the badge, or the pane stays bricked
+/// (`terminal closed: machine_idle`) even though the attach
+/// resubscribes and the PTY is alive. Before the fix `dead` was
+/// sticky: `feed_closed` set it once and nothing ever cleared it.
+#[test]
+fn machine_idle_close_revives_when_closed_mark_clears() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+
+    // The pair a real `terminal_closed` frame produces: the bridge's
+    // closed mark plus the queued inbound close.
+    rig.app.bridge.mark_closed("local", "p1", "machine_idle");
+    rig.app
+        .host
+        .feed_pane_closed(PANE_A, Some("machine_idle".into()))
+        .expect("feed pane closed");
+    rig.pump(2);
+    assert_eq!(
+        rig.app.host.dead_reason(PANE_A).as_deref(),
+        Some("machine_idle"),
+        "wire close must surface the dead badge while the mark stands"
+    );
+
+    // A second close reason overwrites like the wire would.
+    rig.app
+        .host
+        .feed_pane_closed(PANE_A, Some("attached client".into()))
+        .expect("feed pane closed");
+    rig.pump(1);
+    assert_eq!(
+        rig.app.host.dead_reason(PANE_A).as_deref(),
+        Some("attached client")
+    );
+
+    // Revival trigger clears the bridge mark → the next host frame
+    // reconciles the mount dead state and the badge lifts.
+    rig.app.bridge.clear_closed("local", "p1");
+    rig.pump(2);
+    assert!(
+        !rig.app.host.is_dead(PANE_A),
+        "dead badge survived the closed_panes revival clear"
+    );
+    assert!(rig.app.host.dead_reason(PANE_A).is_none());
+}
+
+/// Companion negative: while the closed mark still stands the badge
+/// must NOT lift — a merely resubscribed attach does not resurrect a
+/// pane the bridge still reports closed.
+#[test]
+fn dead_badge_holds_while_closed_mark_stands() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+
+    rig.app.bridge.mark_closed("local", "p1", "machine_idle");
+    rig.app
+        .host
+        .feed_pane_closed(PANE_A, Some("machine_idle".into()))
+        .expect("feed pane closed");
+    // Several frames of resubscribe attempts — the mark keeps the
+    // badge up (the server re-closes a genuinely dead pane the same
+    // way, so this matches the TS `closedPanes` contract).
+    rig.pump(4);
+    assert_eq!(
+        rig.app.host.dead_reason(PANE_A).as_deref(),
+        Some("machine_idle")
+    );
+}
