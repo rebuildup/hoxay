@@ -26,7 +26,9 @@ use state_projections::{
 
 use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
 use crate::components::notice_toasts::toast_entry_for_notice;
-use crate::components::overlay::{aria_row, surface as aria_surface};
+use crate::components::overlay::{
+    anchored_avail_h, aria_row, context_menu_anchor, menu_max_w, surface as aria_surface,
+};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
 use crate::mount::MountCx;
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
@@ -1688,6 +1690,8 @@ fn pane_actions_menu(
             *cx.pane_menu.borrow_mut() = None;
         }
     });
+    let avail_h = anchored_avail_h(ui, anchor, cpui::FLOAT_GAP);
+    let max_w = menu_max_w(ui);
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Bottom,
@@ -1696,12 +1700,18 @@ fn pane_actions_menu(
     })
     .children(|ui| {
         // Canonical `DropdownMenuContent width="content"` — `w-max
-        // min-w-0`: shrink to the widest item, no floor.
+        // min-w-0` shrink to the widest item, capped by the viewport
+        // with the scrollable `max-h-(--available-height)
+        // overflow-y-auto p-1` body (#1217).
         aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
         ui.column()
+            .max_w(max_w)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
+            .children(|ui| {
+            ui.scroll().w_fill().max_h(avail_h).children(|ui| {
+            ui.column()
             .p(4.0)
             .children(|ui| {
                 let menu_state = cx.pane_menu.clone();
@@ -2001,6 +2011,8 @@ fn pane_actions_menu(
                     );
                 }
             });
+            });
+            });
         });
     });
 }
@@ -2086,8 +2098,8 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
 
 /// Tab `ContextMenu` — right-click on a `TabStrip` pill (issue #152
 /// parity). Items: Focus tab, Rename…, Move left/right, Close tab
-/// (destructive). Anchored below the pill, `align=Start` like a
-/// context menu.
+/// (destructive). Anchored at the pointer press position like a
+/// context menu (#1217), `align=Start`, light-dismiss overlay.
 fn tab_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
@@ -2123,6 +2135,8 @@ fn tab_context_menu(
             cx.tab_menu = None;
         }
     });
+    let avail_h = anchored_avail_h(ui, anchor, cpui::FLOAT_GAP);
+    let max_w = menu_max_w(ui);
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Bottom,
@@ -2130,14 +2144,20 @@ fn tab_context_menu(
         gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
-        // Canonical `ContextMenuContent` — `w-max min-w-40`: content
-        // width with a 160px floor.
+        // Canonical `ContextMenuContent` — `w-max min-w-40` with the
+        // scrollable `max-h-(--available-height) overflow-y-auto p-1`
+        // body (#1217): items scroll inside the viewport-bounded
+        // popup instead of overflowing the window.
         aria_surface(ui, Role::Menu, "Tab actions", true, false, |ui| {
         ui.column()
             .min_w(160.0)
+            .max_w(max_w)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
+            .children(|ui| {
+            ui.scroll().w_fill().max_h(avail_h).children(|ui| {
+            ui.column()
             .p(4.0)
             .children(|ui| {
                 let mut item =
@@ -2229,14 +2249,17 @@ fn tab_context_menu(
                     Some(rpc("tab.close", p))
                 });
             });
+            });
+            });
         });
     });
 }
 
 /// Pane `ContextMenu` — right-click on a `WorkspaceCanvas` pane cell
 /// (issue #113 parity). Items: Focus, Split right/down, Zoom/Unzoom,
-/// Details…, Copy output…, Close pane (destructive). Anchored below
-/// the cell, `align=Start`, light-dismiss overlay.
+/// Details…, Copy output…, Close pane (destructive). Anchored at the
+/// pointer press position like a context menu (#1217), `align=Start`,
+/// light-dismiss overlay.
 fn pane_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
@@ -2264,6 +2287,8 @@ fn pane_context_menu(
             *cm.borrow_mut() = None;
         }
     });
+    let avail_h = anchored_avail_h(ui, anchor, cpui::FLOAT_GAP);
+    let max_w = menu_max_w(ui);
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Bottom,
@@ -2271,14 +2296,19 @@ fn pane_context_menu(
         gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
-        // Canonical `ContextMenuContent` — `w-max min-w-40`: content
-        // width with a 160px floor.
+        // Canonical `ContextMenuContent` — `w-max min-w-40` with the
+        // scrollable `max-h-(--available-height) overflow-y-auto p-1`
+        // body (#1217).
         aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
         ui.column()
             .min_w(160.0)
+            .max_w(max_w)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
+            .children(|ui| {
+            ui.scroll().w_fill().max_h(avail_h).children(|ui| {
+            ui.column()
             .p(4.0)
             .children(|ui| {
                 let cm2 = ctx_menu.clone();
@@ -2387,6 +2417,8 @@ fn pane_context_menu(
                     let p = serde_json::json!({"pane_id":pid});
                     Some(rpc("pane.close", p))
                 });
+            });
+            });
             });
         });
     });
@@ -2968,11 +3000,15 @@ fn tab_strip(
                             bridge.focus_tab(machine, &tab_id);
                         }
                         // `ContextMenuTrigger` — right-click opens the
-                        // tab context menu anchored at the pill (issue
-                        // #152 parity). `tab_id` rides along for the
-                        // items' RPC dispatch.
+                        // tab context menu anchored at the pointer
+                        // press position (issue #152 parity, #1217).
+                        // `tab_id` rides along for the items' RPC
+                        // dispatch.
                         if pill_response.secondary_clicked() {
-                            cx.tab_menu = Some((pill_response.rect(), tab_id.clone()));
+                            cx.tab_menu = Some((
+                                context_menu_anchor(ui, pill_response.rect()),
+                                tab_id.clone(),
+                            ));
                         }
                         // `onDoubleClick` → inline rename: seed the draft
                         // from the current label and mark this tab.
@@ -2994,7 +3030,10 @@ fn tab_strip(
                             bridge.focus_tab(machine, &tab_id);
                         }
                         if pill_hit.secondary_clicked() {
-                            cx.tab_menu = Some((pill_hit.rect(), tab_id.clone()));
+                            cx.tab_menu = Some((
+                                context_menu_anchor(ui, pill_hit.rect()),
+                                tab_id.clone(),
+                            ));
                         }
                         if pill_hit.double_clicked() {
                             *bridge.tab_rename_draft.borrow_mut() = label.clone();
@@ -3517,10 +3556,11 @@ fn pane_frame(
             host.activate(bridge, machine, &pane_id);
         }
         // `ContextMenuTrigger` — right-click opens the pane context menu
-        // anchored at the cell (issue #113 parity). `pane_id` rides along
-        // for the items' RPC dispatch.
+        // anchored at the pointer press position (issue #113 parity,
+        // #1217). `pane_id` rides along for the items' RPC dispatch.
         if aria.secondary_clicked() {
-            *host.ctx_menu.borrow_mut() = Some((aria.rect(), pane_id.clone()));
+            *host.ctx_menu.borrow_mut() =
+                Some((context_menu_anchor(ui, aria.rect()), pane_id.clone()));
         }
         });
     });
@@ -3528,10 +3568,11 @@ fn pane_frame(
         host.activate(bridge, machine, &pane_id);
     }
     // `ContextMenuTrigger` — right-click opens the pane context menu
-    // anchored at the cell (issue #113 parity). `pane_id` rides along
-    // for the items' RPC dispatch.
+    // anchored at the pointer press position (issue #113 parity, #1217).
+    // `pane_id` rides along for the items' RPC dispatch.
     if response.secondary_clicked() {
-        *host.ctx_menu.borrow_mut() = Some((response.rect(), pane_id.clone()));
+        *host.ctx_menu.borrow_mut() =
+            Some((context_menu_anchor(ui, response.rect()), pane_id.clone()));
     }
 }
 
@@ -4395,6 +4436,11 @@ fn panel_add_menu(
 ) {
     let t = crate::tokens::tokens(ui.theme().is_dark());
     let menu_state = panel.cx.panel_add_menu.clone();
+    // Canonical menu body cap — `max-h-(--available-height)`
+    // `overflow-y-auto` (#1217); the "+" anchor sits low in the
+    // window so the flip/clamp resolution does the rest.
+    let avail_h = anchored_avail_h(ui, anchor, 6.0);
+    let max_w = menu_max_w(ui);
 
     // Light-dismiss layer under the popup (same as the other menus).
     ui.overlay(cpui::Place::Fill).children(|ui| {
@@ -4416,9 +4462,13 @@ fn panel_add_menu(
         aria_surface(ui, Role::Menu, "Add surface", true, false, |ui| {
         ui.column()
             .min_w(160.0)
+            .max_w(max_w)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
+            .children(|ui| {
+            ui.scroll().w_fill().max_h(avail_h).children(|ui| {
+            ui.column()
             .p(4.0)
             .children(|ui| {
                 for action in panel_add_actions(focused_pane) {
@@ -4426,6 +4476,8 @@ fn panel_add_menu(
                         *menu_state.borrow_mut() = None;
                     }
                 }
+            });
+            });
             });
         });
     });
@@ -4936,5 +4988,136 @@ mod tests {
         // Non-object payload → default.
         s.set_json(crate::settings::NOTIFICATIONS_KEY, json!("bogus"));
         assert_eq!(toast_position(&s), NotificationPosition::TopRight);
+    }
+
+    /// #1217: `context_menu_anchor` anchors at the secondary press
+    /// edge's own position — a batched press+release must open the
+    /// menu where the press happened, not at the frame's latest
+    /// pointer. Flag-only synthetic input keeps the `input.pointer`
+    /// fallback.
+    #[test]
+    fn context_menu_anchor_prefers_press_edge_position() {
+        use cpui::{App, Context, Frame, Offscreen, PointerButton, PointerEdge, Rect};
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        struct Rig {
+            seen: Rc<RefCell<Option<Rect>>>,
+        }
+        impl App for Rig {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.row().pt(100.0).pl(100.0).children(|ui| {
+                    let response = ui.button("target").response();
+                    if response.secondary_clicked() {
+                        *self.seen.borrow_mut() =
+                            Some(context_menu_anchor(ui, response.rect()));
+                    }
+                });
+            }
+            fn paint(&mut self, _tag: u32, _frame: &mut Frame<'_>, _rect: Rect) {}
+        }
+
+        let fonts = cpui::FontSet::default();
+        let mut off = Offscreen::with_fonts(800.0, 600.0, 1.0, &fonts).expect("offscreen");
+        let mut ctx = Context::new(crate::story_app::cpui_theme(true));
+        let seen = Rc::new(RefCell::new(None));
+        let mut app = Rig {
+            seen: seen.clone(),
+        };
+        // One warm frame so last frame's hit regions exist —
+        // `ctx.secondary` hit-tests against them.
+        ctx.frame(&mut off, &mut app);
+
+        // Press edge at (110,110) — inside the button — while the
+        // frame's aggregate pointer already moved to (700,500).
+        ctx.inject_input(|input| {
+            input.secondary = true;
+            input.pointer = Some((700.0, 500.0));
+            input.pointer_edges.push(PointerEdge {
+                button: PointerButton::Secondary,
+                down: true,
+                pos: Some((110.0, 110.0)),
+            });
+        });
+        ctx.frame(&mut off, &mut app);
+        let anchor = seen.borrow().expect("secondary click recorded");
+        assert_eq!((anchor.x, anchor.y, anchor.w, anchor.h), (110.0, 110.0, 0.0, 0.0));
+
+        // Flag-only synthetic input (no edges): the pointer position
+        // is the anchor, preserving the pre-#1217 fallback.
+        *seen.borrow_mut() = None;
+        ctx.inject_input(|input| {
+            input.secondary = true;
+            input.pointer = Some((120.0, 115.0));
+        });
+        ctx.frame(&mut off, &mut app);
+        let anchor = seen.borrow().expect("secondary click recorded");
+        assert_eq!((anchor.x, anchor.y), (120.0, 115.0));
+    }
+
+    /// #1217: menu bodies cap at the viewport room on the anchored
+    /// side (`max-h-(--available-height)`) and scroll — a tall menu
+    /// must never paint past the window edge.
+    #[test]
+    fn context_menu_scrolls_within_viewport() {
+        use cpui::{App, Context, Frame, Offscreen, Rect};
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        struct MenuRig {
+            bridge: BridgeHost,
+            ctx_menu: Rc<RefCell<Option<(Rect, String)>>>,
+            pending: Rc<RefCell<Option<(String, String)>>>,
+        }
+        impl App for MenuRig {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let ctx = WorkspaceCtx {
+                    machine: "local",
+                    snapshot: None,
+                    workspace_id: None,
+                };
+                pane_context_menu(
+                    ui,
+                    &self.bridge,
+                    ctx,
+                    Rect::new(400.0, 140.0, 0.0, 0.0),
+                    "p1",
+                    self.ctx_menu.clone(),
+                    self.pending.clone(),
+                );
+            }
+            fn paint(&mut self, _tag: u32, _frame: &mut Frame<'_>, _rect: Rect) {}
+        }
+
+        let fonts = cpui::FontSet::default();
+        // Short window: the menu's ~260px of items cannot fit the
+        // 152px below the anchor, so the scroll cap must engage.
+        let mut off = Offscreen::with_fonts(800.0, 300.0, 1.0, &fonts).expect("offscreen");
+        let mut ctx = Context::new(crate::story_app::cpui_theme(true));
+        let mut app = MenuRig {
+            bridge: BridgeHost::isolated_for_test(),
+            ctx_menu: Rc::new(RefCell::new(None)),
+            pending: Rc::new(RefCell::new(None)),
+        };
+        for _ in 0..2 {
+            ctx.frame(&mut off, &mut app);
+        }
+        let nodes = ctx.accessibility().nodes.clone();
+        let obs = crate::observe::observe(&nodes);
+        let menu = obs
+            .nodes
+            .iter()
+            .find(|n| n.role == "menu" && n.label == "Pane actions")
+            .expect("pane context menu rendered");
+        assert!(
+            menu.bounds.h <= 160.0,
+            "menu height {} exceeds the viewport-bounded cap",
+            menu.bounds.h
+        );
+        assert!(
+            menu.bounds.y + menu.bounds.h <= 300.0 - cpui::FLOAT_GAP + 0.5,
+            "menu bottom {} escapes the 300px window",
+            menu.bounds.y + menu.bounds.h
+        );
     }
 }

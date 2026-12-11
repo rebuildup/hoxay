@@ -28,7 +28,9 @@ use state_projections::{
 
 use crate::bridge_host::BridgeHost;
 use crate::components::agent_status;
-use crate::components::overlay::{aria_row as aria_el, surface};
+use crate::components::overlay::{
+    anchored_avail_h, aria_row as aria_el, context_menu_anchor, menu_max_w, surface,
+};
 use crate::components::shell_rows;
 use crate::local_storage::LocalStorage;
 use crate::mount::MountCx;
@@ -883,10 +885,11 @@ fn folder_header(
             view.collapsed.insert(id.clone(), !collapsed);
         }
         // `ContextMenuTrigger` — right-click opens the folder context menu
-        // anchored at the header row (#1015 parity with
-        // `MachineFolderHeader`).
+        // anchored at the pointer press position (#1015 parity with
+        // `MachineFolderHeader`, #1217).
         if response.secondary_clicked() {
-            *view.folder_menu.borrow_mut() = Some((response.rect(), id.clone()));
+            *view.folder_menu.borrow_mut() =
+                Some((context_menu_anchor(ui, response.rect()), id.clone()));
         }
     });
     // "+" affordance hit target is folded into the row — canonical opens
@@ -926,6 +929,8 @@ fn folder_context_menu(
             *fm.borrow_mut() = None;
         }
     });
+    let avail_h = anchored_avail_h(ui, anchor, cpui::FLOAT_GAP);
+    let max_w = menu_max_w(ui);
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Bottom,
@@ -935,12 +940,16 @@ fn folder_context_menu(
     .children(|ui| {
         ui.column()
             .min_w(160.0)
+            .max_w(max_w)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
-            .p(4.0)
             .aria_role(Role::Menu)
             .aria_label("Folder menu")
+            .children(|ui| {
+            ui.scroll().w_fill().max_h(avail_h).children(|ui| {
+            ui.column()
+            .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
                             icon_name: Option<Icon>,
@@ -1003,6 +1012,8 @@ fn folder_context_menu(
                         let _ = bridge.rpc(&m, "workspace.create", json!({ "focus": true }));
                     }),
                 );
+            });
+            });
             });
     });
 }
@@ -1089,9 +1100,14 @@ fn workspace_row(
             router.navigate(&Router::workspace_hash(&m, &wsid));
         }
         // `ContextMenuTrigger` — right-click opens the workspace context
-        // menu anchored at the row (#1015 parity with `WorkspaceRow`).
+        // menu anchored at the pointer press position (#1015 parity
+        // with `WorkspaceRow`, #1217).
         if response.secondary_clicked() {
-            *view.ws_menu.borrow_mut() = Some((response.rect(), m.clone(), wsid.clone()));
+            *view.ws_menu.borrow_mut() = Some((
+                context_menu_anchor(ui, response.rect()),
+                m.clone(),
+                wsid.clone(),
+            ));
         }
     });
 }
@@ -1129,6 +1145,8 @@ fn workspace_context_menu(
             *wm.borrow_mut() = None;
         }
     });
+    let avail_h = anchored_avail_h(ui, anchor, cpui::FLOAT_GAP);
+    let max_w = menu_max_w(ui);
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Bottom,
@@ -1138,12 +1156,16 @@ fn workspace_context_menu(
     .children(|ui| {
         ui.column()
             .min_w(160.0)
+            .max_w(max_w)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
-            .p(4.0)
             .aria_role(Role::Menu)
             .aria_label("Workspace menu")
+            .children(|ui| {
+            ui.scroll().w_fill().max_h(avail_h).children(|ui| {
+            ui.column()
+            .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
                             icon_name: Option<Icon>,
@@ -1283,6 +1305,8 @@ fn workspace_context_menu(
                         Some(rpc("workspace.close", p))
                     }
                 });
+            });
+            });
             });
     });
 }
@@ -1660,10 +1684,15 @@ fn agent_row(
             }
         }
         // `ContextMenuTrigger` — right-click opens the agent context menu
-        // (#1015 parity with `AgentRow`).
+        // anchored at the pointer press position (#1015 parity with
+        // `AgentRow`, #1217).
         if response.secondary_clicked() {
-            *view.agent_menu.borrow_mut() =
-                Some((response.rect(), m.clone(), ws_id.clone(), pane_id.clone()));
+            *view.agent_menu.borrow_mut() = Some((
+                context_menu_anchor(ui, response.rect()),
+                m.clone(),
+                ws_id.clone(),
+                pane_id.clone(),
+            ));
         }
         // `Tooltip`/`AgentHoverCard` — while the row is hovered, publish
         // the card props + anchor for `render`'s overlay pass. Props are
@@ -1751,6 +1780,8 @@ fn agent_context_menu(
             *am.borrow_mut() = None;
         }
     });
+    let avail_h = anchored_avail_h(ui, anchor, cpui::FLOAT_GAP);
+    let max_w = menu_max_w(ui);
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Bottom,
@@ -1760,12 +1791,16 @@ fn agent_context_menu(
     .children(|ui| {
         ui.column()
             .min_w(160.0)
+            .max_w(max_w)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
-            .p(4.0)
             .aria_role(Role::Menu)
             .aria_label("Agent menu")
+            .children(|ui| {
+            ui.scroll().w_fill().max_h(avail_h).children(|ui| {
+            ui.column()
+            .p(4.0)
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
                             icon_name: Option<Icon>,
@@ -1855,6 +1890,8 @@ fn agent_context_menu(
                     Some(wsid.clone()),
                     None,
                 );
+            });
+            });
             });
     });
 }
