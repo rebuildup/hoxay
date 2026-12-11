@@ -110,6 +110,30 @@
       "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
       "scope_review": "NOT_RUN",
       "managed_delivery": "NOT_DONE"
+    },
+    {
+      "id": "terminal-focus-reporting-unwired",
+      "kind": "PRODUCT_GAP",
+      "issue": 1016,
+      "priority": "P1",
+      "operations": [
+        "terminal DECSET 1004 focus reporting (CSI I / CSI O)"
+      ],
+      "precondition": "A pane application enables mode 1004; the hoxay window is focused and a terminal pane owns keyboard focus.",
+      "action": "Switch pane focus, open/close an overlay, or blur/refocus the application window.",
+      "observable_outcome": "The pane receives CSI I on gaining effective focus and CSI O on losing it, matching the Electron hidden-input focus/blur wiring.",
+      "source": [
+        "electron:src/lib/ghostty/canvas/surface.ts:711-714",
+        "electron:src/lib/ghostty/canvas/surfaceCore.ts:1095",
+        "cpui:crates/ui-cpui/src/terminal/surface.rs:1060 (report_focus defined, zero callers)",
+        "cpui:crates/ui-cpui/src/host/terminal.rs:1821 (activate updates host focus only)"
+      ],
+      "cpui_status": "MISSING_WIRING",
+      "verdict": "NOT_RUN",
+      "why_missed": "The L1c focus-model gap was recorded as a contract-level TODO; the concrete uncalled report_focus path and its Electron counterpart were not enumerated as a discrete defect until the source-derived operation audit.",
+      "evidence_comment": "https://github.com/rebuildup/hoxay/issues/1016#issuecomment-7637562039",
+      "fix_state": "TRACKED_IN_1016_NOT_IMPLEMENTED",
+      "native_verdict": "NOT_RUN"
     }
   ],
   "known_counterexample_controls": {
