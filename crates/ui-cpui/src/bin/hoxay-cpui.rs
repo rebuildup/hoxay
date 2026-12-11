@@ -34,6 +34,38 @@ fn main() -> Result<(), cpui::Error> {
     startup::init();
     startup::mark("app.init");
 
+    // Issue #1182: this binary IS the CPUI product host — declare it so
+    // identity consumers (startup log, --diagnose, forensics dump) report
+    // the execution-path truth even though the packaged exe is named
+    // `hoxay` for every flavor.
+    ui_cpui::identity::set_host(ui_cpui::identity::PRODUCT_HOST);
+
+    // Issue #1182: read-only runtime identity. `--version`/`--diagnose`
+    // print the canonical identity JSON and exit before the instance
+    // guard, window or bridge — no session is touched, nothing is
+    // written but stdout.
+    let cli_args: Vec<String> = std::env::args().skip(1).collect();
+    if cli_args
+        .iter()
+        .any(|a| a == "--version" || a == "-V" || a == "--diagnose")
+    {
+        println!("{}", ui_cpui::identity::current());
+        return Ok(());
+    }
+
+    // Same identity into the bounded startup log so post-hoc diagnosis
+    // (and the forensics dump's `app` block) carries host/build/provider
+    // without guessing from file names or install flavor.
+    let identity = ui_cpui::identity::current();
+    if let serde_json::Value::Object(fields) = identity {
+        let mut record = serde_json::Map::new();
+        record.insert("stage".into(), serde_json::json!("app.identity"));
+        for (k, v) in fields {
+            record.insert(k, v);
+        }
+        startup::log_record(&serde_json::Value::Object(record).to_string());
+    }
+
     // Issue #1085: one product instance per herdr session. Two hoxay
     // processes against one session fight over the operator role and
     // the pane focus, and one of the windows silently stops
