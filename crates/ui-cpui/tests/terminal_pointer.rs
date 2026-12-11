@@ -45,6 +45,9 @@ struct PaneRig {
     /// Tab-strip click counter — widget-level clicks must keep working
     /// while terminal pointer state is in flight.
     tab_clicks: Cell<u32>,
+    /// Layout-focused pane hint passed to `TerminalHost::frame` —
+    /// `(machine, pane_id)`, `None` simulates no layout focus.
+    focus: Option<(String, String)>,
 }
 
 impl PaneRig {
@@ -54,6 +57,7 @@ impl PaneRig {
             bridge: BridgeHost::isolated_for_test(),
             shown: vec![PANE_A.to_string(), PANE_B.to_string()],
             tab_clicks: Cell::new(0),
+            focus: None,
         }
     }
 }
@@ -70,6 +74,7 @@ impl App for PaneRig {
         let bridge = &mut self.bridge;
         let shown = self.shown.clone();
         let tab_clicks = &self.tab_clicks;
+        let focus = self.focus.clone();
         // Tab strip — a real widget hit target above the panes.
         ui.row().h(TAB_H).px(8.0).gap(8.0).children(|ui| {
             for name in ["Tab A", "Tab B"] {
@@ -99,7 +104,7 @@ impl App for PaneRig {
                 });
             }
         });
-        host.frame(ui, bridge, Vec::new());
+        host.frame(ui, bridge, Vec::new(), focus);
     }
 
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
@@ -527,4 +532,69 @@ fn tab_click_works_during_terminal_drag() {
         1,
         "tab strip click did not reach the widget"
     );
+}
+
+/* --------------------- keyboard focus routing (#1225) ------------------ */
+
+/// The layout-focus hint alone must route keys — no click required.
+/// Fresh launch / workspace open leaves `focused` unset today, so
+/// every keystroke drops until the user clicks a pane.
+#[test]
+fn layout_focus_hint_routes_keys_without_click() {
+    let mut rig = Rig::new();
+    rig.app.focus = Some(("local".to_string(), "p1".to_string()));
+    rig.pump(3);
+    assert_eq!(rig.app.host.focused(), Some(PANE_A));
+    assert!(rig.probe(PANE_A).focused);
+    assert!(!rig.probe(PANE_B).focused);
+
+    // A layout focus move (tab/workspace switch, pane open) retargets
+    // without any pointer activity.
+    rig.app.focus = Some(("local".to_string(), "p2".to_string()));
+    rig.pump(2);
+    assert_eq!(rig.app.host.focused(), Some(PANE_B));
+    assert!(rig.probe(PANE_B).focused);
+    assert!(!rig.probe(PANE_A).focused);
+}
+
+/// `activate` (click / context-menu Focus) stays authoritative while
+/// the layout hint is unchanged — the click→`pane.focus` snapshot
+/// round-trip must not drop the user's first keystroke.
+#[test]
+fn explicit_activate_survives_until_layout_confirms() {
+    let mut rig = Rig::new();
+    rig.app.focus = Some(("local".to_string(), "p1".to_string()));
+    rig.pump(2);
+    assert_eq!(rig.app.host.focused(), Some(PANE_A));
+
+    // Click pane B while the snapshot still reports p1 focused.
+    rig.app
+        .host
+        .activate(&rig.app.bridge, "local", "p2");
+    rig.pump(3);
+    assert_eq!(
+        rig.app.host.focused(),
+        Some(PANE_B),
+        "explicit activate was overridden by a stale layout hint"
+    );
+
+    // The snapshot catches up — same key, still consistent.
+    rig.app.focus = Some(("local".to_string(), "p2".to_string()));
+    rig.pump(2);
+    assert_eq!(rig.app.host.focused(), Some(PANE_B));
+}
+
+/// Losing layout focus (settings route, no focused pane) releases the
+/// keyboard target instead of leaving it on a stale mount.
+#[test]
+fn cleared_layout_focus_releases_keyboard() {
+    let mut rig = Rig::new();
+    rig.app.focus = Some(("local".to_string(), "p1".to_string()));
+    rig.pump(2);
+    assert_eq!(rig.app.host.focused(), Some(PANE_A));
+
+    rig.app.focus = None;
+    rig.pump(2);
+    assert_eq!(rig.app.host.focused(), None);
+    assert!(!rig.probe(PANE_A).focused);
 }

@@ -560,6 +560,10 @@ pub struct TerminalHost {
     /// Host-side focused pane (click-to-focus); `None` = no terminal
     /// owns keys this frame.
     focused: Option<String>,
+    /// The layout-focused pane key the shell last reported — keyboard
+    /// focus follows it on change (issue #1225) while an explicit
+    /// `activate` between reports stays authoritative.
+    layout_focus: Option<String>,
     /// Pane context-menu anchor + `pane_id` while open — the
     /// `WorkspaceCanvas` `ContextMenu` port (issue #113 parity, #1015).
     /// `Rc<RefCell>` so the cell trigger, dismiss overlay and item
@@ -691,6 +695,7 @@ impl TerminalHost {
             copy_on_select: Rc::new(Cell::new(false)),
             overlay_open: false,
             focused: None,
+            layout_focus: None,
             ctx_menu: Rc::new(RefCell::new(None)),
             pending_activate: Rc::new(RefCell::new(None)),
             suppress_input: false,
@@ -1202,8 +1207,22 @@ impl TerminalHost {
         ui: &mut Ui<'_>,
         bridge: &mut BridgeHost,
         link_results: Vec<RpcResultFrame>,
+        focus: Option<(String, String)>,
     ) {
         let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+
+        // Keyboard focus follows the layout-focused pane (issue #1225):
+        // workspace/tab switches, pane open/close and remote focus
+        // changes all surface here as a hint change, which adopts the
+        // new target. Between reports an explicit `activate` (click,
+        // context-menu Focus) stays authoritative, so the click→
+        // `pane.focus` snapshot round-trip never drops the user's
+        // first keystroke — DOM parity.
+        let focus_key = focus.map(|(m, p)| key(&m, &p));
+        if focus_key != self.layout_focus {
+            self.layout_focus = focus_key.clone();
+            self.focused = focus_key;
+        }
 
         // Appearance/Ghostty sync — `effective_palette` +
         // `sync_terminal_colors`/`sync_terminal_background` parity:
