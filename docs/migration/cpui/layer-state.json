@@ -6857,6 +6857,120 @@
         "mergeBase": "16da57ed438f133b4096e593378a1ac64921e560",
         "pr": 1183
       }
+    },
+    {
+      "path": "crates/ui-cpui/build.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "e22cf593380c9b85f9aa46c530321dcba9ac3ddec97571eb5c44de852e8fb95b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/shell-inventory.md",
+          "sha256": "e1bd7a072168fb21e4f6b2a61a53618ee785e1ce43a8f3d2756a4215fb9ad21c"
+        }
+      ],
+      "reason": "Build-time identity stamping (version/commit env) for the CPUI product binary; mirrors packaged-app build identity contract (#1182)",
+      "provenance": {
+        "base": "8e56db829dacdebdc406165b664fae88a9255093",
+        "head": "3703ddd3600b2a15d3defb0ba0c47d7ef0b9e241",
+        "mergeBase": "8e56db829dacdebdc406165b664fae88a9255093",
+        "pr": 1186
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
+      "baseBlob": "0aabe7198bc456d047f1d1e793a2068d21064e8a",
+      "hunkSha256": "fdd09ad7de14e6e0e463a7037bea2b85e80cf34ac606d843f8b06e6def154aba",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "7a3e7d1e8f26d91ae4c0f7539ae72bcb7ff845a6528b65d39ab66201f3269e94"
+        }
+      ],
+      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8e56db829dacdebdc406165b664fae88a9255093",
+        "head": "3703ddd3600b2a15d3defb0ba0c47d7ef0b9e241",
+        "mergeBase": "8e56db829dacdebdc406165b664fae88a9255093",
+        "pr": 1186
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/startup.rs",
+      "baseBlob": "db7724f3fd0016ee5f6dcbadfec36fab735b8fd3",
+      "hunkSha256": "c30735275605ca45ff4e31124d762986fb5977934de64cae94152ab80335a133",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/client/diagProbe.ts",
+          "sha256": "58e39be559d04801235874f0899c167f6c2b830b6ed88827e00e237590d765de"
+        }
+      ],
+      "reason": "Startup diagnostic log record writer; same bounded-diagnostics channel as canonical diagProbe (#1182)",
+      "provenance": {
+        "base": "8e56db829dacdebdc406165b664fae88a9255093",
+        "head": "3703ddd3600b2a15d3defb0ba0c47d7ef0b9e241",
+        "mergeBase": "8e56db829dacdebdc406165b664fae88a9255093",
+        "pr": 1186
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/forensics.rs",
+      "baseBlob": "0e68305852a0e7de9839610b32d70c2052c88a1e",
+      "hunkSha256": "acb2e20702ab92b222669ae4cfd8cc06909ffae3af519cde2d06f182e7386ded",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/client/diagProbe.ts",
+          "sha256": "58e39be559d04801235874f0899c167f6c2b830b6ed88827e00e237590d765de"
+        }
+      ],
+      "reason": "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8e56db829dacdebdc406165b664fae88a9255093",
+        "head": "3703ddd3600b2a15d3defb0ba0c47d7ef0b9e241",
+        "mergeBase": "8e56db829dacdebdc406165b664fae88a9255093",
+        "pr": 1186
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/identity.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "93ed18defceec8208adbcd18a39502ace7ece901e45125d5039226c2da22ce50",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Runtime host/provider identity for the CPUI app shell; read-only diagnostics contract, no UI surface (#1182)",
+      "provenance": {
+        "base": "8e56db829dacdebdc406165b664fae88a9255093",
+        "head": "3703ddd3600b2a15d3defb0ba0c47d7ef0b9e241",
+        "mergeBase": "8e56db829dacdebdc406165b664fae88a9255093",
+        "pr": 1186
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/lib.rs",
+      "baseBlob": "c4dead033971e3a13174129356ac80e3b0c45d21",
+      "hunkSha256": "1eb0990a5232056a70f6011dace5c9db92cc8e723c119f6fd32dad53d9147a26",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8e56db829dacdebdc406165b664fae88a9255093",
+        "head": "3703ddd3600b2a15d3defb0ba0c47d7ef0b9e241",
+        "mergeBase": "8e56db829dacdebdc406165b664fae88a9255093",
+        "pr": 1186
+      }
     }
   ],
   "quarantine": {
@@ -6887,10 +7001,10 @@
         }
       ],
       "provenance": {
-        "base": "16da57ed438f133b4096e593378a1ac64921e560",
-        "head": "531789114f2194c9eea4f7b74e0b0d7accd57299",
-        "mergeBase": "16da57ed438f133b4096e593378a1ac64921e560",
-        "pr": 1183
+        "base": "8e56db829dacdebdc406165b664fae88a9255093",
+        "head": "3703ddd3600b2a15d3defb0ba0c47d7ef0b9e241",
+        "mergeBase": "8e56db829dacdebdc406165b664fae88a9255093",
+        "pr": 1186
       }
     }
   ]
