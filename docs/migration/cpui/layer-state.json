@@ -8748,6 +8748,98 @@
         "mergeBase": "9eeed57cf19d22018b58993cba7e31800304a823",
         "pr": 1196
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "fa4e4ebbab3a6a81180070a3e4d7fa22352ba2f3",
+      "hunkSha256": "33e6a12e2e707bdb6302446a891a2ad0f9717feadd4b3d7a14d63af03134b4c0",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "head": "f5ac998716d870c7d925b582b10679a32b2cf974",
+        "mergeBase": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "pr": 1199
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "fa4e4ebbab3a6a81180070a3e4d7fa22352ba2f3",
+      "hunkSha256": "a51a816827a85c2151f37cf5f62119f4578843a6f066a838982fb9bac089df0a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "head": "f5ac998716d870c7d925b582b10679a32b2cf974",
+        "mergeBase": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "pr": 1199
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "fa4e4ebbab3a6a81180070a3e4d7fa22352ba2f3",
+      "hunkSha256": "e98b6839f12a1c737bff4f75a447a119b76b9d204c69ddc92140b3313b76f894",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "head": "f5ac998716d870c7d925b582b10679a32b2cf974",
+        "mergeBase": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "pr": 1199
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "fa4e4ebbab3a6a81180070a3e4d7fa22352ba2f3",
+      "hunkSha256": "af8f89111b96ca7ce042b5046ff2e2eb08680b2bc00529609d9e672f97e97e0a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "head": "f5ac998716d870c7d925b582b10679a32b2cf974",
+        "mergeBase": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "pr": 1199
+      }
     }
   ],
   "quarantine": {
@@ -8778,10 +8870,10 @@
         }
       ],
       "provenance": {
-        "base": "9eeed57cf19d22018b58993cba7e31800304a823",
-        "head": "cdffdafd238e2abcf8447c956b14c135bddd9ba9",
-        "mergeBase": "9eeed57cf19d22018b58993cba7e31800304a823",
-        "pr": 1196
+        "base": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "head": "f5ac998716d870c7d925b582b10679a32b2cf974",
+        "mergeBase": "90cb4994e5052b710526a2e251974c0c90a3bcc1",
+        "pr": 1199
       }
     }
   ]
