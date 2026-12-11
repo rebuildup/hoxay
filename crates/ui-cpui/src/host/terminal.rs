@@ -173,26 +173,38 @@ const MAX_BACKGROUND_PIXELS: u64 = 64 * 1024 * 1024;
 
 /// Decode a PNG/JPEG `background-image` file to straight RGBA8 —
 /// port of `terminal_view::decode_background_file` (issue #807).
-/// `None` on any failure (missing file, bad format, over the
-/// byte/pixel caps); the caller then falls back to the plain
-/// background like the TS `src === null` path.
-fn decode_background_file(path: &Path, max_bytes: u64) -> Option<(u32, u32, Vec<u8>)> {
-    let meta = std::fs::metadata(path).ok()?;
-    if !meta.is_file() || meta.len() > max_bytes {
-        return None;
+/// The caller falls back to the plain background on any failure, like
+/// the TS `src === null` path.
+///
+/// The error is a coarse reason, never the path — diagnostics must
+/// distinguish "image not loaded" without exposing private file
+/// locations (issue #1216). `"io"` marks transient failures (missing
+/// file, permission/TCC denial) that may heal and are retried;
+/// `"invalid"`, `"too_large"` and `"undecodable"` are permanent for
+/// the configured file.
+fn decode_background_file(path: &Path, max_bytes: u64) -> Result<(u32, u32, Vec<u8>), &'static str> {
+    let meta = std::fs::metadata(path).map_err(|_| "io")?;
+    if !meta.is_file() {
+        return Err("invalid");
+    }
+    if meta.len() > max_bytes {
+        return Err("too_large");
     }
     let img = image::ImageReader::open(path)
-        .ok()?
+        .map_err(|_| "io")?
         .with_guessed_format()
-        .ok()?
+        .map_err(|_| "undecodable")?
         .decode()
-        .ok()?;
+        .map_err(|_| "undecodable")?;
     let (w, h) = (img.width() as u64, img.height() as u64);
-    if w == 0 || h == 0 || w.saturating_mul(h) > MAX_BACKGROUND_PIXELS {
-        return None;
+    if w == 0 || h == 0 {
+        return Err("invalid");
+    }
+    if w.saturating_mul(h) > MAX_BACKGROUND_PIXELS {
+        return Err("too_large");
     }
     let rgba = img.to_rgba8();
-    Some((rgba.width(), rgba.height(), rgba.into_raw()))
+    Ok((rgba.width(), rgba.height(), rgba.into_raw()))
 }
 
 /// A decoded `background-image` — `(width, height, rgba)` behind one
@@ -205,11 +217,64 @@ struct DecodedBackground {
 
 /// Per-path `background-image` decode state (issue #1134): `Loading`
 /// while a worker thread performs the blocking open/decode off the UI
-/// thread, `Ready` once the result lands — `None` inside caches a
-/// decode failure like the TS `backgroundImageCache` (issue #807).
+/// thread, `Ready` once the pixels land, `Failed` when they do not.
+/// Permanent failures (`invalid`/`too_large`/`undecodable`) cache like
+/// the TS `backgroundImageCache` (issue #807); transient `io`
+/// failures — a missing file or a TCC-gated path such as `~/Documents`
+/// whose grant may arrive later — retry after
+/// [`BG_IMAGE_RETRY_TTL`] so a permission change heals without an app
+/// restart (issue #1216).
 enum BgImageState {
     Loading,
-    Ready(Option<Arc<DecodedBackground>>),
+    Ready(Arc<DecodedBackground>),
+    Failed {
+        reason: &'static str,
+        /// `Some` = transient failure eligible for retry; `None` =
+        /// permanent, never retried.
+        retry_at: Option<Instant>,
+    },
+}
+
+/// How long a transient `background-image` decode failure waits before
+/// the next attempt — long enough to stay off the per-frame path,
+/// short enough that a freshly granted folder permission shows up
+/// without an app restart.
+const BG_IMAGE_RETRY_TTL: Duration = Duration::from_secs(30);
+
+/// Whether the cache entry for `path` should (re)spawn a decode
+/// worker — absent entries and elapsed transient failures do.
+fn bg_image_needs_decode(state: Option<&BgImageState>) -> bool {
+    match state {
+        None => true,
+        Some(BgImageState::Failed { retry_at, .. }) => {
+            retry_at.is_some_and(|t| t.elapsed() >= BG_IMAGE_RETRY_TTL)
+        }
+        Some(_) => false,
+    }
+}
+
+/// Host-level `background-image` sync state for diagnostics —
+/// distinguishes "no image configured" from "decode in flight" from
+/// "decode failed" without exposing the private path (issue #1216).
+#[derive(Debug, Clone)]
+struct BgImageDiag {
+    /// A `background-image` is configured by the active sync.
+    configured: bool,
+    /// `none` | `loading` | `ready` | `failed`.
+    state: &'static str,
+    /// Decode failure reason (`io`, `invalid`, `too_large`,
+    /// `undecodable`) — never the path.
+    reason: Option<&'static str>,
+}
+
+impl Default for BgImageDiag {
+    fn default() -> Self {
+        Self {
+            configured: false,
+            state: "none",
+            reason: None,
+        }
+    }
 }
 
 /// The inputs [`surface_colors_for`] reads, recorded after each
@@ -602,16 +667,24 @@ pub struct TerminalHost {
     ghostty_palette_tx: mpsc::Sender<Option<GhosttyPalette>>,
     ghostty_palette_rx: mpsc::Receiver<Option<GhosttyPalette>>,
     ghostty_palette_loading: bool,
-    /// Per-path decode cache for `background-image` — `Ready(Some)`
-    /// holds the decoded pixels; `Ready(None)` caches a decode failure
-    /// like the TS `backgroundImageCache` (issue #807); `Loading` is
-    /// in flight on a worker thread (issue #1134).
+    /// Per-path decode cache for `background-image` — `Ready` holds
+    /// the decoded pixels; `Failed` caches the reason (permanent
+    /// failures forever, transient `io` failures until
+    /// [`BG_IMAGE_RETRY_TTL`] elapses); `Loading` is in flight on a
+    /// worker thread (issue #1134, #1216).
     bg_image_cache: HashMap<String, BgImageState>,
     /// Worker→UI channel carrying finished `background-image` decodes
-    /// — `(path, decoded)`; drained at the top of the bg section each
+    /// — `(path, result)`; drained at the top of the bg section each
     /// frame (issue #1134).
-    bg_image_tx: mpsc::Sender<(String, Option<Arc<DecodedBackground>>)>,
-    bg_image_rx: mpsc::Receiver<(String, Option<Arc<DecodedBackground>>)>,
+    bg_image_tx: mpsc::Sender<(String, Result<Arc<DecodedBackground>, &'static str>)>,
+    bg_image_rx: mpsc::Receiver<(String, Result<Arc<DecodedBackground>, &'static str>)>,
+    /// Last `(path, reason)` decode failure already reported — dedupes
+    /// the per-transition diagnostic line (issue #1216).
+    bg_image_reported: Option<(String, &'static str)>,
+    /// Host-level `background-image` state surfaced through
+    /// `diagnostics_json` — reason only, never the private path
+    /// (issue #1216).
+    bg_image_diag: BgImageDiag,
     /// The `(appearance_mode, ghostty_palette, resolved_dark)` inputs
     /// the mounts were last colour-synced with — `frame` re-applies
     /// [`surface_colors_for`] to every live surface on change.
@@ -704,6 +777,8 @@ impl TerminalHost {
             bg_image_cache: HashMap::new(),
             bg_image_tx,
             bg_image_rx,
+            bg_image_reported: None,
+            bg_image_diag: BgImageDiag::default(),
             ghostty_palette_tx,
             ghostty_palette_rx,
             ghostty_palette_loading: false,
@@ -838,44 +913,69 @@ impl TerminalHost {
         let bg = ghostty_config::terminal_background(g);
         // Drain finished `background-image` decodes before resolving —
         // a result that landed since the last frame applies now.
-        while let Ok((path, decoded)) = self.bg_image_rx.try_recv() {
-            self.bg_image_cache.insert(path, BgImageState::Ready(decoded));
+        while let Ok((path, result)) = self.bg_image_rx.try_recv() {
+            match result {
+                Ok(decoded) => {
+                    // A later failure for the same path is a new
+                    // transition — allow it to be reported again.
+                    if self
+                        .bg_image_reported
+                        .as_ref()
+                        .is_some_and(|(p, _)| *p == path)
+                    {
+                        self.bg_image_reported = None;
+                    }
+                    self.bg_image_cache
+                        .insert(path, BgImageState::Ready(decoded));
+                }
+                Err(reason) => {
+                    // Report each failure transition once — the reason
+                    // only, never the private path (issue #1216).
+                    if self.bg_image_reported.as_ref() != Some(&(path.clone(), reason)) {
+                        self.bg_image_reported = Some((path.clone(), reason));
+                        eprintln!("[hoxay] background-image decode failed: {reason}");
+                    }
+                    let retry_at = (reason == "io")
+                        .then(|| Instant::now() + BG_IMAGE_RETRY_TTL);
+                    self.bg_image_cache.insert(
+                        path,
+                        BgImageState::Failed { reason, retry_at },
+                    );
+                }
+            }
         }
         // Resolve the configured image once per frame — decode runs on
         // a worker thread (issue #1134): `decode_background_file` does
         // a blocking open+decode that must not freeze the UI thread —
         // a TCC-gated path (e.g. `~/Documents`) or a slow filesystem
         // otherwise hangs the first frame before the window realizes.
-        // While `Loading`, the mount falls back to the plain
+        // While `Loading`/`Failed`, the mount falls back to the plain
         // background; the ticker's next pass applies the decoded
-        // pixels.
+        // pixels or retries a transient failure (issue #1216).
         let image = bg.image.as_ref().and_then(|img| {
-            let decoded = match self.bg_image_cache.entry(img.path.clone()) {
-                std::collections::hash_map::Entry::Occupied(e) => match e.get() {
-                    BgImageState::Ready(d) => d.clone(),
-                    BgImageState::Loading => None,
-                },
-                std::collections::hash_map::Entry::Vacant(e) => {
-                    let path = img.path.clone();
-                    let tx = self.bg_image_tx.clone();
-                    std::thread::spawn(move || {
-                        let decoded = decode_background_file(
-                            Path::new(&path),
-                            ghostty_config::MAX_IMAGE_BYTES,
-                        )
-                        .map(|(w, h, rgba)| {
-                            Arc::new(DecodedBackground {
-                                width: w,
-                                height: h,
-                                rgba: Arc::new(rgba),
-                            })
-                        });
-                        let _ = tx.send((path, decoded));
+            if bg_image_needs_decode(self.bg_image_cache.get(&img.path)) {
+                let path = img.path.clone();
+                let tx = self.bg_image_tx.clone();
+                std::thread::spawn(move || {
+                    let result = decode_background_file(
+                        Path::new(&path),
+                        ghostty_config::MAX_IMAGE_BYTES,
+                    )
+                    .map(|(w, h, rgba)| {
+                        Arc::new(DecodedBackground {
+                            width: w,
+                            height: h,
+                            rgba: Arc::new(rgba),
+                        })
                     });
-                    e.insert(BgImageState::Loading);
-                    None
-                }
-            }?;
+                    let _ = tx.send((path, result));
+                });
+                self.bg_image_cache.insert(img.path.clone(), BgImageState::Loading);
+            }
+            let decoded = match self.bg_image_cache.get(&img.path) {
+                Some(BgImageState::Ready(d)) => d.clone(),
+                _ => return None,
+            };
             // The TS `setBackgroundImage` call-site defaults
             // (`center`/`contain`/no-repeat/opacity 1).
             Some((
@@ -894,6 +994,24 @@ impl TerminalHost {
                 decoded.rgba.clone(),
             ))
         });
+        // Diagnostics snapshot — reason only, never the private path
+        // (issue #1216). Refreshed every frame so `diagnostics_json`
+        // always carries the live decode state.
+        self.bg_image_diag = match bg.image.as_ref() {
+            None => BgImageDiag::default(),
+            Some(img) => {
+                let (state, reason) = match self.bg_image_cache.get(&img.path) {
+                    Some(BgImageState::Ready(_)) => ("ready", None),
+                    Some(BgImageState::Failed { reason, .. }) => ("failed", Some(*reason)),
+                    _ => ("loading", None),
+                };
+                BgImageDiag {
+                    configured: true,
+                    state,
+                    reason,
+                }
+            }
+        };
         for m in self.mounts.values_mut() {
             let desired = GhosttyBgApplied {
                 opacity: bg.opacity,
@@ -1762,6 +1880,14 @@ impl TerminalHost {
             "mountCount": self.mounts.len(),
             "focused": self.focused.as_deref(),
             "mounts": Value::Object(mounts),
+            // `background-image` decode state — distinguishes "no image
+            // configured" from "loading"/"failed:<reason>" without the
+            // private path (issue #1216).
+            "bgImage": {
+                "configured": self.bg_image_diag.configured,
+                "state": self.bg_image_diag.state,
+                "reason": self.bg_image_diag.reason,
+            },
         })
     }
 
@@ -2246,5 +2372,57 @@ mod tests {
         assert_eq!(spec.position, "center");
         assert_eq!(spec.fit, "contain");
         assert!(!spec.repeat);
+    }
+
+    #[test]
+    fn decode_background_file_reports_reasons_not_paths() {
+        let dir = std::env::temp_dir().join(format!("hoxay-bg-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // Missing file — transient `io` (may heal, e.g. TCC grant).
+        assert_eq!(
+            decode_background_file(&dir.join("missing.png"), u64::MAX),
+            Err("io")
+        );
+        // A directory is not an image — permanent `invalid`.
+        assert_eq!(decode_background_file(&dir, u64::MAX), Err("invalid"));
+        // Undecodable bytes — permanent `undecodable`.
+        let bad = dir.join("bad.png");
+        std::fs::write(&bad, b"not an image").unwrap();
+        assert_eq!(decode_background_file(&bad, u64::MAX), Err("undecodable"));
+        // Byte cap — permanent `too_large` (the cap itself is the
+        // parameter so the test needs no giant file).
+        let small = dir.join("small.png");
+        std::fs::write(&small, b"12345678").unwrap();
+        assert_eq!(decode_background_file(&small, 4), Err("too_large"));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn bg_image_needs_decode_covers_retry_policy() {
+        assert!(bg_image_needs_decode(None));
+        assert!(!bg_image_needs_decode(Some(&BgImageState::Loading)));
+        let ready = BgImageState::Ready(Arc::new(DecodedBackground {
+            width: 1,
+            height: 1,
+            rgba: Arc::new(vec![0; 4]),
+        }));
+        assert!(!bg_image_needs_decode(Some(&ready)));
+        // Permanent failure never retries.
+        let permanent = BgImageState::Failed {
+            reason: "undecodable",
+            retry_at: None,
+        };
+        assert!(!bg_image_needs_decode(Some(&permanent)));
+        // Transient failure waits out the TTL, then retries.
+        let fresh = BgImageState::Failed {
+            reason: "io",
+            retry_at: Some(Instant::now() + BG_IMAGE_RETRY_TTL),
+        };
+        assert!(!bg_image_needs_decode(Some(&fresh)));
+        let stale = BgImageState::Failed {
+            reason: "io",
+            retry_at: Instant::now().checked_sub(BG_IMAGE_RETRY_TTL + Duration::from_secs(1)),
+        };
+        assert!(bg_image_needs_decode(Some(&stale)));
     }
 }
