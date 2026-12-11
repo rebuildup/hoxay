@@ -660,6 +660,27 @@ pub struct Input {
 }
 
 impl Input {
+    /// The frame reduced to gesture-ending edges — pointer position,
+    /// held modifiers, release edges and cancel. Overlays that own the
+    /// pointer (menus, dialogs) still let an in-flight drag reach its
+    /// owner so `pointer_up`/`pointer_cancel` is never lost (hoxay:
+    /// terminal pointer capture must see the release even when a menu
+    /// opened mid-gesture).
+    pub fn release_edges(&self) -> Input {
+        let mut input = Input::default();
+        input.pointer = self.pointer;
+        input.released = self.released;
+        input.secondary_released = self.secondary_released;
+        input.middle_released = self.middle_released;
+        input.cancel = self.cancel;
+        input.shift = self.shift;
+        input.command = self.command;
+        input.ctrl = self.ctrl;
+        input.alt = self.alt;
+        input.time = self.time;
+        input
+    }
+
     /// Clears per-frame events. Keeps the pointer position, held state and preedit.
     pub(crate) fn end_frame(&mut self) {
         (self.pressed, self.released, self.cancel) = (false, false, false);
