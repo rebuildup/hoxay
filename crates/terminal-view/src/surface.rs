@@ -671,7 +671,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         }
         let cols = self.grid_cols.min(u16::MAX as u32) as u16;
         self.awaiting_prompt = self
-            .with_session(|s| crate::awaiting_input::awaiting_input(s, cols).unwrap_or(None));
+            .with_session(|s| terminal_core::awaiting_input::awaiting_input(s, cols).unwrap_or(None));
     }
 
     pub fn is_dead(&self) -> bool {

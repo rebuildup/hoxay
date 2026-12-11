@@ -6368,6 +6368,7 @@ name = "terminal-core"
 version = "0.0.0"
 dependencies = [
  "proptest",
+ "regex",
  "serde",
  "serde_json",
 ]
@@ -6405,7 +6406,6 @@ version = "0.0.0"
 dependencies = [
  "gpui",
  "image",
- "regex",
  "serde",
  "serde_json",
  "smallvec",

@@ -528,3 +528,39 @@ fn tab_click_works_during_terminal_drag() {
         "tab strip click did not reach the widget"
     );
 }
+
+/// Issue #1248: awaiting-input badge plumbing — attach data carrying a
+/// bottom-row input-wait prompt surfaces through
+/// `TerminalHost::awaiting_prompt`, and the next redraw clears it.
+#[test]
+fn awaiting_prompt_flows_through_host() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+
+    // Scroll a pager prompt onto the live screen's bottom row.
+    let mut data = b"\x1b[H".to_vec();
+    for _ in 0..80 {
+        data.extend_from_slice(b"\r\n");
+    }
+    data.extend_from_slice(b"--More--");
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, &data)
+        .expect("feed pane data");
+    rig.pump(2);
+    assert_eq!(
+        rig.app.host.awaiting_prompt(PANE_A).as_deref(),
+        Some("--More--")
+    );
+    // The sibling mount stays quiet — prompts are per-pane.
+    assert_eq!(rig.app.host.awaiting_prompt(PANE_B), None);
+
+    // The app redraws after the keypress — the badge clears.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[2J\x1b[Hnvim.txt  1,1  All")
+        .expect("feed redraw");
+    rig.pump(2);
+    assert_eq!(rig.app.host.awaiting_prompt(PANE_A), None);
+}

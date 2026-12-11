@@ -341,6 +341,10 @@ pub struct TerminalSurface {
     /// runs (#938) distinguish "scene emitted text" from "pixels
     /// landed" across repaints.
     text_ops_painted: u64,
+    /// The live screen's input-wait prompt (the screen's own words),
+    /// or `None` — drives the host's advisory badge (issue #1248,
+    /// the `awaitingPrompt` parity port of #651/#686).
+    awaiting_prompt: Option<String>,
 }
 
 impl TerminalSurface {
@@ -388,6 +392,7 @@ impl TerminalSurface {
             images: None,
             font_kind,
             text_ops_painted: 0,
+            awaiting_prompt: None,
         })
     }
 
@@ -913,12 +918,46 @@ impl TerminalSurface {
 
     pub fn write(&mut self, data: &[u8]) -> Result<(), String> {
         let r = self.core.write(data);
-        self.apply(r)
+        let out = self.apply(r);
+        // The engine parses synchronously inside `write`, so the
+        // check always sees the newest screen (issue #1248 — the
+        // `refreshAwaiting` parity hook of #651).
+        self.refresh_awaiting_prompt();
+        out
     }
 
     pub fn measure_host(&mut self, input: MeasureInput) -> Result<(), String> {
         let r = self.core.measure(input);
-        self.apply(r)
+        let out = self.apply(r);
+        // A reflow (resize) moves the prompt rows — re-check like the
+        // other legs do after a measure.
+        self.refresh_awaiting_prompt();
+        out
+    }
+
+    /// The live screen's input-wait prompt (the screen's own words),
+    /// or `None` — the host renders it as an advisory badge (issue
+    /// #1248).
+    pub fn awaiting_prompt(&self) -> Option<&str> {
+        self.awaiting_prompt.as_deref()
+    }
+
+    /// Re-read the screen's bottom rows for an input-wait prompt —
+    /// `terminal_core::awaiting_input::awaiting_input` over the shared
+    /// engine. Engine errors map to `None` here (a dead engine is
+    /// reported through the normal host-action path, never a badge).
+    fn refresh_awaiting_prompt(&mut self) {
+        if self.core.is_dead() || self.core.is_disposed() {
+            self.awaiting_prompt = None;
+            return;
+        }
+        let Some(cols) = self.core.metrics().map(|m| m.cols) else {
+            self.awaiting_prompt = None;
+            return;
+        };
+        let cols = cols.min(u16::MAX as u32) as u16;
+        self.awaiting_prompt = self
+            .with_session(|s| terminal_core::awaiting_input::awaiting_input(s, cols).unwrap_or(None));
     }
 
     pub fn scroll_to(&mut self, rows_above_bottom: i64) -> Result<(), String> {
@@ -1078,6 +1117,7 @@ impl TerminalSurface {
 
     pub fn dispose(&mut self) -> Result<(), String> {
         let r = self.core.dispose();
+        self.awaiting_prompt = None;
         self.apply(r)
     }
 
@@ -1337,5 +1377,20 @@ mod tests {
                 .any(|a| matches!(a, HostAction::SelectionChange { .. })),
             "drag produced no selection actions: {actions:?}"
         );
+    }
+
+    #[test]
+    fn awaiting_prompt_detects_and_clears() {
+        // Issue #1248: the `awaitingPrompt` parity hook — the badge
+        // prompt is the screen's own words, refreshed on `write` and
+        // cleared by the next redraw. The 20x4 test grid puts every
+        // row inside the detector's bottom-4 tail; `--More--` fits
+        // the 20-col width where the Vim prompt would wrap.
+        let mut s = measured();
+        assert_eq!(s.awaiting_prompt(), None);
+        s.write(b"\x1b[4;1H--More--").expect("write prompt");
+        assert_eq!(s.awaiting_prompt(), Some("--More--"));
+        s.write(b"\x1b[4;1H$ ").expect("write shell prompt");
+        assert_eq!(s.awaiting_prompt(), None);
     }
 }

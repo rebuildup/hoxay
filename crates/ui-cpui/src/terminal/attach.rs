@@ -701,6 +701,17 @@ impl TerminalAttach {
         self.channel.send_input_text(text);
     }
 
+    /// Raw bytes into the pane's pty via the attach `terminal_input`
+    /// channel — the awaiting-input badge's "Send Enter" (issue #1248):
+    /// the same wire route engine-emitted `HostAction::Input` takes,
+    /// bypassing the key encoder since the byte sequence is fixed.
+    pub fn send_input_bytes(&mut self, data: &[u8]) {
+        let data = data.to_vec();
+        let len = data.len();
+        let channel = self.channel.clone();
+        self.egress.input(move || channel.input(&data), len);
+    }
+
     /// `pane.link.resolve` hover probe — returns the wire id the host
     /// correlates back through `rpc_result` (issue #751).
     pub fn link_resolve(&mut self, col: i64, row: i64) -> String {
@@ -835,6 +846,25 @@ mod tests {
         assert_eq!(
             herdr_bridge::base64_decode(input["data"].as_str().unwrap()),
             Some(b"hi".to_vec())
+        );
+    }
+
+    #[test]
+    fn send_input_bytes_flushes_terminal_input_frame() {
+        // Issue #1248: the badge's "Send Enter" rides the same
+        // `terminal_input` wire route as engine `HostAction::Input`.
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        t.send_input_bytes(b"\r");
+        let frames = f.frames();
+        let input = frames
+            .iter()
+            .find(|fr| fr["type"] == "terminal_input")
+            .expect("terminal_input frame");
+        assert_eq!(
+            herdr_bridge::base64_decode(input["data"].as_str().unwrap()),
+            Some(b"\r".to_vec())
         );
     }
 
