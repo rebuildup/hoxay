@@ -7,7 +7,7 @@
 //! `docs/migration/cpui/components.md`.
 
 use cpui::accesskit::Role;
-use cpui::Ui;
+use cpui::{Container, Ui};
 use serde_json::Value;
 
 use crate::manifest::Node;
@@ -154,13 +154,14 @@ pub fn prop_f32(props: &Value, key: &str) -> Option<f32> {
 }
 
 /// Stack wrapper carrying an AccessKit semantic node on the stack
-/// element itself — `build` renders the visible content and the node
-/// reports the stack's bounds, the CPUI analogue of the Web leg's
-/// ARIA role + `textContent` label. `fill_w`/`fill_h` stretch the
-/// stack to the parent's width/height for `w-full`/`h-full` content.
-/// The node is semantic only: an assistive activation on it reaches no
-/// handler — interactive surfaces must put `aria_role`/`aria_label` on
-/// the element that owns `clicked` (see [`aria_row`], #1162).
+/// itself (hoxay #1162: container aria describes the element's own
+/// `Id`, so assistive actions land on the same node app code can
+/// answer). `build` renders the visible content. `fill_w`/`fill_h`
+/// stretch the stack to the parent's width/height for
+/// `w-full`/`h-full` content. For roles that advertise `Click`
+/// (Button, MenuItem, ListBoxOption, …) the *interactive element
+/// inside* must carry the aria instead — a press on this stack's node
+/// reaches no handler.
 pub fn surface(
     ui: &mut Ui<'_>,
     role: Role,
@@ -200,14 +201,6 @@ pub fn surface_fit(
         .children(|ui| build(ui));
 }
 
-/// `ui.row()` carrying its own AccessKit node for `role`/`label` —
-/// the semantic target is the same element that owns `clicked`, so an
-/// assistive activation (`AXPress`/`accessibility_action`) reaches the
-/// row's response instead of a dead canvas overlay (#1157, #1162).
-pub fn aria_row<'u, 'a>(ui: &'u mut Ui<'a>, role: Role, label: &str) -> cpui::Container<'u, 'a> {
-    ui.row().aria_role(role).aria_label(label.to_string())
-}
-
 /// Lucide-style icon canvas metrics. Inside `ui.button` the Web
 /// `buttonVariants` `[&_svg]:-mx-0.5` rule shrinks every descendant
 /// icon's layout footprint by 2px on each side while the glyph still
@@ -233,19 +226,15 @@ pub fn hidden(ui: &mut Ui<'_>, role: Role, label: &str) {
         .paint(|_| {});
 }
 
-/// `ListItem > Button` wrapper for live chrome rows — canonical Web
-/// rows (`WorkspaceRow`, `AgentRow`, tab pills) expose both roles so
-/// assistive tech and verification automation can reach them (#1157).
-pub fn list_item_button(ui: &mut Ui<'_>, label: &str, build: impl FnOnce(&mut Ui<'_>)) {
-    surface(ui, Role::ListItem, label, true, false, |ui| {
-        surface(ui, Role::Button, label, true, false, build);
-    });
-}
-
-/// Standalone `Button` surface for chrome controls that are not list
-/// rows (icon buttons, disclosure headers, CTAs).
-pub fn button(ui: &mut Ui<'_>, label: &str, fill_w: bool, build: impl FnOnce(&mut Ui<'_>)) {
-    surface(ui, Role::Button, label, fill_w, false, build);
+/// `ui.row()` pre-annotated with an ARIA node on the row's own element
+/// (hoxay #1162): `children_with_response` reports `clicked` for this
+/// `Id`, so an assistive press is the same event a pointer click
+/// produces — unlike [`surface`], whose stack node owns no handler.
+/// Use for roles that advertise `Click` (Button, MenuItem,
+/// ListBoxOption, …); pair with [`surface`] for non-actionable
+/// ancestors like `ListItem`.
+pub fn aria_row<'u, 'a>(ui: &'u mut Ui<'a>, role: Role, label: &str) -> Container<'u, 'a> {
+    ui.row().aria_role(role).aria_label(label)
 }
 
 /// Text content of the first descendant component whose export name

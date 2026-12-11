@@ -16,7 +16,7 @@
 use cpui::accesskit::Role;
 use cpui::{Key, Ui};
 
-use crate::components::overlay::surface as aria_surface;
+use crate::components::overlay::{aria_row, surface as aria_surface};
 use protocol_codec::SessionSnapshot;
 
 /// Palette UI state. `open` is public so the app can gate terminal
@@ -357,9 +357,7 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                         let selected_row = i == palette.index();
                         let action = (*action).clone();
                         let opt_label = action.label.clone();
-                        aria_surface(ui, Role::ListBoxOption, &opt_label, true, false, |ui| {
-                        let row = ui
-                            .row()
+                        let row = aria_row(ui, Role::ListBoxOption, &opt_label)
                             .w_fill()
                             .px(10.0)
                             .py(7.0)
@@ -386,7 +384,6 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                         if response.clicked() {
                             palette.pick(action);
                         }
-                        });
                     }
                     });
                     });
