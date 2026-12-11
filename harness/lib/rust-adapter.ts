@@ -254,9 +254,11 @@ function cargoAvailable(): boolean {
 
 function binPath(bin: RustBin): string | null {
   if (bin.path) return bin.path;
+  const exeName =
+    process.platform === "win32" ? `${bin.fileName}.exe` : bin.fileName;
   const candidates = [
     process.env[bin.envVar],
-    join(REPO_ROOT, "target/debug", bin.fileName),
+    join(REPO_ROOT, "target/debug", exeName),
   ].filter((p): p is string => typeof p === "string" && p.length > 0);
   const found = candidates.find((p) => existsSync(p));
   if (found) {
