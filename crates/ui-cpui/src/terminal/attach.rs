@@ -391,7 +391,14 @@ pub struct TerminalAttach {
     /// transition discards the egress queue (demotion, issue #584).
     last_writable: bool,
     /// Engine/attach death reason, surfaced as an honest pane badge.
+    /// Wire `terminal_closed` marks are *revocable*: they mirror the
+    /// bridge's `closed_panes` entry and clear on the same revival
+    /// triggers (issue #644/#1215); only an engine-side `Dead` action
+    /// is permanent.
     pub dead: Option<String>,
+    /// `dead` was set by a wire `terminal_closed` — cleared by
+    /// [`Self::reconcile_dead`] once the bridge's closed mark is gone.
+    dead_wire: bool,
     /// Diagnostics: history-page fetches the data plane asked for that
     /// could not be delivered (no v22 wire form).
     pub history_fetches_dropped: u64,
@@ -440,6 +447,7 @@ impl TerminalAttach {
             subscribed: false,
             last_writable: false,
             dead: None,
+            dead_wire: false,
             history_fetches_dropped: 0,
             replies,
             write_clipboard,
@@ -646,6 +654,7 @@ impl TerminalAttach {
             }
             HostAction::Dead { message } => {
                 self.dead = Some(message);
+                self.dead_wire = false;
             }
             HostAction::ScheduleFrame => out.repaint = true,
             HostAction::BlinkArm { delay_ms } => out.blink_arm_ms = Some(delay_ms),
@@ -676,11 +685,37 @@ impl TerminalAttach {
         self.surface.set_mouse_capture(Some(enabled))
     }
 
-    /// `terminal_closed` → honest dead state; the view shows the
-    /// placeholder badge like the GPUI leg.
+    /// `terminal_closed` → revocable dead state mirroring the bridge's
+    /// `closed_panes` mark; the view shows the placeholder badge like
+    /// the GPUI leg until the mark clears on a revival trigger
+    /// (issue #644/#1215 — a sticky dead badge would brick the pane
+    /// after `machine_idle` even though the attach revives).
     pub fn feed_closed(&mut self, reason: Option<String>) {
         self.dead = Some(reason.unwrap_or_else(|| "closed".to_string()));
+        self.dead_wire = true;
         self.subscribed = false;
+    }
+
+    /// Reconcile the dead state against the bridge's closed mark —
+    /// `wire_reason` is `closed_panes[machine].get(pane_id)`. The
+    /// badge mirrors the mark exactly like the GPUI leg's
+    /// `closed.contains_key(&pane_id)`: a cleared mark (ready / detail
+    /// upgrade / offline→online, the issue #644 revival triggers)
+    /// revives a wire-close dead, a mark appearing after the mount
+    /// was created marks it, and engine death (`dead_wire == false`
+    /// with `dead` set) is unaffected.
+    pub fn reconcile_dead(&mut self, wire_reason: Option<&str>) {
+        match (self.dead_wire, wire_reason) {
+            (true, None) => {
+                self.dead = None;
+                self.dead_wire = false;
+            }
+            (false, Some(reason)) if self.dead.is_none() => {
+                self.dead = Some(reason.to_string());
+                self.dead_wire = true;
+            }
+            _ => {}
+        }
     }
 
     /// `pane.scroll_changed` → engine viewport projection.
@@ -962,6 +997,48 @@ mod tests {
             .filter(|fr| fr["type"] == "unsubscribe_terminal")
             .count();
         assert_eq!(unsubs, 0);
+    }
+
+    #[test]
+    fn wire_close_dead_revives_with_closed_mark() {
+        // Issue #1215: `terminal_closed` (e.g. `machine_idle`) marks the
+        // mount dead, but the mark mirrors the bridge's `closed_panes`
+        // — once a revival trigger clears it, the badge must clear too
+        // or the pane stays bricked after the attach resubscribes.
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.feed_closed(Some("machine_idle".into()));
+        assert_eq!(t.dead.as_deref(), Some("machine_idle"));
+        // Mark still present → dead persists.
+        t.reconcile_dead(Some("machine_idle"));
+        assert_eq!(t.dead.as_deref(), Some("machine_idle"));
+        // Revival trigger cleared the mark → dead clears.
+        t.reconcile_dead(None);
+        assert!(t.dead.is_none());
+        // A mark appearing for a never-closed mount marks it too —
+        // the badge mirrors `closed_panes` like the GPUI leg.
+        t.reconcile_dead(Some("pane gone"));
+        assert_eq!(t.dead.as_deref(), Some("pane gone"));
+    }
+
+    #[test]
+    fn engine_dead_is_not_revoked_by_closed_mark() {
+        // `HostAction::Dead` is surface death, not a wire close — the
+        // closed_panes reconcile must not revive it.
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.dispatch(
+            HostAction::Dead {
+                message: "engine".into(),
+            },
+            &mut AttachPump::default(),
+        );
+        assert_eq!(t.dead.as_deref(), Some("engine"));
+        t.reconcile_dead(None);
+        assert_eq!(t.dead.as_deref(), Some("engine"));
+        // A wire mark must not overwrite engine death either.
+        t.reconcile_dead(Some("machine_idle"));
+        assert_eq!(t.dead.as_deref(), Some("engine"));
     }
 
     #[test]

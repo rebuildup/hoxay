@@ -469,7 +469,9 @@ struct Mounted {
 pub struct MountProbe {
     /// `subscribe_terminal` currently armed for this attach.
     pub subscribed: bool,
-    /// Engine/attach death reason once `terminal_closed` lands.
+    /// Engine/attach death reason once `terminal_closed` lands —
+    /// revocable for wire closes: the host reconciles it against the
+    /// bridge's `closed_panes` mark each frame (issue #1215).
     pub dead: Option<String>,
     /// Host-side keyboard-focus flag (click-to-focus model).
     pub focused: bool,
@@ -1340,6 +1342,20 @@ impl TerminalHost {
                 }
             }
         }
+        // Wire-close reconcile (issue #1215): `feed_closed` marks the
+        // mount dead, but the badge must follow the bridge's
+        // `closed_panes` mark — the same source the GPUI leg renders —
+        // so the issue #644 revival triggers (ready / detail upgrade /
+        // offline→online) un-brick the pane once the attach
+        // resubscribes. Engine-side `Dead` is unaffected.
+        for m in self.mounts.values_mut() {
+            let wire_reason = bridge
+                .closed_panes
+                .get(&m.machine)
+                .and_then(|panes| panes.get(&m.pane_id))
+                .map(String::as_str);
+            m.attach.reconcile_dead(wire_reason);
+        }
         self.seen.clear();
 
         // A mount that left the visible set this frame (tab/workspace
@@ -1939,6 +1955,23 @@ impl TerminalHost {
             return Err(format!("no mount for {pane_key}"));
         };
         m.attach.feed_data(bytes)
+    }
+
+    /// `TerminalInbound::Closed` path's test seam — marks the mount
+    /// dead exactly like a wire `terminal_closed` so revival rigs can
+    /// drive the issue #1215 close→`closed_panes`-clear→revive cycle
+    /// without a session.
+    #[doc(hidden)]
+    pub fn feed_pane_closed(
+        &mut self,
+        pane_key: &str,
+        reason: Option<String>,
+    ) -> Result<(), String> {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return Err(format!("no mount for {pane_key}"));
+        };
+        m.attach.feed_closed(reason);
+        Ok(())
     }
 
     /// `App::paint(tag, ..)` entry — forward to the mounted surface.
