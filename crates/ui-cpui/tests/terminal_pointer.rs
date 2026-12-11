@@ -528,3 +528,66 @@ fn tab_click_works_during_terminal_drag() {
         "tab strip click did not reach the widget"
     );
 }
+
+/// Issue #1243: the find bar's host lifecycle — open seeds the saved
+/// needle and runs the engine search, a needle edit re-queries and
+/// refreshes the counter on the next frame, close clears the engine
+/// highlights while keeping the query for the next open, and step
+/// walks matches without disturbing the count.
+#[test]
+fn find_bar_open_edit_step_close_reopen() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    seed_text(&mut rig, PANE_A);
+
+    // Fresh open: empty needle, zero matches, engine query live.
+    rig.app.host.open_find(PANE_A);
+    assert!(rig.app.host.find_open(PANE_A));
+    assert_eq!(rig.app.host.find_matches(PANE_A), 0);
+
+    // Edit through the same Rc cell the bar's `ui.text_input` writes;
+    // the next `host.frame` diffs it against `applied` and re-searches.
+    {
+        let needle = rig.app.host.find_needle(PANE_A).expect("needle cell");
+        *needle.borrow_mut() = "alpha".to_string();
+    }
+    rig.pump(2);
+    let matches = rig.app.host.find_matches(PANE_A);
+    assert!(matches > 0, "expected matches for 'alpha', got {matches}");
+
+    // Enter/Shift+Enter and the ↑/↓ buttons — stepping must not error
+    // or change the reported count.
+    rig.app.host.find_step(PANE_A, "newer");
+    rig.app.host.find_step(PANE_A, "older");
+    rig.pump(1);
+    assert_eq!(rig.app.host.find_matches(PANE_A), matches);
+
+    // Close clears the engine highlights; the needle survives like
+    // the Electron `searchNeedle` state.
+    rig.app.host.close_find(PANE_A);
+    assert!(!rig.app.host.find_open(PANE_A));
+    rig.pump(1);
+    assert!(
+        rig.app
+            .host
+            .find_needle(PANE_A)
+            .is_none(),
+        "closed bar still exposes its needle cell"
+    );
+
+    // Reopen restores the needle AND re-runs the search, so the
+    // counter and highlights are live without waiting for an edit.
+    rig.app.host.open_find(PANE_A);
+    assert!(rig.app.host.find_open(PANE_A));
+    assert_eq!(
+        rig.app
+            .host
+            .find_needle(PANE_A)
+            .expect("needle cell")
+            .borrow()
+            .as_str(),
+        "alpha"
+    );
+    rig.pump(1);
+    assert_eq!(rig.app.host.find_matches(PANE_A), matches);
+}

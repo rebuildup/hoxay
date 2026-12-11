@@ -339,11 +339,17 @@ impl App for ProductApp {
                 }
             }
             if crate::shortcuts::find_chord(s.key, &s.mods) {
-                // The find chord belongs to the focused pane's
-                // terminal find bar — suppressing keeps the chord out
-                // of the pty like the Electron preventDefault; the
-                // find UI itself is terminal-surface scope.
+                // The find chord opens the focused pane's find bar
+                // (Electron `setSearchOpen(true)`, issue #1243) and
+                // stays out of the pty like the DOM preventDefault.
                 app_chord = true;
+                if let Some(bridge) = self.bridge.as_ref() {
+                    if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                        let pane_key =
+                            crate::terminal_host::TerminalHost::pane_key(&machine, &pane_id);
+                        self.terminals.open_find(&pane_key);
+                    }
+                }
             }
         }
         self.palette.handle_input(&keys, &text);

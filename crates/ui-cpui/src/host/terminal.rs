@@ -374,6 +374,20 @@ fn open_url(url: &str) {
     let _ = cmd.spawn();
 }
 
+/// One mount's find-bar state — the Electron `PaneTerminal`
+/// `searchOpen`/`searchNeedle`/`matchCount` triple (issue #1243).
+/// `needle` is an `Rc<RefCell>` so the bar's `ui.text_input` edits it
+/// in place while the host diffs it against `applied` (the last query
+/// the engine ran) once per frame.
+struct FindBar {
+    /// Editable query text — owned by the bar's text input.
+    needle: Rc<RefCell<String>>,
+    /// Needle last sent to `surface.search` — change detection.
+    applied: String,
+    /// Match count reported by the last `search` — the bar's counter.
+    matches: usize,
+}
+
 /// One mounted pane's attach, plus the view-side bookkeeping the
 /// framework-free [`TerminalAttach`] deliberately leaves to the host.
 struct Mounted {
@@ -461,6 +475,11 @@ struct Mounted {
     /// color/background sync). A stable value lets damage tracking
     /// skip the mount on frames where nothing changed (issue #1180).
     paint_rev: u64,
+    /// Find-bar state while open (`⌘F`, issue #1243) — `None` = closed.
+    find: Option<FindBar>,
+    /// Query text kept across close — the Electron `searchNeedle`
+    /// state survives `closeSearch`; the engine highlights do not.
+    find_saved: String,
 }
 
 /// Diagnostics view of one mounted pane — see
@@ -959,6 +978,88 @@ impl TerminalHost {
         self.mounts.get(pane_key).and_then(|m| m.attach.dead.clone())
     }
 
+    // ---- find bar (issue #1243) --------------------------------------
+
+    /// Whether the mount's find bar is open — the shell renders the
+    /// overlay while this holds (Electron `searchOpen` parity).
+    pub fn find_open(&self, pane_key: &str) -> bool {
+        self.mounts.get(pane_key).is_some_and(|m| m.find.is_some())
+    }
+
+    /// The editable needle cell for the bar's `ui.text_input`.
+    pub fn find_needle(&self, pane_key: &str) -> Option<Rc<RefCell<String>>> {
+        self.mounts
+            .get(pane_key)
+            .and_then(|m| m.find.as_ref())
+            .map(|f| Rc::clone(&f.needle))
+    }
+
+    /// Match count from the last engine `search` — the bar's counter.
+    pub fn find_matches(&self, pane_key: &str) -> usize {
+        self.mounts
+            .get(pane_key)
+            .and_then(|m| m.find.as_ref())
+            .map(|f| f.matches)
+            .unwrap_or(0)
+    }
+
+    /// `⌘F` — open the find bar on the mount. The saved needle is
+    /// restored like the Electron `searchNeedle` state; unlike the
+    /// Electron quirk (reopen shows the stale needle with cleared
+    /// highlights until the next edit), the engine search re-runs on
+    /// open so the counter and highlights are live immediately.
+    pub fn open_find(&mut self, pane_key: &str) {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        if m.find.is_some() {
+            return;
+        }
+        let needle = m.find_saved.clone();
+        let mut matches = 0;
+        match m.attach.surface.search(&needle) {
+            Ok(count) => matches = count,
+            Err(e) => m.last_surface_error = Some(e),
+        }
+        m.find = Some(FindBar {
+            needle: Rc::new(RefCell::new(needle.clone())),
+            applied: needle,
+            matches,
+        });
+        m.paint_rev += 1;
+    }
+
+    /// ×/Escape — run the Electron `closeSearch` sequence: clear the
+    /// engine highlights, then drop the bar state.
+    pub fn close_find(&mut self, pane_key: &str) {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        let Some(f) = m.find.take() else {
+            return;
+        };
+        m.find_saved = f.needle.borrow().clone();
+        if let Err(e) = m.attach.surface.clear_search() {
+            m.last_surface_error = Some(e);
+        }
+        m.paint_rev += 1;
+    }
+
+    /// Enter (`"newer"`) / Shift+Enter (`"older"`) / the bar's ↑/↓
+    /// buttons — `surface.searchStep` parity.
+    pub fn find_step(&mut self, pane_key: &str, toward: &str) {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        if m.find.is_none() {
+            return;
+        }
+        if let Err(e) = m.attach.surface.search_step(toward) {
+            m.last_surface_error = Some(e);
+        }
+        m.paint_rev += 1;
+    }
+
     /// The custom-element tag for a pane mount, assigning one on first
     /// use. Called while rendering the pane interior.
     pub fn tag_for(&mut self, pane_key: &str) -> u32 {
@@ -1166,6 +1267,8 @@ impl TerminalHost {
                 link_regions_active: false,
                 bg_applied: None,
                 paint_rev: 0,
+                find: None,
+                find_saved: String::new(),
             },
         );
         self.tags.insert(tag, pane_key);
@@ -1466,8 +1569,13 @@ impl TerminalHost {
         if let Some(focused) = self.focused.clone() {
             // App overlays/chords and shell menus/dialogs own the
             // keyboard this frame — the surface still sees
-            // pointer/scroll, just no keys/text.
-            if !self.suppress_input && !self.overlay_open {
+            // pointer/scroll, just no keys/text. `focused_text` covers
+            // non-modal editors like the find bar (issue #1243): while
+            // its `ui.text_input` holds cpui focus, keystrokes belong
+            // to the widget, not the pty — the DOM leg's separate
+            // focused `<input>` never shares events with
+            // `.ghostty-input` either.
+            if !self.suppress_input && !self.overlay_open && !ui.focused_text() {
                 // `ui.input()` holds an immutable `Ui` borrow for the
                 // whole pass, so the explicit copy queues through the
                 // same serialized clipboard drain as commits/OSC 52
@@ -1547,6 +1655,25 @@ impl TerminalHost {
         let mut repaint = false;
         let pending_clip = Arc::clone(&self.pending_clipboard);
         for (pane_key, m) in self.mounts.iter_mut() {
+            // Find-bar query sync (Electron `onChange → surface.search`,
+            // issue #1243): a needle edit re-runs the engine search and
+            // refreshes the match count; the effects ride the same pump
+            // as every other surface call.
+            if let Some(f) = m.find.as_mut() {
+                let needle = f.needle.borrow().clone();
+                if needle != f.applied {
+                    match m.attach.surface.search(&needle) {
+                        Ok(count) => {
+                            f.matches = count;
+                            f.applied = needle;
+                        }
+                        Err(e) => {
+                            f.applied = needle;
+                            m.last_surface_error = Some(e);
+                        }
+                    }
+                }
+            }
             m.attach.sync();
             if let Err(e) = m.attach.surface.tick_frame(now_ms) {
                 m.last_surface_error = Some(e);

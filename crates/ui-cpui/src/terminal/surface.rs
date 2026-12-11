@@ -964,6 +964,30 @@ impl TerminalSurface {
         self.apply(r)
     }
 
+    /// Find-bar query (Electron `surface.search` parity, issue #1243):
+    /// highlights every match of `needle` and returns the match count
+    /// for the bar's counter. An empty needle clears the highlights.
+    pub fn search(&mut self, needle: &str) -> Result<usize, String> {
+        let r = self.core.search(needle);
+        let count = r.value.as_array().map(Vec::len).unwrap_or(0);
+        self.apply(r)?;
+        Ok(count)
+    }
+
+    /// Step the match selection toward `"older"`/`"newer"` rows —
+    /// Enter/Shift+Enter and the bar's ↑/↓ buttons (Electron
+    /// `surface.searchStep` parity).
+    pub fn search_step(&mut self, toward: &str) -> Result<(), String> {
+        let r = self.core.search_step(toward);
+        self.apply(r)
+    }
+
+    /// Drop every match highlight — the Electron `closeSearch` path
+    /// (`surface.search("")` before the bar closes).
+    pub fn clear_search(&mut self) -> Result<(), String> {
+        self.search("").map(|_| ())
+    }
+
     pub fn set_colors(&mut self, colors: SurfaceColors) -> Result<(), String> {
         let r = self.core.set_colors(colors);
         self.apply(r)
@@ -1337,5 +1361,20 @@ mod tests {
                 .any(|a| matches!(a, HostAction::SelectionChange { .. })),
             "drag produced no selection actions: {actions:?}"
         );
+    }
+
+    #[test]
+    fn search_counts_matches_and_clear_resets() {
+        let mut s = measured();
+        s.write(b"alpha beta alpha\n").expect("write");
+        s.tick_frame(0.0).expect("tick");
+        // Find-bar contract (issue #1243): count comes back for the
+        // bar's counter; step selects a match; "" clears highlights.
+        assert_eq!(s.search("alpha").expect("search"), 2);
+        s.search_step("newer").expect("step newer");
+        s.search_step("older").expect("step older");
+        s.clear_search().expect("clear");
+        assert_eq!(s.search("").expect("empty query"), 0);
+        assert_eq!(s.search("alpha").expect("re-search"), 2);
     }
 }

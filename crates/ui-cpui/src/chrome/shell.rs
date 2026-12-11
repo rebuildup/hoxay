@@ -3533,6 +3533,74 @@ fn pane_frame(
     if response.secondary_clicked() {
         *host.ctx_menu.borrow_mut() = Some((response.rect(), pane_id.clone()));
     }
+
+    // Find bar (Electron `searchOpen` overlay, issue #1243): ⌘F opens
+    // it on this pane; non-modal top-right — the terminal stays live
+    // underneath, and a press on the cell clears the input's cpui
+    // focus (`input.pressed && !focus_claimed` → `ctx.focus = None`),
+    // handing keys back to the pty while the bar stays open.
+    if !dead && host.find_open(&pane_key) {
+        let rect = response.rect();
+        let bar_w = 300.0_f32;
+        let bar_x = (rect.x + rect.w - bar_w - 8.0).max(rect.x + 8.0);
+        let bar_y = rect.y + 8.0;
+        let needle = host.find_needle(&pane_key);
+        let matches = host.find_matches(&pane_key);
+        let find_key = pane_key.clone();
+        ui.overlay(cpui::Place::At(bar_x, bar_y)).children(|ui| {
+            let t = crate::tokens::tokens(ui.theme().is_dark());
+            // `resp` identifies THIS bar's input — with several find
+            // bars open, only the focused one's Enter/Escape may act
+            // (raw `ui.input().keys` is window-global).
+            let mut input_resp = None;
+            ui.row()
+                .gap(4.0)
+                .items_center()
+                .p(4.0)
+                .rounded(6.0)
+                .border(1.0, t.border)
+                .bg(t.popover)
+                .children(|ui| {
+                    if let Some(needle) = needle.clone() {
+                        let mut value = needle.borrow_mut();
+                        input_resp = Some(
+                            ui.text_input(&mut value)
+                                .w(160.0)
+                                .placeholder("Search")
+                                .autofocus()
+                                .response(),
+                        );
+                    }
+                    ui.text(matches.to_string())
+                        .text_size(11.0)
+                        .text_color(t.muted_foreground);
+                    if ui.button("↑").ghost().small().clicked() {
+                        host.find_step(&find_key, "older");
+                    }
+                    if ui.button("↓").ghost().small().clicked() {
+                        host.find_step(&find_key, "newer");
+                    }
+                    if ui.button("×").ghost().small().clicked() {
+                        host.close_find(&find_key);
+                    }
+                });
+            // Enter steps newer, Shift+Enter older, Escape closes —
+            // the Electron `onKeyDown` contract. `submitted`/`focused`
+            // are per-element, so only the bar whose input holds focus
+            // reacts; the editor's own Escape handling (blur) is
+            // harmless next to `close_find`.
+            let shift = ui.input().shift;
+            let escape = ui.input().keys.contains(&Key::Escape);
+            if let Some(resp) = input_resp {
+                if resp.submitted() {
+                    host.find_step(&find_key, if shift { "older" } else { "newer" });
+                }
+                if resp.focused() && escape {
+                    host.close_find(&find_key);
+                }
+            }
+        });
+    }
 }
 
 /* ------------------------------ right panel --------------------------- */
