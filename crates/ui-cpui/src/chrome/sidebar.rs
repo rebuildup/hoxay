@@ -929,6 +929,8 @@ fn folder_context_menu(
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
             .p(4.0)
+            .aria_role(Role::Menu)
+            .aria_label("Folder menu")
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
                             icon_name: Option<Icon>,
@@ -936,8 +938,7 @@ fn folder_context_menu(
                             on_click: Box<dyn FnOnce()>| {
                     let has_icon = icon_name.is_some();
                     let icon_color = t.muted_foreground.alpha(0.8);
-                    let (_, r) = ui
-                        .row()
+                    let (_, r) = aria_el(ui, Role::MenuItem, label)
                         .min_h(28.0)
                         .w_fill()
                         .items_center()
@@ -1131,6 +1132,8 @@ fn workspace_context_menu(
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
             .p(4.0)
+            .aria_role(Role::Menu)
+            .aria_label("Workspace menu")
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
                             icon_name: Option<Icon>,
@@ -1150,8 +1153,7 @@ fn workspace_context_menu(
                         t.muted_foreground
                     })
                     .alpha(0.8);
-                    let (_, r) = ui
-                        .row()
+                    let (_, r) = aria_el(ui, Role::MenuItem, label)
                         .min_h(28.0)
                         .w_fill()
                         .items_center()
@@ -1752,6 +1754,8 @@ fn agent_context_menu(
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
             .p(4.0)
+            .aria_role(Role::Menu)
+            .aria_label("Agent menu")
             .children(|ui| {
                 let item = |ui: &mut Ui<'_>,
                             icon_name: Option<Icon>,
@@ -1760,8 +1764,7 @@ fn agent_context_menu(
                             on_click: Option<Box<dyn FnOnce()>>| {
                     let has_icon = icon_name.is_some();
                     let icon_color = t.muted_foreground.alpha(0.8);
-                    let (_, r) = ui
-                        .row()
+                    let (_, r) = aria_el(ui, Role::MenuItem, label)
                         .min_h(28.0)
                         .w_fill()
                         .items_center()
@@ -1985,6 +1988,8 @@ fn confirm_close_dialog(
                     .bg(t.popover)
                     .p(16.0)
                     .gap(10.0)
+                    .aria_role(Role::Dialog)
+                    .aria_label("Close workspace")
                     .children(|ui| {
                         ui.text("Close workspace".to_string())
                             .text_size(15.0)
@@ -2000,8 +2005,7 @@ fn confirm_close_dialog(
                                 ("Cancel", false, 0u8),
                                 ("Close workspace", true, 1u8),
                             ] {
-                                let (_, r) = ui
-                                    .row()
+                                let (_, r) = aria_el(ui, Role::Button, label)
                                     .h(30.0)
                                     .px(12.0)
                                     .items_center()
