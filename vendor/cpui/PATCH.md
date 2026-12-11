@@ -388,3 +388,27 @@ emitted as a round-capped `Stroke::Line` scaled from the icon grid,
 and joins approximate lucide's round linejoin. Damage hashing uses
 pointer+length identity of the static segment table — a given icon
 always hashes identically, so repaints stay stable.
+
+Twenty-seventh addition — aria on containers (`Container::aria_role`,
+`aria_label`, `aria_value`, `aria_range`,
+`src/ui/layout/container.rs`, hoxay #1162): the `surface()`-style
+canvas-sibling pattern described an AX node whose `Id` belonged to the
+canvas, so `accessibility_action` recorded `ctx.clicked = canvas_id`
+while the app's handlers lived on the wrapped row's `Id` — `respond()`'s
+exact `ctx.clicked == Some(id)` match meant AXPress was a silent no-op
+on every div-based control. Containers now carry the same aria fields
+`Canvas` has and describe their **own** element node in
+`Container::place` (`Mode::Plain`), so the semantic target and the
+event-handler owner are the same `Id` by construction — no
+coordinate hit-test substitution. `Access.disabled` follows
+`ui.disabled`, `actions(role)` already refuses Click on disabled
+nodes, and the modal floor in `accessibility_action` filters these
+records like any other. A `Button`-role node speaks for its children
+(`speaks_for_children`), so interactive widgets nested inside an
+aria-button container are correctly hidden from the tree rather than
+mis-targetable. Regression coverage: `ui::container::tests::
+aria_click_reaches_the_containers_own_response` drives
+`Offscreen` + `Context::accessibility_action` end-to-end (press →
+`Response::clicked` → state change; disabled refuses; modal removes
+the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
+describe yet — they have no single handler `Id` to own.
