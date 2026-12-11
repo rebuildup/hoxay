@@ -773,7 +773,13 @@ impl<'a> Ui<'a> {
     /// # });
     /// ```
     pub fn request_repaint(&mut self) {
-        self.ctx.repaint = true;
+        // hoxay patch (#1175): drop repaint requests while the window is
+        // fully occluded — the unocclude event already forces a redraw,
+        // so honoring them would only burn display-link frames painting
+        // content nobody can see.
+        if !self.renderer.is_occluded() {
+            self.ctx.repaint = true;
+        }
     }
 
     /// Identifies the widgets in `f` by `key`.
