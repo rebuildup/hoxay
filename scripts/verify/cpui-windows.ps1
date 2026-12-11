@@ -109,8 +109,13 @@ if ($hwnd -eq [IntPtr]::Zero) {
 }
 Check "window_handle" ($hwnd -ne [IntPtr]::Zero) "hwnd=$hwnd"
 if ($hwnd -ne [IntPtr]::Zero) {
-  [Win32]::SetForegroundWindow($hwnd) | Out-Null
-  Start-Sleep -Milliseconds 500
+  # Read-only contract (issue #1233): -SkipInteractive must not change
+  # the foreground window or inject input — every check below this point
+  # uses Get*/Enum*/Dwm* queries only.
+  if (-not $SkipInteractive) {
+    [Win32]::SetForegroundWindow($hwnd) | Out-Null
+    Start-Sleep -Milliseconds 500
+  }
   $style = [Win32]::GetWindowLong($hwnd, -16)   # GWL_STYLE
   $exStyle = [Win32]::GetWindowLong($hwnd, -20) # GWL_EXSTYLE
   $WS_CAPTION = 0x00C00000; $WS_THICKFRAME = 0x00040000; $WS_MINIMIZEBOX=0x00020000; $WS_MAXIMIZEBOX=0x00010000; $WS_SYSMENU=0x00080000
