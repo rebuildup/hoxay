@@ -580,6 +580,37 @@ fn parse_key(text: &str) -> Option<KeyCode> {
     }
 }
 
+/// Which mouse button a [`PointerEdge`] belongs to (hoxay patch —
+/// the aggregate `pressed`/`secondary`/`middle` flags lose which
+/// button an edge came from once several arrive in one frame).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PointerButton {
+    /// The left/primary button.
+    Primary,
+    /// The right/secondary button.
+    Secondary,
+    /// The middle button (wheel click).
+    Middle,
+}
+
+/// One mouse-button edge with the pointer position it happened at
+/// (hoxay patch, issue #1181). The winit adapter batches events per
+/// frame: `pressed`/`released`/`down` flags and the single `pointer`
+/// position cannot express "pressed at A, moved to B, released at C"
+/// when all of it lands in one frame — the edge positions are recorded
+/// when each `WindowEvent::MouseInput` arrives, before later
+/// `CursorMoved` events overwrite `pointer`.
+#[derive(Debug, Clone, Copy)]
+pub struct PointerEdge {
+    /// Which button this edge belongs to.
+    pub button: PointerButton,
+    /// `true` for a press, `false` for a release.
+    pub down: bool,
+    /// Pointer position in logical pixels at the moment the edge was
+    /// delivered; `None` when the cursor was outside the window.
+    pub pos: Option<(f32, f32)>,
+}
+
 /// The input of one frame. Cleared at the end of the frame.
 ///
 /// # Examples
@@ -655,6 +686,11 @@ pub struct Input {
     /// The [`FrameOutput::file_dialog`](crate::FrameOutput::file_dialog) id and chosen paths of a
     /// closed file dialog. The paths are empty if it was cancelled.
     pub file_dialog: Option<(crate::Id, Vec<std::path::PathBuf>)>,
+    /// Button edges this frame in delivery order, each with the
+    /// pointer position it happened at (hoxay patch — see
+    /// [`PointerEdge`]). Empty for synthetic input that only sets the
+    /// aggregate flags; consumers must keep a flag-based fallback.
+    pub pointer_edges: Vec<PointerEdge>,
     /// Frame time, `None` for now. Fix it in tests for reproducible transitions.
     pub time: Option<crate::platform::Instant>,
 }
@@ -678,6 +714,14 @@ impl Input {
         input.ctrl = self.ctrl;
         input.alt = self.alt;
         input.time = self.time;
+        // Only release edges retarget to the gesture owner — a press
+        // arriving while an overlay owns the pointer stays suppressed.
+        input.pointer_edges = self
+            .pointer_edges
+            .iter()
+            .copied()
+            .filter(|e| !e.down)
+            .collect();
         input
     }
 
@@ -692,5 +736,6 @@ impl Input {
         self.file_dialog = None;
         self.shortcuts.clear();
         self.text.clear();
+        self.pointer_edges.clear();
     }
 }
