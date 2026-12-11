@@ -1,0 +1,200 @@
+[
+ {
+  "file": "multi-machine/cpui/01_multi_machine_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 40334
+ },
+ {
+  "file": "multi-machine/cpui/02_multi_machine_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 40334
+ },
+ {
+  "file": "multi-machine/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 37312
+ },
+ {
+  "file": "narrow/cpui/01_narrow_initial.webp",
+  "width": 1800,
+  "height": 1280,
+  "bytes": 69620
+ },
+ {
+  "file": "narrow/cpui/02_narrow_settled.webp",
+  "width": 1800,
+  "height": 1280,
+  "bytes": 69620
+ },
+ {
+  "file": "narrow/electron.webp",
+  "width": 1800,
+  "height": 1280,
+  "bytes": 73590
+ },
+ {
+  "file": "overflow/cpui/01_overflow_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 45816
+ },
+ {
+  "file": "overflow/cpui/02_overflow_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 45816
+ },
+ {
+  "file": "overflow/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 43138
+ },
+ {
+  "file": "pane-menu/cpui/01_pane_menu_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 74832
+ },
+ {
+  "file": "pane-menu/cpui/02_pane_menu_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 74832
+ },
+ {
+  "file": "pane-menu/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 72938
+ },
+ {
+  "file": "panel-add/cpui/01_panel_add_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 186802
+ },
+ {
+  "file": "panel-add/cpui/02_panel_add_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 186802
+ },
+ {
+  "file": "panel-add/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 176138
+ },
+ {
+  "file": "panel-keep/cpui/01_panel_keep_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 38456
+ },
+ {
+  "file": "panel-keep/cpui/02_panel_keep_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 38456
+ },
+ {
+  "file": "panel-keep/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 35300
+ },
+ {
+  "file": "panel-open/cpui/01_panel_open_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 173160
+ },
+ {
+  "file": "panel-open/cpui/02_panel_open_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 173160
+ },
+ {
+  "file": "panel-open/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 170044
+ },
+ {
+  "file": "sidebar-closed/cpui/01_sidebar_closed_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 33196
+ },
+ {
+  "file": "sidebar-closed/cpui/02_sidebar_closed_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 33196
+ },
+ {
+  "file": "sidebar-closed/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 30308
+ },
+ {
+  "file": "single/cpui/01_single_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 38428
+ },
+ {
+  "file": "single/cpui/02_single_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 38428
+ },
+ {
+  "file": "single/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 35310
+ },
+ {
+  "file": "split-right/cpui/01_split_right_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 54082
+ },
+ {
+  "file": "split-right/cpui/02_split_right_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 54082
+ },
+ {
+  "file": "split-right/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 50332
+ },
+ {
+  "file": "zoomed/cpui/01_zoomed_initial.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 38476
+ },
+ {
+  "file": "zoomed/cpui/02_zoomed_settled.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 38476
+ },
+ {
+  "file": "zoomed/electron.webp",
+  "width": 2880,
+  "height": 1800,
+  "bytes": 35364
+ }
+]
