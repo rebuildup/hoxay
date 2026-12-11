@@ -1053,7 +1053,19 @@ impl ShellView {
                 .unwrap_or(false),
         );
         host.overlay_open = overlay_open_at_start;
-        host.frame(ui, bridge, link_results);
+        // Keyboard-focus hint (issue #1225): the canvas's layout-focused
+        // pane — `panel_focused_pane` is the same derivation the
+        // right-panel `focusedPane` uses. `None` on the settings route
+        // or when no pane holds layout focus, so terminal keys stay
+        // unowned rather than landing on a stale mount.
+        let layout_focus = if is_settings {
+            None
+        } else {
+            panel_focused_pane(snapshot, route_workspace.as_deref())
+                .and_then(|p| p.pane_id.clone())
+                .map(|pane_id| (machine.clone(), pane_id))
+        };
+        host.frame(ui, bridge, link_results, layout_focus);
 
         // Toast overlay last — window-absolute `Place::At` positions
         // land above every route, like the app-level `NoticeToasts`.
