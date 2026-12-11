@@ -13,11 +13,37 @@
 # (SetForegroundWindow fails) and drops SendInput/mouse_event. The
 # script detects that once after the first focus probe and marks every
 # input-dependent contract route_blocked instead of faking results.
-# Verified here: window chrome, DWM, DPI, geometry, screenshot, bridge
-# reconnect, clipboard round-trip, Job containment and residue-free
-# teardown. Not verifiable on this route: caption/drag/snap OS input,
-# PTY keyboard input, IME composition, app-level clipboard isolation
-# (clipboard is window-station scoped).
+# Verified here: window chrome, DWM, DPI, geometry, WM ops
+# (SetWindowPos/ShowWindow), screenshot, bridge reconnect, Job
+# containment and residue-free teardown. Not verifiable on this route:
+# caption/drag/snap OS hit-test input, PTY keyboard input, IME
+# composition, shortcut input.
+#
+# Clipboard: the clipboard is window-station scoped, and this desktop
+# lives on winsta0 — the SAME clipboard as the user's session. Per
+# #1233 review this script NEVER writes or restores the shared
+# clipboard; it only takes read-only snapshots for non-interference
+# evidence. App-level copy/paste therefore stays an
+# environment-dependent gap (needs a dedicated window station).
+#
+# Startup timing: the operable SLA (spawn->operable, ~5s per W5
+# measurements) is enforced fail-fast — if view_firstFrame has not been
+# logged within -OperableDeadlineSeconds the startup wait stops and the
+# check fails. The 90s figure is only the absolute diagnostic poll cap,
+# not the operable contract.
+#
+# Input-route environment survey (this host, medium IL, no elevation):
+#   * private desktop on winsta0 ......... input dropped (this route)
+#   * CreateWindowStation ............... ERROR_ACCESS_DENIED
+#   * SwitchDesktop ..................... would seize user display - prohibited
+#   * Windows Sandbox ................... unavailable (Windows 11 Home)
+#   * VMware Workstation ................ not installed (ISO leftovers only)
+#   * Hyper-V ........................... unavailable on Home edition
+#   * tailnet host 'lab-win' ............ dedicated Windows machine
+#     exists (100.84.109.16) but OFFLINE (last seen ~5d) — the viable
+#     future route for same-OS-input acceptance once it is online.
+# Input-route acceptance is therefore ENVIRONMENT-DEPENDENT, not proven
+# physically impossible.
 #
 # Safety contract (debug-execution hard-timeout):
 #   * the launched app is assigned to a Job Object with
@@ -26,20 +52,20 @@
 #   * teardown kills the job, waits for zero members, closes the desktop
 #     handle (destroys the desktop), stops+deletes an owned fixture
 #     herdr session (or restores a borrowed session's prior state),
-#     removes the temp profile and restores the clipboard if a probe
-#     changed it;
-#   * foreground window and clipboard are snapshotted before/after and
-#     recorded as non-interference evidence.
+#     and removes the temp profile;
+#   * foreground window and clipboard are snapshotted before/after
+#     (read-only) and recorded as non-interference evidence.
 #
 # Usage:
-#   powershell -NoProfile -STA -ExecutionPolicy Bypass -File cpui-windows-isolated.ps1
+#   powershell -NoProfile -STA -ExecutionPolicy Bypass -File cpui-isolated.ps1
 #     [-ExePath <hoxay.exe>] [-OutFile out.json] [-HerdrSession <name>]
-#     [-DeadlineSeconds 300] [-ProbeOnly]
+#     [-DeadlineSeconds 300] [-OperableDeadlineSeconds 5] [-ProbeOnly]
 param(
   [string]$ExePath = "",
   [string]$OutFile = "",
   [string]$HerdrSession = "",
   [int]$DeadlineSeconds = 300,
+  [int]$OperableDeadlineSeconds = 5,
   [switch]$ProbeOnly
 )
 
@@ -732,6 +758,7 @@ if ($null -eq $lr -or $lr.Error) {
   $results | ConvertTo-Json -Depth 8 | Set-Content $OutFile; exit 1
 }
 Check "launch" $true "pid=$($lr.Pid) exe=$exe"
+$launchUtc = Get-Date   # spawn reference for the operable SLA below
 
 # containment BEFORE the app can spawn anything: job + deadline
 $job = [Iso]::CreateKillJob()
@@ -739,23 +766,34 @@ $assigned = [Iso]::AssignToJob($job, $lr.Process)
 Check "job_containment" $assigned "KILL_ON_JOB_CLOSE; deadline=${DeadlineSeconds}s"
 [Iso]::ArmDeadline($job, $DeadlineSeconds)
 
-# wait for window + first frame mark
+# wait for window + first frame mark.
+# Two deadlines, kept distinct per #1233 review:
+#   * operable SLA: spawn->view_firstFrame must land within
+#     $OperableDeadlineSeconds (W5 measured 57-92ms typical, 245ms cold;
+#     5s is the documented bound). Breach => fail-fast, no point polling.
+#   * 90s: absolute diagnostic cap only, for collecting partial marks on
+#     a badly broken build.
 $marks = @()
-$wdeadline = (Get-Date).AddSeconds(90)
+$firstFrameAt = $null
+$wdeadline = $launchUtc.AddSeconds(90)
+$operableDeadline = $launchUtc.AddSeconds($OperableDeadlineSeconds)
 while ((Get-Date) -lt $wdeadline) {
   if (Test-Path $errLog) {
     $rawErr = Get-Content $errLog -Raw -ErrorAction SilentlyContinue
     if ($rawErr) {
       $marks = [regex]::Matches($rawErr, '"stage":"startup\.([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
     }
-    if ($marks -contains "view_firstFrame") { break }
+    if ($marks -contains "view_firstFrame") { $firstFrameAt = Get-Date; break }
   }
   if ([Iso]::HasExited($lr.Process)) { break }
   if ([Iso]::DeadlineFired) { break }
-  Start-Sleep -Milliseconds 500
+  if ((Get-Date) -gt $operableDeadline) { break }  # operable SLA blown: fail fast
+  Start-Sleep -Milliseconds 250
 }
 $startupOk = (($marks -contains "app_init") -and ($marks -contains "window_open") -and ($marks -contains "view_firstFrame"))
 Check "startup_marks" $startupOk "marks=[$($marks -join ',')] deadlineFired=$([Iso]::DeadlineFired)"
+$operableMs = if ($null -ne $firstFrameAt) { [int](($firstFrameAt - $launchUtc).TotalMilliseconds) } else { -1 }
+Check "startup_operable" (($null -ne $firstFrameAt) -and ($operableMs -le ($OperableDeadlineSeconds * 1000))) "firstFrame_ms=$operableMs sla_ms=$($OperableDeadlineSeconds * 1000) hard_cap_s=90"
 
 Start-Sleep -Seconds 2
 $probeRaw = IsoOp "probe:$($lr.Pid)" ""
@@ -834,7 +872,7 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
   # than burning the deadline on ops that cannot land.
   $script:inputRouteOk = ($f0.foreground -eq $true)
   if (-not $script:inputRouteOk) {
-    Gap ("OS input route unavailable on this host: SetForegroundWindow denied / no foreground on non-input desktop (diag: " + $f0.diag + "). Same-OS-input-stack acceptance for caption/drag/snap/PTY/IME is BLOCKED here; read-only contracts still verified. Attempted alternatives: same-winsta private desktop (this run), separate window station (CreateWindowStation -> ERROR_ACCESS_DENIED at medium IL), SwitchDesktop (would seize the user's display - prohibited).")
+    Gap ("OS input route unavailable on this host: SetForegroundWindow denied / no foreground on non-input desktop (diag: " + $f0.diag + "). Same-OS-input-stack acceptance is ENVIRONMENT-DEPENDENT: checked routes — private desktop (input dropped), CreateWindowStation (ACCESS_DENIED @ medium IL), SwitchDesktop (prohibited), Windows Sandbox (unavailable on Win11 Home), VMware/Hyper-V (not installed), tailnet 'lab-win' dedicated host (offline). Read-only + WM-op contracts still verified; see header survey.")
   }
 
   if ($script:inputRouteOk) {
@@ -926,21 +964,13 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
     Gap "W2 IME composition + shortcut input: route_blocked (no OS input route on non-input desktop)"
   }
 
-  # clipboard scope + round-trip on the isolated desktop
-  IsoOp "focus:$pidStr" "" | Out-Null
+  # Clipboard: winsta0-scoped => shared with the user's session. Per
+  # #1233 review we take READ-ONLY snapshots only — never write or
+  # restore. clip-get is a pure read; clip-set exists in the op table
+  # for a future dedicated-winsta route but is intentionally unused.
   $clipIso0 = IsoOp "clip-get:" "" | ConvertFrom-Json
-  Note "isolated-desktop clipboard initial: $(if ($clipIso0.empty) {'<empty>'} else {'len=' + $clipIso0.text.Length})"
-  $clipMarker = "HOXISO-CLIP-" + [guid]::NewGuid().ToString("N").Substring(0, 8)
-  $setRes = IsoOp "clip-set:$clipMarker" "" | ConvertFrom-Json
-  $clipIso1 = IsoOp "clip-get:" "" | ConvertFrom-Json
-  $clipOk = ($setRes.ok -eq $true) -and (-not $clipIso1.empty) -and ($clipIso1.text -eq $clipMarker)
-  Check "clipboard_roundtrip_isolated" $clipOk "set=$($setRes | ConvertTo-Json -Compress) readback=$(if ($clipIso1.empty) {'<empty>'} else {$clipIso1.text})"
-  $clipUserNow = [ClipRead]::Read()
-  $sharedClip = ($clipUserNow -eq $clipMarker)
-  Note "clipboard scope: isolated-set visible on default desktop = $sharedClip"
-  if ($sharedClip) { Gap "clipboard is window-station scoped (shared with the user desktop); the round-trip was restored immediately. App-level copy/paste contract needs a dedicated window station or owner-approved session." }
-  else { Note "clipboard appears desktop-scoped; user clipboard untouched" }
-  if (-not $clipIso0.empty) { IsoOp "clip-set:$($clipIso0.text)" "" | Out-Null }
+  Note "isolated-desktop clipboard (read-only): $(if ($clipIso0.empty) {'<empty>'} else {'len=' + $clipIso0.text.Length})"
+  Gap "app-level clipboard copy/paste: environment-dependent — clipboard is window-station scoped and this desktop shares winsta0 with the user session; CreateWindowStation is denied at medium IL, so no isolated clipboard exists on this host. Non-interference verified by read-only snapshots only."
 } elseif ($probe0j.found) {
   Gap "W2 skipped (-ProbeOnly)"
 }
@@ -1008,7 +1038,21 @@ if ($probe0j.found -and -not [Iso]::DeadlineFired) {
   $shotDir = Join-Path $env:TEMP ("cpui-iso-shot-" + [guid]::NewGuid().ToString("N"))
   New-Item -ItemType Directory -Path $shotDir -Force | Out-Null
   $shot = IsoOp "shot:$shotDir\window.png" $pidStr | ConvertFrom-Json
-  if ($shot.ok) { Note "screenshot: $($shot | ConvertTo-Json -Compress)" } else { Note "screenshot unavailable: $($shot.error)" }
+  if ($shot.ok) {
+    Note "screenshot: $($shot | ConvertTo-Json -Compress)"
+    # rendering-content evidence (no input needed): a real painted frame
+    # has many distinct colors; a blank/failed surface would not.
+    try {
+      Add-Type -AssemblyName System.Drawing -ErrorAction SilentlyContinue
+      $bmp = [System.Drawing.Bitmap]::FromFile($shot.path)
+      $distinct = @{}
+      for ($sx = 0; $sx -lt $bmp.Width; $sx += 16) {
+        for ($sy = 0; $sy -lt $bmp.Height; $sy += 16) { $distinct[$bmp.GetPixel($sx, $sy).ToArgb()] = 1 }
+      }
+      $dc = $distinct.Count; $bmp.Dispose()
+      Check "screenshot_rendered" ($dc -gt 30) "distinctColors=$dc size=$($shot.w)x$($shot.h) path=$($shot.path)"
+    } catch { Note "screenshot analysis failed: $_" }
+  } else { Note "screenshot unavailable: $($shot.error)" }
 }
 
 # ===========================================================================
@@ -1055,33 +1099,16 @@ if ($fixtureOwned) {
 try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch { Note "profile cleanup: $_" }
 Check "profile_removed" (-not (Test-Path $profile)) "profile=$profile"
 
-# clipboard restore verification
+# clipboard non-interference: READ-ONLY snapshots only. The shared
+# winsta0 clipboard is never written or restored by this script (per
+# #1233 review); a difference means the app or an external actor
+# changed it — recorded as a gap, not silently repaired.
 $postClip = $null
 try { $postClip = [ClipRead]::Read() } catch {}
-$clipRestored = ($null -eq $preClip) -or ($null -eq $postClip) -or ($preClip -eq $postClip)
-if (-not $clipRestored -and $null -ne $preClip) {
-  Note "clipboard differs post-run (pre len=$($preClip.Length) post len=$($postClip.Length)); attempting restore"
-  $tmpf = Join-Path $env:TEMP ("cliprestore-" + [guid]::NewGuid().ToString("N") + ".ps1")
-  Set-Content -Path $tmpf -Value @'
-param($t)
-$s = @"
-using System;using System.Runtime.InteropServices;using System.Text;
-public class CR { [DllImport("user32.dll")] public static extern bool OpenClipboard(IntPtr h); [DllImport("user32.dll")] public static extern bool CloseClipboard(); [DllImport("user32.dll")] public static extern bool EmptyClipboard(); [DllImport("user32.dll")] public static extern IntPtr SetClipboardData(uint f, IntPtr h); [DllImport("kernel32.dll")] public static extern IntPtr GlobalAlloc(uint f, UIntPtr s); [DllImport("kernel32.dll")] public static extern IntPtr GlobalLock(IntPtr h); [DllImport("kernel32.dll")] public static extern bool GlobalUnlock(IntPtr h); }
-"@
-Add-Type -TypeDefinition $s
-[void][CR]::OpenClipboard([IntPtr]::Zero); [void][CR]::EmptyClipboard()
-$b=[Text.Encoding]::Unicode.GetBytes($t+"`0"); $h=[CR]::GlobalAlloc(0x42,[UIntPtr]$b.Length); $p=[CR]::GlobalLock($h); [Runtime.InteropServices.Marshal]::Copy($b,0,$p,$b.Length); [CR]::GlobalUnlock($h)|Out-Null; [void][CR]::SetClipboardData(13,$h); [void][CR]::CloseClipboard()
-'@
-  try {
-    & powershell -NoProfile -STA -ExecutionPolicy Bypass -File $tmpf -t $preClip 2>$null | Out-Null
-  } catch { Note "clipboard restore failed: $_" }
-  Remove-Item $tmpf -ErrorAction SilentlyContinue
-}
-$postClip2 = $null
-try { $postClip2 = [ClipRead]::Read() } catch {}
-$clipFinal = ($null -eq $preClip) -or ($null -eq $postClip2) -or ($preClip -eq $postClip2)
-$results.non_interference.post_clipboard_len = if ($null -ne $postClip2) { $postClip2.Length } else { -1 }
-Check "clipboard_restored" $clipFinal "preLen=$(if($null -ne $preClip){$preClip.Length}else{-1}) postLen=$($results.non_interference.post_clipboard_len)"
+$clipSame = ($null -eq $preClip) -or ($null -eq $postClip) -or ($preClip -eq $postClip)
+$results.non_interference.post_clipboard_len = if ($null -ne $postClip) { $postClip.Length } else { -1 }
+Check "clipboard_untouched" $clipSame "preLen=$(if($null -ne $preClip){$preClip.Length}else{-1}) postLen=$($results.non_interference.post_clipboard_len) (read-only; no writes issued)"
+if (-not $clipSame) { Gap "clipboard content changed during run; this script issued no writes — app or external actor modified the shared winsta0 clipboard" }
 
 # non-interference: foreground unchanged
 $postFg = [Iso]::ForegroundInfo() | ConvertFrom-Json
