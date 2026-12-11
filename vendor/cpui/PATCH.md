@@ -422,3 +422,21 @@ aria_click_reaches_the_containers_own_response` drives
 the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
 describe yet — they have no single handler `Id` to own.
 
+
+Twenty-ninth addition — produced text per keystroke
+(`Input::key_texts`, `src/input/keyboard.rs`,
+`src/app/view.rs`, hoxay #1227): `KeyCode::Char` carries only the
+*unshifted* character — the shifted symbol (`!` for shift+1, `|` for
+shift+\) is unrecoverable from the shortcut, so DOM `event.key` /
+GPUI `key_char` parity was impossible and encoder paths that read
+`KeyInput.key` sent the wrong bytes. `View::key` now records the
+would-be-inserted text (`winit` `event.text`, control characters
+excluded — Enter's CR and Tab's HT are not produced text) into
+`Input::key_texts`, a `Vec<Option<String>>` parallel to
+`shortcuts` (`None` for named keys, bare modifiers, injected
+commands); `end_frame` clears both so frames never leak. Every
+`shortcuts.push` must push here too — `Input` is only built via
+`Default` and all pushes go through `View::key`. The ui-cpui adapter
+prefers the produced text for `KeyInput.key` and falls back to the
+unshifted-char approximation when a frame's `key_texts` is shorter
+(synthetic input).
