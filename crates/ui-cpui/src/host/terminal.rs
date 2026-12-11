@@ -1425,9 +1425,11 @@ impl TerminalHost {
                 } else {
                     "cancel"
                 };
-                f.lock()
-                    .unwrap()
-                    .note_ime(phase, &input.preedit, &input.text);
+                f.lock().unwrap().note_ime(
+                    phase,
+                    input.preedit.chars().count(),
+                    input.text.chars().count(),
+                );
             }
             self.ime_preedit_active = preedit_active;
         }
