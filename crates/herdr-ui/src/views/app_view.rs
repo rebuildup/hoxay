@@ -2723,6 +2723,12 @@ impl AppView {
         self.dialog.as_ref().map(DialogState::kind_id)
     }
 
+    /// Live inline tab-rename draft while the tab-strip rename field is
+    /// open (`PaletteCommand::RenameTab` does not use `DialogState`).
+    pub fn tab_rename_draft(&self) -> Option<&str> {
+        self.tab_rename.as_ref().map(|d| d.draft.as_str())
+    }
+
     /// Whether a deferred pane-terminal refocus is armed (issue #657).
     pub fn pending_refocus(&self) -> bool {
         self.pending_refocus

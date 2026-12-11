@@ -46,27 +46,23 @@ struct LiveEnv {
     /// ui-state.json writes must not leak into the live profile).
     _state_home: PathBuf,
     _config_dir: PathBuf,
+    _base: PathBuf,
+}
+
+impl Drop for LiveEnv {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self._base);
+    }
 }
 
 fn live_env() -> Option<LiveEnv> {
-    let session = std::env::var("HERDR_UI_LIVE_SESSION").ok()?;
-    if session.trim().is_empty() {
-        return None;
-    }
-    let home = std::env::var_os("HOME")?;
-    let socket = PathBuf::from(home)
-        .join(".config")
-        .join("herdr")
-        .join("sessions")
-        .join(&session)
-        .join("herdr.sock");
-    if !socket.exists() {
-        eprintln!(
-            "pane_ops_live: session {session} has no socket at {} — skipped",
-            socket.display()
-        );
-        return None;
-    }
+    // Fail-closed admission (#1194): unset env → NOT_RUN skip; set but
+    // refused → panic, never a silent skip.
+    let adm = match herdr_bridge::live_guard::admit_live_session("HERDR_UI_LIVE_SESSION") {
+        Ok(Some(a)) => a,
+        Ok(None) => return None,
+        Err(e) => panic!("pane_ops_live: live-session admission refused: {e}"),
+    };
     let base = std::env::temp_dir().join(format!("herdr-ui-live-{}", std::process::id()));
     let state_home = base.join("state");
     let config_dir = base.join("config");
@@ -75,13 +71,14 @@ fn live_env() -> Option<LiveEnv> {
     // SAFETY-FREE in edition 2021; the test binary is single-threaded
     // for our purposes (one #[test] per file) and these vars are read
     // lazily by the bridge/persist paths at mount time.
-    std::env::set_var("HERDR_SOCKET", &socket);
+    adm.pin_env();
     std::env::set_var("XDG_STATE_HOME", &state_home);
     std::env::set_var("HERDR_T3_CONFIG_DIR", &config_dir);
     Some(LiveEnv {
-        session,
+        session: adm.session,
         _state_home: state_home,
         _config_dir: config_dir,
+        _base: base,
     })
 }
 
@@ -382,7 +379,38 @@ fn rename_via_palette(
         }
         assert!(Instant::now() < deadline, "rename dialog never opened for {query}");
     }
-    // Clear the seeded label: 64 backspaces covers any realistic seed.
+    type_rename(vcx, label);
+}
+
+/// Tab rename rides the inline tab-strip field (`tab_rename`), not the
+/// shared rename dialog — same seed/clear/type contract, different
+/// open signal.
+fn rename_tab_via_palette(
+    vcx: &mut gpui::VisualTestContext,
+    view: &gpui::Entity<AppView>,
+    query: &str,
+    row_id: &str,
+    label: &str,
+) {
+    run_palette(vcx, view, query, row_id);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        pump(vcx, 100);
+        let open = view.read_with(&vcx.cx, |v, _| v.tab_rename_draft().is_some());
+        if open {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "tab rename field never opened for {query}"
+        );
+    }
+    type_rename(vcx, label);
+}
+
+/// Shared editing tail: 64 backspaces cover any realistic seed, then
+/// the new label and Enter commit.
+fn type_rename(vcx: &mut gpui::VisualTestContext, label: &str) {
     let clears = "backspace ".repeat(64);
     vcx.simulate_keystrokes(clears.trim_end());
     redraw(vcx);
@@ -484,7 +512,7 @@ fn live_pane_ops_reproduce_corpus_sequence() {
         let tabs = ws_tabs(s, &ws_id);
         tabs.len() == 2 && tabs.iter().any(|t| t.get("focused").and_then(Value::as_bool) == Some(true))
     });
-    rename_via_palette(vcx, &view, "rename tab", "rename-tab", "parity-tab");
+    rename_tab_via_palette(vcx, &view, "rename tab", "rename-tab", "parity-tab");
     expect(&env, vcx, "rename-tab", |s| {
         tab_labeled_focused(s, &ws_id, "parity-tab")
     });
