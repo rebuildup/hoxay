@@ -46,27 +46,24 @@ struct LiveEnv {
     _tmp: PathBuf,
 }
 
+impl Drop for LiveEnv {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self._tmp);
+    }
+}
+
 fn live_env() -> Option<LiveEnv> {
     let machine = std::env::var("HERDR_BRIDGE_LIVE_MACHINE").ok()?;
-    let session = std::env::var("HERDR_BRIDGE_LIVE_SESSION").ok()?;
-    if machine.trim().is_empty() || session.trim().is_empty() {
+    if machine.trim().is_empty() {
         return None;
     }
-    let home = std::env::var_os("HOME")?;
-    let socket = PathBuf::from(home)
-        .join(".config")
-        .join("herdr")
-        .join("sessions")
-        .join(&session)
-        .join("herdr.sock");
-    if !socket.exists() {
-        eprintln!(
-            "remote_live: session {session} has no socket at {} — skipped",
-            socket.display()
-        );
-        return None;
-    }
-
+    // Fail-closed admission (#1194): unset session env → NOT_RUN skip;
+    // set but refused → panic, never a silent skip.
+    let adm = match herdr_bridge::live_guard::admit_live_session("HERDR_BRIDGE_LIVE_SESSION") {
+        Ok(Some(a)) => a,
+        Ok(None) => return None,
+        Err(e) => panic!("remote_live: live-session admission refused: {e}"),
+    };
     // Copy the real machine registry (`client/` = endpoints.json +
     // ssh-metadata) into an isolated XDG_STATE_HOME before any bridge
     // code reads it.
@@ -85,7 +82,7 @@ fn live_env() -> Option<LiveEnv> {
     copy_dir(&real_client, &tmp_client).ok()?;
 
     std::env::set_var("XDG_STATE_HOME", &tmp_state);
-    std::env::set_var("HERDR_SOCKET", &socket);
+    adm.pin_env();
     Some(LiveEnv { machine, _tmp: tmp })
 }
 
