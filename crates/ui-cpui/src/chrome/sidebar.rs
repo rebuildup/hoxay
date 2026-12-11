@@ -297,7 +297,9 @@ impl SidebarView {
                 crate::grain::SIDEBAR_TAG,
                 cpui::Sizing::FILL,
                 cpui::Sizing::FILL,
-                cpui::CustomOptions::new(),
+                // Static tile — see the CONTENT_TAG revision note
+                // (issue #1180).
+                cpui::CustomOptions::new().revision(0),
             );
             ui.column().w_fill().h_fill().children(|ui| {
                 chrome_header(ui, self, bridge, router, active);

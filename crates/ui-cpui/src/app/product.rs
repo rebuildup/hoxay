@@ -372,7 +372,11 @@ impl App for ProductApp {
                         crate::grain::CONTENT_TAG,
                         cpui::Sizing::FILL,
                         cpui::Sizing::FILL,
-                        cpui::CustomOptions::new(),
+                        // The tile is static; theme/size changes already
+                        // force a full redraw, so a constant revision
+                        // keeps ambient frames from damaging the whole
+                        // window (issue #1180).
+                        cpui::CustomOptions::new().revision(0),
                     );
                     ui.column().fill().children(|ui| {
                     // Body: composed shell (#1006) — sidebar + canvas

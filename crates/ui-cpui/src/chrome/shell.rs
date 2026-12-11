@@ -3687,7 +3687,7 @@ fn narrow_panel_sheet(
                 crate::components::sheet::SCRIM_TAG,
                 cpui::Sizing::FILL,
                 cpui::Sizing::FILL,
-                cpui::CustomOptions::new(),
+                cpui::CustomOptions::new().revision(0),
             );
             let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
             if r.clicked() {

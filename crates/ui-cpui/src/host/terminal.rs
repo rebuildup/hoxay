@@ -456,6 +456,11 @@ struct Mounted {
     /// `PaneTerminal::bg_applied` compare (issue #1097); `None` until
     /// the first successful sync.
     bg_applied: Option<GhosttyBgApplied>,
+    /// Content revision fed to `CustomOptions::revision` — bumped on
+    /// every visual mutation (surface schedule, IME, bell, links,
+    /// color/background sync). A stable value lets damage tracking
+    /// skip the mount on frames where nothing changed (issue #1180).
+    paint_rev: u64,
 }
 
 /// Diagnostics view of one mounted pane — see
@@ -769,6 +774,7 @@ impl TerminalHost {
             );
             for m in self.mounts.values_mut() {
                 let _ = m.attach.surface.set_colors(colors.clone());
+                m.paint_rev += 1;
             }
         }
 
@@ -877,6 +883,7 @@ impl TerminalHost {
             }
             if ok {
                 m.bg_applied = Some(desired);
+                m.paint_rev += 1;
             }
         }
     }
@@ -944,6 +951,11 @@ impl TerminalHost {
         if let Some(caret) = ime_caret {
             options = options.ime_caret(caret);
         }
+        // Stable content revision: damage tracking skips the mount on
+        // frames where the surface did not change, so ambient frames
+        // only repaint what actually moved (issue #1180).
+        let paint_rev = self.mounts.get(pane_key).map(|m| m.paint_rev).unwrap_or(0);
+        options = options.revision(paint_rev);
         let response = ui.custom(tag, cpui::Sizing::FILL, cpui::Sizing::FILL, options);
         self.tags.insert(tag, pane_key.to_string());
         if let Some(m) = self.mounts.get_mut(pane_key) {
@@ -1104,6 +1116,7 @@ impl TerminalHost {
                 link_probe: None,
                 link_regions_active: false,
                 bg_applied: None,
+                paint_rev: 0,
             },
         );
         self.tags.insert(tag, pane_key);
@@ -1377,6 +1390,7 @@ impl TerminalHost {
                     if m.link_regions_active {
                         m.link_regions_active = false;
                         let _ = m.attach.surface.set_link_regions(Vec::new());
+                        m.paint_rev += 1;
                         link_changed = true;
                     }
                 }
@@ -1403,17 +1417,24 @@ impl TerminalHost {
                 m.last_surface_error = Some(e);
             }
             let pump = m.attach.pump();
+            if pump.repaint {
+                m.paint_rev += 1;
+            }
             repaint |= pump.repaint || pump.blink_arm_ms.is_some();
             // BEL → 900 ms dot (PaneTerminal `onBell` parity, #752):
-            // each count delta re-arms the window; the dot needs a
-            // repaint every frame while lit.
+            // each count delta re-arms the window; the dot is static
+            // while lit, so only its edges need a repaint.
             let bells = m.bells.load(Ordering::Relaxed);
             if bells != m.bell_seen {
                 m.bell_seen = bells;
                 m.bell_until = now_ms + 900.0;
             }
+            let bell_was = m.bell_on;
             m.bell_on = now_ms < m.bell_until;
-            repaint |= m.bell_on;
+            if m.bell_on != bell_was {
+                m.paint_rev += 1;
+                repaint = true;
+            }
             // OSC 52 writes ride the same platform-clipboard drain as
             // selection commits (`ui.copy_text`, step 6).
             pending_clip
@@ -1450,10 +1471,12 @@ impl TerminalHost {
                             font: font.clone(),
                             color: color.clone(),
                         });
+                        m.paint_rev += 1;
                         repaint = true;
                     }
                     HostRequest::ImeViewHide => {
                         m.ime_view = None;
+                        m.paint_rev += 1;
                         repaint = true;
                     }
                     HostRequest::ImeAnchor { rect } => {
@@ -1465,6 +1488,7 @@ impl TerminalHost {
                                 r.height as f32,
                             )
                         });
+                        m.paint_rev += 1;
                         repaint = true;
                     }
                     _ => {}
@@ -1619,6 +1643,7 @@ impl TerminalHost {
             let regions = parse_link_regions(payload);
             m.link_regions_active = !regions.is_empty();
             let _ = m.attach.surface.set_link_regions(regions);
+            m.paint_rev += 1;
             return true;
         }
         if result.id.starts_with(LINK_ACTIVATE_PREFIX) && result.ok {
