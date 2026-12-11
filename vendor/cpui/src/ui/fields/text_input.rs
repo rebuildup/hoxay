@@ -7,7 +7,7 @@ use cpui_render::Font;
 
 use super::{Element, IconName, Kind, Response, Size, Ui, Widget};
 use crate::context::ImeTarget;
-use crate::edit::Cursor;
+use crate::edit::{self, Cursor};
 use crate::element::Content;
 use crate::input::CursorIcon;
 use crate::input::KeySet;
@@ -533,6 +533,16 @@ impl Widget for TextInput<'_> {
             ctx.tabbed = None;
             editor.cursor = Cursor::all(editor.value);
         }
+        // Assistive technology set a selection range: character ordinals
+        // into the value become the editor's anchor/caret bytes (#1204).
+        if let Some((_, (anchor, focus))) =
+            ctx.access_selection.take_if(|(target, _)| *target == id)
+        {
+            editor.cursor = Cursor::span(
+                edit::char_byte(&editor.value, anchor),
+                edit::char_byte(&editor.value, focus),
+            );
+        }
         if focused {
             editor.keys(ctx, &mut response);
         }
@@ -682,6 +692,14 @@ impl Widget for TextInput<'_> {
         } else {
             access.value = text;
         }
+        // The editor's selection as character ordinals — anchor is the
+        // stable end, caret the focus end, matching accesskit's
+        // TextSelection (#1204). Password inputs count masked dots,
+        // which map 1:1 onto the value's characters.
+        access.text_selection = Some((
+            edit::char_ord(&editor.value, cursor.anchor),
+            edit::char_ord(&editor.value, cursor.caret),
+        ));
         (access.disabled, access.read_only) = (disabled, read_only);
         response
     }

@@ -36,6 +36,11 @@ windows-sys = { version = "0.60", features = [
   "Win32_Foundation",
 ] }
 
+[dev-dependencies]
+# Validates the accessibility tree the way platform adapters consume it
+# (tests/cpui_access.rs, issue #1204).
+accesskit_consumer = "0.39"
+
 [[bin]]
 name = "cpui-paint-repro"
 path = "src/bin/cpui_paint_repro.rs"

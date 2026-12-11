@@ -322,6 +322,9 @@ pub struct Context {
     pub(crate) access_click: Option<Id>,
     /// Input text set by assistive technology.
     pub(crate) access_value: Option<(Id, String)>,
+    /// Text selection set by assistive technology: target and
+    /// (anchor, focus) character ordinals into the input's text run.
+    pub(crate) access_selection: Option<(Id, (usize, usize))>,
     pub(crate) ime: Option<ImeTarget>,
     pub(crate) repaint: bool,
     /// This pass handled input that may change app state: build again.
@@ -486,6 +489,7 @@ impl Context {
             scale: 1.0,
             access_click: None,
             access_value: None,
+            access_selection: None,
             ime: None,
             repaint: false,
             settle: false,
@@ -730,7 +734,8 @@ impl Context {
             || !input.dropped.is_empty()
             || input.file_dialog.is_some()
             || self.access_click.is_some()
-            || self.access_value.is_some();
+            || self.access_value.is_some()
+            || self.access_selection.is_some();
         self.last_pointer = input.pointer;
         // Press and release in one frame: release first if still held, else it is a full click.
         let release_first = input.pressed && input.released && input.down;
