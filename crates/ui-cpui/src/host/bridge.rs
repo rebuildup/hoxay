@@ -366,14 +366,21 @@ impl BridgeHost {
     /// then runs the connect factory on its own hub worker
     /// (`ClientSession::start` blocks on the initial `session.snapshot`
     /// fetch) and picks up saved SSH machines for probing/on-demand
-    /// connect.
-    pub fn start() -> Self {
+    /// connect. `notify`, when given, runs on the producing worker
+    /// after each frame is queued — the UI wires it to its waker so
+    /// inbound data schedules a repaint immediately instead of
+    /// waiting out the idle tick (issue #1171).
+    pub fn start(notify: Option<Arc<dyn Fn() + Send + Sync>>) -> Self {
         startup::mark("bridge.hostStart");
         let (tx, frames) = sync_channel::<Value>(BRIDGE_FRAME_QUEUE_MAX);
         let frames_dropped = Arc::new(AtomicUsize::new(0));
         let send_dropped = Arc::clone(&frames_dropped);
+        let send_notify = notify.clone();
         let send: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(move |v| {
             push_bridge_frame(&tx, &send_dropped, v, BRIDGE_FRAME_SEND_TIMEOUT);
+            if let Some(notify) = &send_notify {
+                notify();
+            }
         });
 
         // Production wiring (issue #646): the same sources the TS
