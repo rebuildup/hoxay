@@ -310,8 +310,13 @@ impl SidebarView {
         });
         // Workspace context menu — transient state set by a row's
         // secondary click; rendered after the column so `router` is
-        // free for the Focus item's navigate.
-        if let Some((anchor, mid, wsid)) = self.ws_menu.borrow().clone() {
+        // free for the Focus item's navigate. The `borrow().clone()` is
+        // hoisted into a `let` so the shared `Ref` drops before the
+        // menu body runs — an `if let` scrutinee temporary would live
+        // for the whole body and `borrow_mut` inside the menu's click
+        // handlers would panic (#1199).
+        let ws_menu_open = self.ws_menu.borrow().clone();
+        if let Some((anchor, mid, wsid)) = ws_menu_open {
             workspace_context_menu(
                 ui,
                 bridge,
@@ -330,7 +335,8 @@ impl SidebarView {
                 },
             );
         }
-        if let Some((anchor, mid)) = self.folder_menu.borrow().clone() {
+        let folder_menu_open = self.folder_menu.borrow().clone();
+        if let Some((anchor, mid)) = folder_menu_open {
             folder_context_menu(
                 ui,
                 bridge,
@@ -340,7 +346,8 @@ impl SidebarView {
                 self.folder_menu.clone(),
             );
         }
-        if let Some((anchor, m, wsid, pid)) = self.agent_menu.borrow().clone() {
+        let agent_menu_open = self.agent_menu.borrow().clone();
+        if let Some((anchor, m, wsid, pid)) = agent_menu_open {
             agent_context_menu(
                 ui,
                 bridge,
@@ -361,7 +368,8 @@ impl SidebarView {
         if let Some((anchor, props)) = self.hover_card.clone() {
             agent_hover_card(ui, anchor, &props, &mut self.cx);
         }
-        if let Some((m, wsid)) = self.confirm_close.borrow().clone() {
+        let confirm_close_open = self.confirm_close.borrow().clone();
+        if let Some((m, wsid)) = confirm_close_open {
             confirm_close_dialog(
                 ui,
                 bridge,
