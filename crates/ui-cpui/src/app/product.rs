@@ -246,8 +246,14 @@ impl App for ProductApp {
     /// `ui.custom` paint dispatch — terminal surfaces paint here on
     /// their host-assigned tags (issue #1006).
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
-        if tag == crate::grain::SIDEBAR_TAG || tag == crate::grain::CONTENT_TAG {
-            crate::grain::paint(frame, rect);
+        if tag == crate::grain::SIDEBAR_TAG {
+            crate::grain::paint(frame, rect, &[]);
+        } else if tag == crate::grain::CONTENT_TAG {
+            // Tiles under opaque terminal mounts are invisible — skip
+            // them so ambient frames don't pay the full-window blend
+            // (issue #1180).
+            let occluders = self.terminals.grain_occluders();
+            crate::grain::paint(frame, rect, &occluders);
         } else if tag == crate::components::sheet::SCRIM_TAG {
             crate::components::sheet::paint_scrim(frame, rect, self.scrim_color);
         } else {
@@ -366,7 +372,11 @@ impl App for ProductApp {
                         crate::grain::CONTENT_TAG,
                         cpui::Sizing::FILL,
                         cpui::Sizing::FILL,
-                        cpui::CustomOptions::new(),
+                        // The tile is static; theme/size changes already
+                        // force a full redraw, so a constant revision
+                        // keeps ambient frames from damaging the whole
+                        // window (issue #1180).
+                        cpui::CustomOptions::new().revision(0),
                     );
                     ui.column().fill().children(|ui| {
                     // Body: composed shell (#1006) — sidebar + canvas

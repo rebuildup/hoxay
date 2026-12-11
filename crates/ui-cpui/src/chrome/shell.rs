@@ -398,7 +398,7 @@ impl ToastState {
         // (issue #1171) nothing else guarantees frames while a toast
         // is mounted, so request repaints for the animation window.
         if !entries.is_empty() || !self.exit_started.is_empty() {
-            ui.request_repaint();
+            crate::components::ambient_repaint(ui);
         }
         if entries.is_empty() {
             self.cx.hovered_toasts.clear();
@@ -3733,7 +3733,7 @@ fn narrow_panel_sheet(
                 crate::components::sheet::SCRIM_TAG,
                 cpui::Sizing::FILL,
                 cpui::Sizing::FILL,
-                cpui::CustomOptions::new(),
+                cpui::CustomOptions::new().revision(0),
             );
             let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
             if r.clicked() {
