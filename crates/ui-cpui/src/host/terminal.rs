@@ -959,6 +959,25 @@ impl TerminalHost {
         self.mounts.get(pane_key).and_then(|m| m.attach.dead.clone())
     }
 
+    // ---- awaiting-input badge (issue #1248) ------------------------------
+
+    /// The mount's live input-wait prompt for the badge — the screen's
+    /// own words, refreshed by the surface on every `write`/`measure`.
+    pub fn awaiting_prompt(&self, pane_key: &str) -> Option<String> {
+        self.mounts
+            .get(pane_key)
+            .and_then(|m| m.attach.surface.awaiting_prompt().map(str::to_string))
+    }
+
+    /// "Send Enter" on the badge — `\r` down the attach
+    /// `terminal_input` channel, the same wire route keystrokes take
+    /// (Electron `sendEnter`, issue #651).
+    pub fn send_enter(&mut self, pane_key: &str) {
+        if let Some(m) = self.mounts.get_mut(pane_key) {
+            m.attach.send_input_bytes(b"\r");
+        }
+    }
+
     /// The custom-element tag for a pane mount, assigning one on first
     /// use. Called while rendering the pane interior.
     pub fn tag_for(&mut self, pane_key: &str) -> u32 {

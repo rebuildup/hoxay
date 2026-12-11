@@ -8,6 +8,7 @@ autobins = false
 description = "Product-intended Rust terminal core for herdr-t3 (issue #286): a faithful port of shared/ghostty/engine.ts + src/lib/ghostty/session.ts onto the native libghostty-vt C API. Runtime-agnostic — no Electron/DOM dependencies — so the same engine can later back the GPUI terminal surface."
 
 [dependencies]
+regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
