@@ -20,6 +20,7 @@ use serde_json::Value;
 use state_projections::report_copy::{self, ReportCandidate, ScrollbackInput};
 
 use crate::bridge_host::{BridgeHost, PluginCallSpec, RpcResultFrame};
+use crate::components::overlay::{aria_row, surface as aria_surface};
 use crate::local_storage::LocalStorage;
 use crate::terminal_host::TerminalHost;
 
@@ -414,6 +415,7 @@ pub fn render_overlay(
     ui: &mut cpui::Ui<'_>,
     session_rc: &Rc<RefCell<Option<PaneCopySession>>>,
 ) {
+    use cpui::accesskit::Role;
     use cpui::{CursorIcon, Key};
 
     let t = crate::tokens::tokens(ui.theme().is_dark());
@@ -460,6 +462,7 @@ pub fn render_overlay(
             .bg(t.background.alpha(0.6))
             .children(|ui| {
                 let mut cancelled = false;
+                aria_surface(ui, Role::Dialog, "Copy pane output", false, false, |ui| {
                 ui.column()
                     .w(672.0)
                     .max_h(card_max_h)
@@ -518,6 +521,7 @@ pub fn render_overlay(
                                         // Candidate rows — TS
                                         // `CandidateRow`: px-2 py-1.5
                                         // text-xs, selected bg-accent.
+                                        aria_surface(ui, Role::ListBox, "Candidates", true, false, |ui| {
                                         for (idx, c) in candidates.iter().enumerate() {
                                             let is_sel = {
                                                 let s = session_rc.borrow();
@@ -532,8 +536,7 @@ pub fn render_overlay(
                                             let source_label = c.source.as_str().to_string();
                                             let estimate = c.estimate;
                                             let cnotes: Vec<String> = c.notes.clone();
-                                            let (_, r) = ui
-                                                .row()
+                                            let (_, r) = aria_row(ui, Role::ListBoxOption, &c.label)
                                                 .w_fill()
                                                 .min_h(28.0)
                                                 .px(8.0)
@@ -655,8 +658,7 @@ pub fn render_overlay(
                                                         // slides; canonical
                                                         // `Switch` glyph.
                                                         let clean_now = clean;
-                                                        let (_, sr) = ui
-                                                            .row()
+                                                        let (_, sr) = aria_row(ui, Role::Switch, "clean copy")
                                                             .w(28.0)
                                                             .h(16.0)
                                                             .px(2.0)
@@ -689,6 +691,7 @@ pub fn render_overlay(
                                                                 sess.dialog.clean = !sess.dialog.clean;
                                                             }
                                                         }
+                                                        });
                                                     });
                                             });
                                         // Start/end pattern Inputs —
@@ -758,8 +761,7 @@ pub fn render_overlay(
                                 }
                                 ui.row().gap(8.0).children(|ui| {
                                 // Close — ghost sm.
-                                let (_, cr) = ui
-                                    .row()
+                                let (_, cr) = aria_row(ui, Role::Button, "Close")
                                     .h(30.0)
                                     .px(12.0)
                                     .items_center()
@@ -779,14 +781,14 @@ pub fn render_overlay(
                                 }
                                 // Copy — primary sm, disabled without a
                                 // candidate.
-                                let (_, br) = ui
-                                    .row()
+                                let (_, br) = aria_row(ui, Role::Button, "Copy")
                                     .h(30.0)
                                     .px(12.0)
                                     .items_center()
                                     .rounded(6.0)
                                     .when(has_candidate, |x| x.bg(t.primary))
                                     .when(!has_candidate, |x| x.opacity(0.5))
+                                    .disabled(!has_candidate)
                                     .children_with_response(|ui| {
                                         ui.text("Copy")
                                             .text_size(13.0)
@@ -802,6 +804,7 @@ pub fn render_overlay(
                                 });
                             });
                     });
+                });
                 // Escape closes like the TS dialog's onOpenChange.
                 if ui.input().keys.contains(&Key::Escape) {
                     cancelled = true;
