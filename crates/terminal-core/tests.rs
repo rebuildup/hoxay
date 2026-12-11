@@ -3,8 +3,8 @@
 //! differential scenarios assert, at the library level.
 
 use terminal_core::{
-    EngineColors, EngineKey, EngineMods, EngineMouse, GhosttySession, KeyAction, MouseAction,
-    MouseButton, Rgb, ScreenPoint, SessionCallbacks, SessionOptions, SessionWidths,
+    CursorStyle, EngineColors, EngineKey, EngineMods, EngineMouse, GhosttySession, KeyAction,
+    MouseAction, MouseButton, Rgb, ScreenPoint, SessionCallbacks, SessionOptions, SessionWidths,
     STYLE_BOLD, STYLE_INVERSE,
 };
 
@@ -87,6 +87,35 @@ fn sgr_mouse_and_bracketed_paste_encode() {
         .encode_key(&EngineKey { key: "ENTER".into(), mods: None, text: None, unshifted: None, action: None })
         .unwrap();
     assert_eq!(enter, b"\r");
+}
+
+/// DECSCUSR (`CSI Ps SP q`) drives the cursor visual style the
+/// renderer paints — #1016 residual. Params 0-2 block, 3-4 underline,
+/// 5-6 bar (odd = blinking); 0 also resets. Verified against real
+/// libghostty-vt through the FFI, the same path `feed` uses for pty
+/// output — what remains device-only is pixel output, covered by the
+/// scene tests' PaintOp mapping.
+#[test]
+fn decscusr_selects_cursor_style() {
+    let mut s = session(10, 3);
+    // `cursor_state` reads the last frame's render state — a frame pass
+    // must run between write and read, same as the real feed path.
+    let style = |s: &mut GhosttySession| {
+        s.frame_all(false, |_, _| {}).unwrap();
+        s.cursor_state().unwrap().style
+    };
+    for (param, want) in [
+        (0u8, CursorStyle::Block),
+        (1, CursorStyle::Block),
+        (2, CursorStyle::Block),
+        (3, CursorStyle::Underline),
+        (4, CursorStyle::Underline),
+        (5, CursorStyle::Bar),
+        (6, CursorStyle::Bar),
+    ] {
+        s.write(format!("\x1b[{param} q").as_bytes()).unwrap();
+        assert_eq!(style(&mut s), want, "DECSCUSR param {param}");
+    }
 }
 
 #[test]
@@ -428,3 +457,4 @@ fn engine_scrollback_byte_cap_bounds_history() {
         "sub-page byte cap must keep history near one page, got {small}"
     );
 }
+
