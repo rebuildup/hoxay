@@ -40,7 +40,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, openSync, closeSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { inspectChanges, digest, validateState, mergeInstallations, type Change, type InstallProvenance, type LayerState } from "../scope/check-cpui";
+import { inspectChanges, digest, validateState, mergeInstallations, revokeInstallations, type Change, type InstallProvenance, type LayerState } from "../scope/check-cpui";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const gitBytes = (...args: string[]) => execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
@@ -204,16 +204,19 @@ type Proposal = {
   base: string;
   head: string;
   mergeBase: string;
+  /** Owning PR number and review proof stamped onto every installed record (#1144). */
+  pr?: number;
+  reviewRef?: string;
   scopeApprovals: { path: string; baseBlob: string; hunkSha256: string; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
   contentApprovals: { path: string; baseBlob: string | null; headBlob: string | null; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
   productInputs: { path: string; reason: string; canonical: Canon[] }[];
   review: string[];
 };
 
-function propose(base: string, head: string): Proposal {
+function propose(base: string, head: string, meta: { pr?: number; reviewRef?: string } = {}): Proposal {
   const mergeBase = git("merge-base", base, head).trim();
   const changes = inspectChanges(base, head);
-  const proposal: Proposal = { base, head, mergeBase, scopeApprovals: [], contentApprovals: [], productInputs: [], review: [] };
+  const proposal: Proposal = { base, head, mergeBase, ...meta, scopeApprovals: [], contentApprovals: [], productInputs: [], review: [] };
 
   const declaredPaths = new Set(DECLARED_INPUTS.map((d) => d.path));
   for (const change of changes) {
@@ -284,6 +287,8 @@ function propose(base: string, head: string): Proposal {
 
 function verifyProposal(proposal: Proposal): string[] {
   const errors: string[] = [];
+  if (proposal.pr !== undefined && (!Number.isInteger(proposal.pr) || proposal.pr <= 0)) errors.push(`PROPOSAL_PR: invalid pr ${proposal.pr}`);
+  if (proposal.reviewRef !== undefined && (typeof proposal.reviewRef !== "string" || !proposal.reviewRef.trim() || proposal.reviewRef.length > 500)) errors.push("PROPOSAL_REVIEW: reviewRef must be a non-empty reference of at most 500 chars");
   const baseSha = git("rev-parse", "--verify", `${proposal.base}^{commit}`).trim();
   const headSha = git("rev-parse", "--verify", `${proposal.head}^{commit}`).trim();
   const mergeBase = git("merge-base", baseSha, headSha).trim();
@@ -418,7 +423,11 @@ function install(proposalPath: string, statePath: string): void {
   }
   const baseSha = git("rev-parse", "--verify", `${proposal.base}^{commit}`).trim();
   const headSha = git("rev-parse", "--verify", `${proposal.head}^{commit}`).trim();
-  const provenance: InstallProvenance = { base: baseSha, head: headSha, mergeBase: proposal.mergeBase };
+  const provenance: InstallProvenance = {
+    base: baseSha, head: headSha, mergeBase: proposal.mergeBase,
+    ...(proposal.pr !== undefined ? { pr: proposal.pr } : {}),
+    ...(proposal.reviewRef !== undefined ? { review: proposal.reviewRef } : {}),
+  };
   withStateLock(statePath, () => {
     const state = JSON.parse(readFileSync(statePath, "utf8")) as LayerState;
     const preErrors = validateState(state);
@@ -453,14 +462,83 @@ function install(proposalPath: string, statePath: string): void {
   });
 }
 
+/**
+ * Explicit reclamation for consumed/closed/revoked installs (#1144).
+ * Removes approval records whose provenance matches --head and/or --pr;
+ * product-input registrations additionally require --include-inputs so
+ * a routine approval revoke never silently drops protection coverage.
+ * The change reaches the trusted base only through the normal reviewed
+ * PR path, same as install.
+ */
+function revoke(args: string[]): void {
+  const [statePath, ...rest] = args;
+  let head: string | undefined;
+  let pr: number | undefined;
+  let includeInputs = false;
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i]!;
+    if (arg === "--head" && rest[i + 1] !== undefined) head = rest[++i];
+    else if (arg === "--pr" && rest[i + 1] !== undefined) pr = Number(rest[++i]);
+    else if (arg === "--include-inputs") includeInputs = true;
+    else {
+      console.error(`cpui-approvals: unknown revoke argument ${arg}`);
+      process.exit(2);
+    }
+  }
+  if (statePath === undefined || (head === undefined && pr === undefined)) {
+    console.error("usage: bun scripts/cpui/scope-approvals.ts revoke <state-file> --head <40-hex-sha> [--pr <n>] [--include-inputs]");
+    process.exit(2);
+  }
+  if (head !== undefined && !/^[0-9a-f]{40}$/.test(head)) {
+    console.error(`cpui-approvals: --head must be a full 40-char SHA (got: ${head})`);
+    process.exit(2);
+  }
+  if (pr !== undefined && (!Number.isInteger(pr) || pr <= 0)) {
+    console.error(`cpui-approvals: --pr must be a positive integer (got: ${pr})`);
+    process.exit(2);
+  }
+  withStateLock(statePath, () => {
+    const state = JSON.parse(readFileSync(statePath, "utf8")) as LayerState;
+    const preErrors = validateState(state);
+    if (preErrors.length) {
+      for (const e of preErrors) console.error(`cpui-approvals: ${e}`);
+      console.error("cpui-approvals: FAIL (existing state invalid; refusing to revoke)");
+      process.exitCode = 1;
+      return;
+    }
+    const { state: next, removed } = revokeInstallations(state, { head, pr }, { includeInputs });
+    const stateErrors = validateState(next);
+    if (stateErrors.length) {
+      for (const e of stateErrors) console.error(`cpui-approvals: ${e}`);
+      console.error(`cpui-approvals: FAIL (${stateErrors.length} problem(s))`);
+      process.exitCode = 1;
+      return;
+    }
+    const tmp = `${statePath}.tmp-${process.pid}`;
+    writeFileSync(tmp, JSON.stringify(next, null, 2) + "\n");
+    renameSync(tmp, statePath);
+    console.log(`cpui-approvals: revoked ${removed.scopeApprovals} scope / ${removed.contentApprovals} content / ${removed.productInputs} product-input records (head=${head ?? "*"} pr=${pr ?? "*"}) -> ${statePath}`);
+  });
+}
+
 const [cmd, ...args] = process.argv.slice(2);
-if (cmd === "propose" && args.length === 3) {
-  const proposal = propose(args[0]!, args[1]!);
+if (cmd === "propose" && args.length >= 3) {
+  const meta: { pr?: number; reviewRef?: string } = {};
+  for (let i = 3; i < args.length; i++) {
+    if (args[i] === "--pr" && args[i + 1] !== undefined) meta.pr = Number(args[++i]);
+    else if (args[i] === "--review" && args[i + 1] !== undefined) meta.reviewRef = args[++i];
+    else {
+      console.error(`cpui-approvals: unknown propose argument ${args[i]}`);
+      process.exit(2);
+    }
+  }
+  const proposal = propose(args[0]!, args[1]!, meta);
   writeFileSync(args[2]!, JSON.stringify(proposal, null, 2) + "\n");
   const manifest = [
     `# scope approval proposal`,
     ``,
     `base=${proposal.base} head=${proposal.head} mergeBase=${proposal.mergeBase}`,
+    `pr=${proposal.pr ?? "-"} review=${proposal.reviewRef ?? "-"}`,
     `scopeApprovals=${proposal.scopeApprovals.length} contentApprovals=${proposal.contentApprovals.length} productInputs=${proposal.productInputs.length}`,
     ``,
     `## review items`,
@@ -479,7 +557,9 @@ if (cmd === "propose" && args.length === 3) {
   console.log(manifest);
 } else if (cmd === "install" && args.length === 2) {
   install(args[0]!, args[1]!);
+} else if (cmd === "revoke") {
+  revoke(args);
 } else {
-  console.error("usage: bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json> | install <proposal.json> <state-file>");
+  console.error("usage: bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json> [--pr <n>] [--review <ref>] | install <proposal.json> <state-file> | revoke <state-file> --head <sha> [--pr <n>] [--include-inputs]");
   process.exit(2);
 }
