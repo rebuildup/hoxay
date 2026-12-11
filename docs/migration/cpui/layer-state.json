@@ -3496,6 +3496,174 @@
         "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
         "pr": 1164
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "09fc3f21022e9707bc15174e0fad8b0ca85a12f6",
+      "hunkSha256": "fb1c5e6d3e8624c19e99fff65a3e794935804fda12151e844b09308de6d302f2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "head": "9afb66044beadbcbc71c8b6df88e6f0ae655fb36",
+        "mergeBase": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "pr": 1172
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "09fc3f21022e9707bc15174e0fad8b0ca85a12f6",
+      "hunkSha256": "7a6beecc6ca763327821e473f08e1654c85cde1c9b6fc9e04f4826e530d550a7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "head": "9afb66044beadbcbc71c8b6df88e6f0ae655fb36",
+        "mergeBase": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "pr": 1172
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "09fc3f21022e9707bc15174e0fad8b0ca85a12f6",
+      "hunkSha256": "73c077aef964d3bd6439efe61ac07743acea89cc2c7799ccaa4b76466ee117fd",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "head": "9afb66044beadbcbc71c8b6df88e6f0ae655fb36",
+        "mergeBase": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "pr": 1172
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "09fc3f21022e9707bc15174e0fad8b0ca85a12f6",
+      "hunkSha256": "35320f5b60179749516f0009b6470884d287e2a92155764ca1d1b1329d159b29",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "head": "9afb66044beadbcbc71c8b6df88e6f0ae655fb36",
+        "mergeBase": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "pr": 1172
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "09fc3f21022e9707bc15174e0fad8b0ca85a12f6",
+      "hunkSha256": "fdf5b1784646c7a74c2386ccf0e7cc978313e8dc218fda991232cd6d7bd61fd3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "head": "9afb66044beadbcbc71c8b6df88e6f0ae655fb36",
+        "mergeBase": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "pr": 1172
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "09fc3f21022e9707bc15174e0fad8b0ca85a12f6",
+      "hunkSha256": "66fcdbdf3bc7d9736cbf27c1f1aa834885cb9742cce6bd3472617e4cf2139f0e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "head": "9afb66044beadbcbc71c8b6df88e6f0ae655fb36",
+        "mergeBase": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "pr": 1172
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "66f63889dc88f2688ffb1ae865cb5503e30ec4dd",
+      "hunkSha256": "4b5bb26880461152caf7bd89aa79296255b6f65b711c192ab334b2b2fb371e43",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "head": "9afb66044beadbcbc71c8b6df88e6f0ae655fb36",
+        "mergeBase": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "pr": 1172
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "08ba762c3a2cba994df56d112ea8928595f51355",
+      "hunkSha256": "524e4ccaa3f08c26b05a4e76ad7a52b21040a760b33bcd3e324fed74fe3b600e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "head": "9afb66044beadbcbc71c8b6df88e6f0ae655fb36",
+        "mergeBase": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "pr": 1172
+      }
     }
   ],
   "quarantine": {
@@ -3526,10 +3694,10 @@
         }
       ],
       "provenance": {
-        "base": "e4e96cc94fc278bd2e0de2274703a564c8149749",
-        "head": "43a62c4d75e38fd6a1474fcdcdab1c1cd3118dba",
-        "mergeBase": "4d86b9378e6f44582c4a3f16446f4c75555eb6ad",
-        "pr": 1164
+        "base": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "head": "9afb66044beadbcbc71c8b6df88e6f0ae655fb36",
+        "mergeBase": "7196aaf9aad31625b826fddbf808f222c6e7f521",
+        "pr": 1172
       }
     }
   ]
