@@ -55,15 +55,20 @@ const CANON_ROOT = /^(src\/|docs\/design\/)/;
 
 /**
  * Visual/structural canonical for CPUI product-shell hunks (ADR-0043,
- * #1309): the Pen node/variant → implementation → acceptance map.
- * `canonical-layout` approvals bind this spec in addition to the
- * Electron semantic sources; Electron sources remain the behavior
- * contract where Pen is silent.
+ * #1309/#1318): the Pen node/variant → implementation → acceptance map
+ * plus the actual Pen source. `canonical-layout` approvals bind both:
+ * the spec doc AND `hoxay-shell.pen` itself, so a Pen edit invalidates
+ * the approval even when the map document is untouched (the .pen git
+ * blob SHA is the content identity). Electron sources remain the
+ * behavior contract where Pen is silent. Non-visual categories
+ * (foundation etc.) never bind Pen evidence.
  */
 const PEN_CANONICAL = "docs/design/cpui/pen-canonical.md";
+const PEN_SOURCE = "docs/design/mockups/hoxay-shell.pen";
+const PEN_DOCS = [PEN_CANONICAL, PEN_SOURCE];
 const withPenCanonical = <T extends { category: Category; canonical: string[]; reason: string }>(cls: T): T =>
-  cls.category === "canonical-layout" && !cls.canonical.includes(PEN_CANONICAL)
-    ? { ...cls, canonical: [...cls.canonical, PEN_CANONICAL] }
+  cls.category === "canonical-layout"
+    ? { ...cls, canonical: [...cls.canonical, ...PEN_DOCS.filter((p) => !cls.canonical.includes(p))] }
     : cls;
 
 /**

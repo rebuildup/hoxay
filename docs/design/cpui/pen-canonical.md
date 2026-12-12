@@ -196,7 +196,7 @@ evidence.
 | Frozen surfaces (settings, usage, plugin surfaces, file/worktree panels, L2–L5/#1006) | frozen owners | Pen Panel Library rows are the target *when unfrozen*; no unfreeze by this program |
 | Integration/collection of final Pen-vs-capture evidence | **#1081** / **#1202** programs | per §10 axes on the integration candidate |
 | `JoPwB` count/action contradiction | maintainer design diff — #1315 | real-data contract wins until resolved |
-| Scope-gate classifier/evidence | **#1071** lineage (#1161, #1169) | `reuse`; classifier already accepts `pen-canonical.md` as canonical evidence |
+| Scope-gate classifier/evidence | **#1071** lineage (#1161, #1169) | `reuse`; `canonical-layout` approvals bind both `pen-canonical.md` and the `.pen` blob itself (#1318), so any Pen edit invalidates prior approvals |
 
 ## 10. Verification mechanism (new basis)
 
@@ -209,6 +209,13 @@ evidence.
    `execute({ uri, input: "Export(...)" })`. Headless `--export` cannot
    open schema-2.28 files on `@pen.dev/cli` 0.3.23. Record frame ID,
    Pen commit/blob, export digest.
+   The committed lossless WebP set in `docs/design/evidence/1303/`
+   plus `reference.json` is the reusable offline reference — no
+   Desktop/secret access needed to consume it.
+   `scripts/visual/pen-manifest.ts` (`build`/`verify`) derives and
+   re-checks the Pen content identity (git blob SHA + byte sha256 of
+   the `.pen`, per-export digests); `verify` is a ci.sh gate and fails
+   closed on any Pen edit or export tampering.
 2. **Candidate**: capture the real CPUI product window
    (`scripts/capture22/cpui.sh`, `scripts/matrix/capture-shell.sh`
    legs) at the same theme (`mode` dark/light), viewport, DPR, fixture
@@ -228,7 +235,15 @@ evidence.
    unlisted Panel Library state are evaluated on the integration
    candidate; ticket PRs evaluate their local slice. Averaging,
    fabricated UI, static-mockup-as-runtime PASS and unapproved design
-   edits are prohibited.
+   edits are prohibited. `scripts/visual/verdict.ts` is the
+   fail-closed judge (`classifyVerdict`): it accepts only fully
+   Pen-bound matching evidence and returns typed verdicts
+   (`accept`, `reject-mismatch`, `invalid-unbound`,
+   `invalid-stale-reference`, `invalid-state`,
+   `invalid-missing-evidence`, `invalid-spec`, `blocked-not-present`,
+   `blocked-review`, `invalid-old-basis`). Electron-only evidence is
+   `invalid-old-basis` — the old Electron-appearance basis can never
+   be visual acceptance (#1318 regression contract).
 5. **Scope-gate linkage**: `canonical` evidence entries in
    `layer-state.json` may cite `docs/design/` paths — this document
    and `docs/design/evidence/1303/manifest.json` qualify — so CPUI
