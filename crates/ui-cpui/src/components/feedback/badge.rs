@@ -103,7 +103,7 @@ fn variant_look(variant: &str, t: &Tokens, dark: bool) -> BadgeLook {
         "error" => BadgeLook {
             bg: Some(tint(t.destructive)),
             border: TRANSPARENT,
-            fg: t.destructive_foreground,
+            fg: t.error_foreground,
         },
         "info" => BadgeLook {
             bg: Some(tint(t.info)),
