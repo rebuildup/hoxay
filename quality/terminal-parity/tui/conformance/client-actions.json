@@ -541,7 +541,7 @@
       "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "tracked as defect #1287 — no in-app keybinding/help overlay; command palette partially covers discovery"
+        "fix in review PR #1317 — Electron help overlay + keybind registry + mod+/ chord; CPUI/GPUI legs pending; merges pending review"
       ],
       "native_verdict": "NOT_RUN"
     },
