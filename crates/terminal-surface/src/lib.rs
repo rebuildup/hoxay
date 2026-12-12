@@ -236,6 +236,10 @@ enum SurfaceChord {
     SelectAll,
     /// `adjust_selection` — selection-gated
     AdjustSelection(SelectionAdjust),
+    /// macOS send-text bindings (issue #1272): the chord writes literal
+    /// bytes to the pane, bypassing the key encoder — Ghostty's
+    /// `.text`/`.esc` binding values in the Darwin table
+    SendBytes(&'static [u8]),
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -2218,6 +2222,21 @@ impl<P: SessionProvider> SurfaceCore<P> {
                     "End" => return Some(SurfaceChord::ScrollViewportBottom),
                     "KeyJ" => return Some(SurfaceChord::ScrollToSelection),
                     "KeyA" => return Some(SurfaceChord::SelectAll),
+                    // `super+backspace` → \x15 kill-line (issue #1272).
+                    // `super+←/→` would be \x01/\x05 line start/end, but
+                    // hoxay claims ⌘+Arrow for `pane.focus_direction`
+                    // before the surface sees it — recorded conflict,
+                    // not bound here.
+                    "Backspace" => return Some(SurfaceChord::SendBytes(b"\x15")),
+                    _ => {}
+                }
+            }
+            // alt+←/→ sends ESC b/f — readline word jump (issue #1272);
+            // without the binding the encoder emits \x1b[1;3D/C instead
+            if only(false, false, true, false) {
+                match code {
+                    "ArrowLeft" => return Some(SurfaceChord::SendBytes(b"\x1bb")),
+                    "ArrowRight" => return Some(SurfaceChord::SendBytes(b"\x1bf")),
                     _ => {}
                 }
             }
@@ -2272,14 +2291,17 @@ impl<P: SessionProvider> SurfaceCore<P> {
         // `read_only` like the wheel path; selection ops are view state
         // like pointer selection, which is not gated.
         if let Some(chord) = self.surface_chord(input) {
-            let scroll_op = matches!(
+            // ops that write to the pane respect `read_only` like the
+            // wheel path; view-state ops (selection) are not gated
+            let pane_op = matches!(
                 chord,
                 SurfaceChord::ScrollPage { .. }
                     | SurfaceChord::ScrollViewportTop
                     | SurfaceChord::ScrollViewportBottom
                     | SurfaceChord::ScrollToSelection
+                    | SurfaceChord::SendBytes(_)
             );
-            if !(scroll_op && self.read_only) {
+            if !(pane_op && self.read_only) {
                 let mut consumed = true;
                 match chord {
                     SurfaceChord::ScrollPage { up } => {
@@ -2303,6 +2325,12 @@ impl<P: SessionProvider> SurfaceCore<P> {
                         let r = self.adjust_selection(dir);
                         consumed = r.value == Value::Bool(true);
                         effects.extend(r.effects);
+                    }
+                    // literal bytes bypass the key encoder, like
+                    // Ghostty's `.text`/`.esc` binding values; `emit`
+                    // still applies the `read_only` gate
+                    SurfaceChord::SendBytes(bytes) => {
+                        self.emit(bytes, &mut effects);
                     }
                 }
                 if consumed {

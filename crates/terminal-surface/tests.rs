@@ -1170,3 +1170,87 @@ fn read_only_gates_scroll_chords_but_not_selection() {
         .iter()
         .any(|e| matches!(e, SurfaceEffect::SelectionChange { text: Some(_) })));
 }
+
+/* ------------- issue #1272: macOS send-text keybinds ------------------ */
+
+fn key_alt(
+    code: &str,
+    key_name: &str,
+    shift: bool,
+    ctrl: bool,
+    alt: bool,
+    meta: bool,
+) -> terminal_surface::KeyInput {
+    let mut k = key(code, key_name, shift, ctrl, meta);
+    k.alt_key = alt;
+    if code == "Backspace" {
+        k.key_code = 8;
+    }
+    k
+}
+
+fn input_hexes(effects: &[SurfaceEffect]) -> Vec<String> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::Input { hex } => Some(hex.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn mac_send_text_chords_emit_literal_bytes() {
+    // Ghostty's Darwin `.text`/`.esc` bindings (Config.zig): alt+←/→ is
+    // ESC b/f (readline word jump), super+⌫ is \x15 (kill-line). The
+    // bytes bypass the key encoder entirely.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+
+    let left = c.key_down(&key_alt("ArrowLeft", "ArrowLeft", false, false, true, false));
+    assert!(prevent_default(&left.effects));
+    assert_eq!(input_hexes(&left.effects), vec!["1b62"]);
+
+    let right = c.key_down(&key_alt("ArrowRight", "ArrowRight", false, false, true, false));
+    assert_eq!(input_hexes(&right.effects), vec!["1b66"]);
+
+    let kill = c.key_down(&key_alt("Backspace", "Backspace", false, false, false, true));
+    assert!(prevent_default(&kill.effects));
+    assert_eq!(input_hexes(&kill.effects), vec!["15"]);
+}
+
+#[test]
+fn mac_send_text_chords_stay_off_other_platforms_and_modifiers() {
+    // The bindings live in Ghostty's Darwin table only: non-mac keeps
+    // the encoder's \x1b[1;3D and extra modifiers fall through too.
+    let mut linux = core(false, false, false);
+    linux.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut linux);
+    let r = linux.key_down(&key_alt("ArrowLeft", "ArrowLeft", false, false, true, false));
+    assert_eq!(input_hexes(&r.effects), vec!["1b5b313b3344"]);
+
+    // alt+shift+← is not the binding — the encoder still handles it
+    let mut mac = core_platform(false, false, false, true);
+    mac.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut mac);
+    let r = mac.key_down(&key_alt("ArrowLeft", "ArrowLeft", true, false, true, false));
+    assert_eq!(input_hexes(&r.effects), vec!["1b5b313b3444"]);
+
+    // super+←/→ would be \x01/\x05 in Ghostty, but hoxay claims
+    // ⌘+Arrow for pane.focus_direction before the surface sees it —
+    // the meta early-return keeps it a dead key, matching the app chord
+    let dead = mac.key_down(&key_alt("ArrowLeft", "ArrowLeft", false, false, false, true));
+    assert!(dead.effects.is_empty());
+}
+
+#[test]
+fn read_only_gates_send_text_chords() {
+    // Send-text ops write to the pane, so read_only suppresses them —
+    // the chord is not consumed and the key falls through like a wheel.
+    let mut c = core_platform(true, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.key_down(&key_alt("ArrowLeft", "ArrowLeft", false, false, true, false));
+    assert!(input_hexes(&r.effects).is_empty());
+}

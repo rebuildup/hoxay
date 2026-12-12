@@ -306,7 +306,10 @@ type SurfaceChord =
   /** `select_all` */
   | { type: "select_all" }
   /** `adjust_selection` — selection-gated */
-  | { type: "adjust_selection"; direction: SelectionAdjustDirection };
+  | { type: "adjust_selection"; direction: SelectionAdjustDirection }
+  /** macOS send-text bindings (issue #1272): literal bytes to the pane,
+   * bypassing the key encoder — Ghostty's `.text`/`.esc` values */
+  | { type: "send_bytes"; bytes: Uint8Array };
 
 /** pixel rect of the surface root, for client→cell conversion */
 export interface SurfaceRect {
@@ -1616,7 +1619,18 @@ export class SurfaceCore {
           case "End": return { type: "scroll_viewport_bottom" };
           case "KeyJ": return { type: "scroll_to_selection" };
           case "KeyA": return { type: "select_all" };
+          // `super+backspace` → \x15 kill-line (issue #1272).
+          // `super+←/→` would be \x01/\x05 line start/end, but hoxay
+          // claims ⌘+Arrow for `pane.focus_direction` before the surface
+          // sees it — recorded conflict, not bound here.
+          case "Backspace": return { type: "send_bytes", bytes: new Uint8Array([0x15]) };
         }
+      }
+      // alt+←/→ sends ESC b/f — readline word jump (issue #1272);
+      // without the binding the encoder emits \x1b[1;3D/C instead
+      if (only(false, false, true, false)) {
+        if (code === "ArrowLeft") return { type: "send_bytes", bytes: new Uint8Array([0x1b, 0x62]) };
+        if (code === "ArrowRight") return { type: "send_bytes", bytes: new Uint8Array([0x1b, 0x66]) };
       }
       // shift+arrows/page/home/end adjust the selection — shared with
       // the non-mac table below
@@ -1668,12 +1682,15 @@ export class SurfaceCore {
     // like pointer selection, which is not gated.
     const chord = this.surfaceChord(input);
     if (chord) {
-      const scrollOp =
+      // ops that write to the pane respect `readOnly` like the wheel
+      // path; view-state ops (selection) are not gated
+      const paneOp =
         chord.type === "scroll_page" ||
         chord.type === "scroll_viewport_top" ||
         chord.type === "scroll_viewport_bottom" ||
-        chord.type === "scroll_to_selection";
-      if (!(scrollOp && this.readOnly)) {
+        chord.type === "scroll_to_selection" ||
+        chord.type === "send_bytes";
+      if (!(paneOp && this.readOnly)) {
         let consumed = true;
         switch (chord.type) {
           case "scroll_page":
@@ -1700,6 +1717,12 @@ export class SurfaceCore {
             effects.push(...r.effects);
             break;
           }
+          // literal bytes bypass the key encoder, like Ghostty's
+          // `.text`/`.esc` binding values; `emit` still applies the
+          // `readOnly` gate
+          case "send_bytes":
+            this.emit(chord.bytes, effects);
+            break;
         }
         if (consumed) {
           effects.push({ type: "prevent_default" });

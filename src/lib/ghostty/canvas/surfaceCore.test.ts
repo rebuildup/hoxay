@@ -337,7 +337,7 @@ describe("surface core: commit settle on release during scroll flush (issue #639
 
 import type { KeyInput } from "./surfaceCore.ts";
 
-function key(code: string, k: string, mods: Partial<Pick<KeyInput, "shiftKey" | "ctrlKey" | "metaKey">> = {}): KeyInput {
+function key(code: string, k: string, mods: Partial<Pick<KeyInput, "shiftKey" | "ctrlKey" | "altKey" | "metaKey">> = {}): KeyInput {
   return {
     code,
     key: k,
@@ -345,10 +345,14 @@ function key(code: string, k: string, mods: Partial<Pick<KeyInput, "shiftKey" | 
     repeat: false,
     shiftKey: mods.shiftKey ?? false,
     ctrlKey: mods.ctrlKey ?? false,
-    altKey: false,
+    altKey: mods.altKey ?? false,
     metaKey: mods.metaKey ?? false,
     isComposing: false,
   };
+}
+
+function inputs(effects: SurfaceEffect[]): string[] {
+  return effects.flatMap((e) => (e.type === "input" ? [e.hex] : []));
 }
 
 function viewportRequests(effects: SurfaceEffect[]): number[] {
@@ -459,5 +463,65 @@ describe("surface core: keyboard scroll/selection chords (issue #1255)", () => {
     const all = core.selectAll();
     expect(changes(all.effects)).toEqual(["l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"]);
     session.dispose();
+  });
+});
+
+/* ---------------- issue #1272: macOS send-text keybinds ----------------- */
+
+describe("surface core: macOS send-text chords (issue #1272)", () => {
+  async function makeMacCore(readOnly = false): Promise<{ core: SurfaceCore; session: GhosttySession }> {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+      readOnly,
+    });
+    core.write("l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    core.measure({ hostWidth: 200, hostHeight: 120, advance: 10, probeLineHeight: 20, dpr: 1 });
+    return { core, session };
+  }
+
+  it("alt+arrows emit ESC b/f and super+backspace emits \\x15", async () => {
+    const { core, session } = await makeMacCore();
+    // Ghostty's Darwin `.esc` bindings: ESC b / ESC f — readline word jump
+    const left = core.keyDown(key("ArrowLeft", "ArrowLeft", { altKey: true }));
+    expect(prevented(left.effects)).toBe(true);
+    expect(inputs(left.effects)).toEqual(["1b62"]);
+    const right = core.keyDown(key("ArrowRight", "ArrowRight", { altKey: true }));
+    expect(inputs(right.effects)).toEqual(["1b66"]);
+    // `.text` binding: super+⌫ → \x15 kill-line
+    const kill = core.keyDown(key("Backspace", "Backspace", { metaKey: true }));
+    expect(prevented(kill.effects)).toBe(true);
+    expect(inputs(kill.effects)).toEqual(["15"]);
+    session.dispose();
+  });
+
+  it("bindings stay off other platforms, extra modifiers and read_only", async () => {
+    // non-mac keeps the encoder's \x1b[1;3D
+    const { core: linux, session: s1 } = await makeCore();
+    const r = linux.keyDown(key("ArrowLeft", "ArrowLeft", { altKey: true }));
+    expect(inputs(r.effects)).toEqual(["1b5b313b3344"]);
+    s1.dispose();
+
+    const { core: mac, session: s2 } = await makeMacCore();
+    // alt+shift+← is not the binding — the encoder handles it
+    const shifted = mac.keyDown(key("ArrowLeft", "ArrowLeft", { altKey: true, shiftKey: true }));
+    expect(inputs(shifted.effects)).toEqual(["1b5b313b3444"]);
+    // super+←/→ would be \x01/\x05 in Ghostty, but hoxay claims
+    // ⌘+Arrow for pane.focus_direction first — dead key, no effects
+    const dead = mac.keyDown(key("ArrowLeft", "ArrowLeft", { metaKey: true }));
+    expect(dead.effects).toEqual([]);
+    s2.dispose();
+
+    const { core: ro, session: s3 } = await makeMacCore(true);
+    const gated = ro.keyDown(key("ArrowLeft", "ArrowLeft", { altKey: true }));
+    expect(inputs(gated.effects)).toEqual([]);
+    s3.dispose();
   });
 });

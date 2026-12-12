@@ -340,6 +340,143 @@
       }
     },
     {
+      "op": "surface_key_down",
+      "input": {
+        "code": "ArrowLeft",
+        "key": "ArrowLeft",
+        "key_code": 37,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": true,
+        "meta": false,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "input",
+              "hex": "1b62"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "ArrowRight",
+        "key": "ArrowRight",
+        "key_code": 39,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": true,
+        "meta": false,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "input",
+              "hex": "1b66"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "Backspace",
+        "key": "Backspace",
+        "key_code": 8,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "input",
+              "hex": "15"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "ArrowLeft",
+        "key": "ArrowLeft",
+        "key_code": 37,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "ArrowLeft",
+        "key": "ArrowLeft",
+        "key_code": 37,
+        "repeat": false,
+        "shift": true,
+        "ctrl": false,
+        "alt": true,
+        "meta": false,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "prevent_default"
+            },
+            {
+              "type": "input",
+              "hex": "1b5b313b3444"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
       "op": "surface_dispose",
       "input": {},
       "expect": {
