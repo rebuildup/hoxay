@@ -480,3 +480,97 @@ fn terminal_settings_sync_skips_unchanged_renders() {
         "one settings change pushes once per mounted terminal"
     );
 }
+
+/// Issue #1281: Diagnostics ▸ "Reload herdr config" fires
+/// `server.reload_config` through the `cfg-N` correlation and renders
+/// the `ConfigReload` report (status + diagnostics) under the row.
+#[test]
+fn settings_diagnostics_config_reload() {
+    let mut cx = TestAppContext::single();
+    let (view, vcx) = mount(&mut cx);
+    redraw(vcx);
+
+    vcx.simulate_keystrokes(palette_chord());
+    redraw(vcx);
+    click_selector(vcx, "palette.action.settings");
+    redraw(vcx);
+    click_selector(vcx, "settings.nav.diagnostics");
+    redraw(vcx);
+
+    assert!(vcx
+        .debug_bounds(sel("settings.row.setting-config-reload"))
+        .is_some());
+    view.read_with(&vcx.cx, |v, _| {
+        assert_eq!(v.config_reload_state(), (false, None, vec![], None));
+    });
+
+    // Click Reload — fixture mounts have no bridge, so the frame is a
+    // no-op but the pending correlation + loading state still arm.
+    click_selector(vcx, "settings.config-reload.button");
+    redraw(vcx);
+    let pending = view.read_with(&vcx.cx, |v, _| {
+        assert!(v.config_reload_state().0, "reload must be in-flight");
+        v.config_reload_pending_id().expect("cfg- id armed")
+    });
+    assert!(pending.starts_with("cfg-"));
+
+    // Inject the herdr `ResponseResult::ConfigReload` payload.
+    vcx.update(|_window, app| {
+        view.update(app, |v, cx| {
+            v.inject_config_reload_result(
+                &pending,
+                true,
+                Some(json!({
+                    "type": "config_reload",
+                    "status": "partial",
+                    "diagnostics": ["sound: unknown key ignored", "theme: applied"],
+                })),
+                None,
+                cx,
+            );
+        });
+    });
+    redraw(vcx);
+    view.read_with(&vcx.cx, |v, _| {
+        let (loading, status, diagnostics, error) = v.config_reload_state();
+        assert!(!loading);
+        assert_eq!(status.as_deref(), Some("partial"));
+        assert_eq!(
+            diagnostics,
+            vec![
+                "sound: unknown key ignored".to_string(),
+                "theme: applied".to_string()
+            ]
+        );
+        assert_eq!(error, None);
+    });
+    assert!(vcx
+        .debug_bounds(sel("settings.config-reload.diagnostics"))
+        .is_some());
+
+    // A transport-level failure surfaces as the error line, not a
+    // status badge.
+    click_selector(vcx, "settings.config-reload.button");
+    redraw(vcx);
+    let pending2 = view.read_with(&vcx.cx, |v, _| {
+        v.config_reload_pending_id().expect("cfg- id re-armed")
+    });
+    vcx.update(|_window, app| {
+        view.update(app, |v, cx| {
+            v.inject_config_reload_result(
+                &pending2,
+                false,
+                None,
+                Some(json!({"code": "rpc_error", "message": "server unreachable"})),
+                cx,
+            );
+        });
+    });
+    redraw(vcx);
+    view.read_with(&vcx.cx, |v, _| {
+        let (loading, status, _, error) = v.config_reload_state();
+        assert!(!loading);
+        assert_eq!(status, None);
+        assert_eq!(error.as_deref(), Some("server unreachable"));
+    });
+}

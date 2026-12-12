@@ -56,13 +56,18 @@ import {
 import {
   fetchHealth,
   getLoginItem,
+  LOCAL_MACHINE,
   machineConnect,
   machineDisconnect,
   machineUpdate,
   setLoginItem,
   type LoginItemState,
 } from "~/lib/client/api.ts";
-import type { HealthResponse, MachineInfo } from "../../../shared/protocol.ts";
+import type {
+  ConfigReloadResult,
+  HealthResponse,
+  MachineInfo,
+} from "../../../shared/protocol.ts";
 import type { BridgeConnection } from "../bridge/connection.ts";
 import {
   getAppearanceMode,
@@ -104,7 +109,11 @@ import {
 } from "~/lib/animate/visibleAnimation.ts";
 import { MachineDialog, type MachineDialogState } from "~/components/dialogs/MachineDialog.tsx";
 import { ThemeModeTiles } from "~/components/ThemeModeTiles.tsx";
-import { machineListOf, useBridgeState } from "../bridge/connection.ts";
+import {
+  callRpc,
+  machineListOf,
+  useBridgeState,
+} from "../bridge/connection.ts";
 import { closeSettings, navigate, settingsHash, useRoute } from "../nav/router.ts";
 
 const SECTIONS = [
@@ -138,6 +147,7 @@ const SETTING_SEARCH: { anchor: string; label: string; section: SectionId; terms
   { anchor: "setting-ghostty-engine", label: "Ghostty engine", section: "diagnostics", terms: "wasm libghostty status" },
   { anchor: "setting-app-version", label: "App version", section: "diagnostics", terms: "build version commit" },
   { anchor: "setting-motion-gate", label: "Motion visibility gate", section: "diagnostics", terms: "animation spinner working motion visibility reduced report" },
+  { anchor: "setting-config-reload", label: "Reload herdr config", section: "diagnostics", terms: "config reload server restart pick up changes" },
   { anchor: "setting-about-app", label: "hoxay", section: "about", terms: "version about" },
   { anchor: "setting-license", label: "License", section: "about", terms: "mit license notices" },
 ];
@@ -232,6 +242,15 @@ export interface SettingsSectionState {
   healthError: string | null;
   ghosttyEngine: GhosttyEngineStatus;
   motionDiagCopied: boolean;
+  /** `server.reload_config` probe state (issue #1281). */
+  configReload: ConfigReloadState;
+}
+
+/** Last `server.reload_config` outcome for the Diagnostics row. */
+export interface ConfigReloadState {
+  loading: boolean;
+  report: ConfigReloadResult | null;
+  error: string | null;
 }
 
 /** Mutation callbacks the modal and section views fire; the container
@@ -256,6 +275,8 @@ export interface SettingsSectionActions {
   onMachineDialog: (state: MachineDialogState) => void;
   onRefreshHealth: () => void;
   onCopyMotionDiag: () => void;
+  /** Fire `server.reload_config` for the local herdr server. */
+  onConfigReload: () => void;
 }
 
 /** `machineConnectAction` minus the `run` closure — the view renders
@@ -623,7 +644,14 @@ export function DiagnosticsSectionView({
   state: SettingsSectionState;
   actions: SettingsSectionActions;
 }) {
-  const { bridgeConnection, health, healthError, ghosttyEngine, motionDiagCopied } = state;
+  const {
+    bridgeConnection,
+    health,
+    healthError,
+    ghosttyEngine,
+    motionDiagCopied,
+    configReload,
+  } = state;
   return (
     <div className="flex flex-col gap-8">
       <SettingsSection
@@ -707,6 +735,55 @@ export function DiagnosticsSectionView({
             {motionDiagCopied ? "Copied" : "Copy report"}
           </Button>
         </SettingsRow>
+        <SettingsRow
+          anchor="setting-config-reload"
+          label="Reload herdr config"
+          description="Re-read herdr server configuration from disk and apply it live."
+        >
+          <StatusBadge
+            status={
+              configReload.loading
+                ? "neutral"
+                : configReload.error || configReload.report?.status === "failed"
+                  ? "error"
+                  : configReload.report?.status === "partial"
+                    ? "warning"
+                    : configReload.report?.status === "applied"
+                      ? "ok"
+                      : "neutral"
+            }
+            size="sm"
+          >
+            {configReload.loading
+              ? "Reloading…"
+              : configReload.error
+                ? "Error"
+                : configReload.report
+                  ? configReload.report.status
+                  : "Idle"}
+          </StatusBadge>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={configReload.loading}
+            onClick={actions.onConfigReload}
+          >
+            Reload
+          </Button>
+        </SettingsRow>
+        {configReload.error ||
+        (configReload.report && configReload.report.diagnostics.length > 0) ? (
+          <div className="flex flex-col gap-1 px-3 py-2.5 sm:px-4">
+            {configReload.error ? (
+              <p className="text-xs text-destructive">{configReload.error}</p>
+            ) : null}
+            {configReload.report?.diagnostics.slice(0, 6).map((line, i) => (
+              <p key={i} className="text-xs text-muted-foreground">
+                {line}
+              </p>
+            ))}
+          </div>
+        ) : null}
       </SettingsSection>
     </div>
   );
@@ -1139,6 +1216,11 @@ export function SettingsModal() {
   const { health, error: healthError, refresh: refreshHealth } = useHealth();
   const ghosttyEngine = useGhosttyEngine();
   const [motionDiagCopied, setMotionDiagCopied] = useState(false);
+  const [configReload, setConfigReload] = useState<ConfigReloadState>({
+    loading: false,
+    report: null,
+    error: null,
+  });
   useEffect(() => {
     let alive = true;
     void getLoginItem().then((state) => {
@@ -1185,6 +1267,7 @@ export function SettingsModal() {
     healthError,
     ghosttyEngine,
     motionDiagCopied,
+    configReload,
   };
 
   const actions: SettingsSectionActions = {
@@ -1232,6 +1315,20 @@ export function SettingsModal() {
         })
         .catch(() => {});
     },
+    onConfigReload: () => {
+      setConfigReload((s) => ({ ...s, loading: true, error: null }));
+      callRpc<ConfigReloadResult>(LOCAL_MACHINE, "server.reload_config")
+        .then((report) =>
+          setConfigReload({ loading: false, report, error: null }),
+        )
+        .catch((e: unknown) =>
+          setConfigReload({
+            loading: false,
+            report: null,
+            error: e instanceof Error ? e.message : String(e),
+          }),
+        );
+    },
   };
 
   return (
@@ -1275,6 +1372,8 @@ export interface SettingsModalFixtureProps {
   health?: HealthResponse | null;
   healthError?: string | null;
   ghosttyEngine?: GhosttyEngineStatus;
+  /** `server.reload_config` display state seed (issue #1281). */
+  configReload?: ConfigReloadState;
   machineDialog?: MachineDialogState | null;
   titlebarHeight?: number;
 }
@@ -1302,6 +1401,7 @@ export function SettingsModalFixture({
   health = null,
   healthError = null,
   ghosttyEngine = "idle",
+  configReload: configReloadProp,
   machineDialog: machineDialogProp = null,
   titlebarHeight = 0,
 }: SettingsModalFixtureProps) {
@@ -1350,6 +1450,11 @@ export function SettingsModalFixture({
     healthError,
     ghosttyEngine,
     motionDiagCopied,
+    configReload: configReloadProp ?? {
+      loading: false,
+      report: null,
+      error: null,
+    },
   };
 
   const actions: SettingsSectionActions = {
@@ -1389,6 +1494,7 @@ export function SettingsModalFixture({
         })
         .catch(() => {});
     },
+    onConfigReload: () => {},
   };
 
   return (

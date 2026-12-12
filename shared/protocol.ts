@@ -327,6 +327,15 @@ export interface SessionResponse {
   snapshot: SessionSnapshot;
 }
 
+/** herdr `ConfigReloadStatus` — `server.reload_config` outcome (issue #1281). */
+export type ConfigReloadStatus = "applied" | "partial" | "failed";
+
+/** `server.reload_config` result — `ResponseResult::ConfigReload`. */
+export interface ConfigReloadResult {
+  status: ConfigReloadStatus;
+  diagnostics: string[];
+}
+
 /**
  * A connectable herdr endpoint as the bridge sees it: `local` is this
  * machine's herdr socket; every other id is a saved SSH machine from
@@ -639,6 +648,7 @@ export const RPC_METHODS = [
   "worktree.create",
   "worktree.open",
   "worktree.remove",
+  "server.reload_config",
 ] as const;
 
 export type RpcMethod = (typeof RPC_METHODS)[number];

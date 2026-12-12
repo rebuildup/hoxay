@@ -22,6 +22,7 @@ describe("RPC_METHODS allow-list (issue #113)", () => {
       "worktree.open",
       "worktree.remove",
       "pane.send_input",
+      "server.reload_config",
     ]) {
       expect(isRpcMethod(method)).toBe(true);
     }
@@ -35,7 +36,6 @@ describe("RPC_METHODS allow-list (issue #113)", () => {
       "agent.send_keys",
       "agent.view.set",
       "popup.close",
-      "server.reload_config",
     ]) {
       expect(isRpcMethod(method)).toBe(false);
     }

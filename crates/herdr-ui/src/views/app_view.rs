@@ -343,6 +343,11 @@ pub struct AppView {
     /// on the pane and cell that asked for it (the TS `link.token`
     /// staleness guard).
     link_resolve_pending: HashMap<String, (String, i64, i64)>,
+    /// `server.reload_config` probe state (issue #1281) — mirrors the
+    /// TS `ConfigReloadState`; `config_reload_id` is the in-flight
+    /// `cfg-N` `rpc_with_id` correlation consumed by `poll_bridge`.
+    config_reload: ConfigReloadView,
+    config_reload_id: Option<String>,
     /// URLs `pane.link.activate` returned — `poll_bridge` has no `cx`,
     /// so the poll callers (`spawn_poll`, `poll_once`) drain this and
     /// open each through `App::open_url` (the TS `window.open`).
@@ -783,6 +788,16 @@ struct ScriptRowSpec<'a> {
     can_run: bool,
 }
 
+
+/// `server.reload_config` probe state (issue #1281) — the GPUI
+/// counterpart of the TS `ConfigReloadState` in `SettingsModal.tsx`.
+#[derive(Default)]
+struct ConfigReloadView {
+    loading: bool,
+    status: Option<String>,
+    diagnostics: Vec<String>,
+    error: Option<String>,
+}
 
 /// What an in-flight dialog-suite request id resolves to — the
 /// `rpc_result` router in [`AppView::handle_dialog_result`]. Kinds
@@ -1293,6 +1308,8 @@ impl AppView {
             dialog_pending: HashMap::new(),
             dialog_seq: 0,
             link_resolve_pending: HashMap::new(),
+            config_reload: ConfigReloadView::default(),
+            config_reload_id: None,
             link_open_urls: Vec::new(),
             dialog_field: 0,
             pending_refocus: false,
@@ -2879,6 +2896,12 @@ impl AppView {
                 link_regions_changed |= self.handle_link_rpc_result(&result);
                 continue;
             }
+            // `server.reload_config` correlation (issue #1281): `cfg-`
+            // ids never reach the worktree index or `machine_errors`.
+            if result.id.starts_with("cfg-") {
+                self.handle_config_reload_result(&result);
+                continue;
+            }
             // Only `ok` results feed the worktree cache — failures are
             // already surfaced via `machine_errors` (non-git cwds are a
             // normal miss, matching the TS `.catch` parity).
@@ -3281,6 +3304,123 @@ impl AppView {
             }
         }
         false
+    }
+
+    /// Fire `server.reload_config` for the content machine (issue
+    /// #1281) — the Diagnostics row's Reload button. Correlated through
+    /// a `cfg-N` id so `poll_bridge` routes the `ConfigReload` report
+    /// back into `config_reload` instead of `machine_errors`.
+    fn request_config_reload(&mut self, cx: &mut Context<Self>) {
+        if self.config_reload.loading {
+            return;
+        }
+        self.dialog_seq += 1;
+        let id = format!("cfg-{}", self.dialog_seq);
+        let machine = self.content_machine();
+        if let DataSource::Live(bridge) = &self.data {
+            let _ = bridge.rpc_with_id(
+                &machine,
+                "server.reload_config",
+                serde_json::json!({}),
+                &id,
+            );
+        }
+        self.config_reload_id = Some(id);
+        self.config_reload = ConfigReloadView {
+            loading: true,
+            ..ConfigReloadView::default()
+        };
+        cx.notify();
+    }
+
+    /// Route one `cfg-N` `rpc_result` into the Diagnostics probe state
+    /// (issue #1281). The herdr `ResponseResult::ConfigReload` payload
+    /// is `{type:"config_reload", status, diagnostics}` — the TS leg
+    /// reads the same top-level fields.
+    fn handle_config_reload_result(
+        &mut self,
+        result: &crate::bridge_host::RpcResultFrame,
+    ) {
+        if self.config_reload_id.as_deref() != Some(result.id.as_str()) {
+            return;
+        }
+        self.config_reload_id = None;
+        if !result.ok {
+            self.config_reload = ConfigReloadView {
+                loading: false,
+                status: None,
+                diagnostics: Vec::new(),
+                error: Some(
+                    result
+                        .error
+                        .as_ref()
+                        .and_then(|e| e.get("message"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("reload failed")
+                        .to_string(),
+                ),
+            };
+            return;
+        }
+        let payload = result.result.clone().unwrap_or(Value::Null);
+        self.config_reload = ConfigReloadView {
+            loading: false,
+            status: payload
+                .get("status")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            diagnostics: payload
+                .get("diagnostics")
+                .and_then(Value::as_array)
+                .map(|lines| {
+                    lines
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            error: None,
+        };
+    }
+
+    /// Diagnostics `server.reload_config` probe state — tests assert
+    /// the badge/report fields after a click + injected `rpc_result`.
+    pub fn config_reload_state(
+        &self,
+    ) -> (bool, Option<String>, Vec<String>, Option<String>) {
+        (
+            self.config_reload.loading,
+            self.config_reload.status.clone(),
+            self.config_reload.diagnostics.clone(),
+            self.config_reload.error.clone(),
+        )
+    }
+
+    /// In-flight `cfg-N` correlation id — tests feed the matching
+    /// `inject_config_reload_result` call.
+    pub fn config_reload_pending_id(&self) -> Option<String> {
+        self.config_reload_id.clone()
+    }
+
+    /// Test hook — feed one `cfg-N` `rpc_result` through the same
+    /// routing `poll_bridge` uses (fixture mounts have no bridge).
+    pub fn inject_config_reload_result(
+        &mut self,
+        id: &str,
+        ok: bool,
+        result: Option<Value>,
+        error: Option<Value>,
+        cx: &mut Context<Self>,
+    ) {
+        self.handle_config_reload_result(&crate::bridge_host::RpcResultFrame {
+            id: id.to_string(),
+            machine: String::new(),
+            ok,
+            result,
+            error,
+        });
+        cx.notify();
     }
 
     /// Mount/detach/subscribe pane terminals to match the current
@@ -29448,7 +29588,7 @@ impl AppView {
     /// host cannot measure (herdr health endpoint, WASM engine probe,
     /// motion-visibility report) are either mapped to honest
     /// equivalents or omitted (documented in the PR).
-    fn settings_diagnostics(&self, p: &Palette, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn settings_diagnostics(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let mut group = self.settings_group(p, "Diagnostics");
 
         // Bridge — connection state derived from the shell model.
@@ -29533,6 +29673,74 @@ impl AppView {
                 .text_color(p.muted_foreground)
                 .child(env!("CARGO_PKG_VERSION").to_string()),
         ));
+
+        // Reload herdr config (issue #1281) — `server.reload_config`
+        // on the content machine; badge mirrors the last report,
+        // diagnostics render under the row like the TS fixture.
+        let reload = &self.config_reload;
+        let (reload_tone, reload_label) = if reload.loading {
+            (StatusTone::Neutral, "Reloading…".to_string())
+        } else if reload.error.is_some() || reload.status.as_deref() == Some("failed") {
+            (StatusTone::Error, "Error".to_string())
+        } else {
+            match reload.status.as_deref() {
+                Some("applied") => (StatusTone::Success, "applied".to_string()),
+                Some("partial") => (StatusTone::Warning, "partial".to_string()),
+                Some(other) => (StatusTone::Error, other.to_string()),
+                None => (StatusTone::Neutral, "Idle".to_string()),
+            }
+        };
+        group = group.child(self.settings_row(
+            p,
+            "setting-config-reload",
+            "Reload herdr config",
+            "Re-read herdr server configuration from disk and apply it live.",
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .child(
+                    Badge::new("settings.config-reload.status", reload_label)
+                        .variant(badge_variant(reload_tone))
+                        .size(ui_kit::primitives::BadgeSize::Sm)
+                        .render(p),
+                )
+                .child(
+                    Button::new("settings.config-reload", "Reload")
+                        .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::Sm)
+                        .disabled(reload.loading)
+                        .on_click(cx.listener(|view, _ev, _win, cx| {
+                            view.request_config_reload(cx);
+                        }))
+                        .render(p, false, false)
+                        .debug_selector(|| "settings.config-reload.button".to_string()),
+                ),
+        ));
+        if reload.error.is_some() || !reload.diagnostics.is_empty() {
+            let lines: Vec<String> = reload
+                .error
+                .iter()
+                .cloned()
+                .chain(reload.diagnostics.iter().take(6).cloned())
+                .collect();
+            group = group.child(
+                div()
+                    .id("settings.config-reload.diagnostics")
+                    .debug_selector(|| "settings.config-reload.diagnostics".to_string())
+                    .px(px(16.0))
+                    .py(px(10.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.0))
+                    .children(lines.into_iter().map(|line| {
+                        div()
+                            .text_size(px(12.0))
+                            .text_color(p.muted_foreground)
+                            .child(line)
+                    })),
+            );
+        }
 
         div().flex().flex_col().gap(px(32.0)).child(group)
     }
