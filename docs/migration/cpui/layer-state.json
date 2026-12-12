@@ -10651,6 +10651,167 @@
         "mergeBase": "3e93659d6452f88e03bc37a4a55d73594f199e56",
         "pr": 1300
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "0030bd45a140af51a8adc0153206299c8b6f918c",
+      "hunkSha256": "1dbae5947ae49e3e21886ceef45e5a7578cdca1eec9ae9c033260a9dd71a765a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fbae8681e5152794193824ea56489941cc317361",
+        "head": "bb7dee8fefcfe05f9ec6dabb9e2146a9caec6424",
+        "mergeBase": "fbae8681e5152794193824ea56489941cc317361",
+        "pr": 1342
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "0030bd45a140af51a8adc0153206299c8b6f918c",
+      "hunkSha256": "2693cca384faa307640dd25dbb14608e92a330d9690dc4d3bcec953572242fae",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fbae8681e5152794193824ea56489941cc317361",
+        "head": "bb7dee8fefcfe05f9ec6dabb9e2146a9caec6424",
+        "mergeBase": "fbae8681e5152794193824ea56489941cc317361",
+        "pr": 1342
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "0030bd45a140af51a8adc0153206299c8b6f918c",
+      "hunkSha256": "c46ef478d9fc18d36eabab8e4f7dc6b1b42122a9beabdd361d03d3845ce47761",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fbae8681e5152794193824ea56489941cc317361",
+        "head": "bb7dee8fefcfe05f9ec6dabb9e2146a9caec6424",
+        "mergeBase": "fbae8681e5152794193824ea56489941cc317361",
+        "pr": 1342
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "0030bd45a140af51a8adc0153206299c8b6f918c",
+      "hunkSha256": "aa56cf52591d99f79182ab6b062658ad6419369d7f57b5e090d1957453401b7b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fbae8681e5152794193824ea56489941cc317361",
+        "head": "bb7dee8fefcfe05f9ec6dabb9e2146a9caec6424",
+        "mergeBase": "fbae8681e5152794193824ea56489941cc317361",
+        "pr": 1342
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/help.rs",
+      "baseBlob": "d433b979f76efc29ca9b16856f5b60d501e2395c",
+      "hunkSha256": "da62996d32f7680a04b7911d7a3c320c162ba544307b8bc75fe406bd1814ef28",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/HelpOverlay.tsx",
+          "sha256": "c50e8a0ab225aa5da00e5b45432e83c268bec9f6b129901dc4a0ce2cdb7731ef"
+        },
+        {
+          "path": "src/lib/keybinds.ts",
+          "sha256": "4c235decd25f1836950a73c5753a137f40ebd2600b71bfe689121f0c0cb44b25"
+        }
+      ],
+      "reason": "Help-overlay leg-gated row test updated for the new macOS-gated tab.*/pane.* registry actions — test-only hunk asserting platform-gated presence (#1278)",
+      "provenance": {
+        "base": "fbae8681e5152794193824ea56489941cc317361",
+        "head": "bb7dee8fefcfe05f9ec6dabb9e2146a9caec6424",
+        "mergeBase": "fbae8681e5152794193824ea56489941cc317361",
+        "pr": 1342
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "671a80c8690a72444b40a1b5c43866a040a84644",
+      "hunkSha256": "fb5ca5df51a15f15168578f74e14c1227a03865449ba6d978be583e9dd5b8411",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/keybinds.ts",
+          "sha256": "4c235decd25f1836950a73c5753a137f40ebd2600b71bfe689121f0c0cb44b25"
+        },
+        {
+          "path": "src/App.tsx",
+          "sha256": "3a80eac6ef8cc027d236e17672e582037af26e907cd4ec95f305fd2f918709c8"
+        }
+      ],
+      "reason": "Registry chord predicates (app_chord) porting the canonical keybinds.ts matchKeybind semantics for the ui-cpui leg (#1278)",
+      "provenance": {
+        "base": "fbae8681e5152794193824ea56489941cc317361",
+        "head": "bb7dee8fefcfe05f9ec6dabb9e2146a9caec6424",
+        "mergeBase": "fbae8681e5152794193824ea56489941cc317361",
+        "pr": 1342
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "671a80c8690a72444b40a1b5c43866a040a84644",
+      "hunkSha256": "c39ac68c1b01f62df19068f60fbe3df86dce3433f0aebb2df0d0d65b8ad8215c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/keybinds.ts",
+          "sha256": "4c235decd25f1836950a73c5753a137f40ebd2600b71bfe689121f0c0cb44b25"
+        },
+        {
+          "path": "src/App.tsx",
+          "sha256": "3a80eac6ef8cc027d236e17672e582037af26e907cd4ec95f305fd2f918709c8"
+        }
+      ],
+      "reason": "Registry chord predicates (app_chord) porting the canonical keybinds.ts matchKeybind semantics for the ui-cpui leg (#1278)",
+      "provenance": {
+        "base": "fbae8681e5152794193824ea56489941cc317361",
+        "head": "bb7dee8fefcfe05f9ec6dabb9e2146a9caec6424",
+        "mergeBase": "fbae8681e5152794193824ea56489941cc317361",
+        "pr": 1342
+      }
     }
   ],
   "quarantine": {
@@ -10665,7 +10826,31 @@
     "wipCheckpoint": "114cdd1f70cc766fd01dde1099fd7ed405d57c73",
     "integrationEvidence": false
   },
-  "contentApprovals": [],
+  "contentApprovals": [
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": "ad03cc677dd656da1c564caf85ce09d98456e232",
+      "headBlob": "845526aa6a3d37a7ad2c443008da733aa40eb31f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/keybinds.ts",
+          "sha256": "4c235decd25f1836950a73c5753a137f40ebd2600b71bfe689121f0c0cb44b25"
+        },
+        {
+          "path": "src/App.tsx",
+          "sha256": "3a80eac6ef8cc027d236e17672e582037af26e907cd4ec95f305fd2f918709c8"
+        }
+      ],
+      "reason": "Canonical keybind registry consumed by crates/keybinds, src/lib/keybinds.ts and the help overlays — new tab.*/pane.* global actions plus the pane.focus_direction goto_split trigger (#1278)",
+      "provenance": {
+        "base": "fbae8681e5152794193824ea56489941cc317361",
+        "head": "bb7dee8fefcfe05f9ec6dabb9e2146a9caec6424",
+        "mergeBase": "fbae8681e5152794193824ea56489941cc317361",
+        "pr": 1342
+      }
+    }
+  ],
   "productInputs": [
     {
       "path": "scripts/icons/gen-lucide.ts",
