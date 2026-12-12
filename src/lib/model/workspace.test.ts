@@ -6,7 +6,12 @@ import type {
   TabInfo,
   WorkspaceInfo,
 } from "../../../shared/protocol.ts";
-import { deriveWorkspace, paneTitle, workspaceTitle } from "./workspace.ts";
+import {
+  deriveWorkspace,
+  paneTitle,
+  workspaceDropDecision,
+  workspaceTitle,
+} from "./workspace.ts";
 
 function ws(id: string, focused = false, activeTabId = ""): WorkspaceInfo {
   return {
@@ -183,5 +188,91 @@ describe("titles", () => {
     const p = { ...pane("p1", "t1", "w1"), terminal_title_stripped: "dev" };
     expect(paneTitle(p)).toBe("dev");
     expect(paneTitle(pane("p2", "t1", "w1"))).toBe("p2");
+  });
+});
+
+describe("workspaceDropDecision", () => {
+  const wt = (repoKey: string, linked = false) => ({
+    checkout_path: `/wt/${repoKey}`,
+    is_linked_worktree: linked,
+    repo_key: repoKey,
+    repo_name: repoKey,
+    repo_root: `/repo/${repoKey}`,
+  });
+  const wsWith = (id: string, worktree?: ReturnType<typeof wt> | null): WorkspaceInfo => ({
+    ...ws(id),
+    worktree: worktree ?? null,
+  });
+
+  test("plain workspace stays a single workspace.move", () => {
+    const d = workspaceDropDecision(
+      ["a", "b", "c"],
+      [ws("a"), ws("b"), ws("c")],
+      "a",
+      "c",
+      2,
+    );
+    expect(d).toEqual({ kind: "move", workspace_id: "a", insert_index: 2 });
+  });
+
+  test("worktree workspace drags its whole block, source first", () => {
+    const workspaces = [
+      ws("a"),
+      wsWith("b1", wt("k")),
+      wsWith("b2", wt("k")),
+      ws("c"),
+      ws("d"),
+    ];
+    const d = workspaceDropDecision(
+      ["a", "b1", "b2", "c", "d"],
+      workspaces,
+      "b1",
+      "d",
+      4,
+    );
+    expect(d).toEqual({
+      kind: "move_block",
+      workspace_ids: ["b1", "b2"],
+      before_workspace_id: "d",
+    });
+  });
+
+  test("drop onto a block member is a no-op", () => {
+    const workspaces = [wsWith("b1", wt("k")), wsWith("b2", wt("k")), ws("c")];
+    expect(
+      workspaceDropDecision(["b1", "b2", "c"], workspaces, "b1", "b2", 2),
+    ).toEqual({ kind: "none" });
+  });
+
+  test("drop past the end omits before_workspace_id", () => {
+    const workspaces = [ws("a"), wsWith("b1", wt("k")), wsWith("b2", wt("k"))];
+    const d = workspaceDropDecision(
+      ["a", "b1", "b2"],
+      workspaces,
+      "b1",
+      undefined,
+      3,
+    );
+    expect(d).toEqual({ kind: "move_block", workspace_ids: ["b1", "b2"] });
+  });
+
+  test("dragging a linked worktree is a no-op", () => {
+    const workspaces = [wsWith("l1", wt("k", true)), ws("c")];
+    expect(
+      workspaceDropDecision(["l1", "c"], workspaces, "l1", "c", 1),
+    ).toEqual({ kind: "none" });
+  });
+
+  test("a drop resolving before a linked worktree is refused", () => {
+    const workspaces = [
+      wsWith("b1", wt("k")),
+      wsWith("l1", wt("other", true)),
+      ws("c"),
+    ];
+    // insert point lands on the linked row: first non-block at/after it
+    // is the linked workspace itself.
+    expect(
+      workspaceDropDecision(["b1", "l1", "c"], workspaces, "b1", "l1", 1),
+    ).toEqual({ kind: "none" });
   });
 });

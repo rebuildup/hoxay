@@ -27,13 +27,14 @@ use serde_json::{Map, Number, Value};
 
 /// Mirror of `RPC_METHODS` in shared/protocol.ts — order and membership
 /// are part of the contract.
-pub const RPC_METHODS: [&str; 39] = [
+pub const RPC_METHODS: [&str; 40] = [
     "session.snapshot",
     "workspace.create",
     "workspace.focus",
     "workspace.close",
     "workspace.rename",
     "workspace.move",
+    "workspace.move_block",
     "tab.create",
     "tab.focus",
     "tab.close",

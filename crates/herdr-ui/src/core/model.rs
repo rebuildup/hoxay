@@ -139,6 +139,12 @@ pub struct WorkspaceRow {
     pub focused: bool,
     pub tab_count: usize,
     pub pane_count: usize,
+    /// `worktree.repo_key` — workspaces sharing it form a reorderable
+    /// block (`workspace.move_block`, issue #1283).
+    pub worktree_repo_key: Option<String>,
+    /// `worktree.is_linked_worktree` — linked worktrees sit outside
+    /// herdr's reorderable roots (drag is a no-op upstream).
+    pub worktree_linked: bool,
     /// This row is the content area's selected workspace.
     pub selected: bool,
 }
@@ -547,6 +553,16 @@ fn workspace_row(
         focused: ws.focused == Some(true),
         tab_count: num_usize(ws.tab_count.as_ref()),
         pane_count: num_usize(ws.pane_count.as_ref()),
+        worktree_repo_key: ws
+            .worktree
+            .as_ref()
+            .and_then(|w| w.repo_key.clone())
+            .filter(|k| !k.is_empty()),
+        worktree_linked: ws
+            .worktree
+            .as_ref()
+            .and_then(|w| w.is_linked_worktree)
+            .unwrap_or(false),
         selected,
     })
 }

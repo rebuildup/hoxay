@@ -606,6 +606,7 @@ export const RPC_METHODS = [
   "workspace.close",
   "workspace.rename",
   "workspace.move",
+  "workspace.move_block",
   "tab.create",
   "tab.focus",
   "tab.close",

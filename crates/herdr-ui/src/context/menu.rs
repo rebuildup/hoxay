@@ -1085,6 +1085,8 @@ mod tests {
             focused: false,
             tab_count: 1,
             pane_count: 2,
+            worktree_repo_key: None,
+            worktree_linked: false,
             selected: false,
         }
     }

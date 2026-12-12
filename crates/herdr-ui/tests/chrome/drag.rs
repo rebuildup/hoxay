@@ -86,8 +86,76 @@ fn redraw(vcx: &mut gpui::VisualTestContext) {
     vcx.run_until_parked();
 }
 
+/// Worktree-block fixture (issue #1283): w1+w2 share `repo_key` and
+/// form a reorderable block; w3/w4 are plain workspaces.
+fn fixture_block() -> FixtureData {
+    let snap_v = json!({
+        "version": "22", "protocol": 22,
+        "focused_workspace_id": "w1", "focused_tab_id": "w1:t1", "focused_pane_id": "w1:p1",
+        "workspaces": [
+            {"workspace_id": "w1", "label": "ui-a", "number": 1,
+             "agent_status": "working", "focused": true,
+             "pane_count": 1, "tab_count": 1, "active_tab_id": "w1:t1",
+             "worktree": {"checkout_path": "/wt/a", "is_linked_worktree": false,
+                          "repo_key": "repo-k", "repo_name": "k", "repo_root": "/repo/k"}},
+            {"workspace_id": "w2", "label": "ui-b", "number": 2,
+             "agent_status": "idle", "focused": false,
+             "pane_count": 0, "tab_count": 0, "active_tab_id": "",
+             "worktree": {"checkout_path": "/wt/b", "is_linked_worktree": false,
+                          "repo_key": "repo-k", "repo_name": "k", "repo_root": "/repo/k"}},
+            {"workspace_id": "w3", "label": "ui-c", "number": 3,
+             "agent_status": "idle", "focused": false,
+             "pane_count": 0, "tab_count": 0, "active_tab_id": "",
+             "worktree": null},
+            {"workspace_id": "w4", "label": "ui-d", "number": 4,
+             "agent_status": "idle", "focused": false,
+             "pane_count": 0, "tab_count": 0, "active_tab_id": "",
+             "worktree": null}
+        ],
+        "tabs": [
+            {"tab_id": "w1:t1", "workspace_id": "w1", "label": "", "number": 1,
+             "agent_status": "working", "focused": true, "pane_count": 1}
+        ],
+        "panes": [
+            {"pane_id": "w1:p1", "tab_id": "w1:t1", "workspace_id": "w1",
+             "agent_status": "working", "focused": true, "revision": 1,
+             "terminal_id": "term-1", "title": "editor"}
+        ],
+        "agents": [],
+        "layouts": []
+    });
+    let snap = parse_session_snapshot(&snap_v).unwrap();
+    let mut snapshots = HashMap::new();
+    snapshots.insert("local".to_string(), snap);
+    let machines = vec![serde_json::from_value(json!({
+        "id": "local", "label": "Local", "kind": "local",
+        "enabled": true, "status": "online"
+    }))
+    .unwrap()];
+    let mut caps = HashMap::new();
+    caps.insert("local".to_string(), Vec::<String>::new());
+    FixtureData {
+        machines,
+        snapshots,
+        capabilities: caps,
+        machine_errors: HashMap::new(),
+        closed_panes: HashMap::new(),
+        persist_dir: None,
+        plugin_requests: Vec::new(),
+        rpc_requests: Vec::new(),
+        client_frames: Vec::new(),
+    }
+}
+
+fn mount_with(
+    cx: &mut TestAppContext,
+    data: FixtureData,
+) -> (gpui::Entity<AppView>, &mut gpui::VisualTestContext) {
+    cx.add_window_view(|window, cx| AppView::with_model(window, cx, data))
+}
+
 fn mount(cx: &mut TestAppContext) -> (gpui::Entity<AppView>, &mut gpui::VisualTestContext) {
-    cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture()))
+    mount_with(cx, fixture())
 }
 
 fn bounds_of(vcx: &mut gpui::VisualTestContext, selector: &str) -> gpui::Bounds<Pixels> {
@@ -212,6 +280,36 @@ fn workspace_row_drag_reorders_via_workspace_move() {
             && r["params"]["insert_index"] == 2
             && r["machine"] == "local"),
         "expected workspace.move insert_index=2, got {requests:?}"
+    );
+}
+
+#[test]
+fn workspace_row_drag_moves_worktree_block_via_move_block() {
+    let mut cx = TestAppContext::single();
+    let (view, vcx) = mount_with(&mut cx, fixture_block());
+    redraw(vcx);
+
+    let w1 = bounds_of(vcx, "workspace.item.local:w1");
+    let w4 = bounds_of(vcx, "workspace.item.local:w4");
+    // Drag w1 onto the TOP half of w4 → the whole repo-k block
+    // {w1, w2} lands before w4 (`workspace.move_block`), the
+    // `WorkspaceSidebar.tsx` / herdr `mouse.rs` block-drag port
+    // (issue #1283).
+    let from = w1.center();
+    let to = fraction_point(w4, 0.5, 0.2);
+    drag_between(vcx, from, &[midpoint(from, to), to], to);
+
+    let requests = view.read_with(&vcx.cx, |v, _| v.rpc_requests());
+    assert!(
+        requests.iter().any(|r| r["method"] == "workspace.move_block"
+            && r["params"]["workspace_ids"] == json!(["w1", "w2"])
+            && r["params"]["before_workspace_id"] == "w4"
+            && r["machine"] == "local"),
+        "expected workspace.move_block [w1,w2] before w4, got {requests:?}"
+    );
+    assert!(
+        !requests.iter().any(|r| r["method"] == "workspace.move"),
+        "block drag must not fall back to workspace.move, got {requests:?}"
     );
 }
 
