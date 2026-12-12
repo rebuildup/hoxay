@@ -9948,6 +9948,63 @@
         "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
         "pr": 1335
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "2586f629bf326653ee33e0c562a4dc29b49ce69e",
+      "hunkSha256": "cb31efdf531450acf6a3d05b8969a467bd9880db243a4dc6d7f11d2e7e69ba75",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "head": "ce8d1d1d8c6a81b3f869ba3b7830bef9a1f61731",
+        "mergeBase": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "pr": 1339
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "2586f629bf326653ee33e0c562a4dc29b49ce69e",
+      "hunkSha256": "dcf961177cb01c61cd2ea60458a8cbfa02792760194a3acde831fb4802b01faf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "head": "ce8d1d1d8c6a81b3f869ba3b7830bef9a1f61731",
+        "mergeBase": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "pr": 1339
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "2586f629bf326653ee33e0c562a4dc29b49ce69e",
+      "hunkSha256": "abd5a37fb1649e5ead04c20c112c4d9407203caba76822cd7d13e0e6d7b4d7c6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "head": "ce8d1d1d8c6a81b3f869ba3b7830bef9a1f61731",
+        "mergeBase": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "pr": 1339
+      }
     }
   ],
   "quarantine": {
@@ -9978,10 +10035,10 @@
         }
       ],
       "provenance": {
-        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
-        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
-        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
-        "pr": 1335
+        "base": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "head": "ce8d1d1d8c6a81b3f869ba3b7830bef9a1f61731",
+        "mergeBase": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "pr": 1339
       }
     }
   ]
