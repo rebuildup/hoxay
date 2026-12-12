@@ -261,20 +261,18 @@ mod tests {
 
     #[test]
     fn sidebar_chord_is_meta_only() {
-        assert!(sidebar_chord(
-            KeyCode::Char('b'),
-            &cpui_mods(true, false, false, false)
-        ));
-        assert!(!sidebar_chord(
-            KeyCode::Char('b'),
-            &cpui_mods(false, true, false, false)
-        ));
-        assert!(!sidebar_chord(KeyCode::Char('b'), &Mods::default()));
         // macOS-only through the registry `os` gate.
         assert_eq!(
             sidebar_chord(KeyCode::Char('b'), &cpui_mods(true, false, false, false)),
             is_mac()
         );
+        if is_mac() {
+            assert!(!sidebar_chord(
+                KeyCode::Char('b'),
+                &cpui_mods(false, true, false, false)
+            ));
+            assert!(!sidebar_chord(KeyCode::Char('b'), &Mods::default()));
+        }
     }
 
     #[test]
