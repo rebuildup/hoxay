@@ -409,7 +409,7 @@
       "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "tracked as defect #1285 — pane.clear is a known protocol method (crates/protocol-codec/src/lib.rs:51) but no UI call site in either leg"
+        "fix in review PR #1294 — destructive 'Clear pane' menu items dispatch pane.clear on all legs; herdr's keys.clear_pane is unbound by default so UI reachability is the parity surface; merge pending scope-state approvals"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -528,9 +528,9 @@
       "variant": "LastPane",
       "cpui_status": "MISSING_TRACKED",
       "electron_status": "MISSING_TRACKED",
-      "chord": "none",
+      "chord": "mod+`",
       "evidence": [
-        "tracked as defect #1286 — no most-recently-used pane concept or jump-to-last control in either leg"
+        "fix in review PR #1297 — session-tracked previous_pane_id + selectWorkspace/pane.focus jump on all legs; mod+Backquote chord and gated palette entry; merges pending scope-state approvals"
       ],
       "native_verdict": "NOT_RUN"
     },
