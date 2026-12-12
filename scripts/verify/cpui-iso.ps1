@@ -573,3 +573,32 @@ public static class Iso {
   }
 }
 '@ -ReferencedAssemblies System.Drawing
+
+# ---------------------------------------------------------------------------
+# Shared fail-closed helpers (#1308). This file is dot-sourced by the
+# cpui-*.ps1 verify scripts, so functions defined here are available in the
+# caller's scope.
+#
+# Invoke-IsoChecked runs one desktop op and THROWS on transport failure,
+# unparseable JSON, an {"error":...} payload or ok=false — an op result can
+# never be silently discarded. Ops whose result is legitimately
+# data-bearing rather than pass/fail (probe/focus/ime-info/clip-get return
+# found/fields instead of ok) are safe: they only carry "error" on real
+# failures. Callers that must record-and-continue instead of throwing
+# (cpui-isolated.ps1's Check-based flow) should parse [Iso]::RunOnDesktop
+# output themselves or wrap this in try/catch.
+# ---------------------------------------------------------------------------
+function Invoke-IsoChecked {
+  param(
+    [Parameter(Mandatory=$true)][string]$DeskName,
+    [Parameter(Mandatory=$true)][string]$Op,
+    [string]$Arg = ""
+  )
+  $raw = [Iso]::RunOnDesktop($DeskName, $Op, $Arg)
+  if ($null -eq $raw) { throw "Iso op '$Op' returned null" }
+  $j = $null
+  try { $j = $raw | ConvertFrom-Json } catch { throw "Iso op '$Op' returned unparseable JSON: $raw" }
+  if ($j.PSObject.Properties.Name -contains 'error') { throw "Iso op '$Op' error: $($j.error)" }
+  if ($j.PSObject.Properties.Name -contains 'ok' -and $j.ok -eq $false) { throw "Iso op '$Op' returned ok=false" }
+  return $j
+}
