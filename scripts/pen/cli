@@ -7,8 +7,8 @@
 # PEN_CLI_KEY secret is fetched and injected; no other FlashBeat secret is
 # exposed to the process or its children. The key value is never printed.
 #
-#   scripts/pen/cli pen status
-#   scripts/pen/cli pen --in <file.pen> --export <out.png> --export-node <id>
+#   scripts/pen/cli status
+#   scripts/pen/cli interactive -a desktop
 set -euo pipefail
 
 PEN_INFISICAL_PROJECT_ID="0645e78f-ae7a-48b3-8597-4986be983496"

@@ -21,7 +21,7 @@ specified node to scratch, and non-mutation of the canonical `.pen`.
 
 | Check | Result |
 | --- | --- |
-| `pen status` | Active — CLI Key auth, account `rebuild.up.up@gmail.com` |
+| `pen status` | Active — CLI Key auth (account details intentionally not recorded) |
 | Headless `pen --in hoxay-shell.pen --export …` | FAIL — editor rejects `.pen` schema `2.28` (CLI 0.3.23 supports `2.26`) |
 | `pen interactive -a desktop` + `execute({ uri, input })` | PASS — read `Pages()` on the canonical file |
 | `Export(["pmcz9"], "png", …)` via same path | PASS — wrote `/tmp/pen-1309/export/pmcz9.png` (76,448 bytes) |
@@ -51,10 +51,20 @@ equivalent for read-only inspection.
 
 ## Automation
 
-`scripts/pen/export.sh <outDir> [nodeId …]` wraps the interactive path:
+`scripts/pen/export.sh <outDir> [nodeId …]` is the fail-closed wrapper:
 no ids exports all 18 `docs/design/evidence/1303/manifest.json` frames,
-ids export named nodes, and each output PNG's sha256 is printed.
-Verified 2026-12-12: `rQn7x` + `oEOh5` exported; `.pen` hash unchanged.
+ids export named nodes, each output is exported at `scale: 1` and
+validated against the manifest pixel size, every requested id must
+produce a fresh `<id>.png` (pre-existing files are rejected as stale),
+the `.pen` sha256 must be identical before and after, the interactive
+run is time-bounded, and any deviation exits nonzero. Covered by
+`scripts/pen/export.test.ts` (stubbed CLI: missing/partial/stale/
+wrong-dims/unsafe-id/unopened-doc/source-mutation cases). The bridge
+only issues `execute`/`get_app_state`/`exit` — never `save()` or
+document open/select; by default the target document must already be
+open in the user's pen.dev app (`PEN_EXPORT_OPEN_DOC=1` overrides).
+Verified 2026-12-12: `rQn7x` + `oEOh5` exported at 1440×924; `.pen`
+hash unchanged.
 
 ## Non-mutation proof
 
