@@ -10830,6 +10830,263 @@
         "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
         "pr": 1294
       }
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "40d8906ec4e3ba30e8c0e8761c1e3e739b5f081a26af2ec173b9b9f91ba0cc1b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "13d5bf279b4a8bee256dfc1cdd5ca5cc2f896389b15a44f44ebbb6f7d5491923",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "b4a16ba225f2f8bd39a9d46299f32847cba9f1412e019e933cf835a701eb8264",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "313fa1e0ad1aa9690f9f8a8a88baf2450295996c5890a607fd0a7e3a6ac97549",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "b3ad432bdc3067736dbd083f384d74b7a62bb4e7e83690716ffb33a7da4f465e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "6cf82ca9bb9d90095296c35d393d30e8891d58b734562cd29707a28527114423",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/herdr-bridge/tests/client/session.rs",
+      "baseBlob": "f36e3cea4780b2d593578c974e49304d494c5b77",
+      "hunkSha256": "ebfe1ed3ed01cf9b683821328807a3ab47df86c84a56f6cf59bc4fa977c2d85f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "58f02cb800bdaa2365a4aa2cd57fd6ebda812798574e8820492b4ae2f2c3bdd9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "bea6b8a10eda12575db4c6b47533395cb12ba58a636aba4132e73bfcc887a706",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shell key-chord predicate for the WorkspaceCanvas last-pane chord, matching the Electron dispatch sites exactly (#1286)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "f0e960db93ed4f9488e109f2d3603b473697dbb7affd1f896e870019a30a3952",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shell key-chord predicate for the WorkspaceCanvas last-pane chord, matching the Electron dispatch sites exactly (#1286)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "b38c58803884e3b2732a2ef7851a3f3d1f02f65e",
+      "hunkSha256": "8430c44dc131fb2bc34f8dc2db4a74a1fb3beecd1081e0358773fa8cc3b90c9e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "fa83477354d604a042403929f7afb8bf28ac17e2",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1297
+      }
     }
   ],
   "quarantine": {
