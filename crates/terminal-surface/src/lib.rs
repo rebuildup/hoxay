@@ -240,6 +240,10 @@ enum SurfaceChord {
     /// bytes to the pane, bypassing the key encoder — Ghostty's
     /// `.text`/`.esc` binding values in the Darwin table
     SendBytes(&'static [u8]),
+    /// `paste_from_selection` (issue #1275): paste the surface's own
+    /// selection — Ghostty's private selection pasteboard on macOS,
+    /// `shift+insert` elsewhere
+    PasteSelection,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -2240,6 +2244,10 @@ impl<P: SessionProvider> SurfaceCore<P> {
                     _ => {}
                 }
             }
+            // super+shift+v pastes the selection clipboard (issue #1275)
+            if only(true, false, false, true) && code == "KeyV" {
+                return Some(SurfaceChord::PasteSelection);
+            }
             // shift+arrows/page/home/end adjust the selection — shared
             // with the non-mac table below
         } else {
@@ -2257,6 +2265,10 @@ impl<P: SessionProvider> SurfaceCore<P> {
             }
             if only(false, true, false, true) && code == "KeyA" {
                 return Some(SurfaceChord::SelectAll);
+            }
+            // shift+insert pastes the selection clipboard (issue #1275)
+            if only(false, false, false, true) && code == "Insert" {
+                return Some(SurfaceChord::PasteSelection);
             }
         }
         // `adjust_selection` — shift + navigation key, no other modifier,
@@ -2300,6 +2312,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                     | SurfaceChord::ScrollViewportBottom
                     | SurfaceChord::ScrollToSelection
                     | SurfaceChord::SendBytes(_)
+                    | SurfaceChord::PasteSelection
             );
             if !(pane_op && self.read_only) {
                 let mut consumed = true;
@@ -2331,6 +2344,21 @@ impl<P: SessionProvider> SurfaceCore<P> {
                     // still applies the `read_only` gate
                     SurfaceChord::SendBytes(bytes) => {
                         self.emit(bytes, &mut effects);
+                    }
+                    // `paste_from_selection`: the surface's own
+                    // selection is the pasteboard (Ghostty's private
+                    // selection NSPasteboard on macOS). Empty selection
+                    // still consumes the chord — Ghostty's binding is
+                    // not `performable`
+                    SurfaceChord::PasteSelection => {
+                        let r = self.get_selection_text();
+                        effects.extend(r.effects);
+                        if let Value::String(text) = r.value {
+                            if !text.is_empty() {
+                                let p = self.paste(&text);
+                                effects.extend(p.effects);
+                            }
+                        }
                     }
                 }
                 if consumed {

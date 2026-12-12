@@ -309,7 +309,11 @@ type SurfaceChord =
   | { type: "adjust_selection"; direction: SelectionAdjustDirection }
   /** macOS send-text bindings (issue #1272): literal bytes to the pane,
    * bypassing the key encoder — Ghostty's `.text`/`.esc` values */
-  | { type: "send_bytes"; bytes: Uint8Array };
+  | { type: "send_bytes"; bytes: Uint8Array }
+  /** `paste_from_selection` (issue #1275): paste the surface's own
+   * selection — Ghostty's private selection pasteboard on macOS,
+   * `shift+insert` elsewhere */
+  | { type: "paste_selection" };
 
 /** pixel rect of the surface root, for client→cell conversion */
 export interface SurfaceRect {
@@ -1632,6 +1636,10 @@ export class SurfaceCore {
         if (code === "ArrowLeft") return { type: "send_bytes", bytes: new Uint8Array([0x1b, 0x62]) };
         if (code === "ArrowRight") return { type: "send_bytes", bytes: new Uint8Array([0x1b, 0x66]) };
       }
+      // super+shift+v pastes the selection clipboard (issue #1275)
+      if (only(true, false, false, true) && code === "KeyV") {
+        return { type: "paste_selection" };
+      }
       // shift+arrows/page/home/end adjust the selection — shared with
       // the non-mac table below
     } else {
@@ -1648,6 +1656,10 @@ export class SurfaceCore {
       }
       if (only(false, true, false, true) && code === "KeyA") {
         return { type: "select_all" };
+      }
+      // shift+insert pastes the selection clipboard (issue #1275)
+      if (only(false, false, false, true) && code === "Insert") {
+        return { type: "paste_selection" };
       }
     }
     // `adjust_selection` — shift + navigation key, no other modifier,
@@ -1689,7 +1701,8 @@ export class SurfaceCore {
         chord.type === "scroll_viewport_top" ||
         chord.type === "scroll_viewport_bottom" ||
         chord.type === "scroll_to_selection" ||
-        chord.type === "send_bytes";
+        chord.type === "send_bytes" ||
+        chord.type === "paste_selection";
       if (!(paneOp && this.readOnly)) {
         let consumed = true;
         switch (chord.type) {
@@ -1723,6 +1736,19 @@ export class SurfaceCore {
           case "send_bytes":
             this.emit(chord.bytes, effects);
             break;
+          // `paste_from_selection`: the surface's own selection is the
+          // pasteboard (Ghostty's private selection NSPasteboard on
+          // macOS). Empty selection still consumes the chord — Ghostty's
+          // binding is not `performable`
+          case "paste_selection": {
+            const r = this.getSelectionText();
+            effects.push(...r.effects);
+            if (r.value) {
+              const p = this.paste(r.value);
+              effects.push(...p.effects);
+            }
+            break;
+          }
         }
         if (consumed) {
           effects.push({ type: "prevent_default" });

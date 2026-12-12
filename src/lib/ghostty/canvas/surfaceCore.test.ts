@@ -468,25 +468,25 @@ describe("surface core: keyboard scroll/selection chords (issue #1255)", () => {
 
 /* ---------------- issue #1272: macOS send-text keybinds ----------------- */
 
-describe("surface core: macOS send-text chords (issue #1272)", () => {
-  async function makeMacCore(readOnly = false): Promise<{ core: SurfaceCore; session: GhosttySession }> {
-    const session = await createGhosttySessionWith(compiled, {
-      cols: 20,
-      rows: 6,
-      scrollbackLines: 50,
-    });
-    const core = new SurfaceCore(session, {
-      colors: COLORS,
-      fontFamily: "monospace",
-      fontSize: 10,
-      isMac: true,
-      readOnly,
-    });
-    core.write("l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
-    core.measure({ hostWidth: 200, hostHeight: 120, advance: 10, probeLineHeight: 20, dpr: 1 });
-    return { core, session };
-  }
+async function makeMacCore(readOnly = false): Promise<{ core: SurfaceCore; session: GhosttySession }> {
+  const session = await createGhosttySessionWith(compiled, {
+    cols: 20,
+    rows: 6,
+    scrollbackLines: 50,
+  });
+  const core = new SurfaceCore(session, {
+    colors: COLORS,
+    fontFamily: "monospace",
+    fontSize: 10,
+    isMac: true,
+    readOnly,
+  });
+  core.write("l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+  core.measure({ hostWidth: 200, hostHeight: 120, advance: 10, probeLineHeight: 20, dpr: 1 });
+  return { core, session };
+}
 
+describe("surface core: macOS send-text chords (issue #1272)", () => {
   it("alt+arrows emit ESC b/f and super+backspace emits \\x15", async () => {
     const { core, session } = await makeMacCore();
     // Ghostty's Darwin `.esc` bindings: ESC b / ESC f — readline word jump
@@ -523,5 +523,38 @@ describe("surface core: macOS send-text chords (issue #1272)", () => {
     const gated = ro.keyDown(key("ArrowLeft", "ArrowLeft", { altKey: true }));
     expect(inputs(gated.effects)).toEqual([]);
     s3.dispose();
+  });
+});
+
+/* ---------------- issue #1275: paste_from_selection -------------------- */
+
+describe("surface core: paste_from_selection (issue #1275)", () => {
+  it("mac super+shift+v pastes the surface's own selection", async () => {
+    const { core, session } = await makeMacCore();
+    core.selectAll();
+    const r = core.keyDown(key("KeyV", "v", { metaKey: true, shiftKey: true }));
+    expect(prevented(r.effects)).toBe(true);
+    const hexes = inputs(r.effects);
+    expect(hexes.length).toBe(1);
+    const bytes = Uint8Array.from(hexes[0]!.match(/../g)!.map((h) => parseInt(h, 16)));
+    const text = new TextDecoder().decode(bytes);
+    expect(text).toContain("l0");
+    expect(text).toContain("l9");
+    session.dispose();
+  });
+
+  it("empty selection still consumes the chord; non-mac uses shift+insert", async () => {
+    const { core: mac, session: s1 } = await makeMacCore();
+    const empty = mac.keyDown(key("KeyV", "v", { metaKey: true, shiftKey: true }));
+    expect(prevented(empty.effects)).toBe(true);
+    expect(inputs(empty.effects)).toEqual([]);
+    s1.dispose();
+
+    const { core, session } = await makeCore();
+    core.selectAll();
+    const ins = core.keyDown(key("Insert", "Insert", { shiftKey: true }));
+    expect(prevented(ins.effects)).toBe(true);
+    expect(inputs(ins.effects).length).toBe(1);
+    session.dispose();
   });
 });

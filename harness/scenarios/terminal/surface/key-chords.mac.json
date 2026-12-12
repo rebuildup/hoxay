@@ -477,6 +477,97 @@
       }
     },
     {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyV",
+        "key": "v",
+        "key_code": 86,
+        "repeat": false,
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "input",
+              "hex": "6c300d6c310d6c320d6c330d6c340d6c350d6c360d6c370d6c380d6c39"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_clear_selection",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "selection_change",
+              "text": null
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "clear",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 0
+                },
+                "end": {
+                  "x": 19,
+                  "y": 9
+                }
+              }
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyV",
+        "key": "v",
+        "key_code": 86,
+        "repeat": false,
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
       "op": "surface_dispose",
       "input": {},
       "expect": {

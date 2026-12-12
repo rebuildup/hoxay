@@ -480,6 +480,80 @@
       }
     },
     {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyA",
+        "key": "a",
+        "key_code": 65,
+        "repeat": false,
+        "shift": true,
+        "ctrl": true,
+        "alt": false,
+        "meta": false,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 0
+                },
+                "end": {
+                  "x": 19,
+                  "y": 9
+                }
+              }
+            },
+            {
+              "type": "selection_change",
+              "text": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "Insert",
+        "key": "Insert",
+        "key_code": 45,
+        "repeat": false,
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": false,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "input",
+              "hex": "6c300d6c310d6c320d6c330d6c340d6c350d6c360d6c370d6c380d6c39"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
       "op": "surface_dispose",
       "input": {},
       "expect": {
