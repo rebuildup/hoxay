@@ -541,7 +541,7 @@
       "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "fix in review PR #1317 — help overlay + keybind registry + mod+/ chord on all three legs (Electron HelpOverlay/keybinds.ts, herdr-ui chrome/help.rs, ui-cpui chrome/help.rs); merges pending scope-state approval #1320"
+        "fix in review PR #1317 — help overlay on all three legs fed by canonical registry shared/keybinds.json (Electron src/lib/keybinds.ts, crates/keybinds for herdr-ui+ui-cpui); dispatch predicates, help rows and palette hints share one source; merges pending scope-state approval #1320 (re-stamped at 6e76b179)"
       ],
       "native_verdict": "NOT_RUN"
     },
