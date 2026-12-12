@@ -309,13 +309,17 @@ pub struct AttachSessionParts {
 /// `pane_terminal.rs::session_options`: default grid (the surface
 /// re-measures on first paint and `terminal_resize` corrects the pty),
 /// `scrollback_lines` from terminal settings, reply/bell queues.
-pub fn session_options(scrollback_lines: u32) -> (SessionOptions, AttachSessionParts) {
+pub fn session_options(
+    scrollback_lines: u32,
+    selection_clipboard: Arc<Mutex<Option<String>>>,
+) -> (SessionOptions, AttachSessionParts) {
     let replies: Arc<Mutex<VecDeque<Vec<u8>>>> = Arc::new(Mutex::new(VecDeque::new()));
     let bells = Arc::new(AtomicU64::new(0));
     let clip_writes: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let replies_cb = Arc::clone(&replies);
     let bells_cb = Arc::clone(&bells);
     let clip_cb = Arc::clone(&clip_writes);
+    let selection_cb = Arc::clone(&selection_clipboard);
     let mut options = SessionOptions {
         scrollback_lines: Some(scrollback_lines),
         ..SessionOptions::default()
@@ -328,19 +332,30 @@ pub fn session_options(scrollback_lines: u32) -> (SessionOptions, AttachSessionP
         bells_cb.fetch_add(1, Ordering::Relaxed);
         Ok(())
     }));
-    // OSC 52 — `PaneTerminal`'s `onClipboardWrite`: first `text/*`
-    // mime wins, decoded and handed to the host clipboard. Writes
-    // with no text part are dropped like the TS `.find` miss.
+    // OSC 52 — `PaneTerminal`'s `onClipboardWrite` with Ghostty's
+    // location routing (issue #1275, `NSPasteboard.ghostty(_:)`):
+    // `standard` -> platform clipboard queue, `selection` -> the
+    // app-global selection slot, `primary` -> dropped (no primary
+    // selection on macOS/Windows; the macOS apprt returns nil too).
+    // First `text/*` mime wins per write; writes with no text part
+    // are dropped like the TS `.find` miss.
     options.callbacks.on_clipboard_write = Some(Box::new(move |effect| {
-        if let Some(content) = effect
+        let Some(content) = effect
             .contents
             .iter()
             .find(|c| c.mime.starts_with("text/"))
-        {
-            clip_cb
-                .lock()
-                .unwrap()
-                .push(String::from_utf8_lossy(&content.data).into_owned());
+        else {
+            return Ok(());
+        };
+        let text = String::from_utf8_lossy(&content.data).into_owned();
+        match effect.location {
+            terminal_core::engine::ClipboardLocation::Standard => {
+                clip_cb.lock().unwrap().push(text);
+            }
+            terminal_core::engine::ClipboardLocation::Selection => {
+                *selection_cb.lock().unwrap() = Some(text);
+            }
+            terminal_core::engine::ClipboardLocation::Primary => {}
         }
         Ok(())
     }));
@@ -406,6 +421,11 @@ pub struct TerminalAttach {
     /// `terminal-view`'s `self.clipboard` parity. Shared with the
     /// host so a settings change applies to live mounts.
     copy_on_select: Rc<Cell<bool>>,
+    /// App-global selection clipboard (issue #1275) — Ghostty's named
+    /// selection NSPasteboard equivalent, fed by OSC 52 `selection`
+    /// writes in [`session_options`]; `SelectionPaste` host actions
+    /// resolve it here. `None` drops requests like an unwired host.
+    selection_clipboard: Option<Arc<Mutex<Option<String>>>>,
     /// Operating-intent promotion — production wires
     /// `SessionHub::operator_intent`.
     operator_intent: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -423,6 +443,7 @@ impl TerminalAttach {
         replies: Arc<Mutex<VecDeque<Vec<u8>>>>,
         write_clipboard: Option<Rc<dyn Fn(String)>>,
         operator_intent: Option<Arc<dyn Fn() + Send + Sync>>,
+        selection_clipboard: Option<Arc<Mutex<Option<String>>>>,
     ) -> Self {
         let writable_probe = Arc::clone(&channel.probes.writable);
         let egress = AttachEgress::new(AttachEgressOptions {
@@ -445,6 +466,7 @@ impl TerminalAttach {
             write_clipboard,
             copy_on_select: Rc::new(Cell::new(false)),
             operator_intent,
+            selection_clipboard,
         }
     }
 
@@ -630,6 +652,20 @@ impl TerminalAttach {
                 // the Electron `scrollViewportTo` path).
                 self.channel.scroll_to(rows);
             }
+            HostAction::SelectionPaste => {
+                // `paste_from_selection` / middle-click `primary-paste`
+                // (issue #1275): resolve the app-global selection
+                // clipboard — an empty slot is a no-op like Ghostty's
+                // UNAVAILABLE clipboard read. Paste is operating
+                // intent, same as `paste_text`.
+                let text = self
+                    .selection_clipboard
+                    .as_ref()
+                    .and_then(|slot| slot.lock().unwrap().clone());
+                if let Some(text) = text.filter(|t| !t.is_empty()) {
+                    self.paste_text(&text);
+                }
+            }
             HostAction::SelectionChange { .. } | HostAction::Scroll { .. } => {
                 // No host handler on the GPUI leg either — dropped.
             }
@@ -759,7 +795,7 @@ mod tests {
         }
 
         fn attach(&self) -> TerminalAttach {
-            let (options, parts) = session_options(1000);
+            let (options, parts) = session_options(1000, Arc::new(Mutex::new(None)));
             let mut surface = TerminalSurface::new(
                 options,
                 SurfaceConfig {
@@ -790,6 +826,7 @@ mod tests {
                 Some(Arc::new(move || {
                     intents.fetch_add(1, Ordering::Relaxed);
                 })),
+                None,
             )
         }
 
@@ -1024,7 +1061,7 @@ mod tests {
             let clip = Rc::new(RefCell::new(Vec::<String>::new()));
             let sink = Rc::clone(&clip);
             let f = Fixture::new(true, true);
-            let (options, parts) = session_options(1000);
+            let (options, parts) = session_options(1000, Arc::new(Mutex::new(None)));
             let mut surface = TerminalSurface::new(
                 options,
                 SurfaceConfig {
@@ -1057,6 +1094,7 @@ mod tests {
                 Some(Arc::new(move || {
                     intents.fetch_add(1, Ordering::Relaxed);
                 })),
+                None,
             );
             let flag = Rc::new(Cell::new(enabled));
             t.set_copy_on_select(Rc::clone(&flag));
@@ -1097,5 +1135,98 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Issue #1275: OSC 52 writes route by location — `standard` to
+    /// the platform clipboard queue, `selection` to the app-global
+    /// selection slot, `primary` dropped (no primary selection).
+    #[test]
+    fn osc52_writes_route_by_location() {
+        use terminal_core::engine::{ClipboardContent, ClipboardLocation};
+        use terminal_core::session::ClipboardWriteEffect;
+
+        let slot: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+        let (options, parts) = session_options(1000, Arc::clone(&slot));
+        let write = |location| ClipboardWriteEffect {
+            location,
+            contents: vec![ClipboardContent {
+                mime: "text/plain".into(),
+                data: b"sel-text".to_vec(),
+            }],
+        };
+        let mut cb = options.callbacks.on_clipboard_write.expect("clipboard cb");
+
+        cb(&write(ClipboardLocation::Selection)).expect("selection");
+        assert_eq!(slot.lock().unwrap().as_deref(), Some("sel-text"));
+        assert!(parts.clip_writes.lock().unwrap().is_empty());
+
+        cb(&write(ClipboardLocation::Standard)).expect("standard");
+        assert_eq!(parts.clip_writes.lock().unwrap().as_slice(), ["sel-text"]);
+        // standard writes do not touch the selection slot
+        assert_eq!(slot.lock().unwrap().as_deref(), Some("sel-text"));
+
+        cb(&write(ClipboardLocation::Primary)).expect("primary");
+        assert_eq!(parts.clip_writes.lock().unwrap().len(), 1);
+    }
+
+    /// Issue #1275: `SelectionPaste` resolves the app-global slot and
+    /// delivers through `paste_text` (`pane.send_input`); an empty
+    /// slot is a no-op like Ghostty's UNAVAILABLE clipboard read.
+    #[test]
+    fn selection_paste_resolves_slot_through_send_input() {
+        let slot: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(Some("picked".into())));
+        let (options, parts) = session_options(1000, Arc::clone(&slot));
+        let f = Fixture::new(true, true);
+        let mut surface = TerminalSurface::new(
+            options,
+            SurfaceConfig {
+                has_on_mouse: true,
+                has_on_wheel: true,
+                ..SurfaceConfig::default()
+            },
+            &FontSet::default(),
+            FontKind::Mono,
+        )
+        .expect("surface");
+        surface
+            .measure_host(MeasureInput {
+                host_width: 144.0,
+                host_height: 57.6,
+                advance: 7.2,
+                probe_line_height: 14.4,
+                dpr: 1.0,
+            })
+            .expect("measure");
+        let intents = Arc::clone(&f.intents);
+        let mut t = TerminalAttach::new(
+            surface,
+            f.channel(),
+            ScrollInfo { offset: 0, max: 0 },
+            parts.replies,
+            None,
+            Some(Arc::new(move || {
+                intents.fetch_add(1, Ordering::Relaxed);
+            })),
+            Some(Arc::clone(&slot)),
+        );
+
+        t.dispatch(HostAction::SelectionPaste, &mut AttachPump::default());
+        let rpc = f
+            .frames()
+            .into_iter()
+            .find(|fr| fr["type"] == "rpc" && fr["method"] == "pane.send_input")
+            .expect("pane.send_input rpc");
+        assert_eq!(rpc["params"]["text"], "picked");
+
+        // empty slot: request resolves to nothing
+        *slot.lock().unwrap() = None;
+        t.dispatch(HostAction::SelectionPaste, &mut AttachPump::default());
+        assert_eq!(
+            f.frames()
+                .iter()
+                .filter(|fr| fr["type"] == "rpc" && fr["method"] == "pane.send_input")
+                .count(),
+            1
+        );
     }
 }

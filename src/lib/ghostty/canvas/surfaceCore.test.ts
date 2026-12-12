@@ -529,17 +529,20 @@ describe("surface core: macOS send-text chords (issue #1272)", () => {
 /* ---------------- issue #1275: paste_from_selection -------------------- */
 
 describe("surface core: paste_from_selection (issue #1275)", () => {
-  it("mac super+shift+v pastes the surface's own selection", async () => {
+  // The selection clipboard is host-owned: the core only emits the
+  // `selection_paste` request — the host resolves the app-global slot
+  // (OSC 52 `selection` writes), never the live surface selection.
+  function selectionPastes(effects: SurfaceEffect[]): number {
+    return effects.filter((e) => e.type === "selection_paste").length;
+  }
+
+  it("mac super+shift+v requests a selection paste without pane bytes", async () => {
     const { core, session } = await makeMacCore();
     core.selectAll();
     const r = core.keyDown(key("KeyV", "v", { metaKey: true, shiftKey: true }));
     expect(prevented(r.effects)).toBe(true);
-    const hexes = inputs(r.effects);
-    expect(hexes.length).toBe(1);
-    const bytes = Uint8Array.from(hexes[0]!.match(/../g)!.map((h) => parseInt(h, 16)));
-    const text = new TextDecoder().decode(bytes);
-    expect(text).toContain("l0");
-    expect(text).toContain("l9");
+    expect(selectionPastes(r.effects)).toBe(1);
+    expect(inputs(r.effects)).toEqual([]);
     session.dispose();
   });
 
@@ -547,6 +550,7 @@ describe("surface core: paste_from_selection (issue #1275)", () => {
     const { core: mac, session: s1 } = await makeMacCore();
     const empty = mac.keyDown(key("KeyV", "v", { metaKey: true, shiftKey: true }));
     expect(prevented(empty.effects)).toBe(true);
+    expect(selectionPastes(empty.effects)).toBe(1);
     expect(inputs(empty.effects)).toEqual([]);
     s1.dispose();
 
@@ -554,7 +558,21 @@ describe("surface core: paste_from_selection (issue #1275)", () => {
     core.selectAll();
     const ins = core.keyDown(key("Insert", "Insert", { shiftKey: true }));
     expect(prevented(ins.effects)).toBe(true);
-    expect(inputs(ins.effects).length).toBe(1);
+    expect(selectionPastes(ins.effects)).toBe(1);
+    expect(inputs(ins.effects)).toEqual([]);
     session.dispose();
+  });
+
+  it("middle-click requests a selection paste; read_only suppresses it", async () => {
+    const { core, session } = await makeMacCore();
+    const down = core.pointerDown({ ...pointer(10, 10), button: 1 }, RECT);
+    expect(selectionPastes(down.effects)).toBe(1);
+    core.pointerUp({ ...pointer(10, 10), button: 1, at: 0 }, RECT);
+    session.dispose();
+
+    const { core: ro, session: s2 } = await makeMacCore(true);
+    const gated = ro.pointerDown({ ...pointer(10, 10), button: 1 }, RECT);
+    expect(selectionPastes(gated.effects)).toBe(0);
+    s2.dispose();
   });
 });

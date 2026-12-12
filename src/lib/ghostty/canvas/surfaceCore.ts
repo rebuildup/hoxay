@@ -124,6 +124,15 @@ export type SurfaceEffect =
    * `scrollTo`.
    */
   | { type: "scroll_viewport_request"; rows: number }
+  /**
+   * host should paste its app-global *selection clipboard* into the
+   * pane (issue #1275) — emitted by the `paste_from_selection` chord
+   * and by middle-click `primary-paste`. The slot is host-owned
+   * (Ghostty's named selection NSPasteboard is app-global, fed by
+   * OSC 52 `selection` writes, not by the live surface selection);
+   * an empty slot is a no-op, matching Ghostty's unavailable-read.
+   */
+  | { type: "selection_paste" }
   /** `options.onResize` — the cell grid changed; host tells the pty */
   | { type: "resize"; cols: number; rows: number }
   /** `options.onDead` — the engine trapped or failed */
@@ -1736,17 +1745,17 @@ export class SurfaceCore {
           case "send_bytes":
             this.emit(chord.bytes, effects);
             break;
-          // `paste_from_selection`: the surface's own selection is the
-          // pasteboard (Ghostty's private selection NSPasteboard on
-          // macOS). Empty selection still consumes the chord — Ghostty's
-          // binding is not `performable`
+          // `paste_from_selection`: the *selection clipboard* is
+          // host-owned and app-global (Ghostty's named selection
+          // NSPasteboard — fed ONLY by OSC 52 `selection` writes;
+          // ordinary selection commits and copy-on-select write the
+          // standard clipboard). The core only requests the paste;
+          // the host resolves the slot, so the chord stays consumed
+          // even when the slot is empty — Ghostty's binding is not
+          // `performable` and its read reports UNAVAILABLE without
+          // falling through.
           case "paste_selection": {
-            const r = this.getSelectionText();
-            effects.push(...r.effects);
-            if (r.value) {
-              const p = this.paste(r.value);
-              effects.push(...p.effects);
-            }
+            effects.push({ type: "selection_paste" });
             break;
           }
         }
@@ -1864,6 +1873,13 @@ export class SurfaceCore {
     if (!cell) return ok(effects, undefined);
     const button =
       input.button === 0 ? "left" : input.button === 1 ? "middle" : "right";
+    // middle-click `primary-paste` — Ghostty's default
+    // `middle_click_action` pastes the selection clipboard on every
+    // middle press as a side effect; the click itself still follows
+    // normal button handling below (issue #1275)
+    if (button === "middle" && !this.readOnly) {
+      effects.push({ type: "selection_paste" });
+    }
     const toMouse = pointerDragKind(
       input.shiftKey,
       this.mouseReporting(effects),

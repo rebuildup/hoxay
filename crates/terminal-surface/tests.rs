@@ -1256,13 +1256,24 @@ fn read_only_gates_send_text_chords() {
 }
 
 /* ---------------- issue #1275: paste_from_selection -------------------- */
+//
+// The selection clipboard is host-owned and app-global (Ghostty's
+// named selection NSPasteboard, fed only by OSC 52 `selection`
+// writes). The core never reads it — the chord and middle-click only
+// emit `SurfaceEffect::SelectionPaste`, which the host resolves.
+
+fn selection_pastes(effects: &[SurfaceEffect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| matches!(e, SurfaceEffect::SelectionPaste))
+        .count()
+}
 
 #[test]
-fn mac_super_shift_v_pastes_the_selection() {
-    // Ghostty's selection clipboard on macOS is the surface's own
-    // selection (private named NSPasteboard); super+shift+v pastes it
-    // through the mode-aware paste path without touching the system
-    // clipboard.
+fn mac_super_shift_v_requests_a_selection_paste() {
+    // super+shift+v emits the host request — never pane bytes: the
+    // slot is resolved host-side, so the effect stays identical
+    // whether or not the slot holds text.
     let mut c = core_platform(false, false, false, true);
     c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
     measure(&mut c);
@@ -1271,22 +1282,15 @@ fn mac_super_shift_v_pastes_the_selection() {
     v.key_code = 86;
     let r = c.key_down(&v);
     assert!(prevent_default(&r.effects));
-    // the whole kept history is pasted back as pane input
-    let hexes = input_hexes(&r.effects);
-    assert_eq!(hexes.len(), 1);
-    let bytes: Vec<u8> = (0..hexes[0].len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hexes[0][i..i + 2], 16).unwrap())
-        .collect();
-    let text = String::from_utf8(bytes).unwrap();
-    assert!(text.contains("l0"), "pasted text: {text:?}");
-    assert!(text.contains("l9"), "pasted text: {text:?}");
+    assert_eq!(selection_pastes(&r.effects), 1);
+    assert!(input_hexes(&r.effects).is_empty());
 }
 
 #[test]
 fn paste_selection_consumed_with_empty_selection() {
-    // Ghostty's binding is not `performable`: an empty selection still
-    // consumes the chord — prevent_default, no bytes.
+    // Ghostty's binding is not `performable`: an empty slot still
+    // consumes the chord — prevent_default + the request, no bytes.
+    // (The core cannot see the slot; the host no-ops on empty.)
     let mut c = core_platform(false, false, false, true);
     c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
     measure(&mut c);
@@ -1294,11 +1298,12 @@ fn paste_selection_consumed_with_empty_selection() {
     v.key_code = 86;
     let r = c.key_down(&v);
     assert!(prevent_default(&r.effects));
+    assert_eq!(selection_pastes(&r.effects), 1);
     assert!(input_hexes(&r.effects).is_empty());
 }
 
 #[test]
-fn non_mac_shift_insert_pastes_the_selection() {
+fn non_mac_shift_insert_requests_a_selection_paste() {
     // The non-Darwin table binds shift+insert instead of super+shift+v.
     let mut c = core(false, false, false);
     c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
@@ -1308,7 +1313,8 @@ fn non_mac_shift_insert_pastes_the_selection() {
     ins.key_code = 45;
     let r = c.key_down(&ins);
     assert!(prevent_default(&r.effects));
-    assert_eq!(input_hexes(&r.effects).len(), 1);
+    assert_eq!(selection_pastes(&r.effects), 1);
+    assert!(input_hexes(&r.effects).is_empty());
 }
 
 #[test]
@@ -1320,5 +1326,26 @@ fn read_only_gates_paste_selection() {
     let mut v = key_alt("KeyV", "v", true, false, false, true);
     v.key_code = 86;
     let r = c.key_down(&v);
+    assert_eq!(selection_pastes(&r.effects), 0);
+    // read_only falls through to the encoder like any gated pane op
+    assert!(!input_hexes(&r.effects).is_empty() || !prevent_default(&r.effects));
+}
+
+#[test]
+fn middle_click_requests_a_selection_paste() {
+    // Ghostty's `middle_click_action` primary-paste side effect: every
+    // middle press on the grid requests the selection paste, gated by
+    // `read_only` like other pane-writing gestures.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.pointer_down(&pointer(1, 10.0, 25.0, 1000.0), rect());
+    assert_eq!(selection_pastes(&r.effects), 1);
     assert!(input_hexes(&r.effects).is_empty());
+
+    let mut ro = core_platform(true, false, false, true);
+    ro.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut ro);
+    let gated = ro.pointer_down(&pointer(1, 10.0, 25.0, 1000.0), rect());
+    assert_eq!(selection_pastes(&gated.effects), 0);
 }

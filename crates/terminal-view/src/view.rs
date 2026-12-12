@@ -69,6 +69,12 @@ pub type LinkCellHandler = Rc<dyn Fn(i64, i64)>;
 /// Raw paste text for the host's mode-aware paste channel.
 pub type PasteTextHandler = Rc<dyn Fn(&str)>;
 
+/// `paste_from_selection` / middle-click `primary-paste` request
+/// (issue #1275): the host resolves its app-global selection
+/// clipboard and delivers the text itself — an empty slot is a no-op
+/// like Ghostty's UNAVAILABLE clipboard read.
+pub type SelectionPasteHandler = Rc<dyn Fn()>;
+
 /// Optional push callbacks — when unset the events still land in
 /// [`TerminalView::drain_events`] for pull-style hosts. herdr-ui sets
 /// the callbacks for everything it consumes and never drains the log;
@@ -105,6 +111,10 @@ pub struct SurfaceHandlers {
     /// IME commits arrive marked) is handed here as text instead of
     /// engine-encoded attach bytes.
     pub on_paste_text: Option<PasteTextHandler>,
+    /// selection-clipboard paste request (issue #1275) — fired by the
+    /// `paste_from_selection` chord and middle-click `primary-paste`;
+    /// the host owns the app-global slot the text comes from.
+    pub on_selection_paste: Option<SelectionPasteHandler>,
 }
 
 /// Mount-time configuration.
@@ -360,6 +370,11 @@ impl TerminalView {
                         rows: *rows,
                         format: *format,
                     });
+                }
+            }
+            SurfaceEvent::Action(HostAction::SelectionPaste) => {
+                if let Some(cb) = &self.handlers.on_selection_paste {
+                    cb();
                 }
             }
             SurfaceEvent::Action(HostAction::LinkPress { col, row }) => {

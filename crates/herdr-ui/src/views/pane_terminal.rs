@@ -591,7 +591,11 @@ impl PaneTerminal {
 /// Host-action → client-frame mapping for one pane. All callbacks are
 /// `Rc` (UI thread only); the `Send` requirement of egress `run`
 /// closures is satisfied because they capture only [`PaneLink`].
-fn surface_handlers(io: &Rc<RefCell<PaneIo>>, link: &PaneLink) -> SurfaceHandlers {
+fn surface_handlers(
+    io: &Rc<RefCell<PaneIo>>,
+    link: &PaneLink,
+    selection_clipboard: &Arc<Mutex<Option<String>>>,
+) -> SurfaceHandlers {
     let mut handlers = SurfaceHandlers::default();
 
     // ---- encoded user input: keys, IME commits, paste, engine-encoded
@@ -707,6 +711,21 @@ fn surface_handlers(io: &Rc<RefCell<PaneIo>>, link: &PaneLink) -> SurfaceHandler
         }));
     }
 
+    // ---- `paste_from_selection` chord / middle-click `primary-paste`
+    // (issue #1275): resolve the app-global selection slot and deliver
+    // through the same mode-aware channel — an empty slot is a no-op
+    // like Ghostty's UNAVAILABLE clipboard read.
+    {
+        let link = link.clone();
+        let slot = Arc::clone(selection_clipboard);
+        handlers.on_selection_paste = Some(Rc::new(move || {
+            let text = slot.lock().unwrap().clone();
+            if let Some(text) = text.filter(|t| !t.is_empty()) {
+                link.pane_send_input(&text);
+            }
+        }));
+    }
+
     // ---- C3 history pages: `AttachHistoryRead` is v23+ surface — the
     // fetch is counted and dropped, never fabricated.
     {
@@ -801,6 +820,7 @@ fn session_options(
     replies: Arc<Mutex<VecDeque<Vec<u8>>>>,
     bells: Arc<AtomicU64>,
     scrollback_lines: u32,
+    selection_clipboard: Arc<Mutex<Option<String>>>,
 ) -> SessionOptions {
     let mut options = SessionOptions { scrollback_lines: Some(scrollback_lines), ..Default::default() };
     options.callbacks.on_reply = Some(Box::new(move |bytes: &[u8]| {
@@ -813,6 +833,26 @@ fn session_options(
     // it into `PaneIo::bell_at` on the UI side.
     options.callbacks.on_bell = Some(Box::new(move || {
         bells.fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    }));
+    // OSC 52 `selection` writes feed the app-global selection slot
+    // (issue #1275 — Ghostty's named selection NSPasteboard
+    // equivalent): `paste_from_selection` / middle-click
+    // `primary-paste` resolve it. `standard` has no GPUI clipboard
+    // write path in the engine callback (needs `cx`), and `primary`
+    // has no primary selection — both stay dropped as before.
+    options.callbacks.on_clipboard_write = Some(Box::new(move |effect| {
+        if effect.location != terminal_core::engine::ClipboardLocation::Selection {
+            return Ok(());
+        }
+        if let Some(content) = effect
+            .contents
+            .iter()
+            .find(|c| c.mime.starts_with("text/"))
+        {
+            *selection_clipboard.lock().unwrap() =
+                Some(String::from_utf8_lossy(&content.data).into_owned());
+        }
         Ok(())
     }));
     options
@@ -828,6 +868,10 @@ pub struct TerminalViewArgs<'a> {
     pub link: &'a PaneLink,
     pub replies: &'a Arc<Mutex<VecDeque<Vec<u8>>>>,
     pub bells: &'a Arc<AtomicU64>,
+    /// App-global selection clipboard shared by every pane (issue
+    /// #1275) — OSC 52 `selection` writes land here, the
+    /// `SelectionPaste` host action resolves it.
+    pub selection_clipboard: &'a Arc<Mutex<Option<String>>>,
     pub scrollback_lines: u32,
     pub cursor_text: Option<&'a str>,
 }
@@ -845,6 +889,7 @@ pub fn create_terminal_view<T>(
         link,
         replies,
         bells,
+        selection_clipboard,
         scrollback_lines,
         cursor_text,
     } = args;
@@ -868,11 +913,12 @@ pub fn create_terminal_view<T>(
                 Arc::clone(replies),
                 Arc::clone(bells),
                 scrollback_lines,
+                Arc::clone(selection_clipboard),
             ),
             metrics,
             TerminalViewConfig {
                 surface: surface_config,
-                handlers: surface_handlers(io, link),
+                handlers: surface_handlers(io, link, selection_clipboard),
                 clipboard: true,
                 ..TerminalViewConfig::default()
             },

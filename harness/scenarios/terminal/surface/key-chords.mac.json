@@ -494,8 +494,7 @@
         "value": {
           "effects": [
             {
-              "type": "input",
-              "hex": "6c300d6c310d6c320d6c330d6c340d6c350d6c360d6c370d6c380d6c39"
+              "type": "selection_paste"
             },
             {
               "type": "prevent_default"
@@ -559,6 +558,9 @@
         "ok": true,
         "value": {
           "effects": [
+            {
+              "type": "selection_paste"
+            },
             {
               "type": "prevent_default"
             }

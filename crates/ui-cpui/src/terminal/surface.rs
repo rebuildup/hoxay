@@ -132,6 +132,10 @@ pub enum HostAction {
     /// `rows` rows above the bottom (issue #1255) — the host sends
     /// `pane.scroll`, the same RPC observe-mode wheel targets use
     ScrollViewportRequest { rows: i64 },
+    /// `paste_from_selection` chord / middle-click `primary-paste`:
+    /// the host pastes its app-global selection clipboard (issue
+    /// #1275) — the slot is host-owned, the core only requests
+    SelectionPaste,
     /// `onSelectionChange`
     SelectionChange { text: Option<String> },
     /// `onSelectionCommit`
@@ -537,6 +541,9 @@ impl TerminalSurface {
             SurfaceEffect::ScrollViewportRequest { rows } => {
                 self.pending_actions
                     .push(HostAction::ScrollViewportRequest { rows: *rows })
+            }
+            SurfaceEffect::SelectionPaste => {
+                self.pending_actions.push(HostAction::SelectionPaste)
             }
             SurfaceEffect::SelectionChange { text } => self
                 .pending_actions

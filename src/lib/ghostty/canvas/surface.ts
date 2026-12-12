@@ -71,6 +71,13 @@ export interface GhosttySurfaceOptions {
    * When set, paste routes here instead of engine-encoded bytes.
    */
   onPasteText?(text: string): void;
+  /**
+   * The core requests a paste of the app-global selection clipboard
+   * (issue #1275) — `paste_from_selection` chord or middle-click
+   * `primary-paste`. The host owns the slot (Ghostty's named selection
+   * NSPasteboard) and decides the text; an empty slot is a no-op.
+   */
+  onSelectionPaste?(): void;
   onSelectionChange?(text: string | null): void;
   /**
    * The user committed a non-empty local selection (issue #440): pointer-up
@@ -465,6 +472,9 @@ export class GhosttySurface {
             // no authoritative viewport: move the local engine
             this.apply(this.core.scrollTo(effect.rows));
           }
+          break;
+        case "selection_paste":
+          this.options.onSelectionPaste?.();
           break;
         case "selection_change":
           this.options.onSelectionChange?.(effect.text);

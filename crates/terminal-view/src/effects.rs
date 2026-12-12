@@ -161,6 +161,10 @@ pub enum HostAction {
     SelectionChange { text: Option<String> },
     /// `onSelectionCommit` — user committed a non-empty local selection
     SelectionCommit { text: String },
+    /// `paste_from_selection` chord / middle-click `primary-paste`
+    /// (issue #1275): the host pastes its app-global selection
+    /// clipboard — the slot is host-owned, the view only requests
+    SelectionPaste,
     /// `onScroll` — rows above the bottom
     Scroll { rows: i64 },
     /// `onResize` — the cell grid changed
@@ -287,6 +291,7 @@ pub fn apply_effects<M: TextMetrics>(
                     offset_from_bottom: (*rows).max(0) as u64,
                 })
             }
+            SurfaceEffect::SelectionPaste => out.push(HostAction::SelectionPaste),
             SurfaceEffect::SelectionChange { text } => {
                 out.push(HostAction::SelectionChange { text: text.clone() })
             }

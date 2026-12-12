@@ -35,6 +35,7 @@ import { awaitingInput } from "../../lib/ghostty/input/awaiting.ts";
 import { AttachEgress, observeScrollTarget } from "../../lib/pane/operator.ts";
 import { isMacPlatform } from "../../lib/prefs/shortcuts.ts";
 import { deliverPanePaste } from "../../lib/clipboard/paste.ts";
+import { getSelectionClipboard, setSelectionClipboard } from "../../lib/clipboard/selectionPasteboard.ts";
 import { GhosttySurface } from "../../lib/ghostty/canvas/surface.ts";
 import { registerMemoryProbe, registerMemoryShedder } from "../../lib/memory/budget.ts";
 
@@ -272,9 +273,19 @@ export function PaneTerminal({
         bellTimer.current = setTimeout(() => setBell(false), 900);
       },
       onClipboardWrite: (effect) => {
+        // OSC 52 location routing (issue #1275, Ghostty
+        // `NSPasteboard.ghostty(_:)`): `standard` -> system clipboard,
+        // `selection` -> the app-global selection slot, `primary` ->
+        // dropped (macOS/Windows have no primary selection; the macOS
+        // apprt returns nil for it too).
         const text = effect.contents.find((c) => c.mime.startsWith("text/"));
         if (!text) return;
-        void navigator.clipboard?.writeText(new TextDecoder().decode(text.data)).catch(() => {});
+        const decoded = new TextDecoder().decode(text.data);
+        if (effect.location === "selection") {
+          setSelectionClipboard(decoded);
+        } else if (effect.location === "standard") {
+          void navigator.clipboard?.writeText(decoded).catch(() => {});
+        }
       },
     })
       .then((created) => {
@@ -319,6 +330,16 @@ export function PaneTerminal({
             // enabled bracketed paste — the attach stream carries no mode
             // state, so the local engine could never bracket (issue #434,
             // herdr#6215). See deliverPanePaste for the full contract.
+            deliverPanePaste(rpc, machine, paneId, text);
+          },
+          onSelectionPaste: () => {
+            // `paste_from_selection` / middle-click `primary-paste`
+            // (issue #1275): the selection clipboard is app-global and
+            // host-owned — an empty slot is a no-op like Ghostty's
+            // UNAVAILABLE clipboard read.
+            const text = getSelectionClipboard();
+            if (text === null || text.length === 0) return;
+            if (!writableRef.current) intentRef.current?.();
             deliverPanePaste(rpc, machine, paneId, text);
           },
           onMouse: (event) =>
