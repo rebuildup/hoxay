@@ -118,8 +118,8 @@ use crate::plugins::{
 };
 use crate::report_copy::{self, ScrollbackInput};
 use crate::settings::{
-    setting_search_results, settings_sections_matching, AppSettings, NotificationPosition,
-    SettingSearchEntry, SettingsSection, SettingsTextField,
+    setting_search_results, settings_sections_matching, AppSettings, IntegrationInfo,
+    NotificationPosition, SettingSearchEntry, SettingsSection, SettingsTextField,
 };
 use crate::shortcuts::{self, Mods};
 use crate::startup;
@@ -325,6 +325,36 @@ pub struct AppView {
     /// Notification-position `Select` popup open flag (issue #862) —
     /// the TS `Select` dropdown under General → Notifications.
     settings_position_open: bool,
+    /// Integrations section state (issue #1284) — the TS
+    /// `IntegrationsSectionState`: the `integration.list` payload for
+    /// the effective machine, in-flight flags, the per-target busy
+    /// set, and the capped (6, newest-first) mutation message log.
+    settings_integrations: Option<Vec<IntegrationInfo>>,
+    settings_integrations_loading: bool,
+    settings_integrations_error: Option<String>,
+    settings_integrations_installing: bool,
+    settings_integration_busy: Vec<String>,
+    settings_integration_messages: Vec<String>,
+    /// Explicit machine pick; `None` resolves local-first like the TS
+    /// `effectiveIntegrationMachine`.
+    settings_integration_machine: Option<String>,
+    /// Integration-host `Select` popup open flag — the
+    /// `settings_position_open` analogue for this section.
+    settings_integration_machine_open: bool,
+    /// `intg-` request correlation — id → pending kind, routed in
+    /// `poll_bridge`'s `rpc_result` drain before the worktree index.
+    settings_integration_pending: HashMap<String, IntegrationPending>,
+    /// Sequential `integration.install` queue behind "Install
+    /// recommended" — herdr `install_recommended_integrations` runs
+    /// targets in order and collects every target's messages.
+    settings_integration_install_queue: Vec<String>,
+    /// Batch message accumulator — the TS `installAll` `messages`
+    /// array: chronological per-target lines, committed to
+    /// `settings_integration_messages` (first 6) when the queue
+    /// drains. Single mutations prepend newest-first instead.
+    settings_integration_batch_messages: Vec<String>,
+    /// Monotonic suffix for `intg-N` request ids.
+    settings_integration_seq: u64,
     /// Modal dialog state (`dialogs.rs`) — confirm-close-workspace,
     /// rename and the issue-#667 suite (machine/pane-details/
     /// pane-message/pane-copy/worktrees/git). Renders above every
@@ -783,6 +813,26 @@ struct ScriptRowSpec<'a> {
     can_run: bool,
 }
 
+
+/// `intg-` rpc_result routing kind (issue #1284) — what an in-flight
+/// integrations request id resolves to in
+/// [`AppView::handle_integration_result`].
+#[derive(Debug)]
+enum IntegrationPending {
+    /// `integration.list` — payload refresh for the open section.
+    List,
+    /// `integration.install`/`integration.uninstall` — the target
+    /// whose busy flag the result clears (error results carry no
+    /// payload target). `batch` marks "Install recommended" queue
+    /// members: their messages accumulate chronologically and the
+    /// list refetches once at drain; standalone mutations prepend
+    /// newest-first and refetch per success.
+    Mutation { target: String, batch: bool },
+}
+
+/// `rpc_result` id prefix for the integrations section — routed in
+/// `poll_bridge` ahead of the worktree index like `lnk-`/`plg-`.
+const INTEGRATION_PREFIX: &str = "intg-";
 
 /// What an in-flight dialog-suite request id resolves to — the
 /// `rpc_result` router in [`AppView::handle_dialog_result`]. Kinds
@@ -1288,6 +1338,18 @@ impl AppView {
             settings_query: String::new(),
             settings_search_active: false,
             settings_position_open: false,
+            settings_integrations: None,
+            settings_integrations_loading: false,
+            settings_integrations_error: None,
+            settings_integrations_installing: false,
+            settings_integration_busy: Vec::new(),
+            settings_integration_messages: Vec::new(),
+            settings_integration_machine: None,
+            settings_integration_machine_open: false,
+            settings_integration_pending: HashMap::new(),
+            settings_integration_install_queue: Vec::new(),
+            settings_integration_batch_messages: Vec::new(),
+            settings_integration_seq: 0,
             dialog: None,
             dialog_focus: cx.focus_handle(),
             dialog_pending: HashMap::new(),
@@ -1796,6 +1858,7 @@ impl AppView {
                     Some("connections") => crate::settings::SettingsSection::Connections,
                     Some("terminal") => crate::settings::SettingsSection::Terminal,
                     Some("diagnostics") => crate::settings::SettingsSection::Diagnostics,
+                    Some("integrations") => crate::settings::SettingsSection::Integrations,
                     Some("about") => crate::settings::SettingsSection::About,
                     Some(other) => {
                         return Err(format!("unknown settings section {other}"))
@@ -2877,6 +2940,13 @@ impl AppView {
                 || result.id.starts_with(LINK_ACTIVATE_PREFIX)
             {
                 link_regions_changed |= self.handle_link_rpc_result(&result);
+                continue;
+            }
+            // Integrations-section correlation (issue #1284): `intg-`
+            // results feed the settings Integrations payload/mutations;
+            // unknown ids are ignored inside.
+            if result.id.starts_with(INTEGRATION_PREFIX) {
+                self.handle_integration_result(result);
                 continue;
             }
             // Only `ok` results feed the worktree cache — failures are
@@ -8798,6 +8868,9 @@ impl AppView {
         // `useState("")` resets the query (issue #753).
         self.settings_query.clear();
         self.settings_search_active = false;
+        if section == SettingsSection::Integrations {
+            self.settings_enter_integrations();
+        }
         let fh = self.settings_focus.clone();
         window.focus(&fh);
         cx.notify();
@@ -8810,6 +8883,9 @@ impl AppView {
     fn open_settings_result(&mut self, entry: SettingSearchEntry, cx: &mut Context<Self>) {
         self.settings_section = entry.section;
         self.settings_editing = None;
+        if entry.section == SettingsSection::Integrations {
+            self.settings_enter_integrations();
+        }
         cx.notify();
     }
 
@@ -8819,7 +8895,294 @@ impl AppView {
         self.settings_open = false;
         self.settings_editing = None;
         self.settings_position_open = false;
+        self.settings_integration_machine_open = false;
         self.refocus_top(window);
+        cx.notify();
+    }
+
+    /// Section nav click — the `navigate(settingsHash(id))` half of
+    /// the TS modal; entering Integrations fires the section-open
+    /// fetch like the TS `useEffect` on `active.id`.
+    fn settings_select_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
+        self.settings_section = section;
+        self.settings_editing = None;
+        self.settings_position_open = false;
+        self.settings_integration_machine_open = false;
+        if section == SettingsSection::Integrations {
+            self.settings_enter_integrations();
+        }
+        cx.notify();
+    }
+
+    /* -------------------- integrations section (#1284) ------------------ */
+
+    /// TS section-open effect — clears the message log and fetches
+    /// `integration.list` for the effective machine.
+    fn settings_enter_integrations(&mut self) {
+        self.settings_integration_messages.clear();
+        self.settings_integration_batch_messages.clear();
+        self.settings_load_integrations();
+    }
+
+    /// `effectiveIntegrationMachine` — the explicit pick while it
+    /// still exists in the sidebar, else LOCAL_MACHINE when a local
+    /// group is present, else the first machine, else `"local"`.
+    fn settings_integration_machine_id(&self) -> String {
+        if let Some(id) = &self.settings_integration_machine {
+            if self.model.sidebar.iter().any(|g| g.machine.id == *id) {
+                return id.clone();
+            }
+        }
+        if self
+            .model
+            .sidebar
+            .iter()
+            .any(|g| g.machine.id == LOCAL_MACHINE)
+        {
+            return LOCAL_MACHINE.to_string();
+        }
+        self.model
+            .sidebar
+            .first()
+            .map(|g| g.machine.id.clone())
+            .unwrap_or_else(|| LOCAL_MACHINE.to_string())
+    }
+
+    /// Correlated `rpc` send — `rpc_with_id` on the live bridge, the
+    /// same envelope recorded into `rpc_requests` on fixture mounts
+    /// (the `bridge_rpc_mut` contract plus the correlation `id`).
+    fn settings_integration_send(
+        &mut self,
+        machine: &str,
+        method: &str,
+        params: serde_json::Value,
+        id: &str,
+        pending: IntegrationPending,
+    ) {
+        self.settings_integration_pending
+            .insert(id.to_string(), pending);
+        match &mut self.data {
+            DataSource::Live(bridge) => {
+                let _ = bridge.rpc_with_id(machine, method, params, id);
+            }
+            DataSource::Fixture(f) => {
+                f.rpc_requests.push(serde_json::json!({
+                    "type": "rpc",
+                    "id": id,
+                    "method": method,
+                    "params": params,
+                    "machine": machine,
+                }));
+            }
+        }
+    }
+
+    /// `loadIntegrations` — `integration.list` on the effective
+    /// machine; the payload lands via `handle_integration_result`.
+    fn settings_load_integrations(&mut self) {
+        let machine = self.settings_integration_machine_id();
+        self.settings_integrations_loading = true;
+        self.settings_integrations_error = None;
+        self.settings_integration_seq += 1;
+        let id = format!("intg-{}-list", self.settings_integration_seq);
+        self.settings_integration_send(
+            &machine,
+            "integration.list",
+            serde_json::json!({}),
+            &id,
+            IntegrationPending::List,
+        );
+    }
+
+    /// `runIntegrationMutation` — one install/uninstall RPC; the
+    /// target joins the busy set until its `rpc_result` lands.
+    fn settings_integration_mutate(&mut self, method: &str, target: &str, batch: bool) {
+        if self
+            .settings_integration_busy
+            .iter()
+            .any(|t| t == target)
+        {
+            return;
+        }
+        let machine = self.settings_integration_machine_id();
+        self.settings_integration_busy.push(target.to_string());
+        self.settings_integration_seq += 1;
+        let id = format!("intg-{}-{}", self.settings_integration_seq, target);
+        self.settings_integration_send(
+            &machine,
+            method,
+            serde_json::json!({ "target": target }),
+            &id,
+            IntegrationPending::Mutation {
+                target: target.to_string(),
+                batch,
+            },
+        );
+    }
+
+    /// `onIntegrationInstallAll` — herdr `install_recommended_integrations`:
+    /// sequential per-target installs; the queue advances one result at
+    /// a time and per-target failures become message lines.
+    fn settings_integration_install_all(&mut self) {
+        if self.settings_integrations_installing {
+            return;
+        }
+        let targets: Vec<String> = self
+            .settings_integrations
+            .as_deref()
+            .unwrap_or(&[])
+            .iter()
+            .filter(|i| i.needs_install())
+            .map(|i| i.target.clone())
+            .collect();
+        if targets.is_empty() {
+            return;
+        }
+        self.settings_integrations_installing = true;
+        self.settings_integration_messages.clear();
+        self.settings_integration_batch_messages.clear();
+        self.settings_integration_install_queue = targets;
+        self.settings_integration_install_next();
+    }
+
+    /// Pop the next queued install target and send it — called once
+    /// up front and again from `handle_integration_result` as each
+    /// mutation settles.
+    fn settings_integration_install_next(&mut self) {
+        let Some(target) = self.settings_integration_install_queue.first().cloned() else {
+            return;
+        };
+        self.settings_integration_install_queue.remove(0);
+        self.settings_integration_mutate("integration.install", &target, true);
+    }
+
+    /// `onIntegrationMachineChange` — pick a host, clear the message
+    /// log and refetch (the TS `useEffect` machine dependency).
+    fn settings_integration_select_machine(
+        &mut self,
+        machine: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.settings_integration_machine = Some(machine);
+        self.settings_integration_machine_open = false;
+        self.settings_integration_messages.clear();
+        self.settings_integration_batch_messages.clear();
+        self.settings_load_integrations();
+        cx.notify();
+    }
+
+    /// `intg-` result router — `integration.list` refreshes the
+    /// section payload; mutations prepend their `details.messages`
+    /// (newest-first, capped at 6 like the TS `slice(0, 6)`), then
+    /// advance the install-all queue or trigger a refetch. Failures
+    /// surface as `{target}: {error}` lines and never abort the batch
+    /// (the TS per-target `catch` parity).
+    fn handle_integration_result(&mut self, result: crate::bridge_host::RpcResultFrame) {
+        let Some(pending) = self.settings_integration_pending.remove(&result.id) else {
+            return;
+        };
+        match pending {
+            IntegrationPending::List => {
+                self.settings_integrations_loading = false;
+                if result.ok {
+                    self.settings_integrations_error = None;
+                    let list = result
+                        .result
+                        .as_ref()
+                        .and_then(|r| r.get("integrations"))
+                        .and_then(|i| i.as_array())
+                        .map(|rows| {
+                            rows.iter()
+                                .filter_map(IntegrationInfo::from_json)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    self.settings_integrations = Some(list);
+                } else {
+                    self.settings_integrations_error = Some(
+                        result
+                            .error_message()
+                            .unwrap_or("integration.list failed")
+                            .to_string(),
+                    );
+                }
+            }
+            IntegrationPending::Mutation { target, batch } => {
+                self.settings_integration_busy.retain(|t| t != &target);
+                let lines: Vec<String> = if result.ok {
+                    result
+                        .result
+                        .as_ref()
+                        .and_then(|r| r.get("details"))
+                        .and_then(|d| d.get("messages"))
+                        .and_then(|m| m.as_array())
+                        .map(|rows| {
+                            rows.iter()
+                                .filter_map(|m| m.as_str().map(str::to_string))
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                } else {
+                    vec![format!(
+                        "{target}: {}",
+                        result.error_message().unwrap_or("request failed")
+                    )]
+                };
+                if batch {
+                    // TS `installAll`: chronological per-target lines,
+                    // committed once when the queue drains.
+                    self.settings_integration_batch_messages.extend(lines);
+                    self.settings_integration_batch_messages.truncate(6);
+                } else {
+                    // TS single install/uninstall: newest-first prepend,
+                    // cap 6; a failed mutation does not refetch.
+                    let mut next = lines;
+                    next.extend(self.settings_integration_messages.iter().cloned());
+                    next.truncate(6);
+                    self.settings_integration_messages = next;
+                }
+                // Queue advance or settle — the batch refetches once at
+                // the end regardless of individual failures; a single
+                // mutation refetches only on success (TS parity).
+                if batch && !self.settings_integration_install_queue.is_empty() {
+                    self.settings_integration_install_next();
+                } else if batch {
+                    // Last queued result — commit the chronological
+                    // batch log and refetch once, failures included.
+                    self.settings_integrations_installing = false;
+                    self.settings_integration_messages =
+                        std::mem::take(&mut self.settings_integration_batch_messages);
+                    self.settings_load_integrations();
+                } else if result.ok {
+                    // Standalone mutation — `installing` is untouched
+                    // (a batch may still be draining); refetch only on
+                    // success like the TS `.then(loadIntegrations)`.
+                    self.settings_load_integrations();
+                }
+            }
+        }
+    }
+
+    /// Test hook — feed one `intg-` `rpc_result` through the
+    /// integrations router (fixture mounts have no bridge drain), the
+    /// `inject_dialog_result` counterpart (issue #1284).
+    #[doc(hidden)]
+    pub fn inject_integration_result(
+        &mut self,
+        id: &str,
+        ok: bool,
+        result: Option<serde_json::Value>,
+        error: Option<serde_json::Value>,
+        cx: &mut Context<Self>,
+    ) {
+        let frame = crate::bridge_host::RpcResultFrame {
+            id: id.to_string(),
+            machine: String::new(),
+            ok,
+            result,
+            error,
+        };
+        self.handle_integration_result(frame);
         cx.notify();
     }
 
@@ -28487,10 +28850,7 @@ impl AppView {
                     .child(section.icon().render(p, 16.0))
                     .child(section.label())
                     .on_click(cx.listener(move |view, _ev, _win, cx| {
-                        view.settings_section = sec;
-                        view.settings_editing = None;
-                        view.settings_position_open = false;
-                        cx.notify();
+                        view.settings_select_section(sec, cx);
                     })),
             );
         }
@@ -28765,6 +29125,7 @@ impl AppView {
             SettingsSection::Connections => div().child(self.settings_connections(p, cx)),
             SettingsSection::Terminal => div().child(self.settings_terminal(p, cx)),
             SettingsSection::Diagnostics => div().child(self.settings_diagnostics(p, cx)),
+            SettingsSection::Integrations => div().child(self.settings_integrations(p, cx)),
             SettingsSection::About => div().child(self.settings_about(p, cx)),
         }
     }
@@ -29537,6 +29898,333 @@ impl AppView {
         div().flex().flex_col().gap(px(32.0)).child(group)
     }
 
+    /// Integrations section (issue #1284) — herdr Settings ▸
+    /// Integrations: per-target install state plus a batch install of
+    /// everything needing it, with per-row install/update/uninstall
+    /// (hoxay adds the row actions; upstream exposes uninstall
+    /// CLI-only).
+    fn settings_integrations(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut page = div().flex().flex_col().gap(px(32.0));
+
+        let list: &[IntegrationInfo] = self.settings_integrations.as_deref().unwrap_or(&[]);
+        let needs_install = list.iter().filter(|i| i.needs_install()).count();
+        let installing = self.settings_integrations_installing;
+        let busy = &self.settings_integration_busy;
+
+        // Header actions — machine `Select` (only with >1 machine),
+        // Refresh ghost button, "Install recommended" primary.
+        let mut actions = div().flex().items_center().gap(px(8.0));
+        if self.model.sidebar.len() > 1 {
+            actions = actions.child(self.settings_integration_machine_picker(p, cx));
+        }
+        let refresh_icon_color = p.icon_muted;
+        actions = actions
+            .child(
+                Button::new("settings.integrations.refresh", "Refresh")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Sm)
+                    .icon(move || {
+                        crate::icons::svg_icon(
+                            crate::icons::UiIcon::RefreshCw,
+                            refresh_icon_color,
+                            14.0,
+                        )
+                    })
+                    .selector("settings.integrations.refresh")
+                    .on_click(cx.listener(|view, _ev, _win, cx| {
+                        view.settings_load_integrations();
+                        cx.notify();
+                    }))
+                    .disabled(self.settings_integrations_loading)
+                    .render(p, false, false),
+            )
+            .child(
+                Button::new(
+                    "settings.integrations.install-all",
+                    if installing {
+                        "Installing…".to_string()
+                    } else {
+                        "Install recommended".to_string()
+                    },
+                )
+                .variant(ButtonVariant::Default)
+                .size(ButtonSize::Sm)
+                .selector("settings.integrations.install-all")
+                .on_click(cx.listener(|view, _ev, _win, cx| {
+                    view.settings_integration_install_all();
+                    cx.notify();
+                }))
+                .disabled(installing || needs_install == 0)
+                .render(p, false, false),
+            );
+
+        let mut group = self
+            .settings_group(p, "Agent integrations")
+            .header_action(actions);
+
+        if let Some(error) = &self.settings_integrations_error {
+            group = group.child(
+                div()
+                    .px(px(16.0))
+                    .py(px(12.0))
+                    .text_size(px(14.0))
+                    .text_color(p.destructive)
+                    .child(error.clone()),
+            );
+        } else if self.settings_integrations_loading && self.settings_integrations.is_none() {
+            group = group.child(
+                div()
+                    .px(px(16.0))
+                    .py(px(12.0))
+                    .text_size(px(14.0))
+                    .text_color(p.muted_foreground)
+                    .child("Loading integrations…".to_string()),
+            );
+        } else if list.is_empty() {
+            group = group.child(
+                div()
+                    .px(px(16.0))
+                    .py(px(12.0))
+                    .text_size(px(14.0))
+                    .text_color(p.muted_foreground)
+                    .child("No integration targets available".to_string()),
+            );
+        } else {
+            for info in list {
+                let anchor = format!("setting-integration-{}", info.target);
+                let (badge_label, tone) = match info.state.as_str() {
+                    "current" => ("Installed".to_string(), StatusTone::Success),
+                    "outdated" => ("Update available".to_string(), StatusTone::Warning),
+                    "not_installed" if info.available => {
+                        ("Available".to_string(), StatusTone::Info)
+                    }
+                    _ => ("Not found".to_string(), StatusTone::Neutral),
+                };
+                let description = format!(
+                    "{} · {}",
+                    info.command,
+                    if info.available {
+                        "agent CLI detected"
+                    } else {
+                        "agent CLI not found on this host"
+                    }
+                );
+                let is_busy = busy.iter().any(|t| t == &info.target);
+                let target = info.target.clone();
+                let state = info.state.clone();
+                let needs = info.needs_install();
+                let control_target_install = target.clone();
+                let control_target_uninstall = target.clone();
+                let mut control = div().flex().items_center().gap(px(8.0)).child(
+                    Badge::new(
+                        SharedString::from(format!("settings.integration.{}.status", info.target)),
+                        badge_label,
+                    )
+                    .variant(badge_variant(tone))
+                    .size(ui_kit::primitives::BadgeSize::Sm)
+                    .render(p),
+                );
+                if needs {
+                    let label = if state == "outdated" { "Update" } else { "Install" };
+                    control = control.child(
+                        Button::new(
+                            SharedString::from(format!("settings.integration.{}.install", target)),
+                            if is_busy { "…".to_string() } else { label.to_string() },
+                        )
+                        .variant(ButtonVariant::Secondary)
+                        .size(ButtonSize::Sm)
+                        .selector(SharedString::from(format!(
+                            "settings.integration.{}.install",
+                            target
+                        )))
+                        .on_click(cx.listener(move |view, _ev, _win, cx| {
+                            view.settings_integration_mutate(
+                                "integration.install",
+                                &control_target_install,
+                                false,
+                            );
+                            cx.notify();
+                        }))
+                        .disabled(is_busy || installing)
+                        .render(p, false, false),
+                    );
+                } else if state == "current" {
+                    control = control.child(
+                        Button::new(
+                            SharedString::from(format!(
+                                "settings.integration.{}.uninstall",
+                                target
+                            )),
+                            if is_busy { "…".to_string() } else { "Uninstall".to_string() },
+                        )
+                        .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::Sm)
+                        .selector(SharedString::from(format!(
+                            "settings.integration.{}.uninstall",
+                            control_target_uninstall
+                        )))
+                        .on_click(cx.listener(move |view, _ev, _win, cx| {
+                            view.settings_integration_mutate(
+                                "integration.uninstall",
+                                &control_target_uninstall,
+                                false,
+                            );
+                            cx.notify();
+                        }))
+                        .disabled(is_busy)
+                        .render(p, false, false),
+                    );
+                }
+                group = group.child(self.settings_row(
+                    p,
+                    &anchor,
+                    &info.label,
+                    &description,
+                    control,
+                ));
+            }
+        }
+        page = page.child(group);
+
+        if !self.settings_integration_messages.is_empty() {
+            let mut results = self.settings_group(p, "Results");
+            for (i, message) in self.settings_integration_messages.iter().take(6).enumerate() {
+                let message_id = format!("settings.integration.message.{i}");
+                results = results.child(
+                    div()
+                        .id(SharedString::from(message_id.clone()))
+                        .debug_selector(move || message_id.clone())
+                        .px(px(16.0))
+                        .py(px(4.0))
+                        .text_size(px(12.0))
+                        .text_color(p.muted_foreground)
+                        .child(message.clone()),
+                );
+            }
+            page = page.child(results);
+        }
+
+        page
+    }
+
+    /// Integration-host `Select` — the `settings_position_picker`
+    /// pattern: trigger + `MenuSurface` popup listing the sidebar
+    /// machines; picking one refetches `integration.list` on it.
+    fn settings_integration_machine_picker(
+        &self,
+        p: &Palette,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let current = self.settings_integration_machine_id();
+        let current_label = self
+            .model
+            .sidebar
+            .iter()
+            .find(|g| g.machine.id == current)
+            .map(|g| g.machine.label.clone())
+            .unwrap_or_else(|| current.clone());
+        let open = self.settings_integration_machine_open;
+        let mut wrap = div()
+            .id("settings.integration-machine")
+            .debug_selector(|| "settings.integration-machine".to_string())
+            .relative()
+            .w(px(144.0))
+            .flex_shrink_0();
+        wrap = wrap.child(
+            div()
+                .id("settings.integration-machine.trigger")
+                .debug_selector(|| "settings.integration-machine.trigger".to_string())
+                .h(px(28.0))
+                .w_full()
+                .px(px(8.0))
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(6.0))
+                .rounded(px(6.0))
+                .border_1()
+                .border_color(p.input)
+                .bg(p.background)
+                .text_size(px(12.0))
+                .text_color(p.foreground)
+                .cursor_pointer()
+                .hover(|s| s.bg(p.accent))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(current_label),
+                )
+                .child(crate::icons::svg_icon(
+                    crate::icons::UiIcon::ChevronDown,
+                    p.icon_muted,
+                    14.0,
+                ))
+                .on_click(cx.listener(|view, _ev, _win, cx| {
+                    view.settings_integration_machine_open =
+                        !view.settings_integration_machine_open;
+                    cx.notify();
+                })),
+        );
+        if open {
+            let mut menu = MenuSurface::new("settings.integration-machine.menu")
+                .render(p)
+                .absolute()
+                .top(px(32.0))
+                .right(px(0.0))
+                .min_w(px(160.0))
+                .occlude()
+                .on_mouse_down_out(cx.listener(|view, _ev, _win, cx| {
+                    view.settings_integration_machine_open = false;
+                    cx.notify();
+                }));
+            for group in &self.model.sidebar {
+                let machine_id = group.machine.id.clone();
+                let label = group.machine.label.clone();
+                let active = machine_id == current;
+                let item_id = format!("settings.integration-machine.{}", machine_id);
+                let item = div()
+                    .id(SharedString::from(item_id.clone()))
+                    .debug_selector(move || item_id.clone())
+                    .mx(px(4.0))
+                    .h(px(30.0))
+                    .px(px(8.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(6.0))
+                    .rounded(px(6.0))
+                    .cursor_pointer()
+                    .text_size(px(13.0))
+                    .text_color(p.foreground)
+                    .when(active, |el| el.bg(p.accent))
+                    .hover(|s| s.bg(p.accent))
+                    .child(
+                        div()
+                            .w(px(14.0))
+                            .flex_shrink_0()
+                            .flex()
+                            .justify_center()
+                            .when(active, |el| {
+                                el.child(crate::icons::svg_icon(
+                                    crate::icons::UiIcon::Check,
+                                    p.icon_muted,
+                                    14.0,
+                                ))
+                            }),
+                    )
+                    .child(label)
+                    .on_click(cx.listener(move |view, _ev, _win, cx| {
+                        view.settings_integration_select_machine(machine_id.clone(), cx);
+                    }));
+                menu = menu.child(item);
+            }
+            wrap = wrap.child(menu);
+        }
+        wrap
+    }
+
     /// About section — credits mirror the TS rows with herdr-t3 naming.
     fn settings_about(&self, p: &Palette, _cx: &mut Context<Self>) -> impl IntoElement {
         let mut group = self.settings_group(p, "About");
@@ -29585,6 +30273,7 @@ impl AppView {
     fn settings_group(&self, p: &Palette, title: &str) -> SettingsGroup {
         SettingsGroup {
             title: title.to_string(),
+            header_action: None,
             card: div()
                 .flex()
                 .flex_col()
@@ -51612,12 +52301,20 @@ fn pane_state_text(pane: &CanvasPane) -> String {
 /// a small builder that materializes the section on `into_element`.
 struct SettingsGroup {
     title: String,
+    /// Optional right-side header control — the TS `SettingsSection`
+    /// `headerAction` slot (issue #1284 integrations section).
+    header_action: Option<AnyElement>,
     card: Div,
 }
 
 impl SettingsGroup {
     fn child(mut self, el: impl IntoElement) -> Self {
         self.card = self.card.child(el);
+        self
+    }
+
+    fn header_action(mut self, el: impl IntoElement) -> Self {
+        self.header_action = Some(el.into_any_element());
         self
     }
 }
@@ -51629,11 +52326,16 @@ impl IntoElement for SettingsGroup {
         let title = div()
             .flex()
             .items_center()
+            .justify_between()
             .min_h(px(28.0))
             .px(px(16.0))
             .text_size(px(16.0))
             .font_weight(gpui::FontWeight::SEMIBOLD)
             .child(self.title);
+        let title = match self.header_action {
+            Some(action) => title.child(div().flex().items_center().gap(px(8.0)).child(action)),
+            None => title,
+        };
         div()
             .flex()
             .flex_col()

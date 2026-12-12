@@ -236,16 +236,18 @@ pub enum SettingsSection {
     Connections,
     Terminal,
     Diagnostics,
+    Integrations,
     About,
 }
 
 impl SettingsSection {
-    pub const ALL: [SettingsSection; 6] = [
+    pub const ALL: [SettingsSection; 7] = [
         SettingsSection::General,
         SettingsSection::Appearance,
         SettingsSection::Connections,
         SettingsSection::Terminal,
         SettingsSection::Diagnostics,
+        SettingsSection::Integrations,
         SettingsSection::About,
     ];
 
@@ -257,13 +259,14 @@ impl SettingsSection {
             SettingsSection::Connections => "Connections",
             SettingsSection::Terminal => "Terminal",
             SettingsSection::Diagnostics => "Diagnostics",
+            SettingsSection::Integrations => "Integrations",
             SettingsSection::About => "About",
         }
     }
 
     /// Nav-row icon — the `SECTIONS[].icon` lucide glyph upstream
     /// (issue #862): Settings2 / Palette / Server / Terminal / Wrench /
-    /// Info.
+    /// Blocks / Info.
     pub fn icon(self) -> crate::icons::UiIcon {
         use crate::icons::UiIcon;
         match self {
@@ -272,6 +275,7 @@ impl SettingsSection {
             SettingsSection::Connections => UiIcon::Server,
             SettingsSection::Terminal => UiIcon::Terminal,
             SettingsSection::Diagnostics => UiIcon::Wrench,
+            SettingsSection::Integrations => UiIcon::Blocks,
             SettingsSection::About => UiIcon::Info,
         }
     }
@@ -391,6 +395,12 @@ pub const SETTING_SEARCH: &[SettingSearchEntry] = &[
         terms: "build version commit",
     },
     SettingSearchEntry {
+        anchor: "setting-integrations",
+        label: "Integrations",
+        section: SettingsSection::Integrations,
+        terms: "agent cli install integrations pi claude codex",
+    },
+    SettingSearchEntry {
         anchor: "setting-about-app",
         label: "hoxay",
         section: SettingsSection::About,
@@ -446,6 +456,42 @@ pub fn settings_sections_matching(query: &str) -> Vec<SettingsSection> {
         .into_iter()
         .filter(|s| s.label().to_lowercase().contains(&needle))
         .collect()
+}
+
+/* ------------------------- agent integrations (#1284) ------------------- */
+
+/// `IntegrationInfo` wire row from `integration.list` — target stays a
+/// raw wire string (`IntegrationTarget` serde values like
+/// `"antigravity_cli"`), state is `"not_installed" | "current" |
+/// "outdated"`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct IntegrationInfo {
+    pub target: String,
+    pub label: String,
+    pub command: String,
+    pub available: bool,
+    pub state: String,
+}
+
+impl IntegrationInfo {
+    /// Tolerant wire parse — a malformed row is skipped like the TS
+    /// `result.integrations` trust (the RPC schema guarantees shape;
+    /// this only guards truncated frames).
+    pub fn from_json(v: &Value) -> Option<Self> {
+        Some(Self {
+            target: v.get("target")?.as_str()?.to_string(),
+            label: v.get("label")?.as_str()?.to_string(),
+            command: v.get("command")?.as_str()?.to_string(),
+            available: v.get("available")?.as_bool()?,
+            state: v.get("state")?.as_str()?.to_string(),
+        })
+    }
+
+    /// `integration_needs_install` (`client/shell/settings.rs`):
+    /// outdated, or available-but-not-installed.
+    pub fn needs_install(&self) -> bool {
+        self.state == "outdated" || (self.available && self.state == "not_installed")
+    }
 }
 
 /// Free-text settings fields the modal edits through the key handler —
@@ -717,7 +763,49 @@ mod tests {
             settings_sections_matching("connect"),
             vec![SettingsSection::Connections]
         );
+        assert_eq!(
+            settings_sections_matching("integration"),
+            vec![SettingsSection::Integrations]
+        );
         assert!(settings_sections_matching("zzz").is_empty());
+    }
+
+    #[test]
+    fn integration_info_wire_parse_and_needs_install() {
+        let v = serde_json::json!({
+            "target": "claude",
+            "label": "Claude Code",
+            "command": "claude",
+            "available": true,
+            "state": "outdated",
+        });
+        let info = IntegrationInfo::from_json(&v).unwrap();
+        assert_eq!(info.target, "claude");
+        assert!(info.needs_install());
+        // current -> no install needed; not_installed+available -> needed;
+        // not_installed+unavailable -> not actionable.
+        for (available, state, expected) in [
+            (true, "current", false),
+            (true, "not_installed", true),
+            (false, "not_installed", false),
+        ] {
+            let info = IntegrationInfo {
+                target: "pi".into(),
+                label: "Pi".into(),
+                command: "pi".into(),
+                available,
+                state: state.into(),
+            };
+            assert_eq!(info.needs_install(), expected, "{available} {state}");
+        }
+        // Malformed rows are skipped, never fabricated.
+        assert!(IntegrationInfo::from_json(&serde_json::json!({"target": 1})).is_none());
+        // Search surfaces the Integrations row.
+        let anchors: Vec<&str> = setting_search_results("integrations")
+            .iter()
+            .map(|e| e.anchor)
+            .collect();
+        assert_eq!(anchors, vec!["setting-integrations"]);
     }
 
     #[test]

@@ -166,6 +166,48 @@ export interface WorktreeMutationResult {
   forced?: boolean;
 }
 
+/** herdr `IntegrationTarget` — agent CLI integration targets (issue #1284). */
+export type IntegrationTarget =
+  | "pi"
+  | "omp"
+  | "claude"
+  | "codex"
+  | "copilot"
+  | "devin"
+  | "droid"
+  | "kimi"
+  | "opencode"
+  | "kilo"
+  | "hermes"
+  | "qodercli"
+  | "qwen"
+  | "cursor"
+  | "mastracode"
+  | "antigravity_cli"
+  | "grok";
+
+export type IntegrationState = "not_installed" | "current" | "outdated";
+
+/** `IntegrationInfo` — one agent integration target's install state. */
+export interface IntegrationInfo {
+  target: IntegrationTarget;
+  label: string;
+  command: string;
+  available: boolean;
+  state: IntegrationState;
+}
+
+/** `integration.list` result. */
+export interface IntegrationListResult {
+  integrations: IntegrationInfo[];
+}
+
+/** `integration.install` / `integration.uninstall` result details. */
+export interface IntegrationMutationResult {
+  target: IntegrationTarget;
+  details: { messages: string[] };
+}
+
 export interface WorkspaceInfo {
   active_tab_id: string;
   agent_status: AgentStatus;
@@ -639,6 +681,9 @@ export const RPC_METHODS = [
   "worktree.create",
   "worktree.open",
   "worktree.remove",
+  "integration.list",
+  "integration.install",
+  "integration.uninstall",
 ] as const;
 
 export type RpcMethod = (typeof RPC_METHODS)[number];
@@ -659,6 +704,7 @@ export const READ_ONLY_RPC_METHODS = [
   "pane.process_info",
   "pane.link.resolve",
   "worktree.list",
+  "integration.list",
 ] as const;
 
 export function isReadOnlyRpcMethod(method: string): boolean {

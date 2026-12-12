@@ -14,6 +14,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import {
   ArrowLeftIcon,
+  BlocksIcon,
   EllipsisIcon,
   InfoIcon,
   PaletteIcon,
@@ -27,7 +28,7 @@ import {
   WrenchIcon,
   XIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref, type RefObject } from "react";
 
 import { cn } from "~/lib/prefs/shared.ts";
 import { useNativeTitlebarHeight } from "~/lib/desktop/controlsOverlay.ts";
@@ -60,9 +61,18 @@ import {
   machineDisconnect,
   machineUpdate,
   setLoginItem,
+  LOCAL_MACHINE,
   type LoginItemState,
 } from "~/lib/client/api.ts";
-import type { HealthResponse, MachineInfo } from "../../../shared/protocol.ts";
+import { callRpc } from "../bridge/connection.ts";
+import type {
+  HealthResponse,
+  IntegrationInfo,
+  IntegrationListResult,
+  IntegrationMutationResult,
+  IntegrationTarget,
+  MachineInfo,
+} from "../../../shared/protocol.ts";
 import type { BridgeConnection } from "../bridge/connection.ts";
 import {
   getAppearanceMode,
@@ -113,6 +123,7 @@ const SECTIONS = [
   { id: "connections", label: "Connections", icon: ServerIcon },
   { id: "terminal", label: "Terminal", icon: TerminalIcon },
   { id: "diagnostics", label: "Diagnostics", icon: WrenchIcon },
+  { id: "integrations", label: "Integrations", icon: BlocksIcon },
   { id: "about", label: "About", icon: InfoIcon },
 ] as const;
 
@@ -138,6 +149,7 @@ const SETTING_SEARCH: { anchor: string; label: string; section: SectionId; terms
   { anchor: "setting-ghostty-engine", label: "Ghostty engine", section: "diagnostics", terms: "wasm libghostty status" },
   { anchor: "setting-app-version", label: "App version", section: "diagnostics", terms: "build version commit" },
   { anchor: "setting-motion-gate", label: "Motion visibility gate", section: "diagnostics", terms: "animation spinner working motion visibility reduced report" },
+  { anchor: "setting-integrations", label: "Integrations", section: "integrations", terms: "agent cli install integrations pi claude codex" },
   { anchor: "setting-about-app", label: "hoxay", section: "about", terms: "version about" },
   { anchor: "setting-license", label: "License", section: "about", terms: "mit license notices" },
 ];
@@ -232,6 +244,24 @@ export interface SettingsSectionState {
   healthError: string | null;
   ghosttyEngine: GhosttyEngineStatus;
   motionDiagCopied: boolean;
+  /** Agent CLI integration management state (issue #1284) — the
+   *  `integration.list` payload for `machine`, plus in-flight markers. */
+  integrations: IntegrationsSectionState;
+}
+
+/** Integration section slice — `machine` is the herdr server the list
+ *  was fetched from; `list === null` means not yet loaded. */
+export interface IntegrationsSectionState {
+  machine: string;
+  list: IntegrationInfo[] | null;
+  loading: boolean;
+  error: string | null;
+  /** Batch "install recommended" in flight (herdr `installing_integrations`). */
+  installing: boolean;
+  /** Per-target install/uninstall calls in flight. */
+  busyTargets: IntegrationTarget[];
+  /** Result `details.messages` lines, capped like herdr's overlay. */
+  messages: string[];
 }
 
 /** Mutation callbacks the modal and section views fire; the container
@@ -256,6 +286,11 @@ export interface SettingsSectionActions {
   onMachineDialog: (state: MachineDialogState) => void;
   onRefreshHealth: () => void;
   onCopyMotionDiag: () => void;
+  onIntegrationMachineChange: (machineId: string) => void;
+  onIntegrationRefresh: () => void;
+  onIntegrationInstallAll: () => void;
+  onIntegrationInstall: (target: IntegrationTarget) => void;
+  onIntegrationUninstall: (target: IntegrationTarget) => void;
 }
 
 /** `machineConnectAction` minus the `run` closure — the view renders
@@ -712,6 +747,160 @@ export function DiagnosticsSectionView({
   );
 }
 
+/** herdr `integration_needs_install` (settings.rs:29): outdated, or
+ *  available but not installed — the batch "install recommended" set. */
+function integrationNeedsInstall(info: IntegrationInfo): boolean {
+  return (
+    info.state === "outdated" || (info.available && info.state === "not_installed")
+  );
+}
+
+function integrationStatus(info: IntegrationInfo): {
+  badge: StatusBadgeStatus;
+  label: string;
+} {
+  switch (info.state) {
+    case "current":
+      return { badge: "ok", label: "Installed" };
+    case "outdated":
+      return { badge: "warning", label: "Update available" };
+    case "not_installed":
+      return info.available
+        ? { badge: "info", label: "Available" }
+        : { badge: "neutral", label: "Not found" };
+  }
+}
+
+/** Integrations section (issue #1284) — herdr Settings ▸ Integrations:
+ *  per-target install state plus a batch install of everything needing
+ *  it. hoxay adds per-row install/uninstall since `integration.uninstall`
+ *  has no TUI surface (CLI-only upstream). */
+export function IntegrationsSectionView({
+  state,
+  actions,
+}: {
+  state: SettingsSectionState;
+  actions: SettingsSectionActions;
+}) {
+  const { integrations, machines } = state;
+  const list = integrations.list ?? [];
+  const needsInstall = list.filter(integrationNeedsInstall);
+  const busy = new Set(integrations.busyTargets);
+  return (
+    <div className="flex flex-col gap-8">
+      <SettingsSection
+        title="Agent integrations"
+        headerAction={
+          <div className="flex items-center gap-2">
+            {machines.length > 1 ? (
+              <Select
+                value={integrations.machine}
+                onValueChange={(v) => actions.onIntegrationMachineChange(v)}
+              >
+                <SelectTrigger
+                  className="w-36"
+                  aria-label="Integration host machine"
+                >
+                  <SelectValue>
+                    {machines.find((m) => m.id === integrations.machine)?.label ??
+                      integrations.machine}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {machines.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={actions.onIntegrationRefresh}
+              disabled={integrations.loading}
+            >
+              <RefreshCwIcon className="size-3.5" />
+              Refresh
+            </Button>
+            <Button
+              size="sm"
+              onClick={actions.onIntegrationInstallAll}
+              disabled={integrations.installing || needsInstall.length === 0}
+            >
+              {integrations.installing ? "Installing…" : "Install recommended"}
+            </Button>
+          </div>
+        }
+      >
+        {integrations.error ? (
+          <div className="px-3 py-3 text-sm text-destructive sm:px-4">
+            {integrations.error}
+          </div>
+        ) : integrations.loading && integrations.list === null ? (
+          <div className="px-3 py-3 text-sm text-muted-foreground sm:px-4">
+            Loading integrations…
+          </div>
+        ) : list.length === 0 ? (
+          <div className="px-3 py-3 text-sm text-muted-foreground sm:px-4">
+            No integration targets available
+          </div>
+        ) : (
+          list.map((info) => {
+            const status = integrationStatus(info);
+            const isBusy = busy.has(info.target);
+            const action = integrationNeedsInstall(info) ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={isBusy || integrations.installing}
+                onClick={() => actions.onIntegrationInstall(info.target)}
+              >
+                {isBusy ? "…" : info.state === "outdated" ? "Update" : "Install"}
+              </Button>
+            ) : info.state === "current" ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={isBusy}
+                onClick={() => actions.onIntegrationUninstall(info.target)}
+              >
+                {isBusy ? "…" : "Uninstall"}
+              </Button>
+            ) : null;
+            return (
+              <SettingsRow
+                key={info.target}
+                anchor={`setting-integration-${info.target}`}
+                label={info.label}
+                description={`${info.command} · ${info.available ? "agent CLI detected" : "agent CLI not found on this host"}`}
+              >
+                <StatusBadge status={status.badge} size="sm">
+                  {status.label}
+                </StatusBadge>
+                {action}
+              </SettingsRow>
+            );
+          })
+        )}
+      </SettingsSection>
+      {integrations.messages.length > 0 ? (
+        <SettingsSection title="Results">
+          {integrations.messages.slice(0, 6).map((message, i) => (
+            <div
+              key={i}
+              className="px-3 py-1 text-xs text-muted-foreground sm:px-4"
+            >
+              {message}
+            </div>
+          ))}
+        </SettingsSection>
+      ) : null}
+    </div>
+  );
+}
+
 export function AboutSectionView({
   state,
 }: {
@@ -826,6 +1015,8 @@ export function SettingsModalView({
         return <TerminalSectionView state={state} actions={actions} />;
       case "diagnostics":
         return <DiagnosticsSectionView state={state} actions={actions} />;
+      case "integrations":
+        return <IntegrationsSectionView state={state} actions={actions} />;
       case "about":
         return <AboutSectionView state={state} />;
     }
@@ -1139,6 +1330,55 @@ export function SettingsModal() {
   const { health, error: healthError, refresh: refreshHealth } = useHealth();
   const ghosttyEngine = useGhosttyEngine();
   const [motionDiagCopied, setMotionDiagCopied] = useState(false);
+
+  // Integrations section (issue #1284): `integration.list` is per herdr
+  // server, so the section carries a machine selector defaulting to the
+  // local machine. Fetches happen on section open / machine change and
+  // after every mutation — herdr's overlay refetches the same way.
+  const [integrationMachine, setIntegrationMachine] = useState<string | null>(null);
+  const [integrations, setIntegrations] = useState<IntegrationInfo[] | null>(null);
+  const [integrationsLoading, setIntegrationsLoading] = useState(false);
+  const [integrationsError, setIntegrationsError] = useState<string | null>(null);
+  const [integrationsInstalling, setIntegrationsInstalling] = useState(false);
+  const [integrationBusy, setIntegrationBusy] = useState<IntegrationTarget[]>([]);
+  const [integrationMessages, setIntegrationMessages] = useState<string[]>([]);
+  const effectiveIntegrationMachine =
+    integrationMachine && machines.some((m) => m.id === integrationMachine)
+      ? integrationMachine
+      : machines.some((m) => m.id === LOCAL_MACHINE)
+        ? LOCAL_MACHINE
+        : (machines[0]?.id ?? LOCAL_MACHINE);
+  const loadIntegrations = useCallback((machine: string) => {
+    setIntegrationsLoading(true);
+    setIntegrationsError(null);
+    void callRpc<IntegrationListResult>(machine, "integration.list")
+      .then((result) => setIntegrations(result.integrations))
+      .catch((err) =>
+        setIntegrationsError(err instanceof Error ? err.message : String(err)),
+      )
+      .finally(() => setIntegrationsLoading(false));
+  }, []);
+  useEffect(() => {
+    if (active.id !== "integrations") return;
+    setIntegrationMessages([]);
+    loadIntegrations(effectiveIntegrationMachine);
+  }, [active.id, effectiveIntegrationMachine, loadIntegrations]);
+  const runIntegrationMutation = async (
+    method: "integration.install" | "integration.uninstall",
+    target: IntegrationTarget,
+  ): Promise<string[]> => {
+    setIntegrationBusy((prev) => [...prev, target]);
+    try {
+      const result = await callRpc<IntegrationMutationResult>(
+        effectiveIntegrationMachine,
+        method,
+        { target },
+      );
+      return result.details.messages;
+    } finally {
+      setIntegrationBusy((prev) => prev.filter((t) => t !== target));
+    }
+  };
   useEffect(() => {
     let alive = true;
     void getLoginItem().then((state) => {
@@ -1185,6 +1425,15 @@ export function SettingsModal() {
     healthError,
     ghosttyEngine,
     motionDiagCopied,
+    integrations: {
+      machine: effectiveIntegrationMachine,
+      list: integrations,
+      loading: integrationsLoading,
+      error: integrationsError,
+      installing: integrationsInstalling,
+      busyTargets: integrationBusy,
+      messages: integrationMessages,
+    },
   };
 
   const actions: SettingsSectionActions = {
@@ -1232,6 +1481,62 @@ export function SettingsModal() {
         })
         .catch(() => {});
     },
+    onIntegrationMachineChange: (machineId) => {
+      setIntegrationMachine(machineId);
+      setIntegrationMessages([]);
+    },
+    onIntegrationRefresh: () => loadIntegrations(effectiveIntegrationMachine),
+    onIntegrationInstallAll: () => {
+      // herdr `install_recommended_integrations`: sequential per-target
+      // installs, messages collected into the section's message list.
+      const targets = (integrations ?? [])
+        .filter(integrationNeedsInstall)
+        .map((i) => i.target);
+      if (targets.length === 0 || integrationsInstalling) return;
+      setIntegrationsInstalling(true);
+      setIntegrationMessages([]);
+      void (async () => {
+        const messages: string[] = [];
+        for (const target of targets) {
+          try {
+            messages.push(
+              ...(await runIntegrationMutation("integration.install", target)),
+            );
+          } catch (err) {
+            messages.push(
+              `${target}: ${err instanceof Error ? err.message : String(err)}`,
+            );
+          }
+        }
+        setIntegrationMessages(messages.slice(0, 6));
+        setIntegrationsInstalling(false);
+        loadIntegrations(effectiveIntegrationMachine);
+      })();
+    },
+    onIntegrationInstall: (target) => {
+      void runIntegrationMutation("integration.install", target)
+        .then((messages) => {
+          setIntegrationMessages((prev) => [...messages, ...prev].slice(0, 6));
+          loadIntegrations(effectiveIntegrationMachine);
+        })
+        .catch((err) =>
+          setIntegrationMessages((prev) =>
+            [`${target}: ${err instanceof Error ? err.message : String(err)}`, ...prev].slice(0, 6),
+          ),
+        );
+    },
+    onIntegrationUninstall: (target) => {
+      void runIntegrationMutation("integration.uninstall", target)
+        .then((messages) => {
+          setIntegrationMessages((prev) => [...messages, ...prev].slice(0, 6));
+          loadIntegrations(effectiveIntegrationMachine);
+        })
+        .catch((err) =>
+          setIntegrationMessages((prev) =>
+            [`${target}: ${err instanceof Error ? err.message : String(err)}`, ...prev].slice(0, 6),
+          ),
+        );
+    },
   };
 
   return (
@@ -1276,6 +1581,10 @@ export interface SettingsModalFixtureProps {
   healthError?: string | null;
   ghosttyEngine?: GhosttyEngineStatus;
   machineDialog?: MachineDialogState | null;
+  /** `integration.list` payload for the integrations section. */
+  integrations?: IntegrationInfo[] | null;
+  /** Pre-seeded result messages for the integrations section. */
+  integrationMessages?: string[];
   titlebarHeight?: number;
 }
 
@@ -1303,6 +1612,8 @@ export function SettingsModalFixture({
   healthError = null,
   ghosttyEngine = "idle",
   machineDialog: machineDialogProp = null,
+  integrations = null,
+  integrationMessages = [],
   titlebarHeight = 0,
 }: SettingsModalFixtureProps) {
   const [section, setSection] = useState<SectionId>(
@@ -1326,6 +1637,9 @@ export function SettingsModalFixture({
   const [machineList, setMachineList] = useState<MachineInfo[]>(machines);
   const [machineDialog, setMachineDialog] = useState<MachineDialogState | null>(machineDialogProp);
   const [motionDiagCopied, setMotionDiagCopied] = useState(false);
+  const [integrationMachine, setIntegrationMachine] = useState(
+    machines.some((m) => m.id === LOCAL_MACHINE) ? LOCAL_MACHINE : (machines[0]?.id ?? LOCAL_MACHINE),
+  );
 
   const settingsChanged = settingsDifferFromDefaults(terminal, general, appearance);
 
@@ -1350,6 +1664,15 @@ export function SettingsModalFixture({
     healthError,
     ghosttyEngine,
     motionDiagCopied,
+    integrations: {
+      machine: integrationMachine,
+      list: integrations,
+      loading: false,
+      error: null,
+      installing: false,
+      busyTargets: [],
+      messages: integrationMessages,
+    },
   };
 
   const actions: SettingsSectionActions = {
@@ -1389,6 +1712,11 @@ export function SettingsModalFixture({
         })
         .catch(() => {});
     },
+    onIntegrationMachineChange: setIntegrationMachine,
+    onIntegrationRefresh: () => {},
+    onIntegrationInstallAll: () => {},
+    onIntegrationInstall: () => {},
+    onIntegrationUninstall: () => {},
   };
 
   return (
