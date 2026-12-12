@@ -91,14 +91,13 @@ menu 216, command palette 576×500|420, agent hover card 238, toast
 424, pane context card 280, workspace/agent row pads, agents dock
 256|296, sidebar footer/search row 240.
 
-Open items for #1015:
+Open items for #1015 (resolved in `app-shell-layout.md` unless noted):
 
 - Row heights (`Workspace Row`, `Agent Row`, search row, footer) are
-  content-hugging in Pen (`h=undefined`); the contract must state the
-  resulting fixed heights or the hug rule, not invent px values.
-- `Pane Grid` gap 8 vs `pane-grid-inset` 8: padding and gap are equal
-  here — confirm whether the Electron `p-2`-only model maps gap to the
-  same 8px or whether pane separation is a distinct metric.
+  content-hugging in Pen (`h=undefined`) — resolved: contract states
+  the hug rule, no invented px.
+- `Pane Grid` gap 8 vs `pane-grid-inset` 8 — resolved: both are 8px in
+  the accepted design and are kept as separate named metrics.
 - `Surface Host` h=848 inside a 900 frame implies a 52px tab bar —
   consistent; docked/overlay variants need the same check per frame.
 - Windows header variants are 40px (WCO) vs macOS 52px — the L1a

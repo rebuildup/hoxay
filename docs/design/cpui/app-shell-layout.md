@@ -11,7 +11,9 @@ cites (`src/AppShell.tsx`, `src/shell/chrome/WorkspaceHeader.tsx`,
 color, radius or information hierarchy differs from the Electron-derived
 values below, **Pen wins** and this contract's metrics are updated by
 the owning ticket. Extracted Pen geometry for every region is recorded
-in `../conformance/pen-geometry-audit.md` (#1015 input). The
+in `../conformance/pen-geometry-audit.md` (#1015 input); the Pen-measured
+values are incorporated below (audit §2–§4, `.pen` blob `2145a837`).
+The
 Electron-derived content below remains the
 semantic/behavioral contract (region roles, ordering, persistence,
 herdr-owned geometry). **L1b is unestablished and this
@@ -32,13 +34,18 @@ No approximate chrome or alternate rendering path may substitute for it.
 
 ```
 window content (root row, h = window height)
-├─ sidebar            resizable column      [when open]
+├─ sidebar            256px resizable column   [when open]
+│  ├─ sidebar header  52px macOS / 40px Windows WCO / 0 hidden (macOS fullscreen)
+│  ├─ sidebar body    scrollable: search row + workspace/agent lists
+│  ├─ agents dock     256px attention / 296px working   [when agents present]
+│  └─ sidebar footer  usage/actions row
 ├─ divider            1px border            [when open]
 ├─ content column     flex-1 column
 │  ├─ workspace header   52px row
 │  ├─ divider            1px border
-│  └─ canvas             flex-1, p-2, clips
-└─ right panel        docked column         [when open]
+│  └─ canvas             flex-1, pane-grid inset+gap 8, clips
+└─ right panel        540px docked column   [when open]
+   ├─ panel tab bar   52px row (same chrome grammar as workspace header)
    └─ resize handle   5px strip on its left edge
 ```
 
@@ -51,16 +58,30 @@ topbar (`product_app.rs`) was scaffold, not contract, and is removed.
 
 | Region | Size | Stretch / min / max | Persistence |
 | --- | --- | --- | --- |
-| Sidebar | default 256px | min 208px (`13*16`); max `max(208, floor(window_w) - 640)` (`MAIN_CONTENT_MIN_WIDTH = 40*16`) | `herdr-t3:sidebar-width`; open flag `herdr-t3:sidebar-open` |
+| Sidebar | 256px (Pen `k8KEr`/`g9rctj`) | Electron semantic: min 208px (`13*16`); max `max(208, floor(window_w) - 640)` (`MAIN_CONTENT_MIN_WIDTH = 40*16`); Pen defines no min/max — Electron rule stays the resize contract | `herdr-t3:sidebar-width`; open flag `herdr-t3:sidebar-open` |
+| Sidebar header | 52px macOS windowed/hover; 40px Windows WCO/hover; 0 hidden (macOS fullscreen hover-reveal) — Pen `ESIWs` variants | — | — |
 | Sidebar rail | engine `ui.resizable` splitter | 5px hit area, 1px painted line, keyboard ±16px / Home / End, a11y `Splitter` role | — |
-| Workspace header | 52px fixed | `h-(--workspace-topbar-height)`; never shrinks | — |
-| Canvas padding | 8px (`p-2`) all sides | — | — |
-| Right panel | default 540px | min 360px; max `min(floor(0.7 * window_w), content_row_w - 360)` (`MAX_WIDTH_FRACTION`, `SIBLING_MIN_WIDTH`) | `herdr-t3:right-panel-width` |
+| Agents dock | 256px (full/attention) / 296px (working) — Pen `l82vJ1` | inside sidebar column | — |
+| Workspace header | 52px fixed — Pen `QNJRq` | `h-(--workspace-topbar-height)`; never shrinks | — |
+| Canvas padding | 8px all sides — Pen `pane-grid-inset` | — | — |
+| Pane grid gap | 8px between pane frames — Pen `VkInI` `gap` | equal to the inset in the accepted design; kept as a distinct named metric | — |
+| Right panel | 540px (Pen `zGpFe` family) | Electron semantic: min 360px; max `min(floor(0.7 * window_w), content_row_w - 360)` (`MAX_WIDTH_FRACTION`, `SIBLING_MIN_WIDTH`) | `herdr-t3:right-panel-width` |
+| Panel tab bar | 52px — Pen `oXyGA`, same chrome row grammar as the workspace header | fixed | — |
 | Panel resize handle | 5px strip | drag on left edge; ArrowLeft/Right ±16px, Shift ±48px | writes on release/commit like TS |
 
 Sidebar brand-width probing and rail double-click width reset are open
 canonical requirements, not approved approximations. An engine API gap
 does not waive them or establish L1b.
+
+Sidebar internals (Pen `k8KEr` tree, audit §2): search row `pUQkZ`
+inner w 240 pad 8 (outer gap 12); workspace list `s8B29R` pad 8 gap 1;
+workspace row `KGigE` w 240 — flat pad `[6,10]` gap 8, folder pad
+`[6,10,6,28]` gap 8; agent row `WSxli` w 240 pad `[6,10]` gap 6 with
+14×14 agent icon and 144×16 prompt box; shelf header `fs2Wu` h 32 pad
+`[0,8,0,10]` gap 6; sidebar footer `r7BCX` w 240 pad `[4,8,8,8]` gap 4.
+Pen row heights are content-hugging (`h` undefined) — the contract
+rule is **hug content**, not invented fixed px; any fixed height must
+come from a measured Pen variant.
 
 ## 3. Workspace header (52px row)
 
@@ -78,9 +99,26 @@ structure and its canonical operations, without inventing header buttons
 or deferring basic shell layout to #1006. `wco:`/`drag-region` reservations
 follow L1a. Plugin-specific contents remain frozen.
 
+Pen-measured header anatomy (`ObqcY`/`aNN60`/`TdUiN` family, audit §2–§3)
+— visual canonical; ordering above stays the semantic contract:
+
+- Row height 52; header-left group gap 12 (`aNN60`).
+- Breadcrumb `Mesd1`: h 32, pad `[0,12]`, gap 8.
+- Tab switch / panel controls clusters: h 32, pad 3, gap 2 (`oYxBP`,
+  `CL31v`).
+- Tabs viewport `bhOGx`: h 26, gap 2; tabs row gap 2; edge fade
+  24×26 (`Tabs Fade`).
+- Tab `qFaAN`: h 26, pad `[0,10]`, gap 6.
+- Icon buttons `oN5L3` tri-size: sm 28×28, xs 24×24, micro 20×20 —
+  new-tab/history affordances (`iNmHW`, `Y8M4v`/`c1dUw`) use this
+  grammar; panel toggles use Panel Control `e8gUpQ` 26×26.
+
 ## 4. Canvas and pane frames
 
-- Canvas clips (`overflow-hidden`) and pads 8px. Pane frames are
+- Canvas clips (`overflow-hidden`) and pads 8px. The pane grid adds an
+  8px gap between frames (Pen `VkInI`; equal to the inset in the
+  accepted design — inset and gap are separate named metrics).
+  Pane frames are
   **herdr-owned**: `snapshot.layouts[]` for the active tab carries
   `panes[].rect` in layout-area units plus `area`; the shared
   `state_projections::derive_workspace` + `pane_canvas_view` port
@@ -102,6 +140,10 @@ follow L1a. Plugin-specific contents remain frozen.
 - Pane without a reported `rect` renders nothing (TS emits a
   position-less absolute div — degenerate; skipping is the honest
   equivalent).
+- Pen pane anatomy (`Q4slM` family): title bar h 28, pad `[0,6,0,10]`,
+  gap 6 (`gZ4Yj`); body pad `[0,10,10,10]` (`g9a7eS`); states
+  focused/unfocused/hover. The 420×180 demo frame is a spec sample,
+  not a contract size — real frames stay herdr-owned as above.
 - Split/resize/swap/zoom are **herdr rpc**, never local layout:
   `pane.split {direction}`, `pane.zoom {pane_id}`,
   `pane.swap {source_pane_id, target_pane_id}`,
@@ -118,7 +160,10 @@ follow L1a. Plugin-specific contents remain frozen.
 - Canvas clips; pane frames never escape it.
 - Right panel is a sibling of the *content column* (header + canvas
   together), matching T3 `ChatView` docking (issue #333) — surfaces
-  are tabs, the terminal stays live.
+  are tabs, the terminal stays live. Pen `N69q2W` family: 540px wide,
+  panel tab bar h 52 (`oXyGA`, pad `[0,6,0,8]` gap 4, tab switch h 32,
+  tabs fade 24×24, caption cluster pad `[0,0,0,8]`) sharing the
+  workspace-header chrome grammar; surface host pads `[8,11,0,6]`.
 - Overlays (command palette, dialogs, toasts) render last in the root
   stack — above every region, unclipped.
 - Narrow-viewport right-panel sheet mode is required wherever the current
