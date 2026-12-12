@@ -5,7 +5,9 @@
 > roles* canonical is the Pen `Variables` set
 > (`../cpui/pen-canonical.md` §3); this audit remains the record of how
 > `ui-kit`/`tokens.rs` roles were derived and which Electron properties
-> were adopted/rejected.
+> were adopted/rejected. The extracted Pen variable set and its
+> per-variable disposition against `tokens.rs` live in
+> `pen-token-audit.md` (#1016).
 
 Inventory of every custom property defined in `src/index.css` (the
 Electron canonical token source) with its disposition for
