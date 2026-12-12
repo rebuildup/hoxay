@@ -184,6 +184,20 @@ on top of `reuse` semantics — the clean candidate's structure work is
 preserved, its Electron-pixel evidence is superseded by Pen-frame
 evidence.
 
+### 9.1 Responsibility assignment
+
+| Item | Owning issue(s) | Note |
+| --- | --- | --- |
+| Shell chrome visuals: sidebar, workspace header/tab strip, pane grid/title bars, right-panel chrome, canvas insets (`pane-grid-inset`), overlays (menus, hover card, tooltip, palette, dialogs) | **#1015** (L1b re-acceptance) | Pen frames §5–§8 are the acceptance target; Electron pixel parity evidence is superseded, not FAILed |
+| Token values (`Variables` → `tokens.rs`), fonts (Inter / JetBrains Mono), agent glyph/status presentation | **#1016** (L1c) | mechanism established; value/selection re-base is `visual-change` |
+| Window chrome mechanics, focus/lifecycle, OS menus/captions | **#1014** (L1a) + #1045 | `reuse`; Pen OS panels are context references only |
+| Clean candidate structure | **#1212** → lands under **#1015** | preserved; acceptance re-based to Pen |
+| Context-menu pointer anchor / viewport bounds (#1217), terminal input/IME/selection (#1181, #1225, #1227, #1248, #1255…), daily-use conformance (#1250) | unchanged owners | `reuse` semantics; any Pen-implied visual delta lands via #1015/#1016 |
+| Frozen surfaces (settings, usage, plugin surfaces, file/worktree panels, L2–L5/#1006) | frozen owners | Pen Panel Library rows are the target *when unfrozen*; no unfreeze by this program |
+| Integration/collection of final Pen-vs-capture evidence | **#1081** / **#1202** programs | per §10 axes on the integration candidate |
+| `JoPwB` count/action contradiction | maintainer design diff — #1315 | real-data contract wins until resolved |
+| Scope-gate classifier/evidence | **#1071** lineage (#1161, #1169) | `reuse`; classifier already accepts `pen-canonical.md` as canonical evidence |
+
 ## 10. Verification mechanism (new basis)
 
 1. **Reference**: export the applicable Pen frame(s) at 1× PNG from the
@@ -225,8 +239,8 @@ evidence.
 
 ## 11. Open items
 
-- `JoPwB` count/action contradiction — awaiting maintainer design
-  diff or contract confirmation (§8).
+- `JoPwB` count/action contradiction — tracked as #1315, awaiting
+  maintainer design diff (§8, §9.1).
 - ~~Pen CLI verification~~ — done 2026-12-12: `pen status` Active,
   node export proven, `.pen` hash unchanged
   (`docs/design/evidence/1309_pen_cli_access.md`). Headless
