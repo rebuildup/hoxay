@@ -66,6 +66,9 @@ pub struct SurfaceConfig {
     pub has_on_mouse: bool,
     /// the pane reports wheel events (DEC 1007 mode)
     pub has_on_wheel: bool,
+    /// host OS is macOS — selects the Ghostty `super` chord table
+    /// (issue #1255); native builds use `cfg!` like ui-cpui
+    pub is_mac: bool,
     /// data-plane identity for [`TerminalDataPlane`] / history pages
     pub terminal_id: String,
 }
@@ -91,6 +94,7 @@ impl Default for SurfaceConfig {
             read_only: false,
             has_on_mouse: false,
             has_on_wheel: false,
+            is_mac: cfg!(target_os = "macos"),
             terminal_id: "terminal".into(),
         }
     }
@@ -106,6 +110,7 @@ impl From<&SurfaceConfig> for terminal_surface::SurfaceParams {
             read_only: config.read_only,
             has_on_mouse: config.has_on_mouse,
             has_on_wheel: config.has_on_wheel,
+            is_mac: config.is_mac,
         }
     }
 }
