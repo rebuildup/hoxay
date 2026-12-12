@@ -158,7 +158,7 @@
         "cpui:crates/terminal-surface/src/lib.rs:1791 (meta chords swallowed, no host scroll/select handler)",
         "cpui:crates/ui-cpui/src/host/terminal.rs (no keyboard scroll or selection path)"
       ],
-      "cpui_status": "MISSING",
+      "cpui_status": "FIX_IN_REVIEW",
       "electron_leg": "ALSO_MISSING (product-wide gap, not a CPUI regression)",
       "verdict": "SOURCE_CONFIRMED_NOT_RUN",
       "why_missed": "Prior inventories covered herdr RPC/bindings and pointer selection; the outer-terminal keyboard operation contract was never enumerated until the installed Ghostty keybind list became a denominator.",
@@ -168,8 +168,131 @@
         "ghostty.action.paste_from_selection (MISSING)",
         "ghostty.action.text / esc readline helpers (PARTIAL/UNVERIFIED)"
       ],
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": [
+        "PR #1269 (#1255): SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; key-chords{,.mac} differential scenarios pass ts+rust",
+        "PR #1274 (#1272): SendBytes chord — alt+arrow ESC b/f, super+backspace \\x15 (Darwin-only); super+arrow \\x01/\\x05 recorded CONFLICT (pane.focus_direction claims Cmd+Arrow)",
+        "PR #1277 (#1275): PasteSelection chord — super+shift+v / shift+insert pastes surface selection via mode-aware paste path",
+        "Blocked: cpui-scope needs scope-state PR #1270 merge (independent review); stacked diffs #1274/#1277 need follow-up scope approvals; native chord delivery NOT_RUN"
+      ]
+    },
+    {
+      "id": "terminal-write-screen-file-family",
+      "kind": "PRODUCT_GAP",
+      "issue": 1276,
+      "priority": "P3",
+      "operations": [
+        "ghostty.action.write_screen_file",
+        "ghostty.action.write_scrollback_file",
+        "ghostty.action.write_selection_file"
+      ],
+      "precondition": "A visible terminal pane; emit mode copy/paste/open/plain/vt/html per Ghostty write-screen-file config.",
+      "action": "Press the write_*_file chords (super+shift+j/k/s family on macOS).",
+      "observable_outcome": "Screen/scrollback/selection content is written to file, clipboard, pane paste, or external editor per emit mode.",
+      "source": [
+        "ghostty@83fb9562:src/Surface.zig:5842 writeScreenFile",
+        "ghostty@83fb9562:src/config/Config.zig:6748-6760"
+      ],
+      "cpui_status": "MISSING_TRACKED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
       "fix_state": "FILED_NOT_IMPLEMENTED",
       "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "app-tab-split-keyboard-chords",
+      "kind": "PRODUCT_GAP",
+      "issue": 1278,
+      "priority": "P2",
+      "operations": [
+        "ghostty.action.previous_tab",
+        "ghostty.action.next_tab",
+        "ghostty.action.goto_tab",
+        "ghostty.action.last_tab",
+        "ghostty.action.new_tab",
+        "ghostty.action.close_tab",
+        "ghostty.action.close_surface",
+        "ghostty.action.new_split",
+        "ghostty.action.goto_split",
+        "ghostty.action.toggle_split_zoom"
+      ],
+      "precondition": "Workspace with tabs/panes; no overlay owns the keyboard.",
+      "action": "Press Ghostty default tab/split chords (super+t/w/d, ctrl+tab, super+1..9, super+shift+enter, etc.).",
+      "observable_outcome": "Tab cycling/goto/create/close and split create/focus/zoom happen from the keyboard.",
+      "source": [
+        "ghostty@83fb9562 installed +list-keybinds",
+        "cpui:crates/ui-cpui/src/chrome/shortcuts.rs (only palette/sidebar/pane-focus/find chords)"
+      ],
+      "cpui_status": "MISSING_TRACKED",
+      "electron_leg": "ALSO_MISSING",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "pane-resize-equalize",
+      "kind": "PRODUCT_GAP",
+      "issue": 1264,
+      "priority": "P2",
+      "operations": [
+        "ghostty.action.resize_split",
+        "ghostty.action.equalize_splits",
+        "herdr pane resize mode (prefix+r hjkl)"
+      ],
+      "precondition": "Workspace with >=2 panes.",
+      "action": "Drag a pane split boundary or invoke resize/equalize.",
+      "observable_outcome": "Pane sizes change; divider drag works; equalize balances splits.",
+      "source": [
+        "herdr@2ecf19a9:src/client/shell/input.rs:1042-1068",
+        "herdr@2ecf19a9:src/api/schema.rs:167 PaneResize",
+        "cpui:pane.resize declared shared/protocol.ts:619, zero callers"
+      ],
+      "cpui_status": "MISSING_TRACKED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "plugin-git-project-metadata",
+      "kind": "PRODUCT_GAP",
+      "issue": 1267,
+      "priority": "P3",
+      "operations": [
+        "rebuildup.git/project plugin action (pane metadata token projection)"
+      ],
+      "precondition": "Git plugin enabled; pane in a git worktree.",
+      "action": "Plugin projects git_branch/git_changes/git_ahead_behind tokens via pane.report_metadata.",
+      "observable_outcome": "Other herdr clients see fresh pane metadata tokens.",
+      "source": [
+        "installed rebuildup.git 0.2.0 herdr-plugin.toml [[actions]] project",
+        "plugin cli.ts:1185-1245"
+      ],
+      "cpui_status": "APP_EQUIVALENT_PARTIAL",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "configurable-keybinds",
+      "kind": "PRODUCT_GAP",
+      "issue": 1279,
+      "priority": "P3",
+      "operations": [
+        "ghostty keybind DSL (trigger=action/text, unbind, performable fall-through)",
+        "herdr [keys] custom commands"
+      ],
+      "precondition": "User wants to rebind or add terminal/app chords.",
+      "action": "Define custom keybinds in config.",
+      "observable_outcome": "Custom chords reach the bound action or pane bytes.",
+      "source": [
+        "ghostty@83fb9562:src/config/Config.zig keybind parsing",
+        "cpui:chords are compile-time fixed (surfaceChord + 4 app chords)"
+      ],
+      "cpui_status": "MISSING_TRACKED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "native_verdict": "NOT_RUN",
+      "note": "Real environment has zero custom keybinds (Ghostty config is appearance-only, herdr config has no [keys]) — capability gap, not active-env defect."
     }
   ],
   "known_counterexample_controls": {
