@@ -276,17 +276,83 @@ describe("CPUI freeze scope", () => {
       expect(next.scopeApprovals).toHaveLength(2);
       expect(next.scopeApprovals.some((a) => a.provenance === undefined)).toBe(true);
     });
-    test("product inputs upsert by path and never drop unrelated registrations", () => {
+    test("identical re-registration is an idempotent no-op preserving provenance", () => {
+      // #1144 2026-12-12 regression: every scope-state proposal re-presents
+      // the standing DECLARED_INPUTS; an unrelated candidate's install
+      // must not inherit or overwrite the standing record's provenance.
+      const s = contract();
+      const standing: ProductInput = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov(headA) };
+      s.productInputs = [standing, { path: "scripts/b.ts", reason: "other candidate", canonical: [{ path: canonicalPath, sha256: digest("b") }], provenance: prov("c") }];
+      const { state: next, errors } = mergeInstallations(s, batch([], [
+        { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+        { path: "scripts/new.ts", reason: "fresh", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+      ]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.productInputs!.map((p) => p.path).sort()).toEqual(["scripts/b.ts", "scripts/icons/gen-lucide.ts", "scripts/new.ts"]);
+      // Standing record byte-identical: provenance still belongs to headA.
+      expect(next.productInputs!.find((p) => p.path === "scripts/icons/gen-lucide.ts")).toEqual(standing);
+      expect(next.productInputs!.find((p) => p.path === "scripts/b.ts")!.provenance?.head).toBe(prov("c").head);
+      expect(next.productInputs!.find((p) => p.path === "scripts/new.ts")!.provenance?.head).toBe(headB);
+      // The stored record carries no batch marker.
+      expect(next.productInputs!.every((p) => p.replace === undefined)).toBe(true);
+    });
+    test("same-candidate re-registration also preserves the standing record", () => {
+      const s = contract();
+      const standing: ProductInput = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov(headA) };
+      s.productInputs = [standing];
+      const { state: next, errors } = mergeInstallations(s, batch([], [
+        { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+      ]), prov(headA));
+      expect(errors).toEqual([]);
+      expect(next.productInputs).toEqual([standing]);
+    });
+    test("differing re-registration fails closed without an explicit replace", () => {
       const s = contract();
       s.productInputs = [
         { path: "scripts/a.ts", reason: "old", canonical: [{ path: canonicalPath, sha256: digest("old") }], provenance: prov(headA) },
         { path: "scripts/b.ts", reason: "other candidate", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov("c") },
       ];
-      const { state: next, errors } = mergeInstallations(s, batch([], [{ path: "scripts/a.ts", reason: "new", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }]), prov(headB));
-      expect(errors).toEqual([]);
-      expect(next.productInputs!.map((p) => p.path).sort()).toEqual(["scripts/a.ts", "scripts/b.ts"]);
-      expect(next.productInputs!.find((p) => p.path === "scripts/a.ts")!.reason).toBe("new");
+      const { state: next, errors } = mergeInstallations(s, batch([], [
+        { path: "scripts/a.ts", reason: "new", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+      ]), prov(headB));
+      expect(errors.join()).toContain("INSTALL_CONFLICT");
+      expect(errors.join()).toContain("scripts/a.ts");
+      // Fail closed: the conflicting record keeps its standing content.
+      expect(next.productInputs!.find((p) => p.path === "scripts/a.ts")!.reason).toBe("old");
+      expect(next.productInputs!.find((p) => p.path === "scripts/a.ts")!.provenance?.head).toBe(headA);
       expect(next.productInputs!.find((p) => p.path === "scripts/b.ts")!.provenance?.head).toBe(prov("c").head);
+    });
+    test("canonical drift on a standing registration requires reviewed replace", () => {
+      const s = contract();
+      s.productInputs = [{ path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest("stale") }], provenance: prov(headA) }];
+      const drifted = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] };
+      // No marker → conflict.
+      expect(mergeInstallations(s, batch([], [drifted]), prov(headB)).errors.join()).toContain("INSTALL_CONFLICT");
+      // Explicit reviewer-marked replace → standing record updated.
+      const { state: next, errors } = mergeInstallations(s, batch([], [{ ...drifted, replace: true }]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.productInputs![0]!.canonical[0]!.sha256).toBe(digest(canonical));
+      expect(next.productInputs![0]!.provenance?.head).toBe(headB);
+      expect(next.productInputs![0]!.replace).toBeUndefined();
+    });
+    test("a state record smuggling the batch-only replace marker is invalid", () => {
+      const s = contract();
+      s.productInputs = [{ path: "scripts/a.ts", reason: "a", canonical: [{ path: canonicalPath, sha256: digest("a") }], replace: true } as ProductInput];
+      expect(validateState(s).join()).toContain("STATE_INPUTS");
+    });
+    test("real standing registration survives an unrelated candidate's identical re-presentation", () => {
+      // Fixture: the committed contract's actual productInputs (the
+      // gen-lucide.ts standing registration). Replaying the exact
+      // registration an unrelated scope-state proposal emits must be a
+      // byte-identical no-op — the #1144 provenance-overwrite defect.
+      const s = state();
+      const before = JSON.stringify(s.productInputs);
+      const replay = (s.productInputs ?? []).map(({ provenance: _p, replace: _r, ...content }) => content);
+      const { state: next, errors } = mergeInstallations(s, { scopeApprovals: [], contentApprovals: [], productInputs: replay }, prov(headB));
+      expect(errors).toEqual([]);
+      expect(JSON.stringify(next.productInputs)).toBe(before);
+      // And the gate still passes for an unrelated state-only diff.
+      expect(checkChanges(next, next, [change("@@\n+docs\n", "docs/design/x.md")], () => canonical)).toEqual([]);
     });
     test("same-key approvals with differing reviewed content fail closed", () => {
       const s = contract();
