@@ -35,6 +35,10 @@ pub const RADIUS: f32 = 8.0;
 pub const RADIUS_XL: f32 = 12.0;
 pub const RADIUS_FULL: f32 = 9999.0;
 
+/// Pen `pane-grid-inset` = 8 — canvas padding around the pane grid
+/// (`VkInI` variants, `app-shell-layout.md` §4).
+pub const PANE_GRID_INSET_PX: f32 = 8.0;
+
 /// Resolved T3 tokens for one theme. Field names mirror the CSS custom
 /// properties they come from so the #914 Token axis can diff them
 /// mechanically.
@@ -113,6 +117,77 @@ pub struct Tokens {
     pub sidebar_global_row_selected: Color,
     /// Global `--sidebar-border`.
     pub sidebar_global_border: Color,
+
+    // --- Pen-defined roles with no Electron counterpart (#1016,
+    // pen-token-audit.md §2.2). Alpha-form Pen variables are stored
+    // as translucent `Color`s — these roles are lines, tints, rings
+    // and floating chrome where the alpha is the contract.
+
+    /// `bg-clear` / `sidebar-bg-clear` / `sidebar-muted-clear`:
+    /// fully transparent surface variants for floating chrome.
+    pub bg_clear: Color,
+    pub sidebar_bg_clear: Color,
+    pub sidebar_muted_clear: Color,
+    /// `card-tint`: card at 40% alpha.
+    pub card_tint: Color,
+    /// `row-hover-clear`: transparent row-hover variant.
+    pub row_hover_clear: Color,
+    /// `footer-bg` / `field-bg` / `control-bg`: global surface roles
+    /// (`control-bg` also backs `sidebar_control_surface`).
+    pub footer_bg: Color,
+    pub field_bg: Color,
+    pub control_bg: Color,
+    /// `sidebar-secondary`: secondary label inside the sidebar scope
+    /// (dark #8F8F8F differs from `muted-fg`).
+    pub sidebar_secondary: Color,
+    /// `hairline`: subtler line than `border`.
+    pub hairline: Color,
+    /// `line-*`: status-colored hairlines (inputs, badges).
+    pub line_error: Color,
+    pub line_warning: Color,
+    pub line_info: Color,
+    pub line_success: Color,
+    /// `pane-border` / `pane-border-focused`: pane frame states.
+    pub pane_border: Color,
+    pub pane_border_focused: Color,
+    /// `row-selected` (7%) — the idle selection tone; `row-active`
+    /// (11%) already backs `sidebar_row_selected`.
+    pub row_selected: Color,
+    /// `row-active-ring`: ring around the active row (light only;
+    /// transparent in dark).
+    pub row_active_ring: Color,
+    /// `item-highlight`: highlighted item fill.
+    pub item_highlight: Color,
+    /// `segment-track` / `segment-active`: segmented-control parts.
+    pub segment_track: Color,
+    pub segment_active: Color,
+    /// `tint-*`: status surface tints (badge/alert fills).
+    pub tint_error: Color,
+    pub tint_info: Color,
+    pub tint_success: Color,
+    pub tint_warning: Color,
+    /// `raised-*`: elevated surface gradient stops (top→bottom).
+    pub raised_top: Color,
+    pub raised_bottom: Color,
+    /// `raised-hi-*`: highlighted elevation variant.
+    pub raised_hi_top: Color,
+    pub raised_hi_bottom: Color,
+    /// `raised-border` / `raised-highlight` / `raised-shadow`.
+    pub raised_border: Color,
+    pub raised_highlight: Color,
+    pub raised_shadow: Color,
+    /// `overlay-shadow` / `scrim`: overlay elevation and dim.
+    pub overlay_shadow: Color,
+    pub scrim: Color,
+    /// `focus-ring` / `focus-halo`: focus indication.
+    pub focus_ring: Color,
+    pub focus_halo: Color,
+    /// `kbd-bg`: keyboard-shortcut chip surface.
+    pub kbd_bg: Color,
+    /// `scrollbar-thumb` / `thumb-on` / `thumb-off`.
+    pub scrollbar_thumb: Color,
+    pub thumb_on: Color,
+    pub thumb_off: Color,
 }
 
 fn hex(v: u32) -> Color {
@@ -203,6 +278,48 @@ pub fn tokens(dark: bool) -> Tokens {
             sidebar_global_row_hover: mix(hex(0xffffff), card, 0.04),
             sidebar_global_row_selected: mix(hex(0xffffff), card, 0.03),
             sidebar_global_border: mix(hex(0xffffff), card, 0.08),
+
+            // Pen-defined roles (audit §2.2); alpha bytes / 255.
+            bg_clear: bg.alpha(0.0),
+            sidebar_bg_clear: bg.alpha(0.0),
+            sidebar_muted_clear: hex(0xa3a3a3).alpha(0.0),
+            card_tint: card.alpha(102.0 / 255.0),
+            row_hover_clear: hex(0xffffff).alpha(0.0),
+            footer_bg: hex(0x060606),
+            field_bg: hex(0x131313),
+            control_bg: hex(0x131313),
+            sidebar_secondary: hex(0x8f8f8f),
+            hairline: hex(0xffffff).alpha(13.0 / 255.0),
+            line_error: destructive.alpha(82.0 / 255.0),
+            line_warning: warning.alpha(82.0 / 255.0),
+            line_info: hex(0x3b82f6).alpha(82.0 / 255.0),
+            line_success: hex(0x10b981).alpha(82.0 / 255.0),
+            pane_border: hex(0xffffff).alpha(8.0 / 255.0),
+            pane_border_focused: fg.alpha(77.0 / 255.0),
+            row_selected: hex(0xf1f3f7).alpha(18.0 / 255.0),
+            row_active_ring: bg.alpha(0.0),
+            item_highlight: hex(0xffffff).alpha(23.0 / 255.0),
+            segment_track: hex(0x0b0b0b),
+            segment_active: hex(0xffffff).alpha(20.0 / 255.0),
+            tint_error: destructive.alpha(41.0 / 255.0),
+            tint_info: hex(0x3b82f6).alpha(41.0 / 255.0),
+            tint_success: hex(0x10b981).alpha(41.0 / 255.0),
+            tint_warning: warning.alpha(41.0 / 255.0),
+            raised_top: hex(0x222224),
+            raised_bottom: hex(0x151517),
+            raised_hi_top: hex(0x343437),
+            raised_hi_bottom: hex(0x232325),
+            raised_border: hex(0xffffff).alpha(36.0 / 255.0),
+            raised_highlight: hex(0xffffff).alpha(38.0 / 255.0),
+            raised_shadow: hex(0x000000).alpha(179.0 / 255.0),
+            overlay_shadow: hex(0x000000).alpha(102.0 / 255.0),
+            scrim: hex(0x000000).alpha(166.0 / 255.0),
+            focus_ring: hex(0xffffff).alpha(102.0 / 255.0),
+            focus_halo: hex(0xffffff).alpha(31.0 / 255.0),
+            kbd_bg: hex(0xffffff).alpha(20.0 / 255.0),
+            scrollbar_thumb: hex(0xffffff).alpha(92.0 / 255.0),
+            thumb_on: hex(0x000000),
+            thumb_off: hex(0xa3a3a3),
         }
     } else {
         let bg = hex(0xfcfcfc); // Pen `bg` #FCFCFC
@@ -256,6 +373,48 @@ pub fn tokens(dark: bool) -> Tokens {
             sidebar_global_row_hover: hex(0xfcfcfc),
             sidebar_global_row_selected: hex(0xffffff),
             sidebar_global_border: hex(0xe4e4e7),
+
+            // Pen-defined roles (audit §2.2); alpha bytes / 255.
+            bg_clear: bg.alpha(0.0),
+            sidebar_bg_clear: hex(0xfafafa).alpha(0.0),
+            sidebar_muted_clear: hex(0x27272a).alpha(0.0),
+            card_tint: hex(0xffffff).alpha(102.0 / 255.0),
+            row_hover_clear: hex(0xfcfcfc).alpha(0.0),
+            footer_bg: hex(0xfdfdfd),
+            field_bg: hex(0xfcfcfc),
+            control_bg: hex(0xffffff),
+            sidebar_secondary: hex(0x27272a),
+            hairline: hex(0xe4e4e7).alpha(153.0 / 255.0),
+            line_error: hex(0xef4444).alpha(82.0 / 255.0),
+            line_warning: hex(0xf59e0b).alpha(82.0 / 255.0),
+            line_info: hex(0x3b82f6).alpha(82.0 / 255.0),
+            line_success: hex(0x10b981).alpha(82.0 / 255.0),
+            pane_border: hex(0xe4e4e7).alpha(102.0 / 255.0),
+            pane_border_focused: hex(0x18181b).alpha(38.0 / 255.0),
+            row_selected: hex(0xffffff),
+            row_active_ring: hex(0xe4e4e7).alpha(179.0 / 255.0),
+            item_highlight: hex(0xf4f4f5),
+            segment_track: hex(0xe9e9ea),
+            segment_active: hex(0xfcfcfc),
+            tint_error: hex(0xef4444).alpha(20.0 / 255.0),
+            tint_info: hex(0x3b82f6).alpha(20.0 / 255.0),
+            tint_success: hex(0x10b981).alpha(20.0 / 255.0),
+            tint_warning: hex(0xf59e0b).alpha(20.0 / 255.0),
+            raised_top: hex(0xffffff),
+            raised_bottom: hex(0xf3f3f4),
+            raised_hi_top: hex(0xffffff),
+            raised_hi_bottom: hex(0xececee),
+            raised_border: hex(0x000000).alpha(28.0 / 255.0),
+            raised_highlight: hex(0xffffff),
+            raised_shadow: hex(0x000000).alpha(38.0 / 255.0),
+            overlay_shadow: hex(0x000000).alpha(38.0 / 255.0),
+            scrim: hex(0x000000).alpha(128.0 / 255.0),
+            focus_ring: hex(0x18181b).alpha(102.0 / 255.0),
+            focus_halo: hex(0x18181b).alpha(20.0 / 255.0),
+            kbd_bg: hex(0x18181b).alpha(18.0 / 255.0),
+            scrollbar_thumb: hex(0x000000).alpha(64.0 / 255.0),
+            thumb_on: hex(0xfcfcfc),
+            thumb_off: hex(0xfcfcfc),
         }
     }
 }
@@ -322,6 +481,48 @@ pub fn tokens_json(dark: bool) -> serde_json::Value {
         ("border", t.border),
         ("input", t.input),
         ("skeleton", t.muted_foreground.alpha(0.15)),
+        // Pen-defined roles (audit §2.2) — no Electron CSS counterpart;
+        // emitted so a future Pen-bound token axis can compare them.
+        ("bg_clear", t.bg_clear),
+        ("card_tint", t.card_tint),
+        ("sidebar_bg_clear", t.sidebar_bg_clear),
+        ("sidebar_muted_clear", t.sidebar_muted_clear),
+        ("sidebar_secondary", t.sidebar_secondary),
+        ("row_hover_clear", t.row_hover_clear),
+        ("row_selected", t.row_selected),
+        ("row_active_ring", t.row_active_ring),
+        ("item_highlight", t.item_highlight),
+        ("footer_bg", t.footer_bg),
+        ("field_bg", t.field_bg),
+        ("control_bg", t.control_bg),
+        ("hairline", t.hairline),
+        ("line_error", t.line_error),
+        ("line_warning", t.line_warning),
+        ("line_info", t.line_info),
+        ("line_success", t.line_success),
+        ("pane_border", t.pane_border),
+        ("pane_border_focused", t.pane_border_focused),
+        ("segment_track", t.segment_track),
+        ("segment_active", t.segment_active),
+        ("tint_error", t.tint_error),
+        ("tint_info", t.tint_info),
+        ("tint_success", t.tint_success),
+        ("tint_warning", t.tint_warning),
+        ("raised_top", t.raised_top),
+        ("raised_bottom", t.raised_bottom),
+        ("raised_hi_top", t.raised_hi_top),
+        ("raised_hi_bottom", t.raised_hi_bottom),
+        ("raised_border", t.raised_border),
+        ("raised_highlight", t.raised_highlight),
+        ("raised_shadow", t.raised_shadow),
+        ("overlay_shadow", t.overlay_shadow),
+        ("scrim", t.scrim),
+        ("focus_ring", t.focus_ring),
+        ("focus_halo", t.focus_halo),
+        ("kbd_bg", t.kbd_bg),
+        ("scrollbar_thumb", t.scrollbar_thumb),
+        ("thumb_on", t.thumb_on),
+        ("thumb_off", t.thumb_off),
     ] {
         m.insert(k.to_string(), c(v).into());
     }
@@ -342,5 +543,7 @@ pub fn tokens_json(dark: bool) -> serde_json::Value {
     }
     // --radius: 0.5rem → 8px at the 16px root size both legs assume.
     m.insert("radius".to_string(), "8px".into());
+    // Pen `pane-grid-inset` (numeric variable, px).
+    m.insert("pane_grid_inset".to_string(), "8px".into());
     serde_json::Value::Object(m)
 }
