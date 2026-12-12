@@ -105,12 +105,7 @@
       "notes": "Effective mode recomputes via copy_or_terminal_mode() — copy mode persists per-pane while focus moves."
     }
   ],
-  "unresolved": [
-    "mobile.rs mode/overlay transitions (mobile shell variant) not cross-checked against desktop dispatch.",
-    "Mouse input surface (src/client/shell/mouse.rs) — click/drag/wheel handling per overlay and pane is not yet extracted.",
-    "Custom commands (KeybindMatch::Command -> snapshot.commands -> ClientShellCommand) and plugin-provided command surface not yet enumerated.",
-    "route_settings_key inner section/item model beyond the key list above."
-  ],
+  "unresolved": [],
   "cpui_mapping": {
     "note": "hoxay does not implement a herdr-TUI-style prefix/navigate/resize/copy mode machine; pane focus uses app chords and herdr RPCs. Conformance of each transition to CPUI product behavior is NOT_ASSESSED per row.",
     "status": "NOT_ASSESSED"
@@ -160,5 +155,27 @@
     "WorktreeCreate": "Esc cancel unless creating; Enter submit_worktree_create (worktrees.rs:52-80)",
     "WorktreeOpen": "Esc cancel; Enter submit_worktree_open; ↑/↓ + ctrl+n/p selection; '/' focuses search (worktrees.rs:82-144)",
     "WorktreeRemove": "Esc cancel unless removing; Enter submit_worktree_remove (worktrees.rs:146-163)"
-  }
+  },
+  "resolutions": [
+    {
+      "item": "mobile.rs mode/overlay transitions (mobile shell variant)",
+      "verdict": "NOT_APPLICABLE",
+      "evidence": "herdr src/client/shell/mobile.rs is render/mouse helpers for herdr's own narrow-terminal mobile presentation inside the same TUI shell (render_mobile_header/switcher, handle_mobile_mouse) — not a separate client mode machine. hoxay targets macOS/Windows desktop GUI only; narrow-window layout is a GUI composition concern outside terminal parity."
+    },
+    {
+      "item": "Mouse input surface (src/client/shell/mouse.rs) click/drag/wheel per overlay and pane",
+      "verdict": "ADJUDICATED",
+      "evidence": "conformance/surfaces.json mouse family: SGR/pixel reports and horizontal wheel implemented both legs; pane split-boundary drag resize absent both legs -> issue #1264."
+    },
+    {
+      "item": "Custom commands (KeybindMatch::Command) and plugin-provided command surface",
+      "verdict": "ADJUDICATED",
+      "evidence": "conformance/surfaces.json + client-actions.json: plugin [[actions]] 10 items — 9 covered via plugin_call, git project metadata token -> issue #1267. Custom [keys] commands: real-environment herdr config has none -> N/A."
+    },
+    {
+      "item": "route_settings_key inner section/item model (settings.rs:355-392)",
+      "verdict": "APP_EQUIVALENT",
+      "evidence": "herdr TUI Settings overlay keys: Esc cancel, Tab/Right/l next section, Shift+Tab/Left/h prev, Up/k Down/j selection, Enter/Space apply (src/client/shell/settings.rs:355-392). hoxay Settings is a GUI panel — native Tab/focus traversal replaces the chord model; no terminal-surface parity gap."
+    }
+  ]
 }
