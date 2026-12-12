@@ -10007,614 +10007,6 @@
       }
     },
     {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "2d14255743e17217cc70bcff27ce11d08cfd8a382186572b1431ab49edc79857",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "e4dfe8808fb06f1bae1925ed78c8387b11ee56a0cdbd1c46c617e3133be0e88b",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "a272736deb645c02e04b54b5728726e53cb2019c744c3f95a8d76532ac360018",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "2070de0ba3ee3f39c62c0ea4a9d1f3375689ac6b5d5f7f6413401d3c35cf275d",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "22a0eef9da5c584f5ffb5048ebfbf5617324575b4680c1ed3a34d446c30340ef",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "fecd0e6c38cff64eae873d707f705731fad198732f327313c9c69c6639700f15",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "2313ebe3508ec2ee07ff2d77592956ae6c58fc849ca22d190f012fc1bf04dbf6",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "0ef0749287956291fdc43b0ad156a81989785accecd99e3c1b22ded8d125e441",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "52cd22829138b4e3faf9e028b399c7fd7ea3eb045a22056564b17b986bec25ec",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "ebe4f9c8356d39a7e89ab986ca65c6b631d743d280bd6d2b7f400ffe094c3940",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "0ba9ff32e5d8525e30737432d4d5ed58ac46bf50ec6efafb6ef4157101832501",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "3e96211d8b63cf903998905dcc72bdae672c7d27c876472cab374e698b6853f5",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "fdd8a31fdb4ef74d1628219ce96495396daccfc4c137dc49d119cf3f7a6fa899",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "9a1380cc8ffd6b13bb65e67f50efa1360a89e7e84bfe639613a2f3f958c7febd",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "a5fac3c19be88012c2a651c05111cdea447e265089437fab706d6916dad19079",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "7a7339c390e4d48bfb220482155013c9726e363ca6fd0720e1aa58bbdf5b3c07",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "d37f10109fbcfd5ff4a4b596b7d481cddf19a16f5865e907c6079d061d7ea123",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "04caae774273b5cc25e8ff6a473e967a7a25a4759314240e1a9d55a43107583e",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/src/lib.rs",
-      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
-      "hunkSha256": "f4238af43de940dedc1b5037d263ff724d68e213d59d7c66c3b64b45e55170cf",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/tests.rs",
-      "baseBlob": "da59c0cbcd4228cbe9c4b8f5648db2d92e96f4cd",
-      "hunkSha256": "32d70dbec854d30ee41dcd70bd3938913d338ab9d57d3bd640c4828fe695653a",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Regression coverage for the #1255 chord table in the shared terminal-surface core",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/tests.rs",
-      "baseBlob": "da59c0cbcd4228cbe9c4b8f5648db2d92e96f4cd",
-      "hunkSha256": "cfd405e5f7b2d7a8fdfeadd7857d07d1ffe68414bc32936115a31cc3ca75ba6b",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Regression coverage for the #1255 chord table in the shared terminal-surface core",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-surface/tests.rs",
-      "baseBlob": "da59c0cbcd4228cbe9c4b8f5648db2d92e96f4cd",
-      "hunkSha256": "56e35da496eead207827c990a76dfea7c3ae7c1ba0c502e7d61ee501ed1fdbff",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Regression coverage for the #1255 chord table in the shared terminal-surface core",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-view/src/effects.rs",
-      "baseBlob": "c01c3bfad7a92e461c207bc6688c1b3ee8a44b9c",
-      "hunkSha256": "b23f792912325aacd414bb55b600c969170d14897d10ccba719556b9d67ffc7d",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Maps ScrollViewportRequest onto the C4 ScrollViewport host action (terminal-io contract)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-view/src/surface.rs",
-      "baseBlob": "80be799f99ba50f1ea0919fcd4ea9aa3e09a73f2",
-      "hunkSha256": "2c6de9939fbff1de6fe2b8e93ae52e1bdb5c55b4ce6d8ba6ddfe8e090c01dc52",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Threads the is_mac host flag into SurfaceParams for Ghostty super-chord table selection (#1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-view/src/surface.rs",
-      "baseBlob": "80be799f99ba50f1ea0919fcd4ea9aa3e09a73f2",
-      "hunkSha256": "18e0fb903d194907265803d51535a756e15bd0467c8032d07227f1d356384751",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Threads the is_mac host flag into SurfaceParams for Ghostty super-chord table selection (#1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/terminal-view/src/surface.rs",
-      "baseBlob": "80be799f99ba50f1ea0919fcd4ea9aa3e09a73f2",
-      "hunkSha256": "3dcba3ba510e446ae66da1a341c600f7a671fd655ab93c199ca004ed387cc9d2",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Threads the is_mac host flag into SurfaceParams for Ghostty super-chord table selection (#1255)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/ui-cpui/src/terminal/attach.rs",
-      "baseBlob": "4cd3c9aa31a2143a3f738d195f4023e1f976878c",
-      "hunkSha256": "37f3b8b2a94f7f5cca141a6857b7a55f850eb4faf3636d0d3e1370b0ca3baa78",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/ui-cpui/src/terminal/surface.rs",
-      "baseBlob": "39074f4e8ea810e36a6818a3c42579c931793403",
-      "hunkSha256": "778c340f53efd4cb0fbbf867202749dc05c1c96984d33782a6502b02fe3e98b1",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/ui-cpui/src/terminal/surface.rs",
-      "baseBlob": "39074f4e8ea810e36a6818a3c42579c931793403",
-      "hunkSha256": "4f9aa92ffbe3a5a28f8ae9f6e1be7e84bcf011704e81f08906ff7e9e4491ce95",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/ui-cpui/src/terminal/surface.rs",
-      "baseBlob": "39074f4e8ea810e36a6818a3c42579c931793403",
-      "hunkSha256": "3dcba3ba510e446ae66da1a341c600f7a671fd655ab93c199ca004ed387cc9d2",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/ui-cpui/src/terminal/surface.rs",
-      "baseBlob": "39074f4e8ea810e36a6818a3c42579c931793403",
-      "hunkSha256": "12205060161e1a20221ef12e7a2125980a30c5cbf726d7814021f4c6cf7ed4ae",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
-      "path": "crates/ui-cpui/src/terminal/surface.rs",
-      "baseBlob": "39074f4e8ea810e36a6818a3c42579c931793403",
-      "hunkSha256": "ef4d9b5dffc49ce7f640648f94c59b8068994fc82f6b7c5b6c46b0f255bc2995",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/terminal-io.md",
-          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
-        }
-      ],
-      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
-      "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "9084a48dc407a917a8942b483a88bc106dba0b33",
-        "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
-        "pr": 1269
-      }
-    },
-    {
       "path": "crates/protocol-codec/src/lib.rs",
       "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
       "hunkSha256": "0052462878218d0776cea291ab1305f987d70e4eeff1f712df63512beacfe530",
@@ -10650,6 +10042,614 @@
         "head": "5a7811658aaaa759ec53811bacbad6dadbd62289",
         "mergeBase": "3e93659d6452f88e03bc37a4a55d73594f199e56",
         "pr": 1300
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "2d14255743e17217cc70bcff27ce11d08cfd8a382186572b1431ab49edc79857",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "e4dfe8808fb06f1bae1925ed78c8387b11ee56a0cdbd1c46c617e3133be0e88b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "a272736deb645c02e04b54b5728726e53cb2019c744c3f95a8d76532ac360018",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "2070de0ba3ee3f39c62c0ea4a9d1f3375689ac6b5d5f7f6413401d3c35cf275d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "22a0eef9da5c584f5ffb5048ebfbf5617324575b4680c1ed3a34d446c30340ef",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "fecd0e6c38cff64eae873d707f705731fad198732f327313c9c69c6639700f15",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "2313ebe3508ec2ee07ff2d77592956ae6c58fc849ca22d190f012fc1bf04dbf6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "0ef0749287956291fdc43b0ad156a81989785accecd99e3c1b22ded8d125e441",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "52cd22829138b4e3faf9e028b399c7fd7ea3eb045a22056564b17b986bec25ec",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "ebe4f9c8356d39a7e89ab986ca65c6b631d743d280bd6d2b7f400ffe094c3940",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "0ba9ff32e5d8525e30737432d4d5ed58ac46bf50ec6efafb6ef4157101832501",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "3e96211d8b63cf903998905dcc72bdae672c7d27c876472cab374e698b6853f5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "fdd8a31fdb4ef74d1628219ce96495396daccfc4c137dc49d119cf3f7a6fa899",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "9a1380cc8ffd6b13bb65e67f50efa1360a89e7e84bfe639613a2f3f958c7febd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "a5fac3c19be88012c2a651c05111cdea447e265089437fab706d6916dad19079",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "7a7339c390e4d48bfb220482155013c9726e363ca6fd0720e1aa58bbdf5b3c07",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "d37f10109fbcfd5ff4a4b596b7d481cddf19a16f5865e907c6079d061d7ea123",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "04caae774273b5cc25e8ff6a473e967a7a25a4759314240e1a9d55a43107583e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "f4238af43de940dedc1b5037d263ff724d68e213d59d7c66c3b64b45e55170cf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/tests.rs",
+      "baseBlob": "da59c0cbcd4228cbe9c4b8f5648db2d92e96f4cd",
+      "hunkSha256": "32d70dbec854d30ee41dcd70bd3938913d338ab9d57d3bd640c4828fe695653a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Regression coverage for the #1255 chord table in the shared terminal-surface core",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/tests.rs",
+      "baseBlob": "da59c0cbcd4228cbe9c4b8f5648db2d92e96f4cd",
+      "hunkSha256": "cfd405e5f7b2d7a8fdfeadd7857d07d1ffe68414bc32936115a31cc3ca75ba6b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Regression coverage for the #1255 chord table in the shared terminal-surface core",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/tests.rs",
+      "baseBlob": "da59c0cbcd4228cbe9c4b8f5648db2d92e96f4cd",
+      "hunkSha256": "56e35da496eead207827c990a76dfea7c3ae7c1ba0c502e7d61ee501ed1fdbff",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Regression coverage for the #1255 chord table in the shared terminal-surface core",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-view/src/effects.rs",
+      "baseBlob": "c01c3bfad7a92e461c207bc6688c1b3ee8a44b9c",
+      "hunkSha256": "b23f792912325aacd414bb55b600c969170d14897d10ccba719556b9d67ffc7d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Maps ScrollViewportRequest onto the C4 ScrollViewport host action (terminal-io contract)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-view/src/surface.rs",
+      "baseBlob": "80be799f99ba50f1ea0919fcd4ea9aa3e09a73f2",
+      "hunkSha256": "2c6de9939fbff1de6fe2b8e93ae52e1bdb5c55b4ce6d8ba6ddfe8e090c01dc52",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Threads the is_mac host flag into SurfaceParams for Ghostty super-chord table selection (#1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-view/src/surface.rs",
+      "baseBlob": "80be799f99ba50f1ea0919fcd4ea9aa3e09a73f2",
+      "hunkSha256": "18e0fb903d194907265803d51535a756e15bd0467c8032d07227f1d356384751",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Threads the is_mac host flag into SurfaceParams for Ghostty super-chord table selection (#1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-view/src/surface.rs",
+      "baseBlob": "80be799f99ba50f1ea0919fcd4ea9aa3e09a73f2",
+      "hunkSha256": "3dcba3ba510e446ae66da1a341c600f7a671fd655ab93c199ca004ed387cc9d2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Threads the is_mac host flag into SurfaceParams for Ghostty super-chord table selection (#1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "4cd3c9aa31a2143a3f738d195f4023e1f976878c",
+      "hunkSha256": "37f3b8b2a94f7f5cca141a6857b7a55f850eb4faf3636d0d3e1370b0ca3baa78",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "778c340f53efd4cb0fbbf867202749dc05c1c96984d33782a6502b02fe3e98b1",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "4f9aa92ffbe3a5a28f8ae9f6e1be7e84bcf011704e81f08906ff7e9e4491ce95",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "3dcba3ba510e446ae66da1a341c600f7a671fd655ab93c199ca004ed387cc9d2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "12205060161e1a20221ef12e7a2125980a30c5cbf726d7814021f4c6cf7ed4ae",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "ef4d9b5dffc49ce7f640648f94c59b8068994fc82f6b7c5b6c46b0f255bc2995",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
       }
     }
   ],
