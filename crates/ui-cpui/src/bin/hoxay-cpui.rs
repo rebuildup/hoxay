@@ -102,7 +102,12 @@ fn main() -> Result<(), cpui::Error> {
     let options = cpui::Options::new("hoxay")
         .size(win_w, win_h)
         .min_size(min_w.min(win_w), min_h.min(win_h))
-        .themes(cpui_theme(false), cpui_theme(true));
+        .themes(cpui_theme(false), cpui_theme(true))
+        // Pen `font-ui`/`font-mono` canonical (ADR-0043, #1016):
+        // Inter for UI text, JetBrains Mono for mono. Missing families
+        // fall through to the platform chain per FontSet semantics.
+        .font(cpui::FontSpec::Name(ui_cpui::tokens::FONT_UI.into()))
+        .mono_font(cpui::FontSpec::Name(ui_cpui::tokens::FONT_MONO.into()));
 
     // ADR-0042 / #1018: macOS `titleBarStyle: "hiddenInset"` — the
     // transparent titlebar with the traffic lights at the Electron
