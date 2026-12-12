@@ -10,7 +10,9 @@ cites (`src/AppShell.tsx`, `src/shell/chrome/WorkspaceHeader.tsx`,
 (`rQn7x`/`oEOh5` trees) onto these regions; where a Pen dimension,
 color, radius or information hierarchy differs from the Electron-derived
 values below, **Pen wins** and this contract's metrics are updated by
-the owning ticket. The Electron-derived content below remains the
+the owning ticket. Extracted Pen geometry for every region is recorded
+in `../conformance/pen-geometry-audit.md` (#1015 input). The
+Electron-derived content below remains the
 semantic/behavioral contract (region roles, ordering, persistence,
 herdr-owned geometry). **L1b is unestablished and this
 region-only contract is insufficient for acceptance** (#908, 2026-12-04).
