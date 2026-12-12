@@ -1,0 +1,92 @@
+{
+  "issue": 1250,
+  "source": {
+    "repo": "herdr",
+    "version": "0.9.5",
+    "commit": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
+    "mode_enum": "src/client/shell/state.rs:271-277",
+    "dispatch": "src/client/shell/input.rs:671-738",
+    "copy_scope": "src/client/shell/input.rs:741-749"
+  },
+  "note": "ClientShellMode state machine derived from pinned herdr source. Overlay kinds are listed but their open/close transitions are NOT fully derived (see unresolved). Every transition cites the dispatch line that establishes it.",
+  "modes": ["Terminal", "Prefix", "Navigate", "Resize", "Copy"],
+  "overlay_kinds": [
+    "Onboarding", "ProductAnnouncement", "ReleaseNotes", "Rename",
+    "ConfirmClose", "Help", "Navigator", "WorktreeCreate",
+    "WorktreeOpen", "WorktreeRemove", "ContextMenu", "GlobalMenu", "Settings"
+  ],
+  "pane_scoped_state": {
+    "copy_mode": "ClientShellMode::Copy is only effective while the focused pane equals copy_mode.pane_id; copy_or_terminal_mode() (input.rs:741-749) maps every other focus back to Terminal without leaving copy mode. Prefix return_mode uses the same predicate (input.rs:687-693).",
+    "selection": "A retained selection is copied via is_retained_selection_copy_key and cleared on the next non-copy key (input.rs:646-669); copy_on_select config gates the visible-selection copy path."
+  },
+  "transitions": [
+    {
+      "from": "Terminal", "to": "Prefix",
+      "trigger": "prefix key (default ctrl+b)",
+      "evidence": "src/client/shell/input.rs:679-683",
+      "notes": "Direct (unprefixed) bindings are resolved first and never enter Prefix (input.rs:673-678)."
+    },
+    {
+      "from": "Prefix", "to": "Terminal|Copy",
+      "trigger": "prefix key again -> key forwarded to pane; Esc -> swallowed; bound prefix action -> executed; unbound key -> swallowed",
+      "evidence": "src/client/shell/input.rs:686-715",
+      "notes": "return_mode = Copy iff focused pane is the copy-mode pane, else Terminal (input.rs:687-693). Every Prefix exit restores return_mode; only a resolved prefix binding records an action."
+    },
+    {
+      "from": "Terminal|Prefix", "to": "Navigate",
+      "trigger": "KeybindAction::WorkspacePicker (default prefix+w)",
+      "evidence": "src/client/shell/actions.rs:153-160",
+      "notes": "Sets navigate_workspace_id to the focused navigation target and reveals it."
+    },
+    {
+      "from": "Terminal|Prefix", "to": "Resize",
+      "trigger": "KeybindAction::EnterResizeMode (default prefix+r)",
+      "evidence": "src/client/shell/actions.rs:161-165"
+    },
+    {
+      "from": "Terminal|Prefix", "to": "Copy",
+      "trigger": "KeybindAction::CopyMode (default prefix+[ per keybindings.rs, not the config template)",
+      "evidence": "src/client/shell/actions.rs:166-170 -> src/client/shell/copy_mode.rs:12-100"
+    },
+    {
+      "from": "Navigate", "to": "Terminal|Copy",
+      "trigger": "Esc or prefix key -> cancel_navigate; Enter on valid target -> accept_navigate_workspace -> Terminal; digit 1-9 -> SwitchWorkspace(i) -> Terminal; non-preserved binding -> Terminal",
+      "evidence": "src/client/shell/input.rs:759-761,811-832,951-967; src/client/shell/workspace_navigation.rs:166-198",
+      "notes": "Tab/BackTab/Left/Right pane focus bindings preserve Navigate (input.rs:836-868, record_navigate_binding preserve_navigate=true). Ctrl+[ cancels even when the endpoint preview is blocked (input.rs:794-799)."
+    },
+    {
+      "from": "Resize", "to": "Terminal|Copy",
+      "trigger": "Esc, Enter, prefix key, or any configured resize_mode binding",
+      "evidence": "src/client/shell/input.rs:1042-1056",
+      "notes": "h/j/k/l and arrow keys emit ResizePane* actions while staying in Resize; the four resize_pane_* bindings are unset by default so hjkl/arrows are the effective resize keys."
+    },
+    {
+      "from": "Copy", "to": "Prefix",
+      "trigger": "prefix key while no copy-mode search_prompt is active",
+      "evidence": "src/client/shell/input.rs:724-732",
+      "notes": "An active search prompt swallows the prefix key into route_copy_mode_key instead."
+    },
+    {
+      "from": "Copy", "to": "Terminal",
+      "trigger": "exit_copy_mode (copy=true|false)",
+      "evidence": "src/client/shell/copy_mode.rs:813-853",
+      "notes": "Restores the pane's pre-copy scroll offset; copy=true with a live or search-match selection requests a selection copy first."
+    },
+    {
+      "from": "any", "to": "Terminal|Copy",
+      "trigger": "focus change",
+      "evidence": "src/client/shell/input.rs:741-749",
+      "notes": "Effective mode recomputes via copy_or_terminal_mode() — copy mode persists per-pane while focus moves."
+    }
+  ],
+  "unresolved": [
+    "Overlay open/close transitions for the 13 ClientShellOverlayKind values (opened via prefix actions; input routing in src/client/shell/overlay_input.rs not yet extracted).",
+    "route_copy_mode_key internal transitions (scroll/search/yank sub-states inside copy_mode.rs beyond exit).",
+    "workspace_preview_action_blocked endpoint-confirm flow details (input.rs:794-809 partial).",
+    "mobile.rs mode transitions (mobile shell variant) not cross-checked against desktop dispatch."
+  ],
+  "cpui_mapping": {
+    "note": "hoxay does not implement a herdr-TUI-style prefix/navigate/resize/copy mode machine; pane focus uses app chords and herdr RPCs. Conformance of each transition to CPUI product behavior is NOT_ASSESSED per row.",
+    "status": "NOT_ASSESSED"
+  }
+}

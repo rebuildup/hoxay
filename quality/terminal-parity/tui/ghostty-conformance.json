@@ -91,7 +91,10 @@
         "Electron leg (src/lib/ghostty) also lacks keyboard selection — product-wide gap, not a CPUI regression"
       ],
       "issue": 1255,
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "precondition": "An active selection exists on the focused surface (Ghostty Surface.zig:5770-5776: no selection -> return false, key falls through to the pty).",
+      "branch": "selection present -> sel.adjust(direction) + auto-scroll if endpoint leaves viewport; selection absent -> unbound, key encodes to the app (e.g. vim shift+arrows).",
+      "outcome": "selection endpoint moves; viewport scrolls to keep it visible."
     },
     {
       "id": "ghostty.action.select_all",
@@ -105,7 +108,10 @@
         "no select_all path in TerminalHost or TerminalSurface"
       ],
       "issue": 1255,
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "precondition": "None beyond a focused surface; selectAll on the active screen (Surface.zig:5635).",
+      "branch": "always consumes; sets selection and copies per setSelectionAndCopy.",
+      "outcome": "whole screen selected (and copied per Ghostty copy-on-select semantics)."
     },
     {
       "id": "ghostty.action.scroll_to_top",
@@ -118,7 +124,10 @@
         "no keyboard scroll path: meta chords are swallowed and TerminalHost has no scroll-key handling (wheel -> pane.scroll only)"
       ],
       "issue": 1255,
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "precondition": "None; unconditional scroll_viewport .top (Surface.zig:5366).",
+      "branch": "always consumes.",
+      "outcome": "viewport to top of scrollback."
     },
     {
       "id": "ghostty.action.scroll_to_bottom",
@@ -131,7 +140,10 @@
         "same as scroll_to_top"
       ],
       "issue": 1255,
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "precondition": "None; unconditional scroll_viewport .bottom (Surface.zig:5372).",
+      "branch": "always consumes.",
+      "outcome": "viewport to bottom."
     },
     {
       "id": "ghostty.action.scroll_page_up",
@@ -144,7 +156,10 @@
         "same as scroll_to_top"
       ],
       "issue": 1255,
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "precondition": "None; scroll_viewport delta = -rows (Surface.zig:5401).",
+      "branch": "always consumes.",
+      "outcome": "one page up."
     },
     {
       "id": "ghostty.action.scroll_page_down",
@@ -157,7 +172,10 @@
         "same as scroll_to_top"
       ],
       "issue": 1255,
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "precondition": "None; scroll_viewport delta = +rows (Surface.zig:5408).",
+      "branch": "always consumes.",
+      "outcome": "one page down."
     },
     {
       "id": "ghostty.action.scroll_to_selection",
@@ -170,7 +188,10 @@
         "same as scroll_to_top; also presupposes a selection, which keyboard selection lacks"
       ],
       "issue": 1255,
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "precondition": "An active selection exists (Surface.zig:5389-5398: orelse return false).",
+      "branch": "selection present -> scroll viewport to pin selection top-left; absent -> fall-through.",
+      "outcome": "viewport jumps to the selection."
     },
     {
       "id": "ghostty.action.jump_to_prompt",
@@ -187,7 +208,10 @@
         "trigger conflict: super+arrow_* is the hoxay pane-focus chord (chrome/shortcuts.rs:175) — a deliberate T3 contract, so even a future implementation needs different triggers",
         "super+shift+arrow_* is also consumed by pane_focus_chord (shift unconstrained)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "precondition": "Ghostty shell-integration semantic prompt marks (Surface.zig jump_to_prompt -> termio); absent in herdr panes.",
+      "branch": "NOT_ESTABLISHED for hoxay panes.",
+      "outcome": "viewport jumps N prompts."
     },
     {
       "id": "ghostty.action.start_search",
@@ -304,7 +328,10 @@
       "evidence": [
         "super+k is the hoxay command-palette chord on every platform (chrome/shortcuts.rs:153) — deliberate T3 contract; terminal clear-screen has no chord"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "precondition": "Active screen must NOT be alternate (Surface.zig:5349-5364: alternate -> return false fall-through).",
+      "branch": "normal screen -> queueIo clear_screen history=true; alternate screen -> key reaches the app.",
+      "outcome": "screen+history cleared on normal buffer only."
     },
     {
       "id": "ghostty.action.toggle_command_palette",
@@ -521,9 +548,11 @@
         "super+shift+,"
       ],
       "scope": "app",
-      "cpui_status": "NOT_APPLICABLE",
+      "cpui_status": "NOT_APPLICABLE_REVIEWED",
       "evidence": [
-        "Ghostty config file has no hoxay equivalent; settings live in the app"
+        "hoxay does not read or reload Ghostty configuration files; terminal appearance is owned by hoxay settings (appearance.rs/theme), so there is no Ghostty config artifact to reload or open.",
+        "The daily-env operation 'change terminal settings' maps to the hoxay settings UI, not a config-file chord; no equivalent chord is required by the parity contract.",
+        "Re-reviewed per #1250 comment 7645815827: N/A is grounded in responsibility split, not UI absence."
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -533,9 +562,11 @@
         "super+,"
       ],
       "scope": "app",
-      "cpui_status": "NOT_APPLICABLE",
+      "cpui_status": "NOT_APPLICABLE_REVIEWED",
       "evidence": [
-        "same as reload_config"
+        "hoxay does not read or reload Ghostty configuration files; terminal appearance is owned by hoxay settings (appearance.rs/theme), so there is no Ghostty config artifact to reload or open.",
+        "The daily-env operation 'change terminal settings' maps to the hoxay settings UI, not a config-file chord; no equivalent chord is required by the parity contract.",
+        "Re-reviewed per #1250 comment 7645815827: N/A is grounded in responsibility split, not UI absence."
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -576,5 +607,271 @@
       ],
       "native_verdict": "NOT_RUN"
     }
-  ]
+  ],
+  "unbound_actions": [
+    {
+      "id": "ghostty.action.ignore",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.unbind",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.csi",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.cursor_key",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.reset",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.copy_url_to_clipboard",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.copy_title_to_clipboard",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.set_font_size",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1251",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.search",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1243",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.scroll_to_row",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1255",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.scroll_page_fractional",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1255",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.scroll_page_lines",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1255",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.write_scrollback_file",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_MISSING_DUMP",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.write_selection_file",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_MISSING_DUMP",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.move_tab",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.move_tab_to_new_window",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_tab_overview",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.prompt_surface_title",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.prompt_tab_title",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.prompt_window_title",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.set_surface_title",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.set_tab_title",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.set_window_title",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.goto_window",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_readonly",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.reset_window_size",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.show_gtk_inspector",
+      "effective_binding": null,
+      "cpui_status": "DEV_ONLY",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.show_on_screen_keyboard",
+      "effective_binding": null,
+      "cpui_status": "DEV_ONLY",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_maximize",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_window_decorations",
+      "effective_binding": null,
+      "cpui_status": "PLATFORM_GTK_NA",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_window_float_on_top",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "Window float-on-top exists across Ghostty platforms; hoxay window-chrome equivalent not confirmed."
+    },
+    {
+      "id": "ghostty.action.toggle_secure_input",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_mouse_reporting",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_quick_terminal",
+      "effective_binding": null,
+      "cpui_status": "PLATFORM_GTK_NA",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_visibility",
+      "effective_binding": null,
+      "cpui_status": "PLATFORM_GTK_NA",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_background_opacity",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.check_for_updates",
+      "effective_binding": null,
+      "cpui_status": "APP_SCOPE_UNADJUDICATED",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.end_key_sequence",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.activate_key_table",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.activate_key_table_once",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.deactivate_key_table",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.deactivate_all_key_tables",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.crash",
+      "effective_binding": null,
+      "cpui_status": "DEV_ONLY",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    }
+  ],
+  "action_universe": {
+    "total_actions": 88,
+    "bound_actions": 45,
+    "unbound_actions": 43,
+    "source": "ghostty +list-actions -> ghostty_actions.txt"
+  }
 }
