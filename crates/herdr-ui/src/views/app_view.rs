@@ -7095,7 +7095,16 @@ impl AppView {
 
     /// Filtered palette rows for the current query.
     fn palette_filtered(&self) -> Vec<PaletteAction> {
-        let actions = palette::build_palette_actions(&self.model);
+        // Last-pane entry gate (issue #1286): resolvable previous pane
+        // on the content machine — the TS `lastPaneTarget` check.
+        let has_last_pane = {
+            let machine = self.content_machine();
+            match &self.data {
+                DataSource::Live(b) => b.last_pane_target(&machine).is_some(),
+                DataSource::Fixture(_) => false,
+            }
+        };
+        let actions = palette::build_palette_actions(&self.model, has_last_pane);
         palette::filter_palette_actions(&actions, &self.palette_query)
     }
 
@@ -7544,6 +7553,9 @@ impl AppView {
                         "direction": direction.as_str(),
                     }),
                 );
+            }
+            PaletteCommand::FocusLastPane => {
+                self.jump_to_last_pane(cx);
             }
             // Dialog suite (issue #667) — palette is the entry point
             // until pane context menus / the right panel land.
@@ -8396,6 +8408,13 @@ impl AppView {
             self.toggle_sidebar(window, cx);
             return;
         }
+        // Last-pane jump (issue #1286) — `WorkspaceCanvas.tsx`
+        // `mod`+Backquote → herdr `LastPane`. No-ops like the action
+        // when no previous pane resolves.
+        if shortcuts::matches(&shortcuts::SHORTCUT_LAST_PANE, &ks.key, &mods) {
+            self.jump_to_last_pane(cx);
+            return;
+        }
         // Pane find (issue #750): Cmd+F / Ctrl+Shift+F — the TS
         // `PaneTerminal.tsx` `onFindKey` chord. It only fires while a
         // mounted pane terminal (or the open bar) holds focus — the
@@ -9215,6 +9234,28 @@ impl AppView {
             .as_ref()
             .map(|c| c.machine.clone())
             .unwrap_or_else(|| self.selected_machine.clone())
+    }
+
+    /// Last-pane jump (issue #1286) — herdr `KeybindAction::LastPane`:
+    /// resolve the session-tracked previous pane, then the same
+    /// `selectWorkspace` + `pane.focus` pair the goto picker issues.
+    /// No-ops when nothing resolves, matching the action's guards.
+    fn jump_to_last_pane(&mut self, cx: &mut Context<Self>) {
+        let machine = self.content_machine();
+        let target = match &self.data {
+            DataSource::Live(bridge) => bridge.last_pane_target(&machine),
+            DataSource::Fixture(_) => None,
+        };
+        let Some((workspace_id, pane_id)) = target else {
+            return;
+        };
+        // `selectWorkspace` first (route + `workspace.focus`), then
+        // `pane.focus` — the same pair `jumpTo` issues for a goto pane
+        // row; herdr activates the pane's tab itself.
+        self.select_workspace(machine.clone(), workspace_id, cx);
+        if let DataSource::Live(bridge) = &self.data {
+            bridge.focus_pane(&machine, &pane_id);
+        }
     }
 
     /// `dlg-N` correlation ids — unique per view, stable enough for

@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { cn } from "~/lib/prefs/shared.ts";
-import { isEditableTarget, isMacPlatform } from "~/lib/prefs/shortcuts.ts";
+import { isEditableTarget, isMacPlatform, matchShortcut } from "~/lib/prefs/shortcuts.ts";
 import { PaneTerminal } from "~/components/pane/terminal.tsx";
 import { PaneMessageDialog } from "~/components/dialogs/PaneMessageDialog.tsx";
 import { PaneCopyDialog } from "~/components/dialogs/PaneDuplicateDialog.tsx";
@@ -24,6 +24,7 @@ import {
   subscribeWindowActivity,
 } from "~/lib/desktop/activity.ts";
 import { focusPaneTerminal } from "~/lib/client/handoff.ts";
+import { jumpToLastPane } from "~/lib/pane/previousFocus.ts";
 import type { PaneInfo, PaneLayoutSnapshot } from "../../../shared/protocol.ts";
 import { useRouteWorkspace } from "../bridge/view.ts";
 import { openSurface } from "../panels/rightPanelStore.ts";
@@ -325,6 +326,16 @@ export function WorkspaceCanvas() {
       if (target instanceof HTMLElement) {
         if (target.closest(".ghostty-input") === null && isEditableTarget(target)) return;
         if (target.closest('[role="dialog"], [role="menu"], [data-command-palette]')) return;
+      }
+      // Last-pane jump (issue #1286): `mod`+Backquote — herdr's
+      // unbound-by-default LastPane action made reachable. `mod` means
+      // Meta on macOS / Ctrl elsewhere via matchShortcut, and like the
+      // direction chords only explicit modifier combos are intercepted.
+      if (matchShortcut(event, { key: "`", mod: true })) {
+        // No valid target -> the action no-ops like herdr's LastPane
+        // and the key falls through instead of being swallowed.
+        if (jumpToLastPane(machine)) event.preventDefault();
+        return;
       }
       const mac = isMacPlatform();
       const chord = mac

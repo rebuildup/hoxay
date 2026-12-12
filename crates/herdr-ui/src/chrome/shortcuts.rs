@@ -165,6 +165,28 @@ pub const SHORTCUT_RIGHT_PANEL: ShortcutSpec = ShortcutSpec {
     alt: Some(true),
 };
 
+/// Last-pane jump chord (issue #1286) — `WorkspaceCanvas.tsx`
+/// `matchShortcut(event, { key: "`", mod: true })`: `mod` resolves
+/// through [`mod_active`] (Meta on macOS, Ctrl elsewhere); shift/alt
+/// stay unconstrained exactly like the DOM spec. The jump itself
+/// no-ops when no previous pane exists, matching herdr `LastPane`.
+pub const SHORTCUT_LAST_PANE: ShortcutSpec = ShortcutSpec {
+    key: "`",
+    modifier: Some(true),
+    shift: None,
+    alt: None,
+};
+
+/// Display hint for the last-pane chord — `⌘`` on macOS, `Ctrl+``
+/// elsewhere (`lastPaneShortcut` in `CommandMenu.tsx`).
+pub fn last_pane_hint() -> &'static str {
+    if is_mac() {
+        "⌘`"
+    } else {
+        "Ctrl+`"
+    }
+}
+
 /// Pane find chord (issue #750) — the `PaneTerminal.tsx` `onFindKey`
 /// predicate, platform-agnostic like the DOM handler (it does NOT use
 /// the `modKey` rule): `meta+f` without ctrl/alt, or `ctrl+shift+f`

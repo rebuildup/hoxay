@@ -199,6 +199,10 @@ struct SessionState {
     /// Last herdr-reported focused pane (`focused_pane_id` /
     /// `panes[].focused`), tracked across snapshots.
     focus: Option<String>,
+    /// The pane focused before the latest focus change — herdr's
+    /// client-side `previous_pane_id` (`KeybindAction::LastPane`,
+    /// issue #1286). Updated only when a real pane loses focus.
+    last_pane: Option<String>,
     /// Last subscribe params per pane (cols, rows, takeover) — reused
     /// when the session synthesizes a mode flip.
     params: HashMap<String, (u16, u16, bool)>,
@@ -224,6 +228,18 @@ fn focused_pane_of(snapshot: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
+/// `previous_pane_id` bookkeeping (herdr `state.rs`, issue #1286):
+/// the pane that lost focus is recorded on any change away from it —
+/// including a change to "no focus" — while a null previous focus
+/// stores nothing and the last recorded value is never cleared.
+fn record_last_pane(st: &mut SessionState, previous: Option<&str>, focus: Option<&str>) {
+    if let Some(prev) = previous {
+        if focus != Some(prev) {
+            st.last_pane = Some(prev.to_string());
+        }
+    }
+}
+
 /// Shared focus-change bookkeeping: record the new focus, release the
 /// operator role when herdr focus moved away from it
 /// (`operatorAfterFocusChange` in paneOperator.ts — focus alone never
@@ -233,6 +249,7 @@ fn apply_focus_change(state: &Mutex<SessionState>, attach: &AttachManager, focus
     let demote = {
         let mut st = state.lock().unwrap();
         let previous = std::mem::replace(&mut st.focus, focus.map(str::to_string));
+        record_last_pane(&mut st, previous.as_deref(), focus);
         let next = operator_after_focus_change(st.operator.as_deref(), previous.as_deref(), focus);
         if next.is_none() {
             st.operator.take()
@@ -509,6 +526,13 @@ impl ClientSession {
     /// The current operator pane, if any.
     pub fn operator(&self) -> Option<String> {
         self.state.lock().unwrap().operator.clone()
+    }
+
+    /// The pane focused before the latest focus change — herdr's
+    /// `previous_pane_id` behind `KeybindAction::LastPane` (issue
+    /// #1286). `None` until a real pane loses focus.
+    pub fn last_pane(&self) -> Option<String> {
+        self.state.lock().unwrap().last_pane.clone()
     }
 
     /// Decode one client frame (JSON text) through the protocol-codec
@@ -1130,6 +1154,22 @@ impl SessionHub {
         session
             .map(|s| s.is_operator(pane_id))
             .unwrap_or(false)
+    }
+
+    /// The pane focused before the latest focus change on `machine` —
+    /// herdr's `previous_pane_id` behind `KeybindAction::LastPane`
+    /// (issue #1286). `None` without a session or until a real pane
+    /// loses focus.
+    pub fn last_pane(&self, machine: &str) -> Option<String> {
+        let session = self
+            .ctx
+            .inner
+            .lock()
+            .unwrap()
+            .sessions
+            .get(machine)
+            .cloned();
+        session.and_then(|s| s.last_pane())
     }
 
     /// Whether `pane_id` on `machine`'s attach slot currently runs the
@@ -2228,4 +2268,42 @@ fn machine_os(
 /// Snapshot `protocol` as f64 for `MachineInfo.protocol`.
 fn num_f64(v: &Value) -> Option<f64> {
     v.as_f64()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `record_last_pane` mirrors herdr `state.rs` `previous_pane_id`:
+    /// the pane that lost focus is stored on any change away from it —
+    /// including a change to "no focus" — while a null previous focus
+    /// stores nothing and the value is never cleared (issue #1286).
+    #[test]
+    fn record_last_pane_tracks_previous_focus() {
+        let mut st = SessionState::default();
+
+        // No baseline: nothing stored.
+        record_last_pane(&mut st, None, Some("p1"));
+        assert_eq!(st.last_pane, None);
+
+        // p1 -> p2 stores p1.
+        record_last_pane(&mut st, Some("p1"), Some("p2"));
+        assert_eq!(st.last_pane.as_deref(), Some("p1"));
+
+        // p2 -> p1 stores p2.
+        record_last_pane(&mut st, Some("p2"), Some("p1"));
+        assert_eq!(st.last_pane.as_deref(), Some("p2"));
+
+        // p1 -> none still stores p1.
+        record_last_pane(&mut st, Some("p1"), None);
+        assert_eq!(st.last_pane.as_deref(), Some("p1"));
+
+        // none -> p2 stores nothing; the last value is kept.
+        record_last_pane(&mut st, None, Some("p2"));
+        assert_eq!(st.last_pane.as_deref(), Some("p1"));
+
+        // Unchanged focus stores nothing.
+        record_last_pane(&mut st, Some("p2"), Some("p2"));
+        assert_eq!(st.last_pane.as_deref(), Some("p1"));
+    }
 }

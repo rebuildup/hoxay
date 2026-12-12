@@ -64,6 +64,7 @@ import { setAppearanceMode, type AppearanceMode } from "~/lib/prefs/theme.ts";
 import { useSidebar } from "~/components/ui/layout/sidebar.tsx";
 import { GotoDialog } from "./GotoDialog.tsx";
 import { focusPaneTerminal } from "~/lib/client/handoff.ts";
+import { jumpToLastPane, lastPaneTarget } from "~/lib/pane/previousFocus.ts";
 import { openSurface, type RightPanelSurface } from "../panels/rightPanelStore.ts";
 import { workspaceTitle } from "~/lib/model/workspace.ts";
 import { navigate, settingsHash } from "../nav/router.ts";
@@ -108,6 +109,12 @@ const PANE_FOCUS_ARROWS: Record<string, string> = {
 function paneFocusShortcut(direction: string): string {
   const arrow = PANE_FOCUS_ARROWS[direction] ?? "";
   return isMacPlatform() ? `⌘${arrow}` : `Ctrl+Alt+${arrow}`;
+}
+
+// Last-pane jump chord (issue #1286): `mod`+Backquote — Meta on macOS,
+// Ctrl elsewhere, matching `matchShortcut(event, { key: "`", mod: true })`.
+function lastPaneShortcut(): string {
+  return isMacPlatform() ? "⌘`" : "Ctrl+`";
 }
 
 export function CommandMenu({
@@ -473,6 +480,21 @@ export function CommandMenu({
               void callRpc(machine, "pane.focus_direction", { direction }),
           });
         }
+      }
+      // Last-pane jump (issue #1286): herdr's LastPane action — offered
+      // only while a valid previous pane exists, like the action's own
+      // no-op guard.
+      if (lastPaneTarget(machine)) {
+        list.push({
+          id: "pane-focus-last",
+          label: "Focus last pane",
+          group: "Actions",
+          icon: <HistoryIcon className="size-4" />,
+          keywords: "pane focus previous last mru back",
+          shortcut: lastPaneShortcut(),
+          refocusPane: true,
+          run: () => jumpToLastPane(machine),
+        });
       }
     }
 

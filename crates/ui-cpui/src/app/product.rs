@@ -338,6 +338,32 @@ impl App for ProductApp {
                     }
                 }
             }
+            if crate::shortcuts::last_pane_chord(s.key, &s.mods) {
+                // WorkspaceCanvas.tsx last-pane chord (issue #1286):
+                // `mod`+Backquote → herdr `LastPane` — jump to the
+                // pane focused before the current one. Same editable/
+                // overlay guards as the direction chords; a missing
+                // target falls through like herdr's no-op.
+                if !self.palette.open
+                    && !self.focus_in_popup
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                {
+                    if let Some(bridge) = self.bridge.as_ref() {
+                        let machine = self.shell.machine().to_string();
+                        if let Some((workspace_id, pane_id)) =
+                            bridge.last_pane_target(&machine)
+                        {
+                            bridge.select_workspace(&machine, &workspace_id, &machine);
+                            self.router.navigate(&Router::workspace_hash(
+                                &machine,
+                                &workspace_id,
+                            ));
+                            bridge.focus_pane(&machine, &pane_id);
+                            app_chord = true;
+                        }
+                    }
+                }
+            }
             if crate::shortcuts::find_chord(s.key, &s.mods) {
                 // The find chord belongs to the focused pane's
                 // terminal find bar — suppressing keeps the chord out
