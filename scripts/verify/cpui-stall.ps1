@@ -24,6 +24,10 @@
 #   recovery  — 3 TEST-NET offline + 1 ssh:// target whose listener only
 #               starts ~35s into the run; early probes get refused and the
 #               next hub refresh re-probes after it is up
+#   real      — copy the user's REAL endpoints.json (read-only) into the
+#               throwaway LOCALAPPDATA; ssh aliases resolve via the real
+#               USERPROFILE ssh config, so probes hit the same machines
+#               a normal launch would (faithful #1266 repro)
 #
 # ssh:// URI targets (ssh://user@127.0.0.1:port) are used instead of ssh
 # config aliases so the throwaway profile needs no %USERPROFILE%/.ssh.
@@ -34,7 +38,7 @@ param(
   [Parameter(Mandatory=$true)][string]$ExePath,
   [Parameter(Mandatory=$true)][string]$Label,
   [Parameter(Mandatory=$true)][string]$OutDir,
-  [ValidateSet('none','offline3','mixed','slow','recovery')][string]$EndpointsMode = 'none',
+  [ValidateSet('none','offline3','mixed','slow','recovery','real')][string]$EndpointsMode = 'none',
   [int]$Runs = 3,
   [int]$SettleSec = 75,
   [int]$PostReadySec = 30,
@@ -137,13 +141,23 @@ try {
 
     # --- craft endpoints.json under the throwaway LOCALAPPDATA -----------
     $endpoints = $null
-    if ($EndpointsMode -ne 'none') {
+    if ($EndpointsMode -eq 'real') {
+      # Faithful repro: copy the user's REAL endpoints.json (read-only)
+      # into the throwaway LOCALAPPDATA. ssh config aliases resolve via
+      # the real USERPROFILE, so probes are the same read-only
+      # capability/list commands a normal launch issues. The user's live
+      # session and real profile are never touched.
+      $realEp = Join-Path $env:LOCALAPPDATA "herdr\client\endpoints.json"
+      $epDir0 = Join-Path $localAppData "herdr\client"
+      New-Item -ItemType Directory -Path $epDir0 -Force | Out-Null
+      Copy-Item $realEp (Join-Path $epDir0 "endpoints.json") -Force
+      Note "real endpoints.json copied ($((Get-Item $realEp).Length) bytes)"
+    }
+    if ($EndpointsMode -ne 'none' -and $EndpointsMode -ne 'real') {
       $machines = @()
-      if ($EndpointsMode -ne 'none') {
-        $ips = @('192.0.2.10','198.51.100.10','203.0.113.10')
-        foreach ($ip in $ips) {
-          $machines += @{ id = "m-$ip"; label = "offline-$ip"; target = $ip; session = 'default'; enabled = $true }
-        }
+      $ips = @('192.0.2.10','198.51.100.10','203.0.113.10')
+      foreach ($ip in $ips) {
+        $machines += @{ id = "m-$ip"; label = "offline-$ip"; target = $ip; session = 'default'; enabled = $true }
       }
       if ($EndpointsMode -eq 'slow' -or $EndpointsMode -eq 'recovery') {
         # ssh:// URI target -> 127.0.0.1 listener generated above.
