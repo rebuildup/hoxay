@@ -1,11 +1,14 @@
-//! T3 design tokens resolved for CPUI (issue #913, program #908).
+//! Pen design tokens resolved for CPUI (issue #1016, ADR-0043 / #1309).
 //!
-//! Source of truth: `src/index.css` (`:root` light block, `@variant dark`
-//! overrides, `@theme` palette). oklch values were converted to sRGB with
-//! the OKLab→sRGB matrices; alpha-suffixed utilities (`/90`, `/32`, `/4`)
-//! are resolved against the surface they composite onto. These are the
-//! Token axis inputs the #914 evaluator compares against the Web leg —
-//! keep names aligned with the CSS custom properties they mirror.
+//! Source of truth: `docs/design/mockups/hoxay-shell.pen` `Variables`
+//! (theme axis `mode = [dark, light]`), dispositioned per
+//! `docs/design/conformance/pen-token-audit.md`. Where Pen is silent
+//! the Electron semantic contract (`src/index.css`) is retained.
+//! Pen expresses several roles as alpha colors; the `Tokens` fields
+//! store the opaque composite used for painting (alpha resolved over
+//! `background`/the role's surface), and `tokens_json` re-emits the
+//! alpha form for the #914 Token axis. Keep names aligned with the
+//! Pen variable / CSS custom property they mirror.
 
 use cpui::Color;
 
@@ -59,6 +62,11 @@ pub struct Tokens {
     pub accent_foreground: Color,
     pub destructive: Color,
     pub destructive_foreground: Color,
+    /// Pen `error` / `error-fg`: the status-red pair used for tinted
+    /// error surfaces and status text — distinct from the solid
+    /// `destructive` button/badge pair.
+    pub error: Color,
+    pub error_foreground: Color,
     pub destructive_surface: Color,
     pub info: Color,
     pub info_foreground: Color,
@@ -127,58 +135,65 @@ fn mix(fg: Color, bg: Color, fg_a: f32) -> Color {
 pub fn tokens(dark: bool) -> Tokens {
     if dark {
         let bg = hex(0x000000);
-        let fg = hex(0xf5f5f5); // neutral-100
-        let card = mix(hex(0xffffff), hex(0x0a0a0a), 0.03); // neutral-950 97% + white 3%
-        let white3 = mix(hex(0xffffff), bg, 0.03);
-        let white4 = mix(hex(0xffffff), bg, 0.04);
-        let white8 = mix(hex(0xffffff), bg, 0.08);
-        let white11 = mix(hex(0xffffff), bg, 0.11);
-        let error = mix(hex(0xffffff), hex(0xfb2c36), 0.10); // white 10% over red-500
+        let fg = hex(0xf5f5f5);
+        let card = hex(0x0d0d0d); // Pen `card`
+        // Pen alpha bytes resolved over `bg` (opaque composite for
+        // painting): secondary #FFFFFF08, accent/row-hover #FFFFFF0A,
+        // border #FFFFFF14, input #FFFFFF1C, row-active #F1F3F71C.
+        let secondary_a = mix(hex(0xffffff), bg, 8.0 / 255.0);
+        let accent_a = mix(hex(0xffffff), bg, 10.0 / 255.0);
+        let border_a = mix(hex(0xffffff), bg, 20.0 / 255.0);
+        let input_a = mix(hex(0xffffff), bg, 28.0 / 255.0);
+        let destructive = hex(0xf14646); // Pen `destructive`
+        let warning = hex(0xf59e0b); // Pen `warning`
         Tokens {
             background: bg,
             foreground: fg,
             card,
             popover: card,
-            dropdown_glass: card.alpha(0.836),
+            // Pen `glass` #0D0D0DE6 = card at 230/255 alpha.
+            dropdown_glass: card.alpha(230.0 / 255.0),
             dropdown_glass_border: fg.alpha(0.10),
-            primary: hex(0x346bf1), // oklch(0.571 0.21 264)
+            primary: hex(0x346bf1),
             primary_foreground: hex(0xffffff),
-            secondary: white3,
+            secondary: secondary_a,
             secondary_foreground: fg,
-            muted: white3,
-            muted_foreground: hex(0xa1a1a1), // neutral-400
-            accent: white4,
+            muted: secondary_a,
+            muted_foreground: hex(0xa3a3a3), // Pen `muted-fg`
+            accent: accent_a,
             accent_foreground: fg,
-            destructive: error,
-            destructive_foreground: hex(0xff6467), // red-400
-            destructive_surface: mix(error, bg, 0.16),
-            info: hex(0x2b7fff),               // blue-500 (unchanged in dark)
-            info_foreground: hex(0x51a2ff),    // blue-400
-            success: hex(0x00bc7d),            // emerald-500
-            success_foreground: hex(0x00d492), // emerald-400
-            warning: hex(0xfe9a00),            // amber-500
-            warning_foreground: hex(0xffb900), // amber-400
-            warning_surface: mix(hex(0xfe9a00), bg, 0.16),
-            border: white8,
-            input: white11,
-            skeleton: hex(0xa1a1a1).alpha(0.15), // muted-foreground/15
-            placeholder: hex(0xa1a1a1),          // --placeholder = muted-foreground
-            icon_muted: hex(0xa1a1a1),           // --icon-muted = muted-foreground
+            destructive,
+            destructive_foreground: hex(0xffffff), // Pen `destructive-fg`
+            error: hex(0xef4444),               // Pen `error`
+            error_foreground: hex(0xf87171),    // Pen `error-fg`
+            // Pen `tint-error` #F1464629 / `tint-warning` #F59E0B29.
+            destructive_surface: mix(destructive, bg, 41.0 / 255.0),
+            info: hex(0x3b82f6),
+            info_foreground: hex(0x60a5fa),
+            success: hex(0x10b981),
+            success_foreground: hex(0x34d399),
+            warning,
+            warning_foreground: hex(0xfbbf24),
+            warning_surface: mix(warning, bg, 41.0 / 255.0),
+            border: border_a,
+            input: input_a,
+            skeleton: hex(0xa3a3a3).alpha(0.15), // muted-foreground/15
+            placeholder: hex(0x71717a),          // Pen `placeholder`
+            icon_muted: hex(0xa3a3a3),           // Pen `icon-muted`
             // Sidebar chrome resolves inside `[data-app-sidebar]`, whose
             // dark scope redefines the surface stack to true black so the
             // sidebar matches the canvas tone (index.css:441-463) — not
             // the global `--card` (#111) the rest of the app uses.
-            sidebar: bg,                             // scoped --card: #000
-            sidebar_foreground: hex(0xf1f3f7),       // scoped --foreground
-            sidebar_muted_foreground: hex(0xa3a3a3), // scoped --muted-foreground
-            sidebar_control_surface: hex(0x0a0a0a),  // scoped --muted
+            sidebar: bg,                             // Pen `sidebar-bg`: #000
+            sidebar_foreground: hex(0xf1f3f7),       // Pen `sidebar-fg`
+            sidebar_muted_foreground: hex(0xa3a3a3), // Pen `sidebar-muted`
+            sidebar_control_surface: hex(0x131313),  // Pen `control-bg`
             // `sidebar_row_selected` backs the active-row fill at call
-            // sites, so it carries the scoped `--sidebar-row-active`
-            // 11% mix; the 7% `--sidebar-row-selected` state has no
-            // CPUI consumer yet.
-            sidebar_row_hover: mix(hex(0xf1f3f7), bg, 0.08), // contrast-fg 8%
-            sidebar_row_selected: mix(hex(0xf1f3f7), bg, 0.11), // row-active 11%
-            sidebar_border: white8,                          // scoped --border = white/8%
+            // sites, so it carries the Pen `row-active` 28/255 mix; the
+            // 20/255 `row-selected` state has no CPUI consumer yet.
+            sidebar_row_hover: accent_a,                          // Pen `row-hover` = #FFFFFF0A
+            sidebar_row_selected: mix(hex(0xf1f3f7), bg, 28.0 / 255.0), // Pen `row-active` #F1F3F71C
+            sidebar_border: border_a,                                       // Pen `border`
             // Global scope (settings modal nav): --sidebar = --card,
             // rows resolve --accent/--muted as alpha-white over card.
             sidebar_global: card,
@@ -190,44 +205,48 @@ pub fn tokens(dark: bool) -> Tokens {
             sidebar_global_border: mix(hex(0xffffff), card, 0.08),
         }
     } else {
-        let bg = hex(0xfcfcfc); // zinc-25
+        let bg = hex(0xfcfcfc); // Pen `bg` #FCFCFC
         Tokens {
             background: bg,
-            foreground: hex(0x18181b), // zinc-900
+            foreground: hex(0x18181b), // Pen `fg` #18181B
             card: hex(0xffffff),
             popover: hex(0xffffff),
-            dropdown_glass: hex(0xffffff).alpha(0.836),
+            // Pen `glass` #FFFFFFF2 = white at 242/255 alpha.
+            dropdown_glass: hex(0xffffff).alpha(242.0 / 255.0),
             dropdown_glass_border: hex(0x18181b).alpha(0.10),
-            primary: hex(0x1b4ed8), // oklch(0.488 0.217 264)
+            primary: hex(0x1b4ed8),
             primary_foreground: hex(0xffffff),
-            secondary: hex(0xfafafb),            // zinc-50
-            secondary_foreground: hex(0x27272a), // zinc-800
-            muted: hex(0xfafafb),
-            muted_foreground: hex(0x27272a), // zinc-800 (issue #480 contrast fix)
-            accent: hex(0xf4f4f5),           // zinc-100
+            secondary: hex(0xfafafa), // Pen `secondary` #FAFAFA
+            secondary_foreground: hex(0x27272a),
+            muted: hex(0xfafafa),
+            muted_foreground: hex(0x27272a), // Pen `muted-fg`
+            accent: hex(0xf4f4f5),           // Pen `accent` #F4F4F5
             accent_foreground: hex(0x18181b),
-            destructive: hex(0xfb2c36),            // red-500
-            destructive_foreground: hex(0xc10007), // red-700
-            destructive_surface: mix(hex(0xfb2c36), bg, 0.08),
-            info: hex(0x2b7fff),               // blue-500
-            info_foreground: hex(0x1447e6),    // blue-700
-            success: hex(0x00bc7d),            // emerald-500
-            success_foreground: hex(0x007a55), // emerald-700
-            warning: hex(0xfe9a00),            // amber-500
-            warning_foreground: hex(0xbb4d00), // amber-700
-            warning_surface: mix(hex(0xfe9a00), bg, 0.08),
-            border: hex(0xe4e4e7),               // zinc-200
-            input: hex(0xd4d4d8),                // zinc-300
+            destructive: hex(0xef4444),     // Pen `destructive`
+            destructive_foreground: hex(0xffffff), // Pen `destructive-fg`
+            error: hex(0xef4444),           // Pen `error`
+            error_foreground: hex(0xb91c1c), // Pen `error-fg`
+            // Pen `tint-error`/`tint-warning` #EF444414/#F59E0B14.
+            destructive_surface: mix(hex(0xef4444), bg, 20.0 / 255.0),
+            info: hex(0x3b82f6),
+            info_foreground: hex(0x1d4ed8),
+            success: hex(0x10b981),
+            success_foreground: hex(0x047857),
+            warning: hex(0xf59e0b),
+            warning_foreground: hex(0xb45309),
+            warning_surface: mix(hex(0xf59e0b), bg, 20.0 / 255.0),
+            border: hex(0xe4e4e7),               // Pen `border` #E4E4E7
+            input: hex(0xd4d4d8),                // Pen `input` #D4D4D8
             skeleton: hex(0x27272a).alpha(0.15), // muted-foreground/15
-            placeholder: hex(0x71717a),          // --placeholder = zinc-500
-            icon_muted: hex(0x71717a),           // --icon-muted = zinc-500
-            sidebar: hex(0xfafafa),              // --sidebar: zinc-50
-            sidebar_foreground: hex(0x18181b),   // --foreground
-            sidebar_muted_foreground: hex(0x27272a),
-            sidebar_control_surface: hex(0xf4f4f5), // zinc-100
-            sidebar_row_hover: hex(0xfcfcfc),       // zinc-25
-            sidebar_row_selected: hex(0xffffff),    // --sidebar-row-selected: white
-            sidebar_border: hex(0xe4e4e7),          // --border: zinc-200
+            placeholder: hex(0x71717a),          // Pen `placeholder`
+            icon_muted: hex(0x71717a),           // Pen `icon-muted`
+            sidebar: hex(0xfafafa),              // Pen `sidebar-bg` #FAFAFA
+            sidebar_foreground: hex(0x18181b),   // Pen `sidebar-fg`
+            sidebar_muted_foreground: hex(0x27272a), // Pen `sidebar-muted`
+            sidebar_control_surface: hex(0xffffff), // Pen `control-bg` #FFFFFF
+            sidebar_row_hover: hex(0xfcfcfc),       // Pen `row-hover` #FCFCFC
+            sidebar_row_selected: hex(0xffffff),    // Pen `row-active` #FFFFFF
+            sidebar_border: hex(0xe4e4e7),          // Pen `border`
             // Light scope is identical inside and outside
             // `[data-app-sidebar]` (same zinc scale).
             sidebar_global: hex(0xfafafa),
@@ -279,12 +298,16 @@ pub fn tokens_json(dark: bool) -> serde_json::Value {
         ("accent_foreground", t.accent_foreground),
         ("destructive", t.destructive),
         ("destructive_foreground", t.destructive_foreground),
+        ("error", t.error),
+        ("error_foreground", t.error_foreground),
         // --error-surface / --warning-surface are color-mix(X n%,
         // transparent) on the Web leg — emit the equivalent rgba, not
         // the opaque composite the Tokens field stores for painting.
+        // Pen `tint-error`/`tint-warning` alpha bytes: 0x29 dark,
+        // 0x14 light.
         (
             "destructive_surface",
-            t.destructive.alpha(if dark { 0.16 } else { 0.08 }),
+            t.destructive.alpha(if dark { 41.0 / 255.0 } else { 20.0 / 255.0 }),
         ),
         ("info", t.info),
         ("info_foreground", t.info_foreground),
@@ -294,7 +317,7 @@ pub fn tokens_json(dark: bool) -> serde_json::Value {
         ("warning_foreground", t.warning_foreground),
         (
             "warning_surface",
-            t.warning.alpha(if dark { 0.16 } else { 0.08 }),
+            t.warning.alpha(if dark { 41.0 / 255.0 } else { 20.0 / 255.0 }),
         ),
         ("border", t.border),
         ("input", t.input),
@@ -302,20 +325,19 @@ pub fn tokens_json(dark: bool) -> serde_json::Value {
     ] {
         m.insert(k.to_string(), c(v).into());
     }
-    // Dark-theme --alpha(var(--color-white) / N%) utilities are
-    // translucent over the backdrop; the Tokens fields store the opaque
-    // composite used for painting. Emit the alpha form so the Token
-    // axis compares like with like (Web canvas normalization yields
-    // rgba(255, 255, 255, N)).
+    // Dark-theme alpha-suffixed Pen variables are translucent over the
+    // backdrop; the Tokens fields store the opaque composite used for
+    // painting. Emit the alpha form so the Token axis compares like
+    // with like (alpha byte / 255).
     if dark {
         for (k, a) in [
-            ("secondary", 0.03),
-            ("muted", 0.03),
-            ("accent", 0.04),
-            ("border", 0.08),
-            ("input", 0.11),
+            ("secondary", 8.0 / 255.0),
+            ("muted", 8.0 / 255.0),
+            ("accent", 10.0 / 255.0),
+            ("border", 20.0 / 255.0),
+            ("input", 28.0 / 255.0),
         ] {
-            m.insert(k.to_string(), format!("rgba(255, 255, 255, {a})").into());
+            m.insert(k.to_string(), format!("rgba(255, 255, 255, {:.4})", a).into());
         }
     }
     // --radius: 0.5rem → 8px at the 16px root size both legs assume.

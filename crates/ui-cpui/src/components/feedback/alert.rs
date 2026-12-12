@@ -63,8 +63,8 @@ fn variant_look(variant: &str, t: &Tokens, dark: bool) -> AlertLook {
         "error" => AlertLook {
             bg: Some(t.destructive_surface),
             border: alpha(t.destructive, 0.32),
-            fg: t.destructive_foreground,
-            desc_fg: alpha(t.destructive_foreground, 0.8),
+            fg: t.error_foreground,
+            desc_fg: alpha(t.error_foreground, 0.8),
         },
         // "default" (and "sidebar"/"glass" unmapped): transparent bg,
         // dark:bg-input/32, muted description.
