@@ -394,22 +394,22 @@
     {
       "id": "herdr.action.EditScrollback",
       "variant": "EditScrollback",
-      "cpui_status": "MISSING",
-      "electron_status": "MISSING",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "pane.edit_scrollback RPC exists in herdr but has no call site in src/ or crates/ui-cpui; no scrollback-editor surface"
+        "tracked as defect #1280 — pane.edit_scrollback RPC has no call site in either leg; no scrollback-editor surface"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.ClearPane",
       "variant": "ClearPane",
-      "cpui_status": "MISSING",
-      "electron_status": "MISSING",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "pane.clear is a known protocol method (crates/protocol-codec/src/lib.rs:51) but no UI call site in either leg"
+        "tracked as defect #1285 — pane.clear is a known protocol method (crates/protocol-codec/src/lib.rs:51) but no UI call site in either leg"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -526,22 +526,22 @@
     {
       "id": "herdr.action.LastPane",
       "variant": "LastPane",
-      "cpui_status": "MISSING",
-      "electron_status": "MISSING",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "no most-recently-used pane concept or jump-to-last control in either leg"
+        "tracked as defect #1286 — no most-recently-used pane concept or jump-to-last control in either leg"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.Help",
       "variant": "Help",
-      "cpui_status": "MISSING",
-      "electron_status": "MISSING",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "no in-app keybinding/help overlay; command palette partially covers discovery"
+        "tracked as defect #1287 — no in-app keybinding/help overlay; command palette partially covers discovery"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -559,11 +559,11 @@
     {
       "id": "herdr.action.ReloadConfig",
       "variant": "ReloadConfig",
-      "cpui_status": "MISSING",
-      "electron_status": "MISSING",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "server.reload_config has no call site in either leg; hoxay settings are client-side, but there is no path to reload herdr server config after external edits"
+        "tracked as defect #1281 — server.reload_config has no product call site in either leg; only protocol test definitions exist"
       ],
       "native_verdict": "NOT_RUN"
     },

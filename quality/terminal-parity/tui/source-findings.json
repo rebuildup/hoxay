@@ -293,6 +293,31 @@
       "fix_state": "FILED_NOT_IMPLEMENTED",
       "native_verdict": "NOT_RUN",
       "note": "Real environment has zero custom keybinds (Ghostty config is appearance-only, herdr config has no [keys]) — capability gap, not active-env defect."
+    },
+    {
+      "id": "herdr-client-rpc-coverage",
+      "kind": "PRODUCT_GAP",
+      "issue": 1284,
+      "priority": "P2",
+      "operations": [
+        "pane.edit_scrollback (scrollback editor)",
+        "server.reload_config",
+        "pane.input.set right_click passthrough toggle",
+        "workspace.move_block (worktree block reorder)",
+        "integration.list/install/uninstall (agent integration management)"
+      ],
+      "precondition": "herdr TUI client issues these RPCs; hoxay calls none of them.",
+      "action": "Diff herdr src/client Method:: usage against hoxay RPC call sites.",
+      "observable_outcome": "Each missing RPC mapped to an issue or NOT_APPLICABLE adjudication.",
+      "source": [
+        "herdr@2ecf19a9:src/client Method:: variants (41 RPCs)",
+        "issues #1280 #1281 #1282 #1283 #1284"
+      ],
+      "cpui_status": "MISSING_TRACKED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "native_verdict": "NOT_RUN",
+      "note": "client_shell.surface.set, product_announcement.dismiss, release_notes.dismiss, workspace.list(test-only), pane.copy_motion/copy_search(#1265) adjudicated NOT_APPLICABLE or covered."
     }
   ],
   "known_counterexample_controls": {

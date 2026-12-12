@@ -176,5 +176,23 @@
       { "family": "experimental.allow_nested", "status": "SERVER_SIDE", "evidence": ["herdr nesting policy; hoxay runs inside panes unaffected"] },
       { "family": "remote.manage_ssh_config", "status": "SERVER_SIDE", "evidence": ["herdr machine/SSH management; hoxay machine connect is read-only client of herdr endpoints"] }
     ]
+  },
+  "rpc_surface": {
+    "source": "herdr@2ecf19a9 src/client Method:: variants actually constructed by the TUI client (41 RPCs), diffed against hoxay RPC call sites in src/ + crates/ + shared/ + server/",
+    "note": "inventory.json lists all 102 schema RPCs; only the TUI-client-used subset is a parity denominator. hoxay calls 56 RPC names literally; every herdr-TUI call below is adjudicated.",
+    "rows": [
+      { "rpc": "pane.edit_scrollback", "surface": "scrollback editor (prefix+e)", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1280, "evidence": ["actions.rs:1105 KeybindAction::EditScrollback -> Method::PaneEditScrollback", "client-actions.json herdr.action.EditScrollback"] },
+      { "rpc": "server.reload_config", "surface": "reload herdr server config", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1281, "evidence": ["KeybindAction::ReloadConfig", "only protocol test definitions exist in hoxay"] },
+      { "rpc": "pane.input.set", "surface": "pane right-click passthrough toggle", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1282, "evidence": ["context_menu.rs:438 ToggleRightClickPassthrough", "mouse.rs:1793 right_click_passthrough branching", "hoxay pane context menus lack the item; Electron suppresses contextmenu"] },
+      { "rpc": "workspace.move_block", "surface": "worktree block workspace reorder", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1283, "evidence": ["mouse.rs:655 WorkspaceMoveBlockParams for same-worktree workspace groups", "mouse rows[7] PARTIAL covers single workspace.move only"] },
+      { "rpc": "integration.list", "surface": "agent integration list (settings)", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1284, "evidence": ["settings.rs:242 ClientSettingsSection::Integrations"] },
+      { "rpc": "integration.install", "surface": "agent integration install", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1284, "evidence": ["settings.rs:275 IntegrationInstall", "install_recommended_integrations"] },
+      { "rpc": "pane.copy_motion", "surface": "copy-mode cursor motion", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1265, "evidence": ["copy_mode.rs:726", "covered by copy-mode defect #1265"] },
+      { "rpc": "pane.copy_search", "surface": "copy-mode scrollback search", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1265, "evidence": ["copy_mode.rs", "covered by copy-mode defect #1265"] },
+      { "rpc": "client_shell.surface.set", "surface": "TUI endpoint active-surface report", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "evidence": ["endpoint/activation/protocol.rs:226 — herdr TUI client-kind signaling; hoxay is a different client type and does not run TUI endpoint activation"] },
+      { "rpc": "product_announcement.dismiss", "surface": "herdr product announcement overlay", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "evidence": ["overlay_input.rs:20 — herdr release-note/announcement overlays are not rendered by hoxay"] },
+      { "rpc": "release_notes.dismiss", "surface": "herdr release-notes overlay", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "evidence": ["overlay_input.rs:93 — same as above"] },
+      { "rpc": "workspace.list", "surface": "workspace list refresh", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "evidence": ["only constructed in endpoint_commands.rs test module; production TUI does not call it (snapshot/events carry workspace state)"] }
+    ]
   }
 }
