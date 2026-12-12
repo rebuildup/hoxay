@@ -765,6 +765,18 @@ impl View {
                 key,
             };
             input.shortcuts.push(shortcut);
+            // hoxay patch: keep the key event's committed text
+            // index-aligned with `shortcuts` — `KeyCode::Char` is the
+            // unshifted char, so shifted symbols are unrecoverable
+            // without it (hoxay #1016).
+            input.key_text.push(
+                event
+                    .text
+                    .as_ref()
+                    .filter(|t| !t.chars().any(char::is_control))
+                    .map(|t| t.to_string())
+                    .unwrap_or_default(),
+            );
             editing = shortcut.editing();
             if shortcut.mods.command() && key == KeyCode::Char('v') {
                 if let Some(text) = platform::clipboard_text() {

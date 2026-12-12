@@ -9,10 +9,13 @@
 //!   release/repeat reporting and the surface's `pressed` set see
 //!   `"press"` actions exclusively.
 //! - `KeyCode::Char` carries the *unshifted* character; the shifted
-//!   symbol (`!` for shift+1) is unrecoverable, so `key` reports the
-//!   unshifted char — letters still uppercase under shift. The text
-//!   channel (`input.text`) carries the real committed characters, so
-//!   bypassed keys stay correct.
+//!   symbol (`!` for shift+1, `|` for shift+\ on JIS) is recovered from
+//!   `Input::key_text` — the key event's own committed text kept
+//!   index-aligned with `shortcuts` (hoxay cpui patch). When a key
+//!   event carried no single-char text the unshifted char is reported
+//!   — letters still uppercase under shift. The text channel
+//!   (`input.text`) carries the real committed characters, so bypassed
+//!   keys stay correct.
 
 use cpui::{Input, Key, KeyCode, Shortcut};
 use terminal_surface::{KeyInput, PointerInput, WheelInput};
@@ -98,18 +101,30 @@ fn code_for_char(c: char) -> String {
     }
 }
 
-/// One cpui shortcut → [`KeyInput`]. `None` for keys with no DOM
-/// equivalent (pure modifiers never reach `shortcuts`, and the editing
-/// actions `WordLeft`/`Copy`/… are not `KeyCode`s).
-pub fn key_input(shortcut: &Shortcut) -> Option<KeyInput> {
+/// One cpui shortcut → [`KeyInput`]. `committed` is the key event's
+/// own committed text (`Input::key_text`, index-aligned with
+/// `shortcuts`): a single non-control char is the real DOM
+/// `event.key`, which recovers shifted symbols (`!`, `|` on JIS) that
+/// `KeyCode::Char`'s unshifted char cannot express. `None` for keys
+/// with no DOM equivalent (pure modifiers never reach `shortcuts`,
+/// and the editing actions `WordLeft`/`Copy`/… are not `KeyCode`s).
+pub fn key_input(shortcut: &Shortcut, committed: &str) -> Option<KeyInput> {
     let mods = shortcut.mods;
     let (code, key) = match shortcut.key {
         KeyCode::Named(named) => (code_for_named(named)?, key_for_named(named)?),
         KeyCode::Char(c) => {
-            // `Char` is the unshifted char; letters uppercase under
-            // shift like DOM `event.key`. Non-letter shifted symbols
-            // are unrecoverable — see the module doc.
-            let key = if mods.shift && c.is_ascii_alphabetic() {
+            // Prefer the committed char: it is the shifted result the
+            // platform actually produced. Fall back to the unshifted
+            // char (letters still uppercase under shift) when the key
+            // event carried no single-char text — see the module doc.
+            let mut it = committed.chars();
+            let committed_char = match (it.next(), it.next()) {
+                (Some(ch), None) if !ch.is_control() => Some(ch),
+                _ => None,
+            };
+            let key = if let Some(ch) = committed_char {
+                ch.to_string()
+            } else if mods.shift && c.is_ascii_alphabetic() {
                 c.to_ascii_uppercase().to_string()
             } else {
                 c.to_string()
@@ -144,7 +159,14 @@ pub fn key_input(shortcut: &Shortcut) -> Option<KeyInput> {
 
 /// The frame's key presses as [`KeyInput`]s, in arrival order.
 pub fn key_inputs(input: &Input) -> Vec<KeyInput> {
-    input.shortcuts.iter().filter_map(key_input).collect()
+    input
+        .shortcuts
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| {
+            key_input(s, input.key_text.get(i).map(String::as_str).unwrap_or(""))
+        })
+        .collect()
 }
 
 /// The frame's committed text (typed chars, IME commits, paste via the
@@ -222,16 +244,16 @@ mod tests {
 
     #[test]
     fn named_keys_map_to_dom_codes() {
-        let k = key_input(&sc(KeyCode::Named(Key::Up), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Named(Key::Up), Mods::default()), "").unwrap();
         assert_eq!(k.code, "ArrowUp");
         assert_eq!(k.key, "ArrowUp");
         assert!(!k.shift_key && !k.ctrl_key && !k.alt_key && !k.meta_key);
 
-        let k = key_input(&sc(KeyCode::Named(Key::Enter), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Named(Key::Enter), Mods::default()), "").unwrap();
         assert_eq!(k.code, "Enter");
 
         // Space reports DOM key " " (single char → text-bypass path).
-        let k = key_input(&sc(KeyCode::Named(Key::Space), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Named(Key::Space), Mods::default()), "").unwrap();
         assert_eq!(k.code, "Space");
         assert_eq!(k.key, " ");
     }
@@ -244,18 +266,42 @@ mod tests {
             alt: true,
             shift: true,
         };
-        let k = key_input(&sc(KeyCode::Char('c'), mods)).unwrap();
+        let k = key_input(&sc(KeyCode::Char('c'), mods), "C").unwrap();
         assert_eq!(k.code, "KeyC");
         assert_eq!(k.key, "C"); // shift uppercases letters
         assert!(k.shift_key && k.alt_key && k.meta_key && !k.ctrl_key);
 
-        let k = key_input(&sc(KeyCode::Char('1'), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Char('1'), Mods::default()), "1").unwrap();
         assert_eq!(k.code, "Digit1");
         assert_eq!(k.key, "1");
 
-        let k = key_input(&sc(KeyCode::Char('é'), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Char('é'), Mods::default()), "é").unwrap();
         assert_eq!(k.code, "é");
         assert_eq!(k.key, "é");
+    }
+
+    #[test]
+    fn committed_text_recovers_shifted_symbols() {
+        // JIS shift+\ commits "|" while KeyCode::Char stays '\\'.
+        let mods = Mods {
+            shift: true,
+            ..Mods::default()
+        };
+        let k = key_input(&sc(KeyCode::Char('\\'), mods), "|").unwrap();
+        assert_eq!(k.key, "|");
+        assert!(k.shift_key);
+
+        // shift+1 commits "!".
+        let k = key_input(&sc(KeyCode::Char('1'), mods), "!").unwrap();
+        assert_eq!(k.key, "!");
+
+        // No committed text → unshifted fallback (letters uppercase).
+        let k = key_input(&sc(KeyCode::Char('a'), mods), "").unwrap();
+        assert_eq!(k.key, "A");
+
+        // Multi-char committed text is not a `key` — fallback applies.
+        let k = key_input(&sc(KeyCode::Char('\\'), mods), "||").unwrap();
+        assert_eq!(k.key, "\\");
     }
 
     #[test]
