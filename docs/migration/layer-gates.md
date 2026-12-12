@@ -111,7 +111,10 @@ product shell shipped interim structure (invented "Machines" /
 "Workspaces" sidebar sections, one-line workspace rows, a bare tab
 strip, a text-only panel tab bar, no agent shelves, no search/new-
 workspace chrome, no canvas session states) that does not match the
-Electron canonical. Region dimensions and per-story PASSes are not a
+canonical. Under ADR-0043/#1309 the visual/structural canonical is the
+Pen document (`docs/design/cpui/pen-canonical.md`); the Electron-derived
+semantic contract still governs behavior, states and operations where
+Pen is silent. Region dimensions and per-story PASSes are not a
 substitute for the real product layout. The canonical diff inventory
 and dependency order live in `docs/design/cpui/shell-inventory.md`;
 the 仮UI approach is abolished — only canonical-faithful product
@@ -129,7 +132,8 @@ implementation lands from here.
 The rows above describe retained mechanisms from PR #1020, not accepted
 product structure. Sidebar/list content, simultaneous multiple panes,
 header/tabs and right-panel dock/open/close/resize/overlay must be compared
-against Electron's actual product path. Independent Machines/Workspaces
+against the canonical — Pen frames for visual/structure (ADR-0043), the
+Electron product path for semantics. Independent Machines/Workspaces
 headings and placeholder structures are defects. The source inventory and
 formal-component dependency order belong to #1015 before implementation;
 required narrow mode and overflow are not optional desktop deferrals.

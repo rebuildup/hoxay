@@ -1,14 +1,20 @@
 # Contract: design-system conformance (B6)
 
-Version: 1. Scope: the T3 Code design-system requirements every
-UI-rendering capability must satisfy on **both** the current
-Electron/React implementation and the future Rust/GPUI one
-(ADR-0013, issue #412). This contract fixes *what must be inherited
+Version: 1. Scope: the design-system requirements every
+UI-rendering capability must satisfy on the current
+Electron/React implementation and the Rust/CPUI one
+(ADR-0013, issue #412; visual authority amended by ADR-0043/#1309).
+This contract fixes *what must be inherited
 and how conformance is proven*; it does not fix DOM structure, widget
 toolkits, or literal style values — those are implementation details.
 
-Canonical sources (the normative spec the GPUI side inherits):
+Canonical sources (the normative spec the native side inherits):
 
+- `docs/design/cpui/pen-canonical.md` — **visual/structural canonical
+  for CPUI**: Pen node/variant → token/primitive/composite/layout/
+  behavior → implementation/owner/layer → acceptance case (ADR-0043)
+- `docs/design/mockups/hoxay-shell.pen` + `docs/design/evidence/1303/`
+  — the editable design source and its 1× review exports
 - `docs/design/ux/app-shell.md` — canonical screen structure (ADR-0008)
 - `docs/design/ux/rules.md` — lint-level rules and enforcement levels
 - `docs/design/ux/conformance-audit.md` — #407 audit: canonical rules,
@@ -77,11 +83,12 @@ to an existing mechanism:
   tests asserting role usage in the view/style layer plus the
   visual-diff review below; there is no Rust port of oxlint.
 - **Visual-fidelity layer**: the `verification.md` pipeline applies
-  unchanged to GPUI evidence — `capture-evidence`-equivalent captures
-  on an isolated herdr session, side-by-side T3 Code reference captures
-  at matched viewport/theme/font/DPI, WebP contact sheets, and
-  multimodal/manual review. T3-reference comparison is a **required**
-  acceptance input for any UI-facing cutover, not an optional extra.
+  per leg — CPUI captures compare against the applicable Pen frames at
+  matched theme (`mode`)/viewport/DPI/fixture/state
+  (`pen-canonical.md` §10); the Electron leg keeps side-by-side T3
+  Code reference captures for states Pen does not define. Reference
+  comparison is a **required** acceptance input for any UI-facing
+  cutover, not an optional extra.
 - **Manual review**: composition, density, hierarchy, and affordance
   judgments that no automated check expresses remain a review
   property per `conformance-audit.md` §1, gated by the RC visual
@@ -96,6 +103,9 @@ Pixel-perfect equality is **not** required — semantic equivalence is
   comparison; a diff is judged at matched settings only;
 - deviations must be deliberate and justified in the ticket/PR
   (hoxay is a terminal multiplexer, not a thread UI — ADR-0008);
+  for CPUI, deviation is measured against the applicable Pen
+  node/variant — a Pen mismatch is a FAIL, an intentional
+  Electron-appearance difference Pen supersedes is not (ADR-0043);
 - acceptance for a UI-facing capability records its port-source `src/`
   SHA, comparison state, and evaluated diffs in
   `docs/migration/ledger/port.json` (issues #803/#823) and attaches
@@ -124,6 +134,8 @@ Pixel-perfect equality is **not** required — semantic equivalence is
 
 ## Evidence today
 
+`docs/design/cpui/pen-canonical.md` + `docs/design/mockups/` +
+`docs/design/evidence/1303/` (Pen canonical, ADR-0043),
 `docs/design/ux/conformance-audit.md` (#407 audit + #410 outcome),
 `docs/design/conformance/verification.md` + `docs/design/evidence/`,
 `src/components/plugins/surfaceLayout.tsx`, `src/components/ui/feedback/alert.tsx`,

@@ -1,5 +1,12 @@
 # ui-kit token audit (issue #804, program #801)
 
+> **Status note (ADR-0043, #1309):** point-in-time audit of the
+> Electron token source. For the CPUI product the token *values and
+> roles* canonical is the Pen `Variables` set
+> (`../cpui/pen-canonical.md` §3); this audit remains the record of how
+> `ui-kit`/`tokens.rs` roles were derived and which Electron properties
+> were adopted/rejected.
+
 Inventory of every custom property defined in `src/index.css` (the
 Electron canonical token source) with its disposition for
 `crates/ui-kit`. Roles are what the contract pins; literal values are
