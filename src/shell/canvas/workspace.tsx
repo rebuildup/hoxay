@@ -25,6 +25,7 @@ import {
   subscribeWindowActivity,
 } from "~/lib/desktop/activity.ts";
 import { focusPaneTerminal } from "~/lib/client/handoff.ts";
+import { jumpToLastPane } from "~/lib/pane/previousFocus.ts";
 import type { PaneInfo, PaneLayoutSnapshot } from "../../../shared/protocol.ts";
 import { useRouteWorkspace } from "../bridge/view.ts";
 import { openSurface } from "../panels/rightPanelStore.ts";
@@ -321,9 +322,16 @@ export function WorkspaceCanvas() {
         if (target.closest(".ghostty-input") === null && isEditableTarget(target)) return;
         if (target.closest('[role="dialog"], [role="menu"], [data-command-palette]')) return;
       }
-      // `pane.focus_direction` resolves through the canonical registry
-      // (shared/keybinds.json, #1287); `arg` carries the direction.
+      // `pane.last` / `pane.focus_direction` resolve through the
+      // canonical registry (shared/keybinds.json, #1287); `arg`
+      // carries the direction for the latter (issue #1286).
       const matched = matchKeybind(event, "canvas");
+      if (matched?.action.id === "pane.last") {
+        // No valid target -> the action no-ops like herdr's LastPane
+        // and the key falls through instead of being swallowed.
+        if (jumpToLastPane(machine)) event.preventDefault();
+        return;
+      }
       if (matched?.action.id !== "pane.focus_direction" || matched.arg === undefined) return;
       event.preventDefault();
       // No pane_id: herdr resolves the source from its own focused pane,
