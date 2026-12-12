@@ -136,6 +136,12 @@ const SURFACE_OPS = new Set([
   "surface_scroll_to",
   "surface_scroll_by",
   "surface_scroll_to_bottom",
+  "surface_scroll_page",
+  "surface_scroll_viewport_top",
+  "surface_scroll_viewport_bottom",
+  "surface_scroll_to_selection",
+  "surface_select_all",
+  "surface_adjust_selection",
   "surface_host_scroll",
   "surface_cell_at",
   "surface_search",
@@ -623,6 +629,7 @@ export function createTerminalAdapter(): Adapter {
               fontSize: optNum("font_size") ?? 13,
               ...(typeof lh === "number" ? { lineHeight: lh } : {}),
               ...(optBool("read_only") !== undefined ? { readOnly: optBool("read_only") } : {}),
+              ...(optBool("is_mac") !== undefined ? { isMac: optBool("is_mac") } : {}),
               // capability flags stand in for the host callbacks: the core
               // only checks presence to pick the report path
               ...(optBool("has_on_mouse")
@@ -667,6 +674,32 @@ export function createTerminalAdapter(): Adapter {
           }
           case "surface_scroll_to_bottom": {
             const r = surfaceCore().scrollToBottom();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scroll_page": {
+            const r = surfaceCore().scrollPage(input["up"] === true);
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scroll_viewport_top": {
+            const r = surfaceCore().scrollViewportTop();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scroll_viewport_bottom": {
+            const r = surfaceCore().scrollViewportBottom();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scroll_to_selection": {
+            const r = surfaceCore().scrollToSelection();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_select_all": {
+            const r = surfaceCore().selectAll();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_adjust_selection": {
+            const r = surfaceCore().adjustSelection(
+              str(input, "direction") as Parameters<SurfaceCore["adjustSelection"]>[0],
+            );
             return ok({ effects: r.effects, value: r.value ?? null });
           }
           case "surface_host_scroll": {

@@ -231,6 +231,12 @@ pub struct AppView {
     /// [`AppView::sync_terminals`] each render — panes that leave the
     /// canvas (close, workspace switch, summary downgrade) detach.
     terminals: HashMap<String, PaneTerminal>,
+    /// App-global selection clipboard (issue #1275) — Ghostty's named
+    /// selection NSPasteboard equivalent, shared by every mounted
+    /// pane: OSC 52 `selection` writes land here and
+    /// `paste_from_selection` / middle-click `primary-paste` resolve
+    /// it, including across panes.
+    selection_clipboard: Arc<Mutex<Option<String>>>,
     /// Frame ledgers of detached terminals — kept so tests/diagnostics
     /// can still assert the trailing `unsubscribe_terminal` after a
     /// pane leaves the canvas (issue #641).
@@ -1257,6 +1263,7 @@ impl AppView {
             sidebar_scroll: ScrollHandle::new(),
             _appearance_sub: None,
             terminals: HashMap::new(),
+            selection_clipboard: Arc::new(Mutex::new(None)),
             detached_outboxes: HashMap::new(),
             memory_host: MemoryHost::for_platform(),
             last_memory_tick: Instant::now(),
@@ -3751,6 +3758,7 @@ impl AppView {
                 link: &link,
                 replies: &replies,
                 bells: &bells,
+                selection_clipboard: &self.selection_clipboard,
                 scrollback_lines,
                 cursor_text: cursor_text.as_deref(),
             },

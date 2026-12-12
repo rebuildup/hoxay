@@ -551,6 +551,12 @@ pub struct TerminalHost {
     /// shell writes the stored setting once per frame; commits gate
     /// on it (issue #440 contract, default OFF).
     copy_on_select: Rc<Cell<bool>>,
+    /// App-global selection clipboard (issue #1275) — Ghostty's named
+    /// selection NSPasteboard equivalent. One slot shared by every
+    /// mount's `session_options` OSC 52 `selection` routing and every
+    /// attach's `SelectionPaste` resolution; `paste_from_selection`
+    /// and middle-click `primary-paste` read it cross-pane.
+    selection_clipboard: Arc<Mutex<Option<String>>>,
     /// An overlay (pane/tab/panel menu, rename/message/copy dialog)
     /// owned the pointer at the *start* of this frame — set by the
     /// shell before [`Self::frame`]. Pointer presses and keys stay
@@ -689,6 +695,7 @@ impl TerminalHost {
             fonts,
             pending_clipboard: Arc::new(Mutex::new(Vec::new())),
             copy_on_select: Rc::new(Cell::new(false)),
+            selection_clipboard: Arc::new(Mutex::new(None)),
             overlay_open: false,
             focused: None,
             ctx_menu: Rc::new(RefCell::new(None)),
@@ -1085,7 +1092,10 @@ impl TerminalHost {
         };
         let channel = AttachChannel::new(m.clone(), p.clone(), send, probes);
 
-        let (options, parts) = session_options(10_000);
+        let (options, parts) = session_options(
+            10_000,
+            Arc::clone(&self.selection_clipboard),
+        );
         let config = SurfaceConfig {
             // Same resolved inputs `sync_appearance` pushes on the
             // first `frame` — mounts created mid-frame paint correct
@@ -1132,6 +1142,7 @@ impl TerminalHost {
             parts.replies,
             write_clipboard,
             operator_intent,
+            Some(Arc::clone(&self.selection_clipboard)),
         );
         attach.set_copy_on_select(Rc::clone(&self.copy_on_select));
         let tag = self.next_tag;

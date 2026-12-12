@@ -19,6 +19,15 @@ fn colors() -> SurfaceColors {
 }
 
 fn core(read_only: bool, on_mouse: bool, on_wheel: bool) -> SurfaceCore {
+    core_platform(read_only, on_mouse, on_wheel, false)
+}
+
+fn core_platform(
+    read_only: bool,
+    on_mouse: bool,
+    on_wheel: bool,
+    is_mac: bool,
+) -> SurfaceCore {
     SurfaceCore::<GhosttySession>::with_session(
         SessionOptions {
             cols: 20,
@@ -34,6 +43,7 @@ fn core(read_only: bool, on_mouse: bool, on_wheel: bool) -> SurfaceCore {
             read_only,
             has_on_mouse: on_mouse,
             has_on_wheel: on_wheel,
+            is_mac,
         },
     )
     .unwrap()
@@ -987,4 +997,355 @@ fn link_press_outside_region_selects_normally() {
         .iter()
         .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
     assert!(!c.link_gesture_pending());
+}
+
+/* ---------------- issue #1255: keyboard scroll / selection chords ------- */
+
+fn key(code: &str, key: &str, shift: bool, ctrl: bool, meta: bool) -> terminal_surface::KeyInput {
+    // DOM `keyCode` values the encoder may consult on the fall-through path
+    let key_code = match code {
+        "ArrowLeft" => 37,
+        "ArrowUp" => 38,
+        "ArrowRight" => 39,
+        "ArrowDown" => 40,
+        "PageUp" => 33,
+        "PageDown" => 34,
+        "End" => 35,
+        "Home" => 36,
+        "KeyA" => 65,
+        "KeyJ" => 74,
+        _ => 0,
+    };
+    terminal_surface::KeyInput {
+        code: code.into(),
+        key: key.into(),
+        key_code,
+        repeat: false,
+        shift_key: shift,
+        ctrl_key: ctrl,
+        alt_key: false,
+        meta_key: meta,
+        is_composing: false,
+    }
+}
+
+fn viewport_rows(effects: &[SurfaceEffect]) -> Vec<i64> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::ScrollViewportRequest { rows } => Some(*rows),
+            _ => None,
+        })
+        .collect()
+}
+
+fn prevent_default(effects: &[SurfaceEffect]) -> bool {
+    effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::PreventDefault))
+}
+
+#[test]
+fn non_mac_shift_page_chords_request_viewport_scroll() {
+    // Ghostty's non-mac table: Shift+Page/Home/End scroll the viewport —
+    // the request goes to the host's authoritative viewport, and the
+    // next press only differs after the host reports the move back.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let up = c.key_down(&key("PageUp", "PageUp", true, false, false));
+    assert!(prevent_default(&up.effects));
+    // one viewport (6 rows) clamped to the 4 kept scrollback rows
+    assert_eq!(viewport_rows(&up.effects), vec![4]);
+    // the host moves the viewport and reports back; PageDown now targets 0
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    let down = c.key_down(&key("PageDown", "PageDown", true, false, false));
+    assert_eq!(viewport_rows(&down.effects), vec![0]);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    // Home/End jump to the extremes — each needs the host's report of
+    // the previous request before the next chord sees a new offset
+    let home = c.key_down(&key("Home", "Home", true, false, false));
+    assert_eq!(viewport_rows(&home.effects), vec![4]);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    let end = c.key_down(&key("End", "End", true, false, false));
+    assert_eq!(viewport_rows(&end.effects), vec![0]);
+}
+
+#[test]
+fn ctrl_shift_a_selects_all_on_non_mac() {
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyA", "a", true, true, false));
+    assert!(prevent_default(&r.effects));
+    let text = r
+        .effects
+        .iter()
+        .find_map(|e| match e {
+            SurfaceEffect::SelectionChange { text } => text.clone(),
+            _ => None,
+        })
+        .expect("selection_change");
+    assert_eq!(text, "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9");
+}
+
+#[test]
+fn mac_super_chords_scroll_and_select() {
+    // Ghostty's mac table: super (Cmd) + Page/Home/End scroll,
+    // super+j scrolls to the selection, super+a selects all.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let page = c.key_down(&key("PageUp", "PageUp", false, false, true));
+    assert!(prevent_default(&page.effects));
+    assert_eq!(viewport_rows(&page.effects), vec![4]);
+    let home = c.key_down(&key("Home", "Home", false, false, true));
+    assert_eq!(viewport_rows(&home.effects), vec![4]);
+    // super+a selects everything; super+j then scrolls to the selection
+    c.key_down(&key("KeyA", "a", false, false, true));
+    let j = c.key_down(&key("KeyJ", "j", false, false, true));
+    assert!(prevent_default(&j.effects));
+    // unbound super chords stay platform shortcuts — nothing reaches
+    // the pane and nothing is consumed as a pane op
+    let unbound = c.key_down(&key("KeyJ", "j", true, false, true));
+    assert!(unbound.effects.is_empty());
+}
+
+#[test]
+fn shift_arrows_adjust_selection_head() {
+    // `adjust_selection` moves the selection's *head*; the anchor stays.
+    // With select-all the head sits at the last cell, so Shift+Left
+    // pulls the moving end one column back.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    c.select_all();
+    let adj = c.key_down(&key("ArrowLeft", "ArrowLeft", true, false, false));
+    assert!(prevent_default(&adj.effects));
+    // the head moved one cell left; the anchor stayed at the origin
+    let range = adj
+        .effects
+        .iter()
+        .find_map(|e| match e {
+            SurfaceEffect::RenderSetSelection { range } => range.clone(),
+            _ => None,
+        })
+        .expect("adjusted render_set_selection");
+    assert_eq!(range.end.x, 18);
+    assert_eq!(range.end.y, 9);
+    assert_eq!(range.start.x, 0);
+    assert_eq!(range.start.y, 0);
+}
+
+#[test]
+fn selection_gated_chords_fall_through_without_selection() {
+    // Ghostty `performable`: shift+arrow with no selection encodes to
+    // the pane like any other key — the encoder's own PreventDefault +
+    // Input bytes, never a chord-consumed empty result.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.key_down(&key("ArrowLeft", "ArrowLeft", true, false, false));
+    assert!(has_input(&r.effects), "shift+arrow must reach the pane");
+    // scroll_to_selection likewise: super+j with no selection is a
+    // platform shortcut, not a pane op — it produces no effects at all
+    // on mac (the meta early-return), matching Ghostty's `return false`
+    let mut mac = core_platform(false, false, false, true);
+    let j = mac.key_down(&key("KeyJ", "j", false, false, true));
+    assert!(j.effects.is_empty());
+}
+
+#[test]
+fn read_only_gates_scroll_chords_but_not_selection() {
+    // Scroll chords respect read_only like the wheel path; selection is
+    // view state and still runs.
+    let mut c = core(true, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let scroll = c.key_down(&key("PageUp", "PageUp", true, false, false));
+    assert!(viewport_rows(&scroll.effects).is_empty());
+    let all = c.select_all();
+    assert!(all
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::SelectionChange { text: Some(_) })));
+}
+
+/* ------------- issue #1272: macOS send-text keybinds ------------------ */
+
+fn key_alt(
+    code: &str,
+    key_name: &str,
+    shift: bool,
+    ctrl: bool,
+    alt: bool,
+    meta: bool,
+) -> terminal_surface::KeyInput {
+    let mut k = key(code, key_name, shift, ctrl, meta);
+    k.alt_key = alt;
+    if code == "Backspace" {
+        k.key_code = 8;
+    }
+    k
+}
+
+fn input_hexes(effects: &[SurfaceEffect]) -> Vec<String> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::Input { hex } => Some(hex.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn mac_send_text_chords_emit_literal_bytes() {
+    // Ghostty's Darwin `.text`/`.esc` bindings (Config.zig): alt+←/→ is
+    // ESC b/f (readline word jump), super+⌫ is \x15 (kill-line). The
+    // bytes bypass the key encoder entirely.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+
+    let left = c.key_down(&key_alt("ArrowLeft", "ArrowLeft", false, false, true, false));
+    assert!(prevent_default(&left.effects));
+    assert_eq!(input_hexes(&left.effects), vec!["1b62"]);
+
+    let right = c.key_down(&key_alt("ArrowRight", "ArrowRight", false, false, true, false));
+    assert_eq!(input_hexes(&right.effects), vec!["1b66"]);
+
+    let kill = c.key_down(&key_alt("Backspace", "Backspace", false, false, false, true));
+    assert!(prevent_default(&kill.effects));
+    assert_eq!(input_hexes(&kill.effects), vec!["15"]);
+}
+
+#[test]
+fn mac_send_text_chords_stay_off_other_platforms_and_modifiers() {
+    // The bindings live in Ghostty's Darwin table only: non-mac keeps
+    // the encoder's \x1b[1;3D and extra modifiers fall through too.
+    let mut linux = core(false, false, false);
+    linux.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut linux);
+    let r = linux.key_down(&key_alt("ArrowLeft", "ArrowLeft", false, false, true, false));
+    assert_eq!(input_hexes(&r.effects), vec!["1b5b313b3344"]);
+
+    // alt+shift+← is not the binding — the encoder still handles it
+    let mut mac = core_platform(false, false, false, true);
+    mac.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut mac);
+    let r = mac.key_down(&key_alt("ArrowLeft", "ArrowLeft", true, false, true, false));
+    assert_eq!(input_hexes(&r.effects), vec!["1b5b313b3444"]);
+
+    // super+←/→ would be \x01/\x05 in Ghostty, but hoxay claims
+    // ⌘+Arrow for pane.focus_direction before the surface sees it —
+    // the meta early-return keeps it a dead key, matching the app chord
+    let dead = mac.key_down(&key_alt("ArrowLeft", "ArrowLeft", false, false, false, true));
+    assert!(dead.effects.is_empty());
+}
+
+#[test]
+fn read_only_gates_send_text_chords() {
+    // Send-text ops write to the pane, so read_only suppresses them —
+    // the chord is not consumed and the key falls through like a wheel.
+    let mut c = core_platform(true, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.key_down(&key_alt("ArrowLeft", "ArrowLeft", false, false, true, false));
+    assert!(input_hexes(&r.effects).is_empty());
+}
+
+/* ---------------- issue #1275: paste_from_selection -------------------- */
+//
+// The selection clipboard is host-owned and app-global (Ghostty's
+// named selection NSPasteboard, fed only by OSC 52 `selection`
+// writes). The core never reads it — the chord and middle-click only
+// emit `SurfaceEffect::SelectionPaste`, which the host resolves.
+
+fn selection_pastes(effects: &[SurfaceEffect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| matches!(e, SurfaceEffect::SelectionPaste))
+        .count()
+}
+
+#[test]
+fn mac_super_shift_v_requests_a_selection_paste() {
+    // super+shift+v emits the host request — never pane bytes: the
+    // slot is resolved host-side, so the effect stays identical
+    // whether or not the slot holds text.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    c.select_all();
+    let mut v = key_alt("KeyV", "v", true, false, false, true);
+    v.key_code = 86;
+    let r = c.key_down(&v);
+    assert!(prevent_default(&r.effects));
+    assert_eq!(selection_pastes(&r.effects), 1);
+    assert!(input_hexes(&r.effects).is_empty());
+}
+
+#[test]
+fn paste_selection_consumed_with_empty_selection() {
+    // Ghostty's binding is not `performable`: an empty slot still
+    // consumes the chord — prevent_default + the request, no bytes.
+    // (The core cannot see the slot; the host no-ops on empty.)
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let mut v = key_alt("KeyV", "v", true, false, false, true);
+    v.key_code = 86;
+    let r = c.key_down(&v);
+    assert!(prevent_default(&r.effects));
+    assert_eq!(selection_pastes(&r.effects), 1);
+    assert!(input_hexes(&r.effects).is_empty());
+}
+
+#[test]
+fn non_mac_shift_insert_requests_a_selection_paste() {
+    // The non-Darwin table binds shift+insert instead of super+shift+v.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    c.select_all();
+    let mut ins = key_alt("Insert", "Insert", true, false, false, false);
+    ins.key_code = 45;
+    let r = c.key_down(&ins);
+    assert!(prevent_default(&r.effects));
+    assert_eq!(selection_pastes(&r.effects), 1);
+    assert!(input_hexes(&r.effects).is_empty());
+}
+
+#[test]
+fn read_only_gates_paste_selection() {
+    let mut c = core_platform(true, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    c.select_all();
+    let mut v = key_alt("KeyV", "v", true, false, false, true);
+    v.key_code = 86;
+    let r = c.key_down(&v);
+    assert_eq!(selection_pastes(&r.effects), 0);
+    // read_only falls through to the encoder like any gated pane op
+    assert!(!input_hexes(&r.effects).is_empty() || !prevent_default(&r.effects));
+}
+
+#[test]
+fn middle_click_requests_a_selection_paste() {
+    // Ghostty's `middle_click_action` primary-paste side effect: every
+    // middle press on the grid requests the selection paste, gated by
+    // `read_only` like other pane-writing gestures.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.pointer_down(&pointer(1, 10.0, 25.0, 1000.0), rect());
+    assert_eq!(selection_pastes(&r.effects), 1);
+    assert!(input_hexes(&r.effects).is_empty());
+
+    let mut ro = core_platform(true, false, false, true);
+    ro.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut ro);
+    let gated = ro.pointer_down(&pointer(1, 10.0, 25.0, 1000.0), rect());
+    assert_eq!(selection_pastes(&gated.effects), 0);
 }

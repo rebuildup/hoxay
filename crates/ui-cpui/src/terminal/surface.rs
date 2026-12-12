@@ -60,6 +60,9 @@ pub struct SurfaceConfig {
     pub has_on_mouse: bool,
     /// the pane reports wheel events (DEC 1007 mode)
     pub has_on_wheel: bool,
+    /// host OS is macOS — selects the Ghostty `super` chord table
+    /// (issue #1255); cpui is native-only so `cfg!` is exact here
+    pub is_mac: bool,
 }
 
 impl Default for SurfaceConfig {
@@ -78,6 +81,7 @@ impl Default for SurfaceConfig {
             read_only: false,
             has_on_mouse: false,
             has_on_wheel: false,
+            is_mac: cfg!(target_os = "macos"),
         }
     }
 }
@@ -92,6 +96,7 @@ impl From<&SurfaceConfig> for terminal_surface::SurfaceParams {
             read_only: config.read_only,
             has_on_mouse: config.has_on_mouse,
             has_on_wheel: config.has_on_wheel,
+            is_mac: config.is_mac,
         }
     }
 }
@@ -123,6 +128,14 @@ pub enum HostAction {
     },
     /// the drag edge wants the authoritative viewport scrolled
     ScrollRequest { direction: &'static str, lines: u32 },
+    /// keyboard scroll chord: move the authoritative viewport to
+    /// `rows` rows above the bottom (issue #1255) — the host sends
+    /// `pane.scroll`, the same RPC observe-mode wheel targets use
+    ScrollViewportRequest { rows: i64 },
+    /// `paste_from_selection` chord / middle-click `primary-paste`:
+    /// the host pastes its app-global selection clipboard (issue
+    /// #1275) — the slot is host-owned, the core only requests
+    SelectionPaste,
     /// `onSelectionChange`
     SelectionChange { text: Option<String> },
     /// `onSelectionCommit`
@@ -524,6 +537,13 @@ impl TerminalSurface {
                     direction,
                     lines: *lines,
                 })
+            }
+            SurfaceEffect::ScrollViewportRequest { rows } => {
+                self.pending_actions
+                    .push(HostAction::ScrollViewportRequest { rows: *rows })
+            }
+            SurfaceEffect::SelectionPaste => {
+                self.pending_actions.push(HostAction::SelectionPaste)
             }
             SurfaceEffect::SelectionChange { text } => self
                 .pending_actions
