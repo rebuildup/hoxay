@@ -13,6 +13,14 @@ Scope note: this contract covers the **window frame and lifecycle** only.
 Content layout inside the window is L1b (`docs/design/ux/app-shell.md`);
 painting and input are L1c; the terminal surface is L1d.
 
+**Authority note (ADR-0043, #1309):** window *metrics, lifecycle and
+native behavior* remain Electron-derived (they are semantics, not
+appearance). The visual reference for window modes — Windows
+windowed/maximized/fullscreen (`B1BIYI`/`IvaOi`/`Po1RF`), macOS
+fullscreen hover-reveal (`rN8DH`) and the OS state panels — is the Pen
+document (`pen-canonical.md` §6). OS menu bar/desktop/taskbar pixels
+are context references and are never drawn in-app.
+
 ## 1. Window metrics
 
 | Requirement | Electron canonical | CPUI (`hoxay-cpui`) | Status |

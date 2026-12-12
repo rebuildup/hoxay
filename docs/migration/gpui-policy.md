@@ -336,15 +336,26 @@ records the CPUI-specific boundary.
   contracts) are reused as-is and must not acquire a UI-framework
   dependency. `ui-kit`'s token/primitive semantics remain the spec both
   native targets implement.
-- **Canonical source stays Electron `src/`.** Appearance, structure
-  and behavior truth remains the Electron implementation; a CPUI
-  surface is not "correct" because it matches GPUI — it must match the
-  same canonical spec. `port-ledger.json` extends to a three-way
-  comparison (Electron canonical / GPUI current / CPUI target).
+- **Canonical source is split by axis (ADR-0043, #1309).** The
+  *visual/structural/information-placement* canonical for CPUI is the
+  Pen document — `docs/design/cpui/pen-canonical.md` maps its
+  node/variants onto tokens, primitives, composites, layout and
+  acceptance cases; a CPUI surface is not "correct" because it matches
+  GPUI **or** the old Electron appearance — it must match the
+  applicable Pen node/variant where Pen defines one. The Electron
+  `src/` tree plus `docs/design/ux/*` and `docs/migration/contracts/*`
+  remain the semantic/behavioral/compatibility canonical for states
+  Pen does not cover; T3 Code remains the reference for those
+  uncovered states. `port-ledger.json` keeps tracking implementation
+  provenance; visual acceptance evidence follows `pen-canonical.md`
+  §10 (Pen frame vs real CPUI capture at matched theme/viewport/DPI/
+  fixture/state).
 - **The #908 2026-12-04 revision takes precedence over milestone completion.**
   L1b is unestablished pending #1015 real-product re-acceptance. Rebuild the
-  canonical Electron sidebar/list, workspace header/tabs, multi-pane canvas,
-  right-panel dock/open/close/resize/overlay and simultaneous region layout.
+  canonical sidebar/list, workspace header/tabs, multi-pane canvas,
+  right-panel dock/open/close/resize/overlay and simultaneous region layout
+  (visual/structural target: Pen per ADR-0043; semantic contract:
+  Electron-derived).
   Formal lower components needed by that structure belong to L1b; the rest
   of L2/L3 follows later. Plugin-specific content and #1006 upper integration
   stay frozen. Preserve existing WIP without extending the remaining eight

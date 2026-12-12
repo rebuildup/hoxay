@@ -54,8 +54,22 @@ type Canon = { path: string; sha256: string };
 const CANON_ROOT = /^(src\/|docs\/design\/)/;
 
 /**
+ * Visual/structural canonical for CPUI product-shell hunks (ADR-0043,
+ * #1309): the Pen node/variant → implementation → acceptance map.
+ * `canonical-layout` approvals bind this spec in addition to the
+ * Electron semantic sources; Electron sources remain the behavior
+ * contract where Pen is silent.
+ */
+const PEN_CANONICAL = "docs/design/cpui/pen-canonical.md";
+const withPenCanonical = <T extends { category: Category; canonical: string[]; reason: string }>(cls: T): T =>
+  cls.category === "canonical-layout" && !cls.canonical.includes(PEN_CANONICAL)
+    ? { ...cls, canonical: [...cls.canonical, PEN_CANONICAL] }
+    : cls;
+
+/**
  * Per-path classification reviewed against the #908 2026-12-04 contract
- * and the canonical Electron sources. `null` category means the file
+ * and the canonical sources (Electron semantics + Pen visuals,
+ * ADR-0043). `null` category means the file
  * needs explicit reviewer classification — install refuses REVIEW rows.
  */
 const CLASSIFICATION: [RegExp, Category, string[], string][] = [
@@ -184,14 +198,14 @@ function canonicalAt(rev: string, paths: string[]): Canon[] {
 
 function classify(path: string): { category: Category; canonical: string[]; reason: string } | null {
   for (const [re, category, canonical, reason] of CLASSIFICATION) {
-    if (re.test(path)) return { category, canonical, reason };
+    if (re.test(path)) return withPenCanonical({ category, canonical, reason });
   }
   return null;
 }
 
 function contentClassify(path: string): { category: Category; canonical: string[]; reason: string } | null {
   for (const [re, category, canonical, reason] of CONTENT_CLASSIFICATION) {
-    if (re.test(path)) return { category, canonical, reason };
+    if (re.test(path)) return withPenCanonical({ category, canonical, reason });
   }
   return null;
 }

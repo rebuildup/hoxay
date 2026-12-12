@@ -9,6 +9,14 @@ mechanisms, on the vendored cpui line merged via #984.
 
 ## 1. Font resolution
 
+**Authority note (ADR-0043, #1309):** the Pen `Variables` fix
+`font-ui` = Inter and `font-mono` = JetBrains Mono as the CPUI typeface
+canonical (`pen-canonical.md` §3). The Electron system-font stack below
+remains the semantic reference for the web leg; CPUI font *resolution*
+mechanics (fallback order, metrics, IME caret) are unchanged, but the
+resolved families for the product visual are the Pen values — a
+`visual-change` item owned by the L1c follow-up tickets.
+
 The web app resolves text through CSS custom properties
 (`src/index.css:79-83`):
 

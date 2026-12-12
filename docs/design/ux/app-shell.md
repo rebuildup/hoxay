@@ -1,9 +1,20 @@
-# App shell spec — T3 Code canonical structure (ADR-0008)
+# App shell spec — canonical screen structure (ADR-0008; visual authority amended by ADR-0043)
 
-Canonical UI structure for hoxay, reproduced from T3 Code @
-`9cc4018c75ff4c61be8e86a6391d49a6c2d79830` (`docs/upstream.md`). This file
+> **Authority note (#1309/ADR-0043):** this file remains the canonical
+> *semantic/behavioral* screen-structure spec — region roles, ordering,
+> states and operations. For the CPUI product, the *visual/structural*
+> canonical is the Pen document (`docs/design/mockups/hoxay-shell.pen`,
+> mapped in `../cpui/pen-canonical.md`); where Pen defines a different
+> appearance or information hierarchy, Pen wins and this spec's visual
+> details are updated by the owning ticket. The T3 citations below are
+> the historical rationale for the ported structure.
+
+Canonical *semantic* UI structure for hoxay, reproduced from T3 Code @
+`9cc4018c75ff4c61be8e86a6391d49a6c2d79830` (`docs/upstream.md`) and
+carried forward as the behavior contract under ADR-0043. This file
 defines *what the screen is*; `rules.md` defines the lint-level rules;
-`verification.md` defines how fidelity is proven.
+`verification.md` defines how fidelity is proven; the Pen document
+defines how the CPUI product looks (`../cpui/pen-canonical.md`).
 
 T3 sources cited below live in `t3code/apps/web/src/` at the pinned commit.
 

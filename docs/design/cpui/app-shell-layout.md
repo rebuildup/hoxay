@@ -4,7 +4,15 @@ Canonical region contract for the CPUI product shell, derived from the
 app-shell 正本 (`docs/design/ux/app-shell.md`) and the Electron sources it
 cites (`src/AppShell.tsx`, `src/shell/chrome/WorkspaceHeader.tsx`,
 `src/shell/canvas/workspace.tsx`, `src/shell/panels/RightPanel.tsx`,
-`src/lib/pane/canvas.ts`, `src/index.css`). **L1b is unestablished and this
+`src/lib/pane/canvas.ts`, `src/index.css`). **Authority note (ADR-0043,
+#1309):** the *visual/structural* canonical is now the Pen document —
+`docs/design/cpui/pen-canonical.md` maps the Pen shell nodes
+(`rQn7x`/`oEOh5` trees) onto these regions; where a Pen dimension,
+color, radius or information hierarchy differs from the Electron-derived
+values below, **Pen wins** and this contract's metrics are updated by
+the owning ticket. The Electron-derived content below remains the
+semantic/behavioral contract (region roles, ordering, persistence,
+herdr-owned geometry). **L1b is unestablished and this
 region-only contract is insufficient for acceptance** (#908, 2026-12-04).
 #1015 must first inventory the actual Electron component/state structure,
 including `WorkspaceSidebar`, `SidebarChrome`, `WorkspaceRow`, `AgentRow`,

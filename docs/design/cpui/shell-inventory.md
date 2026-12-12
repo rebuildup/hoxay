@@ -14,8 +14,16 @@ requires before L1b can be re-established.
 `rightPanelStore.ts`, `RightPanel.tsx`, `src/components/ui/layout/sidebar.tsx`,
 `docs/design/ux/app-shell.md`, `docs/design/ux/info-architecture.md`.
 
-Comparison basis: **Electron current product only**. Existing GPUI/CPUI
-simplified renderings are not a reference.
+**Authority note (ADR-0043, #1309):** this inventory remains the
+*semantic/behavioral* canonical — component roles, state machines,
+operations and information contract. The *visual/structural*
+canonical for CPUI is the Pen document; the node-level map is
+`docs/design/cpui/pen-canonical.md`. Where the two disagree on
+appearance, follow Pen; where Pen is silent, this inventory governs.
+
+Comparison basis: **Electron current product only** for semantics;
+Pen frames for visuals. Existing GPUI/CPUI simplified renderings are
+not a reference.
 
 ## 0. Progress log (branch `1015-shell`)
 

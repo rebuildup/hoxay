@@ -179,8 +179,10 @@ outcomes; only the first blocks.
   session — never the maintainer's live session.
 - A screenshot alone is not a visual pass: an independent reviewer reads
   the actual image and records defects in structure, icons, density,
-  typography, placement and operability versus the canonical Electron/T3
-  reference.
+  typography, placement and operability versus the canonical reference —
+  the Pen frames for CPUI visual acceptance (ADR-0043,
+  `docs/design/cpui/pen-canonical.md`), the Electron/T3 reference for
+  the web leg and for states Pen does not define.
 - Measurements are recorded with the measured SHA, the method and the
   raw artifact path.
 - Every cell in §2 that is not shipped or not verified is named
