@@ -9164,6 +9164,284 @@
         "mergeBase": "2470721f87220dd432b3164ea94034583d258e43",
         "pr": 1219
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/alert.rs",
+      "baseBlob": "59a8c176e7906c5404fe0f14bcff327ae3b37183",
+      "hunkSha256": "ad9364716bd8526bc132225300d06c925012e6056a32597c3530cb59fb328b14",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/alert.tsx",
+          "sha256": "81f1eb1d641d7288716baa761c0778d44575f7e0abde5b937e6cfc61017b5dc3"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical feedback component token/status mapping (Electron src + Pen variables, ADR-0043) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/badge.rs",
+      "baseBlob": "ebb5fcc9fff7fff03931712370e7397709c600bc",
+      "hunkSha256": "83f4fc4ee9800d8042eae2d4c89faefeb58d65f5a8b731e18658119ccbb028af",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/badge.tsx",
+          "sha256": "1fac8a031c221102f957ae1c3c160117141daaaef825654f78fa2d30d4fd6855"
+        },
+        {
+          "path": "src/components/ui/feedback/status-badge.tsx",
+          "sha256": "e1194397b384108bcc6c36f850384c3b07f815df2ef9f936b9cce5298d03c4a4"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical feedback component token/status mapping (Electron src + Pen variables, ADR-0043) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "c49f17a398d6f164d8854862610e02e8738c113c",
+      "hunkSha256": "486f9061d7eb9d2e56f5f5615839362683480af5e080fbc5de96d63d2c02114e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "510e468d86bd8685ee2b24c78164ea2edeade477fd2c4907b71c79e9df9da500",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "b4dd2cf20598054cd1db52ba440a12b0393c0ff25e44cc289cb1aaa5ab181372",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "5ff88cf5e7e91f38bd1f00dcb04599356fb5bc96ee1e0dabb035b11acf5cc13e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "2f38b03dd1b53556b92ad34ab047083fc64a10fb828ed3495cfdb21089d73a01",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "4ccded8344bb6f6baf6ee97171483cfec607aa3ce467fdf659bd66e5964f8b56",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "336cb133f3cef272c91c68173b6ac357bb2b0166839421abb2daf572aa664688",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "6aad4a209ec92690278047945e8f2322d961c8f273620e5bbe9b99712429fe1a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
     }
   ],
   "quarantine": {
@@ -9194,10 +9472,10 @@
         }
       ],
       "provenance": {
-        "base": "2470721f87220dd432b3164ea94034583d258e43",
-        "head": "bc124961a86941ae7ab8569f35ff077cef22a0e0",
-        "mergeBase": "2470721f87220dd432b3164ea94034583d258e43",
-        "pr": 1219
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
       }
     }
   ]
