@@ -10651,6 +10651,819 @@
         "mergeBase": "3e93659d6452f88e03bc37a4a55d73594f199e56",
         "pr": 1300
       }
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "b159009d11fadbfa20689dfd07372a2f8e4b297a",
+      "hunkSha256": "d236a24428eaa70891582cd1245f03a4a673f91089417254d5489cb2958db493",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "b159009d11fadbfa20689dfd07372a2f8e4b297a",
+      "hunkSha256": "59341b55551e29cbb42049516d2981075bd5edab11f3681cde50849b4157d468",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "b159009d11fadbfa20689dfd07372a2f8e4b297a",
+      "hunkSha256": "c74bf7f98500f1ecf8844ba1802ed12d8472797728df09d45c91abd006dd3d2a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "b159009d11fadbfa20689dfd07372a2f8e4b297a",
+      "hunkSha256": "a935df6024ff829f4643a24c8f891209f5418a834b66be9f3fd851ce42fa085e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "Cargo.toml",
+      "baseBlob": "e6b80ac32e9c4de570fa084445ce2abc4a51c423",
+      "hunkSha256": "ebcbcd491494c7512d7be3eeb2088d70d48f57bb6306b8558c2c56a23969e5d7",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/herdr-ui/Cargo.toml",
+      "baseBlob": "0f2d77a882562be12da92e64098c5a91da6ae760",
+      "hunkSha256": "ecf64799a1e30c41500957835ca26ea4fa1babeb70e5ce7ce9b47976b7aabe42",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Dependency wiring for the shared keybinds registry crate (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/keybinds/Cargo.toml",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "6df20d71e111b92d166b92fda93ecc5843380619da23c7946fb7efff66d87f8a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Manifest for the shared keybinds registry crate (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "9b90210946bc115c70302308f64b7168d5ea89fdfb1fd79003e3dabc89ba3692",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Shared registry resolver crate consumed by all three UI legs; cross-leg parity contract per docs/design/parity/herdr.md (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/terminal-view/Cargo.toml",
+      "baseBlob": "ebc918acade94509d6f7e8a24dcd78b56a991b41",
+      "hunkSha256": "dc73cc19bd90b30d2cb4760acf6d3f1dfaa1fdd55179802b88fb1eab4e481452",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Dependency wiring for the shared keybinds registry crate (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/terminal-view/src/gpui_input.rs",
+      "baseBlob": "25dd23b1a97b641310548ce8e36c5537680739a5",
+      "hunkSha256": "ddaf5037b011c6d1ab23f08d6f2b5389ad2bb1dc4c0b2aa54d7c7b955fdfb20c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        }
+      ],
+      "reason": "pane.find chord predicate delegates to the canonical registry, matching PaneTerminal/WorkspaceCanvas dispatch (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/Cargo.toml",
+      "baseBlob": "24f304f64cacfb7c1898eb7954526c24e25118fd",
+      "hunkSha256": "b253fa59d1a74fb2075b8490f8c7eeecabc9be1e563083ed8a3113bb034ce14f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Dependency wiring for the shared keybinds registry crate (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "752df5e4a3f17ed4796458972489a9bcbc30f82f04d18b0034553c2432920015",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "ce9b58f9bf15924cf6834f4935d1d8f52b242f63ab91da76a6c528967e0c237b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "d19af321ccdf0f2c7c30a91483e58770dd3487c407fc8c5ebcf35bf02413aacb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "6b3adef6453502547bbd23492d44021e01bcf05a80e717fd588d892c38283a73",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "4794124269ab60fc2ab360f83ce3341264b2928837163fa18ae33dd6a9a4c262",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "8d0ba0efaa3faf7fdf247b484fd9989822efe233e9709efc67a500edc7016173",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "0a3d176fc674f29a2ed48c01a6eb98fcc9be4c67bc35b65804bba45c9625b2b7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/help.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "7c408cc3dae9029748dfb8b44cb61612c18303b1ef7cc9937737a0ace8e7c73c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Help-overlay rows/groups derived from the canonical keybind registry; parity with the Electron HelpOverlay dispatch predicates (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "86a30665ff8e0e3d88abddd5031075fc3a9ce715",
+      "hunkSha256": "c426829774b5d10843b72ddaa5429264ee979e2d9554fd03505f68e049bf708b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "82dd1ae491f68a468ada7534bc5a244107f67a85c77242d70403a991e93341f2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shell key-chord predicates now resolve through shared/keybinds.json, matching the Electron dispatch sites exactly (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "6467961074db47d46cb7ce7bfd2700bf2635851fc9ec565f5e3757af35b69f76",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shell key-chord predicates now resolve through shared/keybinds.json, matching the Electron dispatch sites exactly (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "297afc4c26f1b3da137372977cba0aba68718cc72bdcff409dbfd67a88979d20",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shell key-chord predicates now resolve through shared/keybinds.json, matching the Electron dispatch sites exactly (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "91cb388eeb4babbecf986e52a76ef3b4886a597032fac7bcf96a51f72a71f928",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shell key-chord predicates now resolve through shared/keybinds.json, matching the Electron dispatch sites exactly (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "a4c53fdaa99b9f5beb3504acd01fd401f0506c6ae1b64c27468d6fda1f8239b7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shell key-chord predicates now resolve through shared/keybinds.json, matching the Electron dispatch sites exactly (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "d97d3ca61372e7e2d0e3b6c03d1ab78a8de92819e9e53006f97aed06e88e9e0b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shell key-chord predicates now resolve through shared/keybinds.json, matching the Electron dispatch sites exactly (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "233ecf351aaab4525915c6090b44684a7c28dab9a35ae861c14667e5ac31dd0e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shell key-chord predicates now resolve through shared/keybinds.json, matching the Electron dispatch sites exactly (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/lib.rs",
+      "baseBlob": "cbbd09269cf0d5a19a07ebdc04fc07c1b53d8057",
+      "hunkSha256": "9ea2984e2867403989d0edfe02343649a85d029540634c54e45064ca21eeca1b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "8196e2774736522493c0245283044a97d0e4c7c213935585ffa4a69ec6b4ba31"
+        }
+      ],
+      "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "9b873b9de5e4bfd10afeceb75fb77792315ba87c",
+      "hunkSha256": "5e6ba0ab6e03f2e1b0b05f8cf90f92668552f2932dd3e25bd61a5751983815c6",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "9b873b9de5e4bfd10afeceb75fb77792315ba87c",
+      "hunkSha256": "d4ffc358e5b8eb437bd534e733da7137db2682a6eb18b83953b07d74a2df033f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "9b873b9de5e4bfd10afeceb75fb77792315ba87c",
+      "hunkSha256": "818f455e3bdbdb4728658a7b6226fc532f835fc1e71db0d99e2d33f2c86e23ae",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
     }
   ],
   "quarantine": {
@@ -10665,7 +11478,47 @@
     "wipCheckpoint": "114cdd1f70cc766fd01dde1099fd7ed405d57c73",
     "integrationEvidence": false
   },
-  "contentApprovals": [],
+  "contentApprovals": [
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": null,
+      "headBlob": "ad03cc677dd656da1c564caf85ce09d98456e232",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Canonical effective-keybind registry: chord semantics pinned to the Electron dispatch predicates; consumed by Electron, herdr-ui and ui-cpui so help and dispatch share one source (#1287)",
+      "provenance": {
+        "base": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "head": "fbae8681e5152794193824ea56489941cc317361",
+        "mergeBase": "be4f4fb59130665ddf8617a111903a0629c7d88e",
+        "pr": 1317
+      }
+    }
+  ],
   "productInputs": [
     {
       "path": "scripts/icons/gen-lucide.ts",
