@@ -58,15 +58,15 @@ import {
 import {
   fetchHealth,
   getLoginItem,
+  LOCAL_MACHINE,
   machineConnect,
   machineDisconnect,
   machineUpdate,
   setLoginItem,
-  LOCAL_MACHINE,
   type LoginItemState,
 } from "~/lib/client/api.ts";
-import { callRpc } from "../bridge/connection.ts";
 import type {
+  ConfigReloadResult,
   HealthResponse,
   IntegrationInfo,
   IntegrationListResult,
@@ -115,7 +115,11 @@ import {
 } from "~/lib/animate/visibleAnimation.ts";
 import { MachineDialog, type MachineDialogState } from "~/components/dialogs/MachineDialog.tsx";
 import { ThemeModeTiles } from "~/components/ThemeModeTiles.tsx";
-import { machineListOf, useBridgeState } from "../bridge/connection.ts";
+import {
+  callRpc,
+  machineListOf,
+  useBridgeState,
+} from "../bridge/connection.ts";
 import { closeSettings, navigate, settingsHash, useRoute } from "../nav/router.ts";
 
 const SECTIONS = [
@@ -151,6 +155,7 @@ const SETTING_SEARCH: { anchor: string; label: string; section: SectionId; terms
   { anchor: "setting-app-version", label: "App version", section: "diagnostics", terms: "build version commit" },
   { anchor: "setting-motion-gate", label: "Motion visibility gate", section: "diagnostics", terms: "animation spinner working motion visibility reduced report" },
   { anchor: "setting-integrations", label: "Integrations", section: "integrations", terms: "agent cli install integrations pi claude codex" },
+  { anchor: "setting-config-reload", label: "Reload herdr config", section: "diagnostics", terms: "config reload server restart pick up changes" },
   { anchor: "setting-about-app", label: "hoxay", section: "about", terms: "version about" },
   { anchor: "setting-license", label: "License", section: "about", terms: "mit license notices" },
 ];
@@ -248,6 +253,8 @@ export interface SettingsSectionState {
   /** Agent CLI integration management state (issue #1284) — the
    *  `integration.list` payload for `machine`, plus in-flight markers. */
   integrations: IntegrationsSectionState;
+  /** `server.reload_config` probe state (issue #1281). */
+  configReload: ConfigReloadState;
 }
 
 /** Integration section slice — `machine` is the herdr server the list
@@ -263,6 +270,13 @@ export interface IntegrationsSectionState {
   busyTargets: IntegrationTarget[];
   /** Result `details.messages` lines, capped like herdr's overlay. */
   messages: string[];
+}
+
+/** Last `server.reload_config` outcome for the Diagnostics row. */
+export interface ConfigReloadState {
+  loading: boolean;
+  report: ConfigReloadResult | null;
+  error: string | null;
 }
 
 /** Mutation callbacks the modal and section views fire; the container
@@ -292,6 +306,8 @@ export interface SettingsSectionActions {
   onIntegrationInstallAll: () => void;
   onIntegrationInstall: (target: IntegrationTarget) => void;
   onIntegrationUninstall: (target: IntegrationTarget) => void;
+  /** Fire `server.reload_config` for the local herdr server. */
+  onConfigReload: () => void;
 }
 
 /** `machineConnectAction` minus the `run` closure — the view renders
@@ -659,7 +675,14 @@ export function DiagnosticsSectionView({
   state: SettingsSectionState;
   actions: SettingsSectionActions;
 }) {
-  const { bridgeConnection, health, healthError, ghosttyEngine, motionDiagCopied } = state;
+  const {
+    bridgeConnection,
+    health,
+    healthError,
+    ghosttyEngine,
+    motionDiagCopied,
+    configReload,
+  } = state;
   return (
     <div className="flex flex-col gap-8">
       <SettingsSection
@@ -743,6 +766,55 @@ export function DiagnosticsSectionView({
             {motionDiagCopied ? "Copied" : "Copy report"}
           </Button>
         </SettingsRow>
+        <SettingsRow
+          anchor="setting-config-reload"
+          label="Reload herdr config"
+          description="Re-read herdr server configuration from disk and apply it live."
+        >
+          <StatusBadge
+            status={
+              configReload.loading
+                ? "neutral"
+                : configReload.error || configReload.report?.status === "failed"
+                  ? "error"
+                  : configReload.report?.status === "partial"
+                    ? "warning"
+                    : configReload.report?.status === "applied"
+                      ? "ok"
+                      : "neutral"
+            }
+            size="sm"
+          >
+            {configReload.loading
+              ? "Reloading…"
+              : configReload.error
+                ? "Error"
+                : configReload.report
+                  ? configReload.report.status
+                  : "Idle"}
+          </StatusBadge>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={configReload.loading}
+            onClick={actions.onConfigReload}
+          >
+            Reload
+          </Button>
+        </SettingsRow>
+        {configReload.error ||
+        (configReload.report && configReload.report.diagnostics.length > 0) ? (
+          <div className="flex flex-col gap-1 px-3 py-2.5 sm:px-4">
+            {configReload.error ? (
+              <p className="text-xs text-destructive">{configReload.error}</p>
+            ) : null}
+            {configReload.report?.diagnostics.slice(0, 6).map((line, i) => (
+              <p key={i} className="text-xs text-muted-foreground">
+                {line}
+              </p>
+            ))}
+          </div>
+        ) : null}
       </SettingsSection>
     </div>
   );
@@ -1380,6 +1452,11 @@ export function SettingsModal() {
       setIntegrationBusy((prev) => prev.filter((t) => t !== target));
     }
   };
+  const [configReload, setConfigReload] = useState<ConfigReloadState>({
+    loading: false,
+    report: null,
+    error: null,
+  });
   useEffect(() => {
     let alive = true;
     void getLoginItem().then((state) => {
@@ -1437,6 +1514,7 @@ export function SettingsModal() {
       busyTargets: integrationBusy,
       messages: integrationMessages,
     },
+    configReload,
   };
 
   const actions: SettingsSectionActions = {
@@ -1540,6 +1618,20 @@ export function SettingsModal() {
           ),
         );
     },
+    onConfigReload: () => {
+      setConfigReload((s) => ({ ...s, loading: true, error: null }));
+      callRpc<ConfigReloadResult>(LOCAL_MACHINE, "server.reload_config")
+        .then((report) =>
+          setConfigReload({ loading: false, report, error: null }),
+        )
+        .catch((e: unknown) =>
+          setConfigReload({
+            loading: false,
+            report: null,
+            error: e instanceof Error ? e.message : String(e),
+          }),
+        );
+    },
   };
 
   return (
@@ -1583,6 +1675,8 @@ export interface SettingsModalFixtureProps {
   health?: HealthResponse | null;
   healthError?: string | null;
   ghosttyEngine?: GhosttyEngineStatus;
+  /** `server.reload_config` display state seed (issue #1281). */
+  configReload?: ConfigReloadState;
   machineDialog?: MachineDialogState | null;
   /** `integration.list` payload for the integrations section. */
   integrations?: IntegrationInfo[] | null;
@@ -1614,6 +1708,7 @@ export function SettingsModalFixture({
   health = null,
   healthError = null,
   ghosttyEngine = "idle",
+  configReload: configReloadProp,
   machineDialog: machineDialogProp = null,
   integrations = null,
   integrationMessages = [],
@@ -1676,6 +1771,11 @@ export function SettingsModalFixture({
       busyTargets: [],
       messages: integrationMessages,
     },
+    configReload: configReloadProp ?? {
+      loading: false,
+      report: null,
+      error: null,
+    },
   };
 
   const actions: SettingsSectionActions = {
@@ -1720,6 +1820,7 @@ export function SettingsModalFixture({
     onIntegrationInstallAll: () => {},
     onIntegrationInstall: () => {},
     onIntegrationUninstall: () => {},
+    onConfigReload: () => {},
   };
 
   return (
