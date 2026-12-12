@@ -7316,6 +7316,58 @@ impl AppView {
         let Some(insert_index) = drag::move_insert_index(from, target, side) else {
             return;
         };
+        // Worktree blocks (issue #1283, herdr `mouse.rs` workspace drag /
+        // `WorkspaceSidebar.tsx` onDrop port): a row with
+        // `worktree.repo_key` drags its whole block — every workspace
+        // sharing the key, dragged row first — via
+        // `workspace.move_block { workspace_ids, before_workspace_id }`.
+        // Linked worktrees sit outside herdr's reorderable roots: dragging
+        // one is a no-op, and a drop resolving before one is refused.
+        let dragged = group
+            .workspaces
+            .iter()
+            .find(|r| r.workspace_id == drag.workspace_id);
+        if dragged.is_some_and(|r| r.worktree_linked) {
+            return;
+        }
+        if let Some(repo_key) = dragged.and_then(|r| r.worktree_repo_key.clone()) {
+            let block: Vec<String> = std::iter::once(drag.workspace_id.clone())
+                .chain(
+                    group
+                        .workspaces
+                        .iter()
+                        .filter(|r| r.workspace_id != drag.workspace_id)
+                        .filter(|r| r.worktree_repo_key.as_deref() == Some(repo_key.as_str()))
+                        .map(|r| r.workspace_id.clone()),
+                )
+                .collect();
+            let is_block = |id: &str| block.iter().any(|b| b.as_str() == id);
+            if is_block(target_workspace_id) {
+                return;
+            }
+            // `before_workspace_id` is the first non-block row at or
+            // after the pre-removal insert point.
+            let before = ids
+                .iter()
+                .skip(insert_index)
+                .find(|id| !is_block(id))
+                .map(|s| s.to_string());
+            if before.as_deref().is_some_and(|b| {
+                group
+                    .workspaces
+                    .iter()
+                    .find(|r| r.workspace_id == b)
+                    .is_some_and(|r| r.worktree_linked)
+            }) {
+                return;
+            }
+            let mut params = serde_json::json!({ "workspace_ids": block });
+            if let Some(b) = before {
+                params["before_workspace_id"] = serde_json::json!(b);
+            }
+            self.bridge_rpc_mut(&drag.machine, "workspace.move_block", params);
+            return;
+        }
         self.bridge_rpc_mut(
             &drag.machine,
             "workspace.move",
