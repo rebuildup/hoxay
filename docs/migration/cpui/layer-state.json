@@ -9604,6 +9604,52 @@
         "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
         "pr": 1326
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
+      "baseBlob": "36a227dfcbd1460503c8571174e53529588ce945",
+      "hunkSha256": "5aafdeb8dcb7162f2be62a4aa70855c19665df4db915e4d7b7edf44fe0cd23d3",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "head": "310d25821cf8e0b32cea803adffc2b8789fb7be2",
+        "mergeBase": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "pr": 1328
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "66f12b27a86b5133edb9c78c27bab16d60f81b61",
+      "hunkSha256": "6aeebbaf2cf5ea96be428c97b0905add05c1f868783730c17c19f8d6194e5c29",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "head": "310d25821cf8e0b32cea803adffc2b8789fb7be2",
+        "mergeBase": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "pr": 1328
+      }
     }
   ],
   "quarantine": {
@@ -9634,10 +9680,10 @@
         }
       ],
       "provenance": {
-        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
-        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
-        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
-        "pr": 1326
+        "base": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "head": "310d25821cf8e0b32cea803adffc2b8789fb7be2",
+        "mergeBase": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "pr": 1328
       }
     }
   ]
