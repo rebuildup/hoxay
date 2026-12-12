@@ -113,6 +113,10 @@ $errLog = Join-Path $profile "stderr.log"
 $envOverrides = @{
   "HERDR_T3_CONFIG_DIR" = "$profile\config"
   "HERDR_SOCKET"       = $sockPath
+  # machines::state_dir resolves <state>/herdr via LOCALAPPDATA on Windows;
+  # without this override the app probes the user's real endpoints.json
+  # machines (SSH capability/list) during startup (#1259).
+  "LOCALAPPDATA"       = "$profile\localappdata"
 }
 $exe = (Resolve-Path $ExePath).Path
 $lr = [Iso]::LaunchOnDesktop($exe, $deskName, $envOverrides, $outLog, $errLog)
