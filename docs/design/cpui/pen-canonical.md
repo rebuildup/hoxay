@@ -45,11 +45,13 @@ Rules:
 ## 3. Theme / primitive tokens
 
 Pen `Variables` are the token canonical. CPUI resolves them through
-`crates/ui-cpui/src/tokens.rs` (currently fed from `src/index.css`
-roles — the mapping below re-bases the *values and roles* on Pen;
-Electron token names remain the implementation vocabulary where a
-role corresponds). Extraction rule: values are read from the `.pen`
-file at the accepted commit; this table fixes roles, not literals.
+`crates/ui-cpui/src/theme/tokens.rs` (re-exported as `ui_cpui::tokens`;
+the value re-base landed via #1322/#1324/#1326/#1330). The full
+variable inventory and per-field dispositions live in
+`../conformance/pen-token-audit.md`; the Electron token names remain
+the implementation vocabulary where a role corresponds. Extraction
+rule: values are read from the `.pen` file at the accepted commit;
+this table fixes roles, not literals.
 
 | Pen variable group | Members | Role | CPUI owner | Acceptance |
 | --- | --- | --- | --- | --- |
@@ -94,7 +96,9 @@ highlighted/disabled/destructive children `TeGfa`/`DjB75`/`j0rqH`/
 ## 5. Shell regions — `Pages` frames
 
 Canonical node IDs below are the instance paths inside each page
-frame; the same component masters appear on `Components`.
+frame; the same component masters appear on `Components`. Measured
+geometry for every region (extracted from the `.pen` at blob
+`2145a837`) is recorded in `../conformance/pen-geometry-audit.md`.
 
 | Region | Canonical nodes (page `rQn7x` unless noted) | CPUI owner | Layer | Acceptance |
 | --- | --- | --- | --- | --- |
