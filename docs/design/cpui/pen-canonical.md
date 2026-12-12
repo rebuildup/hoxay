@@ -190,9 +190,11 @@ evidence.
    accepted `.pen` commit. Verified access path (evidence:
    `docs/design/evidence/1309_pen_cli_access.md`): `scripts/pen/cli`
    injects only `PEN_CLI_KEY` (shared FlashBeat Infisical dev secret);
-   `pen interactive -a desktop` + `execute({ uri, input: "Export(...)" })`
-   exports nodes. Headless `--export` cannot open schema-2.28 files on
-   `@pen.dev/cli` 0.3.23. Record frame ID, Pen commit/blob, export digest.
+   `scripts/pen/export.sh <outDir> [nodeId …]` exports the 18 manifest
+   frames or named nodes via `pen interactive -a desktop` +
+   `execute({ uri, input: "Export(...)" })`. Headless `--export` cannot
+   open schema-2.28 files on `@pen.dev/cli` 0.3.23. Record frame ID,
+   Pen commit/blob, export digest.
 2. **Candidate**: capture the real CPUI product window
    (`scripts/capture22/cpui.sh`, `scripts/matrix/capture-shell.sh`
    legs) at the same theme (`mode` dark/light), viewport, DPR, fixture

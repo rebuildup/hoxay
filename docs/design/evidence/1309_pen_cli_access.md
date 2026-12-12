@@ -49,6 +49,13 @@ until then the desktop-bridge interactive path is the supported read/export
 route. The `pencil` MCP `execute` tool accepts the same `file://` URI and is
 equivalent for read-only inspection.
 
+## Automation
+
+`scripts/pen/export.sh <outDir> [nodeId …]` wraps the interactive path:
+no ids exports all 18 `docs/design/evidence/1303/manifest.json` frames,
+ids export named nodes, and each output PNG's sha256 is printed.
+Verified 2026-12-12: `rQn7x` + `oEOh5` exported; `.pen` hash unchanged.
+
 ## Non-mutation proof
 
 ```
