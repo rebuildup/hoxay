@@ -26,6 +26,7 @@ fn rpc_method_allow_list_matches_ts() {
         "worktree.create",
         "worktree.open",
         "worktree.remove",
+        "server.reload_config",
         "session.snapshot",
         "pane.send_input",
     ] {
@@ -39,11 +40,10 @@ fn rpc_method_allow_list_matches_ts() {
         "agent.send_keys",
         "agent.view.set",
         "popup.close",
-        "server.reload_config",
     ] {
         assert!(!is_rpc_method(m), "{m} must stay refused");
     }
-    assert_eq!(protocol_codec::RPC_METHODS.len(), 39);
+    assert_eq!(protocol_codec::RPC_METHODS.len(), 40);
 }
 
 /* ------------------------- is_client_frame parity ---------------------- */

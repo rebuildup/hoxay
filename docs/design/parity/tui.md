@@ -150,7 +150,7 @@ binding key は `inventory.json` の `modes.prefix.bindings` /
 | `edit_scrollback` / `copy_mode` | DOM selection + copy (copy mode とは別パラダイム) | ≈ |
 | `toggle_sidebar` | sidebar 開閉 UI | ✅ |
 | `help` / `settings` | settings route / ドキュメント | ≈ |
-| `detach` / `reload_config` | アプリ終了は session を殺さない (別契約) / 設定再読込 | ≈ |
+| `detach` / `reload_config` | アプリ終了は session を殺さない (別契約) / 設定再読込 (Settings ▸ Diagnostics、#1281) | ≈ / ✅ |
 | `open_notification_target` | 通知→対象ジャンプ | ⏸ |
 | `remote_image_paste` | bracketed paste 経路 (#434/#478) | ≈ |
 | `new_worktree` | WorktreesSurface (herdr worktree、#114) | ✅ |
