@@ -140,3 +140,17 @@ font ascent/descent; without it every terminal baseline sat ~1.2px low
 at 13px Menlo. Styles share the upright face's box, matching a browser
 font string measured without a weight; `(0, 0)` when the face or
 glyphs have no outlines.
+
+## hoxay patch — Windows CJK Ext-B system fallback (issue #1341)
+
+`text/font/candidates/windows.rs`: `font_for_char` gains a CJK Unified
+Ideographs Extension B arm (`U+20000..=U+2A6DF`) returning
+`simsunb.ttf`/`mingliub.ttc`. The Windows fallback chain (msyh.ttc,
+simsun.ttc, segoeui, arial, seguisym, seguiemj) covers none of Ext-B —
+simsun.ttc carries zero Ext-B codepoints — so every Ext-B scalar
+rendered as .notdef on Windows while macOS found a system font via
+CoreText. `simsunb.ttf` (SimSun-ExtB, ~42.7k Ext-B codepoints) and
+`mingliub.ttc` ship with Windows and are picked first-present, same as
+the other script arms. CJK Compatibility Ideographs Supplement
+(`U+2F800..=U+2FA1F`) remains uncovered — neither companion font
+carries it.
