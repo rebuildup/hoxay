@@ -92,7 +92,19 @@ export type ContentApproval = {
  * Declared paths are scope targets even when no protected file
  * references them by an include_* macro.
  */
-export type ProductInput = { path: string; reason: string; canonical: Evidence[]; provenance?: InstallProvenance };
+export type ProductInput = {
+  path: string;
+  reason: string;
+  canonical: Evidence[];
+  provenance?: InstallProvenance;
+  /**
+   * Install-batch-only marker (#1144): set by the independent reviewer
+   * when a proposal intentionally changes a standing registration's
+   * reason/canonical. Stripped before the record is stored; without it
+   * a differing re-registration fails closed as INSTALL_CONFLICT.
+   */
+  replace?: boolean;
+};
 export type LayerState = {
   schemaVersion: number;
   authority: string;
@@ -155,7 +167,8 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
   if (state.productInputs !== undefined) {
     if (!Array.isArray(state.productInputs)) errors.push("STATE_INPUTS: productInputs must be an array");
     else for (const p of state.productInputs) {
-      if (!p.path || protectedPath(p.path) || !p.reason?.trim() || !validCanonical(p.canonical)) errors.push(`STATE_INPUTS: invalid product input ${p?.path}`);
+      if (!p.path || protectedPath(p.path) || !p.reason?.trim() || !validCanonical(p.canonical)
+        || (p as { replace?: unknown }).replace !== undefined) errors.push(`STATE_INPUTS: invalid product input ${p?.path}`);
     }
   }
   if (state.quarantine?.issue !== 1006 || state.quarantine.status !== "blocked" || state.quarantine.integrationEvidence !== false) errors.push("STATE_QUARANTINE: #1006 is blocked, not integration evidence");
@@ -264,9 +277,11 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
  * `provenance.head` (explicit update/revocation for that candidate) and
  * preserves every other candidate's records, including legacy records
  * without provenance. Product inputs are persistent protection
- * registrations managed independently: same-path entries are upserted
- * by the reviewed batch, unrelated registrations are always kept, and
- * nothing is removed implicitly.
+ * registrations managed independently of candidate ownership:
+ * identical re-registration is an idempotent no-op preserving the
+ * standing record, new paths register, and content changes require an
+ * explicitly reviewed `replace` marker — nothing is removed or
+ * re-owned implicitly (#1144 2026-12-12).
  *
  * Duplicate keys (same path/blob/digest binding) are deduplicated
  * deterministically; a key collision whose reviewed content differs is
@@ -309,12 +324,34 @@ export function mergeInstallations(
       (a) => ({ path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob, category: a.category, canonical: a.canonical, reason: a.reason }),
     ),
     productInputs: (() => {
-      // Persistent registrations: unrelated paths are always kept;
-      // the reviewed batch upserts its own paths (explicit canonical
-      // updates) and never removes anything implicitly.
-      const byPath = new Map<string, ProductInput>();
-      for (const p of state.productInputs ?? []) if (!sameCandidate(p.provenance)) byPath.set(p.path, p);
-      for (const p of batch.productInputs) byPath.set(p.path, { ...p, provenance });
+      // Persistent protection registrations are not candidate-owned
+      // (#1144 2026-12-12): re-presenting an identical registration is
+      // an idempotent no-op that preserves the standing record —
+      // including the provenance of the install that created it —
+      // so an unrelated candidate never inherits or overwrites it.
+      // A new path registers with this install's provenance. Any
+      // content change to a standing registration fails closed unless
+      // the reviewed batch explicitly marks it `replace`; approval
+      // refresh/revocation can never silently drop or transfer a
+      // registration.
+      const byPath = new Map((state.productInputs ?? []).map((p) => [p.path, p]));
+      for (const p of batch.productInputs) {
+        const { replace: _replace, ...content } = p;
+        const incoming: ProductInput = { ...content, provenance };
+        const existing = byPath.get(p.path);
+        if (existing === undefined) {
+          byPath.set(p.path, incoming);
+          continue;
+        }
+        const sameRegistration = existing.reason === incoming.reason
+          && JSON.stringify(existing.canonical) === JSON.stringify(incoming.canonical);
+        if (sameRegistration) continue;
+        if (p.replace === true) {
+          byPath.set(p.path, incoming);
+          continue;
+        }
+        errors.push(`INSTALL_CONFLICT: product input ${p.path} re-registered with differing content; a standing registration changes only via an explicitly reviewed replace`);
+      }
       return [...byPath.values()];
     })(),
   };
