@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Same-state Electron/CPUI shell-matrix comparator (issue #1015 §2.6).
 
+Authority note (ADR-0043, #1309): Electron↔CPUI deltas are regression
+evidence only — visual acceptance is CPUI capture vs the applicable
+Pen frame (docs/design/cpui/pen-canonical.md §10), so a delta that only
+reflects the superseded Electron appearance is not an acceptance FAIL.
+
 Walks an output tree produced by scripts/matrix/capture-shell.sh
 (<scenario>/electron.png + <scenario>/cpui/0N-<scenario>-settled.png)
 and reports per-scenario parity metrics as a Markdown table:

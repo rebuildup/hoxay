@@ -6,6 +6,13 @@
 # React app (scripts/electron/capture-state.ts over headless Chrome +
 # vite + the dev bridge) — into docs/design/evidence/shell-matrix/.
 #
+# Authority note (ADR-0043, #1309): this matrix is same-state
+# *regression* evidence, not visual acceptance. CPUI visual
+# acceptance compares the CPUI capture against the applicable Pen
+# frame export (docs/design/cpui/pen-canonical.md §10,
+# scripts/pen/export.sh); Electron↔CPUI pixel deltas that merely
+# reflect the superseded Electron appearance are not FAILs.
+#
 #   isolated herdr session (fresh 2-workspace fixture per scenario)
 #     -> scenario mutations (pane split/zoom, extra workspaces, …)
 #     -> canonical UI-state spec -> CPUI ui-state.json + Electron
