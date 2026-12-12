@@ -90,6 +90,11 @@ pub enum ContextMenuAction {
     /// Topbar ⋯ / pane right-click "Clear pane" — `pane.clear
     /// { pane_id }` (screen+scrollback, issue #1285).
     PaneClear { machine: String, pane_id: String },
+    /// Topbar ⋯ / pane right-click "Edit scrollback" —
+    /// `pane.edit_scrollback { pane_id }` (issue #1280). The server only
+    /// opens the editor for the workspace's focused pane, so dispatch
+    /// focuses the pane first.
+    PaneEditScrollback { machine: String, pane_id: String },
     /// Topbar ⋯ "Rename pane…" — `RenameKind::Pane` → `pane.rename`
     /// (the TS `setRename({ kind: "pane", … })` row).
     RenamePane {
@@ -845,6 +850,18 @@ pub fn pane_menu(
     ));
     items.push(iconed(
         opt_item(
+            "pane.edit_scrollback",
+            "Edit scrollback",
+            focused.map(|p| ContextMenuAction::PaneEditScrollback {
+                machine: machine.clone(),
+                pane_id: p.pane_id.clone(),
+            }),
+            !has_pane,
+        ),
+        UiIcon::ScrollText,
+    ));
+    items.push(iconed(
+        opt_item(
             "pane.message",
             if focused.map(|p| p.info.agent.is_some()).unwrap_or(false) {
                 "Prompt agent…"
@@ -1054,6 +1071,17 @@ pub fn pane_context_menu(
                 },
             ),
             UiIcon::Copy,
+        ),
+        iconed(
+            item(
+                "pane.rc-edit-scrollback",
+                "Edit scrollback",
+                ContextMenuAction::PaneEditScrollback {
+                    machine: machine.clone(),
+                    pane_id: pane_id.clone(),
+                },
+            ),
+            UiIcon::ScrollText,
         ),
         separator(),
         iconed(
