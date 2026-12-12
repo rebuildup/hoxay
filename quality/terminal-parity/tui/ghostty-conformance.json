@@ -353,12 +353,9 @@
         "super+shift+["
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "tab switching reachable: TabStrip click -> tab.focus RPC both legs (Electron src/shell/chrome/TabStrip.tsx:203-212,286; CPUI crates/ui-cpui/src/chrome/shell.rs:2968)",
-        "no keyboard tab-cycling chord in either leg: CPUI chrome/shortcuts.rs declares only palette/sidebar/pane-focus/find; Electron globals are cmd+k / cmd+b / pane-focus / find only (src/App.tsx:113-119, AppShell.tsx:139-148, workspace.tsx:331-340, terminal.tsx:558-559)",
-        "native_verdict stays NOT_RUN",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "issue #1278 / PR #1342: registry tab.previous binds ctrl+shift+Tab (all OS) and super+shift+[/] (macOS); all three legs dispatch -> tab.focus wrap (Electron runAppChord, herdr-ui/ui-cpui dispatch_app_chord); native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -370,11 +367,9 @@
         "super+shift+]"
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "same reachable surface as previous_tab: click -> tab.focus RPC; no keyboard chord",
-        "ctrl+tab / super+shift+] have no binding path in either leg",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "issue #1278 / PR #1342: registry tab.next binds ctrl+Tab (all OS) and super+shift+]/} (macOS); all three legs dispatch -> tab.focus wrap; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -386,11 +381,9 @@
         "super+1..8"
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "no indexed/direct tab-jump path: TabStrip click + tab.focus RPC only; super+digit_N unreachable in both legs",
-        "cpui palette lists workspaces/settings/panels only, no tab actions (theme/palette.rs:127-192)",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "issue #1278 / PR #1342: registry tab.goto binds super+digit_1..8 (macOS); all three legs dispatch -> tab.focus by index; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -401,10 +394,9 @@
         "super+9"
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "no last-tab jump path; same tab.switch surface as goto_tab",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "issue #1278 / PR #1342: registry tab.last binds super+9 (macOS); all three legs dispatch -> tab.focus of the previously focused tab; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -415,11 +407,9 @@
         "super+t"
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "tab.create reachable via trailing '+' button both legs (Electron TabStrip.tsx:332-335; CPUI chrome/shell.rs:3033-3038 header_icon_button)",
-        "no keyboard new-tab chord in either leg",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "issue #1278 / PR #1342: registry tab.create binds super+t (macOS); all three legs dispatch -> tab.create RPC; pointer '+' remains the non-macOS path; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -430,11 +420,9 @@
         "super+alt+w"
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "tab.close reachable via per-tab x + context menu both legs (Electron TabStrip.tsx:246-249,321-324; CPUI chrome/shell.rs:1991-1997,2227)",
-        "no keyboard close-tab chord in either leg",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "issue #1278 / PR #1342: registry tab.close binds super+alt+w (macOS); all three legs dispatch -> tab.close RPC; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -447,9 +435,7 @@
       "scope": "app",
       "cpui_status": "MISSING_TRACKED",
       "evidence": [
-        "Ghostty close_surface closes the current surface (tab); hoxay equivalent is tab.close via x/context menu (same evidence as close_tab)",
-        "no keyboard path",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "super+w (close_surface) intentionally unbound: it collides with pane.close super+w semantics in hoxay; surface close is covered by super+alt+w -> tab.close per issue #1278 / PR #1342"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -498,11 +484,9 @@
         "super+shift+d"
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "pane.split RPC + context-menu 'Split right/down' reachable both legs (Electron src/shell/canvas/workspace.tsx:173-190; CPUI chrome/shell.rs:1569,1795-1806,2343-2348)",
-        "no keyboard split chord in either leg",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "issue #1278 / PR #1342: registry pane.split_right binds super+d and pane.split_down binds super+shift+d (macOS); all three legs dispatch -> pane.split RPC direction Right/Down focus=true; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -515,10 +499,10 @@
         "super+alt+arrow_*"
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "PARTIAL",
       "evidence": [
-        "pane focus exists via ⌘+Arrow (macOS) / Ctrl+Alt+Arrow (chrome/shortcuts.rs:175) -> pane.focus_direction; super+[/] split-cycle has no confirmed equivalent",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "issue #1278 / PR #1342: super+alt+arrow_* covered via pane.focus_direction macOS meta+alt+Arrow triggers on all legs",
+        "super+[/] split-cycle triggers NOT bound — registry assigns super+shift+[/] to tab.previous/next; Ghostty bracket split-cycle has no hoxay equivalent; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -559,11 +543,9 @@
         "super+shift+enter"
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "pane.zoom RPC + context-menu Zoom reachable both legs (Electron workspace.tsx:198-202; CPUI chrome/shell.rs:1858,2360 + host menu pane Zoom infra/host.rs:307)",
-        "no keyboard zoom chord in either leg",
-        "tracked as issue #1278 (app-level keyboard chord family)"
+        "issue #1278 / PR #1342: registry pane.zoom binds super+shift+Enter (macOS); all three legs dispatch -> pane.zoom RPC mode=Toggle; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
