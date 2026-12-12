@@ -1370,7 +1370,7 @@
                         0,
                         0,
                         0,
-                        20
+                        "$pane-grid-inset"
                       ],
                       "descendants": {
                         "TdUiN/CMzVu": {
@@ -1820,7 +1820,7 @@
                       "height": 52,
                       "padding": [
                         0,
-                        20,
+                        "$pane-grid-inset",
                         0,
                         130
                       ],
@@ -27778,7 +27778,7 @@
                               "gap": 12,
                               "padding": [
                                 0,
-                                20
+                                "$pane-grid-inset"
                               ],
                               "alignItems": "center",
                               "children": [
@@ -28145,7 +28145,7 @@
                                     "layout": "single"
                                   },
                                   "gap": 8,
-                                  "padding": 8,
+                                  "padding": "$pane-grid-inset",
                                   "children": [
                                     {
                                       "id": "x8XsXz",
@@ -28224,7 +28224,7 @@
                                     "layout": "split-right"
                                   },
                                   "gap": 8,
-                                  "padding": 8,
+                                  "padding": "$pane-grid-inset",
                                   "children": [
                                     {
                                       "id": "SpnBl",
@@ -28322,7 +28322,7 @@
                                     "layout": "split-down"
                                   },
                                   "gap": 8,
-                                  "padding": 8,
+                                  "padding": "$pane-grid-inset",
                                   "children": [
                                     {
                                       "type": "frame",
@@ -28431,7 +28431,7 @@
                                     "layout": "three"
                                   },
                                   "gap": 8,
-                                  "padding": 8,
+                                  "padding": "$pane-grid-inset",
                                   "children": [
                                     {
                                       "id": "aszdI",
@@ -28559,7 +28559,7 @@
                                     "layout": "zoomed"
                                   },
                                   "gap": 8,
-                                  "padding": 8,
+                                  "padding": "$pane-grid-inset",
                                   "children": [
                                     {
                                       "id": "FQur1",
@@ -49734,7 +49734,7 @@
                                                         0,
                                                         0,
                                                         0,
-                                                        20
+                                                        "$pane-grid-inset"
                                                       ],
                                                       "descendants": {
                                                         "TdUiN/CMzVu": {
@@ -49928,7 +49928,7 @@
                                                         0,
                                                         0,
                                                         0,
-                                                        20
+                                                        "$pane-grid-inset"
                                                       ],
                                                       "descendants": {
                                                         "TdUiN/CMzVu": {
@@ -50162,7 +50162,7 @@
                                                         0,
                                                         0,
                                                         0,
-                                                        20
+                                                        "$pane-grid-inset"
                                                       ],
                                                       "descendants": {
                                                         "TdUiN/CMzVu": {
@@ -50335,7 +50335,7 @@
                                                         0,
                                                         0,
                                                         0,
-                                                        20
+                                                        "$pane-grid-inset"
                                                       ],
                                                       "descendants": {
                                                         "TdUiN/CMzVu": {
@@ -50506,7 +50506,7 @@
                                                       "height": 40,
                                                       "padding": [
                                                         0,
-                                                        20
+                                                        "$pane-grid-inset"
                                                       ],
                                                       "descendants": {
                                                         "TdUiN/CMzVu": {
@@ -50671,7 +50671,7 @@
                                                       "height": 40,
                                                       "padding": [
                                                         0,
-                                                        20
+                                                        "$pane-grid-inset"
                                                       ],
                                                       "descendants": {
                                                         "TdUiN/CMzVu": {
@@ -54806,6 +54806,10 @@
           }
         }
       ]
+    },
+    "pane-grid-inset": {
+      "type": "number",
+      "value": 8
     }
   },
   "fileToken": "89df12cb-f615-49ce-bce6-b14523526b64"
