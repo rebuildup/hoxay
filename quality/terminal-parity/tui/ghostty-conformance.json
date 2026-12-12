@@ -352,9 +352,11 @@
         "super+shift+["
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "PARTIAL",
       "evidence": [
-        "hoxay tab model is workspace tabs driven by herdr; keyboard tab cycling not confirmed"
+        "tab switching reachable: TabStrip click -> tab.focus RPC both legs (Electron src/shell/chrome/TabStrip.tsx:203-212,286; CPUI crates/ui-cpui/src/chrome/shell.rs:2968)",
+        "no keyboard tab-cycling chord in either leg: CPUI chrome/shortcuts.rs declares only palette/sidebar/pane-focus/find; Electron globals are cmd+k / cmd+b / pane-focus / find only (src/App.tsx:113-119, AppShell.tsx:139-148, workspace.tsx:331-340, terminal.tsx:558-559)",
+        "native_verdict stays NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -365,9 +367,10 @@
         "super+shift+]"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "PARTIAL",
       "evidence": [
-        "same as previous_tab"
+        "same reachable surface as previous_tab: click -> tab.focus RPC; no keyboard chord",
+        "ctrl+tab / super+shift+] have no binding path in either leg"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -378,9 +381,10 @@
         "super+1..8"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "PARTIAL",
       "evidence": [
-        "direct tab jumps not confirmed in cpui chrome"
+        "no indexed/direct tab-jump path: TabStrip click + tab.focus RPC only; super+digit_N unreachable in both legs",
+        "cpui palette lists workspaces/settings/panels only, no tab actions (theme/palette.rs:127-192)"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -390,8 +394,10 @@
         "super+9"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
-      "evidence": [],
+      "cpui_status": "PARTIAL",
+      "evidence": [
+        "no last-tab jump path; same tab.switch surface as goto_tab"
+      ],
       "native_verdict": "NOT_RUN"
     },
     {
@@ -400,9 +406,10 @@
         "super+t"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "PARTIAL",
       "evidence": [
-        "hoxay tabs are herdr tabs; keyboard new-tab chord not confirmed"
+        "tab.create reachable via trailing '+' button both legs (Electron TabStrip.tsx:332-335; CPUI chrome/shell.rs:3033-3038 header_icon_button)",
+        "no keyboard new-tab chord in either leg"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -412,8 +419,11 @@
         "super+alt+w"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
-      "evidence": [],
+      "cpui_status": "PARTIAL",
+      "evidence": [
+        "tab.close reachable via per-tab x + context menu both legs (Electron TabStrip.tsx:246-249,321-324; CPUI chrome/shell.rs:1991-1997,2227)",
+        "no keyboard close-tab chord in either leg"
+      ],
       "native_verdict": "NOT_RUN"
     },
     {
@@ -422,8 +432,11 @@
         "super+w"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
-      "evidence": [],
+      "cpui_status": "PARTIAL",
+      "evidence": [
+        "Ghostty close_surface closes the current surface (tab); hoxay equivalent is tab.close via x/context menu (same evidence as close_tab)",
+        "no keyboard path"
+      ],
       "native_verdict": "NOT_RUN"
     },
     {
@@ -432,8 +445,11 @@
         "super+shift+w"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
-      "evidence": [],
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "OS window scope: hoxay is a single-window session client; window close is provided by the OS window chrome, not an in-app action",
+        "Electron desktop/main.ts has no custom window-close handling beyond standard BrowserWindow lifecycle"
+      ],
       "native_verdict": "NOT_RUN"
     },
     {
@@ -442,8 +458,10 @@
         "super+alt+shift+w"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
-      "evidence": [],
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "OS window scope; no multi-window model in hoxay"
+      ],
       "native_verdict": "NOT_RUN"
     },
     {
@@ -452,8 +470,10 @@
         "super+n"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
-      "evidence": [],
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "hoxay has no multi-window model: one window hosts all machines/workspaces; Ghostty new_window (Surface.zig:4948-4951 parent-surface spawn) has no counterpart and none is required by the product model"
+      ],
       "native_verdict": "NOT_RUN"
     },
     {
@@ -463,9 +483,10 @@
         "super+shift+d"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "PARTIAL",
       "evidence": [
-        "hoxay pane split is a herdr operation; keyboard chord not confirmed"
+        "pane.split RPC + context-menu 'Split right/down' reachable both legs (Electron src/shell/canvas/workspace.tsx:173-190; CPUI chrome/shell.rs:1569,1795-1806,2343-2348)",
+        "no keyboard split chord in either leg"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -489,9 +510,13 @@
         "super+ctrl+arrow_*"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "MISSING",
       "evidence": [
-        "pane resize keyboard chords not confirmed"
+        "pane.resize is declared in shared/protocol.ts:619 and crates/protocol-codec/src/lib.rs:47 but has ZERO callers in either leg",
+        "no pane divider drag affordance (only sidebar/right-panel resize rails exist: chrome/shell.rs:3548,3634)",
+        "herdr TUI resize mode (prefix+r + hjkl -> Method::PaneResize, herdr src/client/shell/input.rs:1042-1068) has no hoxay equivalent; backend PaneResize exists (herdr src/api/schema.rs:167) — defect, see filed issue",
+        "native_verdict NOT_RUN",
+        "tracked as issue #1264"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -501,8 +526,12 @@
         "super+ctrl+="
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
-      "evidence": [],
+      "cpui_status": "MISSING",
+      "evidence": [
+        "no equalize/balance path in either leg; no herdr equalize RPC (would need N x pane.resize, itself uncalled)",
+        "same defect class as resize_split",
+        "tracked as issue #1264"
+      ],
       "native_verdict": "NOT_RUN"
     },
     {
@@ -511,9 +540,10 @@
         "super+shift+enter"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "PARTIAL",
       "evidence": [
-        "herdr has its own zoom action; keyboard chord parity not confirmed"
+        "pane.zoom RPC + context-menu Zoom reachable both legs (Electron workspace.tsx:198-202; CPUI chrome/shell.rs:1858,2360 + host menu pane Zoom infra/host.rs:307)",
+        "no keyboard zoom chord in either leg"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -524,9 +554,9 @@
         "super+ctrl+f"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "NOT_APPLICABLE",
       "evidence": [
-        "window fullscreen is OS/window-manager scope; not confirmed"
+        "OS/window-manager scope: standard fullscreen is provided by the platform; Electron tracks state only to restore traffic-light inset (desktop/main.ts:466-472,626-628)"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -536,9 +566,9 @@
         "super+q"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "NOT_APPLICABLE",
       "evidence": [
-        "app quit chord not confirmed"
+        "OS/app-quit scope: cmd+Q / window close are platform-provided; desktop/main.ts has standard will-quit/before-quit lifecycle only"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -589,9 +619,9 @@
         "super+z"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "NOT_APPLICABLE",
       "evidence": [
-        "Ghostty undo semantics target surface text history; applicability to a pty terminal unverified"
+        "Ghostty forwards surface-target undo to app.performAction (ghostty@83fb9562 src/Surface.zig:4955-4960) — app-level text-editing undo; a PTY terminal surface owns no editable text history, so no hoxay counterpart is required"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -601,9 +631,9 @@
         "super+shift+z"
       ],
       "scope": "app",
-      "cpui_status": "NOT_ADJUDICATED",
+      "cpui_status": "NOT_APPLICABLE",
       "evidence": [
-        "same as undo"
+        "same dispatch as undo (Surface.zig:4961-4966)"
       ],
       "native_verdict": "NOT_RUN"
     }

@@ -98,6 +98,204 @@ NAVIGATE_FIELDS = {
 
 PARAMETERIZED = ["SwitchWorkspace", "SwitchTab", "FocusAgent"]
 
+# Dispatch table derived from pinned herdr source. Every KeybindAction
+# reaches ClientShellState::record_binding (src/client/shell/actions.rs:4)
+# which dispatches in this order:
+#   1. special-cased arms (actions.rs:10-179): mode transitions, overlays,
+#      local chrome state, confirm requests, worktree flow
+#   2. handle_endpoint_navigation (endpoint_navigation.rs:103-226) when
+#      multi_endpoint_active: cross-endpoint workspace/agent cycling
+#   3. endpoint_method_for_action (actions.rs:861-1119): snapshot-relative
+#      Method::* RPC selection; None falls through to
+#      ClientShellAction::Keybind(action) (actions.rs:179)
+# Delivery paths into record_binding (src/client/shell/input.rs):
+#   - Terminal mode: resolve_direct_binding -> record_binding (:674-676);
+#     only fires for bindings configured WITHOUT the prefix dispatch
+#     class. All upstream defaults are prefix-class, so Terminal delivery
+#     requires user-configured direct bindings.
+#   - Prefix mode: resolve_prefix_binding -> record_binding (:705-709).
+#   - Navigate mode: route_navigate_key re-resolves prefix-dispatch
+#     bindings (:897-929) after its own direct keys; FocusPane* variants
+#     are filtered from that path (:902-910) but reachable through the
+#     dedicated navigate pane bindings (:872-895). Digit keys synthesize
+#     SwitchWorkspace (:811-832); Tab/BackTab synthesize CyclePane*
+#     (:834-851); arrows synthesize FocusPaneLeft/Right (:852-867).
+#   - Resize mode: hjkl/arrows synthesize ResizePane* -> record_binding
+#     (:1058-1068); the mode exits on Esc/Enter/prefix (:1042-1056).
+#   - Copy mode and overlays do NOT route KeybindAction; they own
+#     separate key handlers (copy_mode.rs, overlay_input.rs).
+#
+# value: (handler, evidence, effect, classification)
+DISPATCH = {
+    "Detach": ("session_detach", "src/client/shell/actions.rs:10-12",
+               "outcome.detach=true; client detaches from the endpoint",
+               "SESSION_CONTROL"),
+    "ToggleSidebar": ("chrome_toggle", "src/client/shell/actions.rs:13-21",
+                      "flips sidebar_collapsed, marks manual, persists chrome prefs",
+                      "CLIENT_STATE"),
+    "NewWorktree": ("worktree_action", "src/client/shell/actions.rs:37-45",
+                    "begin_worktree_action -> worktree overlay flow",
+                    "OVERLAY_FLOW"),
+    "OpenWorktree": ("worktree_action", "src/client/shell/actions.rs:37-45",
+                     "begin_worktree_action -> worktree overlay flow",
+                     "OVERLAY_FLOW"),
+    "RemoveWorktree": ("worktree_action", "src/client/shell/actions.rs:37-45",
+                       "begin_worktree_action -> worktree overlay flow",
+                       "OVERLAY_FLOW"),
+    "OpenNavigator": ("navigator_overlay", "src/client/shell/actions.rs:46-50",
+                      "open_navigator_overlay()",
+                      "OVERLAY_OPEN"),
+    "Help": ("help_overlay", "src/client/shell/actions.rs:51-59",
+             "installs ClientShellOverlay::Help with a TextEditor query",
+             "OVERLAY_OPEN"),
+    "Settings": ("settings_overlay", "src/client/shell/actions.rs:60-64",
+                 "open_settings_overlay()",
+                 "OVERLAY_OPEN"),
+    "OpenNotificationTarget": ("notification_target", "src/client/shell/actions.rs:65-68",
+                               "focus_visible_notification(outcome)",
+                               "NAVIGATION"),
+    "ReloadConfig": ("reload_config", "src/client/shell/actions.rs:69-82",
+                     "ServerReloadConfig RPC + reload_client_config + repaint/resize",
+                     "ENDPOINT_METHOD"),
+    "NewWorkspace": ("new_workspace", "src/client/shell/actions.rs:83-102",
+                     "open_new_workspace_overlay() when prompt_new_workspace_name, else WorkspaceCreate RPC",
+                     "WORKSPACE_OP"),
+    "RenameWorkspace": ("rename_workspace", "src/client/shell/actions.rs:23-36,103-107",
+                        "open_rename_workspace_overlay(); rejected while workspace_preview_action_blocked",
+                        "WORKSPACE_OP"),
+    "CloseWorkspace": ("close_workspace_request", "src/client/shell/actions.rs:108-114",
+                       "request_workspace_close(workspace_id) confirm flow",
+                       "ENDPOINT_REQUEST"),
+    "ClosePane": ("close_pane_request", "src/client/shell/actions.rs:115-124",
+                  "request_pane_close(focused_pane_id) confirm flow",
+                  "ENDPOINT_REQUEST"),
+    "CloseTab": ("close_tab_request", "src/client/shell/actions.rs:125-134",
+                 "request_tab_close(focused_tab_id) confirm flow",
+                 "ENDPOINT_REQUEST"),
+    "NewTab": ("new_tab", "src/client/shell/actions.rs:135-140,1021-1029",
+               "open_new_tab_overlay() when prompt_new_tab_name, else TabCreate RPC",
+               "TAB_OP"),
+    "RenameTab": ("rename_tab", "src/client/shell/actions.rs:141-145",
+                  "open_rename_tab_overlay()",
+                  "OVERLAY_OPEN"),
+    "RenamePane": ("rename_pane", "src/client/shell/actions.rs:146-150",
+                   "open_rename_pane_overlay()",
+                   "OVERLAY_OPEN"),
+    "WorkspacePicker": ("workspace_picker_mode", "src/client/shell/actions.rs:151-160",
+                        "mode=Navigate; navigate_workspace_id=focused target",
+                        "MODE_TRANSITION"),
+    "EnterResizeMode": ("resize_mode", "src/client/shell/actions.rs:161-165",
+                        "mode=Resize",
+                        "MODE_TRANSITION"),
+    "CopyMode": ("copy_mode", "src/client/shell/actions.rs:166-171; src/client/shell/copy_mode.rs:12-100",
+                 "enter_copy_mode() -> mode=Copy for the focused pane",
+                 "MODE_TRANSITION"),
+    "SwitchWorkspace": ("workspace_focus_indexed", "src/client/shell/actions.rs:933-942; src/client/shell/input.rs:811-832,973-984",
+                        "WorkspaceFocus RPC on the indexed navigation entry; Navigate digits synthesize it",
+                        "WORKSPACE_OP"),
+    "PreviousWorkspace": ("workspace_cycle", "src/client/shell/endpoint_navigation.rs:112-165; src/client/shell/actions.rs:943-965",
+                          "cross-endpoint workspace cycle when multi_endpoint_active, else WorkspaceFocus wrap",
+                          "WORKSPACE_OP"),
+    "NextWorkspace": ("workspace_cycle", "src/client/shell/endpoint_navigation.rs:112-165; src/client/shell/actions.rs:943-965",
+                      "cross-endpoint workspace cycle when multi_endpoint_active, else WorkspaceFocus wrap",
+                      "WORKSPACE_OP"),
+    "SwitchTab": ("tab_focus_indexed", "src/client/shell/actions.rs:966-975; src/client/shell/input.rs:985-995",
+                  "TabFocus RPC on the indexed tab of the focused workspace",
+                  "TAB_OP"),
+    "PreviousTab": ("tab_focus_relative", "src/client/shell/actions.rs:976-993",
+                    "TabFocus wrap within the focused workspace",
+                    "TAB_OP"),
+    "NextTab": ("tab_focus_relative", "src/client/shell/actions.rs:976-993",
+                "TabFocus wrap within the focused workspace",
+                "TAB_OP"),
+    "MoveTabPrevious": ("tab_move", "src/client/shell/actions.rs:994-1020",
+                        "TabMove RPC reordering the focused tab",
+                        "TAB_OP"),
+    "MoveTabNext": ("tab_move", "src/client/shell/actions.rs:994-1020",
+                    "TabMove RPC reordering the focused tab",
+                    "TAB_OP"),
+    "FocusAgent": ("agent_focus", "src/client/shell/endpoint_navigation.rs:166-224; src/client/shell/actions.rs:893-901",
+                   "cross-endpoint agent cycle or PaneFocus on the indexed agent pane",
+                   "PANE_OP"),
+    "PreviousAgent": ("agent_cycle", "src/client/shell/endpoint_navigation.rs:166-224; src/client/shell/actions.rs:902-932",
+                      "cross-endpoint or in-snapshot agent pane cycle via PaneFocus",
+                      "PANE_OP"),
+    "NextAgent": ("agent_cycle", "src/client/shell/endpoint_navigation.rs:166-224; src/client/shell/actions.rs:902-932",
+                  "cross-endpoint or in-snapshot agent pane cycle via PaneFocus",
+                  "PANE_OP"),
+    "FocusPaneLeft": ("pane_focus_direction", "src/client/shell/actions.rs:1030-1038; src/client/shell/input.rs:852-895",
+                      "PaneFocusDirection RPC; Navigate arrows/hjkl synthesize it",
+                      "PANE_OP"),
+    "FocusPaneDown": ("pane_focus_direction", "src/client/shell/actions.rs:1030-1038; src/client/shell/input.rs:872-895",
+                      "PaneFocusDirection RPC; Navigate hjkl synthesize it",
+                      "PANE_OP"),
+    "FocusPaneUp": ("pane_focus_direction", "src/client/shell/actions.rs:1030-1038; src/client/shell/input.rs:872-895",
+                    "PaneFocusDirection RPC; Navigate hjkl synthesize it",
+                    "PANE_OP"),
+    "FocusPaneRight": ("pane_focus_direction", "src/client/shell/actions.rs:1030-1038; src/client/shell/input.rs:852-895",
+                       "PaneFocusDirection RPC; Navigate arrows/hjkl synthesize it",
+                       "PANE_OP"),
+    "SwapPaneLeft": ("pane_swap", "src/client/shell/actions.rs:1039-1047",
+                     "PaneSwap RPC with direction=Left",
+                     "PANE_OP"),
+    "SwapPaneDown": ("pane_swap", "src/client/shell/actions.rs:1039-1047",
+                     "PaneSwap RPC with direction=Down",
+                     "PANE_OP"),
+    "SwapPaneUp": ("pane_swap", "src/client/shell/actions.rs:1039-1047",
+                   "PaneSwap RPC with direction=Up",
+                   "PANE_OP"),
+    "SwapPaneRight": ("pane_swap", "src/client/shell/actions.rs:1039-1047",
+                      "PaneSwap RPC with direction=Right",
+                      "PANE_OP"),
+    "SplitVertical": ("pane_split", "src/client/shell/actions.rs:1048-1063",
+                      "PaneSplit RPC direction=Right, focus=true",
+                      "PANE_OP"),
+    "SplitHorizontal": ("pane_split", "src/client/shell/actions.rs:1048-1063",
+                        "PaneSplit RPC direction=Down, focus=true",
+                        "PANE_OP"),
+    "CyclePaneNext": ("pane_cycle", "src/client/shell/actions.rs:1064-1087; src/client/shell/input.rs:834-843",
+                      "PaneFocus next pane in the focused tab; Navigate Tab synthesizes it",
+                      "PANE_OP"),
+    "CyclePanePrevious": ("pane_cycle", "src/client/shell/actions.rs:1064-1087; src/client/shell/input.rs:844-851",
+                          "PaneFocus previous pane in the focused tab; Navigate BackTab synthesizes it",
+                          "PANE_OP"),
+    "LastPane": ("last_pane", "src/client/shell/actions.rs:1088-1098",
+                 "PaneFocus on previous_pane_id when still valid",
+                 "PANE_OP"),
+    "Zoom": ("pane_zoom", "src/client/shell/actions.rs:1099-1102",
+             "PaneZoom RPC mode=Toggle on the focused pane",
+             "PANE_OP"),
+    "ClearPane": ("pane_clear", "src/client/shell/actions.rs:1103-1105",
+                  "PaneClear RPC on the focused pane",
+                  "PANE_OP"),
+    "EditScrollback": ("pane_edit_scrollback", "src/client/shell/actions.rs:1106-1108",
+                       "PaneEditScrollback RPC on the focused pane",
+                       "PANE_OP"),
+    "ResizePaneLeft": ("pane_resize", "src/client/shell/actions.rs:1109-1116; src/client/shell/input.rs:1058-1068",
+                       "PaneResize RPC direction=Left; Resize-mode hjkl/arrows synthesize it",
+                       "PANE_OP"),
+    "ResizePaneDown": ("pane_resize", "src/client/shell/actions.rs:1109-1116; src/client/shell/input.rs:1058-1068",
+                       "PaneResize RPC direction=Down; Resize-mode hjkl/arrows synthesize it",
+                       "PANE_OP"),
+    "ResizePaneUp": ("pane_resize", "src/client/shell/actions.rs:1109-1116; src/client/shell/input.rs:1058-1068",
+                     "PaneResize RPC direction=Up; Resize-mode hjkl/arrows synthesize it",
+                     "PANE_OP"),
+    "ResizePaneRight": ("pane_resize", "src/client/shell/actions.rs:1109-1116; src/client/shell/input.rs:1058-1068",
+                        "PaneResize RPC direction=Right; Resize-mode hjkl/arrows synthesize it",
+                        "PANE_OP"),
+}
+
+# Modes whose input routers can deliver a KeybindAction to
+# record_binding. Terminal delivery requires a configured direct
+# (non-prefix) binding; all upstream defaults are prefix-class.
+# Copy mode and overlays own separate key handlers and never reach
+# record_binding.
+BASE_MODES = ["Terminal", "Prefix", "Navigate"]
+MODE_EXTRAS = {
+    "ResizePaneLeft": ["Resize"], "ResizePaneDown": ["Resize"],
+    "ResizePaneUp": ["Resize"], "ResizePaneRight": ["Resize"],
+}
+
 
 def git(repo, *args):
     return subprocess.run(
@@ -166,15 +364,25 @@ def main():
     for v in variants:
         name = v["name"]
         base = re.sub(r"\(.*", "", name)
+        dispatch = DISPATCH.get(base)
+        if dispatch is None:
+            raise ValueError(f"no dispatch evidence for KeybindAction::{base}")
+        handler, evidence, effect, classification = dispatch
         entry = {
             "id": f"herdr.action.{name}",
             "variant": name,
             "parameter": v["parameter"],
             "source": {"path": ENUM_PATH, "line": v["line"]},
-            "dispatch_evidence": "NOT_DERIVED",
+            "dispatch": {
+                "handler": handler,
+                "evidence": evidence,
+                "effect": effect,
+                "classification": classification,
+                "reachable_modes": BASE_MODES + MODE_EXTRAS.get(base, []),
+            },
             "default_binding": None,
             "binding_field": None,
-            "semantic_classification": "PENDING",
+            "semantic_classification": classification,
             "cpui_conformance": "NOT_ASSESSED",
         }
         # Match parameterized variants to their indexed config fields.
@@ -199,7 +407,17 @@ def main():
                    "enum_sha256": hashlib.sha256(enum_raw).hexdigest(),
                    "model_path": MODEL_PATH,
                    "model_sha256": hashlib.sha256(model_raw).hexdigest()},
-        "method": "Enumerate KeybindAction variants and KeysConfig default bindings from pinned herdr source. Default labels describe upstream defaults; effective bindings additionally depend on user config and binding-conflict resolution.",
+        "method": "Enumerate KeybindAction variants and KeysConfig default bindings from pinned herdr source, then attach per-variant dispatch evidence (record_binding handler, effect, reachable modes) derived from src/client/shell/actions.rs, endpoint_navigation.rs and input.rs at the same commit. Default labels describe upstream defaults; effective bindings additionally depend on user config and binding-conflict resolution. Copy-mode keys, overlay keys, custom commands (KeybindMatch::Command) and mouse input are separate surfaces not covered by this action list.",
+        "dispatch_model": {
+            "entry_point": "ClientShellState::record_binding (src/client/shell/actions.rs:4)",
+            "order": [
+                "special-cased arms actions.rs:10-179",
+                "handle_endpoint_navigation endpoint_navigation.rs:103-226 (multi_endpoint_active only)",
+                "endpoint_method_for_action actions.rs:861-1119 -> Method::* RPC",
+                "fallback ClientShellAction::Keybind(actions.rs:179) when the method map returns None",
+            ],
+            "delivery": "Terminal=direct bindings (user-configured; defaults are prefix-class), Prefix=prefix bindings, Navigate=prefix-dispatch re-resolution + synthesized keys, Resize=hjkl/arrows -> ResizePane* only; Copy mode and overlays never reach record_binding",
+        },
         "action_count": len(actions),
         "unmapped_fields": sorted(set(FIELD_TO_ACTION) - {a.get("binding_field")
                                                          for a in actions
