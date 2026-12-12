@@ -431,6 +431,10 @@ struct Mounted {
     bell_until: f64,
     /// Bell dot visible this frame — `paint` draws it.
     bell_on: bool,
+    /// Frame-clock ms deadline for the next cursor-blink phase flip —
+    /// armed by `pump.blink_arm_ms`, cleared by `blink_disarm` or a
+    /// fired toggle (the core re-arms while the cursor blinks).
+    blink_deadline_ms: Option<f64>,
     /// OSC 52 clipboard writes queued by the engine's
     /// `on_clipboard_write` — drained into `pending_clipboard`.
     clip_writes: Arc<Mutex<Vec<String>>>,
@@ -530,6 +534,9 @@ pub struct MountProbe {
     /// flight on the surface — distinguishes a live drag from a
     /// committed selection (issue #1181 diagnostics).
     pub drag_active: bool,
+    /// Armed cursor-blink deadline on the frame clock — `Some` while
+    /// the core keeps reporting `BlinkArm` (issue #1240 evidence).
+    pub blink_deadline_ms: Option<f64>,
 }
 
 /// The product terminal registry. Single-owner state like the rest of
@@ -1158,6 +1165,7 @@ impl TerminalHost {
                 bell_seen: 0,
                 bell_until: 0.0,
                 bell_on: false,
+                blink_deadline_ms: None,
                 clip_writes: parts.clip_writes,
                 ime_view: None,
                 ime_anchor: None,
@@ -1545,9 +1553,26 @@ impl TerminalHost {
         // 5. per-mount pump
         self.pending_requests.clear();
         let mut repaint = false;
+        let mut blink_wake_ms: Option<f64> = None;
         let pending_clip = Arc::clone(&self.pending_clipboard);
         for (pane_key, m) in self.mounts.iter_mut() {
             m.attach.sync();
+            // Cursor blink (DOM `blinkTimer` parity, issue #1240): a
+            // fired deadline flips the phase before this pass's tick
+            // renders it; the core re-arms `BlinkArm` while the
+            // cursor keeps blinking, so the cycle self-sustains.
+            if m
+                .blink_deadline_ms
+                .is_some_and(|deadline| now_ms >= deadline)
+            {
+                m.blink_deadline_ms = None;
+                if let Err(e) = m.attach.surface.blink_toggle() {
+                    m.last_surface_error = Some(e);
+                } else {
+                    m.paint_rev += 1;
+                    repaint = true;
+                }
+            }
             if let Err(e) = m.attach.surface.tick_frame(now_ms) {
                 m.last_surface_error = Some(e);
             }
@@ -1556,6 +1581,17 @@ impl TerminalHost {
                 m.paint_rev += 1;
             }
             repaint |= pump.repaint || pump.blink_arm_ms.is_some();
+            if let Some(delay_ms) = pump.blink_arm_ms {
+                m.blink_deadline_ms = Some(now_ms + f64::from(delay_ms));
+                blink_wake_ms = Some(
+                    blink_wake_ms.map_or(f64::from(delay_ms), |w| {
+                        w.min(f64::from(delay_ms))
+                    }),
+                );
+            }
+            if pump.blink_disarm {
+                m.blink_deadline_ms = None;
+            }
             // BEL → 900 ms dot (PaneTerminal `onBell` parity, #752):
             // each count delta re-arms the window; the dot is static
             // while lit, so only its edges need a repaint.
@@ -1668,6 +1704,12 @@ impl TerminalHost {
         }
         if repaint || link_changed {
             ui.request_repaint();
+        }
+        // Idle wake for the cursor-blink deadlines armed above — the
+        // display link stays paused between frames, so without this
+        // the phase would never flip while nothing else repaints.
+        if let Some(delay_ms) = blink_wake_ms {
+            ui.request_repaint_after(Duration::from_secs_f64(delay_ms / 1000.0));
         }
 
         // 6. clipboard drain
@@ -1926,6 +1968,7 @@ impl TerminalHost {
             link_regions_active: m.link_regions_active,
             capture: m.capture,
             drag_active: m.attach.surface.drag_active(),
+            blink_deadline_ms: m.blink_deadline_ms,
         })
     }
 
