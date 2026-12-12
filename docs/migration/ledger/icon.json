@@ -1029,6 +1029,30 @@
    ]
   },
   {
+   "electron": "ScrollText",
+   "lucide": "scroll-text",
+   "gpui": "crates/herdr-ui/src/icons/registry.rs",
+   "ui_icon": "UiIcon::ScrollText",
+   "asset": "icons/scroll-text.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/canvas/workspace.tsx"
+   ]
+  },
+  {
+   "electron": "ScrollTextIcon",
+   "lucide": "scroll-text",
+   "gpui": "crates/herdr-ui/src/icons/registry.rs",
+   "ui_icon": "UiIcon::ScrollText",
+   "asset": "icons/scroll-text.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/chrome/WorkspaceHeader.tsx"
+   ]
+  },
+  {
    "electron": "SendHorizontalIcon",
    "lucide": "send-horizontal",
    "gpui": "crates/herdr-ui/src/icons/registry.rs",

@@ -102,6 +102,7 @@ pub enum UiIcon {
     Minus,
     Power,
     RefreshCw,
+    ScrollText,
     Send,
     SendHorizontal,
     ShieldCheck,
@@ -202,6 +203,7 @@ impl UiIcon {
             UiIcon::Minus => "icons/minus.svg",
             UiIcon::Power => "icons/power.svg",
             UiIcon::RefreshCw => "icons/refresh-cw.svg",
+            UiIcon::ScrollText => "icons/scroll-text.svg",
             UiIcon::Send => "icons/send.svg",
             UiIcon::SendHorizontal => "icons/send-horizontal.svg",
             UiIcon::ShieldCheck => "icons/shield-check.svg",
@@ -327,6 +329,7 @@ pub(crate) fn ui_icon_svg(path: &str) -> Option<&'static [u8]> {
         "minus" => include_bytes!("../../assets/icons/actions/minus.svg"),
         "power" => include_bytes!("../../assets/icons/transport/power.svg"),
         "refresh-cw" => include_bytes!("../../assets/icons/actions/refresh-cw.svg"),
+        "scroll-text" => include_bytes!("../../assets/icons/data/scroll-text.svg"),
         "send" => include_bytes!("../../assets/icons/transport/send.svg"),
         "send-horizontal" => include_bytes!("../../assets/icons/horizontal/send.svg"),
         "shield-check" => include_bytes!("../../assets/icons/status/shield-check.svg"),
@@ -395,7 +398,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
 mod tests {
     use super::*;
 
-    const ALL: [UiIcon; 94] = [
+    const ALL: [UiIcon; 95] = [
         UiIcon::Monitor,
         UiIcon::Columns2,
         UiIcon::SquarePen,
@@ -483,6 +486,7 @@ mod tests {
         UiIcon::Minus,
         UiIcon::Power,
         UiIcon::RefreshCw,
+        UiIcon::ScrollText,
         UiIcon::Send,
         UiIcon::SendHorizontal,
         UiIcon::ShieldCheck,

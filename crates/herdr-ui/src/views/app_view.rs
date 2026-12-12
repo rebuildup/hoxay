@@ -8166,6 +8166,25 @@ impl AppView {
                 );
                 self.arm_refocus(true);
             }
+            ContextMenuAction::PaneEditScrollback { machine, pane_id } => {
+                // The server rejects `pane.edit_scrollback` for a
+                // non-focused pane (`stale_pane_target`), and the
+                // right-click menu acts on the clicked pane — focus it
+                // first. Frames go out in order on the bridge
+                // connection, matching the TS leg's focus-then-edit
+                // chain (issue #1280).
+                self.bridge_rpc_mut(
+                    &machine,
+                    "pane.focus",
+                    serde_json::json!({ "pane_id": pane_id }),
+                );
+                self.bridge_rpc_mut(
+                    &machine,
+                    "pane.edit_scrollback",
+                    serde_json::json!({ "pane_id": pane_id }),
+                );
+                self.arm_refocus(true);
+            }
             ContextMenuAction::RenamePane {
                 machine,
                 pane_id,
