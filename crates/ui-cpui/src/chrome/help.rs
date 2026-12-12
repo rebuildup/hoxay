@@ -1,8 +1,8 @@
-//! Keyboard-shortcut help overlay (issue #1287) — port of
-//! `src/lib/prefs/keybinds.ts` + `src/shell/overlays/HelpOverlay.tsx`
-//! for the CPUI shell. Lists exactly the chords this host dispatches
-//! (derived from [`crate::shortcuts`]) so the overlay can never
-//! advertise a binding that does not exist.
+//! Keyboard-shortcut help overlay (issue #1287) — projection of the
+//! canonical `shared/keybinds.json` registry (`keybinds` crate, the
+//! same file `src/lib/keybinds.ts` and the herdr-ui leg consume) onto
+//! the CPUI shell. Rows are derived, never hand-listed, so the
+//! overlay can never advertise a chord this host does not dispatch.
 //!
 //! Rendering reuses the palette overlay mechanism (`ui.overlay`
 //! scrim + centered card) — same slice-D mechanism, same honesty
@@ -13,79 +13,15 @@ use cpui::{Key, Ui};
 
 use crate::components::overlay::{aria_row, surface as aria_surface};
 
-/// One help row — `KeybindEntry` from `keybinds.ts`.
-#[derive(Clone, Debug, PartialEq)]
-pub struct HelpEntry {
-    pub id: &'static str,
-    pub group: &'static str,
-    pub label: &'static str,
-    /// Platform-resolved chord label ("⌘K", "⌥⌘B", "⌘F").
-    pub chord: String,
-    /// Extra match terms for the filter.
-    pub keywords: &'static str,
-}
-
-/// `keybindEntries()` — the effective app chords for this build.
-/// Entries that only exist on one OS are omitted elsewhere, same rule
-/// as `sidebar_hint()`.
-pub fn help_entries() -> Vec<HelpEntry> {
-    let mut entries = vec![
-        HelpEntry {
-            id: "palette",
-            group: "General",
-            label: "Command palette",
-            // `palette_chord` accepts Meta **or** Ctrl on every
-            // platform; the label names the platform-primary chord.
-            chord: if crate::shortcuts::is_mac() {
-                "⌘K".to_string()
-            } else {
-                "Ctrl+K".to_string()
-            },
-            keywords: "commands search actions",
-        },
-        HelpEntry {
-            id: "help",
-            group: "General",
-            label: "Keyboard shortcuts",
-            chord: crate::shortcuts::help_hint().to_string(),
-            keywords: "help keys shortcuts overlay",
-        },
-        HelpEntry {
-            id: "pane-focus",
-            group: "Panes",
-            label: "Focus pane in a direction",
-            chord: format!(
-                "{} {} {} {}",
-                crate::shortcuts::pane_focus_hint("left"),
-                crate::shortcuts::pane_focus_hint("right"),
-                crate::shortcuts::pane_focus_hint("up"),
-                crate::shortcuts::pane_focus_hint("down"),
-            ),
-            keywords: "arrow focus move pane direction",
-        },
-        HelpEntry {
-            id: "pane-find",
-            group: "Panes",
-            label: "Find in pane",
-            chord: crate::shortcuts::find_hint().to_string(),
-            keywords: "search find text",
-        },
-    ];
-    if let Some(hint) = crate::shortcuts::sidebar_hint() {
-        entries.push(HelpEntry {
-            id: "sidebar",
-            group: "General",
-            label: "Toggle sidebar",
-            chord: hint.to_string(),
-            keywords: "sidebar navigation",
-        });
-    }
-    entries
-}
+/// One help row — `keybinds::HelpRow`, the Rust port of the
+/// Electron overlay's row shape.
+pub type HelpEntry = keybinds::HelpRow;
 
 /// `matches()` in HelpOverlay.tsx — case-insensitive substring over
-/// label + chord + keywords; empty query matches everything.
-fn entry_matches(entry: &HelpEntry, query: &str) -> bool {
+/// label + chord + keywords; empty query matches everything. The
+/// registry's `help_rows` already applies the same filter, so this
+/// remains only for callers holding a single row.
+pub fn entry_matches(entry: &HelpEntry, query: &str) -> bool {
     let q = query.trim().to_lowercase();
     if q.is_empty() {
         return true;
@@ -95,18 +31,17 @@ fn entry_matches(entry: &HelpEntry, query: &str) -> bool {
         || entry.keywords.to_lowercase().contains(&q)
 }
 
-/// Grouped, filtered entries in display order (empty groups dropped).
-pub fn help_groups(query: &str) -> Vec<(&'static str, Vec<HelpEntry>)> {
-    const ORDER: [&str; 3] = ["General", "Navigation", "Panes"];
-    let entries = help_entries();
-    ORDER
+/// Grouped, filtered entries in registry group order (empty groups
+/// dropped). The tuple's first element is the group's display label.
+pub fn help_groups(query: &str) -> Vec<(String, Vec<HelpEntry>)> {
+    let rows = keybinds::help_rows("ui-cpui", query);
+    keybinds::groups()
         .iter()
-        .map(|group| {
+        .map(|(_, label)| {
             (
-                *group,
-                entries
-                    .iter()
-                    .filter(|e| e.group == *group && entry_matches(e, query))
+                label.clone(),
+                rows.iter()
+                    .filter(|r| r.group_label == *label)
                     .cloned()
                     .collect::<Vec<_>>(),
             )
@@ -142,7 +77,7 @@ impl HelpState {
     }
 
     /// Filtered groups under the current query.
-    pub fn groups(&self) -> Vec<(&'static str, Vec<HelpEntry>)> {
+    pub fn groups(&self) -> Vec<(String, Vec<HelpEntry>)> {
         help_groups(&self.query)
     }
 
@@ -254,7 +189,7 @@ pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) {
                             .pt(8.0)
                             .pb(2.0)
                             .children(|ui| {
-                                ui.text(*group)
+                                ui.text(group.as_str())
                                     .text_sm()
                                     .text_color(theme.muted_foreground);
                             });
@@ -268,7 +203,7 @@ pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) {
                                 .items_center()
                                 .justify_between()
                                 .children(|ui| {
-                                    ui.text(entry.label).text_sm();
+                                    ui.text(entry.label.clone()).text_sm();
                                     ui.text(entry.chord.clone())
                                         .text_sm()
                                         .text_color(theme.muted_foreground);
@@ -303,33 +238,62 @@ mod tests {
     use super::*;
     use crate::shortcuts;
 
+    fn all_entries() -> Vec<HelpEntry> {
+        help_groups("")
+            .iter()
+            .flat_map(|(_, items)| items.iter().cloned())
+            .collect()
+    }
+
     #[test]
     fn entries_cover_groups_with_unique_ids() {
-        let entries = help_entries();
+        let entries = all_entries();
+        assert!(!entries.is_empty());
         let mut ids = std::collections::HashSet::new();
         for e in &entries {
-            assert!(ids.insert(e.id), "duplicate help id {}", e.id);
+            assert!(ids.insert(e.id.clone()), "duplicate help id {}", e.id);
             assert!(!e.label.is_empty());
             assert!(!e.chord.is_empty());
         }
-        assert!(entries.iter().any(|e| e.group == "General"));
-        assert!(entries.iter().any(|e| e.group == "Panes"));
+        assert!(entries.iter().any(|e| e.group == "general"));
+        assert!(entries.iter().any(|e| e.group == "panes"));
+    }
+
+    #[test]
+    fn leg_gated_actions_match_the_registry_contract() {
+        let entries = all_entries();
+        let ids: Vec<&str> = entries.iter().map(|e| e.id.as_str()).collect();
+        for expected in [
+            "app.palette",
+            "app.help",
+            "app.sidebar",
+            "pane.focus_direction",
+            "pane.find",
+        ] {
+            assert!(ids.contains(&expected), "missing {expected}");
+        }
+        // Not dispatched on this leg -> never advertised.
+        assert!(!ids.contains(&"app.right_panel"));
+        assert!(!ids.contains(&"settings.search"));
     }
 
     #[test]
     fn sidebar_entry_is_macos_only() {
-        let has_sidebar = help_entries().iter().any(|e| e.id == "sidebar");
-        assert_eq!(has_sidebar, shortcuts::sidebar_hint().is_some());
+        let has_sidebar = all_entries().iter().any(|e| e.id == "app.sidebar");
+        assert_eq!(has_sidebar, shortcuts::is_mac());
     }
 
     #[test]
     fn filter_matches_label_chord_and_keywords() {
-        let e = help_entries()
+        let e = all_entries()
             .into_iter()
-            .find(|e| e.id == "pane-find")
+            .find(|e| e.id == "pane.find")
             .unwrap();
         assert!(entry_matches(&e, "find"));
-        assert!(entry_matches(&e, shortcuts::find_hint()));
+        assert!(entry_matches(
+            &e,
+            &crate::shortcuts::find_hint().unwrap_or_default()
+        ));
         assert!(entry_matches(&e, "text"));
         assert!(!entry_matches(&e, "xyzzy"));
         assert!(entry_matches(&e, "  "));

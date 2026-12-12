@@ -30,6 +30,7 @@ import {
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref, type RefObject } from "react";
 
 import { cn } from "~/lib/prefs/shared.ts";
+import { matchKeybind } from "~/lib/keybinds.ts";
 import { useNativeTitlebarHeight } from "~/lib/desktop/controlsOverlay.ts";
 import { StatusBadge, type StatusBadgeStatus } from "~/components/ui/feedback/status-badge.tsx";
 import { Button } from "~/components/ui/actions/button.tsx";
@@ -1160,7 +1161,9 @@ export function SettingsModal() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "/") return;
+      // `settings.search` resolves through the canonical registry
+      // (shared/keybinds.json, #1287) — bare "/" focuses the search.
+      if (matchKeybind(event, "settings")?.action.id !== "settings.search") return;
       const target = event.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
       event.preventDefault();

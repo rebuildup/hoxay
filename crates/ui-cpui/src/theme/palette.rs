@@ -183,7 +183,7 @@ impl PaletteState {
         actions.push(PaletteAction {
             label: "Keyboard shortcuts".to_string(),
             keywords: "help keys shortcuts overlay bindings".to_string(),
-            hint: crate::shortcuts::help_hint().to_string(),
+            hint: crate::shortcuts::help_hint().unwrap_or_default(),
             run: PaletteRun::Help,
         });
         // Right-panel surfaces — every kind `for_kind` can construct

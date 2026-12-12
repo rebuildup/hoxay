@@ -21,16 +21,7 @@ import {
   CommandShortcut,
 } from "~/components/ui/overlays/command.tsx";
 import { Kbd, KbdGroup } from "~/components/ui/fields/kbd.tsx";
-import { keybindEntries, keybindGroups } from "~/lib/prefs/keybinds.ts";
-import type { KeybindEntry } from "~/lib/prefs/keybinds.ts";
-
-function matches(entry: KeybindEntry, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return [entry.label, entry.chord, entry.keywords].some((s) =>
-    s.toLowerCase().includes(q),
-  );
-}
+import { helpRows, KEYBIND_GROUPS, type HelpRow } from "~/lib/keybinds.ts";
 
 export function HelpOverlay({
   open,
@@ -58,10 +49,11 @@ export function HelpOverlay({
   }, [open, onOpenChange]);
 
   const groups = useMemo(() => {
-    const entries = keybindEntries().filter((e) => matches(e, query));
-    return keybindGroups()
-      .map((g) => ({ ...g, items: g.items.filter((e) => entries.includes(e)) }))
-      .filter((g) => g.items.length > 0);
+    const rows = helpRows("electron", query);
+    return KEYBIND_GROUPS.map((g) => ({
+      name: g.label,
+      items: rows.filter((r: HelpRow) => r.group === g.id),
+    })).filter((g) => g.items.length > 0);
   }, [query]);
 
   return (

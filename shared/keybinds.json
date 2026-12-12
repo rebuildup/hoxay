@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "comment": "Canonical effective app-keybinding registry (#1287/#1278/#1279). Single source for dispatch predicates, help-overlay rows and palette hints on every leg (Electron src/, herdr-ui GPUI, ui-cpui). Terminal-encoder chords live in the surface core (surfaceChord), not here. `legs` records where dispatch actually exists today — an action must never be advertised on a leg that cannot reach it. Modifier semantics: absent key = unconstrained; `mod` = platform-resolved (meta on macOS, ctrl elsewhere); `ctrlOrMeta` = ctrl OR meta (the palette exception); `os` gates a trigger to macos|other. `keyArgs` maps a trigger key to the handler argument (e.g. arrow -> direction). `status` reserves unbound/disabled/conflicting for #1279 user bindings.",
+  "groups": [
+    { "id": "general", "label": "General" },
+    { "id": "navigation", "label": "Navigation" },
+    { "id": "panes", "label": "Panes" },
+    { "id": "settings", "label": "Settings" }
+  ],
+  "actions": [
+    {
+      "id": "app.palette",
+      "label": "Command palette",
+      "group": "general",
+      "keywords": "commands search actions",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "k", "mods": { "ctrlOrMeta": true } }
+          ],
+          "hint": { "mac": "⌘K", "other": "Ctrl+K" }
+        }
+      ]
+    },
+    {
+      "id": "app.help",
+      "label": "Keyboard shortcuts",
+      "group": "general",
+      "keywords": "help keys shortcuts overlay",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "/", "mods": { "mod": true, "alt": false } }
+          ],
+          "hint": { "mac": "⌘/", "other": "Ctrl+/" }
+        }
+      ]
+    },
+    {
+      "id": "app.sidebar",
+      "label": "Toggle sidebar",
+      "group": "general",
+      "keywords": "sidebar navigation",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "b", "os": "macos", "mods": { "meta": true, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘B", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "app.right_panel",
+      "label": "Toggle right panel",
+      "group": "general",
+      "keywords": "panel plugins dock",
+      "context": "global",
+      "legs": ["herdr-ui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "b", "mods": { "mod": true, "alt": true, "shift": false } }
+          ],
+          "hint": { "mac": "⌥⌘B", "other": "Ctrl+Alt+B" }
+        }
+      ]
+    },
+    {
+      "id": "pane.focus_direction",
+      "label": "Focus pane in a direction",
+      "group": "panes",
+      "keywords": "arrow focus move pane direction",
+      "context": "canvas",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "keyArgs": {
+            "ArrowLeft": "left",
+            "ArrowRight": "right",
+            "ArrowUp": "up",
+            "ArrowDown": "down"
+          },
+          "triggers": [
+            { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false } },
+            { "os": "other", "mods": { "ctrl": true, "alt": true, "meta": false } }
+          ],
+          "hint": { "mac": "⌘← ⌘→ ⌘↑ ⌘↓", "other": "Ctrl+Alt+← Ctrl+Alt+→ Ctrl+Alt+↑ Ctrl+Alt+↓" }
+        }
+      ]
+    },
+    {
+      "id": "pane.find",
+      "label": "Find in pane",
+      "group": "panes",
+      "keywords": "search find text",
+      "context": "pane",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "f", "mods": { "meta": true, "ctrl": false, "alt": false } },
+            { "key": "f", "mods": { "ctrl": true, "shift": true, "alt": false, "meta": false } }
+          ],
+          "hint": { "mac": "⌘F", "other": "Ctrl+Shift+F" }
+        }
+      ]
+    },
+    {
+      "id": "settings.search",
+      "label": "Search settings",
+      "group": "settings",
+      "keywords": "settings find",
+      "context": "settings",
+      "legs": ["electron", "herdr-ui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "/", "mods": { "ctrl": false, "alt": false, "meta": false } }
+          ],
+          "hint": { "mac": "/", "other": "/" }
+        }
+      ]
+    }
+  ]
+}

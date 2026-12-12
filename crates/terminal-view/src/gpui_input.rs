@@ -107,20 +107,25 @@ pub fn key_input(keystroke: &Keystroke, is_held: bool, is_composing: bool) -> Ke
     }
 }
 
-/// Pane-find chord (issue #750) — the `PaneTerminal.tsx` `onFindKey`
-/// predicate ported to GPUI modifiers: `meta+f` without ctrl/alt, or
-/// `ctrl+shift+f` without meta/alt. Platform-agnostic exactly like the
-/// DOM check — both halves match on every OS (⌘⇧F also fires the meta
-/// branch since shift is unconstrained there). The view swallows the
-/// chord so it never reaches the pty; the shell layer owns the find
-/// bar UI. Keep in sync with `herdr_ui::shortcuts::find_chord`, which
-/// expresses the same predicate over the shell's `Mods` type.
+/// Pane-find chord (issue #750) — resolved through the canonical
+/// `shared/keybinds.json` registry (`pane.find`, leg `herdr-ui`) so
+/// the surface swallow and the shell dispatch can never diverge. The
+/// view swallows the chord so it never reaches the pty; the shell
+/// layer owns the find bar UI.
 pub fn is_find_chord(keystroke: &Keystroke) -> bool {
-    if !keystroke.key.eq_ignore_ascii_case("f") || keystroke.modifiers.alt {
-        return false;
-    }
     let m = &keystroke.modifiers;
-    (m.platform && !m.control) || (m.control && m.shift && !m.platform)
+    keybinds::matches_action(
+        "pane.find",
+        &dom_key(keystroke),
+        keybinds::KeyMods {
+            meta: m.platform,
+            ctrl: m.control,
+            alt: m.alt,
+            shift: m.shift,
+        },
+        "pane",
+        "herdr-ui",
+    )
 }
 
 /// GPUI mouse button → DOM `event.button` numbering (0 left, 1 middle,

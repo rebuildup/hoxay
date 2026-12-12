@@ -6,6 +6,7 @@ members = [
     "crates/herdr-bridge",
     "crates/herdr-parity-host",
     "crates/herdr-ui",
+    "crates/keybinds",
     "crates/protocol-codec",
     "crates/state-projections",
     "crates/terminal-core",
