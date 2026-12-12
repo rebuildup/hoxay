@@ -39,6 +39,13 @@ pub const RADIUS_FULL: f32 = 9999.0;
 /// (`VkInI` variants, `app-shell-layout.md` §4).
 pub const PANE_GRID_INSET_PX: f32 = 8.0;
 
+/// Pen `font-ui` / `font-mono` — CPUI typeface canonical
+/// (`pen-canonical.md` §3, ADR-0043). Registered on the product
+/// `cpui::Options` (`hoxay-cpui`); unresolvable families fall through
+/// to the platform chain per `FontSet` semantics.
+pub const FONT_UI: &str = "Inter";
+pub const FONT_MONO: &str = "JetBrains Mono";
+
 /// Resolved T3 tokens for one theme. Field names mirror the CSS custom
 /// properties they come from so the #914 Token axis can diff them
 /// mechanically.
