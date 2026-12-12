@@ -398,7 +398,7 @@
       "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "tracked as defect #1280 — pane.edit_scrollback RPC has no call site in either leg; no scrollback-editor surface"
+        "fix in review PR #1304 — 'Edit scrollback' items in the pane overflow + right-click menus dispatch pane.edit_scrollback on all legs; herdr's keys.edit_scrollback binding has no hoxay keybind surface yet (#1287 tracks the keybind registry); merge pending scope-state approval #1305"
       ],
       "native_verdict": "NOT_RUN"
     },
