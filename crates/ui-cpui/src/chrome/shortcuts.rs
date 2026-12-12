@@ -188,6 +188,23 @@ pub fn pane_focus_chord(key: KeyCode, mods: &Mods) -> Option<&'static str> {
     chord.then_some(direction)
 }
 
+/// `WorkspaceCanvas.tsx` last-pane chord (issue #1286):
+/// `matchShortcut(event, { key: "`", mod: true })` — Meta on macOS,
+/// Ctrl elsewhere; shift/alt are unconstrained exactly like the DOM
+/// spec. Returns true only for the chord; callers still owe the
+/// editable-target and overlay guards before dispatching, and the
+/// no-op fall-through when no previous pane exists.
+pub fn last_pane_chord(key: KeyCode, mods: &Mods) -> bool {
+    if key != KeyCode::Char('`') {
+        return false;
+    }
+    if is_mac() {
+        mods.cmd
+    } else {
+        mods.ctrl
+    }
+}
+
 /// `PaneTerminal.tsx` find chord: `(meta && !ctrl && !alt && f) ||
 /// (ctrl && shift && !alt && !meta && f)`. The first branch leaves
 /// shift unconstrained (⌘⇧F fires), the second requires it — matching
@@ -227,6 +244,16 @@ pub fn pane_focus_hint(direction: &str) -> String {
         format!("⌘{arrow}")
     } else {
         format!("Ctrl+Alt+{arrow}")
+    }
+}
+
+/// Palette hint for the last-pane chord (`lastPaneShortcut` in
+/// `CommandMenu.tsx`): `⌘`` on macOS, `Ctrl+`` elsewhere.
+pub fn last_pane_hint() -> String {
+    if is_mac() {
+        "⌘`".to_string()
+    } else {
+        "Ctrl+`".to_string()
     }
 }
 

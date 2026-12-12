@@ -32,6 +32,7 @@ import { initConversations } from "./shell/plugins/agent/conversations.ts";
 import { initUsage } from "./shell/plugins/platform/usage.ts";
 import { initArtifacts } from "./shell/plugins/activity/artifacts.ts";
 import { initHandoffs } from "./shell/plugins/agent/handoffs.ts";
+import { initLastPaneTracking } from "./lib/pane/previousFocus.ts";
 import { initSessions } from "./shell/plugins/agent/sessions.ts";
 import { initControls } from "./shell/plugins/agent/controls.ts";
 import { initTextgen } from "./shell/plugins/platform/textgen.ts";
@@ -61,6 +62,7 @@ export default function App() {
     initUsage();
     initArtifacts();
     initHandoffs();
+    initLastPaneTracking();
     initSessions();
     initControls();
     initTextgen();

@@ -704,3 +704,33 @@ fn window_inactive_without_operator_is_a_noop() {
 
     session.close();
 }
+
+#[test]
+fn last_pane_tracks_the_pane_that_lost_focus() {
+    let fake = FakeHerdr::start();
+    fake.push_snapshot(snapshot());
+    let factory = Arc::new(FakeFactory::default());
+    let (session, _frames) = start_session(&fake, &factory, SnapshotDetail::Full);
+
+    // The initial snapshot seeds the focus baseline — nothing is
+    // "previous" until a real pane loses focus (herdr `state.rs`).
+    assert_eq!(session.last_pane(), None);
+
+    session.focus_changed(Some("p2"));
+    assert_eq!(session.last_pane().as_deref(), Some("p1"));
+
+    session.focus_changed(Some("p1"));
+    assert_eq!(session.last_pane().as_deref(), Some("p2"));
+
+    // A change to "no focus" still records the pane that lost it.
+    session.focus_changed(None);
+    assert_eq!(session.last_pane().as_deref(), Some("p1"));
+
+    // A null previous focus stores nothing — `last_pane` keeps its
+    // last recorded value, exactly like herdr's `previous_pane_id`
+    // (never cleared except on reconnect/boot).
+    session.focus_changed(Some("p2"));
+    assert_eq!(session.last_pane().as_deref(), Some("p1"));
+
+    session.close();
+}

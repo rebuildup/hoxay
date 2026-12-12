@@ -798,6 +798,26 @@ impl BridgeHost {
         // click, so mirror it exactly.
     }
 
+    /// Last-pane jump target (issue #1286) — herdr's `LastPane` guard:
+    /// the session-tracked `previous_pane_id` resolves against the live
+    /// snapshot and no-ops when it is still focused or no longer exists.
+    /// Returns `(workspace_id, pane_id)` for the
+    /// `select_workspace` + `focus_pane` jump.
+    pub fn last_pane_target(&self, machine: &str) -> Option<(String, String)> {
+        let pane_id = self.hub.last_pane(machine)?;
+        let snap = self.snapshots.get(machine)?;
+        if snap.focused_pane_id.as_deref() == Some(pane_id.as_str()) {
+            return None;
+        }
+        let pane = snap
+            .panes
+            .as_ref()?
+            .iter()
+            .find(|p| p.pane_id.as_deref() == Some(pane_id.as_str()))?;
+        let workspace_id = pane.workspace_id.clone()?;
+        Some((workspace_id, pane_id))
+    }
+
     /// Drain queued terminal-direction frames (attach stream data,
     /// mouse-capture flags, scroll reports, closes). Called once per
     /// poll tick by the view. The queue is bounded — see
