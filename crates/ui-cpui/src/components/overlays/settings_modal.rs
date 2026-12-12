@@ -64,7 +64,26 @@ struct FixtureProps {
     health: Option<HealthProps>,
     health_error: Option<String>,
     ghostty_engine: Option<String>,
+    config_reload: Option<ConfigReloadProps>,
     machine_dialog: Option<Value>,
+}
+
+/// `ConfigReloadState` (issue #1281) — `server.reload_config` probe
+/// state for the Diagnostics row.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct ConfigReloadProps {
+    loading: bool,
+    status: Option<String>,
+    diagnostics: Vec<String>,
+    error: Option<String>,
+}
+
+struct ConfigReloadState {
+    loading: bool,
+    status: Option<String>,
+    diagnostics: Vec<String>,
+    error: Option<String>,
 }
 
 /// Partial `TerminalSettings` — the fixture merges over
@@ -171,6 +190,7 @@ struct Settings {
     health: Option<HealthProps>,
     health_error: Option<String>,
     ghostty_engine: String,
+    config_reload: ConfigReloadState,
     machine_dialog: Option<Value>,
     settings_changed: bool,
 }
@@ -230,6 +250,16 @@ impl Settings {
             health: p.health,
             health_error: p.health_error,
             ghostty_engine: p.ghostty_engine.unwrap_or_else(|| "idle".to_string()),
+            config_reload: ConfigReloadState {
+                loading: p.config_reload.as_ref().map(|c| c.loading).unwrap_or(false),
+                status: p.config_reload.as_ref().and_then(|c| c.status.clone()),
+                diagnostics: p
+                    .config_reload
+                    .as_ref()
+                    .map(|c| c.diagnostics.clone())
+                    .unwrap_or_default(),
+                error: p.config_reload.as_ref().and_then(|c| c.error.clone()),
+            },
             machine_dialog: p.machine_dialog,
         }
     }
@@ -288,7 +318,7 @@ const POSITION_LABELS: [(&str, &str); 6] = [
 ];
 
 /// `SETTING_SEARCH` — `(anchor, label, section, terms)` verbatim.
-const SETTING_SEARCH: [(&str, &str, &str, &str); 18] = [
+const SETTING_SEARCH: [(&str, &str, &str, &str); 19] = [
     ("setting-launch-at-login", "Launch at login", "general", "startup boot open at login"),
     ("setting-confirm-close", "Confirm before closing workspace", "general", "close ask confirm panes"),
     ("setting-notification-position", "Notification position", "general", "toast notice corner position top right bottom left center"),
@@ -305,6 +335,7 @@ const SETTING_SEARCH: [(&str, &str, &str, &str); 18] = [
     ("setting-ghostty-engine", "Ghostty engine", "diagnostics", "wasm libghostty status"),
     ("setting-app-version", "App version", "diagnostics", "build version commit"),
     ("setting-motion-gate", "Motion visibility gate", "diagnostics", "animation spinner working motion visibility reduced report"),
+    ("setting-config-reload", "Reload herdr config", "diagnostics", "config reload server restart pick up changes"),
     ("setting-about-app", "hoxay", "about", "version about"),
     ("setting-license", "License", "about", "mit license notices"),
 ];
@@ -1160,6 +1191,70 @@ fn section_diagnostics(ui: &mut Ui<'_>, s: &Settings, cx: &mut MountCx) {
                         );
                     },
                 );
+                group_hairline(ui, cx.tokens);
+                // Reload herdr config (issue #1281) — badge mirrors the
+                // last `server.reload_config` report; diagnostics render
+                // under the row like the TS fixture.
+                let (reload_status, reload_text) = if s.config_reload.loading {
+                    ("neutral", "Reloading…".to_string())
+                } else if s.config_reload.error.is_some()
+                    || s.config_reload.status.as_deref() == Some("failed")
+                {
+                    ("error", "Error".to_string())
+                } else {
+                    match s.config_reload.status.as_deref() {
+                        Some("applied") => ("ok", "applied".to_string()),
+                        Some("partial") => ("warning", "partial".to_string()),
+                        Some(_) => ("error", s.config_reload.status.clone().unwrap_or_default()),
+                        None => ("neutral", "Idle".to_string()),
+                    }
+                };
+                settings_row(
+                    ui,
+                    "Reload herdr config",
+                    Some("Re-read herdr server configuration from disk and apply it live."),
+                    cx,
+                    |ui, cx| {
+                        ui.row().items_center().gap(8.0).children(|ui| {
+                            render_node(
+                                ui,
+                                &badge_node(reload_status, &reload_text),
+                                cx,
+                                false,
+                            );
+                            render_node(
+                                ui,
+                                &button_node(
+                                    "sm",
+                                    "ghost",
+                                    s.config_reload.loading,
+                                    None,
+                                    vec![text_node("Reload")],
+                                ),
+                                cx,
+                                false,
+                            );
+                        });
+                    },
+                );
+                if s.config_reload.error.is_some()
+                    || !s.config_reload.diagnostics.is_empty()
+                {
+                    group_hairline(ui, cx.tokens);
+                    let t = cx.tokens;
+                    ui.column()
+                        .px(16.0)
+                        .py(10.0)
+                        .gap(4.0)
+                        .children(|ui| {
+                            if let Some(error) = &s.config_reload.error {
+                                styled_text(ui, error, 12.0, t.destructive, None, false, false);
+                            }
+                            for line in s.config_reload.diagnostics.iter().take(6) {
+                                styled_text(ui, line, 12.0, t.muted_foreground, None, false, false);
+                            }
+                        });
+                }
             },
         );
     });
