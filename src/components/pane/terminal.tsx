@@ -33,6 +33,7 @@ import { registerTerminalScrollProbe } from "../../lib/desktop/uiState.ts";
 import { GhosttySession } from "../../lib/ghostty/session.ts";
 import { awaitingInput } from "../../lib/ghostty/input/awaiting.ts";
 import { AttachEgress, observeScrollTarget } from "../../lib/pane/operator.ts";
+import { isMacPlatform } from "../../lib/prefs/shortcuts.ts";
 import { deliverPanePaste } from "../../lib/clipboard/paste.ts";
 import { GhosttySurface } from "../../lib/ghostty/canvas/surface.ts";
 import { registerMemoryProbe, registerMemoryShedder } from "../../lib/memory/budget.ts";
@@ -376,6 +377,13 @@ export function PaneTerminal({
             if (target === info.offset) return;
             scrollViewportTo(target);
           },
+          // Keyboard scroll chords (issue #1255): same authoritative
+          // `pane.scroll` path — works on observe panes without
+          // promoting them.
+          onScrollViewport: (rows) => scrollViewportTo(rows),
+          // Ghostty's `super` chord table on macOS; the ctrl/shift table
+          // elsewhere — keyed on the *host* OS, not the wasm target.
+          isMac: isMacPlatform(),
           onResize: (cols, rows) => {
             sizeRef.current = { cols, rows };
             gridRef.current = { cols, rows };

@@ -80,6 +80,13 @@ pub enum SurfaceEffect {
     SelectionCommit { text: String },
     /// `onScroll` — rows above the bottom
     Scroll { rows: i64 },
+    /// host should move its authoritative viewport to `rows` rows above
+    /// the bottom — keyboard scroll chords (issue #1255). Unlike `Scroll`
+    /// (a notification emitted by engine-local `scroll_to`) and
+    /// `ScrollRequest` (relative edge auto-scroll), this is a *request*:
+    /// the host maps it onto `pane.scroll`/`terminal_scroll` exactly like
+    /// wheel gestures, so observe panes never scroll the local engine.
+    ScrollViewportRequest { rows: i64 },
     /// `onResize` — the cell grid changed
     Resize { cols: u32, rows: u32 },
     /// `onDead` — engine trapped or failed (first failure wins)
@@ -193,6 +200,46 @@ pub struct LinkRegion {
     pub row: i64,
     pub start_col: i64,
     pub end_col: i64,
+}
+
+/// `adjust_selection` directions — the Ghostty action's operand set
+/// (Surface.zig:5768, Selection.zig:414), used by the keyboard
+/// selection chords (issue #1255).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelectionAdjust {
+    Left,
+    Right,
+    Up,
+    Down,
+    PageUp,
+    PageDown,
+    /// `.home` — first live (screen) row, x=0
+    Home,
+    /// `.end` — last row with text on the screen, end-of-line
+    End,
+    BeginningOfLine,
+    EndOfLine,
+}
+
+/// A resolved Ghostty scroll/selection chord (issue #1255) — internal
+/// to [`SurfaceCore::key_down`]'s dispatch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SurfaceChord {
+    ScrollPage { up: bool },
+    /// `scroll_to_top` — oldest kept row
+    ScrollViewportTop,
+    /// `scroll_to_bottom` — live screen
+    ScrollViewportBottom,
+    /// `scroll_to_selection` — selection-gated
+    ScrollToSelection,
+    /// `select_all`
+    SelectAll,
+    /// `adjust_selection` — selection-gated
+    AdjustSelection(SelectionAdjust),
+    /// macOS send-text bindings (issue #1272): the chord writes literal
+    /// bytes to the pane, bypassing the key encoder — Ghostty's
+    /// `.text`/`.esc` binding values in the Darwin table
+    SendBytes(&'static [u8]),
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -345,6 +392,10 @@ pub struct SurfaceParams {
     pub has_on_mouse: bool,
     /// the pane reports wheel events (DEC 1007 mode)
     pub has_on_wheel: bool,
+    /// host OS is macOS — selects the Ghostty `super` chord table over
+    /// the ctrl/shift table (issue #1255); wasm legs must pass the
+    /// *host* platform, not the wasm target
+    pub is_mac: bool,
 }
 
 // ---- constants ------------------------------------------------------------------
@@ -587,10 +638,17 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     has_on_mouse: bool,
     /// host forwards AttachScroll reports (TS `options.onWheel.is_some()`)
     has_on_wheel: bool,
+    /// host OS is macOS — the Ghostty chord table's `super` variant
+    /// (issue #1255)
+    is_mac: bool,
 
     metrics: Option<SurfaceMetrics>,
     scroll_offset: i64,
     selection: Option<ScreenRange>,
+    /// the selection's moving end (Ghostty `Selection.end`) — `selection`
+    /// is stored ordered, so the head is tracked separately for keyboard
+    /// `adjust_selection` (issue #1255)
+    selection_head: Option<ScreenPoint>,
     drag: Option<Drag>,
     composition: CompositionTracker,
     ime_anchor: Option<ScreenPoint>,
@@ -638,6 +696,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             read_only,
             has_on_mouse,
             has_on_wheel,
+            is_mac,
         } = params;
         let mut core = Self {
             provider,
@@ -648,9 +707,11 @@ impl<P: SessionProvider> SurfaceCore<P> {
             read_only,
             has_on_mouse,
             has_on_wheel,
+            is_mac,
             metrics: None,
             scroll_offset: 0,
             selection: None,
+            selection_head: None,
             drag: None,
             composition: CompositionTracker::new(),
             ime_anchor: None,
@@ -898,6 +959,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         }
         let cleared = self.painted_selection();
         self.selection = None;
+        self.selection_head = None;
         effects.push(SurfaceEffect::RenderSetSelection { range: None });
         effects.push(SurfaceEffect::SelectionChange { text: None });
         // the fade-out is only offered when the cleared range's history
@@ -953,6 +1015,349 @@ impl<P: SessionProvider> SurfaceCore<P> {
 
     pub fn scroll_to_bottom(&mut self) -> CoreResult {
         self.scroll_to(0)
+    }
+
+    // ---- keyboard scroll / selection (issue #1255) ------------------------
+    //
+    // Ghostty's default binds give the keyboard a complete scroll and
+    // selection surface (`super+page_*`, `super+home/end`, `super+j`,
+    // `super+a`, `shift+arrow/page/home/end` → `adjust_selection`). These
+    // methods are the surface half: scroll requests emit
+    // `ScrollViewportRequest` so the host moves the *authoritative* viewport
+    // (`pane.scroll`/`terminal_scroll`, the same path wheel gestures
+    // take) instead of the engine-local `scroll_to` fallback — an
+    // observe pane must never scroll its local engine. Selection
+    // operations mutate the local selection state exactly like pointer
+    // drags do.
+
+    /// rows above the bottom the viewport currently shows — the host's
+    /// authoritative offset when known (observe mode), else the local
+    /// engine scroll offset
+    fn current_offset(&self) -> i64 {
+        self.host_scroll
+            .map(|h| h.offset)
+            .unwrap_or(self.scroll_offset)
+    }
+
+    /// the largest rows-above-bottom offset the viewport can reach
+    fn max_offset(&mut self, effects: &mut Vec<SurfaceEffect>) -> Option<i64> {
+        if let Some(h) = self.host_scroll {
+            return Some(h.max);
+        }
+        self.try_session(effects, |s| s.history())
+            .map(|h| h.scrollback as i64)
+    }
+
+    /// viewport rows — host-reported when known, else the measured grid
+    fn viewport_rows(&self) -> i64 {
+        self.host_scroll
+            .map(|h| h.viewport_rows)
+            .or_else(|| self.metrics.map(|m| m.rows as i64))
+            .unwrap_or(24)
+    }
+
+    /// emit a `ScrollViewportRequest` request when `rows` differs from the
+    /// current authoritative offset
+    fn request_scroll_viewport(&mut self, rows: i64, effects: &mut Vec<SurfaceEffect>) {
+        let rows = rows.max(0);
+        if rows == self.current_offset() {
+            return;
+        }
+        effects.push(SurfaceEffect::ScrollViewportRequest { rows });
+        self.schedule(effects);
+    }
+
+    /// Ghostty `scroll_page_up`/`scroll_page_down`: one viewport of
+    /// history per press, clamped at both ends.
+    pub fn scroll_page(&mut self, up: bool) -> CoreResult {
+        let mut effects = Vec::new();
+        let Some(max) = self.max_offset(&mut effects) else {
+            return void_result(effects);
+        };
+        let page = self.viewport_rows();
+        let cur = self.current_offset();
+        let target = if up {
+            (cur + page).min(max)
+        } else {
+            (cur - page).max(0)
+        };
+        self.request_scroll_viewport(target, &mut effects);
+        void_result(effects)
+    }
+
+    /// Ghostty `scroll_to_top`: jump to the oldest kept row.
+    pub fn scroll_viewport_top(&mut self) -> CoreResult {
+        let mut effects = Vec::new();
+        if let Some(max) = self.max_offset(&mut effects) {
+            self.request_scroll_viewport(max, &mut effects);
+        }
+        void_result(effects)
+    }
+
+    /// Ghostty `scroll_to_bottom`: return to the live screen.
+    pub fn scroll_viewport_bottom(&mut self) -> CoreResult {
+        let mut effects = Vec::new();
+        self.request_scroll_viewport(0, &mut effects);
+        void_result(effects)
+    }
+
+    /// Ghostty `scroll_to_selection`: bring the selection's moving end
+    /// into the viewport — top-aligned when it sits above, bottom-aligned
+    /// when below (Surface.zig:5786-5802). Returns `false` when there is
+    /// no selection so the host can let the key fall through like
+    /// Ghostty's `return false`.
+    pub fn scroll_to_selection(&mut self) -> CoreResult {
+        let mut effects = Vec::new();
+        let Some(head) = self.selection_head.or_else(|| {
+            self.selection.map(|r| r.end)
+        }) else {
+            return result(effects, Value::Bool(false));
+        };
+        if let Some(target) = self.scroll_target_for_point(head.y, &mut effects) {
+            self.request_scroll_viewport(target, &mut effects);
+        }
+        result(effects, Value::Bool(true))
+    }
+
+    /// rows-above-bottom offset that puts history row `y` inside the
+    /// viewport: top-align when above, bottom-align when below, `None`
+    /// when already visible
+    fn scroll_target_for_point(
+        &mut self,
+        y: u32,
+        effects: &mut Vec<SurfaceEffect>,
+    ) -> Option<i64> {
+        let top = self.effective_viewport_top(effects)?;
+        let rows = self.viewport_rows();
+        let scrollback = self
+            .try_session(effects, |s| s.history())
+            .map(|h| h.scrollback as i64)?;
+        let y = y as i64;
+        let target = if y < top {
+            scrollback - y
+        } else if y > top + rows - 1 {
+            scrollback - (y - rows + 1)
+        } else {
+            return None;
+        };
+        Some(target.clamp(0, self.max_offset(effects)?))
+    }
+
+    /// Ghostty `select_all` (`screens.active.selectAll`): the whole kept
+    /// history — scrollback plus the live screen.
+    pub fn select_all(&mut self) -> CoreResult {
+        let mut effects = Vec::new();
+        let Some(m) = self.metrics else {
+            return void_result(effects);
+        };
+        let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
+            return void_result(effects);
+        };
+        if hist.total == 0 {
+            return void_result(effects);
+        }
+        let last_y = (hist.total - 1).min(u32::MAX as u64) as u32;
+        let range = ScreenRange {
+            start: ScreenPoint { x: 0, y: 0 },
+            end: ScreenPoint {
+                x: (m.cols as u16).saturating_sub(1),
+                y: last_y,
+            },
+        };
+        self.selection = Some(range);
+        self.selection_head = Some(range.end);
+        effects.push(SurfaceEffect::RenderSetSelection {
+            range: Some(range_json(range)),
+        });
+        let text = self
+            .try_session(&mut effects, |s| s.text_of(range))
+            .unwrap_or_default();
+        effects.push(SurfaceEffect::SelectionChange {
+            text: if text.is_empty() {
+                None
+            } else {
+                Some(text)
+            },
+        });
+        self.schedule(&mut effects);
+        void_result(effects)
+    }
+
+    /// Ghostty `adjust_selection` directions (Selection.zig:380-492).
+    /// The moving end (`selection_head`) advances; the other endpoint
+    /// stays anchored. Returns `false` — host falls through to the pane —
+    /// when there is no selection, matching Ghostty's early `return
+    /// false`. Cell-exact text skipping (ghostty's `cellIterator` walks
+    /// to the next *text* cell) is approximated geometrically; blank-cell
+    /// skipping only applies to the vertical `Down`/`End` scans below.
+    pub fn adjust_selection(&mut self, adj: SelectionAdjust) -> CoreResult {
+        let mut effects = Vec::new();
+        let Some(range) = self.selection else {
+            return result(effects, Value::Bool(false));
+        };
+        let Some(m) = self.metrics else {
+            return result(effects, Value::Bool(false));
+        };
+        let cols = m.cols as u16;
+        let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
+            return result(effects, Value::Bool(false));
+        };
+        let total = hist.total.max(1);
+        let scrollback = hist.scrollback as i64;
+        let max_y = (total - 1).min(u32::MAX as u64) as u32;
+
+        let head = self.selection_head.unwrap_or(range.end);
+        let anchor = if head == range.start { range.end } else { range.start };
+        let vp_rows = self.viewport_rows().max(1) as u32;
+
+        let mut next = head;
+        match adj {
+            SelectionAdjust::Left => {
+                if next.x > 0 {
+                    next.x -= 1;
+                } else if next.y > 0 {
+                    next.y -= 1;
+                    next.x = cols.saturating_sub(1);
+                }
+            }
+            SelectionAdjust::Right => {
+                if next.x + 1 < cols {
+                    next.x += 1;
+                } else if (next.y as u64) < total - 1 {
+                    next.y += 1;
+                    next.x = 0;
+                }
+            }
+            SelectionAdjust::Up => {
+                if next.y > 0 {
+                    next.y -= 1;
+                } else {
+                    next.x = 0;
+                }
+            }
+            SelectionAdjust::Down => {
+                // ghostty walks to the next row containing text; at the
+                // bottom it falls back to end-of-line
+                let mut y = next.y;
+                let mut found = false;
+                while (y as u64) + 1 < total {
+                    y += 1;
+                    if self.row_has_text(y, cols, &mut effects) {
+                        found = true;
+                        break;
+                    }
+                }
+                if found {
+                    next.y = y;
+                } else {
+                    next.x = cols.saturating_sub(1);
+                }
+            }
+            SelectionAdjust::PageUp => {
+                if next.y as i64 >= vp_rows as i64 {
+                    next.y = next.y.saturating_sub(vp_rows);
+                } else {
+                    next = ScreenPoint { x: 0, y: scrollback.max(0) as u32 };
+                }
+            }
+            SelectionAdjust::PageDown => {
+                if (next.y as u64) + vp_rows as u64 >= total {
+                    // ghostty `.end`: last row with text inside the screen
+                    next = self.last_text_point(max_y, scrollback, cols, &mut effects);
+                } else {
+                    next.y += vp_rows;
+                }
+            }
+            SelectionAdjust::Home => {
+                // `.home` pins the *screen* page's top-left — the first
+                // live row, not the oldest scrollback row
+                next = ScreenPoint {
+                    x: 0,
+                    y: scrollback.clamp(0, max_y as i64) as u32,
+                };
+            }
+            SelectionAdjust::End => {
+                next = self.last_text_point(max_y, scrollback, cols, &mut effects);
+            }
+            SelectionAdjust::BeginningOfLine => next.x = 0,
+            SelectionAdjust::EndOfLine => next.x = cols.saturating_sub(1),
+        }
+        next.x = next.x.min(cols.saturating_sub(1));
+        next.y = next.y.min(max_y);
+
+        let new_range = ordered(anchor, next);
+        self.selection = Some(new_range);
+        self.selection_head = Some(next);
+        let empty = range_empty(new_range);
+        effects.push(SurfaceEffect::RenderSetSelection {
+            range: if empty {
+                None
+            } else {
+                Some(range_json(new_range))
+            },
+        });
+        let text = self
+            .try_session(&mut effects, |s| s.text_of(new_range))
+            .unwrap_or_default();
+        effects.push(SurfaceEffect::SelectionChange {
+            text: if text.is_empty() {
+                None
+            } else {
+                Some(text)
+            },
+        });
+        // ghostty scrolls the endpoint into view after every adjust
+        if let Some(target) = self.scroll_target_for_point(next.y, &mut effects) {
+            self.request_scroll_viewport(target, &mut effects);
+        }
+        self.schedule(&mut effects);
+        result(effects, Value::Bool(true))
+    }
+
+    /// whether history row `y` contains any text — the scan primitive
+    /// behind `Down`'s blank-row skip and `End`'s last-text search
+    fn row_has_text(
+        &mut self,
+        y: u32,
+        cols: u16,
+        effects: &mut Vec<SurfaceEffect>,
+    ) -> bool {
+        let range = ScreenRange {
+            start: ScreenPoint { x: 0, y },
+            end: ScreenPoint {
+                x: cols.saturating_sub(1),
+                y,
+            },
+        };
+        self.try_session(effects, |s| s.text_of(range))
+            .map(|t| !t.trim().is_empty())
+            .unwrap_or(false)
+    }
+
+    /// ghostty `.end`: scan upward from the bottom of the screen for the
+    /// last row holding text; falls back to the bottom-right cell
+    fn last_text_point(
+        &mut self,
+        max_y: u32,
+        scrollback: i64,
+        cols: u16,
+        effects: &mut Vec<SurfaceEffect>,
+    ) -> ScreenPoint {
+        let screen_top = scrollback.clamp(0, max_y as i64) as u32;
+        let mut y = max_y;
+        loop {
+            if y < screen_top || self.row_has_text(y, cols, effects) {
+                break;
+            }
+            if y == screen_top {
+                break;
+            }
+            y -= 1;
+        }
+        ScreenPoint {
+            x: cols.saturating_sub(1),
+            y,
+        }
     }
 
     /// The host's authoritative scroll offset moved (herdr
@@ -1027,6 +1432,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         self.drag = None;
         if self.selection.is_some() {
             self.selection = None;
+            self.selection_head = None;
             effects.push(SurfaceEffect::RenderSetSelection { range: None });
             effects.push(SurfaceEffect::SelectionChange { text: None });
         }
@@ -1163,6 +1569,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let m = matched.flatten();
         if let Some(range) = m {
             self.selection = Some(range);
+            self.selection_head = Some(range.end);
             effects.push(SurfaceEffect::RenderSetSelection {
                 range: Some(range_json(range)),
             });
@@ -1376,6 +1783,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             let was_painted = self.painted_selection().is_some();
             let same = self.selection == Some(range);
             self.selection = Some(range);
+            self.selection_head = Some(end);
             if !same {
                 let empty = range_empty(range);
                 effects.push(SurfaceEffect::RenderSetSelection {
@@ -1451,6 +1859,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         };
         if range_empty(sel) {
             self.selection = None;
+            self.selection_head = None;
             effects.push(SurfaceEffect::RenderSetSelection { range: None });
             effects.push(SurfaceEffect::SelectionChange { text: None });
         } else {
@@ -1782,10 +2191,155 @@ impl<P: SessionProvider> SurfaceCore<P> {
         }
     }
 
+    /// Ghostty's default keybind table, scroll/selection subset
+    /// (issue #1255) — `super` chords on macOS, the ctrl/shift table
+    /// elsewhere, matching `Config.zig`'s per-platform defaults.
+    /// Selection-gated ops ([`SurfaceChord::ScrollToSelection`],
+    /// [`SurfaceChord::AdjustSelection`]) mirror Ghostty's `performable`
+    /// bindings: they only consume the key when they can run, otherwise
+    /// the keystroke encodes to the pane exactly like Ghostty's
+    /// `return false` fall-through.
+    fn surface_chord(&self, input: &KeyInput) -> Option<SurfaceChord> {
+        let meta = input.meta_key;
+        let ctrl = input.ctrl_key;
+        let alt = input.alt_key;
+        let shift = input.shift_key;
+        let code = input.code.as_str();
+        // exact-modifier helpers: a chord fires only when no extra
+        // modifier is held, like Ghostty's trigger matching
+        let only = |m: bool, c: bool, a: bool, s: bool| {
+            meta == m && ctrl == c && alt == a && shift == s
+        };
+        if self.is_mac {
+            // `super` = Cmd: page/home/end scroll, `j` scrolls to the
+            // selection, `a` selects all — all without shift (⌘⇧J is
+            // `write_screen_file`, unimplemented)
+            if only(true, false, false, false) {
+                match code {
+                    "PageUp" => return Some(SurfaceChord::ScrollPage { up: true }),
+                    "PageDown" => return Some(SurfaceChord::ScrollPage { up: false }),
+                    "Home" => return Some(SurfaceChord::ScrollViewportTop),
+                    "End" => return Some(SurfaceChord::ScrollViewportBottom),
+                    "KeyJ" => return Some(SurfaceChord::ScrollToSelection),
+                    "KeyA" => return Some(SurfaceChord::SelectAll),
+                    // `super+backspace` → \x15 kill-line (issue #1272).
+                    // `super+←/→` would be \x01/\x05 line start/end, but
+                    // hoxay claims ⌘+Arrow for `pane.focus_direction`
+                    // before the surface sees it — recorded conflict,
+                    // not bound here.
+                    "Backspace" => return Some(SurfaceChord::SendBytes(b"\x15")),
+                    _ => {}
+                }
+            }
+            // alt+←/→ sends ESC b/f — readline word jump (issue #1272);
+            // without the binding the encoder emits \x1b[1;3D/C instead
+            if only(false, false, true, false) {
+                match code {
+                    "ArrowLeft" => return Some(SurfaceChord::SendBytes(b"\x1bb")),
+                    "ArrowRight" => return Some(SurfaceChord::SendBytes(b"\x1bf")),
+                    _ => {}
+                }
+            }
+            // shift+arrows/page/home/end adjust the selection — shared
+            // with the non-mac table below
+        } else {
+            // non-mac Ghostty defaults: Shift+Page/Home/End scroll the
+            // viewport (they overwrite the earlier adjust_selection
+            // bindings for the same triggers), Ctrl+Shift+A selects all
+            if only(false, false, false, true) {
+                match code {
+                    "PageUp" => return Some(SurfaceChord::ScrollPage { up: true }),
+                    "PageDown" => return Some(SurfaceChord::ScrollPage { up: false }),
+                    "Home" => return Some(SurfaceChord::ScrollViewportTop),
+                    "End" => return Some(SurfaceChord::ScrollViewportBottom),
+                    _ => {}
+                }
+            }
+            if only(false, true, false, true) && code == "KeyA" {
+                return Some(SurfaceChord::SelectAll);
+            }
+        }
+        // `adjust_selection` — shift + navigation key, no other modifier,
+        // both platforms (arrows only off-mac: page/home/end triggers are
+        // shadowed by the scroll bindings there, like Ghostty's `put`
+        // overwrite order)
+        if only(false, false, false, true) {
+            let dir = match (code, self.is_mac) {
+                ("ArrowLeft", _) => SelectionAdjust::Left,
+                ("ArrowRight", _) => SelectionAdjust::Right,
+                ("ArrowUp", _) => SelectionAdjust::Up,
+                ("ArrowDown", _) => SelectionAdjust::Down,
+                ("PageUp", true) => SelectionAdjust::PageUp,
+                ("PageDown", true) => SelectionAdjust::PageDown,
+                ("Home", true) => SelectionAdjust::Home,
+                ("End", true) => SelectionAdjust::End,
+                _ => return None,
+            };
+            return Some(SurfaceChord::AdjustSelection(dir));
+        }
+        None
+    }
+
     pub fn key_down(&mut self, input: &KeyInput) -> CoreResult {
         let mut effects = Vec::new();
         if self.composition.active() {
             return void_result(effects);
+        }
+        // Ghostty default scroll/selection chords (issue #1255) — checked
+        // before the meta early-return: `super` chords are pane
+        // operations, not platform shortcuts. Scroll ops respect
+        // `read_only` like the wheel path; selection ops are view state
+        // like pointer selection, which is not gated.
+        if let Some(chord) = self.surface_chord(input) {
+            // ops that write to the pane respect `read_only` like the
+            // wheel path; view-state ops (selection) are not gated
+            let pane_op = matches!(
+                chord,
+                SurfaceChord::ScrollPage { .. }
+                    | SurfaceChord::ScrollViewportTop
+                    | SurfaceChord::ScrollViewportBottom
+                    | SurfaceChord::ScrollToSelection
+                    | SurfaceChord::SendBytes(_)
+            );
+            if !(pane_op && self.read_only) {
+                let mut consumed = true;
+                match chord {
+                    SurfaceChord::ScrollPage { up } => {
+                        effects.extend(self.scroll_page(up).effects);
+                    }
+                    SurfaceChord::ScrollViewportTop => {
+                        effects.extend(self.scroll_viewport_top().effects);
+                    }
+                    SurfaceChord::ScrollViewportBottom => {
+                        effects.extend(self.scroll_viewport_bottom().effects);
+                    }
+                    SurfaceChord::SelectAll => {
+                        effects.extend(self.select_all().effects);
+                    }
+                    SurfaceChord::ScrollToSelection => {
+                        let r = self.scroll_to_selection();
+                        consumed = r.value == Value::Bool(true);
+                        effects.extend(r.effects);
+                    }
+                    SurfaceChord::AdjustSelection(dir) => {
+                        let r = self.adjust_selection(dir);
+                        consumed = r.value == Value::Bool(true);
+                        effects.extend(r.effects);
+                    }
+                    // literal bytes bypass the key encoder, like
+                    // Ghostty's `.text`/`.esc` binding values; `emit`
+                    // still applies the `read_only` gate
+                    SurfaceChord::SendBytes(bytes) => {
+                        self.emit(bytes, &mut effects);
+                    }
+                }
+                if consumed {
+                    effects.push(SurfaceEffect::PreventDefault);
+                    return void_result(effects);
+                }
+                // gated chord could not run — Ghostty `performable`
+                // fall-through: encode the key to the pane normally
+            }
         }
         // the platform's own shortcuts are not the pane's
         if input.meta_key && !input.ctrl_key && !input.alt_key {
@@ -1968,6 +2522,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 start: cell,
                 end: cell,
             });
+            self.selection_head = Some(cell);
             effects.push(SurfaceEffect::RenderSetSelection { range: None });
             if let Some(range) = replaced {
                 effects.push(SurfaceEffect::RenderSelectionFx {
@@ -2065,6 +2620,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             let was_painted = self.painted_selection().is_some();
             let empty = range_empty(range);
             self.selection = Some(range);
+            self.selection_head = Some(end);
             effects.push(SurfaceEffect::RenderSetSelection {
                 range: if empty { None } else { Some(range_json(range)) },
             });
@@ -2164,6 +2720,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 if let Some(w) = widened {
                     self.drag = None;
                     self.selection = Some(w);
+                    self.selection_head = Some(w.end);
                     effects.push(SurfaceEffect::RenderSetSelection {
                         range: Some(range_json(w)),
                     });
@@ -2215,6 +2772,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             let empty = sel.start.x == sel.end.x && sel.start.y == sel.end.y;
             if empty {
                 self.selection = None;
+                self.selection_head = None;
                 effects.push(SurfaceEffect::RenderSetSelection { range: None });
                 effects.push(SurfaceEffect::SelectionChange { text: None });
             } else {
@@ -2552,6 +3110,26 @@ pub fn run_op(
         "surface_scroll_to" => core.scroll_to(req(input, "rows")?.as_i64().unwrap_or(0)),
         "surface_scroll_by" => core.scroll_by(req(input, "lines")?.as_i64().unwrap_or(0)),
         "surface_scroll_to_bottom" => core.scroll_to_bottom(),
+        "surface_scroll_page" => core.scroll_page(req_bool(input, "up")?),
+        "surface_scroll_viewport_top" => core.scroll_viewport_top(),
+        "surface_scroll_viewport_bottom" => core.scroll_viewport_bottom(),
+        "surface_scroll_to_selection" => core.scroll_to_selection(),
+        "surface_select_all" => core.select_all(),
+        "surface_adjust_selection" => core.adjust_selection(match req_string(input, "direction")?
+            .as_str()
+        {
+            "left" => SelectionAdjust::Left,
+            "right" => SelectionAdjust::Right,
+            "up" => SelectionAdjust::Up,
+            "down" => SelectionAdjust::Down,
+            "page_up" => SelectionAdjust::PageUp,
+            "page_down" => SelectionAdjust::PageDown,
+            "home" => SelectionAdjust::Home,
+            "end" => SelectionAdjust::End,
+            "beginning_of_line" => SelectionAdjust::BeginningOfLine,
+            "end_of_line" => SelectionAdjust::EndOfLine,
+            other => return Err(format!("bad adjust direction: {other}")),
+        }),
         "surface_host_scroll" => core.host_scroll_changed(HostScrollInfo {
             offset_from_bottom: req(input, "offset_from_bottom")?
                 .as_i64()
@@ -2691,6 +3269,7 @@ pub fn run_bootstrap(
         read_only: opt_bool(input, "read_only").unwrap_or(false),
         has_on_mouse: opt_bool(input, "has_on_mouse").unwrap_or(false),
         has_on_wheel: opt_bool(input, "has_on_wheel").unwrap_or(false),
+        is_mac: opt_bool(input, "is_mac").unwrap_or(false),
     };
     let core = SurfaceCore::<GhosttySession>::with_session(options, params)?;
     state.core = Some(core);
