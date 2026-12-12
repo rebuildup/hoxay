@@ -80,12 +80,31 @@ mod tests {
             "app.right_panel",
             "pane.find",
             "settings.search",
+            "tab.next",
+            "tab.previous",
         ] {
             assert!(ids.contains(&expected), "missing {expected}");
         }
         // macOS-only bindings resolve to an empty `other` hint and are
         // skipped by help_rows off-macOS — assert the gate, not presence.
-        assert_eq!(ids.contains(&"app.sidebar"), crate::shortcuts::is_mac());
+        for expected in [
+            "app.sidebar",
+            "tab.create",
+            "tab.close",
+            "tab.goto",
+            "tab.last",
+            "pane.split_right",
+            "pane.split_down",
+            "pane.close",
+            "pane.zoom",
+            "pane.cycle",
+        ] {
+            assert_eq!(
+                ids.contains(&expected),
+                crate::shortcuts::is_mac(),
+                "{expected} macOS gate"
+            );
+        }
         // …and chords it cannot reach never are.
         assert!(!ids.contains(&"pane.focus_direction"));
     }

@@ -5,6 +5,7 @@
     { "id": "general", "label": "General" },
     { "id": "navigation", "label": "Navigation" },
     { "id": "panes", "label": "Panes" },
+    { "id": "tabs", "label": "Tabs" },
     { "id": "settings", "label": "Settings" }
   ],
   "actions": [
@@ -77,6 +78,202 @@
       ]
     },
     {
+      "id": "tab.create",
+      "label": "New tab",
+      "group": "tabs",
+      "keywords": "tab new create",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "t", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘T", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "tab.close",
+      "label": "Close tab",
+      "group": "tabs",
+      "keywords": "tab close",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "w", "os": "macos", "mods": { "meta": true, "alt": true, "ctrl": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘⌥W", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "tab.next",
+      "label": "Next tab",
+      "group": "tabs",
+      "keywords": "tab next switch",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "Tab", "mods": { "ctrl": true, "shift": false, "alt": false, "meta": false } },
+            { "key": "}", "os": "macos", "mods": { "meta": true, "shift": true, "ctrl": false, "alt": false } },
+            { "key": "]", "os": "macos", "mods": { "meta": true, "shift": true, "ctrl": false, "alt": false } }
+          ],
+          "hint": { "mac": "⌃⇥ ⌘⇧]", "other": "Ctrl+Tab" }
+        }
+      ]
+    },
+    {
+      "id": "tab.previous",
+      "label": "Previous tab",
+      "group": "tabs",
+      "keywords": "tab previous switch",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "Tab", "mods": { "ctrl": true, "shift": true, "alt": false, "meta": false } },
+            { "key": "{", "os": "macos", "mods": { "meta": true, "shift": true, "ctrl": false, "alt": false } },
+            { "key": "[", "os": "macos", "mods": { "meta": true, "shift": true, "ctrl": false, "alt": false } }
+          ],
+          "hint": { "mac": "⌃⇧⇥ ⌘⇧[", "other": "Ctrl+Shift+Tab" }
+        }
+      ]
+    },
+    {
+      "id": "tab.goto",
+      "label": "Go to tab",
+      "group": "tabs",
+      "keywords": "tab jump index number goto",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "keyArgs": {
+            "1": "1", "2": "2", "3": "3", "4": "4",
+            "5": "5", "6": "6", "7": "7", "8": "8"
+          },
+          "triggers": [
+            { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘1…⌘8", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "tab.last",
+      "label": "Go to last tab",
+      "group": "tabs",
+      "keywords": "tab jump last recent",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "9", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘9", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "pane.split_right",
+      "label": "Split pane right",
+      "group": "panes",
+      "keywords": "split pane right new",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "d", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘D", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "pane.split_down",
+      "label": "Split pane down",
+      "group": "panes",
+      "keywords": "split pane down new",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "d", "os": "macos", "mods": { "meta": true, "shift": true, "ctrl": false, "alt": false } }
+          ],
+          "hint": { "mac": "⌘⇧D", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "pane.close",
+      "label": "Close pane",
+      "group": "panes",
+      "keywords": "pane close surface",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "w", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘W", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "pane.zoom",
+      "label": "Toggle pane zoom",
+      "group": "panes",
+      "keywords": "pane zoom fullscreen maximize",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "Enter", "os": "macos", "mods": { "meta": true, "shift": true, "ctrl": false, "alt": false } }
+          ],
+          "hint": { "mac": "⌘⇧Enter", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "pane.cycle",
+      "label": "Cycle pane focus",
+      "group": "panes",
+      "keywords": "pane cycle split focus previous next goto",
+      "context": "global",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "keyArgs": { "[": "previous", "]": "next" },
+          "triggers": [
+            { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘[ ⌘]", "other": "" }
+        }
+      ]
+    },
+    {
       "id": "pane.focus_direction",
       "label": "Focus pane in a direction",
       "group": "panes",
@@ -94,9 +291,10 @@
           },
           "triggers": [
             { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false } },
+            { "os": "macos", "mods": { "meta": true, "alt": true, "ctrl": false, "shift": false } },
             { "os": "other", "mods": { "ctrl": true, "alt": true, "meta": false } }
           ],
-          "hint": { "mac": "⌘← ⌘→ ⌘↑ ⌘↓", "other": "Ctrl+Alt+← Ctrl+Alt+→ Ctrl+Alt+↑ Ctrl+Alt+↓" }
+          "hint": { "mac": "⌘← ⌘→ ⌘↑ ⌘↓ ⌘⌥← ⌘⌥→ ⌘⌥↑ ⌘⌥↓", "other": "Ctrl+Alt+← Ctrl+Alt+→ Ctrl+Alt+↑ Ctrl+Alt+↓" }
         }
       ]
     },

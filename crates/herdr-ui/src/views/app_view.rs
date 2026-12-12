@@ -8521,7 +8521,156 @@ impl AppView {
         // the pty, and this handler opens/retargets the bar.
         if shortcuts::find_chord(&ks.key, &mods) {
             self.open_find_for_focused_terminal(window, cx);
+            return;
         }
+        // Registry workspace chords (issue #1278) — the Ghostty-parity
+        // tab/pane operations (`tab.*`/`pane.*` RPCs). Matched chords
+        // are swallowed even with no reachable target so ⌘W/⌘⌥W can
+        // never fall through to a window-level accelerator.
+        if let Some(m) = shortcuts::app_chord(&ks.key, &mods) {
+            self.dispatch_app_chord(&m.action_id, m.arg.as_deref(), cx);
+        }
+    }
+
+    /// Execute a registry `global`-context chord against the shown
+    /// workspace (issue #1278). Mirrors the Electron planner in
+    /// `src/lib/model/appChords.ts`: same action ids, same RPC shapes,
+    /// same empty-target swallow. Focus-changing ops arm the deferred
+    /// pane-terminal refocus like the pointer paths do.
+    fn dispatch_app_chord(
+        &mut self,
+        action_id: &str,
+        arg: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(content) = self.model.content.clone() else {
+            return;
+        };
+        let machine = content.machine.clone();
+        // `deriveWorkspace` parity: herdr's active tab id wins, then
+        // the flagged tab, then the first row.
+        let active_tab_id = content
+            .active_tab_id
+            .clone()
+            .or_else(|| {
+                content
+                    .tabs
+                    .iter()
+                    .find(|t| t.focused || t.selected)
+                    .map(|t| t.tab_id.clone())
+            })
+            .or_else(|| content.tabs.first().map(|t| t.tab_id.clone()));
+        let active_tab = active_tab_id
+            .as_ref()
+            .and_then(|id| content.tabs.iter().find(|t| &t.tab_id == id))
+            .or_else(|| content.tabs.first());
+        let focused_pane = content
+            .canvas
+            .iter()
+            .find(|p| p.focused)
+            .or_else(|| content.canvas.first());
+        let focus_tab = |view: &mut Self, machine: &str, tab_id: &str| {
+            view.bridge_rpc_mut(
+                machine,
+                "tab.focus",
+                serde_json::json!({ "tab_id": tab_id }),
+            );
+            view.arm_refocus(true);
+        };
+        match action_id {
+            "tab.create" => {
+                if let Some(ws) = content.workspace_id.clone() {
+                    self.new_tab(machine, ws, cx);
+                }
+            }
+            "tab.close" => {
+                if let Some(tab) = active_tab {
+                    self.close_tab(machine, tab.tab_id.clone(), cx);
+                }
+            }
+            "tab.next" | "tab.previous" => {
+                if content.tabs.len() > 1 {
+                    if let Some(cur) = active_tab {
+                        let i = content
+                            .tabs
+                            .iter()
+                            .position(|t| t.tab_id == cur.tab_id)
+                            .unwrap_or(0);
+                        let next = if action_id == "tab.next" {
+                            (i + 1) % content.tabs.len()
+                        } else {
+                            (i + content.tabs.len() - 1) % content.tabs.len()
+                        };
+                        let target = &content.tabs[next];
+                        if target.tab_id != cur.tab_id {
+                            focus_tab(self, &machine, &target.tab_id);
+                        }
+                    }
+                }
+            }
+            "tab.goto" => {
+                let n = arg.and_then(|a| a.parse::<usize>().ok()).unwrap_or(0);
+                if let Some(tab) = n.checked_sub(1).and_then(|i| content.tabs.get(i)) {
+                    focus_tab(self, &machine, &tab.tab_id);
+                }
+            }
+            "tab.last" => {
+                if let Some(tab) = content.tabs.last() {
+                    focus_tab(self, &machine, &tab.tab_id);
+                }
+            }
+            "pane.split_right" | "pane.split_down" => {
+                if focused_pane.is_some() {
+                    self.bridge_rpc_mut(
+                        &machine,
+                        "pane.split",
+                        serde_json::json!({
+                            "direction": if action_id == "pane.split_right" { "right" } else { "down" },
+                            "focus": true,
+                        }),
+                    );
+                    self.arm_refocus(true);
+                }
+            }
+            "pane.close" => {
+                if let Some(pane) = focused_pane {
+                    self.bridge_rpc_mut(
+                        &machine,
+                        "pane.close",
+                        serde_json::json!({ "pane_id": pane.pane_id }),
+                    );
+                    self.arm_refocus(true);
+                }
+            }
+            "pane.zoom" => {
+                if focused_pane.is_some() {
+                    self.bridge_rpc_mut(&machine, "pane.zoom", serde_json::json!({}));
+                }
+            }
+            "pane.cycle" if content.canvas.len() > 1 => {
+                if let Some(cur) = focused_pane {
+                    let i = content
+                        .canvas
+                        .iter()
+                        .position(|p| p.pane_id == cur.pane_id)
+                        .unwrap_or(0);
+                    let delta: isize = if arg == Some("previous") { -1 } else { 1 };
+                    let next = (i as isize + delta + content.canvas.len() as isize)
+                        % content.canvas.len() as isize;
+                    let target = &content.canvas[next as usize];
+                    if target.pane_id != cur.pane_id {
+                        self.bridge_rpc_mut(
+                            &machine,
+                            "pane.focus",
+                            serde_json::json!({ "pane_id": target.pane_id }),
+                        );
+                        self.arm_refocus(true);
+                    }
+                }
+            }
+            _ => {}
+        }
+        cx.notify();
     }
 
     /* ------------------------- pane find bar (#750) ---------------------- */

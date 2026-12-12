@@ -23,6 +23,7 @@ import { SettingsModal } from "./shell/overlays/SettingsModal.tsx";
 import { CommandMenu } from "./shell/overlays/CommandMenu.tsx";
 import { HelpOverlay } from "./shell/overlays/HelpOverlay.tsx";
 import { matchKeybind } from "./lib/keybinds.ts";
+import { runAppChord } from "./shell/chords.ts";
 import { NoticeToasts } from "./shell/overlays/NoticeToasts.tsx";
 import { observeSnapshotAttention } from "./shell/notifications/attention.ts";
 import { initRouter, useRoute } from "./shell/nav/router.ts";
@@ -118,18 +119,28 @@ export default function App() {
       // (shared/keybinds.json via src/lib/keybinds.ts, #1287) — the
       // same source the help overlay renders.
       const matched = matchKeybind(event, "global");
-      if (matched?.action.id === "app.palette") {
+      if (!matched) return;
+      const id = matched.action.id;
+      if (id === "app.palette") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
-      } else if (matched?.action.id === "app.help") {
+      } else if (id === "app.help") {
         // ⌘/ / Ctrl+/ — herdr's `help` keybind equivalent (issue #1287).
         event.preventDefault();
         setHelpOpen((open) => !open);
+      } else if (paletteOpen || helpOpen) {
+        // Overlay-owned chords stay swallowed: ⌘W must never reach the
+        // window-close accelerator while a dialog is up (issue #1278).
+        event.preventDefault();
+      } else if (runAppChord(id, matched.arg)) {
+        // Tab/pane chords (issue #1278) — tab.*/pane.* RPCs against the
+        // routed workspace; preventDefault always, even with no target.
+        event.preventDefault();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [paletteOpen, helpOpen]);
 
   const isSettingsOpen = route.name === "settings";
 
