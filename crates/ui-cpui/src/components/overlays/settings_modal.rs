@@ -65,6 +65,10 @@ struct FixtureProps {
     health_error: Option<String>,
     ghostty_engine: Option<String>,
     machine_dialog: Option<Value>,
+    /// `integration.list` payload — `null`/absent renders the empty state
+    /// (the Web fixture hardcodes loading/error/installing/busy).
+    integrations: Option<Vec<IntegrationProps>>,
+    integration_messages: Vec<String>,
 }
 
 /// Partial `TerminalSettings` — the fixture merges over
@@ -140,6 +144,19 @@ struct HerdrHealthProps {
     error: Option<String>,
 }
 
+/// `IntegrationInfo` — one agent integration target's install state
+/// (issue #1284). Fields stay `String`/`bool` wire values; the section
+/// view maps `state` onto badge/status text.
+#[derive(Debug, Default, Deserialize, Clone)]
+#[serde(default)]
+struct IntegrationProps {
+    target: String,
+    label: String,
+    command: String,
+    available: bool,
+    state: String,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct HealthProps {
@@ -172,6 +189,9 @@ struct Settings {
     health_error: Option<String>,
     ghostty_engine: String,
     machine_dialog: Option<Value>,
+    integrations: Option<Vec<IntegrationProps>>,
+    integration_messages: Vec<String>,
+    integration_machine: String,
     settings_changed: bool,
 }
 
@@ -190,6 +210,16 @@ impl Settings {
             section
         } else {
             "general".to_string()
+        };
+        // Web fixture: LOCAL_MACHINE ("local") when present, else the
+        // first machine, else "local".
+        let integration_machine = if p.machines.iter().any(|m| m.id == "local") {
+            "local".to_string()
+        } else {
+            p.machines
+                .first()
+                .map(|m| m.id.clone())
+                .unwrap_or_else(|| "local".to_string())
         };
         Self {
             settings_changed: settings_changed(&p),
@@ -231,6 +261,9 @@ impl Settings {
             health_error: p.health_error,
             ghostty_engine: p.ghostty_engine.unwrap_or_else(|| "idle".to_string()),
             machine_dialog: p.machine_dialog,
+            integrations: p.integrations,
+            integration_messages: p.integration_messages,
+            integration_machine,
         }
     }
 
@@ -269,12 +302,13 @@ impl Settings {
     }
 }
 
-const SECTIONS: [(&str, &str, IconName); 6] = [
+const SECTIONS: [(&str, &str, IconName); 7] = [
     ("general", "General", IconName::Settings),
     ("appearance", "Appearance", IconName::Palette),
     ("connections", "Connections", IconName::Server),
     ("terminal", "Terminal", IconName::Terminal),
     ("diagnostics", "Diagnostics", IconName::Wrench),
+    ("integrations", "Integrations", IconName::Modules),
     ("about", "About", IconName::Info),
 ];
 
@@ -288,7 +322,7 @@ const POSITION_LABELS: [(&str, &str); 6] = [
 ];
 
 /// `SETTING_SEARCH` — `(anchor, label, section, terms)` verbatim.
-const SETTING_SEARCH: [(&str, &str, &str, &str); 18] = [
+const SETTING_SEARCH: [(&str, &str, &str, &str); 19] = [
     ("setting-launch-at-login", "Launch at login", "general", "startup boot open at login"),
     ("setting-confirm-close", "Confirm before closing workspace", "general", "close ask confirm panes"),
     ("setting-notification-position", "Notification position", "general", "toast notice corner position top right bottom left center"),
@@ -305,6 +339,7 @@ const SETTING_SEARCH: [(&str, &str, &str, &str); 18] = [
     ("setting-ghostty-engine", "Ghostty engine", "diagnostics", "wasm libghostty status"),
     ("setting-app-version", "App version", "diagnostics", "build version commit"),
     ("setting-motion-gate", "Motion visibility gate", "diagnostics", "animation spinner working motion visibility reduced report"),
+    ("setting-integrations", "Integrations", "integrations", "agent cli install integrations pi claude codex"),
     ("setting-about-app", "hoxay", "about", "version about"),
     ("setting-license", "License", "about", "mit license notices"),
 ];
@@ -1165,6 +1200,152 @@ fn section_diagnostics(ui: &mut Ui<'_>, s: &Settings, cx: &mut MountCx) {
     });
 }
 
+/// `integrationNeedsInstall` — herdr `integration_needs_install`:
+/// outdated, or available-but-not-installed (issue #1284).
+fn integration_needs_install(info: &IntegrationProps) -> bool {
+    info.state == "outdated" || (info.available && info.state == "not_installed")
+}
+
+/// `integrationStatus` — badge status + label per `IntegrationState`.
+fn integration_status(info: &IntegrationProps) -> (&'static str, String) {
+    match info.state.as_str() {
+        "current" => ("ok", "Installed".to_string()),
+        "outdated" => ("warning", "Update available".to_string()),
+        "not_installed" if info.available => ("info", "Available".to_string()),
+        _ => ("neutral", "Not found".to_string()),
+    }
+}
+
+/// One integration row — `SettingsRow` with status badge and the
+/// install/update or uninstall action (hoxay adds per-row uninstall;
+/// upstream exposes it CLI-only).
+fn integration_row(ui: &mut Ui<'_>, info: &IntegrationProps, cx: &mut MountCx) {
+    let (badge_status, badge_label) = integration_status(info);
+    let description = format!(
+        "{} · {}",
+        info.command,
+        if info.available {
+            "agent CLI detected"
+        } else {
+            "agent CLI not found on this host"
+        }
+    );
+    settings_row(ui, &info.label, Some(&description), cx, |ui, cx| {
+        render_node(ui, &badge_node(badge_status, &badge_label), cx, false);
+        if integration_needs_install(info) {
+            let label = if info.state == "outdated" { "Update" } else { "Install" };
+            render_node(
+                ui,
+                &button_node("sm", "secondary", false, None, vec![text_node(label)]),
+                cx,
+                false,
+            );
+        } else if info.state == "current" {
+            render_node(
+                ui,
+                &button_node("sm", "ghost", false, None, vec![text_node("Uninstall")]),
+                cx,
+                false,
+            );
+        }
+    });
+}
+
+/// Integrations section (issue #1284) — herdr Settings ▸ Integrations:
+/// per-target install state plus a batch install of everything needing
+/// it. Fixture props mirror the Web fixture: `integrations` list,
+/// `integrationMessages`, machine selector state resolved in
+/// `Settings::resolve`; loading/error/installing/busy stay at the
+/// fixture defaults.
+fn section_integrations(ui: &mut Ui<'_>, s: &Settings, cx: &mut MountCx) {
+    let t = cx.tokens;
+    let list = s.integrations.as_deref().unwrap_or(&[]);
+    let needs_install = list.iter().filter(|i| integration_needs_install(i)).count();
+    ui.column().w_fill().gap(32.0).children(|ui| {
+        settings_section(
+            ui,
+            "Agent integrations",
+            t,
+            cx,
+            Some(|ui: &mut Ui<'_>, cx: &mut MountCx| {
+                ui.row().items_center().gap(8.0).children(|ui| {
+                    if s.machines.len() > 1 {
+                        let display = s
+                            .machines
+                            .iter()
+                            .find(|m| m.id == s.integration_machine)
+                            .map(|m| m.label.clone())
+                            .unwrap_or_else(|| s.integration_machine.clone());
+                        render_node(
+                            ui,
+                            &select_node(&s.integration_machine, &display, 144.0),
+                            cx,
+                            false,
+                        );
+                    }
+                    render_node(
+                        ui,
+                        &button_node(
+                            "sm",
+                            "ghost",
+                            false,
+                            None,
+                            vec![glyph_node("refresh-cw", 14.0), text_node("Refresh")],
+                        ),
+                        cx,
+                        false,
+                    );
+                    render_node(
+                        ui,
+                        &button_node(
+                            "sm",
+                            "default",
+                            needs_install == 0,
+                            None,
+                            vec![text_node("Install recommended")],
+                        ),
+                        cx,
+                        false,
+                    );
+                });
+            }),
+            |ui, cx| {
+                let t = cx.tokens;
+                if list.is_empty() {
+                    ui.row().w_fill().px(16.0).py(12.0).children(|ui| {
+                        styled_text(
+                            ui,
+                            "No integration targets available",
+                            14.0,
+                            t.muted_foreground,
+                            None,
+                            false,
+                            false,
+                        );
+                    });
+                    return;
+                }
+                for (i, info) in list.iter().enumerate() {
+                    if i > 0 {
+                        group_hairline(ui, t);
+                    }
+                    integration_row(ui, info, cx);
+                }
+            },
+        );
+        if !s.integration_messages.is_empty() {
+            settings_section(ui, "Results", t, cx, None::<fn(&mut Ui<'_>, &mut MountCx)>, |ui, cx| {
+                let t = cx.tokens;
+                for message in s.integration_messages.iter().take(6) {
+                    ui.row().w_fill().px(16.0).py(4.0).children(|ui| {
+                        styled_text(ui, message, 12.0, t.muted_foreground, None, false, false);
+                    });
+                }
+            });
+        }
+    });
+}
+
 fn section_about(ui: &mut Ui<'_>, s: &Settings, cx: &mut MountCx) {
     let t = cx.tokens;
     ui.column().w_fill().gap(32.0).children(|ui| {
@@ -1525,6 +1706,7 @@ fn render_section(ui: &mut Ui<'_>, s: &Settings, cx: &mut MountCx) {
         "connections" => section_connections(ui, s, cx),
         "terminal" => section_terminal(ui, s, cx),
         "diagnostics" => section_diagnostics(ui, s, cx),
+        "integrations" => section_integrations(ui, s, cx),
         "about" => section_about(ui, s, cx),
         _ => section_general(ui, s, cx),
     }

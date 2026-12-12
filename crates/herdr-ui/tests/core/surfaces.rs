@@ -269,13 +269,14 @@ fn settings_search_filters_and_jumps() {
     click_selector(vcx, "palette.action.settings");
     redraw(vcx);
 
-    // All six sections + the search field render before any query.
+    // All seven sections + the search field render before any query.
     for label in [
         "general",
         "appearance",
         "connections",
         "terminal",
         "diagnostics",
+        "integrations",
         "about",
     ] {
         assert!(
@@ -479,4 +480,115 @@ fn terminal_settings_sync_skips_unchanged_renders() {
         terms as u64,
         "one settings change pushes once per mounted terminal"
     );
+}
+
+/// Issue #1284: the Integrations settings section issues
+/// `integration.list` on entry, renders per-target state rows, and a
+/// row install sends `integration.install` whose `details.messages`
+/// land in the Results group (newest-first, cap 6).
+#[test]
+fn settings_integrations_section_lists_and_mutates() {
+    let mut cx = TestAppContext::single();
+    let (view, vcx) = mount(&mut cx);
+    redraw(vcx);
+
+    vcx.simulate_keystrokes(palette_chord());
+    redraw(vcx);
+    click_selector(vcx, "palette.action.settings");
+    redraw(vcx);
+    click_selector(vcx, "settings.nav.integrations");
+    redraw(vcx);
+    view.read_with(&vcx.cx, |v, _| {
+        assert_eq!(v.settings_section(), SettingsSection::Integrations);
+    });
+
+    // Section entry fetched `integration.list` on the local machine.
+    let list_id = view.read_with(&vcx.cx, |v, _| {
+        v.rpc_requests()
+            .iter()
+            .find(|r| r["method"] == "integration.list")
+            .and_then(|r| r["id"].as_str().map(str::to_string))
+            .expect("integration.list request")
+    });
+    view.read_with(&vcx.cx, |v, _| {
+        let req = v
+            .rpc_requests()
+            .into_iter()
+            .find(|r| r["method"] == "integration.list")
+            .unwrap();
+        assert_eq!(req["machine"], "local");
+        assert_eq!(req["type"], "rpc");
+    });
+
+    // One installed, one installable, one unavailable target.
+    view.update(&mut vcx.cx, |v, cx| {
+        v.inject_integration_result(
+            &list_id,
+            true,
+            Some(json!({
+                "integrations": [
+                    {"target": "claude", "label": "Claude Code", "command": "claude",
+                     "available": true, "state": "current"},
+                    {"target": "pi", "label": "Pi", "command": "pi",
+                     "available": true, "state": "not_installed"},
+                    {"target": "grok", "label": "Grok", "command": "grok",
+                     "available": false, "state": "not_installed"}
+                ]
+            })),
+            None,
+            cx,
+        );
+    });
+    redraw(vcx);
+    // `current` rows expose Uninstall; installable rows expose Install;
+    // unavailable rows expose no action.
+    assert!(vcx
+        .debug_bounds(sel("settings.integration.claude.uninstall"))
+        .is_some());
+    assert!(vcx
+        .debug_bounds(sel("settings.integration.pi.install"))
+        .is_some());
+    assert!(vcx
+        .debug_bounds(sel("settings.row.setting-integration-grok"))
+        .is_some());
+    assert!(vcx
+        .debug_bounds(sel("settings.integration.grok.install"))
+        .is_none());
+
+    // Row install → `integration.install` with the target param; the
+    // result's `details.messages` render newest-first in Results.
+    click_selector(vcx, "settings.integration.pi.install");
+    redraw(vcx);
+    let install_id = view.read_with(&vcx.cx, |v, _| {
+        let req = v
+            .rpc_requests()
+            .into_iter()
+            .rfind(|r| r["method"] == "integration.install")
+            .expect("integration.install request");
+        assert_eq!(req["params"]["target"], "pi");
+        req["id"].as_str().unwrap().to_string()
+    });
+    view.update(&mut vcx.cx, |v, cx| {
+        v.inject_integration_result(
+            &install_id,
+            true,
+            Some(json!({
+                "target": "pi",
+                "details": {"messages": ["installed pi integration"]}
+            })),
+            None,
+            cx,
+        );
+    });
+    redraw(vcx);
+    // Success refetches the list.
+    view.read_with(&vcx.cx, |v, _| {
+        assert_eq!(
+            v.rpc_requests()
+                .iter()
+                .filter(|r| r["method"] == "integration.list")
+                .count(),
+            2
+        );
+    });
 }

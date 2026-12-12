@@ -114,6 +114,18 @@
    ]
   },
   {
+   "electron": "BlocksIcon",
+   "lucide": "blocks",
+   "gpui": "crates/herdr-ui/src/icons/registry.rs",
+   "ui_icon": "UiIcon::Blocks",
+   "asset": "icons/blocks.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/overlays/SettingsModal.tsx"
+   ]
+  },
+  {
    "electron": "Bot",
    "lucide": "bot",
    "gpui": "crates/herdr-ui/src/icons/registry.rs",
