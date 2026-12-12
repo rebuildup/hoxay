@@ -132,6 +132,24 @@ pub fn palette_chord(key: &str, mods: &Mods) -> bool {
     key.eq_ignore_ascii_case("k") && (mods.control || mods.platform)
 }
 
+/// `App.tsx` help chord (issue #1287): `mod && !alt && key === "/"`
+/// toggles the keyboard-shortcut help overlay. Unlike the palette
+/// chord this follows the `modKey` rule — Meta on macOS, Ctrl
+/// elsewhere — matching the TS `isMacPlatform() ? metaKey : ctrlKey`
+/// predicate.
+pub fn help_chord(key: &str, mods: &Mods) -> bool {
+    key == "/" && mod_active(mods) && !mods.alt
+}
+
+/// Display hint for the help chord — `⌘/` on macOS, `Ctrl+/` elsewhere.
+pub fn help_hint() -> &'static str {
+    if is_mac() {
+        "⌘/"
+    } else {
+        "Ctrl+/"
+    }
+}
+
 /// `AppShell.tsx` sidebar chord: `metaKey && key === "b"`, registered
 /// unconditionally but Meta only exists on macOS in practice — the
 /// palette advertises `⌘B` only on macOS (`isMacPlatform()` gate).
@@ -303,6 +321,21 @@ mod tests {
         assert!(!palette_chord("j", &mods(true, false, false, false)));
         // alt alone is not the chord.
         assert!(!palette_chord("k", &mods(false, true, false, false)));
+    }
+
+    #[test]
+    fn help_chord_follows_mod_rule() {
+        assert!(help_chord("/", &mods(false, false, false, true)) == is_mac());
+        assert!(help_chord("/", &mods(true, false, false, false)) == !is_mac());
+        // alt vetoes; the other mod does not substitute for `mod`.
+        assert!(!help_chord("/", &mods(true, true, false, true)));
+        assert!(!help_chord("/", &mods(false, false, false, false)));
+        assert!(!help_chord("?", &mods(true, false, false, true)));
+    }
+
+    #[test]
+    fn help_hint_matches_platform() {
+        assert_eq!(help_hint(), if is_mac() { "⌘/" } else { "Ctrl+/" });
     }
 
     #[test]

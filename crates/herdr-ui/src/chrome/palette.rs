@@ -139,6 +139,9 @@ pub enum PaletteCommand {
     ToggleSidebar,
     /// Open the go-to picker (`setGotoOpen(true)`).
     OpenGoto,
+    /// Open the keyboard-shortcut help overlay (`setHelpOpen(true)`,
+    /// issue #1287).
+    OpenHelp,
     /// "Open settings" — `navigate(settingsHash(null))` opens the
     /// settings modal on its default section (issue #657).
     OpenSettings,
@@ -419,6 +422,19 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 PaletteCommand::OpenGoto,
             );
             a.drill_in = true;
+            a
+        },
+        {
+            // "Keyboard shortcuts" — the Electron `onOpenHelp` palette
+            // row (issue #1287); opens the same overlay mod+/ toggles.
+            let mut a = action(
+                "keyboard-shortcuts",
+                "Keyboard shortcuts",
+                PaletteGroup::Actions,
+                "help keys shortcuts overlay bindings",
+                PaletteCommand::OpenHelp,
+            );
+            a.shortcut = Some(shortcuts::help_hint().to_string());
             a
         },
     ];
