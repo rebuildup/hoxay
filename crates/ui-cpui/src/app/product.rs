@@ -56,6 +56,8 @@ pub struct ProductApp {
     terminals: crate::terminal_host::TerminalHost,
     /// Command palette overlay state (#1006).
     palette: crate::palette::PaletteState,
+    /// Keyboard-shortcut help overlay state (issue #1287).
+    help: crate::help::HelpState,
     /// herdr-bridge host — started lazily on the first frame so
     /// `bridge.hostStart` lands after `window.open` in the startup
     /// marks (issue #609 ordering).
@@ -105,6 +107,7 @@ impl ProductApp {
             shell: crate::shell::ShellView::new(),
             terminals: crate::terminal_host::TerminalHost::new(cpui::FontSet::default()),
             palette: crate::palette::PaletteState::new(),
+            help: crate::help::HelpState::new(),
             bridge: None,
             forensics,
             declared_machine: None,
@@ -304,7 +307,16 @@ impl App for ProductApp {
         let mut app_chord = false;
         for s in &shortcuts {
             if crate::shortcuts::palette_chord(s.key, &s.mods) {
+                // ⌘K swaps overlays — two modals never stack (the
+                // goto/palette rule extended to help, issue #1287).
+                self.help.open = false;
                 self.palette.toggle();
+                app_chord = true;
+            }
+            if crate::shortcuts::help_chord(s.key, &s.mods) {
+                // mod+/ — the `help` keybind equivalent (issue #1287).
+                self.palette.open = false;
+                self.help.toggle();
                 app_chord = true;
             }
             if crate::shortcuts::sidebar_chord(s.key, &s.mods) {
@@ -320,6 +332,7 @@ impl App for ProductApp {
                 // command palette — the palette-open check plus the
                 // previous frame's focus probes are those guards here.
                 if !self.palette.open
+                    && !self.help.open
                     && !self.focus_in_popup
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
@@ -347,7 +360,8 @@ impl App for ProductApp {
             }
         }
         self.palette.handle_input(&keys, &text);
-        self.terminals.suppress_input = self.palette.open || app_chord;
+        self.help.handle_input(&keys, &text);
+        self.terminals.suppress_input = self.palette.open || self.help.open || app_chord;
 
         let theme = ui.theme();
         self.scrim_color = theme.background.alpha(0.60);
@@ -413,6 +427,12 @@ impl App for ProductApp {
                     crate::palette::palette_overlay(ui, &mut self.palette, &actions);
                 }
             }
+
+            // Keyboard-shortcut help overlay (issue #1287) — same
+            // scrim+card mechanism, painted after the palette.
+            if self.help.open {
+                crate::help::help_overlay(ui, &mut self.help);
+            }
         });
 
         // Declare this frame's effective machine — after `shell.ui`
@@ -436,6 +456,11 @@ impl App for ProductApp {
                         self.shell.panel.store.open_surface(&scope, surface.clone());
                         self.shell.panel.store.set_panel_open(&scope, true);
                     }
+                }
+                // "Keyboard shortcuts" palette row (issue #1287) —
+                // opens the help overlay the mod+/ chord toggles.
+                crate::palette::PaletteRun::Help => {
+                    self.help.toggle();
                 }
                 _ => {
                     if let Some(bridge) = self.bridge.as_mut() {

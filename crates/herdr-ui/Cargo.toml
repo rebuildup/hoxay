@@ -9,6 +9,7 @@ publish = false
 ghostty-config = { path = "../ghostty-config" }
 gpui = "0.2.2"
 herdr-bridge = { path = "../herdr-bridge" }
+keybinds = { path = "../keybinds" }
 protocol-codec = { path = "../protocol-codec" }
 regex = "1"
 serde_json = "1"

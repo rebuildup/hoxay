@@ -2819,6 +2819,7 @@ dependencies = [
  "ghostty-config",
  "gpui",
  "herdr-bridge",
+ "keybinds",
  "libc",
  "objc",
  "protocol-codec",
@@ -3334,6 +3335,14 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "keybinds"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -6405,6 +6414,7 @@ version = "0.0.0"
 dependencies = [
  "gpui",
  "image",
+ "keybinds",
  "regex",
  "serde",
  "serde_json",
@@ -6791,6 +6801,7 @@ dependencies = [
  "ghostty-config",
  "herdr-bridge",
  "image",
+ "keybinds",
  "libc",
  "objc",
  "png 0.17.16",

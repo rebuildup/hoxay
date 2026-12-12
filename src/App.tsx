@@ -21,6 +21,8 @@ import { WorkspaceCanvas } from "./shell/canvas/workspace.tsx";
 import { RightPanel } from "./shell/panels/RightPanel.tsx";
 import { SettingsModal } from "./shell/overlays/SettingsModal.tsx";
 import { CommandMenu } from "./shell/overlays/CommandMenu.tsx";
+import { HelpOverlay } from "./shell/overlays/HelpOverlay.tsx";
+import { matchKeybind } from "./lib/keybinds.ts";
 import { NoticeToasts } from "./shell/overlays/NoticeToasts.tsx";
 import { observeSnapshotAttention } from "./shell/notifications/attention.ts";
 import { initRouter, useRoute } from "./shell/nav/router.ts";
@@ -46,6 +48,7 @@ import { isElectron } from "./lib/client/env.ts";
 export default function App() {
   const route = useRoute();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [, setAppearance] = useState<AppearanceMode>(getAppearanceMode());
   // Demand-driven detail (issue #585): declare which machine may render
   // full session detail; every other connected machine stays in summary
@@ -111,9 +114,17 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      // App chords resolve through the canonical registry
+      // (shared/keybinds.json via src/lib/keybinds.ts, #1287) — the
+      // same source the help overlay renders.
+      const matched = matchKeybind(event, "global");
+      if (matched?.action.id === "app.palette") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
+      } else if (matched?.action.id === "app.help") {
+        // ⌘/ / Ctrl+/ — herdr's `help` keybind equivalent (issue #1287).
+        event.preventDefault();
+        setHelpOpen((open) => !open);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -138,7 +149,15 @@ export default function App() {
           </div>
         </SidebarInset>
         {isSettingsOpen ? <SettingsModal /> : null}
-        <CommandMenu open={paletteOpen} onOpenChange={setPaletteOpen} />
+        <CommandMenu
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          onOpenHelp={() => {
+            setPaletteOpen(false);
+            setHelpOpen(true);
+          }}
+        />
+        <HelpOverlay open={helpOpen} onOpenChange={setHelpOpen} />
         <NoticeToasts />
       </AppShell>
     </TooltipProvider>

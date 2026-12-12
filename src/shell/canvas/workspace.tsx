@@ -6,7 +6,8 @@
  */
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { cn } from "~/lib/prefs/shared.ts";
-import { isEditableTarget, isMacPlatform } from "~/lib/prefs/shortcuts.ts";
+import { isEditableTarget } from "~/lib/prefs/shortcuts.ts";
+import { matchKeybind } from "~/lib/keybinds.ts";
 import { PaneTerminal } from "~/components/pane/terminal.tsx";
 import { PaneMessageDialog } from "~/components/dialogs/PaneMessageDialog.tsx";
 import { PaneCopyDialog } from "~/components/dialogs/PaneDuplicateDialog.tsx";
@@ -313,12 +314,6 @@ export function WorkspaceCanvas() {
   // (palette, dialogs, rename fields) keep their keys.
   useEffect(() => {
     if (!focusedPaneId) return;
-    const directions: Record<string, string> = {
-      ArrowLeft: "left",
-      ArrowRight: "right",
-      ArrowUp: "up",
-      ArrowDown: "down",
-    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
       const target = event.target;
@@ -326,18 +321,15 @@ export function WorkspaceCanvas() {
         if (target.closest(".ghostty-input") === null && isEditableTarget(target)) return;
         if (target.closest('[role="dialog"], [role="menu"], [data-command-palette]')) return;
       }
-      const mac = isMacPlatform();
-      const chord = mac
-        ? event.metaKey && !event.ctrlKey && !event.altKey
-        : event.ctrlKey && event.altKey && !event.metaKey;
-      if (!chord) return;
-      const direction = directions[event.key];
-      if (!direction) return;
+      // `pane.focus_direction` resolves through the canonical registry
+      // (shared/keybinds.json, #1287); `arg` carries the direction.
+      const matched = matchKeybind(event, "canvas");
+      if (matched?.action.id !== "pane.focus_direction" || matched.arg === undefined) return;
       event.preventDefault();
       // No pane_id: herdr resolves the source from its own focused pane,
       // so a chord fired before the focus-change snapshot re-renders
       // cannot aim from a stale pane (issue #1081 pane-ops flake).
-      void callRpc(machine, "pane.focus_direction", { direction });
+      void callRpc(machine, "pane.focus_direction", { direction: matched.arg });
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);

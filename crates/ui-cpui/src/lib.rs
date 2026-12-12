@@ -33,6 +33,8 @@ pub mod git;
 pub mod grain;
 #[path = "plugins/agent/handoffs.rs"]
 pub mod handoffs;
+#[path = "chrome/help.rs"]
+pub mod help;
 #[path = "infra/host.rs"]
 pub mod host;
 #[path = "infra/identity.rs"]
