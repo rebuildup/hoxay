@@ -392,6 +392,10 @@ fn test_scene() -> GhosttyScene<StubMetrics> {
 }
 
 #[test]
+// `scene_probe`/`scene_shedder` take `Arc<Mutex<GhosttyScene>>` by API
+// contract (UI-thread confinement); the scene is `!Send` by design, so
+// the single-threaded test cannot use `Rc` here.
+#[allow(clippy::arc_with_non_send_sync)]
 fn scene_probe_and_shedder_wire_into_budget() {
     let scene = Arc::new(Mutex::new(test_scene()));
     let mut host = MemoryHost::new(

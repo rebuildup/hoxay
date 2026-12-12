@@ -1,4 +1,4 @@
-//! `terminal-surface` — Rust mirror of `src/lib/ghostty/surfaceCore.ts`
+//! `terminal-surface` — Rust mirror of `src/lib/ghostty/canvas/surfaceCore.ts`
 //! (contract `terminal-surface@1`, issue #301). The DOM-free terminal
 //! surface state machine: scroll offset, selection and click-widening,
 //! hover/drag motion coalescing, IME composition anchoring, cursor blink,
@@ -329,6 +329,24 @@ pub struct SurfaceColors {
     pub ansi: Vec<String>,
 }
 
+/// Construction parameters shared by [`SurfaceCore::new`] and
+/// [`SurfaceCore::with_session`] — the host's palette, font and
+/// capability flags (the `SurfaceConfig` fields minus session
+/// identity).
+#[derive(Debug, Clone)]
+pub struct SurfaceParams {
+    pub colors: SurfaceColors,
+    pub font_family: String,
+    pub font_size: f64,
+    /// cell-height multiplier; `None`/`0` falls back to the font probe
+    pub line_height: Option<f64>,
+    pub read_only: bool,
+    /// the pane reports mouse events (DEC 1000/1002/1003 modes)
+    pub has_on_mouse: bool,
+    /// the pane reports wheel events (DEC 1007 mode)
+    pub has_on_wheel: bool,
+}
+
 // ---- constants ------------------------------------------------------------------
 
 const WHEEL_PIXELS_PER_LINE: f64 = 40.0;
@@ -611,16 +629,16 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
 impl<P: SessionProvider> SurfaceCore<P> {
     /// Create the core around an already-constructed session provider
     /// (the host owns session options; `measure` drives the real grid).
-    pub fn new(
-        provider: P,
-        colors: SurfaceColors,
-        font_family: String,
-        font_size: f64,
-        line_height: Option<f64>,
-        read_only: bool,
-        has_on_mouse: bool,
-        has_on_wheel: bool,
-    ) -> Self {
+    pub fn new(provider: P, params: SurfaceParams) -> Self {
+        let SurfaceParams {
+            colors,
+            font_family,
+            font_size,
+            line_height,
+            read_only,
+            has_on_mouse,
+            has_on_wheel,
+        } = params;
         let mut core = Self {
             provider,
             colors,
@@ -668,25 +686,10 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// `SurfaceCore::new` over their own provider instead.
     pub fn with_session(
         options: SessionOptions,
-        colors: SurfaceColors,
-        font_family: String,
-        font_size: f64,
-        line_height: Option<f64>,
-        read_only: bool,
-        has_on_mouse: bool,
-        has_on_wheel: bool,
+        params: SurfaceParams,
     ) -> Result<SurfaceCore<GhosttySession>, String> {
         let session = GhosttySession::new(options)?;
-        Ok(SurfaceCore::<GhosttySession>::new(
-            session,
-            colors,
-            font_family,
-            font_size,
-            line_height,
-            read_only,
-            has_on_mouse,
-            has_on_wheel,
-        ))
+        Ok(SurfaceCore::<GhosttySession>::new(session, params))
     }
 
     pub fn is_disposed(&self) -> bool {
@@ -753,7 +756,6 @@ impl<P: SessionProvider> SurfaceCore<P> {
             m.cols as f64,
             m.rows as f64,
         )
-        .map(|(c, r)| (c, r))
     }
 
     /// rows the host viewport sits above the engine's bottom-anchored view
@@ -863,6 +865,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// `selectionRange` getter)
     pub fn selection_range(&self) -> Option<ScreenRange> {
         self.selection
+    }
+
+    /// Whether a pointer gesture is in flight — an active select/mouse
+    /// drag or the post-release commit settle (issue #639 keeps `drag`
+    /// alive through settle). Hosts use it for capture/diagnostics.
+    pub fn drag_active(&self) -> bool {
+        self.drag.is_some()
     }
 
     /// the selection range worth a transient response — a collapsed point
@@ -2093,6 +2102,23 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let Some(drag) = self.drag else {
             return void_result(effects);
         };
+        // A release naming a different button is not this gesture's
+        // end — each button reports its own edges, so a right/middle
+        // release must not commit a left-button drag (issue #1181).
+        if let Some(button) = drag.button {
+            let ours = match button {
+                MouseButton::Left => 0,
+                MouseButton::Middle => 1,
+                MouseButton::Right
+                | MouseButton::WheelUp
+                | MouseButton::WheelDown
+                | MouseButton::WheelLeft
+                | MouseButton::WheelRight => 2,
+            };
+            if input.button != ours {
+                return void_result(effects);
+            }
+        }
         // queued motion must reach the pane before the release
         self.flush_drag_motion(&mut effects);
         let cell = self
@@ -2343,7 +2369,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 return void_result(effects);
             }
         };
-        if history.scrollback <= 0 {
+        if history.scrollback == 0 {
             return void_result(effects);
         }
         let sign = if input.delta_y > 0.0 {
@@ -2489,14 +2515,9 @@ fn parse_colors(input: &JsonMap<String, Value>) -> Result<SurfaceColors, String>
 
 /// Adapter state: at most one live surface per batch (mirrors the TS
 /// adapter's single-instance surface ops).
+#[derive(Default)]
 pub struct SurfaceAdapter {
     pub core: Option<SurfaceCore>,
-}
-
-impl Default for SurfaceAdapter {
-    fn default() -> Self {
-        Self { core: None }
-    }
 }
 
 /// Dispatch one harness op; returns the JSON observation value.
@@ -2612,6 +2633,22 @@ pub fn run_op(
     Ok(result_json(r))
 }
 
+/// Default terminal font when the host does not configure one
+/// (issue #890). Electron resolves the `--font-mono` stack
+/// (`ui-monospace, "SF Mono", Menlo, …`) through the DOM; on macOS the
+/// rendered face matches Menlo — verified by the #809 compare leg,
+/// where pinning Menlo took `26-narrow-viewport` to equivalent while
+/// "SF Mono" regressed every pair. GPUI takes a single family and
+/// does not resolve generic `monospace`, so the bare word fell back
+/// to an unrelated face and skewed every cell metric.
+pub fn default_font_family() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "Menlo"
+    } else {
+        "Consolas"
+    }
+}
+
 /// `surface_new` needs the state borrow differently — handled before the
 /// `core` lookup above via this entry point.
 pub fn run_bootstrap(
@@ -2626,9 +2663,13 @@ pub fn run_bootstrap(
         return Err("surface already exists: dispose first".to_string());
     }
     let colors = parse_colors(input)?;
-    let mut options = SessionOptions::default();
-    options.cols = req(input, "cols")?.as_u64().unwrap_or(80) as u16;
-    options.rows = req(input, "rows")?.as_u64().unwrap_or(24) as u16;
+    let cols = req(input, "cols")?.as_u64().unwrap_or(80) as u16;
+    let rows = req(input, "rows")?.as_u64().unwrap_or(24) as u16;
+    let mut options = SessionOptions {
+        cols,
+        rows,
+        ..Default::default()
+    };
     if let Some(v) = opt_f64(input, "cell_w") {
         options.cell_w = Some(v);
     }
@@ -2638,19 +2679,20 @@ pub fn run_bootstrap(
     if let Some(v) = input.get("scrollback_lines").and_then(Value::as_u64) {
         options.scrollback_lines = Some(v as u32);
     }
-    let core = SurfaceCore::<GhosttySession>::with_session(
-        options,
+    let params = SurfaceParams {
         colors,
-        opt_string(input, "font_family").unwrap_or_else(|| "monospace".to_string()),
-        opt_f64(input, "font_size").unwrap_or(13.0),
-        match input.get("line_height") {
+        font_family: opt_string(input, "font_family")
+            .unwrap_or_else(|| default_font_family().to_string()),
+        font_size: opt_f64(input, "font_size").unwrap_or(13.0),
+        line_height: match input.get("line_height") {
             None | Some(Value::Null) => None,
             Some(v) => v.as_f64(),
         },
-        opt_bool(input, "read_only").unwrap_or(false),
-        opt_bool(input, "has_on_mouse").unwrap_or(false),
-        opt_bool(input, "has_on_wheel").unwrap_or(false),
-    )?;
+        read_only: opt_bool(input, "read_only").unwrap_or(false),
+        has_on_mouse: opt_bool(input, "has_on_mouse").unwrap_or(false),
+        has_on_wheel: opt_bool(input, "has_on_wheel").unwrap_or(false),
+    };
+    let core = SurfaceCore::<GhosttySession>::with_session(options, params)?;
     state.core = Some(core);
     Ok(json!({"effects": [], "value": null}))
 }

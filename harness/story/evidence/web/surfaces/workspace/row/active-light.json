@@ -1,0 +1,467 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surfaces.workspace-row",
+  "level": "surface",
+  "case": "active",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "hoxay",
+        "ok": true
+      },
+      {
+        "want": "2t · 3p",
+        "ok": true
+      },
+      {
+        "want": "This Mac",
+        "ok": true
+      },
+      {
+        "want": "1t · 1p",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "hoxay2t · 3pThis Mac"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "hoxay\n2t · 3p\nThis Mac\nhoxay\n1t · 1p\nThis Mac",
+    "text_chars": 45,
+    "node_count": 37,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "hoxay2t · 3pThis Machoxay1t · 1pThis Mac",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay2t · 3pThis Machoxay1t · 1pThis Mac",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay2t · 3pThis Machoxay1t · 1pThis Mac",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 90.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay2t · 3pThis Mac",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "button",
+        "label": "hoxay2t · 3pThis Mac",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 37.625,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 37,
+          "y": 40.625,
+          "w": 10,
+          "h": 10
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 40.33333206176758,
+          "y": 42.29166793823242,
+          "w": 1.6666679382324219,
+          "h": 1.6666641235351562
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 38.66666793823242,
+          "y": 43.95833206176758,
+          "w": 6.666664123535156,
+          "h": 5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 37.83333206176758,
+          "y": 46.45833206176758,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 45.33333206176758,
+          "y": 46.45833206176758,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 43.25,
+          "y": 46.04166793823242,
+          "w": 0,
+          "h": 0.8333320617675781
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 40.75,
+          "y": 46.04166793823242,
+          "w": 0,
+          "h": 0.8333320617675781
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 37.625,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 35,
+          "y": 38.625,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay2t · 3pThis Mac",
+        "bounds": {
+          "x": 60,
+          "y": 30,
+          "w": 1346,
+          "h": 31.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay",
+        "bounds": {
+          "x": 60,
+          "y": 30,
+          "w": 1346,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "2t · 3pThis Mac",
+        "bounds": {
+          "x": 60,
+          "y": 47.5,
+          "w": 1346,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "2t · 3p",
+        "bounds": {
+          "x": 60,
+          "y": 47.5,
+          "w": 35.140625,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "This Mac",
+        "bounds": {
+          "x": 103.140625,
+          "y": 47.5,
+          "w": 48.203125,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay1t · 1pThis Mac",
+        "bounds": {
+          "x": 24,
+          "y": 71.25,
+          "w": 1392,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "button",
+        "label": "hoxay1t · 1pThis Mac",
+        "bounds": {
+          "x": 24,
+          "y": 71.25,
+          "w": 1392,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 84.875,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 37,
+          "y": 87.875,
+          "w": 10,
+          "h": 10
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 40.33333206176758,
+          "y": 89.54166412353516,
+          "w": 1.6666679382324219,
+          "h": 1.6666717529296875
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 38.66666793823242,
+          "y": 91.20833587646484,
+          "w": 6.666664123535156,
+          "h": 5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 37.83333206176758,
+          "y": 93.70833587646484,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 45.33333206176758,
+          "y": 93.70833587646484,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 43.25,
+          "y": 93.29166412353516,
+          "w": 0,
+          "h": 0.8333358764648438
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 40.75,
+          "y": 93.29166412353516,
+          "w": 0,
+          "h": 0.8333358764648438
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 84.875,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 35,
+          "y": 85.875,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay1t · 1pThis Mac",
+        "bounds": {
+          "x": 60,
+          "y": 77.25,
+          "w": 1346,
+          "h": 31.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay",
+        "bounds": {
+          "x": 60,
+          "y": 77.25,
+          "w": 1346,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 1pThis Mac",
+        "bounds": {
+          "x": 60,
+          "y": 94.75,
+          "w": 1346,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 1p",
+        "bounds": {
+          "x": 60,
+          "y": 94.75,
+          "w": 34.5,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "This Mac",
+        "bounds": {
+          "x": 102.5,
+          "y": 94.75,
+          "w": 47.375,
+          "h": 13.75
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 2,
+    "svg": 2,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.01866666669646899,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surfaces.workspace-row__active__light.png"
+  }
+}

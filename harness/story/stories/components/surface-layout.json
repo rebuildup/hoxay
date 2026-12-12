@@ -1,0 +1,305 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "components.surface-layout",
+  "title": "Components/SurfaceLayout",
+  "level": "component",
+  "component": "src/components/plugins/surfaceLayout.tsx#SurfaceSection",
+  "cases": [
+    {
+      "id": "panel-header",
+      "root": {
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfacePanelHeader",
+        "props": {
+          "title": "Connections",
+          "description": "Remote herdr hosts."
+        },
+        "children": []
+      },
+      "expect": {
+        "text": [
+          "Connections",
+          "Remote herdr hosts."
+        ],
+        "role": [
+          {
+            "role": "heading",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "section",
+      "root": {
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceSection",
+        "props": {
+          "title": "Machines",
+          "description": "Saved SSH endpoints."
+        },
+        "children": [
+          {
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceGroup",
+            "props": {
+              "divided": true
+            },
+            "children": [
+              {
+                "component": "src/components/plugins/surfaceLayout.tsx#SurfaceGroupHeader",
+                "props": {
+                  "title": "Local",
+                  "count": 2
+                },
+                "children": []
+              },
+              {
+                "component": "src/components/plugins/surfaceLayout.tsx#SurfaceRow",
+                "props": {
+                  "title": "Workstation",
+                  "description": "me@host:session"
+                },
+                "children": []
+              },
+              {
+                "component": "src/components/plugins/surfaceLayout.tsx#SurfaceRow",
+                "props": {
+                  "title": "Backup",
+                  "description": "me@backup"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "text": [
+          "Machines",
+          "Saved SSH endpoints.",
+          "Local",
+          "2",
+          "Workstation",
+          "me@host:session",
+          "Backup",
+          "me@backup"
+        ],
+        "role": [
+          {
+            "role": "heading",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "details-section",
+      "root": {
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceDetailsSection",
+        "props": {
+          "title": "Files",
+          "count": 3,
+          "description": "Changed paths."
+        },
+        "children": [
+          {
+            "text": "src/a.ts"
+          },
+          {
+            "text": "src/b.ts"
+          }
+        ]
+      },
+      "expect": {
+        "text": [
+          "Files",
+          "3",
+          "Changed paths.",
+          "src/a.ts",
+          "src/b.ts"
+        ],
+        "role": [
+          {
+            "role": "heading",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "loading-row",
+      "root": {
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceLoadingRow",
+        "children": []
+      },
+      "expect": {
+        "text": [
+          "Loading\u2026"
+        ],
+        "role": [
+          {
+            "role": "status",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "loading-row-custom",
+      "root": {
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceLoadingRow",
+        "children": [
+          {
+            "text": "Fetching machines\u2026"
+          }
+        ]
+      },
+      "expect": {
+        "text": [
+          "Fetching machines\u2026"
+        ],
+        "role": [
+          {
+            "role": "status",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "note-tones",
+      "root": {
+        "layout": "column",
+        "gap": "sm",
+        "children": [
+          {
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceNote",
+            "props": {
+              "tone": "muted"
+            },
+            "children": [
+              {
+                "text": "Muted note"
+              }
+            ]
+          },
+          {
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceNote",
+            "props": {
+              "tone": "error"
+            },
+            "children": [
+              {
+                "text": "Error note"
+              }
+            ]
+          },
+          {
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceNote",
+            "props": {
+              "tone": "warning"
+            },
+            "children": [
+              {
+                "text": "Warning note"
+              }
+            ]
+          },
+          {
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceNote",
+            "props": {
+              "tone": "success"
+            },
+            "children": [
+              {
+                "text": "Success note"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "text": [
+          "Muted note",
+          "Error note",
+          "Warning note",
+          "Success note"
+        ]
+      }
+    },
+    {
+      "id": "surface-empty",
+      "root": {
+        "component": "src/components/plugins/surfaceLayout.tsx#SurfaceEmpty",
+        "props": {
+          "title": "No machines",
+          "description": "Add an SSH endpoint to see it here."
+        },
+        "children": [
+          {
+            "component": "src/components/ui/actions/button.tsx#Button",
+            "props": {
+              "size": "sm",
+              "variant": "ghost"
+            },
+            "children": [
+              {
+                "text": "Add machine"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "text": [
+          "No machines",
+          "Add an SSH endpoint to see it here.",
+          "Add machine"
+        ],
+        "role": [
+          {
+            "role": "heading",
+            "count": 0
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Add machine" }
+        }
+      ]
+    },
+    {
+      "id": "mutation-error",
+      "root": {
+        "component": "src/components/plugins/surfaceLayout.tsx#MutationFeedback",
+        "props": {
+          "error": "machine_add failed: timeout",
+          "notice": null
+        },
+        "children": []
+      },
+      "expect": {
+        "text": [
+          "machine_add failed: timeout"
+        ]
+      }
+    },
+    {
+      "id": "mutation-notice",
+      "root": {
+        "component": "src/components/plugins/surfaceLayout.tsx#MutationFeedback",
+        "props": {
+          "error": null,
+          "notice": "Machine added."
+        },
+        "children": []
+      },
+      "expect": {
+        "text": [
+          "Machine added."
+        ]
+      }
+    }
+  ]
+}

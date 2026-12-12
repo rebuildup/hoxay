@@ -1,0 +1,1423 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.artifacts",
+  "level": "surface",
+  "case": "register-dialog-record",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Register artifact?",
+        "ok": true
+      },
+      {
+        "want": "art-002",
+        "ok": true
+      },
+      {
+        "want": "Done",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with kind validation and integrity checks. Reads: export/search/verify; mutations (register/delete/deliver/gc) are offered per host capability behind confirmation dialogs. Payloads are never rendered inline — resolved_path is shown for external open.\n\nRegister…\nGC…\nRefresh\nkind\nall kinds\npane\ncreator\nany creator\nREGISTRY\nSEARCH\nfrom\nto\nSearch\nINTEGRITY VERIFY\nVerify\n\nread-only health report — ok | corrupt | missing per artifact\n\nRegister artifact?\n\nRegisters an existing file on this host into the artifact registry. state_copy (default) copies the payload into plugin state; path_ref stores only the resolved path. HTML payloads must open like a document — the plugin validates shape, never renders.\n\npath\nkind\nimage\nstorage\ndefault (state_copy)\ntitle\npane\ncreated by\nplugin default\nrefs (optional — one per line, e.g. conversations:event/evt-1; referenced records refuse delete/gc without force)\n\nregisters /tmp/out/report.html as image\n\nimage\nart-002\nchart.png · /tmp/charts/chart.png\nDone",
+    "text_chars": 1110,
+    "node_count": 134,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 284
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 284
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 284
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 284
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 32
+        }
+      },
+      {
+        "role": "p",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1107.984375,
+          "h": 32
+        }
+      },
+      {
+        "role": "div",
+        "label": "Register…GC…Refresh",
+        "bounds": {
+          "x": 1163.984375,
+          "y": 48,
+          "w": 228.015625,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Register…",
+        "bounds": {
+          "x": 1163.984375,
+          "y": 48,
+          "w": 87.4375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1169.984375,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1179.3177490234375,
+          "y": 62.33333206176758,
+          "w": 3.5,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1181.0677490234375,
+          "y": 60.58333206176758,
+          "w": 0,
+          "h": 3.5000038146972656
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1171.734375,
+          "y": 54.16786193847656,
+          "w": 10.5,
+          "h": 11.664276123046875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1174.359375,
+          "y": 55.4908332824707,
+          "w": 5.25,
+          "h": 3.0041656494140625
+        }
+      },
+      {
+        "role": "polyline",
+        "label": "",
+        "bounds": {
+          "x": 1171.903564453125,
+          "y": 57.08333206176758,
+          "w": 10.16162109375,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 1176.984375,
+          "y": 60,
+          "w": 0,
+          "h": 5.833335876464844
+        }
+      },
+      {
+        "role": "button",
+        "label": "GC…",
+        "bounds": {
+          "x": 1255.421875,
+          "y": 48,
+          "w": 57.96875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1261.421875,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1262.5887451171875,
+          "y": 54.74995803833008,
+          "w": 11.666259765625,
+          "h": 10.500041961669922
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1264.3863525390625,
+          "y": 59.46916580200195,
+          "w": 5.149658203125,
+          "h": 5.149669647216797
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh artifacts",
+        "bounds": {
+          "x": 1317.390625,
+          "y": 48,
+          "w": 74.609375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1323.390625,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1332.7239990234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "div",
+        "label": "kindall kindspanecreatorany creatorRegistrySearchfromtoSearchIntegrity verifyVerifyread-only health report — ok | corrup",
+        "bounds": {
+          "x": 48,
+          "y": 96,
+          "w": 1344,
+          "h": 188
+        }
+      },
+      {
+        "role": "div",
+        "label": "kindall kindspanecreatorany creator",
+        "bounds": {
+          "x": 48,
+          "y": 96,
+          "w": 1344,
+          "h": 28
+        }
+      },
+      {
+        "role": "div",
+        "label": "kindall kindspanecreatorany creator",
+        "bounds": {
+          "x": 48,
+          "y": 96,
+          "w": 1344,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "kindall kinds",
+        "bounds": {
+          "x": 48,
+          "y": 97,
+          "w": 138.125,
+          "h": 26
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all kinds",
+        "bounds": {
+          "x": 74.125,
+          "y": 97,
+          "w": 112,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "all kinds",
+        "bounds": {
+          "x": 83.125,
+          "y": 102,
+          "w": 74,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 163.125,
+          "y": 103,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 163.125,
+          "y": 103,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 166.625,
+          "y": 108.25,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane",
+        "bounds": {
+          "x": 194.125,
+          "y": 96,
+          "w": 141.75,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 223.875,
+          "y": 96,
+          "w": 112,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Pane filter",
+        "bounds": {
+          "x": 224.875,
+          "y": 97,
+          "w": 110,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "creatorany creator",
+        "bounds": {
+          "x": 343.875,
+          "y": 97,
+          "w": 169.59375,
+          "h": 26
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "any creator",
+        "bounds": {
+          "x": 385.46875,
+          "y": 97,
+          "w": 128,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "any creator",
+        "bounds": {
+          "x": 394.46875,
+          "y": 102,
+          "w": 90,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 490.46875,
+          "y": 103,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 490.46875,
+          "y": 103,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 493.96875,
+          "y": 108.25,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "section",
+        "label": "Registry",
+        "bounds": {
+          "x": 48,
+          "y": 140,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Registry",
+        "bounds": {
+          "x": 48,
+          "y": 140,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "SearchfromtoSearch",
+        "bounds": {
+          "x": 48,
+          "y": 172,
+          "w": 1344,
+          "h": 50
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Search",
+        "bounds": {
+          "x": 48,
+          "y": 172,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "form",
+        "label": "fromtoSearch",
+        "bounds": {
+          "x": 48,
+          "y": 194,
+          "w": 1344,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 48,
+          "y": 194,
+          "w": 823.078125,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search artifacts",
+        "bounds": {
+          "x": 49,
+          "y": 195,
+          "w": 821.078125,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "from",
+        "bounds": {
+          "x": 877.078125,
+          "y": 194,
+          "w": 216.34375,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 905.421875,
+          "y": 194,
+          "w": 188,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Since",
+        "bounds": {
+          "x": 906.421875,
+          "y": 195,
+          "w": 186,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "to",
+        "bounds": {
+          "x": 1099.421875,
+          "y": 194,
+          "w": 202.546875,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1113.96875,
+          "y": 194,
+          "w": 188,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Until",
+        "bounds": {
+          "x": 1114.96875,
+          "y": 195,
+          "w": 186,
+          "h": 26
+        }
+      },
+      {
+        "role": "button",
+        "label": "Search",
+        "bounds": {
+          "x": 1307.96875,
+          "y": 194,
+          "w": 84.03125,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1315.96875,
+          "y": 200,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1327.075439453125,
+          "y": 211.10665893554688,
+          "w": 2.893310546875,
+          "h": 2.893341064453125
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 1317.96875,
+          "y": 202,
+          "w": 10.6666259765625,
+          "h": 10.666671752929688
+        }
+      },
+      {
+        "role": "section",
+        "label": "Integrity verifyVerifyread-only health report — ok | corrupt | missing per artifact",
+        "bounds": {
+          "x": 48,
+          "y": 238,
+          "w": 1344,
+          "h": 46
+        }
+      },
+      {
+        "role": "div",
+        "label": "Integrity verifyVerify",
+        "bounds": {
+          "x": 48,
+          "y": 238,
+          "w": 1344,
+          "h": 24
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Integrity verify",
+        "bounds": {
+          "x": 48,
+          "y": 242,
+          "w": 105.25,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Verify",
+        "bounds": {
+          "x": 1328.203125,
+          "y": 238,
+          "w": 63.796875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1334.203125,
+          "y": 243,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1336.5364990234375,
+          "y": 244.16639709472656,
+          "w": 9.333251953125,
+          "h": 11.668624877929688
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1339.453125,
+          "y": 248.8333282470703,
+          "w": 3.5,
+          "h": 2.333343505859375
+        }
+      },
+      {
+        "role": "p",
+        "label": "read-only health report — ok | corrupt | missing per artifact",
+        "bounds": {
+          "x": 48,
+          "y": 268,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Register artifact?Registers an existing file on this host into the artifact registry. state_copy (default) copies the pa",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Register artifact?Registers an existing file on this host into the artifact registry. state_copy (default) copies the pa",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Register artifact?",
+        "bounds": {
+          "x": 464,
+          "y": 132.75,
+          "w": 512,
+          "h": 634.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "Register artifact?Registers an existing file on this host into the artifact registry. state_copy (default) copies the pa",
+        "bounds": {
+          "x": 465,
+          "y": 133.75,
+          "w": 510,
+          "h": 151.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Register artifact?",
+        "bounds": {
+          "x": 489,
+          "y": 157.75,
+          "w": 462,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "Registers an existing file on this host into the artifact registry. state_copy (default) copies the payload into plugin ",
+        "bounds": {
+          "x": 489,
+          "y": 193.25,
+          "w": 462,
+          "h": 80
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "pathkindimagestoragedefault (state_copy)titlepanecreated byplugin defaultrefs (optional — one per line, e.g. conversatio",
+        "bounds": {
+          "x": 465,
+          "y": 285.25,
+          "w": 510,
+          "h": 420
+        }
+      },
+      {
+        "role": "div",
+        "label": "pathkindimagestoragedefault (state_copy)titlepanecreated byplugin defaultrefs (optional — one per line, e.g. conversatio",
+        "bounds": {
+          "x": 465,
+          "y": 285.25,
+          "w": 510,
+          "h": 420
+        }
+      },
+      {
+        "role": "div",
+        "label": "pathkindimagestoragedefault (state_copy)titlepanecreated byplugin defaultrefs (optional — one per line, e.g. conversatio",
+        "bounds": {
+          "x": 465,
+          "y": 285.25,
+          "w": 510,
+          "h": 420
+        }
+      },
+      {
+        "role": "div",
+        "label": "pathkindimagestoragedefault (state_copy)titlepanecreated byplugin defaultrefs (optional — one per line, e.g. conversatio",
+        "bounds": {
+          "x": 489,
+          "y": 289.25,
+          "w": 462,
+          "h": 392
+        }
+      },
+      {
+        "role": "div",
+        "label": "pathkindimagestoragedefault (state_copy)titlepanecreated byplugin default",
+        "bounds": {
+          "x": 489,
+          "y": 289.25,
+          "w": 462,
+          "h": 192
+        }
+      },
+      {
+        "role": "span",
+        "label": "path",
+        "bounds": {
+          "x": 489,
+          "y": 295.25,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 575,
+          "y": 289.25,
+          "w": 376,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Artifact source path",
+        "bounds": {
+          "x": 576,
+          "y": 290.25,
+          "w": 374,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "kind",
+        "bounds": {
+          "x": 489,
+          "y": 328.25,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "image",
+        "bounds": {
+          "x": 575,
+          "y": 323.25,
+          "w": 376,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "image",
+        "bounds": {
+          "x": 584,
+          "y": 328.25,
+          "w": 338,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 928,
+          "y": 329.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 928,
+          "y": 329.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 931.5,
+          "y": 334.5,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 133.75,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "storage",
+        "bounds": {
+          "x": 489,
+          "y": 360.25,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "default (state_copy)",
+        "bounds": {
+          "x": 575,
+          "y": 355.25,
+          "w": 376,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "default (state_copy)",
+        "bounds": {
+          "x": 584,
+          "y": 360.25,
+          "w": 338,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 928,
+          "y": 361.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 928,
+          "y": 361.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 931.5,
+          "y": 366.5,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 133.75,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "title",
+        "bounds": {
+          "x": 489,
+          "y": 393.25,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 575,
+          "y": 387.25,
+          "w": 376,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Artifact title",
+        "bounds": {
+          "x": 576,
+          "y": 388.25,
+          "w": 374,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane",
+        "bounds": {
+          "x": 489,
+          "y": 427.25,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 575,
+          "y": 421.25,
+          "w": 376,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Owner pane",
+        "bounds": {
+          "x": 576,
+          "y": 422.25,
+          "w": 374,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "created by",
+        "bounds": {
+          "x": 489,
+          "y": 460.25,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "plugin default",
+        "bounds": {
+          "x": 575,
+          "y": 455.25,
+          "w": 376,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "plugin default",
+        "bounds": {
+          "x": 584,
+          "y": 460.25,
+          "w": 338,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 928,
+          "y": 461.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 928,
+          "y": 461.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 931.5,
+          "y": 466.5,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 133.75,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "div",
+        "label": "refs (optional — one per line, e.g. conversations:event/evt-1; referenced records refuse delete/gc without force)",
+        "bounds": {
+          "x": 489,
+          "y": 493.25,
+          "w": 462,
+          "h": 93
+        }
+      },
+      {
+        "role": "span",
+        "label": "refs (optional — one per line, e.g. conversations:event/evt-1; referenced records refuse delete/gc without force)",
+        "bounds": {
+          "x": 489,
+          "y": 493.25,
+          "w": 462,
+          "h": 33
+        }
+      },
+      {
+        "role": "span",
+        "label": "conversations:event/evt-1",
+        "bounds": {
+          "x": 665.34375,
+          "y": 495.25,
+          "w": 165.578125,
+          "h": 13
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Artifact refs",
+        "bounds": {
+          "x": 489,
+          "y": 530.25,
+          "w": 462,
+          "h": 56
+        }
+      },
+      {
+        "role": "p",
+        "label": "registers /tmp/out/report.html as image",
+        "bounds": {
+          "x": 489,
+          "y": 598.25,
+          "w": 462,
+          "h": 17
+        }
+      },
+      {
+        "role": "span",
+        "label": "/tmp/out/report.html",
+        "bounds": {
+          "x": 538.21875,
+          "y": 600.25,
+          "w": 132.453125,
+          "h": 13
+        }
+      },
+      {
+        "role": "div",
+        "label": "imageart-002chart.png · /tmp/charts/chart.png",
+        "bounds": {
+          "x": 489,
+          "y": 627.25,
+          "w": 462,
+          "h": 54
+        }
+      },
+      {
+        "role": "div",
+        "label": "imageart-002",
+        "bounds": {
+          "x": 498,
+          "y": 636.25,
+          "w": 444,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "image",
+        "bounds": {
+          "x": 498,
+          "y": 636.25,
+          "w": 31.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "art-002",
+        "bounds": {
+          "x": 537.671875,
+          "y": 636.25,
+          "w": 46.359375,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "chart.png · /tmp/charts/chart.png",
+        "bounds": {
+          "x": 498,
+          "y": 656.25,
+          "w": 444,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Done",
+        "bounds": {
+          "x": 465,
+          "y": 705.25,
+          "w": 510,
+          "h": 61
+        }
+      },
+      {
+        "role": "button",
+        "label": "Done",
+        "bounds": {
+          "x": 896.40625,
+          "y": 722.25,
+          "w": 54.59375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935,
+          "y": 141.75,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 943,
+          "y": 149.75,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 153.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 153.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 11,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.029666666686534882,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.artifacts__register-dialog-record__dark.png"
+  }
+}

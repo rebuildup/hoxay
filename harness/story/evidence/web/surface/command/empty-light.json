@@ -1,0 +1,384 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.command-palette",
+  "level": "surface",
+  "case": "empty",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "No results found.",
+        "ok": true
+      },
+      {
+        "want": "Close",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "textbox",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "listbox",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "No results found.\n\nEsc\nClose",
+    "text_chars": 28,
+    "node_count": 29,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "No results found.EscClose",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "No results found.EscClose",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Command palette",
+        "bounds": {
+          "x": 432,
+          "y": 90,
+          "w": 576,
+          "h": 171
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 574,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 574,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 441,
+          "y": 97,
+          "w": 558,
+          "h": 36
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 442,
+          "y": 97,
+          "w": 21,
+          "h": 36
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 451,
+          "y": 107,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 462.1066589355469,
+          "y": 118.1066665649414,
+          "w": 2.893341064453125,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 453,
+          "y": 109,
+          "w": 10.666656494140625,
+          "h": 10.666664123535156
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 441,
+          "y": 97,
+          "w": 558,
+          "h": 36
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Type a command or search workspaces…",
+        "bounds": {
+          "x": 442,
+          "y": 98,
+          "w": 556,
+          "h": 34
+        }
+      },
+      {
+        "role": "div",
+        "label": "No results found.",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 80
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "No results found.",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 80
+        }
+      },
+      {
+        "role": "div",
+        "label": "No results found.",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 80
+        }
+      },
+      {
+        "role": "listbox",
+        "label": "No results found.",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 80
+        }
+      },
+      {
+        "role": "p",
+        "label": "No results found.",
+        "bounds": {
+          "x": 441,
+          "y": 147,
+          "w": 558,
+          "h": 64
+        }
+      },
+      {
+        "role": "div",
+        "label": "EscClose",
+        "bounds": {
+          "x": 433,
+          "y": 219,
+          "w": 574,
+          "h": 41
+        }
+      },
+      {
+        "role": "div",
+        "label": "EscClose",
+        "bounds": {
+          "x": 449,
+          "y": 230,
+          "w": 75.734375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "EscClose",
+        "bounds": {
+          "x": 449,
+          "y": 230,
+          "w": 75.734375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "Esc",
+        "bounds": {
+          "x": 449,
+          "y": 230,
+          "w": 34.53125,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "Close",
+        "bounds": {
+          "x": 487.53125,
+          "y": 230,
+          "w": 37.203125,
+          "h": 20
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.00866666667163372,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.command-palette__empty__light.png"
+  }
+}

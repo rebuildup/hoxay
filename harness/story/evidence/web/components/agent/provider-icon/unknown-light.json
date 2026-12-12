@@ -1,0 +1,160 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "components.agent-provider-icon",
+  "level": "component",
+  "case": "unknown",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "",
+    "text_chars": 0,
+    "node_count": 9,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 28.66666603088379,
+          "y": 26.33333396911621,
+          "w": 2.333333969116211,
+          "h": 2.333332061767578
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 26.33333396911621,
+          "y": 28.66666603088379,
+          "w": 9.333333969116211,
+          "h": 7.000001907348633
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 25.16666603088379,
+          "y": 32.16666793823242,
+          "w": 1.1666679382324219,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 35.66666793823242,
+          "y": 32.16666793823242,
+          "w": 1.1666641235351562,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 32.75,
+          "y": 31.58333396911621,
+          "w": 0,
+          "h": 1.166666030883789
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 29.25,
+          "y": 31.58333396911621,
+          "w": 0,
+          "h": 1.166666030883789
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.007333333330849807,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "components.agent-provider-icon__unknown__light.png"
+  }
+}

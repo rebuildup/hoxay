@@ -1,0 +1,280 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.handoffs",
+  "level": "surface",
+  "case": "filtered-ready",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "h-002",
+        "ok": true
+      },
+      {
+        "want": "1 record total",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "h-001",
+        "ok": true
+      },
+      {
+        "want": "h-003",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).\nRefresh\nRefresh handoffs\ncontract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines\nRECORDS\nRecords\nready\nready\nh-002\nready\ncreated —\n1 ref\nh-002readycreated —1 ref\n1 record total\nPROVIDER RESUME CAPABILITY\nProvider resume capability\nLoad\nShow resume info",
+    "text_chars": 601,
+    "node_count": 19,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1261.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh handoffs",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "contract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines",
+        "bounds": {
+          "x": 48.0,
+          "y": 96.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "RECORDS",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Records",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ready",
+        "bounds": {
+          "x": 1273.0,
+          "y": 133.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "ready",
+        "bounds": {
+          "x": 1264.0,
+          "y": 128.0,
+          "w": 128.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "h-002",
+        "bounds": {
+          "x": 57.0,
+          "y": 167.0,
+          "w": 1282.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ready",
+        "bounds": {
+          "x": 1351.0,
+          "y": 170.0,
+          "w": 28.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "created —",
+        "bounds": {
+          "x": 57.0,
+          "y": 187.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 ref",
+        "bounds": {
+          "x": 122.0,
+          "y": 187.0,
+          "w": 23.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "h-002readycreated —1 ref",
+        "bounds": {
+          "x": 48.0,
+          "y": 160.0,
+          "w": 1344.0,
+          "h": 50.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 record total",
+        "bounds": {
+          "x": 48.0,
+          "y": 216.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "PROVIDER RESUME CAPABILITY",
+        "bounds": {
+          "x": 48.0,
+          "y": 252.0,
+          "w": 173.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Provider resume capability",
+        "bounds": {
+          "x": 48.0,
+          "y": 252.0,
+          "w": 173.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Load",
+        "bounds": {
+          "x": 1355.0,
+          "y": 252.0,
+          "w": 29.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Show resume info",
+        "bounds": {
+          "x": 1333.0,
+          "y": 248.0,
+          "w": 59.0,
+          "h": 24.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 3,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.035833000000000004,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.handoffs__filtered-ready__light.png"
+  }
+}

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# scripts/pen/cli — run the project-local @pen.dev/cli with only
+# PEN_CLI_KEY injected.
+#
+# The key is shared with the FlashBeat Infisical project per
+# rebuildup/FlashBeat#218 and #1309's Pen CLI access note. Only the single
+# PEN_CLI_KEY secret is fetched and injected; no other FlashBeat secret is
+# exposed to the process or its children. The key value is never printed.
+#
+#   scripts/pen/cli status
+#   scripts/pen/cli interactive -a desktop
+set -euo pipefail
+
+PEN_INFISICAL_PROJECT_ID="0645e78f-ae7a-48b3-8597-4986be983496"
+PEN_INFISICAL_ENV="dev"
+PEN_INFISICAL_DOMAIN="https://secrets.rebuildup.dev"
+
+if [[ "$#" -lt 1 ]]; then
+  printf 'usage: %s <pen-cli-args...>\n' "$0" >&2
+  exit 2
+fi
+
+if ! command -v infisical >/dev/null 2>&1; then
+  printf 'missing required command: infisical\n' >&2
+  exit 1
+fi
+
+tools_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+pen_bin="$tools_dir/node_modules/.bin/pen"
+if [[ ! -x "$pen_bin" ]]; then
+  printf 'missing project-local pen CLI: %s\n' "$pen_bin" >&2
+  printf 'install first: cd scripts/pen && bun install\n' >&2
+  exit 1
+fi
+
+# Fetch only PEN_CLI_KEY. The value is captured into a shell variable and
+# exported to the pen process only; it is never echoed or written to disk.
+key_json="$(infisical secrets get PEN_CLI_KEY \
+  --env="$PEN_INFISICAL_ENV" \
+  --projectId="$PEN_INFISICAL_PROJECT_ID" \
+  --domain="$PEN_INFISICAL_DOMAIN" \
+  -o json)" || {
+  printf 'failed to fetch PEN_CLI_KEY from Infisical\n' >&2
+  exit 1
+}
+
+pen_key="$(printf '%s' "$key_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["secretValue"])')"
+if [[ -z "$pen_key" ]]; then
+  printf 'PEN_CLI_KEY is empty in Infisical\n' >&2
+  exit 1
+fi
+
+export PEN_CLI_KEY="$pen_key"
+exec "$pen_bin" "$@"

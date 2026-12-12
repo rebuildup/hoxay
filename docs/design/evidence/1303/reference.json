@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "kind": "pen-reference",
+  "pen": {
+    "path": "docs/design/mockups/hoxay-shell.pen",
+    "commit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+    "blob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+    "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+  },
+  "sourceManifest": "docs/design/evidence/1303/manifest.json",
+  "exports": [
+    {
+      "page": "Pages",
+      "id": "rQn7x",
+      "name": "01 · Workspace view — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "rQn7x.webp",
+      "sha256": "b83d9bda4f3a8976b03211470a6f74542a09c2538cb2e3b9c9afcdd9e3427f32",
+      "bytes": 33034
+    },
+    {
+      "page": "Pages",
+      "id": "oEOh5",
+      "name": "02 · Right panel docked — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "oEOh5.webp",
+      "sha256": "f0c5e24e30185439a313a4382e3348b6dbddab552bf614456f21987a7cf7ddef",
+      "bytes": 39616
+    },
+    {
+      "page": "Pages",
+      "id": "u67fpV",
+      "name": "03 · Multi-machine, zoomed pane — light",
+      "width": 1440,
+      "height": 924,
+      "file": "u67fpV.webp",
+      "sha256": "eb72bb7a41a2f5595ff64bc563dd568f67b3476c00c3e5c4880c211ac3ed202f",
+      "bytes": 51408
+    },
+    {
+      "page": "Pages",
+      "id": "TPVUE",
+      "name": "04 · Settings — routed overlay",
+      "width": 1440,
+      "height": 924,
+      "file": "TPVUE.webp",
+      "sha256": "a277a8e7d6bd7cda98d73ccafadab748798bdb8a04627dc097625879f45c7661",
+      "bytes": 22616
+    },
+    {
+      "page": "Pages",
+      "id": "nuoTs",
+      "name": "05 · Command menu (⌘K) — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "nuoTs.webp",
+      "sha256": "3476607eabe6ac7fd60d61553e3e4b01917bf7ed6a230b3ad774c5680a593c89",
+      "bytes": 29544
+    },
+    {
+      "page": "Pages",
+      "id": "kFTd7",
+      "name": "06 · Machine offline — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "kFTd7.webp",
+      "sha256": "8645b93804dd79213f3265d861cfd6596ed66882281ade116db92358c822fc4c",
+      "bytes": 24708
+    },
+    {
+      "page": "Pages",
+      "id": "B1BIYI",
+      "name": "07 · Windows 11 — windowed, right panel docked",
+      "width": 1480,
+      "height": 940,
+      "file": "window-modes/B1BIYI.webp",
+      "sha256": "9abac9e75160216cd6d124703b47a0adbd59e374a83cfc849c6f5b23a5f2b28a",
+      "bytes": 38936
+    },
+    {
+      "page": "Pages",
+      "id": "IvaOi",
+      "name": "08 · Windows 11 — maximized",
+      "width": 1440,
+      "height": 948,
+      "file": "window-modes/IvaOi.webp",
+      "sha256": "1adf1067dcb46af2aa3f36edaa934daaf7b3643d0d277060cf751bfb7633ee7b",
+      "bytes": 32300
+    },
+    {
+      "page": "Pages",
+      "id": "Po1RF",
+      "name": "09 · Windows 11 — fullscreen",
+      "width": 1440,
+      "height": 900,
+      "file": "window-modes/Po1RF.webp",
+      "sha256": "b20aa016efaf153d088498ea99dea789f5fbfe1e099c91e93ffe479a10eea50e",
+      "bytes": 29170
+    },
+    {
+      "page": "Pages",
+      "id": "rN8DH",
+      "name": "10 · macOS — fullscreen, header on hover",
+      "width": 1440,
+      "height": 900,
+      "file": "window-modes/rN8DH.webp",
+      "sha256": "f958bf9f7bfa9fc8ea071ec418c360527483ab9be880de4931eea42389775d7b",
+      "bytes": 27552
+    },
+    {
+      "page": "Pages",
+      "id": "aP21x",
+      "name": "11 · Sidebar collapsed, thread details — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "aP21x.webp",
+      "sha256": "81c6876cef27030c0e37861c88efb788f247c9f986c7f292d46b430ff39645f9",
+      "bytes": 20162
+    },
+    {
+      "page": "Clean Source Control Verification",
+      "id": "JoPwB",
+      "name": "Source Control · Clean",
+      "width": 540,
+      "height": 900,
+      "file": "JoPwB.webp",
+      "sha256": "9278fb74c36327efa4f498c08fe9f054d5bdef2e8116fc7f768b90382bebcc2e",
+      "bytes": 4674
+    },
+    {
+      "page": "Pages",
+      "id": "nhwoS",
+      "name": "Workspace row · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/nhwoS.webp",
+      "sha256": "82023591292ae037f28f3c367300675cea57d8a102c31ccfffa799cd63f661eb",
+      "bytes": 37706
+    },
+    {
+      "page": "Pages",
+      "id": "hNwFL",
+      "name": "Device row · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/hNwFL.webp",
+      "sha256": "5fa2d866597a3b3a1665eac98092ef843a69a46383759c9d2d0c621b908dc3cb",
+      "bytes": 55628
+    },
+    {
+      "page": "Pages",
+      "id": "d8olD",
+      "name": "Terminal tab · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/d8olD.webp",
+      "sha256": "7f52bf9e8a93d45d8c54c2c17776e473359abb32d5b847d5a8ada8fcfc3aeca2",
+      "bytes": 37408
+    },
+    {
+      "page": "Pages",
+      "id": "CyyNH",
+      "name": "Terminal pane · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/CyyNH.webp",
+      "sha256": "30235b173cf8ec5faab43ca86b57dfbfbcc98779d8efd467363ec4824050ed2a",
+      "bytes": 37730
+    },
+    {
+      "page": "Pages",
+      "id": "FO9PY",
+      "name": "Agent row · Hover details",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/FO9PY.webp",
+      "sha256": "a04c5bf9c1b7720530b7fc3a1208830275337d09e52da9a7d70dbf178d05cb65",
+      "bytes": 35750
+    },
+    {
+      "page": "Pages",
+      "id": "hg349",
+      "name": "Device add · Hover tooltip",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/hg349.webp",
+      "sha256": "9df7b3056f9f8b06d7e4622dd3ce29dcfc1d08f064d1244c2fe94c730726d464",
+      "bytes": 51542
+    }
+  ],
+  "generatedAt": "2026-12-12T11:21:34.537Z",
+  "generator": "scripts/visual/pen-manifest.ts"
+}

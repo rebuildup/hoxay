@@ -1,0 +1,297 @@
+{
+ "format": "hoxay/tui-parity-agent-probes",
+ "version": 1,
+ "git_sha": "2086daea",
+ "recorded_at": "2026-12-01T06:06:38.420Z",
+ "side": "tui",
+ "session": "f14ag2t",
+ "fixtureAgents": [
+  {
+   "label": "alpha-als12",
+   "state": "blocked",
+   "paneId": "w4:p1",
+   "awaiting": true
+  },
+  {
+   "label": "beta-als12",
+   "state": "blocked",
+   "paneId": "w4:p3",
+   "awaiting": true
+  },
+  {
+   "label": "gamma-als12",
+   "state": "idle",
+   "paneId": "w4:p2",
+   "awaiting": true
+  }
+ ],
+ "observations": [
+  {
+   "probe": "P10",
+   "area": "エージェント管理",
+   "side": "tui",
+   "seen": "serverStates=[\"blocked\",\"idle\"] clientAgentRows=false statusSignalInText=15/15 statusWordInText=0/15 agentLabelsVisible=3/3",
+   "detail": {
+    "fixtureAgents": [
+     {
+      "label": "alpha-als12",
+      "state": "blocked",
+      "paneId": "w4:p1",
+      "awaiting": true
+     },
+     {
+      "label": "beta-als12",
+      "state": "blocked",
+      "paneId": "w4:p3",
+      "awaiting": true
+     },
+     {
+      "label": "gamma-als12",
+      "state": "idle",
+      "paneId": "w4:p2",
+      "awaiting": true
+     }
+    ],
+    "clientAgentSamples": [],
+    "serverTimeline": [
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ],
+     [
+      "alpha-als12:blocked",
+      "beta-als12:blocked",
+      "gamma-als12:idle"
+     ]
+    ]
+   }
+  },
+  {
+   "probe": "P11",
+   "area": "エージェント管理",
+   "side": "tui",
+   "seen": "blockedAgentSamples=15/15 clientTextSignal=15/15",
+   "detail": {
+    "blockedTimeline": [
+     {
+      "server": [
+       {
+        "label": "alpha-als12",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-als12",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "  │\n   alpha-als12           │\n ● wf-agents-als12       │\n   beta-als12            │\n ○ wf-agents-als12       │\n   gamma-als12           │\n                         │\n                         │\n                         │\n                         │\n                         │\n                        «│"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-als12",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-als12",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "  │\n   alpha-als12           │\n ● wf-agents-als12       │\n   beta-als12            │\n ○ wf-agents-als12       │\n   gamma-als12           │\n                         │\n                         │\n                         │\n                         │\n                         │\n                        «│"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-als12",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-als12",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "  │\n   alpha-als12           │\n ● wf-agents-als12       │\n   beta-als12            │\n ○ wf-agents-als12       │\n   gamma-als12           │\n                         │\n                         │\n                         │\n                         │\n                         │\n                        «│"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-als12",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-als12",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "  │\n   alpha-als12           │\n ● wf-agents-als12       │\n   beta-als12            │\n ○ wf-agents-als12       │\n   gamma-als12           │\n                         │\n                         │\n                         │\n                         │\n                         │\n                        «│"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-als12",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-als12",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "  │\n   alpha-als12           │\n ● wf-agents-als12       │\n   beta-als12            │\n ○ wf-agents-als12       │\n   gamma-als12           │\n                         │\n                         │\n                         │\n                         │\n                         │\n                        «│"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-als12",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-als12",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "  │\n   alpha-als12           │\n ● wf-agents-als12       │\n   beta-als12            │\n ○ wf-agents-als12       │\n   gamma-als12           │\n                         │\n                         │\n                         │\n                         │\n                         │\n                        «│"
+     }
+    ]
+   }
+  },
+  {
+   "probe": "P15",
+   "area": "エージェント管理",
+   "side": "tui",
+   "seen": "agents=3 statesPerAgent=[{\"label\":\"alpha-als12\",\"states\":[\"blocked\"]},{\"label\":\"beta-als12\",\"states\":[\"blocked\"]},{\"label\":\"gamma-als12\",\"states\":[\"idle\"]}]",
+   "detail": {
+    "triage": [
+     {
+      "label": "alpha-als12",
+      "states": [
+       "blocked"
+      ]
+     },
+     {
+      "label": "beta-als12",
+      "states": [
+       "blocked"
+      ]
+     },
+     {
+      "label": "gamma-als12",
+      "states": [
+       "idle"
+      ]
+     }
+    ],
+    "fixtureAgents": 3
+   }
+  },
+  {
+   "probe": "P16",
+   "area": "エージェント管理",
+   "side": "tui",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P17",
+   "area": "エージェント管理",
+   "side": "tui",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P18",
+   "area": "エージェント管理",
+   "side": "tui",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P19",
+   "area": "エージェント管理",
+   "side": "tui",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-//! SSH transport for saved machines — port of `server/ssh.ts`
+//! SSH transport for saved machines — port of `server/machine/ssh.ts`
 //! (ADR-0006, issue #646).
 //!
 //! `ssh -L` forwarding is unusable here: user SSH configs may set
@@ -25,11 +25,10 @@
 
 use crate::client_session::{ClientSession, ConnectFactory};
 use crate::io::{ConnEvent, Connection, Connector};
-use crate::machines::{self, MachineMetadata, SavedMachine};
+use crate::machines::{self, MachineMetadata, MachineListSource, MachineMetadataLoader, SavedMachine, SnapshotProbe};
 use crate::plugins::{PluginExecOptions, PluginExecOutcome, PluginHost, PluginHostResolver};
 use crate::session::fetch_snapshot;
 use crate::HerdrError;
-use serde_json::Value;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -120,7 +119,7 @@ fn is_windows_endpoint(endpoint: &SshEndpoint) -> bool {
 pub type SharedEnv = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 fn system_shared_env() -> SharedEnv {
-    Arc::new(|k| machines::system_env(k))
+    Arc::new(machines::system_env)
 }
 
 fn control_dir(get: &dyn Fn(&str) -> Option<String>) -> String {
@@ -290,7 +289,7 @@ fn base64_decode(text: &str) -> Option<Vec<u8>> {
         }
     }
     let bytes = text.as_bytes();
-    if bytes.len() % 4 != 0 {
+    if !bytes.len().is_multiple_of(4) {
         return None;
     }
     let mut out = Vec::with_capacity(bytes.len() / 4 * 3);
@@ -1440,9 +1439,10 @@ pub fn remote_argv_command(
     }
 }
 
-/// Plugin CLIs are spawned as `bun run src/cli.ts …` (plugins.ts). A
-/// resolved `endpoint.remote_bun` replaces the bare `bun` argv head so
-/// non-login ssh PATH does not have to carry the runtime (issue #339).
+/// Plugin CLIs are spawned as `<plugin_root>/bin/<name> …` (plugins.ts,
+/// issue #1061). A resolved `endpoint.remote_bun` replaces a bare `bun`
+/// argv head — kept for any legacy bun-headed argv — so non-login ssh
+/// PATH does not have to carry the runtime (issue #339).
 pub fn remote_plugin_argv(endpoint: &SshEndpoint, argv: &[String]) -> Vec<String> {
     match (&endpoint.remote_bun, argv.first()) {
         (Some(bun), Some(head)) if head == "bun" => {
@@ -1511,6 +1511,10 @@ impl PluginHost for SshPluginHost {
             stdout: result.stdout,
             stderr: result.stderr,
             timed_out: result.timed_out,
+            // Remote transports have no abort channel yet (#1102): the
+            // exec stays bounded by `timeout_ms`; the service-level
+            // cancel still ends the *request* at the next checkpoint.
+            cancelled: false,
             error,
         }
     }
@@ -1571,8 +1575,8 @@ fn default_connectors(transport: &SshTransport) -> SshConnectors {
 /// Blocking: endpoint probes are synchronous ssh execs; the hub runs
 /// the factory on a worker thread.
 pub fn ssh_connect_factory_with(
-    list_machines: Arc<dyn Fn() -> Vec<SavedMachine> + Send + Sync>,
-    load_metadata: Arc<dyn Fn(&str) -> Option<MachineMetadata> + Send + Sync>,
+    list_machines: MachineListSource,
+    load_metadata: MachineMetadataLoader,
     resolver: EndpointResolver,
     open: SshConnectors,
 ) -> ConnectFactory {
@@ -1598,8 +1602,8 @@ pub fn ssh_connect_factory_with(
 
 /// `ssh_connect_factory_with` over the transport's real ssh connectors.
 pub fn ssh_connect_factory(
-    list_machines: Arc<dyn Fn() -> Vec<SavedMachine> + Send + Sync>,
-    load_metadata: Arc<dyn Fn(&str) -> Option<MachineMetadata> + Send + Sync>,
+    list_machines: MachineListSource,
+    load_metadata: MachineMetadataLoader,
     resolver: EndpointResolver,
 ) -> ConnectFactory {
     let open = default_connectors(resolver.transport());
@@ -1610,10 +1614,10 @@ pub fn ssh_connect_factory(
 /// resolves the endpoint and fetches `session.snapshot` over the api
 /// bridge, without holding a session (issue #212).
 pub fn ssh_probe_fetcher(
-    list_machines: Arc<dyn Fn() -> Vec<SavedMachine> + Send + Sync>,
-    load_metadata: Arc<dyn Fn(&str) -> Option<MachineMetadata> + Send + Sync>,
+    list_machines: MachineListSource,
+    load_metadata: MachineMetadataLoader,
     resolver: EndpointResolver,
-) -> Arc<dyn Fn(&str) -> Result<Value, HerdrError> + Send + Sync> {
+) -> SnapshotProbe {
     Arc::new(move |machine| {
         let saved = list_machines()
             .into_iter()
@@ -1640,8 +1644,8 @@ pub fn ssh_probe_fetcher(
 /// `plugin_host_unreachable` distinction is not expressible through the
 /// `Option`-returning `PluginHostResolver`).
 pub fn ssh_plugin_host_resolver(
-    list_machines: Arc<dyn Fn() -> Vec<SavedMachine> + Send + Sync>,
-    load_metadata: Arc<dyn Fn(&str) -> Option<MachineMetadata> + Send + Sync>,
+    list_machines: MachineListSource,
+    load_metadata: MachineMetadataLoader,
     resolver: EndpointResolver,
 ) -> PluginHostResolver {
     Arc::new(move |machine| {
@@ -1693,7 +1697,7 @@ mod tests {
         let encoded = cmd.split("-EncodedCommand ").nth(1).unwrap();
         let bytes = base64_decode(encoded.trim()).unwrap();
         let units: Vec<u16> = bytes
-            .chunks_exact(2)
+            .as_chunks::<2>().0.iter()
             .map(|c| u16::from_le_bytes([c[0], c[1]]))
             .collect();
         String::from_utf16(&units).unwrap()

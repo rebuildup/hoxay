@@ -1,0 +1,148 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "ui.toast",
+  "level": "primitive",
+  "case": "bare",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Workspace archived",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": " · ",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true,
+    "role": [
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "text": null,
+        "count": null,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Dismiss notification",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": null,
+      "then_ok": null,
+      "capture": null
+    }
+  ],
+  "observed": {
+    "text": "Workspace archived\nWorkspace archived\nWorkspace archived\nDismiss notification",
+    "text_chars": 77,
+    "node_count": 4,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Workspace archived",
+        "bounds": {
+          "x": 1061.0,
+          "y": 94.0,
+          "w": 322.0,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Workspace archived",
+        "bounds": {
+          "x": 1061.0,
+          "y": 94.0,
+          "w": 322.0,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Workspace archived",
+        "bounds": {
+          "x": 1049.0,
+          "y": 85.0,
+          "w": 358.0,
+          "h": 35.5
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "bounds": {
+          "x": 1390.0,
+          "y": 78.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.002291,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "ui.toast__bare__light.png"
+  }
+}

@@ -1,0 +1,128 @@
+{
+ "generated_at": "2026-12-01T02:50:32.436Z",
+ "session": "ht3gpui",
+ "socket": "/Users/rebui/.config/herdr/sessions/ht3gpui/herdr.sock",
+ "fixture": {
+  "workspaces": [
+   "w22",
+   "w23"
+  ],
+  "panes": [
+   "w22:p1",
+   "w23:p1"
+  ]
+ },
+ "settle_ms": 1200,
+ "log": [
+  {
+   "state": "shell-default",
+   "observe": "state.connected",
+   "reply": {
+    "id": 1,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "sidebar-collapsed",
+   "act": "sidebar.toggle",
+   "reply": {
+    "id": 2,
+    "ok": true,
+    "value": {
+     "sidebar_open": false,
+     "sidebar_open_mobile": false
+    }
+   }
+  },
+  {
+   "state": "sidebar-collapsed",
+   "observe": "state.sidebar_open",
+   "reply": {
+    "id": 3,
+    "ok": true,
+    "value": false
+   }
+  },
+  {
+   "state": "command-palette",
+   "act": "palette.toggle",
+   "reply": {
+    "id": 4,
+    "ok": true,
+    "value": {
+     "palette_open": true
+    }
+   }
+  },
+  {
+   "state": "command-palette",
+   "observe": "state.palette_open",
+   "reply": {
+    "id": 5,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "settings-general",
+   "act": "settings.open",
+   "reply": {
+    "id": 6,
+    "ok": true,
+    "value": {
+     "settings_open": true
+    }
+   }
+  },
+  {
+   "state": "settings-general",
+   "observe": "state.settings_section",
+   "reply": {
+    "id": 7,
+    "ok": true,
+    "value": "general"
+   }
+  },
+  {
+   "state": "context-menu-workspace",
+   "act": "contextmenu.open",
+   "reply": {
+    "id": 8,
+    "ok": true,
+    "value": {
+     "menu": "workspace"
+    }
+   }
+  },
+  {
+   "state": "context-menu-workspace",
+   "observe": "state.context_menu_open",
+   "reply": {
+    "id": 9,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "right-panel-plugins",
+   "act": "panel.open",
+   "reply": {
+    "id": 10,
+    "ok": true,
+    "value": {
+     "panel": "plugins"
+    }
+   }
+  },
+  {
+   "state": "right-panel-plugins",
+   "observe": "state.panel_open",
+   "reply": {
+    "id": 11,
+    "ok": true,
+    "value": true
+   }
+  }
+ ]
+}

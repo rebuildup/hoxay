@@ -1,0 +1,32 @@
+{
+  "format": "herdr-t3/ui-scenario",
+  "version": 1,
+  "id": "shell.pane-zoom",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "os": ["macos", "windows-11"],
+  "note": "Pane zoom toggle through the context menu (issue #810): Zoom flips the layout zoomed flag (real pane.zoom RPC — herdr ignores it on a single-pane layout, so the scenario splits first), the menu label flips to Unzoom, Unzoom restores, then the split pane closes back to one. The host mirrors the per-workspace zoom flag and dynamic menu label.",
+  "steps": [
+    { "assert": "state.pane_zoomed", "equals": false },
+    { "assert": "state.pane_count", "equals": 1 },
+    { "action": "contextmenu", "target": "terminal.pane", "params": { "id": "$first" } },
+    { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
+    { "action": "activate", "target": "contextmenu.item", "params": { "label": "Split right" } },
+    { "wait": { "until": "state.pane_count", "equals": 2, "timeout_ms": 8000 } },
+    { "action": "contextmenu", "target": "terminal.pane", "params": { "id": "$first" } },
+    { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
+    { "assert": "state.context_menu_items", "equals": ["Focus", "Split right", "Split down", "Zoom", "Details…", "Copy output…", "Close pane"] },
+    { "action": "activate", "target": "contextmenu.item", "params": { "label": "Zoom" } },
+    { "wait": { "until": "state.pane_zoomed", "equals": true, "timeout_ms": 8000 } },
+    { "action": "contextmenu", "target": "terminal.pane", "params": { "id": "$first" } },
+    { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
+    { "assert": "state.context_menu_items", "equals": ["Focus", "Split right", "Split down", "Unzoom", "Details…", "Copy output…", "Close pane"] },
+    { "action": "activate", "target": "contextmenu.item", "params": { "label": "Unzoom" } },
+    { "wait": { "until": "state.pane_zoomed", "equals": false, "timeout_ms": 8000 } },
+    { "action": "contextmenu", "target": "terminal.pane", "params": { "id": "$last" } },
+    { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
+    { "action": "activate", "target": "contextmenu.item", "params": { "label": "Close pane" } },
+    { "wait": { "until": "state.pane_count", "equals": 1, "timeout_ms": 8000 } }
+  ]
+}

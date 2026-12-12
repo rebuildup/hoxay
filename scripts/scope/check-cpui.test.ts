@@ -1,0 +1,436 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkChanges, digest, mergeInstallations, revokeInstallations, validateState, type Approval, type Change, type ContentApproval, type InstallProvenance, type LayerState, type ProductInput } from "./check-cpui";
+
+const canonicalPath = "src/shell/panels/RightPanel.tsx";
+const canonical = "const MIN_WIDTH = 360;";
+const layoutHunk = "@@\n-const PANEL_MIN_WIDTH: f32 = 340.0;\n+const PANEL_MIN_WIDTH: f32 = 360.0;\n";
+const state = (): LayerState => JSON.parse(readFileSync(join(import.meta.dir, "../../docs/migration/cpui/layer-state.json"), "utf8"));
+const change = (hunk: string, path = "crates/ui-cpui/src/chrome/shell.rs"): Change => ({ path, baseBlob: "a".repeat(40), headBlob: "b".repeat(40), hunks: [hunk], binary: false });
+const approve = (base: LayerState, hunk: string, category: "canonical-layout" | "foundation" | "frozen-removal" = "canonical-layout", path = "crates/ui-cpui/src/chrome/shell.rs") => {
+  base.scopeApprovals.push({ path, baseBlob: "a".repeat(40), hunkSha256: digest(hunk), category, reason: "Match the canonical right-panel minimum width", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] });
+};
+const approveContent = (base: LayerState, path: string, opts: { baseBlob?: string | null; headBlob?: string | null; category?: "canonical-layout" | "foundation" | "frozen-removal" } = {}) => {
+  base.contentApprovals = base.contentApprovals ?? [];
+  base.contentApprovals.push({
+    path,
+    baseBlob: opts.baseBlob === undefined ? null : opts.baseBlob,
+    headBlob: opts.headBlob === undefined ? "b".repeat(40) : opts.headBlob,
+    category: opts.category ?? "canonical-layout",
+    reason: "Exact content approved by independent review",
+    canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+  });
+};
+const binaryChange = (path: string, opts: { baseBlob?: string; headBlob?: string | null; productInput?: boolean } = {}): Change => ({
+  path,
+  baseBlob: opts.baseBlob ?? "0".repeat(40),
+  headBlob: opts.headBlob === undefined ? "c".repeat(40) : opts.headBlob,
+  hunks: [],
+  binary: true,
+  productInput: opts.productInput,
+});
+// The committed state carries the reviewed #1074 approval set; unit
+// tests exercise the gate mechanics on a clean contract so synthetic
+// hunks don't collide with real canonical-evidence hashes.
+const contract = (): LayerState => ({ ...state(), scopeApprovals: [], contentApprovals: [], productInputs: [] });
+const check = (base: LayerState, head: LayerState, changes: Change[]) => checkChanges(base, head, changes, () => canonical);
+
+describe("CPUI freeze scope", () => {
+  test("canonical state is explicit and L1b is not established", () => {
+    expect(validateState(state())).toEqual([]);
+    expect(state().layers.L1b?.status).toBe("reacceptance-required");
+  });
+  test("Secrets click-cycle surrogate is refused", () => {
+    const base = contract();
+    expect(check(base, base, [change("@@\n+if response.clicked() { selected = (selected + 1) % environments.len(); }\n")]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("SecretsSurface real-data wiring is refused", () => {
+    const base = contract();
+    expect(check(base, base, [change("@@\n+SecretsSurface::new(&self.data.secrets).ui(ui, &mut self.cx);\n")]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("independently classified canonical L1b correction passes in mixed shell file", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    expect(check(base, base, [change(layoutHunk)])).toEqual([]);
+  });
+  test("foundation correction and frozen removal can pass without accepting upper layers", () => {
+    const base = contract();
+    const hunk = "@@\n-render_placeholder(ui);\n";
+    approve(base, hunk, "frozen-removal");
+    expect(check(base, base, [change(hunk)])).toEqual([]);
+    const foundation = "@@\n-width as usize\n+width.max(0.0) as usize\n";
+    approve(base, foundation, "foundation", "crates/ui-cpui/src/host/terminal.rs");
+    expect(check(base, base, [change(foundation, "crates/ui-cpui/src/host/terminal.rs")])).toEqual([]);
+  });
+  test("classification in candidate is not self-authorization", () => {
+    const base = contract();
+    const head = state();
+    approve(head, layoutHunk);
+    expect(check(base, head, [change(layoutHunk)]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("an allowed hunk never permits another hunk or a plugin addition in the same hunk", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    expect(check(base, base, [{ ...change(layoutHunk), hunks: [layoutHunk, "@@\n+SecretsSurface::ui(ui);\n"] }]).join()).toContain("FROZEN_UNCLASSIFIED");
+    expect(check(base, base, [change(`${layoutHunk}+SecretsSurface::ui(ui);\n`)]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("a scope approval cannot be replayed on another source blob", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    expect(check(base, base, [{ ...change(layoutHunk), baseBlob: "b".repeat(40) }]).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("unknown CPUI module, vendor edits, binary and mode-only changes fail closed", () => {
+    const base = contract();
+    for (const path of ["crates/ui-cpui/src/new_surface.rs", "vendor/cpui/src/lib.rs", "crates/ui-kit/src/lib.rs"]) {
+      expect(check(base, base, [change("@@\n+anything();\n", path)]).join()).toContain("FROZEN_UNCLASSIFIED");
+    }
+    expect(check(base, base, [{ ...change(layoutHunk), binary: true }]).join()).toContain("UNCLASSIFIED");
+    expect(check(base, base, [{ ...change(layoutHunk), hunks: [] }]).join()).toContain("UNCLASSIFIED");
+  });
+  test("stale source evidence is rejected even for approved hunks", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    expect(checkChanges(base, base, [change(layoutHunk)], () => "changed canonical").join()).toContain("STALE_CANONICAL");
+  });
+  // #1071 2026-12-07 repair contract: canonical drift is checked only
+  // for approvals/inputs the candidate diff actually uses. Consumed
+  // approvals whose hunks can no longer appear must not deadlock
+  // unrelated changes or approval-set replacement.
+  test("unused stale approvals do not block unrelated or state-only diffs", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    approve(base, "@@\n-old\n", "foundation", "vendor/cpui/src/app/view.rs");
+    // Every canonical read drifts — but no diff hunk consults them.
+    expect(checkChanges(base, base, [change("@@\n+docs only\n", "docs/design/x.md")], () => "drifted")).toEqual([]);
+    expect(checkChanges(base, base, [], () => "drifted")).toEqual([]);
+  });
+  test("a stale approval that matches a changed hunk still fails", () => {
+    const base = contract();
+    approve(base, layoutHunk);
+    // Canonical drift on the USED approval's evidence fails closed.
+    expect(checkChanges(base, base, [change(layoutHunk)], () => "drifted").join()).toContain("STALE_CANONICAL");
+    // And an unrelated fresh approval cannot launder it: the matched
+    // approval's own canonical is what gets checked.
+    approve(base, "@@\n-1\n+2\n", "foundation", "crates/ui-cpui/src/host/terminal.rs");
+    const errs = checkChanges(base, base, [change(layoutHunk)], (p) => (p === canonicalPath ? "drifted" : canonical)).join();
+    expect(errs).toContain("STALE_CANONICAL");
+  });
+  test("stale canonical on a used content approval fails; unused does not", () => {
+    const grainBlob = { headBlob: "c".repeat(40) };
+    const base = contract();
+    approveContent(base, "assets_cpui_surface-grain.png", grainBlob);
+    approveContent(base, "assets_cpui_other.png", { baseBlob: "1".repeat(40), headBlob: "2".repeat(40) });
+    const grain = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+    // Used approval's canonical drifted → fail.
+    expect(checkChanges(base, base, [grain], () => "drifted").join()).toContain("STALE_CANONICAL");
+    // Only the unused approval's canonical drifts → the used one is fresh.
+    const base2 = contract();
+    approveContent(base2, "assets_cpui_surface-grain.png", grainBlob);
+    approveContent(base2, "assets_cpui_other.png", { baseBlob: "1".repeat(40), headBlob: "2".repeat(40) });
+    base2.contentApprovals![1]!.canonical = [{ path: canonicalPath, sha256: digest("stale") }];
+    expect(checkChanges(base2, base2, [grain], () => canonical)).toEqual([]);
+  });
+  test("declared product input canonical is checked only when the input changes", () => {
+    const base = contract();
+    base.productInputs = [{ path: "scripts/gen-lucide-icons.ts", reason: "generates lucide.rs", canonical: [{ path: canonicalPath, sha256: digest("stale") }] }];
+    // Input untouched → stale declaration is inert.
+    expect(checkChanges(base, base, [change("@@\n+docs\n", "docs/design/x.md")], () => canonical)).toEqual([]);
+    // Input changed → declaration canonical drift fails closed.
+    const genChange: Change = { ...change("@@\n-old\n+new\n", "scripts/gen-lucide-icons.ts") };
+    approveContent(base, "scripts/gen-lucide-icons.ts", { baseBlob: "a".repeat(40), headBlob: "b".repeat(40) });
+    base.contentApprovals![0]!.canonical = [{ path: canonicalPath, sha256: digest(canonical) }];
+    const errs = checkChanges(base, base, [genChange], () => "drifted").join();
+    expect(errs).toContain("STALE_CANONICAL");
+  });
+  test("ledger diffs, old PASS and fabricated acceptance do not unfreeze", () => {
+    const base = contract();
+    const head = state();
+    head.layers.L1b = { status: "accepted", issue: 1015, evidence: [{ path: "docs/migration/ledger/port.json", sha256: "b".repeat(64) }] };
+    const errors = check(base, head, []);
+    expect(errors.join()).toContain("SELF_ACCEPTANCE");
+    expect(errors.join()).toContain("STATE_DEPENDENCY");
+  });
+  test("a removal label cannot authorize added implementation", () => {
+    const base = contract();
+    approve(base, layoutHunk, "frozen-removal");
+    expect(check(base, base, [change(layoutHunk)]).join()).toContain("NOT_REMOVAL");
+  });
+  test("non-CPUI documentation changes do not require code classification", () => {
+    const base = contract();
+    expect(check(base, base, [change("@@\n+Documentation\n", "docs/design/ux/app-shell.md")])).toEqual([]);
+  });
+  test("L2-L5 cannot leave frozen while the L1 foundation is unaccepted", () => {
+    const s = state();
+    s.layers.L2 = { status: "partial", issue: 908, evidence: [] };
+    expect(validateState(s).join()).toContain("STATE_PREMATURE");
+  });
+  test("a state-introducing diff cannot declare acceptance (bootstrap)", () => {
+    const s = state();
+    s.layers.L0 = { status: "accepted", issue: 908, evidence: [{ path: "docs/migration/ledger/port.json", sha256: "c".repeat(64) }] };
+    expect(validateState(s).join()).toEqual("");
+    expect(validateState(s, { bootstrap: true }).join()).toContain("BOOTSTRAP_ACCEPTANCE");
+  });
+  test("bootstrap mode ignores candidate-side approvals entirely", () => {
+    const base = contract();
+    const head = state();
+    approve(head, layoutHunk);
+    expect(checkChanges(base, head, [change(layoutHunk)], () => canonical, { bootstrap: true }).join()).toContain("FROZEN_UNCLASSIFIED");
+  });
+  test("preserved quarantine heads must be full SHAs", () => {
+    const s = state();
+    s.quarantine = { ...s.quarantine, preservedHeads: ["5bc3f665"] };
+    expect(validateState(s).join()).toContain("STATE_QUARANTINE");
+  });
+  // #1074 counterexamples: an unapproved binary relocated outside the
+  // protected paths and consumed via include_bytes! must still fail.
+  test("unapproved binary relocated to an unprotected path fails closed", () => {
+    const base = contract();
+    const relocated = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+    expect(check(base, base, [relocated]).join()).toContain("UNCLASSIFIED");
+    // Same bytes under the old protected path are equally unapproved.
+    expect(check(base, base, [binaryChange("crates/ui-cpui/assets/surface-grain.png")]).join()).toContain("UNCLASSIFIED");
+  });
+  test("exact content approval passes an approved binary product input", () => {
+    const base = contract();
+    approveContent(base, "assets_cpui_surface-grain.png", { headBlob: "c".repeat(40) });
+    const relocated = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+    expect(check(base, base, [relocated])).toEqual([]);
+  });
+  test("post-approval byte change and blob replay are rejected", () => {
+    const base = contract();
+    approveContent(base, "assets_cpui_surface-grain.png");
+    // Different head blob (bytes changed after approval).
+    expect(check(base, base, [binaryChange("assets_cpui_surface-grain.png", { headBlob: "d".repeat(40), productInput: true })]).join()).toContain("UNCLASSIFIED");
+    // Approval for an added file cannot be replayed on a modified file.
+    expect(check(base, base, [binaryChange("assets_cpui_surface-grain.png", { baseBlob: "e".repeat(40), productInput: true })]).join()).toContain("UNCLASSIFIED");
+  });
+  test("deletion needs the base-side blob approval; frozen-removal cannot modify", () => {
+    const base = contract();
+    approveContent(base, "assets_cpui_surface-grain.png", { baseBlob: "f".repeat(40), headBlob: null, category: "frozen-removal" });
+    expect(check(base, base, [binaryChange("assets_cpui_surface-grain.png", { baseBlob: "f".repeat(40), headBlob: null, productInput: true })])).toEqual([]);
+    // frozen-removal label on a modification is NOT_REMOVAL.
+    approveContent(base, "assets_cpui_surface-grain.png", { baseBlob: "f".repeat(40), headBlob: "c".repeat(40), category: "frozen-removal" });
+    const modified = binaryChange("assets_cpui_surface-grain.png", { baseBlob: "f".repeat(40), headBlob: "c".repeat(40), productInput: true });
+    expect(check(base, base, [modified]).join()).toContain("NOT_REMOVAL");
+  });
+  test("unrelated repository assets stay out of scope", () => {
+    const base = contract();
+    // A binary nowhere referenced by the product and not declared is ignored.
+    expect(check(base, base, [binaryChange("docs/design/evidence/shell-matrix/x/cpui/y.webp")])).toEqual([]);
+    expect(check(base, base, [binaryChange("assets/cpui/unreferenced.bin")])).toEqual([]);
+  });
+  test("declared product inputs require exact content approval even as text", () => {
+    const base = contract();
+    base.productInputs = [{ path: "scripts/icons/gen-lucide.ts", reason: "generates crates/ui-cpui/src/theme/lucide.rs", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }];
+    const genChange: Change = { ...change("@@\n-old\n+new\n", "scripts/icons/gen-lucide.ts") };
+    expect(check(base, base, [genChange]).join()).toContain("PRODUCT_INPUT_UNCLASSIFIED");
+    approveContent(base, "scripts/icons/gen-lucide.ts", { baseBlob: "a".repeat(40), headBlob: "b".repeat(40) });
+    expect(check(base, base, [genChange])).toEqual([]);
+  });
+  test("candidate-side product inputs and content approvals are inert", () => {
+    const base = contract();
+    const head = state();
+    head.productInputs = [{ path: "assets_cpui_surface-grain.png", reason: "self-declared", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }];
+    approveContent(head, "assets_cpui_surface-grain.png");
+    const relocated = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+    expect(check(base, head, [relocated]).join()).toContain("UNCLASSIFIED");
+  });
+  // #1144: install must preserve independent candidates' approvals
+  // instead of replacing the whole arrays on every install.
+  describe("install merge (#1144)", () => {
+    const prov = (head: string): InstallProvenance => ({ base: "1".repeat(40), head: head.repeat(1).padEnd(40, "0").slice(0, 40), mergeBase: "2".repeat(40) });
+    const headA = prov("a").head, headB = prov("b").head;
+    const mkApproval = (hunk: string, provenance?: InstallProvenance): Approval => ({
+      path: "crates/ui-cpui/src/chrome/shell.rs", baseBlob: "a".repeat(40), hunkSha256: digest(hunk),
+      category: "canonical-layout", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+      reason: "reviewed", ...(provenance ? { provenance } : {}),
+    });
+    const batch = (approvals: Approval[], inputs: ProductInput[] = []): { scopeApprovals: Approval[]; contentApprovals: ContentApproval[]; productInputs: ProductInput[] } =>
+      ({ scopeApprovals: approvals.map(({ provenance: _p, ...a }) => a), contentApprovals: [], productInputs: inputs });
+
+    test("an install preserves another candidate's approvals", () => {
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk, prov(headA))];
+      const { state: next, errors } = mergeInstallations(s, batch([mkApproval("@@\n+x\n")]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.scopeApprovals).toHaveLength(2);
+      expect(next.scopeApprovals.filter((a) => a.provenance?.head === headA)).toHaveLength(1);
+      expect(next.scopeApprovals.filter((a) => a.provenance?.head === headB)).toHaveLength(1);
+    });
+    test("reinstalling the same candidate replaces only its own records", () => {
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk, prov(headA)), mkApproval("@@\n+stale\n", prov(headA))];
+      s.productInputs = [{ path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov(headA) }];
+      const { state: next, errors } = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(headA));
+      expect(errors).toEqual([]);
+      expect(next.scopeApprovals).toHaveLength(1);
+      expect(next.scopeApprovals[0]!.hunkSha256).toBe(digest(layoutHunk));
+      expect(next.scopeApprovals[0]!.provenance?.head).toBe(headA);
+    });
+    test("legacy approvals without provenance are always kept", () => {
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk)];
+      const { state: next, errors } = mergeInstallations(s, batch([mkApproval("@@\n+y\n")]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.scopeApprovals).toHaveLength(2);
+      expect(next.scopeApprovals.some((a) => a.provenance === undefined)).toBe(true);
+    });
+    test("identical re-registration is an idempotent no-op preserving provenance", () => {
+      // #1144 2026-12-12 regression: every scope-state proposal re-presents
+      // the standing DECLARED_INPUTS; an unrelated candidate's install
+      // must not inherit or overwrite the standing record's provenance.
+      const s = contract();
+      const standing: ProductInput = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov(headA) };
+      s.productInputs = [standing, { path: "scripts/b.ts", reason: "other candidate", canonical: [{ path: canonicalPath, sha256: digest("b") }], provenance: prov("c") }];
+      const { state: next, errors } = mergeInstallations(s, batch([], [
+        { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+        { path: "scripts/new.ts", reason: "fresh", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+      ]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.productInputs!.map((p) => p.path).sort()).toEqual(["scripts/b.ts", "scripts/icons/gen-lucide.ts", "scripts/new.ts"]);
+      // Standing record byte-identical: provenance still belongs to headA.
+      expect(next.productInputs!.find((p) => p.path === "scripts/icons/gen-lucide.ts")).toEqual(standing);
+      expect(next.productInputs!.find((p) => p.path === "scripts/b.ts")!.provenance?.head).toBe(prov("c").head);
+      expect(next.productInputs!.find((p) => p.path === "scripts/new.ts")!.provenance?.head).toBe(headB);
+      // The stored record carries no batch marker.
+      expect(next.productInputs!.every((p) => p.replace === undefined)).toBe(true);
+    });
+    test("same-candidate re-registration also preserves the standing record", () => {
+      const s = contract();
+      const standing: ProductInput = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov(headA) };
+      s.productInputs = [standing];
+      const { state: next, errors } = mergeInstallations(s, batch([], [
+        { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+      ]), prov(headA));
+      expect(errors).toEqual([]);
+      expect(next.productInputs).toEqual([standing]);
+    });
+    test("differing re-registration fails closed without an explicit replace", () => {
+      const s = contract();
+      s.productInputs = [
+        { path: "scripts/a.ts", reason: "old", canonical: [{ path: canonicalPath, sha256: digest("old") }], provenance: prov(headA) },
+        { path: "scripts/b.ts", reason: "other candidate", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov("c") },
+      ];
+      const { state: next, errors } = mergeInstallations(s, batch([], [
+        { path: "scripts/a.ts", reason: "new", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+      ]), prov(headB));
+      expect(errors.join()).toContain("INSTALL_CONFLICT");
+      expect(errors.join()).toContain("scripts/a.ts");
+      // Fail closed: the conflicting record keeps its standing content.
+      expect(next.productInputs!.find((p) => p.path === "scripts/a.ts")!.reason).toBe("old");
+      expect(next.productInputs!.find((p) => p.path === "scripts/a.ts")!.provenance?.head).toBe(headA);
+      expect(next.productInputs!.find((p) => p.path === "scripts/b.ts")!.provenance?.head).toBe(prov("c").head);
+    });
+    test("canonical drift on a standing registration requires reviewed replace", () => {
+      const s = contract();
+      s.productInputs = [{ path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest("stale") }], provenance: prov(headA) }];
+      const drifted = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] };
+      // No marker → conflict.
+      expect(mergeInstallations(s, batch([], [drifted]), prov(headB)).errors.join()).toContain("INSTALL_CONFLICT");
+      // Explicit reviewer-marked replace → standing record updated.
+      const { state: next, errors } = mergeInstallations(s, batch([], [{ ...drifted, replace: true }]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.productInputs![0]!.canonical[0]!.sha256).toBe(digest(canonical));
+      expect(next.productInputs![0]!.provenance?.head).toBe(headB);
+      expect(next.productInputs![0]!.replace).toBeUndefined();
+    });
+    test("a state record smuggling the batch-only replace marker is invalid", () => {
+      const s = contract();
+      s.productInputs = [{ path: "scripts/a.ts", reason: "a", canonical: [{ path: canonicalPath, sha256: digest("a") }], replace: true } as ProductInput];
+      expect(validateState(s).join()).toContain("STATE_INPUTS");
+    });
+    test("real standing registration survives an unrelated candidate's identical re-presentation", () => {
+      // Fixture: the committed contract's actual productInputs (the
+      // gen-lucide.ts standing registration). Replaying the exact
+      // registration an unrelated scope-state proposal emits must be a
+      // byte-identical no-op — the #1144 provenance-overwrite defect.
+      const s = state();
+      const before = JSON.stringify(s.productInputs);
+      const replay = (s.productInputs ?? []).map(({ provenance: _p, replace: _r, ...content }) => content);
+      const { state: next, errors } = mergeInstallations(s, { scopeApprovals: [], contentApprovals: [], productInputs: replay }, prov(headB));
+      expect(errors).toEqual([]);
+      expect(JSON.stringify(next.productInputs)).toBe(before);
+      // And the gate still passes for an unrelated state-only diff.
+      expect(checkChanges(next, next, [change("@@\n+docs\n", "docs/design/x.md")], () => canonical)).toEqual([]);
+    });
+    test("same-key approvals with differing reviewed content fail closed", () => {
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk, prov(headA))];
+      const conflicting = { ...mkApproval(layoutHunk), category: "foundation" as const };
+      const { errors } = mergeInstallations(s, batch([conflicting]), prov(headB));
+      expect(errors.join()).toContain("INSTALL_CONFLICT");
+    });
+    test("identical duplicate keys dedupe deterministically", () => {
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk, prov(headA))];
+      const { state: next, errors } = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.scopeApprovals).toHaveLength(1);
+    });
+    test("provenance shape is validated", () => {
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk, { base: "x", head: headA, mergeBase: "2".repeat(40) })];
+      expect(validateState(s).join()).toContain("STATE_SCOPE");
+      s.scopeApprovals = [mkApproval(layoutHunk, prov(headA))];
+      expect(validateState(s)).toEqual([]);
+    });
+    test("provenance pr/review fields are validated", () => {
+      const s = contract();
+      for (const bad of [
+        { ...prov(headA), pr: 0 },
+        { ...prov(headA), pr: 1.5 },
+        { ...prov(headA), pr: "1164" as unknown as number },
+        { ...prov(headA), review: "" },
+        { ...prov(headA), review: "   " },
+        { ...prov(headA), review: "x".repeat(501) },
+      ]) {
+        s.scopeApprovals = [mkApproval(layoutHunk, bad)];
+        expect(validateState(s).join()).toContain("STATE_SCOPE");
+      }
+      s.scopeApprovals = [mkApproval(layoutHunk, { ...prov(headA), pr: 1164, review: "review:rebuildup/hoxay#1164" })];
+      expect(validateState(s)).toEqual([]);
+    });
+    test("revoke removes only records owned by the matched candidate", () => {
+      const s = contract();
+      s.scopeApprovals = [
+        mkApproval(layoutHunk, { ...prov(headA), pr: 1164 }),
+        mkApproval("@@\n+other\n", prov(headB)),
+        mkApproval("@@\n+legacy\n"),
+      ];
+      s.contentApprovals = [{
+        path: "crates/ui-cpui/src/chrome/shell.rs", baseBlob: null, headBlob: "b".repeat(40),
+        category: "canonical-layout", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+        reason: "reviewed", provenance: { ...prov(headA), pr: 1164 },
+      }];
+      s.productInputs = [
+        { path: "scripts/a.ts", reason: "a", canonical: [{ path: canonicalPath, sha256: digest("a") }], provenance: { ...prov(headA), pr: 1164 } },
+        { path: "scripts/b.ts", reason: "b", canonical: [{ path: canonicalPath, sha256: digest("b") }], provenance: prov(headB) },
+      ];
+      const { state: next, removed } = revokeInstallations(s, { head: headA, pr: 1164 });
+      expect(removed).toEqual({ scopeApprovals: 1, contentApprovals: 1, productInputs: 0 });
+      expect(next.scopeApprovals).toHaveLength(2);
+      expect(next.scopeApprovals.every((a) => a.provenance?.head !== headA || a.provenance === undefined)).toBe(true);
+      expect(next.scopeApprovals.some((a) => a.provenance === undefined)).toBe(true);
+      expect(next.contentApprovals).toHaveLength(0);
+      // product inputs are persistent protection state: kept unless asked
+      expect(next.productInputs).toHaveLength(2);
+      const withInputs = revokeInstallations(s, { head: headA, pr: 1164 }, { includeInputs: true });
+      expect(withInputs.removed.productInputs).toBe(1);
+      expect(withInputs.state.productInputs!.map((p) => p.path)).toEqual(["scripts/b.ts"]);
+    });
+    test("revoke by pr alone and non-matching provenance are no-ops for others", () => {
+      const s = contract();
+      s.scopeApprovals = [
+        mkApproval(layoutHunk, { ...prov(headA), pr: 1164 }),
+        mkApproval("@@\n+other\n", { ...prov(headB), pr: 9999 }),
+      ];
+      const byPr = revokeInstallations(s, { pr: 1164 });
+      expect(byPr.removed.scopeApprovals).toBe(1);
+      expect(byPr.state.scopeApprovals[0]!.provenance?.pr).toBe(9999);
+      const none = revokeInstallations(s, { pr: 42 });
+      expect(none.removed.scopeApprovals).toBe(0);
+      expect(none.state.scopeApprovals).toHaveLength(2);
+    });
+  });
+});

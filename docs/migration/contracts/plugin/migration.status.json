@@ -1,0 +1,17 @@
+{
+  "status": "active",
+  "artifacts": [
+    "agent/controls.md",
+    "agent/conversations.md",
+    "agent/handoff.md",
+    "activity/artifacts.md",
+    "activity/automations.md",
+    "activity/checkpoints.md",
+    "platform/machines.md",
+    "platform/mcp.md",
+    "platform/secrets.md",
+    "platform/textgen.md",
+    "platform/usage.md",
+    "projects.md"
+  ]
+}

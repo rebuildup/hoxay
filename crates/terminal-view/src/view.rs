@@ -41,34 +41,62 @@ pub enum SurfaceEvent {
     Request(HostRequest),
 }
 
+/// Raw input bytes sink — attach-stream writes.
+pub type InputHandler = Rc<dyn Fn(&[u8])>;
+/// `HostAction` push (mouse report, wheel, etc.).
+pub type HostActionHandler = Rc<dyn Fn(&HostAction)>;
+/// Scroll offset push in lines.
+pub type ScrollHandler = Rc<dyn Fn(i64)>;
+/// Viewport resize push `(cols, rows)`.
+pub type ResizeHandler = Rc<dyn Fn(u32, u32)>;
+/// Selection text push — `None` when the selection clears.
+pub type SelectionChangeHandler = Rc<dyn Fn(Option<&str>)>;
+/// Committed selection text.
+pub type SelectionCommitHandler = Rc<dyn Fn(&str)>;
+/// Surface death notice.
+pub type DeadHandler = Rc<dyn Fn(&str)>;
+/// Named scroll request `(direction, lines)`.
+pub type ScrollRequestHandler = Rc<dyn Fn(&'static str, u32)>;
+/// Absolute scroll-viewport position.
+pub type ScrollViewportHandler = Rc<dyn Fn(u64)>;
+/// History fetch request.
+pub type HistoryFetchHandler = Rc<dyn Fn(&HistoryFetch)>;
+/// Pointer cell probe for pane links — `Some((col,row))` in
+/// visible-viewport coordinates, `None` when the pointer leaves.
+pub type LinkProbeHandler = Rc<dyn Fn(Option<(i64, i64)>)>;
+/// Link press/release at `(col,row)`.
+pub type LinkCellHandler = Rc<dyn Fn(i64, i64)>;
+/// Raw paste text for the host's mode-aware paste channel.
+pub type PasteTextHandler = Rc<dyn Fn(&str)>;
+
 /// Optional push callbacks — when unset the events still land in
 /// [`TerminalView::drain_events`] for pull-style hosts. herdr-ui sets
 /// the callbacks for everything it consumes and never drains the log;
 /// the log is bounded ([`EVENT_LOG_MAX`]) so that is safe (issue #713).
 #[derive(Default)]
 pub struct SurfaceHandlers {
-    pub on_input: Option<Rc<dyn Fn(&[u8])>>,
-    pub on_mouse_report: Option<Rc<dyn Fn(&HostAction)>>,
-    pub on_wheel: Option<Rc<dyn Fn(&HostAction)>>,
-    pub on_scroll: Option<Rc<dyn Fn(i64)>>,
-    pub on_resize: Option<Rc<dyn Fn(u32, u32)>>,
-    pub on_selection_change: Option<Rc<dyn Fn(Option<&str>)>>,
-    pub on_selection_commit: Option<Rc<dyn Fn(&str)>>,
-    pub on_dead: Option<Rc<dyn Fn(&str)>>,
-    pub on_scroll_request: Option<Rc<dyn Fn(&'static str, u32)>>,
-    pub on_scroll_viewport: Option<Rc<dyn Fn(u64)>>,
-    pub on_history_fetch: Option<Rc<dyn Fn(&HistoryFetch)>>,
+    pub on_input: Option<InputHandler>,
+    pub on_mouse_report: Option<HostActionHandler>,
+    pub on_wheel: Option<HostActionHandler>,
+    pub on_scroll: Option<ScrollHandler>,
+    pub on_resize: Option<ResizeHandler>,
+    pub on_selection_change: Option<SelectionChangeHandler>,
+    pub on_selection_commit: Option<SelectionCommitHandler>,
+    pub on_dead: Option<DeadHandler>,
+    pub on_scroll_request: Option<ScrollRequestHandler>,
+    pub on_scroll_viewport: Option<ScrollViewportHandler>,
+    pub on_history_fetch: Option<HistoryFetchHandler>,
     /// pointer cell probe for pane links (issue #751): `Some((col,row))`
     /// in visible-viewport coordinates while the pointer is over the
     /// grid, `None` when it leaves — the host debounces `Some` into
     /// `pane.link.resolve` and clears regions on `None`.
-    pub on_link_probe: Option<Rc<dyn Fn(Option<(i64, i64)>)>>,
+    pub on_link_probe: Option<LinkProbeHandler>,
     /// primary press inside a resolved link region — the host runs the
     /// TS `onLinkPointerDown` tail: operator intent + `pane.focus`.
-    pub on_link_press: Option<Rc<dyn Fn(i64, i64)>>,
+    pub on_link_press: Option<LinkCellHandler>,
     /// link press released on the same cell — the host sends
     /// `pane.link.activate` (and opens the returned URL).
-    pub on_link_activate: Option<Rc<dyn Fn(i64, i64)>>,
+    pub on_link_activate: Option<LinkCellHandler>,
     /// raw paste text for the host's mode-aware paste channel (issue
     /// #434 — the TS `onPasteText` → herdr `pane.send_input` path).
     /// The attach stream carries no DECSET state, so the engine can
@@ -76,7 +104,7 @@ pub struct SurfaceHandlers {
     /// `insertText` (a clipboard paste — typed Enter is a keystroke and
     /// IME commits arrive marked) is handed here as text instead of
     /// engine-encoded attach bytes.
-    pub on_paste_text: Option<Rc<dyn Fn(&str)>>,
+    pub on_paste_text: Option<PasteTextHandler>,
 }
 
 /// Mount-time configuration.
@@ -84,7 +112,7 @@ pub struct TerminalViewConfig {
     pub surface: SurfaceConfig,
     /// attach-stream bytes sink — the product path writes these to the
     /// pane bridge; when unset they are only logged as events
-    pub input_handler: Option<Rc<dyn Fn(&[u8])>>,
+    pub input_handler: Option<InputHandler>,
     /// write committed selections to the GPUI clipboard (TS `copy()`)
     pub clipboard: bool,
     pub handlers: SurfaceHandlers,
@@ -176,7 +204,7 @@ pub struct TerminalView {
     /// Events shed by the log bound (issue #713) — diagnostics/tests.
     events_dropped: u64,
     handlers: SurfaceHandlers,
-    input_handler: Option<Rc<dyn Fn(&[u8])>>,
+    input_handler: Option<InputHandler>,
     clipboard: bool,
     blink_task: Option<gpui::Task<()>>,
     /// Font-probe cache shared with the prepaint closure (issue #741).
@@ -221,6 +249,12 @@ impl TerminalView {
     /// Empty before the first measure/paint.
     pub fn visible_text(&self) -> String {
         self.surface.borrow_mut().visible_text()
+    }
+
+    /// Styled visible rows — parity probes that verify colours and
+    /// attributes, not just glyphs (issue #640).
+    pub fn visible_runs(&self) -> Vec<(u16, Vec<terminal_core::GhosttyRun>)> {
+        self.surface.borrow_mut().visible_runs()
     }
 
     /// Live copy-on-select gate — `clipboard` config is mount-time;
@@ -322,9 +356,9 @@ impl TerminalView {
             }) => {
                 if let Some(cb) = &self.handlers.on_history_fetch {
                     cb(&HistoryFetch {
-                        anchor: anchor.clone(),
+                        anchor: *anchor,
                         rows: *rows,
-                        format: format.clone(),
+                        format: *format,
                     });
                 }
             }
@@ -730,7 +764,7 @@ impl Render for TerminalView {
                         .map(Arc::new)
                 };
                 let images = &mut *images;
-                for (_, ops) in fc.rows.iter() {
+                for ops in fc.rows.values() {
                     let _ = paint_ops(ops, base, cell_h, images, &mut fetch, window, cx);
                 }
                 let overlay = fc.overlay.clone();

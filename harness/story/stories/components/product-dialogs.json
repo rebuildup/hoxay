@@ -1,0 +1,414 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "components.product-dialogs",
+  "title": "Components/ProductDialogs",
+  "level": "component",
+  "component": "src/components/dialogs/RenameDialog.tsx#RenameDialog",
+  "cases": [
+    {
+      "id": "rename",
+      "root": {
+        "component": "src/components/dialogs/RenameDialog.tsx#RenameDialogFixture",
+        "props": {
+          "target": {
+            "kind": "workspace",
+            "id": "w1",
+            "label": "auth-refactor"
+          },
+          "machine": "local"
+        }
+      },
+      "expect": {
+        "text": [
+          "Rename workspace",
+          "Shown in the workspace list and tab strip.",
+          "Cancel",
+          "Rename"
+        ],
+        "role": [
+          {
+            "role": "dialog",
+            "count": 1
+          },
+          {
+            "role": "heading",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Close"
+          }
+        }
+      ]
+    },
+    {
+      "id": "machine-add",
+      "root": {
+        "component": "src/components/dialogs/MachineDialog.tsx#MachineDialogFixture",
+        "props": {
+          "state": {
+            "mode": "add"
+          },
+          "machine": null
+        }
+      },
+      "expect": {
+        "text": [
+          "Add machine",
+          "Save an SSH endpoint in herdr's machine registry",
+          "Cancel",
+          "Add machine"
+        ],
+        "role": [
+          {
+            "role": "dialog",
+            "count": 1
+          },
+          {
+            "role": "heading",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "type",
+          "target": {
+            "role": "textbox",
+            "label": "Machine label"
+          },
+          "params": {
+            "text": "story-typed"
+          },
+          "then": {
+            "role": [
+              {
+                "role": "textbox",
+                "count": 3
+              }
+            ]
+          }
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Close"
+          }
+        }
+      ]
+    },
+    {
+      "id": "machine-remove",
+      "root": {
+        "component": "src/components/dialogs/MachineDialog.tsx#MachineDialogFixture",
+        "props": {
+          "state": {
+            "mode": "remove",
+            "machine": {
+              "id": "m1",
+              "label": "Workstation",
+              "target": "me@host"
+            }
+          },
+          "machine": {
+            "label": "Workstation",
+            "target": "me@host"
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Remove machine",
+          "Removes the saved SSH endpoint",
+          "Remove Workstation (me@host)?",
+          "Cancel",
+          "Remove"
+        ],
+        "role": [
+          {
+            "role": "dialog",
+            "count": 1
+          },
+          {
+            "role": "heading",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Close"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pane-details",
+      "root": {
+        "component": "src/components/dialogs/PaneDetailsDialog.tsx#PaneDetailsDialogFixture",
+        "props": {
+          "pane": {
+            "pane_id": "w1:t1:p1",
+            "workspace_id": "w1",
+            "tab_id": "t1",
+            "terminal_id": "term-9",
+            "label": "shell",
+            "agent": "claude",
+            "cwd": "/repo",
+            "agent_status": "working",
+            "scroll": {
+              "offset_from_bottom": 3
+            }
+          },
+          "machine": "local"
+        }
+      },
+      "expect": {
+        "text": [
+          "Working pane details",
+          "Internal identifiers",
+          "w1:t1:p1",
+          "shell",
+          "claude",
+          "/repo",
+          "3 rows above bottom",
+          "PROCESS",
+          "process info unavailable",
+          "AGENT STATE",
+          "no explanation available",
+          "Close"
+        ],
+        "role": [
+          {
+            "role": "dialog",
+            "count": 1
+          },
+          {
+            "role": "heading",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 2
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Close"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pane-message-agent",
+      "root": {
+        "component": "src/components/dialogs/PaneMessageDialog.tsx#PaneMessageDialogFixture",
+        "props": {
+          "pane": {
+            "pane_id": "w1:t1:p1",
+            "agent": "claude"
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Prompt agent",
+          "Submitted through agent.prompt",
+          "Cancel",
+          "Send prompt"
+        ],
+        "role": [
+          {
+            "role": "dialog",
+            "count": 1
+          },
+          {
+            "role": "heading",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "type",
+          "target": {
+            "role": "textbox",
+            "label": "Prompt for the agent…"
+          },
+          "params": {
+            "text": "story-typed"
+          },
+          "then": {
+            "role": [
+              {
+                "role": "textbox",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Close"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pane-message-plain",
+      "root": {
+        "component": "src/components/dialogs/PaneMessageDialog.tsx#PaneMessageDialogFixture",
+        "props": {
+          "pane": {
+            "pane_id": "w1:t1:p2"
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Send text",
+          "Typed into w1:t1:p2",
+          "Cancel",
+          "Send"
+        ],
+        "role": [
+          {
+            "role": "dialog",
+            "count": 1
+          },
+          {
+            "role": "heading",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "type",
+          "target": {
+            "role": "textbox",
+            "label": "Text to type into the pane…"
+          },
+          "params": {
+            "text": "story-typed"
+          },
+          "then": {
+            "role": [
+              {
+                "role": "textbox",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Close"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pane-copy",
+      "root": {
+        "component": "src/components/dialogs/PaneDuplicateDialog.tsx#PaneCopyDialogFixture",
+        "props": {
+          "pane": {
+            "pane_id": "w1:t1:p1"
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "Copy pane output",
+          "Pick a range candidate",
+          "terminal surface not mounted",
+          "transcript unavailable",
+          "Custom range patterns",
+          "clean copy",
+          "Close",
+          "Copy"
+        ],
+        "role": [
+          {
+            "role": "dialog",
+            "count": 1
+          },
+          {
+            "role": "heading",
+            "count": 1
+          },
+          {
+            "role": "button",
+            "count": 3
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "type",
+          "target": {
+            "role": "textbox",
+            "label": "Copy range start pattern"
+          },
+          "params": {
+            "text": "story-typed"
+          },
+          "then": {
+            "role": [
+              {
+                "role": "textbox",
+                "count": 3
+              }
+            ]
+          }
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "label": "Close"
+          }
+        }
+      ]
+    }
+  ]
+}

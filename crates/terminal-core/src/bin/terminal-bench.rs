@@ -1,4 +1,4 @@
-//! Rust port of scripts/perf-terminal-bench.ts (issue #231 workload, #286
+//! Rust port of scripts/bench/perf-terminal.ts (issue #231 workload, #286
 //! evidence): 400 ticks of ANSI streaming decode + base64 hop + engine
 //! frame on a 120x40 grid, same fixed LCG seed 42 and the same chunk
 //! generator, so TS(wasm) and Rust(native) numbers are comparable.
@@ -13,8 +13,8 @@ const ROWS: u16 = 40;
 const TICKS: usize = 400;
 
 const WORDS: &[&str] = &[
-    "src/components/PaneTerminal.tsx",
-    "server/bridge-core.ts",
+    "src/components/pane/terminal.tsx",
+    "server/bridge/core.ts",
     "shared/protocol.ts",
     "compiled",
     "passed",

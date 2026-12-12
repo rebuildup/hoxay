@@ -1,0 +1,536 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "components.product-dialogs",
+  "level": "component",
+  "case": "pane-copy",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Copy pane output",
+        "ok": true
+      },
+      {
+        "want": "Pick a range candidate",
+        "ok": true
+      },
+      {
+        "want": "terminal surface not mounted",
+        "ok": true
+      },
+      {
+        "want": "transcript unavailable",
+        "ok": true
+      },
+      {
+        "want": "Custom range patterns",
+        "ok": true
+      },
+      {
+        "want": "clean copy",
+        "ok": true
+      },
+      {
+        "want": "Close",
+        "ok": true
+      },
+      {
+        "want": "Copy",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "dialog",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "heading",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "type",
+      "target": {
+        "role": "textbox",
+        "label": "Copy range start pattern"
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "textbox",
+            "count": 3,
+            "matched": 3,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "components.product-dialogs__pane-copy__light__post-0.png"
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Close"
+      },
+      "delivered": true,
+      "matched": 2
+    }
+  ],
+  "observed": {
+    "text": "Copy pane output\n\nPick a range candidate for w1:t1:p1 — the preview is exactly what gets copied. Estimates mark boundaries inferred from display text.\n\nterminal surface not mounted\n\ntranscript unavailable: bridge not connected\n\nCustom range patterns (regex, matched against kept scrollback)\nclean copy\nClose\nCopy",
+    "text_chars": 312,
+    "node_count": 38,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Copy pane outputPick a range candidate for w1:t1:p1 — the preview is exactly what gets copied. Estimates mark boundaries",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Copy pane outputPick a range candidate for w1:t1:p1 — the preview is exactly what gets copied. Estimates mark boundaries",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Copy pane output",
+        "bounds": {
+          "x": 384,
+          "y": 297.75,
+          "w": 672,
+          "h": 304.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "Copy pane outputPick a range candidate for w1:t1:p1 — the preview is exactly what gets copied. Estimates mark boundaries",
+        "bounds": {
+          "x": 385,
+          "y": 298.75,
+          "w": 670,
+          "h": 111.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Copy pane output",
+        "bounds": {
+          "x": 409,
+          "y": 322.75,
+          "w": 622,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "Pick a range candidate for w1:t1:p1 — the preview is exactly what gets copied. Estimates mark boundaries inferred from d",
+        "bounds": {
+          "x": 409,
+          "y": 358.25,
+          "w": 622,
+          "h": 40
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "terminal surface not mountedtranscript unavailable: bridge not connectedCustom range patterns (regex, matched against ke",
+        "bounds": {
+          "x": 385,
+          "y": 410.25,
+          "w": 670,
+          "h": 130
+        }
+      },
+      {
+        "role": "div",
+        "label": "terminal surface not mountedtranscript unavailable: bridge not connectedCustom range patterns (regex, matched against ke",
+        "bounds": {
+          "x": 385,
+          "y": 410.25,
+          "w": 670,
+          "h": 130
+        }
+      },
+      {
+        "role": "div",
+        "label": "terminal surface not mountedtranscript unavailable: bridge not connectedCustom range patterns (regex, matched against ke",
+        "bounds": {
+          "x": 385,
+          "y": 410.25,
+          "w": 670,
+          "h": 130
+        }
+      },
+      {
+        "role": "div",
+        "label": "terminal surface not mountedtranscript unavailable: bridge not connected",
+        "bounds": {
+          "x": 409,
+          "y": 414.25,
+          "w": 622,
+          "h": 34
+        }
+      },
+      {
+        "role": "p",
+        "label": "terminal surface not mounted",
+        "bounds": {
+          "x": 409,
+          "y": 414.25,
+          "w": 622,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "transcript unavailable: bridge not connected",
+        "bounds": {
+          "x": 409,
+          "y": 432.25,
+          "w": 622,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Custom range patterns (regex, matched against kept scrollback)clean copy",
+        "bounds": {
+          "x": 409,
+          "y": 464.25,
+          "w": 622,
+          "h": 52
+        }
+      },
+      {
+        "role": "div",
+        "label": "Custom range patterns (regex, matched against kept scrollback)clean copy",
+        "bounds": {
+          "x": 409,
+          "y": 464.25,
+          "w": 622,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "Custom range patterns (regex, matched against kept scrollback)",
+        "bounds": {
+          "x": 409,
+          "y": 464.25,
+          "w": 364.1875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "clean copy",
+        "bounds": {
+          "x": 940.421875,
+          "y": 464.25,
+          "w": 90.578125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "clean copy",
+        "bounds": {
+          "x": 940.421875,
+          "y": 464.25,
+          "w": 56.578125,
+          "h": 16
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Strip display chrome",
+        "bounds": {
+          "x": 1005,
+          "y": 464.25,
+          "w": 26,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1017,
+          "y": 466.25,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 385,
+          "y": 298.75,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 409,
+          "y": 488.25,
+          "w": 622,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 409,
+          "y": 488.25,
+          "w": 307,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Copy range start pattern",
+        "bounds": {
+          "x": 410,
+          "y": 489.25,
+          "w": 305,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 724,
+          "y": 488.25,
+          "w": 307,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Copy range end pattern",
+        "bounds": {
+          "x": 725,
+          "y": 489.25,
+          "w": 305,
+          "h": 26
+        }
+      },
+      {
+        "role": "div",
+        "label": "CloseCopy",
+        "bounds": {
+          "x": 385,
+          "y": 540.25,
+          "w": 670,
+          "h": 61
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 911.5625,
+          "y": 557.25,
+          "w": 57.203125,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Copy",
+        "bounds": {
+          "x": 976.765625,
+          "y": 557.25,
+          "w": 54.234375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 1015,
+          "y": 306.75,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1023,
+          "y": 314.75,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1027,
+          "y": 318.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1027,
+          "y": 318.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.01133333330353101,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "components.product-dialogs__pane-copy__light.png"
+  }
+}

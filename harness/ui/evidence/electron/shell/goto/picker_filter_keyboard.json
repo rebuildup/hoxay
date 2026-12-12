@@ -1,0 +1,218 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "electron",
+  "scenario": "shell.goto-picker-filter-keyboard",
+  "capability": "ui.goto-picker",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "4f5fe01ef26790511d2ca9ac2264663fcc99a3a7",
+  "recorded_at": "2026-11-30T17:41:49.262Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "state.goto_open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 1,
+      "kind": "action",
+      "name": "activate nav.goto",
+      "ok": true,
+      "duration_ms": 500
+    },
+    {
+      "index": 2,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 3
+    },
+    {
+      "index": 3,
+      "kind": "assert",
+      "name": "goto.row_count",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 4,
+      "kind": "action",
+      "name": "type goto.input",
+      "ok": true,
+      "duration_ms": 159
+    },
+    {
+      "index": 5,
+      "kind": "wait",
+      "name": "wait goto.row_count",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 6,
+      "kind": "assert",
+      "name": "goto.query",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 7,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 126
+    },
+    {
+      "index": 8,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 127
+    },
+    {
+      "index": 9,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 171
+    },
+    {
+      "index": 10,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 103
+    },
+    {
+      "index": 11,
+      "kind": "wait",
+      "name": "wait state.selected_workspace",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 12,
+      "kind": "assert",
+      "name": "state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 13,
+      "kind": "wait",
+      "name": "wait state.focused_pane",
+      "ok": true,
+      "duration_ms": 126
+    },
+    {
+      "index": 14,
+      "kind": "assert",
+      "name": "state.focused_pane",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 15,
+      "kind": "action",
+      "name": "activate nav.goto",
+      "ok": true,
+      "duration_ms": 464
+    },
+    {
+      "index": 16,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 17,
+      "kind": "assert",
+      "name": "goto.query",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 18,
+      "kind": "assert",
+      "name": "goto.row_count",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 19,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 137
+    },
+    {
+      "index": 20,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 131
+    },
+    {
+      "index": 21,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 130
+    },
+    {
+      "index": 22,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 132
+    },
+    {
+      "index": 23,
+      "kind": "wait",
+      "name": "wait goto.row_count",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 24,
+      "kind": "assert",
+      "name": "goto.query",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 25,
+      "kind": "assert",
+      "name": "goto.row_count",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 26,
+      "kind": "action",
+      "name": "dismiss goto.dialog",
+      "ok": true,
+      "duration_ms": 163
+    },
+    {
+      "index": 27,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 102
+    }
+  ],
+  "error": null,
+  "duration_ms": 2997,
+  "ready_ms": 1082,
+  "harness_ms": 414
+}

@@ -1,0 +1,190 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "gpui",
+  "scenario": "shell.pane-ops",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "109cdae1e232de94899331d124be02b3bfb95909",
+  "recorded_at": "2026-11-30T19:53:42.529Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "state.pane_count",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 1,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 7
+    },
+    {
+      "index": 2,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 3,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 11
+    },
+    {
+      "index": 4,
+      "kind": "wait",
+      "name": "wait state.pane_count",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 5,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 6,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 7,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 10
+    },
+    {
+      "index": 8,
+      "kind": "wait",
+      "name": "wait state.pane_count",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 9,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 10,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 11,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 12,
+      "kind": "wait",
+      "name": "wait dialog.open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 13,
+      "kind": "assert",
+      "name": "dialog.title",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 14,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 3
+    },
+    {
+      "index": 15,
+      "kind": "wait",
+      "name": "wait dialog.open",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 16,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 7
+    },
+    {
+      "index": 17,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 18,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 5
+    },
+    {
+      "index": 19,
+      "kind": "wait",
+      "name": "wait state.pane_count",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 20,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 5
+    },
+    {
+      "index": 21,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 22,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 4
+    },
+    {
+      "index": 23,
+      "kind": "wait",
+      "name": "wait state.pane_count",
+      "ok": true,
+      "duration_ms": 1
+    }
+  ],
+  "error": null,
+  "duration_ms": 739,
+  "ready_ms": null,
+  "harness_ms": 648
+}

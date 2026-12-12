@@ -1,0 +1,2292 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.handoffs",
+  "level": "surface",
+  "case": "mutation-delegate",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "711b41d6",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Delegate from handoff?",
+        "ok": true
+      },
+      {
+        "want": "Strategy",
+        "ok": true
+      },
+      {
+        "want": "inherit",
+        "ok": true
+      },
+      {
+        "want": "Task / note for the child (optional)",
+        "ok": true
+      },
+      {
+        "want": "Link note (optional)",
+        "ok": true
+      },
+      {
+        "want": "Record intent only",
+        "ok": true
+      },
+      {
+        "want": "Cancel",
+        "ok": true
+      },
+      {
+        "want": "Delegate",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "dialog",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).\n\nRefresh\n\ncontract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines\n\nRECORDS\nall\nRECORD DETAIL\nh-010\nready\nnative_resume\ncreated —\nupdated —\nExecute\nDelegate\nMerge back\nSOURCE\npane w1:t1:p2\nws w1\nhost local\nsession default\nprovider claude\n/repo/app\n\nagent_session sess-9 · seq 42\n\nTARGET INTENT\npane w1:t1:p9\nhint claude\nprefer pane\nLINEAGE\n\nfork · parent h-001 — continued work\n\nh-011\nmerge_back\npending\nCHECKS\ntransfer\nok\ntarget\nok\npane present\nagent: working\nseq 43\nsession sess-9\nremote\nok\nlab-box · w1:t1:p9 · session default\nPAYLOAD\nresolved\nclaude:sess-9\nmissing_ref\ncheckpoint cp-7\ncheckpoint expired\nexternal\nissue: #42\nerror\nhandoff h-002\nowner plugin unreachable\n\n1 missing ref — owner plugin confirmed absence (never an error)\n\nplease continue the migration\n\nexcerpt (truncated) · source: note\n\nrequirements\n\n• bun test\n\n• no secrets\n\nEXECUTION\nstrategy native_resume\nprovider claude\n\nresume preferred\n\ntarget w1:t1:p9 ws w1 (created)\n\nagent claude (cli) · working · w1:t1:p9\n\nprompt 1204 chars · waited\n\nobserved agent_status working · pane present\n\nremote lab-box (w1:t1:p9) · session default\n\nworktree /repo/wt @ handoff/x\n\nstatus fetched — · /state/handoffs.json · read with --no-reconcile (no state writes)\n\nPROVIDER RESUME CAPABILITY\nLoad\nDelegate from handoff?\n\nCreates a child handoff record (subagent_spawn) bound to this record's pane, then runs the normal execute pipeline as a new agent — unless 'record only' is set. Same-session only in v1; --remote is never sent.\n\nrecord h-010 (ready)\n\nsource: pane w1:t1:p2 · ws w1 · host local · session default\n\nprovider claude\n\ncwd /repo/app\n\nagent_session sess-9\n\nlineage fork → parent h-001\n\nTarget surface\nauto\nProvider hint (optional)\nModel (optional)\nWait for agent ms (optional)\nStrategy\ninherit\nTask / note for the child (optional)\nLink note (optional)\nClean up the created surface on failure — only panes the plugin created are closed; reused panes are never closed\nRecord intent only — skip the execute/delivery pipeline\nCancel\nDelegate",
+    "text_chars": 2350,
+    "node_count": 218,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 1158
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 1110
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 1110
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 1110
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 1110
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 32
+        }
+      },
+      {
+        "role": "p",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1261.390625,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh handoffs",
+        "bounds": {
+          "x": 1317.390625,
+          "y": 48,
+          "w": 74.609375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1323.390625,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1332.7239990234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "p",
+        "label": "contract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines",
+        "bounds": {
+          "x": 48,
+          "y": 96,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "RecordsallRecord detailh-010readynative_resumecreated —updated —ExecuteDelegateMerge backSourcepane w1:t1:p2ws w1host lo",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 982
+        }
+      },
+      {
+        "role": "section",
+        "label": "Recordsall",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 26
+        }
+      },
+      {
+        "role": "div",
+        "label": "Recordsall",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 26
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Records",
+        "bounds": {
+          "x": 48,
+          "y": 133,
+          "w": 55.421875,
+          "h": 16
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all",
+        "bounds": {
+          "x": 1264,
+          "y": 128,
+          "w": 128,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "all",
+        "bounds": {
+          "x": 1273,
+          "y": 133,
+          "w": 90,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1369,
+          "y": 134,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1369,
+          "y": 134,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1372.5,
+          "y": 139.25,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "section",
+        "label": "Record detailh-010readynative_resumecreated —updated —ExecuteDelegateMerge backSourcepane w1:t1:p2ws w1host localsession",
+        "bounds": {
+          "x": 48,
+          "y": 170,
+          "w": 1344,
+          "h": 900
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Record detail",
+        "bounds": {
+          "x": 48,
+          "y": 170,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "h-010readynative_resumecreated —updated —ExecuteDelegateMerge backSourcepane w1:t1:p2ws w1host localsession defaultprovi",
+        "bounds": {
+          "x": 48,
+          "y": 192,
+          "w": 1344,
+          "h": 878
+        }
+      },
+      {
+        "role": "div",
+        "label": "h-010readynative_resume",
+        "bounds": {
+          "x": 57,
+          "y": 199,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "h-010",
+        "bounds": {
+          "x": 57,
+          "y": 199,
+          "w": 1197.59375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "ready",
+        "bounds": {
+          "x": 1262.59375,
+          "y": 199,
+          "w": 35.78125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "native_resume",
+        "bounds": {
+          "x": 1306.375,
+          "y": 199,
+          "w": 76.625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "created —updated —",
+        "bounds": {
+          "x": 57,
+          "y": 227,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "created —",
+        "bounds": {
+          "x": 57,
+          "y": 227,
+          "w": 52.796875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "updated —",
+        "bounds": {
+          "x": 121.796875,
+          "y": 227,
+          "w": 56.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "ExecuteDelegateMerge back",
+        "bounds": {
+          "x": 57,
+          "y": 255,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "ExecuteDelegateMerge back",
+        "bounds": {
+          "x": 57,
+          "y": 255,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Execute",
+        "bounds": {
+          "x": 57,
+          "y": 255,
+          "w": 75.90625,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 63,
+          "y": 260,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 65.91666412353516,
+          "y": 261.7496643066406,
+          "w": 9.334053039550781,
+          "h": 10.50067138671875
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delegate",
+        "bounds": {
+          "x": 136.90625,
+          "y": 255,
+          "w": 81.65625,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 142.90625,
+          "y": 260,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 148.15625,
+          "y": 268.75,
+          "w": 3.5,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 144.65625,
+          "y": 261.75,
+          "w": 3.5,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 151.65625,
+          "y": 261.75,
+          "w": 3.5,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 146.40625,
+          "y": 265.25,
+          "w": 7,
+          "h": 1.75
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 149.90625,
+          "y": 267,
+          "w": 0,
+          "h": 1.75
+        }
+      },
+      {
+        "role": "button",
+        "label": "Merge back",
+        "bounds": {
+          "x": 222.5625,
+          "y": 255,
+          "w": 97.796875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 228.5625,
+          "y": 260,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 233.2291717529297,
+          "y": 261.1666564941406,
+          "w": 4.666656494140625,
+          "h": 2.333343505859375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 230.8958282470703,
+          "y": 261.1666564941406,
+          "w": 4.66680908203125,
+          "h": 11.66668701171875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 237.3125,
+          "y": 269.9166564941406,
+          "w": 2.9166717529296875,
+          "h": 2.91668701171875
+        }
+      },
+      {
+        "role": "section",
+        "label": "Sourcepane w1:t1:p2ws w1host localsession defaultprovider claude/repo/appagent_session sess-9 · seq 42",
+        "bounds": {
+          "x": 57,
+          "y": 291,
+          "w": 1326,
+          "h": 52
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Source",
+        "bounds": {
+          "x": 57,
+          "y": 291,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "pane w1:t1:p2ws w1host localsession defaultprovider claude/repo/app",
+        "bounds": {
+          "x": 57,
+          "y": 309,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane w1:t1:p2",
+        "bounds": {
+          "x": 57,
+          "y": 309,
+          "w": 86.109375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "ws w1",
+        "bounds": {
+          "x": 155.109375,
+          "y": 309,
+          "w": 33.125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "host local",
+        "bounds": {
+          "x": 200.234375,
+          "y": 309,
+          "w": 50.71875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "session default",
+        "bounds": {
+          "x": 262.953125,
+          "y": 309,
+          "w": 79.28125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "provider claude",
+        "bounds": {
+          "x": 354.234375,
+          "y": 309,
+          "w": 81.484375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "/repo/app",
+        "bounds": {
+          "x": 447.71875,
+          "y": 309,
+          "w": 59.609375,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "agent_session sess-9 · seq 42",
+        "bounds": {
+          "x": 57,
+          "y": 327,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Target intentpane w1:t1:p9hint claudeprefer pane",
+        "bounds": {
+          "x": 57,
+          "y": 355,
+          "w": 1326,
+          "h": 34
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Target intent",
+        "bounds": {
+          "x": 57,
+          "y": 355,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "pane w1:t1:p9hint claudeprefer pane",
+        "bounds": {
+          "x": 57,
+          "y": 373,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane w1:t1:p9",
+        "bounds": {
+          "x": 57,
+          "y": 373,
+          "w": 86.109375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "hint claude",
+        "bounds": {
+          "x": 155.109375,
+          "y": 373,
+          "w": 57.890625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "prefer pane",
+        "bounds": {
+          "x": 225,
+          "y": 373,
+          "w": 60.53125,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Lineagefork · parent h-001 — continued workh-011merge_backpending",
+        "bounds": {
+          "x": 57,
+          "y": 401,
+          "w": 1326,
+          "h": 53
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Lineage",
+        "bounds": {
+          "x": 57,
+          "y": 401,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "fork · parent h-001 — continued work",
+        "bounds": {
+          "x": 57,
+          "y": 419,
+          "w": 1326,
+          "h": 17
+        }
+      },
+      {
+        "role": "button",
+        "label": "h-001",
+        "bounds": {
+          "x": 124.390625,
+          "y": 420,
+          "w": 33.125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "h-011merge_backpending",
+        "bounds": {
+          "x": 57,
+          "y": 438,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "h-011merge_backpending",
+        "bounds": {
+          "x": 65,
+          "y": 438,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "h-011",
+        "bounds": {
+          "x": 65,
+          "y": 438,
+          "w": 1189.40625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "merge_back",
+        "bounds": {
+          "x": 1262.40625,
+          "y": 438,
+          "w": 64.6875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pending",
+        "bounds": {
+          "x": 1335.09375,
+          "y": 438,
+          "w": 47.90625,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Checkstransferoktargetokpane presentagent: workingseq 43session sess-9remoteoklab-box · w1:t1:p9 · session default",
+        "bounds": {
+          "x": 57,
+          "y": 466,
+          "w": 1326,
+          "h": 88
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Checks",
+        "bounds": {
+          "x": 57,
+          "y": 466,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "transferok",
+        "bounds": {
+          "x": 57,
+          "y": 484,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "transfer",
+        "bounds": {
+          "x": 57,
+          "y": 484,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "ok",
+        "bounds": {
+          "x": 145,
+          "y": 484,
+          "w": 19.875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "targetokpane presentagent: workingseq 43session sess-9",
+        "bounds": {
+          "x": 57,
+          "y": 502,
+          "w": 1326,
+          "h": 34
+        }
+      },
+      {
+        "role": "div",
+        "label": "targetok",
+        "bounds": {
+          "x": 57,
+          "y": 502,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "target",
+        "bounds": {
+          "x": 57,
+          "y": 502,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "ok",
+        "bounds": {
+          "x": 145,
+          "y": 502,
+          "w": 19.875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "pane presentagent: workingseq 43session sess-9",
+        "bounds": {
+          "x": 57,
+          "y": 520,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane present",
+        "bounds": {
+          "x": 137,
+          "y": 520,
+          "w": 68.84375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "agent: working",
+        "bounds": {
+          "x": 217.84375,
+          "y": 520,
+          "w": 77.5625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "seq 43",
+        "bounds": {
+          "x": 307.40625,
+          "y": 520,
+          "w": 36.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "session sess-9",
+        "bounds": {
+          "x": 355.625,
+          "y": 520,
+          "w": 92.734375,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "remoteoklab-box · w1:t1:p9 · session default",
+        "bounds": {
+          "x": 57,
+          "y": 538,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "remote",
+        "bounds": {
+          "x": 57,
+          "y": 538,
+          "w": 80,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "ok",
+        "bounds": {
+          "x": 145,
+          "y": 538,
+          "w": 19.875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "lab-box · w1:t1:p9 · session default",
+        "bounds": {
+          "x": 172.875,
+          "y": 538,
+          "w": 182.0625,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Payloadresolvedclaude:sess-9missing_refcheckpoint cp-7checkpoint expiredexternalissue: #42errorhandoff h-002owner plugin",
+        "bounds": {
+          "x": 57,
+          "y": 566,
+          "w": 1326,
+          "h": 280
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Payload",
+        "bounds": {
+          "x": 57,
+          "y": 566,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "resolvedclaude:sess-9missing_refcheckpoint cp-7checkpoint expiredexternalissue: #42errorhandoff h-002owner plugin unreac",
+        "bounds": {
+          "x": 57,
+          "y": 586,
+          "w": 1326,
+          "h": 132
+        }
+      },
+      {
+        "role": "div",
+        "label": "resolvedclaude:sess-9",
+        "bounds": {
+          "x": 57,
+          "y": 586,
+          "w": 1326,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "resolved",
+        "bounds": {
+          "x": 63,
+          "y": 592,
+          "w": 50.09375,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "claude:sess-9",
+        "bounds": {
+          "x": 121.09375,
+          "y": 590,
+          "w": 1255.90625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "claude:sess-9",
+        "bounds": {
+          "x": 121.09375,
+          "y": 590,
+          "w": 1255.90625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "missing_refcheckpoint cp-7checkpoint expired",
+        "bounds": {
+          "x": 57,
+          "y": 612,
+          "w": 1326,
+          "h": 40
+        }
+      },
+      {
+        "role": "span",
+        "label": "missing_ref",
+        "bounds": {
+          "x": 63,
+          "y": 618,
+          "w": 65.9375,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "checkpoint cp-7checkpoint expired",
+        "bounds": {
+          "x": 136.9375,
+          "y": 616,
+          "w": 1240.0625,
+          "h": 32
+        }
+      },
+      {
+        "role": "span",
+        "label": "checkpoint cp-7",
+        "bounds": {
+          "x": 136.9375,
+          "y": 616,
+          "w": 1240.0625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "checkpoint expired",
+        "bounds": {
+          "x": 136.9375,
+          "y": 632,
+          "w": 1240.0625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "externalissue: #42",
+        "bounds": {
+          "x": 57,
+          "y": 652,
+          "w": 1326,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "external",
+        "bounds": {
+          "x": 63,
+          "y": 658,
+          "w": 47.890625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "issue: #42",
+        "bounds": {
+          "x": 118.890625,
+          "y": 656,
+          "w": 1258.109375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "issue: #42",
+        "bounds": {
+          "x": 118.890625,
+          "y": 656,
+          "w": 1258.109375,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "errorhandoff h-002owner plugin unreachable",
+        "bounds": {
+          "x": 57,
+          "y": 678,
+          "w": 1326,
+          "h": 40
+        }
+      },
+      {
+        "role": "span",
+        "label": "error",
+        "bounds": {
+          "x": 63,
+          "y": 684,
+          "w": 32.328125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "handoff h-002owner plugin unreachable",
+        "bounds": {
+          "x": 103.328125,
+          "y": 682,
+          "w": 1273.671875,
+          "h": 32
+        }
+      },
+      {
+        "role": "span",
+        "label": "handoff h-002",
+        "bounds": {
+          "x": 103.328125,
+          "y": 682,
+          "w": 1273.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "owner plugin unreachable",
+        "bounds": {
+          "x": 103.328125,
+          "y": 698,
+          "w": 1273.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "1 missing ref — owner plugin confirmed absence (never an error)",
+        "bounds": {
+          "x": 57,
+          "y": 722,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "please continue the migrationexcerpt (truncated) · source: note",
+        "bounds": {
+          "x": 57,
+          "y": 742,
+          "w": 1326,
+          "h": 48
+        }
+      },
+      {
+        "role": "p",
+        "label": "please continue the migration",
+        "bounds": {
+          "x": 66,
+          "y": 749,
+          "w": 1308,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "excerpt (truncated) · source: note",
+        "bounds": {
+          "x": 66,
+          "y": 767,
+          "w": 1308,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "requirements• bun test• no secrets",
+        "bounds": {
+          "x": 57,
+          "y": 794,
+          "w": 1326,
+          "h": 52
+        }
+      },
+      {
+        "role": "p",
+        "label": "requirements",
+        "bounds": {
+          "x": 57,
+          "y": 794,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "• bun test",
+        "bounds": {
+          "x": 57,
+          "y": 812,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "• no secrets",
+        "bounds": {
+          "x": 57,
+          "y": 830,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Executionstrategy native_resumeprovider clauderesume preferredtarget w1:t1:p9 ws w1 (created)agent claude (cli) · workin",
+        "bounds": {
+          "x": 57,
+          "y": 858,
+          "w": 1326,
+          "h": 177
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Execution",
+        "bounds": {
+          "x": 57,
+          "y": 858,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "strategy native_resumeprovider claude",
+        "bounds": {
+          "x": 57,
+          "y": 878,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "strategy native_resume",
+        "bounds": {
+          "x": 57,
+          "y": 878,
+          "w": 125.15625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "native_resume",
+        "bounds": {
+          "x": 103.53125,
+          "y": 879,
+          "w": 78.625,
+          "h": 13
+        }
+      },
+      {
+        "role": "span",
+        "label": "provider claude",
+        "bounds": {
+          "x": 194.15625,
+          "y": 878,
+          "w": 81.484375,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "resume preferred",
+        "bounds": {
+          "x": 57,
+          "y": 898,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "target w1:t1:p9 ws w1 (created)",
+        "bounds": {
+          "x": 57,
+          "y": 918,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "agent claude (cli) · working · w1:t1:p9",
+        "bounds": {
+          "x": 57,
+          "y": 938,
+          "w": 1326,
+          "h": 17
+        }
+      },
+      {
+        "role": "span",
+        "label": "· w1:t1:p9",
+        "bounds": {
+          "x": 199.171875,
+          "y": 940,
+          "w": 72.859375,
+          "h": 13
+        }
+      },
+      {
+        "role": "p",
+        "label": "prompt 1204 chars · waited",
+        "bounds": {
+          "x": 57,
+          "y": 959,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "observed agent_status working · pane present",
+        "bounds": {
+          "x": 57,
+          "y": 979,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "remote lab-box (w1:t1:p9) · session default",
+        "bounds": {
+          "x": 57,
+          "y": 999,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "worktree /repo/wt @ handoff/x",
+        "bounds": {
+          "x": 57,
+          "y": 1019,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "status fetched — · /state/handoffs.json · read with --no-reconcile (no state writes)",
+        "bounds": {
+          "x": 57,
+          "y": 1047,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Provider resume capabilityLoad",
+        "bounds": {
+          "x": 48,
+          "y": 1086,
+          "w": 1344,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Provider resume capabilityLoad",
+        "bounds": {
+          "x": 48,
+          "y": 1086,
+          "w": 1344,
+          "h": 24
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Provider resume capability",
+        "bounds": {
+          "x": 48,
+          "y": 1090,
+          "w": 180.140625,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Show resume info",
+        "bounds": {
+          "x": 1333.875,
+          "y": 1086,
+          "w": 58.125,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1339.875,
+          "y": 1091,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1341.625,
+          "y": 1092.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1349.2083740234375,
+          "y": 1092.75,
+          "w": 2.9166259765625,
+          "h": 2.9166259765625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1341.625,
+          "y": 1098,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1341.625,
+          "y": 1100.3333740234375,
+          "w": 2.9166259765625,
+          "h": 2.9166259765625
+        }
+      },
+      {
+        "role": "div",
+        "label": "Delegate from handoff?Creates a child handoff record (subagent_spawn) bound to this record's pane, then runs the normal ",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Delegate from handoff?Creates a child handoff record (subagent_spawn) bound to this record's pane, then runs the normal ",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Delegate from handoff?",
+        "bounds": {
+          "x": 464,
+          "y": 87.75,
+          "w": 512,
+          "h": 724.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "Delegate from handoff?Creates a child handoff record (subagent_spawn) bound to this record's pane, then runs the normal ",
+        "bounds": {
+          "x": 465,
+          "y": 88.75,
+          "w": 510,
+          "h": 151.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Delegate from handoff?",
+        "bounds": {
+          "x": 489,
+          "y": 112.75,
+          "w": 462,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "Creates a child handoff record (subagent_spawn) bound to this record's pane, then runs the normal execute pipeline as a ",
+        "bounds": {
+          "x": 489,
+          "y": 148.25,
+          "w": 462,
+          "h": 80
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "record h-010 (ready)source: pane w1:t1:p2 · ws w1 · host local · session defaultprovider claudecwd /repo/appagent_sessio",
+        "bounds": {
+          "x": 465,
+          "y": 240.25,
+          "w": 510,
+          "h": 510
+        }
+      },
+      {
+        "role": "div",
+        "label": "record h-010 (ready)source: pane w1:t1:p2 · ws w1 · host local · session defaultprovider claudecwd /repo/appagent_sessio",
+        "bounds": {
+          "x": 465,
+          "y": 240.25,
+          "w": 510,
+          "h": 510
+        }
+      },
+      {
+        "role": "div",
+        "label": "record h-010 (ready)source: pane w1:t1:p2 · ws w1 · host local · session defaultprovider claudecwd /repo/appagent_sessio",
+        "bounds": {
+          "x": 465,
+          "y": 240.25,
+          "w": 510,
+          "h": 510
+        }
+      },
+      {
+        "role": "div",
+        "label": "record h-010 (ready)source: pane w1:t1:p2 · ws w1 · host local · session defaultprovider claudecwd /repo/appagent_sessio",
+        "bounds": {
+          "x": 489,
+          "y": 244.25,
+          "w": 462,
+          "h": 482
+        }
+      },
+      {
+        "role": "div",
+        "label": "record h-010 (ready)source: pane w1:t1:p2 · ws w1 · host local · session defaultprovider claudecwd /repo/appagent_sessio",
+        "bounds": {
+          "x": 489,
+          "y": 244.25,
+          "w": 462,
+          "h": 120
+        }
+      },
+      {
+        "role": "p",
+        "label": "record h-010 (ready)",
+        "bounds": {
+          "x": 498,
+          "y": 251.25,
+          "w": 444,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "source: pane w1:t1:p2 · ws w1 · host local · session default",
+        "bounds": {
+          "x": 498,
+          "y": 269.25,
+          "w": 444,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "provider claude",
+        "bounds": {
+          "x": 498,
+          "y": 287.25,
+          "w": 444,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "cwd /repo/app",
+        "bounds": {
+          "x": 498,
+          "y": 305.25,
+          "w": 444,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "agent_session sess-9",
+        "bounds": {
+          "x": 498,
+          "y": 323.25,
+          "w": 444,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "lineage fork → parent h-001",
+        "bounds": {
+          "x": 498,
+          "y": 341.25,
+          "w": 444,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Target surfaceautoProvider hint (optional)Model (optional)Wait for agent ms (optional)",
+        "bounds": {
+          "x": 489,
+          "y": 376.25,
+          "w": 462,
+          "h": 104
+        }
+      },
+      {
+        "role": "label",
+        "label": "Target surfaceauto",
+        "bounds": {
+          "x": 489,
+          "y": 376.25,
+          "w": 227,
+          "h": 48
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "auto",
+        "bounds": {
+          "x": 489,
+          "y": 396.25,
+          "w": 227,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "auto",
+        "bounds": {
+          "x": 498,
+          "y": 401.25,
+          "w": 189,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 693,
+          "y": 402.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 693,
+          "y": 402.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 696.5,
+          "y": 407.5,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 88.75,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "label",
+        "label": "Provider hint (optional)",
+        "bounds": {
+          "x": 724,
+          "y": 376.25,
+          "w": 227,
+          "h": 48
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 724,
+          "y": 396.25,
+          "w": 227,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "claude",
+        "bounds": {
+          "x": 725,
+          "y": 397.25,
+          "w": 225,
+          "h": 26
+        }
+      },
+      {
+        "role": "label",
+        "label": "Model (optional)",
+        "bounds": {
+          "x": 489,
+          "y": 432.25,
+          "w": 227,
+          "h": 48
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 489,
+          "y": 452.25,
+          "w": 227,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "provider model flag value",
+        "bounds": {
+          "x": 490,
+          "y": 453.25,
+          "w": 225,
+          "h": 26
+        }
+      },
+      {
+        "role": "label",
+        "label": "Wait for agent ms (optional)",
+        "bounds": {
+          "x": 724,
+          "y": 432.25,
+          "w": 227,
+          "h": 48
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 724,
+          "y": 452.25,
+          "w": 227,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "e.g. 30000",
+        "bounds": {
+          "x": 725,
+          "y": 453.25,
+          "w": 225,
+          "h": 26
+        }
+      },
+      {
+        "role": "div",
+        "label": "Strategyinherit",
+        "bounds": {
+          "x": 489,
+          "y": 492.25,
+          "w": 462,
+          "h": 46
+        }
+      },
+      {
+        "role": "label",
+        "label": "Strategyinherit",
+        "bounds": {
+          "x": 489,
+          "y": 492.25,
+          "w": 227,
+          "h": 46
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "inherit",
+        "bounds": {
+          "x": 489,
+          "y": 512.25,
+          "w": 227,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "inherit",
+        "bounds": {
+          "x": 498,
+          "y": 517.25,
+          "w": 189,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 693,
+          "y": 518.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 693,
+          "y": 518.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 696.5,
+          "y": 523.5,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 88.75,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "label",
+        "label": "Task / note for the child (optional)",
+        "bounds": {
+          "x": 489,
+          "y": 550.25,
+          "w": 462,
+          "h": 48
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 489,
+          "y": 570.25,
+          "w": 462,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "bounded task description — becomes the payload excerpt",
+        "bounds": {
+          "x": 490,
+          "y": 571.25,
+          "w": 460,
+          "h": 26
+        }
+      },
+      {
+        "role": "label",
+        "label": "Link note (optional)",
+        "bounds": {
+          "x": 489,
+          "y": 610.25,
+          "w": 462,
+          "h": 48
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 489,
+          "y": 630.25,
+          "w": 462,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "annotates the lineage link",
+        "bounds": {
+          "x": 490,
+          "y": 631.25,
+          "w": 460,
+          "h": 26
+        }
+      },
+      {
+        "role": "div",
+        "label": "Clean up the created surface on failure — only panes the plugin created are closed; reused panes are never closedRecord ",
+        "bounds": {
+          "x": 489,
+          "y": 670.25,
+          "w": 462,
+          "h": 56
+        }
+      },
+      {
+        "role": "div",
+        "label": "Clean up the created surface on failure — only panes the plugin created are closed; reused panes are never closed",
+        "bounds": {
+          "x": 489,
+          "y": 670.25,
+          "w": 462,
+          "h": 32
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Clean up created surface on failure",
+        "bounds": {
+          "x": 489,
+          "y": 678.25,
+          "w": 26,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 491,
+          "y": 680.25,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 88.75,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "Clean up the created surface on failure — only panes the plugin created are closed; reused panes are never closed",
+        "bounds": {
+          "x": 523,
+          "y": 670.25,
+          "w": 428,
+          "h": 32
+        }
+      },
+      {
+        "role": "div",
+        "label": "Record intent only — skip the execute/delivery pipeline",
+        "bounds": {
+          "x": 489,
+          "y": 710.25,
+          "w": 462,
+          "h": 16
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Record intent only",
+        "bounds": {
+          "x": 489,
+          "y": 710.25,
+          "w": 26,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 491,
+          "y": 712.25,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 88.75,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "Record intent only — skip the execute/delivery pipeline",
+        "bounds": {
+          "x": 523,
+          "y": 710.25,
+          "w": 286.3125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "CancelDelegate",
+        "bounds": {
+          "x": 465,
+          "y": 750.25,
+          "w": 510,
+          "h": 61
+        }
+      },
+      {
+        "role": "button",
+        "label": "Cancel",
+        "bounds": {
+          "x": 798.59375,
+          "y": 767.25,
+          "w": 65.359375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delegate",
+        "bounds": {
+          "x": 871.953125,
+          "y": 767.25,
+          "w": 79.046875,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935,
+          "y": 96.75,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 943,
+          "y": 104.75,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 108.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 108.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 9,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.06466666666169961,
+    "method": "forced-reflow-mean-of-300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.handoffs__mutation-delegate__light.png"
+  }
+}

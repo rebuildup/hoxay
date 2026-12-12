@@ -38,6 +38,7 @@ export function claimsAdapter(
 function kindFor(step: UiStep): import("./types.ts").UiKind {
   if (step.target === "workspace.item" || step.assert === "state.selected_workspace") return "workspace";
   if (step.target === "terminal.pane" || step.target === "terminal.surface" || step.assert === "terminal.scroll_offset") return "pane";
+  if (step.target === "tab.item" || step.target === "tab.close" || step.target === "tab.new") return "tab";
   if (step.target === "theme.mode-tiles") return "mode";
   if (step.target === "goto.row" || step.assert === "goto.rows") return "goto.row";
   if (step.assert === "state.focused_pane") return "pane";

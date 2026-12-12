@@ -1,0 +1,153 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.controls",
+  "level": "surface",
+  "case": "ready-cap-probing",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "capability probe unavailable — operations stay gated off",
+        "ok": true
+      },
+      {
+        "want": "AGENTS",
+        "ok": true
+      },
+      {
+        "want": "no agents in the snapshot — start one below or in a pane",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait, and agent launch with per-provider options. Only capabilities herdr does not already provide are offered; send/rename/read stay on the bridge RPCs.\nRefresh\nRefresh controls\ncapability probe unavailable — operations stay gated off\nAGENTS\nAgents\nno agents in the snapshot — start one below or in a pane",
+    "text_chars": 427,
+    "node_count": 7,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait, and agent launch with per-provider options. Only capabilities herdr does not already provide are offered; send/rename/read stay on the bridge RPCs.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1261.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh controls",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "capability probe unavailable — operations stay gated off",
+        "bounds": {
+          "x": 48.0,
+          "y": 96.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "AGENTS",
+        "bounds": {
+          "x": 48.0,
+          "y": 128.0,
+          "w": 46.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Agents",
+        "bounds": {
+          "x": 48.0,
+          "y": 128.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no agents in the snapshot — start one below or in a pane",
+        "bounds": {
+          "x": 48.0,
+          "y": 150.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.016583,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.controls__ready-cap-probing__light.png"
+  }
+}

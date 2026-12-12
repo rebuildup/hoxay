@@ -1,0 +1,141 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "electron",
+  "scenario": "shell.rename-dialog",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "d3255db936b6fd524a014557cf26e5bd068de81e",
+  "recorded_at": "2026-11-30T19:24:03.576Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "dialog.open",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 1,
+      "kind": "action",
+      "name": "contextmenu workspace.item",
+      "ok": true,
+      "duration_ms": 273
+    },
+    {
+      "index": 2,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 3,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 220
+    },
+    {
+      "index": 4,
+      "kind": "wait",
+      "name": "wait dialog.open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 5,
+      "kind": "assert",
+      "name": "dialog.title",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 6,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 128
+    },
+    {
+      "index": 7,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 123
+    },
+    {
+      "index": 8,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 121
+    },
+    {
+      "index": 9,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 124
+    },
+    {
+      "index": 10,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 123
+    },
+    {
+      "index": 11,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 124
+    },
+    {
+      "index": 12,
+      "kind": "action",
+      "name": "type dialog.input",
+      "ok": true,
+      "duration_ms": 160
+    },
+    {
+      "index": 13,
+      "kind": "wait",
+      "name": "wait dialog.input",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 14,
+      "kind": "assert",
+      "name": "dialog.input",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 15,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 131
+    },
+    {
+      "index": 16,
+      "kind": "wait",
+      "name": "wait dialog.open",
+      "ok": true,
+      "duration_ms": 107
+    }
+  ],
+  "error": null,
+  "duration_ms": 2060,
+  "ready_ms": 1275,
+  "harness_ms": 424
+}

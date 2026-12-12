@@ -1,0 +1,50 @@
+{
+    "checks":  [
+                   {
+                       "name":  "launch",
+                       "ok":  true,
+                       "detail":  "pid=15172 exe=C:\\Users\\rebui\\work\\hoxay\\target\\debug\\hoxay-cpui.exe"
+                   },
+                   {
+                       "name":  "startup_marks",
+                       "ok":  true,
+                       "detail":  "marks=[app_init,window_open,view_firstFrame,window_scale=1,bridge_hostStart,bridge_hubStart,bridge_hubStartDone,bridge_ready] hwnd=19202390"
+                   },
+                   {
+                       "name":  "ime_source_select",
+                       "ok":  true,
+                       "detail":  "layout=0x4110411"
+                   },
+                   {
+                       "name":  "ime_composition_active",
+                       "ok":  true,
+                       "detail":  "see probe-*.log under C:\\Users\\rebui\\cpui-verify\\ime-evidence"
+                   },
+                   {
+                       "name":  "ime.marked-text-pixels",
+                       "ok":  true,
+                       "detail":  "changed_px=10893"
+                   },
+                   {
+                       "name":  "ime.preedit-not-committed",
+                       "ok":  true,
+                       "detail":  "pane read unchanged during composition"
+                   },
+                   {
+                       "name":  "ime.commit-reaches-pty",
+                       "ok":  true,
+                       "detail":  "tail=k‚±‚ñ‚¢‚¿‚Ík‚±‚ñ‚¢‚¿‚Í commitEvent=True"
+                   }
+               ],
+    "notes":  [
+                  "baseline pane read tail: k‚±‚ñ‚¢‚¿‚Í",
+                  "foreground pid after SetForegroundWindow: 15172 (target 15172)",
+                  "post-click pane read == baseline: True",
+                  "window thread layout before: 0x4110411",
+                  "hkl ja = 0x4110411",
+                  "window thread layout after: 0x4110411",
+                  "probe attempt ",
+                  "probe attempt 1 : IME events seen",
+                  "ime event lines: 40"
+              ]
+}

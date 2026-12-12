@@ -33,7 +33,9 @@ pub mod view;
 
 pub use awaiting_input::{awaiting_input, detect_awaiting_input};
 pub use effects::{FxRequest, HostAction, HostRequest};
-pub use painter::{paint_ops, FrameCache, GpuiImageResolver, KittyPixelFetch};
+pub use painter::{
+    decode_background_file, paint_ops, FrameCache, GpuiImageResolver, KittyPixelFetch,
+};
 pub use style::{parse_color, parse_font_spec};
 pub use surface::{SceneProvider, SurfaceConfig, TerminalSurface};
 pub use terminal_render::TextMetrics;

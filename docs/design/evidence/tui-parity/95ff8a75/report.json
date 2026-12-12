@@ -1,0 +1,539 @@
+{
+  "format": "hoxay/tui-parity-report",
+  "version": 1,
+  "git_sha": "95ff8a75346c39967927ba915e657a254b25aeab",
+  "recorded_at": "2026-12-01T03:30:04.065Z",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "loadavg": [
+      17.33544921875,
+      12.08544921875,
+      9.13232421875
+    ],
+    "cpus": 10
+  },
+  "herdr_version": "herdr 0.9.5",
+  "phases": [
+    {
+      "phase": "workflow.native",
+      "pass": true,
+      "failures": [],
+      "details": {
+        "report": {
+          "side": "native",
+          "session": "ht3wf-native",
+          "startedAt": "2026-12-01T03:29:39.145Z",
+          "finishedAt": "2026-12-01T03:30:04.048Z",
+          "host": {
+            "loadavg": [
+              17.33544921875,
+              12.08544921875,
+              9.13232421875
+            ],
+            "cpus": 10,
+            "platform": "darwin",
+            "arch": "arm64"
+          },
+          "results": [
+            {
+              "id": "terminal.editor.roundtrip",
+              "dimension": "terminal-compatibility",
+              "title": "Edit and save a file with Neovim through the client",
+              "side": "native",
+              "pass": true,
+              "ms": 3696,
+              "detail": {
+                "fileContent": "hello-from-clientseed\n",
+                "screen": "~\nwf-edit-51jvc\nwf-scroll-51jvc\nwf-agents-51jvc\nwf-edit-51jvc\n1\nw2:p1\nAttention\nbeta-51jvc\nblocked\nalpha-51jvc\nblocked\nIdle\ngamma-51jvc\nidle\nsh -c 'printf \"seed\\n\" > /tmp/parity-workflow-ht3wf-native/fixture-1796095762392\n/target.txt; exec nvim -u NONE /tmp/parity-workflow-ht3wf-native/fixture-1796095\n762392/target.txt'\nrebui@mac ~ % sh -c 'printf \"seed\\n\" > /tmp/parity-workflow-ht3wf-native/fixtu"
+              }
+            },
+            {
+              "id": "terminal.scrollback.read",
+              "dimension": "information-visibility",
+              "title": "Scroll back through a long output and read earlier rows",
+              "side": "native",
+              "pass": true,
+              "ms": 8634,
+              "detail": {
+                "minVisibleRow": 237,
+                "topMarker": false,
+                "rows": 40
+              }
+            },
+            {
+              "id": "agents.visibility",
+              "dimension": "agent-management",
+              "title": "See every agent and its state at a glance",
+              "side": "native",
+              "pass": true,
+              "ms": 867,
+              "detail": {
+                "missing": [],
+                "visibleStates": [
+                  "blocked",
+                  "idle"
+                ],
+                "screenSample": "~\nwf-edit-51jvc\nwf-scroll-51jvc\nwf-agents-51jvc\nwf-agents-51jvc\n1\nw4:p1\nw4:p3\nw4:p2\nAttention\nbeta-51jvc\nblocked\nalpha-51jvc\nblocked\nIdle\ngamma-51jvc\nidle\nrebui@mac ~ % claude\n\n─────────────────────────────────────────────────────────────────────────────────────────────────────────\n Accessing workspace:\n\n /Users/rebui\n\n Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known op\n project, or work from your team). If not, take a moment to review what's in this folder first.\n\n Claude Code'll be able to read, edit, and execute files here. This is your home folder, so Yes lasts for\n only.\n\n Security guide\n\n ❯ No, exit\n   Yes, I trust this folder\n\n Enter to confirm · Esc to cancel\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n  Hooks need review\n  2 hooks are new or changed.\n  Hooks can run outside the sandbox after you trust\n  them.\n\n\n› 1. Review hooks\n  2. Trust all and continue\n  3. Continue without trusting (hooks won't run)\n\n  enter confirm · esc skip\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n─────────────────────────────────────────────────────────\n Accessing workspace:\n /Users/rebui\n Quick safety check: ",
+                "serverSample": "{\"id\":\"cli:agent:list\",\"result\":{\"agents\":[{\"agent\":\"claude\",\"agent_status\":\"blocked\",\"cwd\":\"/Users/rebui\",\"focused\":true,\"foreground_cwd\":\"/Users/rebui\",\"launch_pending\":true,\"name\":\"alpha-51jvc\",\"pane_id\":\"w4:p1\",\"revision\":0,\"state_change_seq\":1,\"tab_id\":\"w4:t1\",\"terminal_id\":\"term_6618a21eacc434\",\"workspace_id\":\"w4\"},{\"agent\":\"claude\",\"agent_status\":\"blocked\",\"cwd\":\"/Users/rebui\",\"focused\":false,\"foreground_cwd\":\"/Users/rebui\",\"launch_pending\":true,\"name\":\"beta-51jvc\",\"pane_id\":\"w4:p3\",\"revision\":0,\"state_change_seq\":2,\"tab_id\":\"w4:t1\",\"terminal_id\":\"term_6618a21f19b9c6\",\"workspace_id\":\"w4\"},{\"agent\":\"codex\",\"agent_status\":\"idle\",\"cwd\":\"/Users/rebui\",\"focused\":false,\"foreground_cwd\":\"/Users/rebui\",\"interactive_ready\":true,\"name\":\"gamma-51jvc\",\"pane_id\":\"w4:p2\",\"revision\":0,\"state_chang"
+              }
+            },
+            {
+              "id": "agents.blocked.prompt",
+              "dimension": "agent-management",
+              "title": "Answer an agent that is blocked and waiting",
+              "side": "native",
+              "pass": true,
+              "ms": 5642,
+              "detail": {
+                "answered": true,
+                "stillBlocked": true,
+                "paneTail": "\n ▐▛███▛█   Claude Code v2.1.332\n▝▜██████▀  Opus 5.5 · Claude Pro\n ▝▝   ▝▝   /Users/rebui\n\n⚠ Your login expires in 3 days · run /login to renew\n\n\n\n\n\n\n\n\n\n\n\n        ctrl+g to edit in VS Code · Update available · run mise upgrade claude\n────────────────────────────────────────────────────────────────────────────────\n❯\n\n────────────────────────────────────────────────────────────────────────────────\n  rebui | Opus 5.5 | medium\n  ⏵⏵ bypass permissions on (shift+tab to cycle)\n",
+                "visibleTail": "\n\n\n\n\n\n\n\n        ctrl+g to edit in VS Code · Update available · run mise upgrade claude\n────────────────────────────────────────────────────────────────────────────────\n❯\n\n────────────────────────────────────────────────────────────────────────────────\n  rebui | Opus 5.5 | medium\n  ⏵⏵ bypass permissions on (shift+tab to cycle)",
+                "agentList": "{\"id\":\"cli:agent:list\",\"result\":{\"agents\":[{\"agent\":\"claude\",\"agent_session\":{\"agent\":\"claude\",\"kind\":\"id\",\"source\":\"herdr:claude\",\"value\":\"c58dbddb-b558-4302-a785-451e6bd02ad5\"},\"agent_status\":\"idle\",\"cwd\":\"/Users/rebui\",\"focused\":true,\"foreground_cwd\":\"/Users/rebui\",\"interactive_ready\":true,\"name\":\"alpha-51jvc\",\"pane_id\":\"w4:p1\",\"revision\":1,\"state_change_seq\":4,\"tab_id\":\"w4:t1\",\"terminal_id\":\"term_6618a21eacc434\",\"terminal_title\":\"✳ Claude Code\",\"terminal_title_stripped\":\"Claude Code\",\"workspace_id\":\"w4\"},{\"agent\":\"claude\",\"agent_status\":\"blocked\",\"cwd\":\"/Users/rebui\",\"focused\":false,\"foreg"
+              }
+            },
+            {
+              "id": "workspace.switch.continuity",
+              "dimension": "response-performance",
+              "title": "Move between workspaces without losing work or agent state",
+              "side": "native",
+              "pass": true,
+              "ms": 1504,
+              "detail": {
+                "missingAgents": [],
+                "statesKept": [
+                  "blocked",
+                  "idle"
+                ],
+                "editorAlive": true,
+                "editorVisible": true,
+                "screenSample": "~\nwf-edit-51jvc\nwf-scroll-51jvc\nwf-agents-51jvc\nwf-edit-51jvc\n1\nw2:p1\nAttention\nbeta-51jvc\nblocked\nIdle\nalpha-51jvc\nidle\nClaude Code\ngamma-51jvc\nidle\nsh -c 'printf \"seed\\n\" > /tmp/parity-workflow-ht3wf-native/fixture-1796095762392\n/target.txt; exec nvim -u NONE /tmp/parity-workflow-ht3wf-native/fixture-1796095\n762392/target.txt'\nrebui@mac ~ % sh -c 'printf \"seed\\n\" > /tmp/parity-workflow-ht3wf-native/fixture\n-1796095762392/target.txt; exec nvim -u NONE /tmp/parity-workflow-ht3wf-native/f\nixture-1796095762392/target.txt'\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+              }
+            },
+            {
+              "id": "client.restart.continuity",
+              "dimension": "reconnect",
+              "title": "Restart the client without losing sessions, agents or processes",
+              "side": "native",
+              "pass": true,
+              "ms": 424,
+              "detail": {
+                "missing": [],
+                "screenSample": "~\nwf-edit-51jvc\nwf-scroll-51jvc\nwf-agents-51jvc\nwf-edit-51jvc\n1\nw2:p1\nAttention\nbeta-51jvc\nblocked\nIdle\nalpha-51jvc\nidle\nClaude Code\ngamma-51jvc\nidle\nsh -c 'printf \"seed\\n\" > /tmp/parity-workflow-ht3wf-native/fixture-1796095762392\n/target.txt; exec nvim -u NONE /tmp/parity-workflow-ht3wf-native/fixture-1796095\n762392/target.txt'\nrebui@mac ~ % sh -c 'printf \"seed\\n\" > /tmp/parity-workflow-ht3wf-native/fixture\n-1796095762392/target.txt; exec nvim -u NONE /tmp/parity-workflow-ht3wf-native/f\nixture-1796095762392/target.txt'\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+              }
+            }
+          ],
+          "pass": true,
+          "failures": []
+        }
+      },
+      "loadavg": [
+        17.33544921875,
+        12.08544921875,
+        9.13232421875
+      ],
+      "load_class": "normal"
+    }
+  ],
+  "catalog": [
+    {
+      "id": "capability.rpc-surface",
+      "axis": "coverage",
+      "dimension": "capability",
+      "evidence": "measured"
+    },
+    {
+      "id": "capability.tui-only-features",
+      "axis": "coverage",
+      "dimension": "capability",
+      "evidence": "measured"
+    },
+    {
+      "id": "startup.packaged-5s",
+      "axis": "performance",
+      "dimension": "startup",
+      "evidence": "measured",
+      "reference": "#601/#603 established the measurement path; #640 re-runs it on the current candidate"
+    },
+    {
+      "id": "response.workspace-switch",
+      "axis": "performance",
+      "dimension": "response-performance",
+      "evidence": "measured"
+    },
+    {
+      "id": "response.scroll",
+      "axis": "performance",
+      "dimension": "response-performance",
+      "evidence": "measured"
+    },
+    {
+      "id": "terminal.input-delivery",
+      "axis": "effectiveness",
+      "dimension": "terminal-input",
+      "evidence": "measured",
+      "reference": "#434/#478 covered bracketed-paste delivery on the GUI side; #640 adds the TUI side of the same check"
+    },
+    {
+      "id": "terminal.paste-multiline",
+      "axis": "effectiveness",
+      "dimension": "terminal-input",
+      "evidence": "contract",
+      "reference": "#434/#478 (GUI side, PASS); the TUI side is covered by the same contract in the upstream client"
+    },
+    {
+      "id": "terminal.ime-composition",
+      "axis": "effectiveness",
+      "dimension": "terminal-input",
+      "evidence": "contract",
+      "reference": "src/lib/ghostty/input/policy.test.ts (deterministic half) + docs/design/conformance/verification.md row 1 (real IME leg)"
+    },
+    {
+      "id": "mouse.capture-reporting",
+      "axis": "effectiveness",
+      "dimension": "mouse",
+      "evidence": "contract",
+      "reference": "docs/design/conformance/verification.md rows 4–6 (real-machine checklist)"
+    },
+    {
+      "id": "mouse.shift-drag-select",
+      "axis": "effectiveness",
+      "dimension": "mouse",
+      "evidence": "contract",
+      "reference": "docs/design/conformance/verification.md row 5; #427 (inverse drag), #433 (edge auto-scroll), #436 (scroll follow), #440/#441 (copy-on-select, overlay motion)"
+    },
+    {
+      "id": "scroll.selection-and-copy",
+      "axis": "effectiveness",
+      "dimension": "scroll",
+      "evidence": "contract",
+      "reference": "#427/#433/#436/#440/#441 (GUI side, PASS); the TUI's copy mode is the baseline behaviour"
+    },
+    {
+      "id": "pane-ops.equivalence",
+      "axis": "effectiveness",
+      "dimension": "pane-ops",
+      "evidence": "measured"
+    },
+    {
+      "id": "agent.management",
+      "axis": "effectiveness",
+      "dimension": "agent-management",
+      "evidence": "contract",
+      "reference": "#151 (agent shelves), #113 (agent actions), docs/design/conformance/verification.md row 7"
+    },
+    {
+      "id": "reconnect.draft-preserved",
+      "axis": "workflow",
+      "dimension": "reconnect",
+      "evidence": "contract",
+      "reference": "#5 / scripts/verify2/reconnect-draft.ts (GUI side, PASS on both OS)"
+    },
+    {
+      "id": "reconnect.resume-session",
+      "axis": "workflow",
+      "dimension": "reconnect",
+      "evidence": "contract",
+      "reference": "#5 (session survival), AGENTS.md §3"
+    },
+    {
+      "id": "efficiency.actions-per-task",
+      "axis": "experience",
+      "dimension": "operational-efficiency",
+      "evidence": "measured"
+    },
+    {
+      "id": "stability.long-run",
+      "axis": "performance",
+      "dimension": "long-run-stability",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.continuous-development",
+      "axis": "workflow",
+      "dimension": "response-performance",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.editor-roundtrip",
+      "axis": "effectiveness",
+      "dimension": "terminal-compatibility",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.scrollback-read",
+      "axis": "effectiveness",
+      "dimension": "information-visibility",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.agent-visibility",
+      "axis": "experience",
+      "dimension": "agent-management",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.blocked-prompt",
+      "axis": "effectiveness",
+      "dimension": "agent-management",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.workspace-continuity",
+      "axis": "workflow",
+      "dimension": "work-continuity",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.client-restart-continuity",
+      "axis": "workflow",
+      "dimension": "work-continuity",
+      "evidence": "measured"
+    },
+    {
+      "id": "explore.review",
+      "axis": "experience",
+      "dimension": "information-visibility",
+      "evidence": "measured"
+    }
+  ],
+  "open_items": [
+    {
+      "id": "capability.rpc-surface",
+      "dimension": "capability",
+      "evidence": "measured"
+    },
+    {
+      "id": "capability.tui-only-features",
+      "dimension": "capability",
+      "evidence": "measured"
+    },
+    {
+      "id": "startup.packaged-5s",
+      "dimension": "startup",
+      "evidence": "measured"
+    },
+    {
+      "id": "response.workspace-switch",
+      "dimension": "response-performance",
+      "evidence": "measured",
+      "note": "the shared herdr round trip is measured separately (engine floor) so the comparison is client overhead, not wire time"
+    },
+    {
+      "id": "response.scroll",
+      "dimension": "response-performance",
+      "evidence": "measured"
+    },
+    {
+      "id": "terminal.input-delivery",
+      "dimension": "terminal-input",
+      "evidence": "measured"
+    },
+    {
+      "id": "pane-ops.equivalence",
+      "dimension": "pane-ops",
+      "evidence": "measured",
+      "note": "run.ts pane-ops drives the same 12-step op sequence twice — herdr TUI prefix bindings in a pty vs the packaged app's pointer surfaces over CDP — and diffs the normalized `herdr api snapshot` signature after every step (ids and geometry stripped; split directions, ratios, labels, focus and zoom must match)"
+    },
+    {
+      "id": "efficiency.actions-per-task",
+      "dimension": "operational-efficiency",
+      "evidence": "measured",
+      "note": "counts come from the derived keybinding inventory and from hoxay's own control inventory — both re-derivable"
+    },
+    {
+      "id": "stability.long-run",
+      "dimension": "long-run-stability",
+      "evidence": "measured",
+      "note": "the soak legs keep each client attached under fixture output and probe on a fixed cadence; the memory-budget half is measured separately by scripts/bench/perf-memory.ts (#499)"
+    },
+    {
+      "id": "workflow.continuous-development",
+      "dimension": "response-performance",
+      "evidence": "measured",
+      "note": "run.ts workflow runs the tasks.ts corpus — real Neovim edit/save, scrollback read, agent visibility, blocked-agent prompt, workspace continuity, client restart — on each client and judges outcomes against the herdr server, not the client's own rendering. Live agent-CLI cognition (a real Codex/Claude Code task) remains covered by the contract references on agent.management; the TUI fallback judgement is what this row automates"
+    },
+    {
+      "id": "workflow.editor-roundtrip",
+      "dimension": "terminal-compatibility",
+      "evidence": "measured",
+      "note": "the file is the source of truth (outside the client), so this measures input fidelity rather than what the client drew"
+    },
+    {
+      "id": "workflow.scrollback-read",
+      "dimension": "information-visibility",
+      "evidence": "measured",
+      "note": "this is the workflow-level form of #638: a wheel event that leaves the offset at 0 is not only an input-path defect, it removes the ability to look back at output"
+    },
+    {
+      "id": "workflow.agent-visibility",
+      "dimension": "agent-management",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.blocked-prompt",
+      "dimension": "agent-management",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.workspace-continuity",
+      "dimension": "work-continuity",
+      "evidence": "measured"
+    },
+    {
+      "id": "workflow.client-restart-continuity",
+      "dimension": "work-continuity",
+      "evidence": "measured"
+    },
+    {
+      "id": "explore.review",
+      "dimension": "information-visibility",
+      "evidence": "measured",
+      "note": "findings live in docs/design/evidence/tui-parity/<sha8>/findings.json; a probe that was not executed stays open — it is never recorded as 'no difference'"
+    }
+  ],
+  "comparisons": [],
+  "axes": [
+    {
+      "axis": "coverage",
+      "title": "機能網羅性",
+      "status": "not-started",
+      "openScenarios": [
+        {
+          "id": "capability.rpc-surface",
+          "dimension": "capability",
+          "evidence": "measured"
+        },
+        {
+          "id": "capability.tui-only-features",
+          "dimension": "capability",
+          "evidence": "measured"
+        }
+      ],
+      "closedScenarios": [],
+      "notProof": "RPC method の分類完了は「その口子calling出す形が存在する」ことしか示さない。分類は機能互換性の証明ではない — 実call が実際に成立することは effectiveness 軸で別途確かめる"
+    },
+    {
+      "axis": "effectiveness",
+      "title": "機能成立性",
+      "status": "open",
+      "openScenarios": [
+        {
+          "id": "terminal.input-delivery",
+          "dimension": "terminal-input",
+          "evidence": "measured"
+        },
+        {
+          "id": "pane-ops.equivalence",
+          "dimension": "pane-ops",
+          "evidence": "measured"
+        },
+        {
+          "id": "workflow.editor-roundtrip",
+          "dimension": "terminal-compatibility",
+          "evidence": "measured"
+        },
+        {
+          "id": "workflow.scrollback-read",
+          "dimension": "information-visibility",
+          "evidence": "measured"
+        },
+        {
+          "id": "workflow.blocked-prompt",
+          "dimension": "agent-management",
+          "evidence": "measured"
+        }
+      ],
+      "closedScenarios": [
+        "terminal.paste-multiline",
+        "terminal.ime-composition",
+        "mouse.capture-reporting",
+        "mouse.shift-drag-select",
+        "scroll.selection-and-copy",
+        "agent.management"
+      ],
+      "notProof": "UI にボタンが存在すること、RPC が whitelist にあることは成立の証明ではない。実物体 (pane が受け取ったバイト、選択できた範囲、できたレイアウト) で確かめるまで「成立していない」"
+    },
+    {
+      "axis": "experience",
+      "title": "操作体験",
+      "status": "not-started",
+      "openScenarios": [
+        {
+          "id": "efficiency.actions-per-task",
+          "dimension": "operational-efficiency",
+          "evidence": "measured"
+        },
+        {
+          "id": "workflow.agent-visibility",
+          "dimension": "agent-management",
+          "evidence": "measured"
+        },
+        {
+          "id": "explore.review",
+          "dimension": "information-visibility",
+          "evidence": "measured"
+        }
+      ],
+      "closedScenarios": [],
+      "notProof": "操作回数の比較は操作体験の証明ではない。回数が少ないことは「到達前的の案内が無い・迷わせる・フィードバックが無い」ことを隠す。同じ手数でも、目的地が見つかるか・結果が分かるかで評価は変わる"
+    },
+    {
+      "axis": "workflow",
+      "title": "ワークフロー成立性",
+      "status": "open",
+      "openScenarios": [
+        {
+          "id": "workflow.continuous-development",
+          "dimension": "response-performance",
+          "evidence": "measured"
+        },
+        {
+          "id": "workflow.workspace-continuity",
+          "dimension": "work-continuity",
+          "evidence": "measured"
+        },
+        {
+          "id": "workflow.client-restart-continuity",
+          "dimension": "work-continuity",
+          "evidence": "measured"
+        }
+      ],
+      "closedScenarios": [
+        "reconnect.draft-preserved",
+        "reconnect.resume-session"
+      ],
+      "notProof": "個別操作の成功は連続作業の成立を証明しない。作業の途中で戻れるか・追えるか・中断されないかが問われる"
+    },
+    {
+      "axis": "performance",
+      "title": "性能・信頼性",
+      "status": "not-started",
+      "openScenarios": [
+        {
+          "id": "startup.packaged-5s",
+          "dimension": "startup",
+          "evidence": "measured"
+        },
+        {
+          "id": "response.workspace-switch",
+          "dimension": "response-performance",
+          "evidence": "measured"
+        },
+        {
+          "id": "response.scroll",
+          "dimension": "response-performance",
+          "evidence": "measured"
+        },
+        {
+          "id": "stability.long-run",
+          "dimension": "long-run-stability",
+          "evidence": "measured"
+        }
+      ],
+      "closedScenarios": [],
+      "notProof": "許容性能契約 (response budget) の通過は「同等以上」ではない。contract は下限であり、同一ホスト・同一負荷で相手クライアントとの差が別途必要。_AXIS の判定は「基準内/基準外」であり「対等」は含意しない"
+    }
+  ]
+}

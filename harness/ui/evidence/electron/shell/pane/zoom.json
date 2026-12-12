@@ -1,0 +1,162 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "electron",
+  "scenario": "shell.pane-zoom",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "0219a2e21e312a90c649c9cb2a919af18ea1e915",
+  "recorded_at": "2026-11-30T20:07:51.703Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "state.pane_zoomed",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 1,
+      "kind": "assert",
+      "name": "state.pane_count",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 2,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 289
+    },
+    {
+      "index": 3,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 4,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 210
+    },
+    {
+      "index": 5,
+      "kind": "wait",
+      "name": "wait state.pane_count",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 6,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 260
+    },
+    {
+      "index": 7,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 8,
+      "kind": "assert",
+      "name": "state.context_menu_items",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 9,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 209
+    },
+    {
+      "index": 10,
+      "kind": "wait",
+      "name": "wait state.pane_zoomed",
+      "ok": true,
+      "duration_ms": 103
+    },
+    {
+      "index": 11,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 262
+    },
+    {
+      "index": 12,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 13,
+      "kind": "assert",
+      "name": "state.context_menu_items",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 14,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 207
+    },
+    {
+      "index": 15,
+      "kind": "wait",
+      "name": "wait state.pane_zoomed",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 16,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 266
+    },
+    {
+      "index": 17,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 18,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 209
+    },
+    {
+      "index": 19,
+      "kind": "wait",
+      "name": "wait state.pane_count",
+      "ok": true,
+      "duration_ms": 0
+    }
+  ],
+  "error": null,
+  "duration_ms": 2433,
+  "ready_ms": 1492,
+  "harness_ms": 406
+}

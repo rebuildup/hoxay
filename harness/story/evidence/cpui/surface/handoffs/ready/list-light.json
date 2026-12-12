@@ -1,0 +1,553 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.handoffs",
+  "level": "surface",
+  "case": "ready-list",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "contract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines",
+        "ok": true
+      },
+      {
+        "want": "h-001",
+        "ok": true
+      },
+      {
+        "want": "h-002",
+        "ok": true
+      },
+      {
+        "want": "h-003",
+        "ok": true
+      },
+      {
+        "want": "native_resume",
+        "ok": true
+      },
+      {
+        "want": "portable_context",
+        "ok": true
+      },
+      {
+        "want": "fork",
+        "ok": true
+      },
+      {
+        "want": "lineage:custom_link",
+        "ok": true
+      },
+      {
+        "want": "2 children",
+        "ok": true
+      },
+      {
+        "want": "1 child",
+        "ok": true
+      },
+      {
+        "want": "stale: agent_session_changed",
+        "ok": true
+      },
+      {
+        "want": "unchecked: other_session",
+        "ok": true
+      },
+      {
+        "want": "→ w1:t1:p9",
+        "ok": true
+      },
+      {
+        "want": "→ w2",
+        "ok": true
+      },
+      {
+        "want": "3 refs + excerpt",
+        "ok": true
+      },
+      {
+        "want": "1 ref",
+        "ok": true
+      },
+      {
+        "want": "2 refs",
+        "ok": true
+      },
+      {
+        "want": "3 records total",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).\nRefresh\nRefresh handoffs\ncontract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines\nRECORDS\nRecords\nall\nall\nh-001\nready\nnative_resume\nfork\n2 children\ncreated —\nsrc w1:t1:p2\n→ w1:t1:p9\n3 refs + excerpt\nh-001readynative_resumefork2 childrencreated —src w1:t1:p2→ w1:t1:p93 refs + excerpt\nh-002\ndelivered\nportable_context\nlineage:custom_link\nstale: agent_session_changed\ncreated —\n→ w2\n1 ref\nh-002deliveredportable_contextlineage:custom_linkstale: agent_session_changedcreated —→ w21 ref\nh-003\nfailed\n1 child\nunchecked: other_session\ncreated —\n→ w1:t1:p4\n2 refs\nh-003failed1 childunchecked: other_sessioncreated —→ w1:t1:p42 refs\n3 records total\nPROVIDER RESUME CAPABILITY\nProvider resume capability\nLoad\nShow resume info",
+    "text_chars": 1084,
+    "node_count": 41,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1261.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh handoffs",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "contract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines",
+        "bounds": {
+          "x": 48.0,
+          "y": 96.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "RECORDS",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Records",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "all",
+        "bounds": {
+          "x": 1273.0,
+          "y": 133.0,
+          "w": 12.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all",
+        "bounds": {
+          "x": 1264.0,
+          "y": 128.0,
+          "w": 128.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "h-001",
+        "bounds": {
+          "x": 57.0,
+          "y": 167.0,
+          "w": 1101.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ready",
+        "bounds": {
+          "x": 1170.0,
+          "y": 170.0,
+          "w": 28.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "native_resume",
+        "bounds": {
+          "x": 1210.0,
+          "y": 167.0,
+          "w": 77.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "fork",
+        "bounds": {
+          "x": 1299.0,
+          "y": 170.0,
+          "w": 20.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 children",
+        "bounds": {
+          "x": 1331.0,
+          "y": 167.0,
+          "w": 52.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "created —",
+        "bounds": {
+          "x": 57.0,
+          "y": 187.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "src w1:t1:p2",
+        "bounds": {
+          "x": 122.0,
+          "y": 187.0,
+          "w": 80.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "→ w1:t1:p9",
+        "bounds": {
+          "x": 214.0,
+          "y": 187.0,
+          "w": 67.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "3 refs + excerpt",
+        "bounds": {
+          "x": 293.0,
+          "y": 187.0,
+          "w": 83.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "h-001readynative_resumefork2 childrencreated —src w1:t1:p2→ w1:t1:p93 refs + excerpt",
+        "bounds": {
+          "x": 48.0,
+          "y": 160.0,
+          "w": 1344.0,
+          "h": 50.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "h-002",
+        "bounds": {
+          "x": 57.0,
+          "y": 221.0,
+          "w": 885.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "delivered",
+        "bounds": {
+          "x": 954.0,
+          "y": 224.0,
+          "w": 46.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "portable_context",
+        "bounds": {
+          "x": 1012.0,
+          "y": 221.0,
+          "w": 90.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "lineage:custom_link",
+        "bounds": {
+          "x": 1114.0,
+          "y": 224.0,
+          "w": 99.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "stale: agent_session_changed",
+        "bounds": {
+          "x": 1229.0,
+          "y": 224.0,
+          "w": 150.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "created —",
+        "bounds": {
+          "x": 57.0,
+          "y": 241.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "→ w2",
+        "bounds": {
+          "x": 122.0,
+          "y": 241.0,
+          "w": 27.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 ref",
+        "bounds": {
+          "x": 161.0,
+          "y": 241.0,
+          "w": 23.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "h-002deliveredportable_contextlineage:custom_linkstale: agent_session_changedcreated —→ w21 ref",
+        "bounds": {
+          "x": 48.0,
+          "y": 214.0,
+          "w": 1344.0,
+          "h": 50.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "h-003",
+        "bounds": {
+          "x": 57.0,
+          "y": 275.0,
+          "w": 1095.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "failed",
+        "bounds": {
+          "x": 1164.0,
+          "y": 278.0,
+          "w": 28.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 child",
+        "bounds": {
+          "x": 1204.0,
+          "y": 275.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unchecked: other_session",
+        "bounds": {
+          "x": 1250.0,
+          "y": 278.0,
+          "w": 129.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "created —",
+        "bounds": {
+          "x": 57.0,
+          "y": 295.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "→ w1:t1:p4",
+        "bounds": {
+          "x": 122.0,
+          "y": 295.0,
+          "w": 67.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 refs",
+        "bounds": {
+          "x": 201.0,
+          "y": 295.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "h-003failed1 childunchecked: other_sessioncreated —→ w1:t1:p42 refs",
+        "bounds": {
+          "x": 48.0,
+          "y": 268.0,
+          "w": 1344.0,
+          "h": 50.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "3 records total",
+        "bounds": {
+          "x": 48.0,
+          "y": 324.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "PROVIDER RESUME CAPABILITY",
+        "bounds": {
+          "x": 48.0,
+          "y": 360.0,
+          "w": 173.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Provider resume capability",
+        "bounds": {
+          "x": 48.0,
+          "y": 360.0,
+          "w": 173.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Load",
+        "bounds": {
+          "x": 1355.0,
+          "y": 360.0,
+          "w": 29.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Show resume info",
+        "bounds": {
+          "x": 1333.0,
+          "y": 356.0,
+          "w": 59.0,
+          "h": 24.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 3,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.05425,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.handoffs__ready-list__light.png"
+  }
+}

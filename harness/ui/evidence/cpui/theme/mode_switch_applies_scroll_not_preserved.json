@@ -1,0 +1,106 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "scenario": "theme.mode-switch-applies",
+  "capability": "ui.theme",
+  "contract": "settings-persistence@1",
+  "fixture": "default-settings",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": "scroll-not-preserved",
+  "git_sha": "2ccb06e8cf38751067d7e55b8501ca4bc71006c9",
+  "recorded_at": "2026-12-01T11:45:34.778Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "state.appearance_mode",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 1,
+      "kind": "action",
+      "name": "activate nav.settings",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 2,
+      "kind": "wait",
+      "name": "wait state.settings_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 3,
+      "kind": "action",
+      "name": "activate nav.settings-appearance",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 4,
+      "kind": "wait",
+      "name": "wait dialog.section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 5,
+      "kind": "action",
+      "name": "select theme.mode-tiles",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 6,
+      "kind": "wait",
+      "name": "wait state.theme_resolved",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 7,
+      "kind": "assert",
+      "name": "state.appearance_mode",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 8,
+      "kind": "assert",
+      "name": "state.theme_resolved",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 9,
+      "kind": "action",
+      "name": "select theme.mode-tiles",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 10,
+      "kind": "wait",
+      "name": "wait state.theme_resolved",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 11,
+      "kind": "assert",
+      "name": "state.theme_resolved",
+      "ok": true,
+      "duration_ms": 0
+    }
+  ],
+  "error": null,
+  "duration_ms": 3,
+  "ready_ms": null,
+  "harness_ms": 2
+}

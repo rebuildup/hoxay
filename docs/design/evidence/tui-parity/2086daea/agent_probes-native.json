@@ -1,0 +1,366 @@
+{
+ "format": "hoxay/tui-parity-agent-probes",
+ "version": 1,
+ "git_sha": "2086daea",
+ "recorded_at": "2026-12-01T06:05:02.516Z",
+ "side": "native",
+ "session": "f14ag2n",
+ "fixtureAgents": [
+  {
+   "label": "alpha-ajphs",
+   "state": "blocked",
+   "paneId": "w4:p1",
+   "awaiting": true
+  },
+  {
+   "label": "beta-ajphs",
+   "state": "blocked",
+   "paneId": "w4:p3",
+   "awaiting": true
+  },
+  {
+   "label": "gamma-ajphs",
+   "state": "idle",
+   "paneId": "w4:p2",
+   "awaiting": true
+  }
+ ],
+ "observations": [
+  {
+   "probe": "P10",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "serverStates=[\"blocked\",\"idle\"] clientAgentRows=true statusSignalInText=15/15 statusWordInText=15/15 agentLabelsVisible=3/3",
+   "detail": {
+    "fixtureAgents": [
+     {
+      "label": "alpha-ajphs",
+      "state": "blocked",
+      "paneId": "w4:p1",
+      "awaiting": true
+     },
+     {
+      "label": "beta-ajphs",
+      "state": "blocked",
+      "paneId": "w4:p3",
+      "awaiting": true
+     },
+     {
+      "label": "gamma-ajphs",
+      "state": "idle",
+      "paneId": "w4:p2",
+      "awaiting": true
+     }
+    ],
+    "clientAgentSamples": [
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-ajphs",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-ajphs",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-ajphs",
+       "state": "idle"
+      }
+     ],
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-ajphs",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-ajphs",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-ajphs",
+       "state": "idle"
+      }
+     ],
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-ajphs",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-ajphs",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-ajphs",
+       "state": "idle"
+      }
+     ],
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-ajphs",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-ajphs",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-ajphs",
+       "state": "idle"
+      }
+     ]
+    ],
+    "serverTimeline": [
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ],
+     [
+      "alpha-ajphs:blocked",
+      "beta-ajphs:blocked",
+      "gamma-ajphs:idle"
+     ]
+    ]
+   }
+  },
+  {
+   "probe": "P11",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "blockedAgentSamples=15/15 clientTextSignal=15/15",
+   "detail": {
+    "blockedTimeline": [
+     {
+      "server": [
+       {
+        "label": "alpha-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-ajphs\nwf-scroll-ajphs\nwf-agents-ajphs\n~\n1\nw1:p1\nAttention\nbeta-ajphs\nblocked\nalpha-ajphs\nblocked\nIdle\ngamma-ajphs\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-ajphs\nwf-scroll-ajphs\nwf-agents-ajphs\n~\n1\nw1:p1\nAttention\nbeta-ajphs\nblocked\nalpha-ajphs\nblocked\nIdle\ngamma-ajphs\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-ajphs\nwf-scroll-ajphs\nwf-agents-ajphs\n~\n1\nw1:p1\nAttention\nbeta-ajphs\nblocked\nalpha-ajphs\nblocked\nIdle\ngamma-ajphs\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-ajphs\nwf-scroll-ajphs\nwf-agents-ajphs\n~\n1\nw1:p1\nAttention\nbeta-ajphs\nblocked\nalpha-ajphs\nblocked\nIdle\ngamma-ajphs\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-ajphs\nwf-scroll-ajphs\nwf-agents-ajphs\n~\n1\nw1:p1\nAttention\nbeta-ajphs\nblocked\nalpha-ajphs\nblocked\nIdle\ngamma-ajphs\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-ajphs",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-ajphs\nwf-scroll-ajphs\nwf-agents-ajphs\n~\n1\nw1:p1\nAttention\nbeta-ajphs\nblocked\nalpha-ajphs\nblocked\nIdle\ngamma-ajphs\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     }
+    ]
+   }
+  },
+  {
+   "probe": "P15",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "agents=3 statesPerAgent=[{\"label\":\"alpha-ajphs\",\"states\":[\"blocked\"]},{\"label\":\"beta-ajphs\",\"states\":[\"blocked\"]},{\"label\":\"gamma-ajphs\",\"states\":[\"idle\"]}]",
+   "detail": {
+    "triage": [
+     {
+      "label": "alpha-ajphs",
+      "states": [
+       "blocked"
+      ]
+     },
+     {
+      "label": "beta-ajphs",
+      "states": [
+       "blocked"
+      ]
+     },
+     {
+      "label": "gamma-ajphs",
+      "states": [
+       "idle"
+      ]
+     }
+    ],
+    "fixtureAgents": 3
+   }
+  },
+  {
+   "probe": "P16",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P17",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P18",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P19",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  }
+ ]
+}

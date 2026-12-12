@@ -1,0 +1,221 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "story": "ui.button",
+  "level": "primitive",
+  "case": "sizes",
+  "theme": "light",
+  "web_evidence": "harness/story/evidence/web-fault-inflate/ui.button__sizes__light.json",
+  "cpui_evidence": "harness/story/evidence/cpui/ui/button/sizes-light.json",
+  "axes": {
+    "asset": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "icon": 0,
+          "svg": 0,
+          "img": 0
+        },
+        "cpui": {
+          "icon": 0,
+          "img": 0,
+          "svg": 0
+        },
+        "diffs": {}
+      }
+    },
+    "token": {
+      "status": "PASS",
+      "detail": {
+        "compared": 26,
+        "diffs": [],
+        "unresolved": []
+      }
+    },
+    "geometry": {
+      "status": "FAIL",
+      "detail": {
+        "pairs": 5,
+        "unmatched_web": 0,
+        "violations": [
+          {
+            "role": "button",
+            "label": "XS",
+            "field": "y",
+            "web": 24,
+            "cpui": 40.0,
+            "delta": 16.0,
+            "tol": 4.0
+          },
+          {
+            "role": "button",
+            "label": "XS",
+            "field": "w",
+            "web": 98.078125,
+            "cpui": 30.0,
+            "delta": 68.08,
+            "tol": 4.9
+          },
+          {
+            "role": "button",
+            "label": "XS",
+            "field": "h",
+            "web": 82,
+            "cpui": 24.0,
+            "delta": 58.0,
+            "tol": 4.1
+          },
+          {
+            "role": "button",
+            "label": "SM",
+            "field": "x",
+            "web": 138.078125,
+            "cpui": 70.0,
+            "delta": 68.08,
+            "tol": 6.9
+          },
+          {
+            "role": "button",
+            "label": "SM",
+            "field": "y",
+            "web": 78,
+            "cpui": 36.0,
+            "delta": 42.0,
+            "tol": 4.0
+          },
+          {
+            "role": "button",
+            "label": "SM",
+            "field": "w",
+            "web": 41.1875,
+            "cpui": 39.0,
+            "delta": 2.19,
+            "tol": 2.06
+          },
+          {
+            "role": "button",
+            "label": "MD",
+            "field": "x",
+            "web": 195.265625,
+            "cpui": 125.0,
+            "delta": 70.27,
+            "tol": 9.76
+          },
+          {
+            "role": "button",
+            "label": "MD",
+            "field": "y",
+            "web": 74,
+            "cpui": 32.0,
+            "delta": 42.0,
+            "tol": 4.0
+          },
+          {
+            "role": "button",
+            "label": "MD",
+            "field": "w",
+            "web": 46.359375,
+            "cpui": 44.0,
+            "delta": 2.36,
+            "tol": 2.32
+          },
+          {
+            "role": "button",
+            "label": "LG",
+            "field": "x",
+            "web": 257.625,
+            "cpui": 185.0,
+            "delta": 72.62,
+            "tol": 12.88
+          },
+          {
+            "role": "button",
+            "label": "LG",
+            "field": "y",
+            "web": 70,
+            "cpui": 28.0,
+            "delta": 42.0,
+            "tol": 4.0
+          },
+          {
+            "role": "button",
+            "label": "XL",
+            "field": "x",
+            "web": 319.546875,
+            "cpui": 245.0,
+            "delta": 74.55,
+            "tol": 15.98
+          },
+          {
+            "role": "button",
+            "label": "XL",
+            "field": "y",
+            "web": 66,
+            "cpui": 24.0,
+            "delta": 42.0,
+            "tol": 4.0
+          },
+          {
+            "role": "button",
+            "label": "XL",
+            "field": "w",
+            "web": 51.734375,
+            "cpui": 49.0,
+            "delta": 2.73,
+            "tol": 2.59
+          }
+        ],
+        "violation_count": 14
+      }
+    },
+    "structure": {
+      "status": "PASS",
+      "detail": {
+        "web_nodes": 5,
+        "cpui_nodes": 5,
+        "only_web": [],
+        "only_cpui": [],
+        "only_web_count": 0,
+        "only_cpui_count": 0
+      }
+    },
+    "pixel": {
+      "status": "PASS",
+      "detail": {
+        "mean_abs_diff": 1.893,
+        "changed_fraction": 0.0133,
+        "size": "2880x1800",
+        "heatmap": "ui.button__sizes__light.diff.png",
+        "thresholds": {
+          "mean": 8.0,
+          "changed_fraction": 0.02,
+          "source": "compare-evidence.py (#802 baseline)"
+        }
+      }
+    },
+    "semantic": {
+      "status": "PASS",
+      "detail": {
+        "web_checks": 8,
+        "cpui_checks": 8,
+        "mismatches": [],
+        "false_checks": []
+      }
+    },
+    "interaction": {
+      "status": "UNVERIFIED",
+      "detail": "no actions declared"
+    },
+    "performance": {
+      "status": "UNVERIFIED",
+      "detail": {
+        "web": {},
+        "cpui": {
+          "frame_ms": 2.5578749999999997
+        },
+        "reason": "frame_ms not emitted by both legs"
+      }
+    }
+  },
+  "overall": "FAIL"
+}

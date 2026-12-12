@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/diff-adapter",
+    "crates/ghostty-config",
     "crates/herdr-bridge",
     "crates/herdr-parity-host",
     "crates/herdr-ui",
@@ -12,6 +13,7 @@ members = [
     "crates/terminal-render",
     "crates/terminal-surface",
     "crates/terminal-view",
+    "crates/ui-cpui",
     "crates/ui-kit",
     "crates/ui-test-host",
 ]
@@ -25,5 +27,33 @@ rust-version = "1.85"
 # (rust-lang/libc#1356, zed-industries/zed#67211). Vendored copy resolves
 # ENOATTR to ENODATA on those targets only; remove when the gpui
 # dependency chain moves to a maintained xattr (issue #634).
+#
+# cpui 0.1.2 is vendored for `Ui::with_theme` (see vendor/cpui/PATCH.md):
+# per-widget theme scoping for `ui.text_input` size rungs must not mark
+# the interface unsettled, or every frame rebuilds up to MAX_PASSES times.
+# cpui-render 0.1.2 is vendored for `opsz` optical-size tracking
+# (see vendor/cpui-render/PATCH.md): CoreText pins `opsz` to the render
+# size, swash leaves the font default, and text measured ~10-15% narrow.
+# cpui also carries the ADR-0042 window-chrome patch (`Options::
+# title_bar`, `Container::window_drag`) alongside `Ui::with_theme` —
+# see vendor/cpui/PATCH.md.
 [patch.crates-io]
 xattr = { path = "vendor/xattr" }
+cpui = { path = "vendor/cpui" }
+cpui-render = { path = "vendor/cpui-render" }
+
+# Dev builds keep line tables for workspace code only; dependency debug info
+# dominates target/ size across parallel worktrees (issue #1026). The
+# `debugging` profile restores full debug info when a debugger needs it.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.debugging]
+inherits = "dev"
+debug = true
+
+[profile.debugging.package."*"]
+debug = true

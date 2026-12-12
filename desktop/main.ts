@@ -18,12 +18,13 @@ import { basename, isAbsolute, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ClientFrame, ServerFrame, SessionSnapshot } from "../shared/protocol.ts";
 import { isClientFrame } from "../shared/protocol.ts";
+import { acquireSessionLock, sessionLockDir } from "../shared/sessionLock.ts";
 import { protocolCodecWasm } from "../shared/protocolWasm.ts";
-import { fetchSnapshot } from "../server/bridge-core.ts";
-import { MachineManager } from "../server/machine-manager.ts";
-import { GhosttyThemeWatcher, ghosttyImageDataUrl } from "../server/ghostty.ts";
-import { herdrSocketPath, socketAddress, HerdrError } from "../server/herdr.ts";
-import { metricsSnapshot } from "../server/metrics.ts";
+import { fetchSnapshot } from "../server/bridge/core.ts";
+import { MachineManager } from "../server/machine/manager.ts";
+import { GhosttyThemeWatcher, ghosttyImageDataUrl } from "../server/ghostty/theme.ts";
+import { herdrSocketPath, socketAddress, HerdrError } from "../server/herdr/client.ts";
+import { metricsSnapshot } from "../server/bridge/metrics.ts";
 import { diag, diagAttachApp, diagAttachWebContents, diagInit } from "./diagnostics.ts";
 import { adoptLegacyProfileDir } from "./profileMigration.ts";
 import pkg from "../package.json";
@@ -223,7 +224,7 @@ let lastMemory: {
   slopeMbPerMin: number;
   osAvailPct: number;
 } | null = null;
-let memoryHistory: { t: number; mb: number }[] = [];
+const memoryHistory: { t: number; mb: number }[] = [];
 let lastMemoryLevel: MemoryLevel = "ok";
 let lastMemoryReloadAt = 0;
 let memoryBreached = false;
@@ -545,6 +546,40 @@ function ensureManager(): void {
   manager.start();
 }
 
+// Issue #1085: one product instance per herdr session. Two hoxay
+// processes against one session fight over the operator role and the
+// pane focus, and one of the windows silently stops responding.
+//
+// The lock is keyed by the herdr *session*, not by the app instance:
+// Electron's `requestSingleInstanceLock` is per userData dir and would
+// also block a legitimate second hoxay against a different session.
+// The herdr session is the thing that must not be attached twice.
+//
+// A second instance does not kill the first and does not touch the
+// herdr server (ADR-0039) — it reports the conflict and leaves.
+//
+// The lock roots at the herdr socket's directory, not the app's state
+// dir: the native host keeps its state under `herdr-t3` while Electron
+// uses `hoxay`/`hoxay-dev`, and per-app roots would let the two
+// backends attach to one session simultaneously. Keying on the socket
+// location makes every backend and profile guard the same session
+// (issue #1085).
+const sessionSocket = herdrSocketPath();
+const sessionLockRoot = sessionLockDir(sessionSocket);
+const sessionLock =
+  sessionLockRoot === undefined
+    ? { alreadyRunning: false as const, ownerPid: undefined, release: () => {} }
+    : acquireSessionLock(sessionLockRoot, sessionSocket);
+if (sessionLock.alreadyRunning) {
+  console.error(
+    `hoxay: another hoxay instance (pid ${sessionLock.ownerPid}) already owns this herdr session; not starting a second one`,
+  );
+  app.exit(2);
+}
+app.on("will-quit", () => {
+  sessionLock.release();
+});
+
 app.whenReady().then(() => {
   const appDataDir = app.getPath("appData");
   if (process.env["HERDR_T3_PROFILE"] === "dev") {
@@ -665,7 +700,7 @@ app.whenReady().then(() => {
   });
 
   // Renderer-reported JS errors (window.onerror / unhandledrejection forwarded
-  // by the preload) plus stall-forensics reports from src/lib/diagProbe.ts
+  // by the preload) plus stall-forensics reports from src/lib/client/diagProbe.ts
   // (issue #649). Shape-checked and truncated; never carries frame data.
   ipcMain.on("herdr-t3:diag", (event, payload: unknown) => {
     if (!win || win.isDestroyed() || event.sender !== win.webContents) return;

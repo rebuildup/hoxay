@@ -1,0 +1,3122 @@
+{
+ "format": "herdr-t3/story-manifest",
+ "version": 1,
+ "id": "surface.handoffs",
+ "title": "Surfaces/HandoffsSurface",
+ "level": "surface",
+ "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+ "cases": [
+  {
+   "id": "loading",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "loading"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": null,
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "loading handoffs\u2026"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "unavailable",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "unavailable",
+       "reason": "not_installed",
+       "detail": "plugin binary missing"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": null,
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "handoff plugin not installed \u2014 plugin binary missing"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "unavailable-stale",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "unavailable",
+       "reason": "error",
+       "detail": "socket closed"
+      },
+      "list": {
+       "total": 3,
+       "count": 3,
+       "truncated": false,
+       "items": [
+        {
+         "id": "h-001",
+         "status": "ready",
+         "strategy": "native_resume",
+         "created_at": null,
+         "updated_at": null,
+         "relationship": {
+          "kind": "fork",
+          "parent_id": "h-000",
+          "note": null
+         },
+         "child_count": 2,
+         "transfer": {
+          "host": "local",
+          "herdr_session": "default",
+          "session_key": "k1",
+          "workspace_id": "w1",
+          "tab_id": "t1",
+          "pane_id": "w1:t1:p2",
+          "cwd": "/repo/app",
+          "provider_kind": "claude",
+          "agent_session": {
+           "agent": "claude",
+           "kind": "id",
+           "value": "sess-1"
+          },
+          "state_change_seq": 7
+         },
+         "target": {
+          "pane_id": null,
+          "workspace_id": null,
+          "provider_hint": "claude",
+          "note": null
+         },
+         "target_pane_id": "w1:t1:p9",
+         "ref_count": 3,
+         "has_excerpt": true,
+         "transfer_check": {
+          "state": "ok",
+          "reason": null
+         }
+        },
+        {
+         "id": "h-002",
+         "status": "delivered",
+         "strategy": "portable_context",
+         "created_at": null,
+         "updated_at": null,
+         "relationship": {
+          "kind": "custom_link",
+          "parent_id": "h-001",
+          "note": "see notes"
+         },
+         "child_count": 0,
+         "transfer": {
+          "host": null,
+          "herdr_session": null,
+          "session_key": null,
+          "workspace_id": null,
+          "tab_id": null,
+          "pane_id": null,
+          "cwd": null,
+          "provider_kind": null,
+          "agent_session": null,
+          "state_change_seq": null
+         },
+         "target": {
+          "pane_id": null,
+          "workspace_id": "w2",
+          "provider_hint": null,
+          "note": null
+         },
+         "target_pane_id": null,
+         "ref_count": 1,
+         "has_excerpt": false,
+         "transfer_check": {
+          "state": "stale",
+          "reason": "agent_session_changed"
+         }
+        },
+        {
+         "id": "h-003",
+         "status": "failed",
+         "strategy": null,
+         "created_at": null,
+         "updated_at": null,
+         "relationship": null,
+         "child_count": 1,
+         "transfer": null,
+         "target": null,
+         "target_pane_id": "w1:t1:p4",
+         "ref_count": 2,
+         "has_excerpt": false,
+         "transfer_check": {
+          "state": "unchecked",
+          "reason": "other_session"
+         }
+        }
+       ],
+       "state_file": "/state/handoffs.json",
+       "generated_at": null
+      },
+      "listError": null
+     },
+     "cap": null,
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "handoffs unavailable \u2014 socket closed (showing last known records)",
+     "h-001",
+     "h-003"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "ready-empty",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": {
+       "total": 0,
+       "count": 0,
+       "truncated": false,
+       "items": [],
+       "state_file": null,
+       "generated_at": null
+      },
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "no handoff records \u2014 agents create them via the rebuildup.handoff CLI or MCP tools",
+     "0 records total",
+     "PROVIDER RESUME CAPABILITY",
+     "Load"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "ready-list",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": {
+       "total": 3,
+       "count": 3,
+       "truncated": false,
+       "items": [
+        {
+         "id": "h-001",
+         "status": "ready",
+         "strategy": "native_resume",
+         "created_at": null,
+         "updated_at": null,
+         "relationship": {
+          "kind": "fork",
+          "parent_id": "h-000",
+          "note": null
+         },
+         "child_count": 2,
+         "transfer": {
+          "host": "local",
+          "herdr_session": "default",
+          "session_key": "k1",
+          "workspace_id": "w1",
+          "tab_id": "t1",
+          "pane_id": "w1:t1:p2",
+          "cwd": "/repo/app",
+          "provider_kind": "claude",
+          "agent_session": {
+           "agent": "claude",
+           "kind": "id",
+           "value": "sess-1"
+          },
+          "state_change_seq": 7
+         },
+         "target": {
+          "pane_id": null,
+          "workspace_id": null,
+          "provider_hint": "claude",
+          "note": null
+         },
+         "target_pane_id": "w1:t1:p9",
+         "ref_count": 3,
+         "has_excerpt": true,
+         "transfer_check": {
+          "state": "ok",
+          "reason": null
+         }
+        },
+        {
+         "id": "h-002",
+         "status": "delivered",
+         "strategy": "portable_context",
+         "created_at": null,
+         "updated_at": null,
+         "relationship": {
+          "kind": "custom_link",
+          "parent_id": "h-001",
+          "note": "see notes"
+         },
+         "child_count": 0,
+         "transfer": {
+          "host": null,
+          "herdr_session": null,
+          "session_key": null,
+          "workspace_id": null,
+          "tab_id": null,
+          "pane_id": null,
+          "cwd": null,
+          "provider_kind": null,
+          "agent_session": null,
+          "state_change_seq": null
+         },
+         "target": {
+          "pane_id": null,
+          "workspace_id": "w2",
+          "provider_hint": null,
+          "note": null
+         },
+         "target_pane_id": null,
+         "ref_count": 1,
+         "has_excerpt": false,
+         "transfer_check": {
+          "state": "stale",
+          "reason": "agent_session_changed"
+         }
+        },
+        {
+         "id": "h-003",
+         "status": "failed",
+         "strategy": null,
+         "created_at": null,
+         "updated_at": null,
+         "relationship": null,
+         "child_count": 1,
+         "transfer": null,
+         "target": null,
+         "target_pane_id": "w1:t1:p4",
+         "ref_count": 2,
+         "has_excerpt": false,
+         "transfer_check": {
+          "state": "unchecked",
+          "reason": "other_session"
+         }
+        }
+       ],
+       "state_file": "/state/handoffs.json",
+       "generated_at": null
+      },
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "contract herdr-plugins.handoff/v1 v0.9.0 \u00b7 execution: same_host_and_remote_saved_machines",
+     "h-001",
+     "h-002",
+     "h-003",
+     "native_resume",
+     "portable_context",
+     "fork",
+     "lineage:custom_link",
+     "2 children",
+     "1 child",
+     "stale: agent_session_changed",
+     "unchecked: other_session",
+     "\u2192 w1:t1:p9",
+     "\u2192 w2",
+     "3 refs + excerpt",
+     "1 ref",
+     "2 refs",
+     "3 records total"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "list-truncated",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": {
+       "total": 40,
+       "count": 3,
+       "truncated": true,
+       "items": [
+        {
+         "id": "h-001",
+         "status": "ready",
+         "strategy": "native_resume",
+         "created_at": null,
+         "updated_at": null,
+         "relationship": {
+          "kind": "fork",
+          "parent_id": "h-000",
+          "note": null
+         },
+         "child_count": 2,
+         "transfer": {
+          "host": "local",
+          "herdr_session": "default",
+          "session_key": "k1",
+          "workspace_id": "w1",
+          "tab_id": "t1",
+          "pane_id": "w1:t1:p2",
+          "cwd": "/repo/app",
+          "provider_kind": "claude",
+          "agent_session": {
+           "agent": "claude",
+           "kind": "id",
+           "value": "sess-1"
+          },
+          "state_change_seq": 7
+         },
+         "target": {
+          "pane_id": null,
+          "workspace_id": null,
+          "provider_hint": "claude",
+          "note": null
+         },
+         "target_pane_id": "w1:t1:p9",
+         "ref_count": 3,
+         "has_excerpt": true,
+         "transfer_check": {
+          "state": "ok",
+          "reason": null
+         }
+        },
+        {
+         "id": "h-002",
+         "status": "delivered",
+         "strategy": "portable_context",
+         "created_at": null,
+         "updated_at": null,
+         "relationship": {
+          "kind": "custom_link",
+          "parent_id": "h-001",
+          "note": "see notes"
+         },
+         "child_count": 0,
+         "transfer": {
+          "host": null,
+          "herdr_session": null,
+          "session_key": null,
+          "workspace_id": null,
+          "tab_id": null,
+          "pane_id": null,
+          "cwd": null,
+          "provider_kind": null,
+          "agent_session": null,
+          "state_change_seq": null
+         },
+         "target": {
+          "pane_id": null,
+          "workspace_id": "w2",
+          "provider_hint": null,
+          "note": null
+         },
+         "target_pane_id": null,
+         "ref_count": 1,
+         "has_excerpt": false,
+         "transfer_check": {
+          "state": "stale",
+          "reason": "agent_session_changed"
+         }
+        },
+        {
+         "id": "h-003",
+         "status": "failed",
+         "strategy": null,
+         "created_at": null,
+         "updated_at": null,
+         "relationship": null,
+         "child_count": 1,
+         "transfer": null,
+         "target": null,
+         "target_pane_id": "w1:t1:p4",
+         "ref_count": 2,
+         "has_excerpt": false,
+         "transfer_check": {
+          "state": "unchecked",
+          "reason": "other_session"
+         }
+        }
+       ],
+       "state_file": "/state/handoffs.json",
+       "generated_at": null
+      },
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "registry truncated \u2014 showing 3 of 40 records"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "filtered-loading",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "ready",
+     "filtered": {
+      "report": null,
+      "loading": true,
+      "error": null
+     },
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "loading records\u2026"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "filtered-ready",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "ready",
+     "filtered": {
+      "report": {
+       "total": 1,
+       "count": 1,
+       "truncated": false,
+       "items": [
+        {
+         "id": "h-002",
+         "status": "ready",
+         "strategy": null,
+         "created_at": null,
+         "updated_at": null,
+         "relationship": null,
+         "child_count": 0,
+         "transfer": null,
+         "target": null,
+         "target_pane_id": null,
+         "ref_count": 1,
+         "has_excerpt": false,
+         "transfer_check": {
+          "state": "ok",
+          "reason": null
+         }
+        }
+       ],
+       "state_file": null,
+       "generated_at": null
+      },
+      "loading": false,
+      "error": null
+     },
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "h-002",
+     "1 record total"
+    ],
+    "absent_text": [
+     "h-001",
+     "h-003"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "list-error",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": "plugin_call failed: timeout"
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "list failed: plugin_call failed: timeout"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "detail-loading",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": "h-010",
+     "detail": {
+      "loading": true,
+      "error": null,
+      "report": null
+     },
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "loading status for h-010\u2026 (resolves payload refs via owner plugins)"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "detail-error",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": "h-010",
+     "detail": {
+      "loading": false,
+      "error": "status boom",
+      "report": null
+     },
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "status failed: status boom"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "detail-ready",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": "h-010",
+     "detail": {
+      "loading": false,
+      "error": null,
+      "report": {
+       "handoff": {
+        "id": "h-010",
+        "status": "ready",
+        "strategy": "native_resume",
+        "created_at": null,
+        "updated_at": null,
+        "transfer": {
+         "host": "local",
+         "herdr_session": "default",
+         "session_key": "k10",
+         "workspace_id": "w1",
+         "tab_id": "t1",
+         "pane_id": "w1:t1:p2",
+         "cwd": "/repo/app",
+         "provider_kind": "claude",
+         "agent_session": {
+          "agent": "claude",
+          "kind": "id",
+          "value": "sess-9"
+         },
+         "state_change_seq": 42
+        },
+        "target": {
+         "pane_id": "w1:t1:p9",
+         "workspace_id": null,
+         "provider_hint": "claude",
+         "note": "prefer pane"
+        },
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "payload": {
+         "refs": [
+          {
+           "kind": "conversation_session",
+           "plugin": null,
+           "session_key": "claude:sess-9",
+           "id": null,
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "checkpoint",
+           "plugin": null,
+           "session_key": null,
+           "id": "cp-7",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "external",
+           "plugin": null,
+           "session_key": null,
+           "id": null,
+           "target": "issue",
+           "value": "#42",
+           "label": "bug",
+           "event_refs": []
+          },
+          {
+           "kind": "handoff_record",
+           "plugin": null,
+           "session_key": null,
+           "id": "h-002",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          }
+         ],
+         "excerpt": {
+          "text": "please continue the migration",
+          "truncated": true,
+          "source": "note"
+         },
+         "requirements": [
+          "bun test",
+          "no secrets"
+         ]
+        },
+        "execution": {
+         "decided_at": null,
+         "strategy_used": "native_resume",
+         "provider_kind": "claude",
+         "decision": "resume preferred",
+         "resume_args": [
+          "--resume",
+          "sess-9"
+         ],
+         "target": {
+          "pane_id": "w1:t1:p9",
+          "workspace_id": "w1",
+          "tab_id": "t1",
+          "created": true
+         },
+         "agent": {
+          "name": "claude",
+          "kind": "cli",
+          "pane_id": "w1:t1:p9",
+          "agent_session": {
+           "agent": "claude",
+           "kind": "id",
+           "value": "sess-9"
+          },
+          "state_change_seq": 43,
+          "agent_status": "working"
+         },
+         "prompt": {
+          "delivered_at": null,
+          "chars": 1204,
+          "waited": true
+         },
+         "error": null,
+         "cleaned_up": false,
+         "observed": {
+          "agent_status": "working",
+          "pane_present": true,
+          "checked_at": null
+         },
+         "remote": {
+          "machine_id": "lab",
+          "label": "lab-box",
+          "target": "w1:t1:p9",
+          "session": "default",
+          "enabled": true,
+          "probed_at": null,
+          "server_version": "0.9.0",
+          "protocol": 1
+         },
+         "worktree": {
+          "path": "/repo/wt",
+          "branch": "handoff/x",
+          "is_linked_worktree": true,
+          "workspace_id": "w3"
+         }
+        }
+       },
+       "lineage": {
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "parent": {
+         "id": "h-001",
+         "status": "done",
+         "missing": false
+        },
+        "parent_missing": false,
+        "children": [
+         {
+          "id": "h-011",
+          "status": "pending",
+          "kind": "merge_back",
+          "created_at": null
+         }
+        ]
+       },
+       "transfer_check": {
+        "state": "ok",
+        "reason": null
+       },
+       "target_check": {
+        "state": "ok",
+        "reason": null,
+        "agent_status": "working",
+        "pane_present": true,
+        "agent_session": {
+         "agent": "claude",
+         "kind": "id",
+         "value": "sess-9"
+        },
+        "state_change_seq": 43
+       },
+       "remote_check": {
+        "state": "ok",
+        "reason": null,
+        "machine_id": "lab",
+        "label": "lab-box",
+        "target": "w1:t1:p9",
+        "session": "default",
+        "server_version": "0.9.0",
+        "protocol": 1,
+        "note": null
+       },
+       "payload_resolution": [
+        {
+         "ref": {
+          "kind": "conversation_session",
+          "plugin": null,
+          "session_key": "claude:sess-9",
+          "id": null,
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "resolved",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "checkpoint",
+          "plugin": null,
+          "session_key": null,
+          "id": "cp-7",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "missing_ref",
+         "detail": "checkpoint expired"
+        },
+        {
+         "ref": {
+          "kind": "external",
+          "plugin": null,
+          "session_key": null,
+          "id": null,
+          "target": "issue",
+          "value": "#42",
+          "label": null,
+          "event_refs": []
+         },
+         "state": "external",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "handoff_record",
+          "plugin": null,
+          "session_key": null,
+          "id": "h-002",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "error",
+         "detail": "owner plugin unreachable"
+        }
+       ],
+       "missing_refs": 1,
+       "state_file": "/state/handoffs.json",
+       "generated_at": null
+      }
+     },
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "RECORD DETAIL",
+     "SOURCE",
+     "pane w1:t1:p2",
+     "ws w1",
+     "host local",
+     "session default",
+     "provider claude",
+     "/repo/app",
+     "agent_session sess-9 \u00b7 seq 42",
+     "TARGET INTENT",
+     "prefer pane",
+     "LINEAGE",
+     "fork \u00b7 parent",
+     "\u2014 continued work",
+     "h-011",
+     "merge_back",
+     "CHECKS",
+     "transfer",
+     "target",
+     "remote",
+     "lab-box",
+     "PAYLOAD",
+     "claude:sess-9",
+     "checkpoint cp-7",
+     "issue: #42",
+     "handoff h-002",
+     "checkpoint expired",
+     "owner plugin unreachable",
+     "1 missing ref \u2014 owner plugin confirmed absence (never an error)",
+     "please continue the migration",
+     "excerpt (truncated) \u00b7 source: note",
+     "bun test",
+     "no secrets",
+     "EXECUTION",
+     "strategy native_resume",
+     "provider claude",
+     "target w1:t1:p9 ws w1 (created)",
+     "agent claude (cli) \u00b7 working \u00b7 w1:t1:p9",
+     "prompt 1204 chars \u00b7 waited",
+     "observed agent_status working",
+     "remote lab-box (w1:t1:p9) \u00b7 session default",
+     "worktree /repo/wt @ handoff/x",
+     "status fetched \u2014 \u00b7 /state/handoffs.json \u00b7 read with --no-reconcile (no state writes)",
+     "resume preferred"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "detail-minimal",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": "h-020",
+     "detail": {
+      "loading": false,
+      "error": null,
+      "report": {
+       "handoff": {
+        "id": "h-020",
+        "status": "pending",
+        "strategy": null,
+        "created_at": null,
+        "updated_at": null,
+        "transfer": null,
+        "target": null,
+        "relationship": null,
+        "payload": {
+         "refs": [],
+         "excerpt": null,
+         "requirements": []
+        },
+        "execution": null
+       },
+       "lineage": null,
+       "transfer_check": {
+        "state": "unchecked",
+        "reason": "snapshot_unavailable"
+       },
+       "target_check": null,
+       "remote_check": null,
+       "payload_resolution": null,
+       "missing_refs": null,
+       "state_file": null,
+       "generated_at": null
+      }
+     },
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "h-020",
+     "pending",
+     "never executed",
+     "no payload refs or excerpt",
+     "ref resolution not requested for this read",
+     "snapshot_unavailable"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "resume-open",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": true,
+      "loading": false,
+      "error": null,
+      "report": {
+       "providers": [
+        {
+         "kind": "claude",
+         "native_resume": "supported",
+         "session_id_source": "~/.claude/projects/-repo/*.jsonl",
+         "resume_args_template": [
+          "--resume",
+          "<session-id>"
+         ],
+         "model_flag": "--model",
+         "notes": "resume via --resume <session-id>"
+        },
+        {
+         "kind": "codex",
+         "native_resume": "unknown",
+         "session_id_source": null,
+         "resume_args_template": null,
+         "model_flag": null,
+         "notes": null
+        },
+        {
+         "kind": "opencode",
+         "native_resume": "unsupported",
+         "session_id_source": null,
+         "resume_args_template": null,
+         "model_flag": null,
+         "notes": "no native resume"
+        }
+       ],
+       "notes": [
+        "resume is never guessed"
+       ],
+       "generated_at": null
+      }
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "Hide",
+     "claude",
+     "supported",
+     "id: ~/.claude/projects/-repo/*.jsonl",
+     "resume --resume <session-id>",
+     "model flag --model",
+     "resume via --resume <session-id>",
+     "codex",
+     "unknown",
+     "opencode",
+     "unsupported",
+     "no native resume",
+     "resume is never guessed",
+     "native_resume=supported means"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "resume-loading",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": true,
+      "loading": true,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "loading resume info\u2026"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "resume-error",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": true,
+      "loading": false,
+      "error": "resume boom",
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "resume-info failed: resume boom"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "mutation-execute",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": "h-010",
+     "detail": {
+      "loading": false,
+      "error": null,
+      "report": {
+       "handoff": {
+        "id": "h-010",
+        "status": "ready",
+        "strategy": "native_resume",
+        "created_at": null,
+        "updated_at": null,
+        "transfer": {
+         "host": "local",
+         "herdr_session": "default",
+         "session_key": "k10",
+         "workspace_id": "w1",
+         "tab_id": "t1",
+         "pane_id": "w1:t1:p2",
+         "cwd": "/repo/app",
+         "provider_kind": "claude",
+         "agent_session": {
+          "agent": "claude",
+          "kind": "id",
+          "value": "sess-9"
+         },
+         "state_change_seq": 42
+        },
+        "target": {
+         "pane_id": "w1:t1:p9",
+         "workspace_id": null,
+         "provider_hint": "claude",
+         "note": "prefer pane"
+        },
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "payload": {
+         "refs": [
+          {
+           "kind": "conversation_session",
+           "plugin": null,
+           "session_key": "claude:sess-9",
+           "id": null,
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "checkpoint",
+           "plugin": null,
+           "session_key": null,
+           "id": "cp-7",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "external",
+           "plugin": null,
+           "session_key": null,
+           "id": null,
+           "target": "issue",
+           "value": "#42",
+           "label": "bug",
+           "event_refs": []
+          },
+          {
+           "kind": "handoff_record",
+           "plugin": null,
+           "session_key": null,
+           "id": "h-002",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          }
+         ],
+         "excerpt": {
+          "text": "please continue the migration",
+          "truncated": true,
+          "source": "note"
+         },
+         "requirements": [
+          "bun test",
+          "no secrets"
+         ]
+        },
+        "execution": {
+         "decided_at": null,
+         "strategy_used": "native_resume",
+         "provider_kind": "claude",
+         "decision": "resume preferred",
+         "resume_args": [
+          "--resume",
+          "sess-9"
+         ],
+         "target": {
+          "pane_id": "w1:t1:p9",
+          "workspace_id": "w1",
+          "tab_id": "t1",
+          "created": true
+         },
+         "agent": {
+          "name": "claude",
+          "kind": "cli",
+          "pane_id": "w1:t1:p9",
+          "agent_session": {
+           "agent": "claude",
+           "kind": "id",
+           "value": "sess-9"
+          },
+          "state_change_seq": 43,
+          "agent_status": "working"
+         },
+         "prompt": {
+          "delivered_at": null,
+          "chars": 1204,
+          "waited": true
+         },
+         "error": null,
+         "cleaned_up": false,
+         "observed": {
+          "agent_status": "working",
+          "pane_present": true,
+          "checked_at": null
+         },
+         "remote": {
+          "machine_id": "lab",
+          "label": "lab-box",
+          "target": "w1:t1:p9",
+          "session": "default",
+          "enabled": true,
+          "probed_at": null,
+          "server_version": "0.9.0",
+          "protocol": 1
+         },
+         "worktree": {
+          "path": "/repo/wt",
+          "branch": "handoff/x",
+          "is_linked_worktree": true,
+          "workspace_id": "w3"
+         }
+        }
+       },
+       "lineage": {
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "parent": {
+         "id": "h-001",
+         "status": "done",
+         "missing": false
+        },
+        "parent_missing": false,
+        "children": [
+         {
+          "id": "h-011",
+          "status": "pending",
+          "kind": "merge_back",
+          "created_at": null
+         }
+        ]
+       },
+       "transfer_check": {
+        "state": "ok",
+        "reason": null
+       },
+       "target_check": {
+        "state": "ok",
+        "reason": null,
+        "agent_status": "working",
+        "pane_present": true,
+        "agent_session": {
+         "agent": "claude",
+         "kind": "id",
+         "value": "sess-9"
+        },
+        "state_change_seq": 43
+       },
+       "remote_check": {
+        "state": "ok",
+        "reason": null,
+        "machine_id": "lab",
+        "label": "lab-box",
+        "target": "w1:t1:p9",
+        "session": "default",
+        "server_version": "0.9.0",
+        "protocol": 1,
+        "note": null
+       },
+       "payload_resolution": [
+        {
+         "ref": {
+          "kind": "conversation_session",
+          "plugin": null,
+          "session_key": "claude:sess-9",
+          "id": null,
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "resolved",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "checkpoint",
+          "plugin": null,
+          "session_key": null,
+          "id": "cp-7",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "missing_ref",
+         "detail": "checkpoint expired"
+        },
+        {
+         "ref": {
+          "kind": "external",
+          "plugin": null,
+          "session_key": null,
+          "id": null,
+          "target": "issue",
+          "value": "#42",
+          "label": null,
+          "event_refs": []
+         },
+         "state": "external",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "handoff_record",
+          "plugin": null,
+          "session_key": null,
+          "id": "h-002",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "error",
+         "detail": "owner plugin unreachable"
+        }
+       ],
+       "missing_refs": 1,
+       "state_file": "/state/handoffs.json",
+       "generated_at": null
+      }
+     },
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": "execute"
+    }
+   },
+   "expect": {
+    "text": [
+     "Execute handoff?",
+     "record h-010 (ready)",
+     "source: pane w1:t1:p2 \u00b7 ws w1 \u00b7 host local \u00b7 session default",
+     "provider claude",
+     "cwd /repo/app",
+     "agent_session sess-9",
+     "lineage fork \u2192 parent h-001",
+     "Target surface",
+     "auto",
+     "Provider hint (optional)",
+     "Model (optional)",
+     "Wait for agent ms (optional)",
+     "Clean up the created surface on failure",
+     "Cancel",
+     "Execute"
+    ],
+    "role": [
+     {
+      "role": "dialog",
+      "count": 1
+     }
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "mutation-delegate",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": "h-010",
+     "detail": {
+      "loading": false,
+      "error": null,
+      "report": {
+       "handoff": {
+        "id": "h-010",
+        "status": "ready",
+        "strategy": "native_resume",
+        "created_at": null,
+        "updated_at": null,
+        "transfer": {
+         "host": "local",
+         "herdr_session": "default",
+         "session_key": "k10",
+         "workspace_id": "w1",
+         "tab_id": "t1",
+         "pane_id": "w1:t1:p2",
+         "cwd": "/repo/app",
+         "provider_kind": "claude",
+         "agent_session": {
+          "agent": "claude",
+          "kind": "id",
+          "value": "sess-9"
+         },
+         "state_change_seq": 42
+        },
+        "target": {
+         "pane_id": "w1:t1:p9",
+         "workspace_id": null,
+         "provider_hint": "claude",
+         "note": "prefer pane"
+        },
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "payload": {
+         "refs": [
+          {
+           "kind": "conversation_session",
+           "plugin": null,
+           "session_key": "claude:sess-9",
+           "id": null,
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "checkpoint",
+           "plugin": null,
+           "session_key": null,
+           "id": "cp-7",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "external",
+           "plugin": null,
+           "session_key": null,
+           "id": null,
+           "target": "issue",
+           "value": "#42",
+           "label": "bug",
+           "event_refs": []
+          },
+          {
+           "kind": "handoff_record",
+           "plugin": null,
+           "session_key": null,
+           "id": "h-002",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          }
+         ],
+         "excerpt": {
+          "text": "please continue the migration",
+          "truncated": true,
+          "source": "note"
+         },
+         "requirements": [
+          "bun test",
+          "no secrets"
+         ]
+        },
+        "execution": {
+         "decided_at": null,
+         "strategy_used": "native_resume",
+         "provider_kind": "claude",
+         "decision": "resume preferred",
+         "resume_args": [
+          "--resume",
+          "sess-9"
+         ],
+         "target": {
+          "pane_id": "w1:t1:p9",
+          "workspace_id": "w1",
+          "tab_id": "t1",
+          "created": true
+         },
+         "agent": {
+          "name": "claude",
+          "kind": "cli",
+          "pane_id": "w1:t1:p9",
+          "agent_session": {
+           "agent": "claude",
+           "kind": "id",
+           "value": "sess-9"
+          },
+          "state_change_seq": 43,
+          "agent_status": "working"
+         },
+         "prompt": {
+          "delivered_at": null,
+          "chars": 1204,
+          "waited": true
+         },
+         "error": null,
+         "cleaned_up": false,
+         "observed": {
+          "agent_status": "working",
+          "pane_present": true,
+          "checked_at": null
+         },
+         "remote": {
+          "machine_id": "lab",
+          "label": "lab-box",
+          "target": "w1:t1:p9",
+          "session": "default",
+          "enabled": true,
+          "probed_at": null,
+          "server_version": "0.9.0",
+          "protocol": 1
+         },
+         "worktree": {
+          "path": "/repo/wt",
+          "branch": "handoff/x",
+          "is_linked_worktree": true,
+          "workspace_id": "w3"
+         }
+        }
+       },
+       "lineage": {
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "parent": {
+         "id": "h-001",
+         "status": "done",
+         "missing": false
+        },
+        "parent_missing": false,
+        "children": [
+         {
+          "id": "h-011",
+          "status": "pending",
+          "kind": "merge_back",
+          "created_at": null
+         }
+        ]
+       },
+       "transfer_check": {
+        "state": "ok",
+        "reason": null
+       },
+       "target_check": {
+        "state": "ok",
+        "reason": null,
+        "agent_status": "working",
+        "pane_present": true,
+        "agent_session": {
+         "agent": "claude",
+         "kind": "id",
+         "value": "sess-9"
+        },
+        "state_change_seq": 43
+       },
+       "remote_check": {
+        "state": "ok",
+        "reason": null,
+        "machine_id": "lab",
+        "label": "lab-box",
+        "target": "w1:t1:p9",
+        "session": "default",
+        "server_version": "0.9.0",
+        "protocol": 1,
+        "note": null
+       },
+       "payload_resolution": [
+        {
+         "ref": {
+          "kind": "conversation_session",
+          "plugin": null,
+          "session_key": "claude:sess-9",
+          "id": null,
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "resolved",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "checkpoint",
+          "plugin": null,
+          "session_key": null,
+          "id": "cp-7",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "missing_ref",
+         "detail": "checkpoint expired"
+        },
+        {
+         "ref": {
+          "kind": "external",
+          "plugin": null,
+          "session_key": null,
+          "id": null,
+          "target": "issue",
+          "value": "#42",
+          "label": null,
+          "event_refs": []
+         },
+         "state": "external",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "handoff_record",
+          "plugin": null,
+          "session_key": null,
+          "id": "h-002",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "error",
+         "detail": "owner plugin unreachable"
+        }
+       ],
+       "missing_refs": 1,
+       "state_file": "/state/handoffs.json",
+       "generated_at": null
+      }
+     },
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": "delegate"
+    }
+   },
+   "expect": {
+    "text": [
+     "Delegate from handoff?",
+     "Strategy",
+     "inherit",
+     "Task / note for the child (optional)",
+     "Link note (optional)",
+     "Record intent only",
+     "Cancel",
+     "Delegate"
+    ],
+    "role": [
+     {
+      "role": "dialog",
+      "count": 1
+     }
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "mutation-merge-back",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": "h-020",
+     "detail": {
+      "loading": false,
+      "error": null,
+      "report": {
+       "handoff": {
+        "id": "h-020",
+        "status": "pending",
+        "strategy": null,
+        "created_at": null,
+        "updated_at": null,
+        "transfer": null,
+        "target": null,
+        "relationship": null,
+        "payload": {
+         "refs": [],
+         "excerpt": null,
+         "requirements": []
+        },
+        "execution": null
+       },
+       "lineage": null,
+       "transfer_check": {
+        "state": "unchecked",
+        "reason": "snapshot_unavailable"
+       },
+       "target_check": null,
+       "remote_check": null,
+       "payload_resolution": null,
+       "missing_refs": null,
+       "state_file": null,
+       "generated_at": null
+      }
+     },
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": "merge-back"
+    }
+   },
+   "expect": {
+    "text": [
+     "Merge result back?",
+     "Result summary for the parent (optional)",
+     "Link note (optional)",
+     "Wait for agent ms (optional)",
+     "Record intent only",
+     "Cancel",
+     "Merge back"
+    ],
+    "role": [
+     {
+      "role": "dialog",
+      "count": 1
+     }
+    ],
+    "absent_text": [
+     "Target surface",
+     "Clean up the created surface"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "mutations-gated",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info"
+      ],
+      "mutationCommands": [],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": "h-010",
+     "detail": {
+      "loading": false,
+      "error": null,
+      "report": {
+       "handoff": {
+        "id": "h-010",
+        "status": "ready",
+        "strategy": "native_resume",
+        "created_at": null,
+        "updated_at": null,
+        "transfer": {
+         "host": "local",
+         "herdr_session": "default",
+         "session_key": "k10",
+         "workspace_id": "w1",
+         "tab_id": "t1",
+         "pane_id": "w1:t1:p2",
+         "cwd": "/repo/app",
+         "provider_kind": "claude",
+         "agent_session": {
+          "agent": "claude",
+          "kind": "id",
+          "value": "sess-9"
+         },
+         "state_change_seq": 42
+        },
+        "target": {
+         "pane_id": "w1:t1:p9",
+         "workspace_id": null,
+         "provider_hint": "claude",
+         "note": "prefer pane"
+        },
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "payload": {
+         "refs": [
+          {
+           "kind": "conversation_session",
+           "plugin": null,
+           "session_key": "claude:sess-9",
+           "id": null,
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "checkpoint",
+           "plugin": null,
+           "session_key": null,
+           "id": "cp-7",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "external",
+           "plugin": null,
+           "session_key": null,
+           "id": null,
+           "target": "issue",
+           "value": "#42",
+           "label": "bug",
+           "event_refs": []
+          },
+          {
+           "kind": "handoff_record",
+           "plugin": null,
+           "session_key": null,
+           "id": "h-002",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          }
+         ],
+         "excerpt": {
+          "text": "please continue the migration",
+          "truncated": true,
+          "source": "note"
+         },
+         "requirements": [
+          "bun test",
+          "no secrets"
+         ]
+        },
+        "execution": {
+         "decided_at": null,
+         "strategy_used": "native_resume",
+         "provider_kind": "claude",
+         "decision": "resume preferred",
+         "resume_args": [
+          "--resume",
+          "sess-9"
+         ],
+         "target": {
+          "pane_id": "w1:t1:p9",
+          "workspace_id": "w1",
+          "tab_id": "t1",
+          "created": true
+         },
+         "agent": {
+          "name": "claude",
+          "kind": "cli",
+          "pane_id": "w1:t1:p9",
+          "agent_session": {
+           "agent": "claude",
+           "kind": "id",
+           "value": "sess-9"
+          },
+          "state_change_seq": 43,
+          "agent_status": "working"
+         },
+         "prompt": {
+          "delivered_at": null,
+          "chars": 1204,
+          "waited": true
+         },
+         "error": null,
+         "cleaned_up": false,
+         "observed": {
+          "agent_status": "working",
+          "pane_present": true,
+          "checked_at": null
+         },
+         "remote": {
+          "machine_id": "lab",
+          "label": "lab-box",
+          "target": "w1:t1:p9",
+          "session": "default",
+          "enabled": true,
+          "probed_at": null,
+          "server_version": "0.9.0",
+          "protocol": 1
+         },
+         "worktree": {
+          "path": "/repo/wt",
+          "branch": "handoff/x",
+          "is_linked_worktree": true,
+          "workspace_id": "w3"
+         }
+        }
+       },
+       "lineage": {
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "parent": {
+         "id": "h-001",
+         "status": "done",
+         "missing": false
+        },
+        "parent_missing": false,
+        "children": [
+         {
+          "id": "h-011",
+          "status": "pending",
+          "kind": "merge_back",
+          "created_at": null
+         }
+        ]
+       },
+       "transfer_check": {
+        "state": "ok",
+        "reason": null
+       },
+       "target_check": {
+        "state": "ok",
+        "reason": null,
+        "agent_status": "working",
+        "pane_present": true,
+        "agent_session": {
+         "agent": "claude",
+         "kind": "id",
+         "value": "sess-9"
+        },
+        "state_change_seq": 43
+       },
+       "remote_check": {
+        "state": "ok",
+        "reason": null,
+        "machine_id": "lab",
+        "label": "lab-box",
+        "target": "w1:t1:p9",
+        "session": "default",
+        "server_version": "0.9.0",
+        "protocol": 1,
+        "note": null
+       },
+       "payload_resolution": [
+        {
+         "ref": {
+          "kind": "conversation_session",
+          "plugin": null,
+          "session_key": "claude:sess-9",
+          "id": null,
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "resolved",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "checkpoint",
+          "plugin": null,
+          "session_key": null,
+          "id": "cp-7",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "missing_ref",
+         "detail": "checkpoint expired"
+        },
+        {
+         "ref": {
+          "kind": "external",
+          "plugin": null,
+          "session_key": null,
+          "id": null,
+          "target": "issue",
+          "value": "#42",
+          "label": null,
+          "event_refs": []
+         },
+         "state": "external",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "handoff_record",
+          "plugin": null,
+          "session_key": null,
+          "id": "h-002",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "error",
+         "detail": "owner plugin unreachable"
+        }
+       ],
+       "missing_refs": 1,
+       "state_file": "/state/handoffs.json",
+       "generated_at": null
+      }
+     },
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "absent_text": [
+     "Execute",
+     "Delegate",
+     "Merge back"
+    ],
+    "text": [
+     "contract herdr-plugins.handoff/v1 v0.9.0"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "mutations-legacy-cap",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [],
+      "hasMutationCommands": false,
+      "execution": null
+     },
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": "h-010",
+     "detail": {
+      "loading": false,
+      "error": null,
+      "report": {
+       "handoff": {
+        "id": "h-010",
+        "status": "ready",
+        "strategy": "native_resume",
+        "created_at": null,
+        "updated_at": null,
+        "transfer": {
+         "host": "local",
+         "herdr_session": "default",
+         "session_key": "k10",
+         "workspace_id": "w1",
+         "tab_id": "t1",
+         "pane_id": "w1:t1:p2",
+         "cwd": "/repo/app",
+         "provider_kind": "claude",
+         "agent_session": {
+          "agent": "claude",
+          "kind": "id",
+          "value": "sess-9"
+         },
+         "state_change_seq": 42
+        },
+        "target": {
+         "pane_id": "w1:t1:p9",
+         "workspace_id": null,
+         "provider_hint": "claude",
+         "note": "prefer pane"
+        },
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "payload": {
+         "refs": [
+          {
+           "kind": "conversation_session",
+           "plugin": null,
+           "session_key": "claude:sess-9",
+           "id": null,
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "checkpoint",
+           "plugin": null,
+           "session_key": null,
+           "id": "cp-7",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          },
+          {
+           "kind": "external",
+           "plugin": null,
+           "session_key": null,
+           "id": null,
+           "target": "issue",
+           "value": "#42",
+           "label": "bug",
+           "event_refs": []
+          },
+          {
+           "kind": "handoff_record",
+           "plugin": null,
+           "session_key": null,
+           "id": "h-002",
+           "target": null,
+           "value": null,
+           "label": null,
+           "event_refs": []
+          }
+         ],
+         "excerpt": {
+          "text": "please continue the migration",
+          "truncated": true,
+          "source": "note"
+         },
+         "requirements": [
+          "bun test",
+          "no secrets"
+         ]
+        },
+        "execution": {
+         "decided_at": null,
+         "strategy_used": "native_resume",
+         "provider_kind": "claude",
+         "decision": "resume preferred",
+         "resume_args": [
+          "--resume",
+          "sess-9"
+         ],
+         "target": {
+          "pane_id": "w1:t1:p9",
+          "workspace_id": "w1",
+          "tab_id": "t1",
+          "created": true
+         },
+         "agent": {
+          "name": "claude",
+          "kind": "cli",
+          "pane_id": "w1:t1:p9",
+          "agent_session": {
+           "agent": "claude",
+           "kind": "id",
+           "value": "sess-9"
+          },
+          "state_change_seq": 43,
+          "agent_status": "working"
+         },
+         "prompt": {
+          "delivered_at": null,
+          "chars": 1204,
+          "waited": true
+         },
+         "error": null,
+         "cleaned_up": false,
+         "observed": {
+          "agent_status": "working",
+          "pane_present": true,
+          "checked_at": null
+         },
+         "remote": {
+          "machine_id": "lab",
+          "label": "lab-box",
+          "target": "w1:t1:p9",
+          "session": "default",
+          "enabled": true,
+          "probed_at": null,
+          "server_version": "0.9.0",
+          "protocol": 1
+         },
+         "worktree": {
+          "path": "/repo/wt",
+          "branch": "handoff/x",
+          "is_linked_worktree": true,
+          "workspace_id": "w3"
+         }
+        }
+       },
+       "lineage": {
+        "relationship": {
+         "kind": "fork",
+         "parent_id": "h-001",
+         "note": "continued work"
+        },
+        "parent": {
+         "id": "h-001",
+         "status": "done",
+         "missing": false
+        },
+        "parent_missing": false,
+        "children": [
+         {
+          "id": "h-011",
+          "status": "pending",
+          "kind": "merge_back",
+          "created_at": null
+         }
+        ]
+       },
+       "transfer_check": {
+        "state": "ok",
+        "reason": null
+       },
+       "target_check": {
+        "state": "ok",
+        "reason": null,
+        "agent_status": "working",
+        "pane_present": true,
+        "agent_session": {
+         "agent": "claude",
+         "kind": "id",
+         "value": "sess-9"
+        },
+        "state_change_seq": 43
+       },
+       "remote_check": {
+        "state": "ok",
+        "reason": null,
+        "machine_id": "lab",
+        "label": "lab-box",
+        "target": "w1:t1:p9",
+        "session": "default",
+        "server_version": "0.9.0",
+        "protocol": 1,
+        "note": null
+       },
+       "payload_resolution": [
+        {
+         "ref": {
+          "kind": "conversation_session",
+          "plugin": null,
+          "session_key": "claude:sess-9",
+          "id": null,
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "resolved",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "checkpoint",
+          "plugin": null,
+          "session_key": null,
+          "id": "cp-7",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "missing_ref",
+         "detail": "checkpoint expired"
+        },
+        {
+         "ref": {
+          "kind": "external",
+          "plugin": null,
+          "session_key": null,
+          "id": null,
+          "target": "issue",
+          "value": "#42",
+          "label": null,
+          "event_refs": []
+         },
+         "state": "external",
+         "detail": null
+        },
+        {
+         "ref": {
+          "kind": "handoff_record",
+          "plugin": null,
+          "session_key": null,
+          "id": "h-002",
+          "target": null,
+          "value": null,
+          "label": null,
+          "event_refs": []
+         },
+         "state": "error",
+         "detail": "owner plugin unreachable"
+        }
+       ],
+       "missing_refs": 1,
+       "state_file": "/state/handoffs.json",
+       "generated_at": null
+      }
+     },
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "Execute",
+     "Delegate",
+     "Merge back"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "probing",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": null,
+     "refreshing": false,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "absent_text": [
+     "contract herdr-plugins.handoff/v1"
+    ]
+   },
+   "actions": []
+  },
+  {
+   "id": "refreshing",
+   "root": {
+    "component": "src/components/plugins/agents/HandoffsSurface.tsx#HandoffsSurfaceFixture",
+    "props": {
+     "machine": "local",
+     "state": {
+      "status": {
+       "kind": "ready",
+       "contract": "herdr-plugins.handoff/v1",
+       "version": "0.9.0"
+      },
+      "list": null,
+      "listError": null
+     },
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.handoff/v1",
+      "version": "0.9.0",
+      "commands": [
+       "capability",
+       "list",
+       "status",
+       "resume-info",
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "mutationCommands": [
+       "execute",
+       "delegate",
+       "merge-back"
+      ],
+      "hasMutationCommands": true,
+      "execution": "same_host_and_remote_saved_machines"
+     },
+     "refreshing": true,
+     "statusFilter": "all",
+     "filtered": null,
+     "selectedId": null,
+     "detail": null,
+     "resume": {
+      "open": false,
+      "loading": false,
+      "error": null,
+      "report": null
+     },
+     "mutationAction": null
+    }
+   },
+   "expect": {
+    "text": [
+     "Refresh"
+    ]
+   },
+   "actions": []
+  }
+ ]
+}

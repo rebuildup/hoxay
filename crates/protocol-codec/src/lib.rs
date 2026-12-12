@@ -136,7 +136,7 @@ fn opt_num_ok(v: Option<&Value>) -> bool {
 /// f64 view so `5` and `5.0` agree with `JSON.parse` on the TS side.
 fn is_non_neg_safe_int(v: &Value) -> bool {
     v.as_f64()
-        .is_some_and(|f| f.fract() == 0.0 && f >= 0.0 && f <= 9_007_199_254_740_991.0)
+        .is_some_and(|f| f.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(&f))
 }
 
 fn opt_non_neg_safe_int(v: Option<&Value>) -> bool {
@@ -320,6 +320,12 @@ pub fn is_client_frame(value: &Value) -> bool {
         }
         Some("plugin_list") => {
             matches!(frame.get("id"), Some(Value::String(_))) && machine_ok(frame)
+        }
+        Some("plugin_cancel") => {
+            // #1102: cancel is keyed by the request id alone — the hub
+            // registry maps id → (machine, flag), so no machine field
+            // is required or consulted.
+            matches!(frame.get("id"), Some(Value::String(_)))
         }
         Some("plugin_call") => {
             matches!(frame.get("id"), Some(Value::String(_)))
@@ -987,6 +993,11 @@ pub enum ClientFrame {
         id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         machine: Option<String>,
+        #[serde(flatten)]
+        extra: JsonMap,
+    },
+    PluginCancel {
+        id: String,
         #[serde(flatten)]
         extra: JsonMap,
     },

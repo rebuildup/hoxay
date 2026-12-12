@@ -1,0 +1,129 @@
+{
+ "format": "hoxay/tui-parity-terminal-probes",
+ "version": 1,
+ "git_sha": "c9621433f7292fa966cf9b302038fcb817b4842c",
+ "recorded_at": "2026-12-01T04:52:55.051Z",
+ "side": "native",
+ "session": "f014dbg3",
+ "paneId": "w5:p1",
+ "workspaceId": "w5",
+ "observations": [
+  {
+   "probe": "P4",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "server=true clientText=true fg#ff0000=true bg#00ff00=true boldBlue=true",
+   "detail": {
+    "paneId": "w5:p1",
+    "serverSample": "N\\033[0m \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\n\"; exec cat | tee /tmp/hoxay-p8-f014dbg3.txt'\nrebui@mac ~ % sh -c 'printf \"\\033[38;2;255;0;0mTC-RED\\033[0m \\033[48;2;0;255;0mTC-GREEN\\033[0m \\033[1;38;2;0;0;255mTC-B\nOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxay-p8-f014dbg3.txt'\nTC-RED TC-GREEN TC-BOLDBG\n",
+    "styledSample": "[{\"y\":0,\"runs\":[{\"x\":0,\"text\":\"sh -c 'printf \\\"\\\\033[38;2;255;0;0mTC-RED\\\\033[0m \\\\033[48;2;0;255;0mTC-GREEN\\\\033[0m \\\\033[1;38;2;0;0;255mTC-B\",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":1,\"runs\":[{\"x\":0,\"text\":\"\\\"; exec cat | tee /tmp/hoxay-p8-f014dbg3.txt'                                                            \",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":2,\"runs\":[{\"x\":0,\"text\":\"rebui@mac ~ % sh -c 'printf \\\"\\\\033[38;2;255;0;0mTC-RED\\\\033[0m \\\\033[48;2;0;255;0mTC-GREEN\\\\033[0m \\\\033[1;38;\",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":3,\"runs\":[{\"x\":0,\"text\":\"OLDBG\\\\033[0m\\\\n\\\"; exec cat | tee /tmp/hoxay-p8-f014dbg3.txt'                                              \",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":4,\"runs\":[{\"x\":0,\"text\":\"TC-RED\",\"fg\":\"#ff0000\",\"bg\":null,\"flags\":0},{\"x\":6,\"text\":\" \",\"fg\":null,\""
+   }
+  },
+  {
+   "probe": "P3",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "serverEcho=true clientShows=true deliverMs=38",
+   "detail": {
+    "sent": "こんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ\t後",
+    "serverTail": "RED\\033[0m \\033[48;2;0;255;0mTC-GREEN\\033[0m\n \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxay-p8-f014dbg3.\ntxt'\nrebui@mac ~ % sh -c 'printf \"\\033[38;2;255;0;0mTC-RED\\033[0m \\033[48;2;0;255;0mT\nC-GREEN\\033[0m \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxa\ny-p8-f014dbg3.txt'\nTC-RED TC-GREEN TC-BOLDBG\nこんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ   後\nこんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ   後\n",
+    "clientSample": "                                                                                  \n                                                                                                         \n                                                                                                         \n                                                                                                         "
+   }
+  },
+  {
+   "probe": "P8",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "bytes=88800 sendMs=55 captureLines=1200/1200 captureRange=0..1199 scrollbackLines=989 scrollbackRange=234..1199 clientAlive=true",
+   "detail": {
+    "payloadBytes": 88800,
+    "sendMs": 55,
+    "capturePath": "/tmp/hoxay-p8-f014dbg3.txt",
+    "serverTail": "xxx\nP8-LINE-1196 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-1197 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-1198 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-1199 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+   }
+  },
+  {
+   "probe": "P1",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "nvimUp=true clientShows=true paneB=w5:p2",
+   "detail": {
+    "paneId": "w5:p1",
+    "paneB": "w5:p2",
+    "serverSample": "       1 ↲\n     2   ↲\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n N  /private/tmp/hoxay-p1-f014dbg3.txt[+]                     󰦪 text  2|2│ 1|0\n",
+    "clientSample": "                                                                                  \n                                                                                                         \n                                                                                                         \n                                                                                                         ",
+    "fgProc": "{\"id\":\"cli:pane:process_info\",\"result\":{\"process_info\":{\"foreground_process_group_id\":67565,\"foreground_processes\":[{\"argv\":[\"nvim\",\"/tmp/hoxay-p1-f014dbg3.txt\"],\"argv0\":\"nvim\",\"cmdline\":\"nvim /tmp/ho"
+   }
+  },
+  {
+   "probe": "P2",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "insertShown=true escapeToNormal=true",
+   "detail": {
+    "paneId": "w5:p1",
+    "fgProc": "{\"id\":\"cli:pane:process_info\",\"result\":{\"process_info\":{\"foreground_process_group_id\":67565,\"foreground_processes\":[{\"argv\":[\"nvim\",\"/tmp/hoxay-p1-f014dbg3.txt\"],\"argv0\":\"nvim\",\"cmdline\":\"nvim /tmp/ho"
+   }
+  },
+  {
+   "probe": "P7",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "resizeDir=right nvimAliveAfter=true",
+   "detail": {
+    "paneId": "w5:p1",
+    "paneB": "w5:p2",
+    "fgProc": "{\"id\":\"cli:pane:process_info\",\"result\":{\"process_info\":{\"foreground_process_group_id\":67565,\"foreground_processes\":[{\"argv\":[\"nvim\",\"/tmp/hoxay-p1-f014dbg3.txt\"],\"argv0\":\"nvim\",\"cmdline\":\"nvim /tmp/ho"
+   }
+  },
+  {
+   "probe": "P6",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "serverIsolated=true clientIsolation={\"aHasMarker\":true,\"aHasOwn\":true,\"aHasB\":false,\"bHasOwn\":true,\"bHasA\":false} focusA=true focusB=true",
+   "detail": {
+    "paneA": "w5:p1",
+    "paneB": "w5:p2",
+    "focusStates": {
+     "marker-shell": {
+      "focused_terminals": [
+       "local:w5:p1"
+      ],
+      "canvas_focused_pane": "w5:p1",
+      "pending_refocus": false
+     },
+     "focusB": {
+      "focused_terminals": [
+       "local:w5:p2"
+      ],
+      "canvas_focused_pane": "w5:p1",
+      "pending_refocus": false
+     },
+     "preBBB": {
+      "focused_terminals": [
+       "local:w5:p2"
+      ],
+      "canvas_focused_pane": "w5:p2",
+      "pending_refocus": false
+     },
+     "focusA": {
+      "focused_terminals": [
+       "local:w5:p1"
+      ],
+      "canvas_focused_pane": "w5:p2",
+      "pending_refocus": false
+     },
+     "preAAA": {
+      "focused_terminals": [
+       "local:w5:p1"
+      ],
+      "canvas_focused_pane": "w5:p1",
+      "pending_refocus": false
+     }
+    },
+    "readATail": "LINE-1199 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n\n\n\n^C\nrebui@mac ~ % nvim /tmp/hoxay-p1-f014dbg3.txt\nrebui@mac ~ % printf '\\033[31mISO-A-7f3c9e\\033[0m\\n'\nISO-A-7f3c9e\n\n\n\nrebui@mac ~ %\nrebui@mac ~ % AAA-P6-INPUT\n\nzsh: command not found: AAA-P6-INPUT\nrebui@mac ~ %\nrebui@mac ~ %\n",
+    "readBTail": "rebui@mac ~ % exec cat\nBBB-P6-INPUT\nBBB-P6-INPUT\n"
+   }
+  }
+ ]
+}

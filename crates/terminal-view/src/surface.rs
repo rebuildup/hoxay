@@ -19,7 +19,8 @@ use terminal_render::history::{HistoryReadFormat, TerminalHistoryPage};
 use terminal_render::memory_host::MemoryHost;
 use terminal_render::viewport::HostScrollInfo as ViewportScrollInfo;
 use terminal_render::{
-    data_plane::ContentGeometry, GhosttyScene, GhosttySceneOptions, TextMetrics,
+    data_plane::ContentGeometry, GhosttyScene, GhosttySceneOptions, SceneBackgroundImage,
+    TextMetrics,
 };
 use terminal_surface::{
     CoreResult, HostScrollInfo, KeyInput, MeasureInput, PointerInput, SessionProvider,
@@ -43,7 +44,7 @@ impl<M: TextMetrics> SessionProvider for SceneProvider<M> {
     }
 }
 
-/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/theme.ts`
+/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/prefs/theme.ts`
 /// (the xterm.js hues the TS surface falls back to without Ghostty
 /// sync). Dark-background tuned, same as the TS default.
 const DEFAULT_ANSI: [&str; 16] = [
@@ -78,19 +79,33 @@ impl Default for SurfaceConfig {
                 cursor: "#ffcc00".into(),
                 cursor_text: None,
                 // The xterm.js default hues — `FALLBACK_ANSI` in
-                // src/lib/theme.ts — so a host that never sets colors
+                // src/lib/prefs/theme.ts — so a host that never sets colors
                 // still gets a real 16-color ramp, not 16 blacks
                 // (issue #644). Palette-driven hosts override via
                 // `SurfaceConfig::colors` / `set_colors`.
                 ansi: DEFAULT_ANSI.iter().map(|c| c.to_string()).collect(),
             },
-            font_family: "monospace".into(),
+            font_family: terminal_surface::default_font_family().into(),
             font_size: 12.0,
             line_height: None,
             read_only: false,
             has_on_mouse: false,
             has_on_wheel: false,
             terminal_id: "terminal".into(),
+        }
+    }
+}
+
+impl From<&SurfaceConfig> for terminal_surface::SurfaceParams {
+    fn from(config: &SurfaceConfig) -> Self {
+        Self {
+            colors: config.colors.clone(),
+            font_family: config.font_family.clone(),
+            font_size: config.font_size,
+            line_height: config.line_height,
+            read_only: config.read_only,
+            has_on_mouse: config.has_on_mouse,
+            has_on_wheel: config.has_on_wheel,
         }
     }
 }
@@ -157,16 +172,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         let provider = SceneProvider {
             scene: Arc::clone(&scene),
         };
-        let core = SurfaceCore::new(
-            provider,
-            config.colors.clone(),
-            config.font_family.clone(),
-            config.font_size,
-            config.line_height,
-            config.read_only,
-            config.has_on_mouse,
-            config.has_on_wheel,
-        );
+        let core = SurfaceCore::new(provider, terminal_surface::SurfaceParams::from(&config));
         Ok(Self {
             scene,
             core,
@@ -208,7 +214,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
                 self.last_metrics = Some(metrics.clone());
                 self.grid_cols = metrics.cols;
                 self.frame_cache
-                    .set_cell_metrics(metrics.cell_h, metrics.cols);
+                    .set_cell_metrics(metrics.cell_h, metrics.cell_w, metrics.cols);
             }
         }
         let mut fx = Vec::new();
@@ -284,6 +290,18 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         };
         let _ = scene.collect();
         scene.visible_text()
+    }
+
+    /// Styled visible rows — the same cache `visible_text` reads, but
+    /// each run keeps resolved colours/flags for parity probes that
+    /// verify truecolor, not just glyphs (issue #640).
+    pub fn visible_runs(&mut self) -> Vec<(u16, Vec<terminal_core::GhosttyRun>)> {
+        let mut scene = match self.scene.lock() {
+            Ok(g) => g,
+            Err(_) => return Vec::new(),
+        };
+        let _ = scene.collect();
+        scene.visible_runs()
     }
 
     /// One painted frame: advance the selection fx, run the core tick
@@ -475,6 +493,26 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
     pub fn set_background_opacity(&mut self, alpha: f64) -> Result<(), String> {
         let r = self.core.set_background_opacity(alpha);
         self.apply(r)
+    }
+
+    /// `background-image` placement spec — the TS `setBackgroundImage`
+    /// bypasses the core and hits the renderer directly (issue #807);
+    /// the decoded pixels arrive separately through
+    /// [`Self::images`] (`GpuiImageResolver::set_background`). `None`
+    /// clears the image and falls back to the plain background.
+    pub fn set_background_image(
+        &mut self,
+        spec: Option<SceneBackgroundImage>,
+    ) -> Result<(), String> {
+        {
+            let mut scene = self
+                .scene
+                .lock()
+                .map_err(|_| "scene mutex poisoned".to_string())?;
+            scene.set_background_image(spec);
+        }
+        self.pending_actions.push(HostAction::ScheduleFrame);
+        Ok(())
     }
 
     pub fn set_read_only(&mut self, read_only: bool) -> Result<(), String> {
@@ -790,7 +828,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
 
     /// Register this surface with the [`MemoryHost`]: session byte probe
     /// + scene shedder (the `scene_probe`/`scene_shedder` helpers over
-    /// the shared scene) + decoded-image shedder.
+    ///   the shared scene) + decoded-image shedder.
     pub fn register_memory(&self, host: &mut MemoryHost, id: impl Into<String>) {
         let id = id.into();
         host.register_probe(

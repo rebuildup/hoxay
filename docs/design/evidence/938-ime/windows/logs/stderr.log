@@ -1,0 +1,474 @@
+{"stage":"startup.app_init","ms":0}
+{"stage":"startup.window_open","ms":5}
+cpui: event loop running at 0.3 ms
+cpui: window created at 26.2 ms
+cpui: renderer created at 63.4 ms
+cpui: accessibility attached at 83.3 ms
+cpui: first frame started at 96.9 ms
+{"stage":"startup.view_firstFrame","ms":124}
+{"stage":"startup.window_scale=1","ms":128}
+{"stage":"startup.bridge_hostStart","ms":133}
+{"stage":"startup.bridge_hubStart","ms":138}
+{"stage":"startup.bridge_hubStartDone","ms":143}
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: frame drawn=true damaged=1367184 repaint=false
+cpui: first frame drawn at 155.1 ms
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: window shown at 190.8 ms
+cpui: ime allowed=false
+cpui: event Resized
+cpui: event Resized
+cpui: event KeyboardInput
+cpui: event Focused true
+cpui: event Resized
+cpui: event CursorEntered
+cpui: event CursorMoved
+cpui: frame drawn=true damaged=0 repaint=false
+cpui: frame drawn=true damaged=0 repaint=false
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: frame drawn=true damaged=0 repaint=false
+cpui: frame drawn=true damaged=0 repaint=false
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+{"stage":"startup.bridge_ready","ms":387}
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] session.handle_frame SubscribeTerminal pane=w1:p1 cols=Some(Number(80)) rows=Some(Number(24)) takeover=Some(false) writable=Some(false)
+[trace] attach.subscribe_terminal pane=w1:p1 cols=80 rows=24 writable=false
+[trace] attach.ensure_terminal -> open pane=w1:p1
+[trace] attach.dispatch_open pane=w1:p1 terminal=term_66203e2ce2c361 cols=80 rows=24 writable=false
+[trace] link.open_terminal_link terminal=term_66203e2ce2c361 cols=80 rows=24 writable=false
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr-client.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr-client.sock
+[trace] link.connect ok terminal=term_66203e2ce2c361
+[trace] link.writer_start
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=11
+[trace] link.hello_send ok=true
+[trace] link.tx_done len=11
+[trace] link.rx_data welcomed=false len=4 terminal=term_66203e2ce2c361
+[trace] link.rx_data welcomed=false len=4 terminal=term_66203e2ce2c361
+[trace] link.welcome terminal=term_66203e2ce2c361 ansi=true error=None
+[trace] link.attach_mode_sent terminal=term_66203e2ce2c361 writable=false
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=25
+[trace] link.tx_done len=25
+[trace] link.rx_data welcomed=true len=2285 terminal=term_66203e2ce2c361
+[trace] link.first_terminal_event terminal=term_66203e2ce2c361
+cpui: frame drawn=true damaged=13932617 repaint=false
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=10
+[trace] link.tx_done len=10
+[trace] link.rx_data welcomed=true len=11067 terminal=term_66203e2ce2c361
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: frame drawn=true damaged=1029210 repaint=false
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: frame drawn=true damaged=1029210 repaint=false
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event CursorMoved
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event MouseInput
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=5
+[trace] link.tx_done len=5
+[trace] attach.dispatch_open pane=w1:p1 terminal=term_66203e2ce2c361 cols=80 rows=24 writable=true
+[trace] link.rx_data welcomed=true len=15 terminal=term_66203e2ce2c361
+[trace] link.writer_got_cmd
+[trace] link.open_terminal_link terminal=term_66203e2ce2c361 cols=80 rows=24 writable=true
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr-client.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr-client.sock
+[trace] link.connect ok terminal=term_66203e2ce2c361
+[trace] link.writer_start
+[trace] link.hello_send ok=true
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=11
+[trace] link.tx_done len=11
+[trace] link.rx_data welcomed=false len=4 terminal=term_66203e2ce2c361
+[trace] link.rx_data welcomed=false len=4 terminal=term_66203e2ce2c361
+[trace] link.welcome terminal=term_66203e2ce2c361 ansi=true error=None
+[trace] link.attach_mode_sent terminal=term_66203e2ce2c361 writable=true
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=26
+[trace] link.tx_done len=26
+[trace] link.rx_data welcomed=true len=7 terminal=term_66203e2ce2c361
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=13
+[trace] link.rx_data welcomed=true len=7 terminal=term_66203e2ce2c361
+[trace] link.tx_done len=13
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: ime allowed=true
+[trace] link.rx_data welcomed=true len=2285 terminal=term_66203e2ce2c361
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: event MouseInput
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=13
+[trace] link.tx_done len=13
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+[trace] pipe.CreateFileW begin \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+[trace] pipe.CreateFileW ok \\.\pipe\C:\Users\rebui\AppData\Roaming\herdr\sessions\hox938ime\herdr.sock
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=7
+[trace] link.tx_done len=7
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+[trace] link.rx_data welcomed=true len=74 terminal=term_66203e2ce2c361
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event ModifiersChanged
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event ModifiersChanged
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime enabled
+cpui: event Ime
+cpui: ime preedit "k" cursor=Some((1, 1))
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "" cursor=None
+cpui: event Ime
+cpui: ime preedit "" cursor=None
+cpui: event Ime
+cpui: ime commit ""
+cpui: event Ime
+cpui: ime disabled
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime enabled
+cpui: event Ime
+cpui: ime preedit "k" cursor=Some((1, 1))
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "こ" cursor=Some((3, 3))
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "こn" cursor=Some((4, 4))
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "こん" cursor=Some((6, 6))
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "こんい" cursor=Some((9, 9))
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "こんいt" cursor=Some((10, 10))
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "こんいち" cursor=Some((12, 12))
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "こんいちh" cursor=Some((13, 13))
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "こんいちは" cursor=Some((15, 15))
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime preedit "" cursor=None
+cpui: event Ime
+cpui: ime commit "こんいちは"
+cpui: event Ime
+cpui: ime disabled
+[trace] link.writer_got_cmd
+[trace] link.tx_frame len=21
+[trace] link.tx_done len=21
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+[trace] link.rx_data welcomed=true len=116 terminal=term_66203e2ce2c361
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: frame drawn=true damaged=1029210 repaint=false
+[trace] link.rx_data welcomed=true len=52 terminal=term_66203e2ce2c361
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false

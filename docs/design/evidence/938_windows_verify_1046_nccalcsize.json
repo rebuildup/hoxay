@@ -1,0 +1,85 @@
+{
+    "checks":  [
+                   {
+                       "name":  "launch",
+                       "ok":  true,
+                       "detail":  "pid=23876 exe=C:\\cpui-verify\\hoxay-cpui.exe"
+                   },
+                   {
+                       "name":  "startup_marks",
+                       "ok":  true,
+                       "detail":  "marks=[app_init,window_open,view_firstFrame,window_scale=1,bridge_hostStart,bridge_hubStart,bridge_hubStartDone,bridge_ready]"
+                   },
+                   {
+                       "name":  "window_scale",
+                       "ok":  true,
+                       "detail":  "{\"stage\":\"startup.window_scale=1\",\"ms\":261}"
+                   },
+                   {
+                       "name":  "process_alive",
+                       "ok":  true,
+                       "detail":  "pid=23876"
+                   },
+                   {
+                       "name":  "window_handle",
+                       "ok":  true,
+                       "detail":  "hwnd=1378636"
+                   },
+                   {
+                       "name":  "no_caption_inset",
+                       "ok":  true,
+                       "detail":  "clientOrigin=(156,156) windowOrigin=(156,156) style=0x16CF0000"
+                   },
+                   {
+                       "name":  "thick_frame_kept",
+                       "ok":  true,
+                       "detail":  "style=0x16CF0000"
+                   },
+                   {
+                       "name":  "minmax_sysmenu",
+                       "ok":  true,
+                       "detail":  "style=0x16CF0000"
+                   },
+                   {
+                       "name":  "dwm_immersive_dark",
+                       "ok":  true,
+                       "detail":  "attr20=1 hr=0x00000000"
+                   },
+                   {
+                       "name":  "caption_maximize",
+                       "ok":  true,
+                       "detail":  "IsZoomed=True after click at 1534,182"
+                   },
+                   {
+                       "name":  "caption_restore",
+                       "ok":  true,
+                       "detail":  "IsZoomed=False settled=True after click at 1842,26 clientRect=(0,0 1920x1080)"
+                   },
+                   {
+                       "name":  "caption_minimize",
+                       "ok":  true,
+                       "detail":  "IsIconic=True"
+                   },
+                   {
+                       "name":  "drag_region_move",
+                       "ok":  true,
+                       "detail":  "moved from press (286,182): {156,156} -\u003e {276,236}"
+                   }
+               ],
+    "notes":  [
+                  "dwm caption_color=0x00000000 text_color=0x00000000",
+                  "window rect: 156,156 1456x939",
+                  "drag probe rect: 156,156 1456x939",
+                  "drag probe points: 286,476,584"
+              ],
+    "stage":  [
+                  "app_init",
+                  "window_open",
+                  "view_firstFrame",
+                  "window_scale=1",
+                  "bridge_hostStart",
+                  "bridge_hubStart",
+                  "bridge_hubStartDone",
+                  "bridge_ready"
+              ]
+}

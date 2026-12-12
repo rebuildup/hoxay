@@ -1,0 +1,261 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "components.agent-status-badge",
+  "level": "component",
+  "case": "statuses",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "26455ff",
+  "inject_fault": "drop-first-asset",
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "working",
+        "ok": true
+      },
+      {
+        "want": "Working",
+        "ok": true
+      },
+      {
+        "want": "blocked",
+        "ok": true
+      },
+      {
+        "want": "Blocked",
+        "ok": true
+      },
+      {
+        "want": "done",
+        "ok": true
+      },
+      {
+        "want": "Done",
+        "ok": true
+      },
+      {
+        "want": "idle",
+        "ok": true
+      },
+      {
+        "want": "Idle",
+        "ok": true
+      },
+      {
+        "want": "unknown",
+        "ok": true
+      },
+      {
+        "want": "Unknown",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "working\nWorking\nWorking\nblocked\nBlocked\nBlocked\ndone\nDone\nDone\nidle\nIdle\nIdle\nunknown\nUnknown\nUnknown",
+    "text_chars": 101,
+    "node_count": 15,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "working",
+        "bounds": {
+          "x": 24.0,
+          "y": 24.0,
+          "w": 44.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Working",
+        "bounds": {
+          "x": 92.0,
+          "y": 25.5,
+          "w": 39.0,
+          "h": 13.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Working",
+        "bounds": {
+          "x": 175.0,
+          "y": 25.5,
+          "w": 39.0,
+          "h": 13.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "blocked",
+        "bounds": {
+          "x": 24.0,
+          "y": 56.0,
+          "w": 44.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Blocked",
+        "bounds": {
+          "x": 112.0,
+          "y": 57.5,
+          "w": 38.0,
+          "h": 13.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Blocked",
+        "bounds": {
+          "x": 194.0,
+          "y": 57.5,
+          "w": 38.0,
+          "h": 13.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "done",
+        "bounds": {
+          "x": 24.0,
+          "y": 88.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Done",
+        "bounds": {
+          "x": 96.0,
+          "y": 89.5,
+          "w": 25.0,
+          "h": 13.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Done",
+        "bounds": {
+          "x": 165.0,
+          "y": 89.5,
+          "w": 25.0,
+          "h": 13.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "idle",
+        "bounds": {
+          "x": 24.0,
+          "y": 120.0,
+          "w": 20.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Idle",
+        "bounds": {
+          "x": 88.0,
+          "y": 121.5,
+          "w": 17.0,
+          "h": 13.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Idle",
+        "bounds": {
+          "x": 149.0,
+          "y": 121.5,
+          "w": 17.0,
+          "h": 13.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unknown",
+        "bounds": {
+          "x": 24.0,
+          "y": 152.0,
+          "w": 50.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Unknown",
+        "bounds": {
+          "x": 118.0,
+          "y": 153.5,
+          "w": 45.0,
+          "h": 13.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Unknown",
+        "bounds": {
+          "x": 207.0,
+          "y": 153.5,
+          "w": 45.0,
+          "h": 13.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 7,
+    "svg": 13,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.594375,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "components.agent-status-badge__statuses__light.png"
+  }
+}

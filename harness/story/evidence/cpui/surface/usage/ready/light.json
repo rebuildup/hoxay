@@ -1,0 +1,1721 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.usage",
+  "level": "surface",
+  "case": "ready",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Token usage, subscription quota",
+        "ok": true
+      },
+      {
+        "want": "Refresh",
+        "ok": true
+      },
+      {
+        "want": "Quota",
+        "ok": true
+      },
+      {
+        "want": "5-hour · session",
+        "ok": true
+      },
+      {
+        "want": "42.5% used",
+        "ok": true
+      },
+      {
+        "want": "2 reset credits",
+        "ok": true
+      },
+      {
+        "want": "cached 42s",
+        "ok": true
+      },
+      {
+        "want": "hub:cliproxy",
+        "ok": true
+      },
+      {
+        "want": "acct-main",
+        "ok": true
+      },
+      {
+        "want": "Usage",
+        "ok": true
+      },
+      {
+        "want": "Cache tokens",
+        "ok": true
+      },
+      {
+        "want": "Breakdown",
+        "ok": true
+      },
+      {
+        "want": "Coverage: 14 indexed sessions",
+        "ok": true
+      },
+      {
+        "want": "Estimated cost",
+        "ok": true
+      },
+      {
+        "want": "Partial — unpriced models excluded",
+        "ok": true
+      },
+      {
+        "want": "Unpriced: gpt-5-codex",
+        "ok": true
+      },
+      {
+        "want": "Pricing ok · 42 models · 1 user override",
+        "ok": true
+      },
+      {
+        "want": "Quota vs measured divergence",
+        "ok": true
+      },
+      {
+        "want": "different_units",
+        "ok": true
+      },
+      {
+        "want": "quota_unavailable",
+        "ok": true
+      },
+      {
+        "want": "Quota cache ttl 300s (plugin-side)",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "Usage unavailable",
+        "ok": true
+      },
+      {
+        "want": "Conversations index unavailable",
+        "ok": true
+      },
+      {
+        "want": "Loading usage",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true,
+    "role": [
+      {
+        "role": "textbox",
+        "label": "Provider filter",
+        "text": null,
+        "count": null,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "textbox",
+        "label": "From",
+        "text": null,
+        "count": null,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "textbox",
+        "label": "To",
+        "text": null,
+        "count": null,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "combobox",
+        "label": "by_provider",
+        "text": null,
+        "count": null,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "img",
+        "label": "5-hour: 42.5% used",
+        "text": null,
+        "count": null,
+        "matched": 2,
+        "ok": true
+      },
+      {
+        "role": "img",
+        "label": "week: 18% used",
+        "text": null,
+        "count": null,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage, cost and divergence aggregate the conversations index; estimated cost is a list-price estimate, never a bill.\nRefresh\nRefresh usage\nQuota\nQuota\nclaude\nok\nMax\ncached 42s\n2 reset credits\n5-hour · session\n42.5% used\n5-hour: 42.5% used\nResets — · 5h window\nweek · weekly\n18% used\nweek: 18% used\nResets — · 168h window\ncodex\nno_credential\nNo API key configured for codex.\nNo quota data — no_credential\nQuota hubs\nQuota hubs\nCLIProxyAPI-compatible hubs reporting nested accounts.\nhub:cliproxy\nok\nhttps://cliproxy.example.com\nacct-main\nclaude\nok\nPro\nDaily\n— used\nResets — · 24h window\nQuota cache ttl 300s (plugin-side)\nProvider filter\nFrom\nFrom\nTo\nTo\nUsage\nUsage\nUsage warnings\n2 sessions skipped: missing timestamps\nUsage warnings2 sessions skipped: missing timestamps\nUsage aggregates the conversations index; figures are estimates.\nEvents\n1,284\nInput tokens\n152,000\nOutput tokens\n98,400\nCache read\n2,200,000\nCache write\n310,000\nTotal tokens\n2,688,400\nThinking\n12,400\nProvider cost\n$0.4218\n1,190 events\nCache tokens\nCache tokens\nProvider-reported cache accounting.\nclaude\nreported\n900 events\nRead 2,100,000 · write 300,000\ncodex\nunknown\n384 events\nProvider does not report cache tokens.\nBreakdown\nprovider\nby_provider\nprovider\nEvents\nInput\nOutput\nCache r/w\nTotal\nclaude\n900\n120,000\n80,000\n2,100,000/300,000\n2,300,000\ncodex\n384\n32,000\n18,400\n100,000/10,000\n100,400\nproviderEventsInputOutputCache r/wTotalclaude900120,00080,0002,100,000/300,0002,300,000codex38432,00018,400100,000/10,000100,400\nCoverage: 14 indexed sessions (12 ok, 1 with issues, 1 stale, 2 missing events)\nEstimated cost\nEstimated cost\nList-price estimate from the plugin's pricing table — never a bill.\nEstimated from list prices; not a bill.\nEstimate\n$0.1832\nPriced models\n4\nProvider-reported\n$0.4218\nPartial — unpriced models excluded\nUnpriced: gpt-5-codex\nPricing ok · 42 models · 1 user override\nModel\nTokens\nEst. cost\nReported\nclaude-opus-4-5\n2,050,000\n$0.1500\n$0.3800\ngpt-5-codex\nunpriced\n8,400\n—\n—\nModelTokensEst. costReportedclaude-opus-4-52,050,000$0.1500$0.3800gpt-5-codexunpriced8,400——\nQuota vs measured divergence\nQuota vs measured divergence\nCompares subscription quota reports against measured usage from the conversations index.\nDivergence compares like-for-like windows where possible.\nclaude\ndifferent_units\nwindow: misaligned\nQuota reports a 5-hour window; measured usage spans a different period.\nQuota\nok (Max)\nMeasured tokens\n2,300,000 (900 events)\n5-hour · session\n42.5% used\n5-hour: 42.5% used\nResets — · 5h window\ncodex\nquota_unavailable\nQuota\nno_credential\nMeasured tokens\n100,400 (384 events)\ncodex quota is credential-gated; divergence is one-sided.\nWindow boundaries differ across providers.",
+    "text_chars": 2840,
+    "node_count": 150,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage, cost and divergence aggregate the conversations index; estimated cost is a list-price estimate, never a bill.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1261.0,
+          "h": 40.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh usage",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Quota",
+        "bounds": {
+          "x": 48.0,
+          "y": 104.0,
+          "w": 41.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Quota",
+        "bounds": {
+          "x": 48.0,
+          "y": 104.0,
+          "w": 41.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 65.0,
+          "y": 143.0,
+          "w": 44.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ok",
+        "bounds": {
+          "x": 121.0,
+          "y": 145.0,
+          "w": 14.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Max",
+        "bounds": {
+          "x": 147.0,
+          "y": 145.0,
+          "w": 24.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "cached 42s",
+        "bounds": {
+          "x": 183.0,
+          "y": 145.0,
+          "w": 68.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 reset credits",
+        "bounds": {
+          "x": 263.0,
+          "y": 145.0,
+          "w": 82.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "5-hour · session",
+        "bounds": {
+          "x": 65.0,
+          "y": 171.0,
+          "w": 1228.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "42.5% used",
+        "bounds": {
+          "x": 1305.0,
+          "y": 171.0,
+          "w": 70.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "5-hour: 42.5% used",
+        "bounds": {
+          "x": 65.0,
+          "y": 191.0,
+          "w": 1310.0,
+          "h": 6.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Resets — · 5h window",
+        "bounds": {
+          "x": 65.0,
+          "y": 201.0,
+          "w": 1310.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "week · weekly",
+        "bounds": {
+          "x": 65.0,
+          "y": 225.0,
+          "w": 1241.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "18% used",
+        "bounds": {
+          "x": 1318.0,
+          "y": 225.0,
+          "w": 57.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "week: 18% used",
+        "bounds": {
+          "x": 65.0,
+          "y": 245.0,
+          "w": 1310.0,
+          "h": 6.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Resets — · 168h window",
+        "bounds": {
+          "x": 65.0,
+          "y": 255.0,
+          "w": 1310.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 65.0,
+          "y": 292.0,
+          "w": 40.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no_credential",
+        "bounds": {
+          "x": 117.0,
+          "y": 294.0,
+          "w": 79.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "No API key configured for codex.",
+        "bounds": {
+          "x": 65.0,
+          "y": 320.0,
+          "w": 1310.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "No quota data — no_credential",
+        "bounds": {
+          "x": 65.0,
+          "y": 344.0,
+          "w": 1310.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Quota hubs",
+        "bounds": {
+          "x": 48.0,
+          "y": 379.0,
+          "w": 77.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Quota hubs",
+        "bounds": {
+          "x": 48.0,
+          "y": 379.0,
+          "w": 324.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "CLIProxyAPI-compatible hubs reporting nested accounts.",
+        "bounds": {
+          "x": 48.0,
+          "y": 401.0,
+          "w": 324.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "hub:cliproxy",
+        "bounds": {
+          "x": 65.0,
+          "y": 437.0,
+          "w": 87.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ok",
+        "bounds": {
+          "x": 164.0,
+          "y": 437.0,
+          "w": 14.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "https://cliproxy.example.com",
+        "bounds": {
+          "x": 190.0,
+          "y": 437.0,
+          "w": 1185.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "acct-main",
+        "bounds": {
+          "x": 78.0,
+          "y": 463.0,
+          "w": 1193.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 1279.0,
+          "y": 463.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ok",
+        "bounds": {
+          "x": 1329.0,
+          "y": 463.0,
+          "w": 14.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Pro",
+        "bounds": {
+          "x": 1355.0,
+          "y": 463.0,
+          "w": 20.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Daily",
+        "bounds": {
+          "x": 78.0,
+          "y": 486.0,
+          "w": 1242.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "— used",
+        "bounds": {
+          "x": 1332.0,
+          "y": 486.0,
+          "w": 43.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Resets — · 24h window",
+        "bounds": {
+          "x": 78.0,
+          "y": 506.0,
+          "w": 1297.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Quota cache ttl 300s (plugin-side)",
+        "bounds": {
+          "x": 48.0,
+          "y": 541.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Provider filter",
+        "bounds": {
+          "x": 48.0,
+          "y": 581.0,
+          "w": 144.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "From",
+        "bounds": {
+          "x": 200.0,
+          "y": 586.0,
+          "w": 29.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "From",
+        "bounds": {
+          "x": 233.0,
+          "y": 581.0,
+          "w": 180.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "To",
+        "bounds": {
+          "x": 421.0,
+          "y": 586.0,
+          "w": 14.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "To",
+        "bounds": {
+          "x": 439.0,
+          "y": 581.0,
+          "w": 180.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Usage",
+        "bounds": {
+          "x": 48.0,
+          "y": 631.0,
+          "w": 42.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Usage",
+        "bounds": {
+          "x": 48.0,
+          "y": 631.0,
+          "w": 42.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Usage warnings",
+        "bounds": {
+          "x": 87.0,
+          "y": 672.0,
+          "w": 1290.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 sessions skipped: missing timestamps",
+        "bounds": {
+          "x": 87.0,
+          "y": 694.0,
+          "w": 1290.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "alert",
+        "label": "Usage warnings2 sessions skipped: missing timestamps",
+        "bounds": {
+          "x": 48.0,
+          "y": 659.0,
+          "w": 1344.0,
+          "h": 68.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Usage aggregates the conversations index; figures are estimates.",
+        "bounds": {
+          "x": 48.0,
+          "y": 739.0,
+          "w": 1344.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Events",
+        "bounds": {
+          "x": 65.0,
+          "y": 782.0,
+          "w": 315.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1,284",
+        "bounds": {
+          "x": 65.0,
+          "y": 800.0,
+          "w": 315.5,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Input tokens",
+        "bounds": {
+          "x": 396.5,
+          "y": 782.0,
+          "w": 315.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "152,000",
+        "bounds": {
+          "x": 396.5,
+          "y": 800.0,
+          "w": 315.5,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Output tokens",
+        "bounds": {
+          "x": 728.0,
+          "y": 782.0,
+          "w": 315.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "98,400",
+        "bounds": {
+          "x": 728.0,
+          "y": 800.0,
+          "w": 315.5,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Cache read",
+        "bounds": {
+          "x": 1059.5,
+          "y": 782.0,
+          "w": 315.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2,200,000",
+        "bounds": {
+          "x": 1059.5,
+          "y": 800.0,
+          "w": 315.5,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Cache write",
+        "bounds": {
+          "x": 65.0,
+          "y": 837.0,
+          "w": 315.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "310,000",
+        "bounds": {
+          "x": 65.0,
+          "y": 855.0,
+          "w": 315.5,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Total tokens",
+        "bounds": {
+          "x": 396.5,
+          "y": 837.0,
+          "w": 315.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2,688,400",
+        "bounds": {
+          "x": 396.5,
+          "y": 855.0,
+          "w": 315.5,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Thinking",
+        "bounds": {
+          "x": 728.0,
+          "y": 837.0,
+          "w": 315.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "12,400",
+        "bounds": {
+          "x": 728.0,
+          "y": 855.0,
+          "w": 315.5,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Provider cost",
+        "bounds": {
+          "x": 1059.5,
+          "y": 828.0,
+          "w": 315.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "$0.4218",
+        "bounds": {
+          "x": 1059.5,
+          "y": 846.0,
+          "w": 315.5,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1,190 events",
+        "bounds": {
+          "x": 1059.5,
+          "y": 868.0,
+          "w": 315.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Cache tokens",
+        "bounds": {
+          "x": 48.0,
+          "y": 907.0,
+          "w": 90.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Cache tokens",
+        "bounds": {
+          "x": 48.0,
+          "y": 907.0,
+          "w": 209.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Provider-reported cache accounting.",
+        "bounds": {
+          "x": 48.0,
+          "y": 929.0,
+          "w": 209.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 65.0,
+          "y": 965.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "reported",
+        "bounds": {
+          "x": 115.0,
+          "y": 965.0,
+          "w": 51.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "900 events",
+        "bounds": {
+          "x": 178.0,
+          "y": 965.0,
+          "w": 64.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Read 2,100,000 · write 300,000",
+        "bounds": {
+          "x": 250.0,
+          "y": 965.0,
+          "w": 1125.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 65.0,
+          "y": 1004.0,
+          "w": 35.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unknown",
+        "bounds": {
+          "x": 112.0,
+          "y": 1004.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "384 events",
+        "bounds": {
+          "x": 177.0,
+          "y": 1004.0,
+          "w": 64.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Provider does not report cache tokens.",
+        "bounds": {
+          "x": 249.0,
+          "y": 1004.0,
+          "w": 1126.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Breakdown",
+        "bounds": {
+          "x": 48.0,
+          "y": 1049.0,
+          "w": 65.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "provider",
+        "bounds": {
+          "x": 1273.0,
+          "y": 1049.0,
+          "w": 44.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "by_provider",
+        "bounds": {
+          "x": 1264.0,
+          "y": 1044.0,
+          "w": 128.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "provider",
+        "bounds": {
+          "x": 56.0,
+          "y": 1086.0,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Events",
+        "bounds": {
+          "x": 321.20001220703125,
+          "y": 1086.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Input",
+        "bounds": {
+          "x": 586.4000244140625,
+          "y": 1086.0,
+          "w": 29.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Output",
+        "bounds": {
+          "x": 831.6000366210938,
+          "y": 1086.0,
+          "w": 40.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Cache r/w",
+        "bounds": {
+          "x": 1070.800048828125,
+          "y": 1086.0,
+          "w": 57.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Total",
+        "bounds": {
+          "x": 1356.0,
+          "y": 1086.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 56.0,
+          "y": 1121.0,
+          "w": 192.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "900",
+        "bounds": {
+          "x": 448.20001220703125,
+          "y": 1121.0,
+          "w": 27.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "120,000",
+        "bounds": {
+          "x": 648.4000244140625,
+          "y": 1121.0,
+          "w": 54.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "80,000",
+        "bounds": {
+          "x": 881.6000366210938,
+          "y": 1121.0,
+          "w": 48.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2,100,000/300,000",
+        "bounds": {
+          "x": 1029.800048828125,
+          "y": 1121.0,
+          "w": 127.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2,300,000",
+        "bounds": {
+          "x": 1313.0,
+          "y": 1121.0,
+          "w": 71.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 56.0,
+          "y": 1162.0,
+          "w": 192.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "384",
+        "bounds": {
+          "x": 448.20001220703125,
+          "y": 1162.0,
+          "w": 27.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "32,000",
+        "bounds": {
+          "x": 655.4000244140625,
+          "y": 1162.0,
+          "w": 47.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "18,400",
+        "bounds": {
+          "x": 883.6000366210938,
+          "y": 1162.0,
+          "w": 46.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "100,000/10,000",
+        "bounds": {
+          "x": 1053.800048828125,
+          "y": 1162.0,
+          "w": 103.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "100,400",
+        "bounds": {
+          "x": 1328.0,
+          "y": 1162.0,
+          "w": 56.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "table",
+        "label": "providerEventsInputOutputCache r/wTotalclaude900120,00080,0002,100,000/300,0002,300,000codex38432,00018,400100,000/10,000100,400",
+        "bounds": {
+          "x": 48.0,
+          "y": 1078.0,
+          "w": 1344.0,
+          "h": 115.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Coverage: 14 indexed sessions (12 ok, 1 with issues, 1 stale, 2 missing events)",
+        "bounds": {
+          "x": 48.0,
+          "y": 1205.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Estimated cost",
+        "bounds": {
+          "x": 48.0,
+          "y": 1245.0,
+          "w": 99.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Estimated cost",
+        "bounds": {
+          "x": 48.0,
+          "y": 1245.0,
+          "w": 362.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "List-price estimate from the plugin's pricing table — never a bill.",
+        "bounds": {
+          "x": 48.0,
+          "y": 1267.0,
+          "w": 362.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Estimated from list prices; not a bill.",
+        "bounds": {
+          "x": 48.0,
+          "y": 1291.0,
+          "w": 1344.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Estimate",
+        "bounds": {
+          "x": 65.0,
+          "y": 1334.0,
+          "w": 55.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "$0.1832",
+        "bounds": {
+          "x": 65.0,
+          "y": 1352.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Priced models",
+        "bounds": {
+          "x": 144.0,
+          "y": 1334.0,
+          "w": 81.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "4",
+        "bounds": {
+          "x": 144.0,
+          "y": 1352.0,
+          "w": 81.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Provider-reported",
+        "bounds": {
+          "x": 249.0,
+          "y": 1334.0,
+          "w": 102.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "$0.4218",
+        "bounds": {
+          "x": 249.0,
+          "y": 1352.0,
+          "w": 102.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Partial — unpriced models excluded",
+        "bounds": {
+          "x": 617.0,
+          "y": 1396.0,
+          "w": 206.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Unpriced: gpt-5-codex",
+        "bounds": {
+          "x": 48.0,
+          "y": 1425.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Pricing ok · 42 models · 1 user override",
+        "bounds": {
+          "x": 48.0,
+          "y": 1453.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Model",
+        "bounds": {
+          "x": 56.0,
+          "y": 1489.0,
+          "w": 35.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Tokens",
+        "bounds": {
+          "x": 482.0,
+          "y": 1489.0,
+          "w": 40.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Est. cost",
+        "bounds": {
+          "x": 903.0,
+          "y": 1489.0,
+          "w": 50.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Reported",
+        "bounds": {
+          "x": 1331.0,
+          "y": 1489.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude-opus-4-5",
+        "bounds": {
+          "x": 56.0,
+          "y": 1524.0,
+          "w": 127.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2,050,000",
+        "bounds": {
+          "x": 557.6666259765625,
+          "y": 1524.0,
+          "w": 69.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "$0.1500",
+        "bounds": {
+          "x": 949.333251953125,
+          "y": 1524.0,
+          "w": 56.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "$0.3800",
+        "bounds": {
+          "x": 1326.9998779296875,
+          "y": 1524.0,
+          "w": 57.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "gpt-5-codex",
+        "bounds": {
+          "x": 56.0,
+          "y": 1565.0,
+          "w": 93.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unpriced",
+        "bounds": {
+          "x": 161.0,
+          "y": 1567.0,
+          "w": 52.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "8,400",
+        "bounds": {
+          "x": 587.6666259765625,
+          "y": 1565.0,
+          "w": 39.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "—",
+        "bounds": {
+          "x": 992.333251953125,
+          "y": 1565.0,
+          "w": 13.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "—",
+        "bounds": {
+          "x": 1370.9998779296875,
+          "y": 1565.0,
+          "w": 13.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "table",
+        "label": "ModelTokensEst. costReportedclaude-opus-4-52,050,000$0.1500$0.3800gpt-5-codexunpriced8,400——",
+        "bounds": {
+          "x": 48.0,
+          "y": 1481.0,
+          "w": 1344.0,
+          "h": 115.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Quota vs measured divergence",
+        "bounds": {
+          "x": 48.0,
+          "y": 1620.0,
+          "w": 205.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Quota vs measured divergence",
+        "bounds": {
+          "x": 48.0,
+          "y": 1620.0,
+          "w": 523.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Compares subscription quota reports against measured usage from the conversations index.",
+        "bounds": {
+          "x": 48.0,
+          "y": 1642.0,
+          "w": 523.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Divergence compares like-for-like windows where possible.",
+        "bounds": {
+          "x": 48.0,
+          "y": 1666.0,
+          "w": 1344.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 65.0,
+          "y": 1709.0,
+          "w": 44.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "different_units",
+        "bounds": {
+          "x": 121.0,
+          "y": 1711.0,
+          "w": 86.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "window: misaligned",
+        "bounds": {
+          "x": 219.0,
+          "y": 1711.0,
+          "w": 111.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Quota reports a 5-hour window; measured usage spans a different period.",
+        "bounds": {
+          "x": 65.0,
+          "y": 1737.0,
+          "w": 1310.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Quota",
+        "bounds": {
+          "x": 65.0,
+          "y": 1761.0,
+          "w": 35.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ok (Max)",
+        "bounds": {
+          "x": 106.0,
+          "y": 1761.0,
+          "w": 51.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Measured tokens",
+        "bounds": {
+          "x": 181.0,
+          "y": 1761.0,
+          "w": 97.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2,300,000 (900 events)",
+        "bounds": {
+          "x": 284.0,
+          "y": 1761.0,
+          "w": 138.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "5-hour · session",
+        "bounds": {
+          "x": 65.0,
+          "y": 1785.0,
+          "w": 1228.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "42.5% used",
+        "bounds": {
+          "x": 1305.0,
+          "y": 1785.0,
+          "w": 70.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "5-hour: 42.5% used",
+        "bounds": {
+          "x": 65.0,
+          "y": 1805.0,
+          "w": 1310.0,
+          "h": 6.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Resets — · 5h window",
+        "bounds": {
+          "x": 65.0,
+          "y": 1815.0,
+          "w": 1310.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 65.0,
+          "y": 1852.0,
+          "w": 40.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "quota_unavailable",
+        "bounds": {
+          "x": 117.0,
+          "y": 1854.0,
+          "w": 106.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Quota",
+        "bounds": {
+          "x": 65.0,
+          "y": 1880.0,
+          "w": 35.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no_credential",
+        "bounds": {
+          "x": 106.0,
+          "y": 1880.0,
+          "w": 79.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Measured tokens",
+        "bounds": {
+          "x": 209.0,
+          "y": 1880.0,
+          "w": 97.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "100,400 (384 events)",
+        "bounds": {
+          "x": 312.0,
+          "y": 1880.0,
+          "w": 126.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex quota is credential-gated; divergence is one-sided.",
+        "bounds": {
+          "x": 48.0,
+          "y": 1919.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Window boundaries differ across providers.",
+        "bounds": {
+          "x": 48.0,
+          "y": 1939.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 3,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.232875,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.usage__ready__light.png"
+  }
+}

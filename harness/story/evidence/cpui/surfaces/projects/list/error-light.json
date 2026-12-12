@@ -1,0 +1,376 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surfaces.projects",
+  "level": "surface",
+  "case": "list-error",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Project registry on local via the host's projects plugin",
+        "ok": true
+      },
+      {
+        "want": "Projects",
+        "ok": true
+      },
+      {
+        "want": "List failed",
+        "ok": true
+      },
+      {
+        "want": "plugin error — story: seeded list failure",
+        "ok": true
+      },
+      {
+        "want": "Discover",
+        "ok": true
+      },
+      {
+        "want": "Register project",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [
+    {
+      "action": "type",
+      "target": {
+        "role": "textbox",
+        "label": "path/to/repo",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "textbox",
+            "label": null,
+            "text": null,
+            "count": 4,
+            "matched": 4,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "surfaces.projects__list-error__light__post-0.png"
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Refresh projects",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": null,
+      "then_ok": null,
+      "capture": null
+    }
+  ],
+  "observed": {
+    "text": "Project registry on local via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.\nProjects\nProjects\nShow archived\nShow archived\nRefresh projects\nList failed\nList failed\nplugin error — story: seeded list failure\nDiscover\nDiscover\nGit repositories found in session panes that are not yet registered.\nDiscover repositories\nRegister project\nRegister project\nRepo path\npath/to/repo\nTitle\noptional\nId\noptional\nRegister\nRegister",
+    "text_chars": 456,
+    "node_count": 24,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Project registry on local via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1344.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Projects",
+        "bounds": {
+          "x": 48.0,
+          "y": 84.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Projects",
+        "bounds": {
+          "x": 48.0,
+          "y": 84.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Show archived",
+        "bounds": {
+          "x": 1235.0,
+          "y": 89.0,
+          "w": 30.0,
+          "h": 18.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Show archived",
+        "bounds": {
+          "x": 1273.0,
+          "y": 90.0,
+          "w": 83.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh projects",
+        "bounds": {
+          "x": 1364.0,
+          "y": 84.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "List failed",
+        "bounds": {
+          "x": 65.0,
+          "y": 131.0,
+          "w": 64.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "List failed",
+        "bounds": {
+          "x": 65.0,
+          "y": 131.0,
+          "w": 1310.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "plugin error — story: seeded list failure",
+        "bounds": {
+          "x": 65.0,
+          "y": 153.0,
+          "w": 1310.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Discover",
+        "bounds": {
+          "x": 48.0,
+          "y": 204.0,
+          "w": 58.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Discover",
+        "bounds": {
+          "x": 48.0,
+          "y": 204.0,
+          "w": 374.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Git repositories found in session panes that are not yet registered.",
+        "bounds": {
+          "x": 48.0,
+          "y": 226.0,
+          "w": 374.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Discover repositories",
+        "bounds": {
+          "x": 1364.0,
+          "y": 204.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Register project",
+        "bounds": {
+          "x": 48.0,
+          "y": 266.0,
+          "w": 106.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Register project",
+        "bounds": {
+          "x": 48.0,
+          "y": 266.0,
+          "w": 106.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Repo path",
+        "bounds": {
+          "x": 65.0,
+          "y": 305.0,
+          "w": 655.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "path/to/repo",
+        "bounds": {
+          "x": 65.0,
+          "y": 325.0,
+          "w": 655.0,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Title",
+        "bounds": {
+          "x": 728.0,
+          "y": 305.0,
+          "w": 327.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "optional",
+        "bounds": {
+          "x": 728.0,
+          "y": 325.0,
+          "w": 327.5,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Id",
+        "bounds": {
+          "x": 1063.5,
+          "y": 305.0,
+          "w": 327.5,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "optional",
+        "bounds": {
+          "x": 1063.5,
+          "y": 325.0,
+          "w": 327.5,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Register",
+        "bounds": {
+          "x": 75.0,
+          "y": 375.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Register",
+        "bounds": {
+          "x": 65.0,
+          "y": 371.0,
+          "w": 75.0,
+          "h": 28.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 2,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.024749999999999998,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surfaces.projects__list-error__light.png"
+  }
+}

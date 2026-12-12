@@ -1,0 +1,182 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "components.surface-layout",
+  "level": "component",
+  "case": "surface-empty",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "No machines",
+        "ok": true
+      },
+      {
+        "want": "Add an SSH endpoint to see it here.",
+        "ok": true
+      },
+      {
+        "want": "Add machine",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "heading",
+        "count": 0,
+        "matched": 0,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Add machine"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "No machines\n\nAdd an SSH endpoint to see it here.\n\nAdd machine",
+    "text_chars": 61,
+    "node_count": 8,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "No machinesAdd an SSH endpoint to see it here.Add machine",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "No machinesAdd an SSH endpoint to see it here.Add machine",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "No machinesAdd an SSH endpoint to see it here.Add machine",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 144
+        }
+      },
+      {
+        "role": "div",
+        "label": "No machinesAdd an SSH endpoint to see it here.Add machine",
+        "bounds": {
+          "x": 619.34375,
+          "y": 56,
+          "w": 201.3125,
+          "h": 80
+        }
+      },
+      {
+        "role": "p",
+        "label": "No machines",
+        "bounds": {
+          "x": 677.21875,
+          "y": 56,
+          "w": 85.5625,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Add an SSH endpoint to see it here.",
+        "bounds": {
+          "x": 619.34375,
+          "y": 80,
+          "w": 201.3125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Add machine",
+        "bounds": {
+          "x": 667.015625,
+          "y": 108,
+          "w": 105.953125,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Add machine",
+        "bounds": {
+          "x": 667.015625,
+          "y": 108,
+          "w": 105.953125,
+          "h": 28
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.007999999995032946,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "components.surface-layout__surface-empty__dark.png"
+  }
+}

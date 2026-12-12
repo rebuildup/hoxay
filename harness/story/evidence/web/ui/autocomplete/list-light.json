@@ -1,0 +1,308 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "ui.autocomplete",
+  "level": "primitive",
+  "case": "list",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Panes",
+        "ok": true
+      },
+      {
+        "want": "editor — zed",
+        "ok": true
+      },
+      {
+        "want": "shell — zsh",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "combobox",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "option",
+        "count": 2,
+        "matched": 2,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Dismiss"
+      },
+      "delivered": true,
+      "matched": 2
+    }
+  ],
+  "observed": {
+    "text": "Panes\neditor — zed\nshell — zsh",
+    "text_chars": 30,
+    "node_count": 20,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 32
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss",
+        "bounds": {
+          "x": 23,
+          "y": 23,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 32
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Search panes…",
+        "bounds": {
+          "x": 25,
+          "y": 25,
+          "w": 1390,
+          "h": 30
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "div",
+        "label": "Paneseditor — zedshell — zsh",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Paneseditor — zedshell — zsh",
+        "bounds": {
+          "x": 25,
+          "y": 59,
+          "w": 1390,
+          "h": 94
+        }
+      },
+      {
+        "role": "span",
+        "label": "Paneseditor — zedshell — zsh",
+        "bounds": {
+          "x": 25,
+          "y": 59,
+          "w": 1390,
+          "h": 94
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Paneseditor — zedshell — zsh",
+        "bounds": {
+          "x": 26,
+          "y": 60,
+          "w": 1388,
+          "h": 92
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Paneseditor — zedshell — zsh",
+        "bounds": {
+          "x": 26,
+          "y": 60,
+          "w": 1388,
+          "h": 92
+        }
+      },
+      {
+        "role": "div",
+        "label": "Paneseditor — zedshell — zsh",
+        "bounds": {
+          "x": 26,
+          "y": 60,
+          "w": 1388,
+          "h": 92
+        }
+      },
+      {
+        "role": "listbox",
+        "label": "Paneseditor — zedshell — zsh",
+        "bounds": {
+          "x": 26,
+          "y": 60,
+          "w": 1388,
+          "h": 92
+        }
+      },
+      {
+        "role": "group",
+        "label": "Panes",
+        "bounds": {
+          "x": 30,
+          "y": 64,
+          "w": 1380,
+          "h": 84
+        }
+      },
+      {
+        "role": "div",
+        "label": "Panes",
+        "bounds": {
+          "x": 30,
+          "y": 64,
+          "w": 1380,
+          "h": 28
+        }
+      },
+      {
+        "role": "option",
+        "label": "editor — zed",
+        "bounds": {
+          "x": 30,
+          "y": 92,
+          "w": 1380,
+          "h": 28
+        }
+      },
+      {
+        "role": "option",
+        "label": "shell — zsh",
+        "bounds": {
+          "x": 30,
+          "y": 120,
+          "w": 1380,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss",
+        "bounds": {
+          "x": 25,
+          "y": 59,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.01366666667163372,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "ui.autocomplete__list__light.png"
+  }
+}

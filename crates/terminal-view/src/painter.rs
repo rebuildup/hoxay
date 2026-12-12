@@ -36,6 +36,11 @@ pub struct FrameCache {
     pub overlay: Vec<PaintOp>,
     /// grid cell height in scene px — recognises row-band clears
     pub cell_h: f64,
+    /// grid cell width in scene px — band clears span `cols * cell_w`,
+    /// which is *not* `cols * cell_h` (cells are ~2:1 h:w); comparing
+    /// against cell_h rejected every band and left the cache empty
+    /// (issue #853 — the canvas painted nothing).
+    pub cell_w: f64,
     /// grid width in cells
     pub cols: u32,
 }
@@ -45,9 +50,10 @@ impl FrameCache {
         Self::default()
     }
 
-    /// Update the grid cell height used to recognise row-band clears.
-    pub fn set_cell_metrics(&mut self, cell_h: f64, cols: u32) {
+    /// Update the grid cell metrics used to recognise row-band clears.
+    pub fn set_cell_metrics(&mut self, cell_h: f64, cell_w: f64, cols: u32) {
         self.cell_h = cell_h;
+        self.cell_w = cell_w;
         self.cols = cols;
     }
 
@@ -68,7 +74,7 @@ impl FrameCache {
             if let PaintOp::Clear { rect } = op {
                 let is_band = rect.x.abs() < BAND_EPS
                     && (rect.h - self.cell_h).abs() < BAND_EPS
-                    && rect.w >= self.cols as f64 * self.cell_h - BAND_EPS;
+                    && rect.w >= self.cols as f64 * self.cell_w - BAND_EPS;
                 if is_band {
                     if let Some(r) = row.replace((rect.y / self.cell_h).round() as u16) {
                         self.rows.insert(r, std::mem::take(&mut buf));
@@ -290,6 +296,38 @@ fn src_rect(src: Option<Rect>, width: u32, height: u32) -> (u32, u32, u32, u32) 
     }
 }
 
+/// Decoded-pixel ceiling for a `background-image` — 64 MP ≈ 256 MiB of
+/// RGBA, matching the resolver's per-surface image budget posture.
+const MAX_BACKGROUND_PIXELS: u64 = 64 * 1024 * 1024;
+
+/// Decode a PNG/JPEG `background-image` file to straight RGBA8 for
+/// [`GpuiImageResolver::set_background`] — the native stand-in for the
+/// Electron `ghosttyImage` bridge (issue #807). `None` on any failure
+/// (missing file, bad format, over the byte/pixel caps); the caller
+/// then falls back to the plain background like the TS `src === null`
+/// path.
+pub fn decode_background_file(
+    path: &std::path::Path,
+    max_bytes: u64,
+) -> Option<(u32, u32, Vec<u8>)> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > max_bytes {
+        return None;
+    }
+    let img = image::ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?
+        .decode()
+        .ok()?;
+    let (w, h) = (img.width() as u64, img.height() as u64);
+    if w == 0 || h == 0 || w.saturating_mul(h) > MAX_BACKGROUND_PIXELS {
+        return None;
+    }
+    let rgba = img.to_rgba8();
+    Some((rgba.width(), rgba.height(), rgba.into_raw()))
+}
+
 // ---------------------------------------------------------------------------
 // Op painting
 // ---------------------------------------------------------------------------
@@ -404,13 +442,8 @@ fn paint_op(
             let descent: f32 = f32::from(line.descent);
             let cell_h = cell_h.max(1.0) as f32;
             let top = *y as f32 - (cell_h - ascent - descent) / 2.0 - ascent;
-            line.paint(
-                point(base.x + px(*x as f32), base.y + px(top)),
-                px(cell_h),
-                window,
-                cx,
-            )
-            .map_err(|e| format!("fill_text paint: {e}"))?;
+            let origin = point(base.x + px(*x as f32), base.y + px(top));
+            paint_shaped_line(&line, origin, px(cell_h), c, window, cx)?;
             Ok(())
         }
         PaintOp::DrawImage {
@@ -498,5 +531,114 @@ fn paint_op(
                 Ok(())
             }
         }
+    }
+}
+
+/// Paint a single-line [`gpui::ShapedLine`] glyph-by-glyph.
+///
+/// Issue #871: `ShapedLine::paint` wraps its glyphs in `Window::paint_layer`,
+/// and the layer's `BoundsTree` draw order lets the resulting sprites sort
+/// beneath the opaque cell quads painted around them — shaping and rasterizing
+/// succeeded (`Ok`, valid tiles) yet no pixels reached the screen. Emitting
+/// the same `paint_glyph`/`paint_emoji` calls directly keeps every sprite on
+/// the canvas's per-primitive ordering, alongside the quads.
+fn paint_shaped_line(
+    line: &gpui::ShapedLine,
+    origin: Point<Pixels>,
+    line_height: Pixels,
+    color: gpui::Hsla,
+    window: &mut Window,
+    cx: &App,
+) -> Result<(), String> {
+    // Same baseline math `paint_line` applies inside its layer:
+    // (line_height - ascent - descent) / 2 + ascent below the line top.
+    let baseline_y = origin.y + (line_height - line.ascent - line.descent) / 2. + line.ascent;
+    let text_system = cx.text_system();
+    let mask = window.content_mask();
+    for run in line.runs.iter() {
+        let max_glyph_size = text_system.bounding_box(run.font_id, line.font_size).size;
+        for glyph in run.glyphs.iter() {
+            let glyph_x = origin.x + glyph.position.x;
+            // Same off-mask cull `paint_line` applies before rasterizing.
+            if !Bounds::new(point(glyph_x, origin.y), max_glyph_size).intersects(&mask.bounds) {
+                continue;
+            }
+            let glyph_origin = point(glyph_x, baseline_y);
+            let result = if glyph.is_emoji {
+                window.paint_emoji(glyph_origin, run.font_id, glyph.id, line.font_size)
+            } else {
+                window.paint_glyph(glyph_origin, run.font_id, glyph.id, line.font_size, color)
+            };
+            result.map_err(|e| format!("fill_text glyph: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decode_background_file_round_trips_and_rejects() {
+        let dir = std::env::temp_dir().join(format!("bg-decode-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("wall.png");
+        let img: ImageBuffer<Rgba<u8>, Vec<u8>> =
+            ImageBuffer::from_raw(2, 1, vec![255, 0, 0, 255, 0, 255, 0, 128]).unwrap();
+        img.save(&path).unwrap();
+        let (w, h, rgba) = decode_background_file(&path, 1 << 20).unwrap();
+        assert_eq!((w, h), (2, 1));
+        assert_eq!(rgba.len(), 8);
+        assert_eq!(&rgba[..4], &[255, 0, 0, 255]);
+        // Missing file, non-image bytes and the byte cap all → None.
+        assert!(decode_background_file(&dir.join("nope.png"), 1 << 20).is_none());
+        let fake = dir.join("fake.png");
+        std::fs::write(&fake, b"not an image").unwrap();
+        assert!(decode_background_file(&fake, 1 << 20).is_none());
+        assert!(decode_background_file(&path, 1).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Issue #853 regression: band clears span `cols * cell_w` — with
+    /// `cell_w != cell_h` (real terminal metrics are ~2:1 h:w) the old
+    /// `cols * cell_h` comparison rejected every band, leaving
+    /// `FrameCache::rows` permanently empty and the canvas blank.
+    #[test]
+    fn frame_cache_partitions_rows_when_cell_w_differs_from_cell_h() {
+        let (cols, cell_w, cell_h) = (80u32, 9.0f64, 18.0f64);
+        let mut cache = FrameCache::new();
+        cache.set_cell_metrics(cell_h, cell_w, cols);
+        let band = |y: f64| PaintOp::Clear {
+            rect: Rect {
+                x: 0.0,
+                y,
+                w: cols as f64 * cell_w,
+                h: cell_h,
+            },
+        };
+        let glyph = PaintOp::FillText {
+            x: 0.0,
+            y: 0.0,
+            text: "42".into(),
+            font: "Menlo".into(),
+            color: "#fff".into(),
+            alpha: 1.0,
+        };
+        let frame = SceneFrame {
+            text: vec![
+                band(0.0),
+                glyph.clone(),
+                band(cell_h),
+                glyph.clone(),
+                band(2.0 * cell_h),
+            ],
+            overlay: vec![],
+        };
+        cache.apply(&frame);
+        assert_eq!(cache.rows.len(), 3);
+        assert_eq!(cache.rows[&0].len(), 2);
+        assert_eq!(cache.rows[&1].len(), 2);
+        assert_eq!(cache.rows[&2].len(), 1);
     }
 }

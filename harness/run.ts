@@ -13,7 +13,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { resolveScenarioRefs } from "./lib/refs.ts";
 import { scenarioToJson, withRecordedExpects } from "./lib/normalize.ts";
 import { rustAdapterAvailable } from "./lib/rust-adapter.ts";
@@ -28,7 +28,7 @@ import {
 import type { AdapterName, Scenario } from "./lib/types.ts";
 
 const REPO_ROOT = join(import.meta.dir, "..");
-const DEFAULT_DIR = join(REPO_ROOT, "harness/scenarios");
+const DEFAULT_DIR = join(import.meta.dir, "scenarios");
 
 function parseArgs(argv: string[]) {
   const paths: string[] = [];
@@ -50,7 +50,7 @@ function parseArgs(argv: string[]) {
 async function collectScenarios(paths: string[]): Promise<{ path: string; scenario: Scenario }[]> {
   const out: { path: string; scenario: Scenario }[] = [];
   for (const p of paths) {
-    const abs = p.startsWith("/") ? p : join(REPO_ROOT, p);
+    const abs = isAbsolute(p) ? p : join(REPO_ROOT, p);
     const { statSync } = await import("node:fs");
     if (statSync(abs).isDirectory()) {
       for (const f of scenarioFiles(abs)) out.push({ path: f, scenario: loadScenario(f) });
@@ -149,7 +149,7 @@ async function main(): Promise<number> {
       writeFileSync(path, scenarioToJson(scenario));
       console.log(`recorded ${scenarioLabel(path)}`);
     }
-    writeFileSync(join(REPO_ROOT, "harness/recorded-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+    writeFileSync(join(REPO_ROOT, "./recorded-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
     console.log(`wrote harness/recorded-manifest.json`);
   }
 

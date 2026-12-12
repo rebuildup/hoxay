@@ -1,13 +1,14 @@
 //! hoxay-plugins contract boundary (ADR-0011, issue #619).
 //!
-//! Port of `server/plugins.ts` + `src/shell/pluginErrors.ts` semantics:
+//! Port of `server/plugins/host.ts` + `src/shell/plugins/errors.ts` semantics:
 //!
 //! - Discovery (`herdr plugin list --json`), capability verification and
 //!   the command call are separate steps so that not-installed / disabled
 //!   / incompatible / unreachable / contract-error stay distinct instead
 //!   of collapsing into an empty result.
 //! - Every capability is consumed by executing the plugin's own CLI
-//!   (`bun run <plugin_root>/src/cli.ts <command>`) as argv **on the host
+//!   (`<plugin_root>/bin/<name> <command>` — the native-binary contract
+//!   layout, hoxay-plugins ADR-0035/0037) as argv **on the host
 //!   that owns the herdr session** — `LocalPluginHost` spawns directly;
 //!   remote hosts are injected by the GPUI host (#618) through the
 //!   `PluginHost` trait (the TS SSH transport has no Rust counterpart
@@ -15,7 +16,8 @@
 //! - `PLUGIN_ENV_SCRUB` is removed from every child environment
 //!   (removal, not blanking); `HERDR_SOCKET_PATH` is re-pinned after the
 //!   scrub for discovery on socket-aware hosts.
-//! - Single-flight coalescing (issue #424), per-machine exec semaphore
+//! - Single-flight coalescing and the contract-read TTL cache with
+//!   mutation invalidation (issue #424), per-machine exec semaphore
 //!   with deadline budget (issue #538), TTL caches that never store
 //!   failures or contract-less capability documents (issue #339),
 //!   version-keyed capability documents
@@ -29,7 +31,7 @@
 use crate::{herdr_socket_path, HerdrError};
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -45,7 +47,20 @@ pub const OUTPUT_CAP: usize = 16 * 1024 * 1024;
 
 const DISCOVERY_TTL: Duration = Duration::from_secs(30);
 const CAPABILITY_TTL: Duration = Duration::from_secs(60);
+/// TTL for cached contract-read documents (issue #424). Bounds staleness
+/// for changes made outside this process (other clients, the plugin's
+/// own triggers); mutations executed through this service purge the
+/// plugin's entries immediately, so the TTL only covers out-of-band
+/// change.
+const READ_CACHE_TTL: Duration = Duration::from_secs(5);
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(15);
+/// Aggregate deadline for a normal read/refresh request that carries
+/// no explicit `timeout_ms` (issue #1102): discovery + capability +
+/// exec must settle inside 5s or the request fails closed as
+/// `plugin_timeout`. Long operations (remote SSH probe, textgen
+/// generations, git remote) are separate contracts and must pass an
+/// explicit `timeout_ms`.
+const DEFAULT_REQUEST_TIMEOUT_MS: u64 = 5_000;
 /// textgen-v1 agent-path tasks default to 120–600s internally; the cap
 /// must cover the largest per-task default or long generations die as
 /// plugin_timeout.
@@ -118,6 +133,11 @@ pub struct PluginExecOutcome {
     pub stdout: String,
     pub stderr: String,
     pub timed_out: bool,
+    /// The caller's cancel flag fired while the process ran — the host
+    /// killed the process tree early (#1102). Distinct from `timed_out`:
+    /// cancellation is a client-initiated terminal state, not a budget
+    /// overrun.
+    pub cancelled: bool,
     /// Spawn/transport-level failure text when `code` is `None`.
     pub error: Option<String>,
 }
@@ -136,6 +156,12 @@ pub struct PluginExecOptions {
     pub env_set: Vec<(String, String)>,
     /// Payload written to the child's stdin, then stdin is closed.
     pub stdin: Option<String>,
+    /// Cooperative cancel flag (#1102): hosts that can abort the exec
+    /// early (the local spawn loop kills the process tree) should poll
+    /// it; transports that cannot still honor the `timeout_ms` bound.
+    /// `None` = uncancellable exec (e.g. callers outside the request
+    /// lifecycle).
+    pub cancel: Option<Arc<AtomicBool>>,
 }
 
 /// Executes argv on the host owning the herdr session — the Rust
@@ -162,6 +188,13 @@ pub trait PluginHost: Send + Sync {
     /// resolved remote herdr path (plus `--session` for named sessions).
     fn herdr_argv(&self) -> Vec<String> {
         vec!["herdr".to_string()]
+    }
+    /// Whether plugin argv executes on this host's own filesystem.
+    /// Only local hosts may use the legacy `src/cli.ts` fallback,
+    /// which probes the local fs (#1082); a remote root's layout is
+    /// not visible from here and keeps the contract binary argv.
+    fn plugin_local(&self) -> bool {
+        false
     }
 }
 
@@ -263,6 +296,10 @@ impl LocalPluginHost {
 }
 
 impl PluginHost for LocalPluginHost {
+    fn plugin_local(&self) -> bool {
+        true
+    }
+
     fn plugin_socket(&self) -> Option<&str> {
         Some(&self.plugin_socket)
     }
@@ -277,6 +314,7 @@ impl PluginHost for LocalPluginHost {
                 stdout: String::new(),
                 stderr: String::new(),
                 timed_out: false,
+                cancelled: false,
                 error: Some("empty argv".to_string()),
             };
         }
@@ -316,7 +354,8 @@ impl PluginHost for LocalPluginHost {
                     stdout: String::new(),
                     stderr: String::new(),
                     timed_out: false,
-                    error: Some(e.to_string()),
+                    cancelled: false,
+                    error: Some(spawn_error_text(&e, &argv[0])),
                 };
             }
         };
@@ -374,10 +413,25 @@ impl PluginHost for LocalPluginHost {
 
         let deadline = Instant::now() + Duration::from_millis(options.timeout_ms.max(1));
         let mut timed_out = false;
+        let mut cancelled = false;
         let code = loop {
             match child.try_wait() {
                 Ok(Some(status)) => break status.code(),
                 Ok(None) => {
+                    if options
+                        .cancel
+                        .as_ref()
+                        .map(|c| c.load(Ordering::SeqCst))
+                        .unwrap_or(false)
+                    {
+                        // Cooperative cancel (#1102): kill the whole
+                        // process tree like the timeout path so no
+                        // descendant outlives the request.
+                        cancelled = true;
+                        kill_process_tree(&mut child);
+                        let _ = child.wait();
+                        break None;
+                    }
                     if Instant::now() >= deadline {
                         timed_out = true;
                         kill_process_tree(&mut child);
@@ -392,6 +446,7 @@ impl PluginHost for LocalPluginHost {
                         stdout: String::new(),
                         stderr: String::new(),
                         timed_out,
+                        cancelled,
                         error: Some(e.to_string()),
                     };
                 }
@@ -407,9 +462,54 @@ impl PluginHost for LocalPluginHost {
             stdout: stdout_text,
             stderr: stderr_text,
             timed_out,
+            cancelled,
             error: None,
         }
     }
+}
+
+/// Spawn-failure text matching the Bun/Node `child_process` error the
+/// TS bridge surfaces verbatim — `ENOENT: no such file or directory,
+/// posix_spawn '<program>'` — so `plugin_exec_failed` details render
+/// identically on both bridge transports (hoxay #1015). Falls back to
+/// the io error's own display for errnos outside the common set.
+#[cfg(unix)]
+fn spawn_error_text(e: &std::io::Error, program: &str) -> String {
+    let name = match e.raw_os_error() {
+        Some(libc::ENOENT) => "ENOENT",
+        Some(libc::EACCES) => "EACCES",
+        Some(libc::EPERM) => "EPERM",
+        Some(libc::ENOEXEC) => "ENOEXEC",
+        Some(libc::E2BIG) => "E2BIG",
+        Some(libc::ELOOP) => "ELOOP",
+        Some(libc::ENAMETOOLONG) => "ENAMETOOLONG",
+        Some(libc::ENOTDIR) => "ENOTDIR",
+        Some(libc::EISDIR) => "EISDIR",
+        Some(libc::ETXTBSY) => "ETXTBSY",
+        Some(libc::ENOMEM) => "ENOMEM",
+        _ => return e.to_string(),
+    };
+    let raw = e.raw_os_error().unwrap_or(0);
+    // libuv's uv_strerror table is the lowercase strerror text; C
+    // strerror capitalizes the first letter, so fold it back.
+    let msg = unsafe {
+        let p = libc::strerror(raw);
+        if p.is_null() {
+            return e.to_string();
+        }
+        std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned()
+    };
+    let mut chars = msg.chars();
+    let lower = match chars.next() {
+        Some(f) => f.to_lowercase().collect::<String>() + chars.as_str(),
+        None => msg,
+    };
+    format!("{name}: {lower}, posix_spawn '{program}'")
+}
+
+#[cfg(not(unix))]
+fn spawn_error_text(e: &std::io::Error, _program: &str) -> String {
+    e.to_string()
 }
 
 /// Append one chunk under OUTPUT_CAP, keeping the most recent bytes —
@@ -580,6 +680,12 @@ fn outcome_to_json(
     outcome: &PluginExecOutcome,
     what: &str,
 ) -> Result<Value, HerdrError> {
+    if outcome.cancelled {
+        return Err(herdr_error(
+            "plugin_cancelled",
+            format!("{what} was cancelled"),
+        ));
+    }
     if outcome.timed_out {
         return Err(herdr_error("plugin_timeout", format!("{what} timed out")));
     }
@@ -617,10 +723,10 @@ fn outcome_to_json(
                         if is_record(&stdout_doc) && stdout_doc.get("ok") == Some(&Value::Bool(false))
                         {
                             let mut merged = stdout_doc.as_object().unwrap().clone();
-                            if let Some(bounded) = bound_error_value(&Value::Object(err_map.clone()), 0) {
-                                if let Value::Object(bounded_map) = bounded {
-                                    merged.insert("error".into(), Value::Object(bounded_map));
-                                }
+                            if let Some(Value::Object(bounded_map)) =
+                                bound_error_value(&Value::Object(err_map.clone()), 0)
+                            {
+                                merged.insert("error".into(), Value::Object(bounded_map));
                             }
                             return Ok(Value::Object(merged));
                         }
@@ -698,6 +804,123 @@ fn outcome_to_json(
 }
 
 /* ------------------------------------------------------------------ */
+/* Request lifecycle context (#1102)                                    */
+/* ------------------------------------------------------------------ */
+
+/// Identity + cancellation for one `plugin_list`/`plugin_call` request.
+/// The bridge hub registers the request id → cancel flag so a
+/// `plugin_cancel` frame (or machine disconnect) can abort the
+/// in-flight operation; the flag is checked between pipeline stages,
+/// inside exec queue waits and — for hosts that support it — inside
+/// the exec itself.
+#[derive(Debug, Clone)]
+pub struct PluginOp {
+    /// The client frame's request id — lifecycle log correlation only.
+    pub id: String,
+    /// Set by `plugin_cancel` or disconnect; `None` for callers outside
+    /// the request lifecycle (uncancellable).
+    pub cancel: Option<Arc<AtomicBool>>,
+}
+
+impl PluginOp {
+    pub fn is_cancelled(&self) -> bool {
+        self.cancel
+            .as_ref()
+            .map(|c| c.load(Ordering::SeqCst))
+            .unwrap_or(false)
+    }
+}
+
+/// Budget + identity propagated through one request's pipeline stages
+/// (#1102): `deadline` is the request's *aggregate* deadline — every
+/// stage exec receives `min(stage cap, remaining)` and every queue /
+/// coalesce wait is bounded by it, so the whole
+/// discovery → capability → exec chain settles inside the caller's
+/// `timeout_ms` instead of each stage restarting its own budget.
+struct StageCtx<'a> {
+    deadline: Instant,
+    op: Option<&'a PluginOp>,
+}
+
+impl<'a> StageCtx<'a> {
+    fn new(deadline: Instant, op: Option<&'a PluginOp>) -> Self {
+        Self { deadline, op }
+    }
+
+    /// Remaining budget at this instant; `None` once expired.
+    fn remaining(&self) -> Option<Duration> {
+        self.deadline.checked_duration_since(Instant::now())
+    }
+
+    fn cancelled(&self) -> bool {
+        self.op.map(|o| o.is_cancelled()).unwrap_or(false)
+    }
+
+    /// Stage exec budget: the stage's own cap bounded by the remaining
+    /// aggregate budget. `None` when the deadline already passed —
+    /// callers turn that into `plugin_timeout` without spawning.
+    fn stage_budget(&self, stage_cap: Duration) -> Option<u64> {
+        let remaining = self.remaining()?;
+        if remaining.is_zero() {
+            return None;
+        }
+        Some(remaining.min(stage_cap).as_millis().max(1) as u64)
+    }
+
+    fn cancel_flag(&self) -> Option<Arc<AtomicBool>> {
+        self.op.and_then(|o| o.cancel.clone())
+    }
+}
+
+/// Why a coalesced wait ended without a value (#1102): the waiter's own
+/// deadline expired or its cancel flag fired — the shared operation
+/// itself keeps running for its other callers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WaitExit {
+    Timeout,
+    Cancelled,
+}
+
+/// `[plugin-op]` lifecycle log (#1102): emitted only when the caller
+/// supplied a `PluginOp`, so request-id-correlated stage/queue/exec/
+/// total timings and terminal reasons land in the bridge log. Payloads
+/// are never logged — stage names, machines and outcomes only.
+fn op_log(ctx: Option<&StageCtx<'_>>, detail: &str) {
+    if let Some(op) = ctx.and_then(|c| c.op) {
+        eprintln!("[plugin-op] id={} {detail}", op.id);
+    }
+}
+
+/// Terminal error for a request that ended without a value (#1102).
+fn wait_exit_error(exit: WaitExit, what: &str) -> HerdrError {
+    match exit {
+        WaitExit::Timeout => herdr_error("plugin_timeout", format!("{what} timed out")),
+        WaitExit::Cancelled => herdr_error("plugin_cancelled", format!("{what} was cancelled")),
+    }
+}
+
+/// Cooperative-cancel checkpoint between pipeline stages (#1102).
+fn ensure_active(ctx: &StageCtx<'_>, what: &str) -> Result<(), HerdrError> {
+    if ctx.cancelled() {
+        return Err(herdr_error("plugin_cancelled", format!("{what} was cancelled")));
+    }
+    Ok(())
+}
+
+/// Absolute deadline for one stage exec: `min(stage_cap, remaining
+/// aggregate)` under a request ctx, or `now + stage_cap` for callers
+/// outside the lifecycle. `None` once the aggregate deadline expired —
+/// the caller maps that to `plugin_timeout` without spawning.
+fn stage_exec_deadline(ctx: Option<&StageCtx<'_>>, stage_cap: Duration) -> Option<Instant> {
+    match ctx {
+        Some(c) => c
+            .stage_budget(stage_cap)
+            .map(|ms| Instant::now() + Duration::from_millis(ms)),
+        None => Some(Instant::now() + stage_cap),
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /* Single-flight + exec semaphore                                       */
 /* ------------------------------------------------------------------ */
 
@@ -734,6 +957,14 @@ struct ExecSlot {
     cv: Condvar,
 }
 
+/// Outcome of waiting for an exec slot (#1102): a granted guard, the
+/// queue deadline expiring, or the request's cancel flag firing.
+enum SlotAcquire {
+    Guard(ExecGuard),
+    Timeout,
+    Cancelled,
+}
+
 /// RAII release for one exec slot.
 struct ExecGuard {
     slot: Arc<ExecSlot>,
@@ -745,7 +976,7 @@ impl Drop for ExecGuard {
     fn drop(&mut self) {
         let mut s = self.slot.state.lock().unwrap();
         // Hand the slot straight to the next waiter: `active` unchanged.
-        while let Some(next) = s.queue.pop_front() {
+        if let Some(next) = s.queue.pop_front() {
             s.granted.insert(next);
             self.slot.cv.notify_all();
             return;
@@ -943,6 +1174,16 @@ pub struct PluginService {
     capabilities: Mutex<HashMap<String, CapabilityCacheEntry>>,
     /// In-flight operations keyed for single-flight coalescing (#424).
     inflight: Mutex<HashMap<String, Arc<Flight>>>,
+    /// Cached read-command documents keyed
+    /// `read␀machine␀plugin_root␀command␀args` (#424). Only contract-
+    /// declared reads (`mutation_commands` present, command not listed)
+    /// with no stdin payload are stored; failures never are. Entries are
+    /// tagged with the machine's read generation so a document written
+    /// by an operation that started before `invalidate` is never served
+    /// afterwards.
+    read_cache: Mutex<HashMap<String, (u64, Instant, Value)>>,
+    /// Per-machine read-cache generation, bumped by `invalidate`.
+    read_gens: Mutex<HashMap<String, u64>>,
     /// Per-machine exec slots enforcing the concurrency bound (#538).
     exec_slots: Arc<Mutex<HashMap<String, Arc<ExecSlot>>>>,
     max_concurrent_execs: usize,
@@ -966,6 +1207,8 @@ impl PluginService {
             discovery: Mutex::new(HashMap::new()),
             capabilities: Mutex::new(HashMap::new()),
             inflight: Mutex::new(HashMap::new()),
+            read_cache: Mutex::new(HashMap::new()),
+            read_gens: Mutex::new(HashMap::new()),
             exec_slots: Arc::new(Mutex::new(HashMap::new())),
             max_concurrent_execs: max.max(1),
             hosts: Mutex::new(HashMap::new()),
@@ -982,6 +1225,18 @@ impl PluginService {
             .lock()
             .unwrap()
             .retain(|k, _| !k.starts_with(&prefix));
+        self.read_cache
+            .lock()
+            .unwrap()
+            .retain(|k, _| !k.starts_with(&format!("read\u{0}{machine}\u{0}")));
+        // Bump the read generation: operations already in flight keep
+        // their old tag, so their late writes stay invisible (#424).
+        *self
+            .read_gens
+            .lock()
+            .unwrap()
+            .entry(machine.to_string())
+            .or_insert(0) += 1;
         // Stop new callers from joining pre-invalidate in-flight work;
         // covers every coalesced key family: `list`, `cap`, `exec`.
         let mut inflight = self.inflight.lock().unwrap();
@@ -1002,7 +1257,19 @@ impl PluginService {
     /// Single-flight per key (issue #424): identical concurrent
     /// requests share one in-flight operation. The entry is removed on
     /// settle — only truly simultaneous callers dedup.
-    fn coalesce<T, F>(&self, key: String, run: F) -> T
+    ///
+    /// `wait` bounds how long a *joiner* may wait for the shared
+    /// operation (#1102): `deadline`/`op.cancel` are the joining
+    /// request's own, never the creator's — a waiter that expires
+    /// returns [`WaitExit`] while the shared op continues for its
+    /// creator and other waiters. `None` keeps the historical
+    /// unbounded wait for callers outside the request lifecycle.
+    fn coalesce<T, F>(
+        &self,
+        key: String,
+        wait: Option<&StageCtx<'_>>,
+        run: F,
+    ) -> Result<T, WaitExit>
     where
         T: Clone + Send + Sync + 'static,
         F: FnOnce() -> T,
@@ -1031,7 +1298,7 @@ impl PluginService {
                 }
                 flight.cv.notify_all();
                 self.inflight.lock().unwrap().remove(&key);
-                value
+                Ok(value)
             }
             Role::Waiter(flight) => {
                 let mut st = flight.state.lock().unwrap();
@@ -1039,27 +1306,56 @@ impl PluginService {
                     if let Some(result) = &st.result {
                         let arc = result.clone();
                         drop(st);
-                        return arc
+                        return Ok(arc
                             .downcast_ref::<T>()
                             .expect("plugin flight type mismatch")
-                            .clone();
+                            .clone());
                     }
-                    st = flight.cv.wait(st).unwrap();
+                    if let Some(wait) = wait {
+                        if wait.cancelled() {
+                            return Err(WaitExit::Cancelled);
+                        }
+                        match wait.remaining() {
+                            None => return Err(WaitExit::Timeout),
+                            Some(remaining) => {
+                                // Poll in bounded slices so a cancel
+                                // flag is observed promptly even when
+                                // the deadline is far out.
+                                let slice = remaining.min(Duration::from_millis(50));
+                                let (guard, _) = flight.cv.wait_timeout(st, slice).unwrap();
+                                st = guard;
+                            }
+                        }
+                    } else {
+                        st = flight.cv.wait(st).unwrap();
+                    }
                 }
             }
         }
     }
 
-    /// Take one of the machine's exec slots, or `None` when `deadline`
-    /// passes while queued (issue #538). A granted slot is released by
-    /// dropping the guard; release hands the slot directly to the next
-    /// waiter so `active` never exceeds the bound and a queued call's
-    /// timeout budget transparently covers queue wait + exec.
+    /// Take one of the machine's exec slots (issue #538). A granted
+    /// slot is released by dropping the guard; release hands the slot
+    /// directly to the next waiter so `active` never exceeds the bound
+    /// and a queued call's timeout budget transparently covers queue
+    /// wait + exec.
+    ///
+    /// Returns [`SlotAcquire::Timeout`] when `deadline` passes while
+    /// queued and [`SlotAcquire::Cancelled`] when `cancel` fires first
+    /// (#1102) — both leave the queue without a slot.
     fn acquire_exec_slot(
         &self,
         machine: &str,
         deadline: Instant,
-    ) -> Option<ExecGuard> {
+        cancel: Option<Arc<AtomicBool>>,
+    ) -> SlotAcquire {
+        if cancel
+            .as_ref()
+            .map(|c| c.load(Ordering::SeqCst))
+            .unwrap_or(false)
+        {
+            return SlotAcquire::Cancelled;
+        }
         let slot = {
             let mut slots = self.exec_slots.lock().unwrap();
             slots
@@ -1082,7 +1378,7 @@ impl PluginService {
             if s.active < self.max_concurrent_execs {
                 s.active += 1;
                 drop(s);
-                return Some(ExecGuard {
+                return SlotAcquire::Guard(ExecGuard {
                     slot,
                     service_slots: self.exec_slots.clone(),
                     machine: machine.to_string(),
@@ -1095,76 +1391,213 @@ impl PluginService {
             // Granted? The slot was already counted in `active`.
             if s.granted.remove(&id) {
                 drop(s);
-                return Some(ExecGuard {
+                return SlotAcquire::Guard(ExecGuard {
                     slot,
                     service_slots: self.exec_slots.clone(),
                     machine: machine.to_string(),
                 });
             }
             if !s.queue.contains(&id) {
-                // Only our own timeout path removes a waiter; defensive.
-                return None;
+                // Only our own timeout/cancel path removes a waiter;
+                // defensive.
+                return SlotAcquire::Timeout;
+            }
+            if cancel
+                .as_ref()
+                .map(|c| c.load(Ordering::SeqCst))
+                .unwrap_or(false)
+            {
+                s.queue.retain(|q| *q != id);
+                return SlotAcquire::Cancelled;
             }
             let now = Instant::now();
             if now >= deadline {
                 s.queue.retain(|q| *q != id);
-                return None;
+                return SlotAcquire::Timeout;
             }
             let remaining = deadline.saturating_duration_since(now);
-            let (guard, _) = slot.cv.wait_timeout(s, remaining).unwrap();
+            // Poll in bounded slices so a cancel flag is observed
+            // promptly even when the deadline is far out (#1102).
+            let slice = remaining.min(Duration::from_millis(50));
+            let (guard, _) = slot.cv.wait_timeout(s, slice).unwrap();
             s = guard;
         }
     }
 
     /// Run one plugin exec under the per-machine concurrency bound
-    /// (issue #538). `timeout_ms` is a *deadline* covering queue wait
-    /// plus exec: a call that cannot start before its budget expires
-    /// resolves as `timed_out` without spawning (surfaced as
-    /// `plugin_timeout`), and a started exec receives only the remaining
-    /// budget.
-    fn exec_with_slot<F>(
+    /// (issue #538) against an absolute deadline with request-lifecycle
+    /// wiring (#1102): `stage` names the pipeline
+    /// stage for `[plugin-op]` logs, `ctx` carries the request's
+    /// remaining aggregate budget — queue wait, cancel polling and the
+    /// exec's own timeout all derive from it — plus the cancel flag
+    /// handed to the host.
+    fn exec_with_slot_until<F>(
         &self,
         machine: &str,
-        timeout_ms: u64,
+        deadline: Instant,
+        ctx: Option<&StageCtx<'_>>,
+        stage: &str,
         run: F,
     ) -> PluginExecOutcome
     where
-        F: FnOnce(u64) -> PluginExecOutcome,
+        F: FnOnce(u64, Option<Arc<AtomicBool>>) -> PluginExecOutcome,
     {
-        let deadline = Instant::now() + Duration::from_millis(timeout_ms);
-        // `_guard` stays alive until `run` returns — the slot covers the
-        // whole exec, not just the queue wait.
-        let Some(_guard) = self.acquire_exec_slot(machine, deadline) else {
-            return PluginExecOutcome {
-                code: None,
-                stdout: String::new(),
-                stderr: String::new(),
-                timed_out: true,
-                error: None,
-            };
+        let started = Instant::now();
+        let cancel = ctx.and_then(|c| c.cancel_flag());
+        let acquired = self.acquire_exec_slot(machine, deadline, cancel.clone());
+        let queue_ms = started.elapsed().as_millis() as u64;
+        let _guard = match acquired {
+            SlotAcquire::Guard(guard) => guard,
+            SlotAcquire::Timeout => {
+                op_log(
+                    ctx,
+                    &format!(
+                        "stage={stage} machine={machine} queue_ms={queue_ms} outcome=timeout"
+                    ),
+                );
+                return PluginExecOutcome {
+                    code: None,
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    timed_out: true,
+                    cancelled: false,
+                    error: None,
+                };
+            }
+            SlotAcquire::Cancelled => {
+                op_log(
+                    ctx,
+                    &format!(
+                        "stage={stage} machine={machine} queue_ms={queue_ms} outcome=cancelled"
+                    ),
+                );
+                return PluginExecOutcome {
+                    code: None,
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    timed_out: false,
+                    cancelled: true,
+                    error: None,
+                };
+            }
         };
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() {
+        if ctx.map(|c| c.cancelled()).unwrap_or(false) {
+            op_log(
+                ctx,
+                &format!(
+                    "stage={stage} machine={machine} queue_ms={queue_ms} outcome=cancelled"
+                ),
+            );
             return PluginExecOutcome {
                 code: None,
                 stdout: String::new(),
                 stderr: String::new(),
-                timed_out: true,
+                timed_out: false,
+                cancelled: true,
                 error: None,
             };
         }
-        run(remaining.as_millis() as u64)
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            op_log(
+                ctx,
+                &format!(
+                    "stage={stage} machine={machine} queue_ms={queue_ms} outcome=timeout"
+                ),
+            );
+            return PluginExecOutcome {
+                code: None,
+                stdout: String::new(),
+                stderr: String::new(),
+                timed_out: true,
+                cancelled: false,
+                error: None,
+            };
+        }
+        // The host sees the cancel flag so a local spawn can kill its
+        // process tree early; transports without abort support still
+        // honor the (remaining) timeout bound.
+        let outcome = run(remaining.as_millis() as u64, cancel);
+        let exec_ms = started.elapsed().as_millis() as u64 - queue_ms;
+        let terminal = if outcome.cancelled {
+            "cancelled"
+        } else if outcome.timed_out {
+            "timeout"
+        } else if outcome.code == Some(0) {
+            "ok"
+        } else {
+            "error"
+        };
+        op_log(
+            ctx,
+            &format!(
+                "stage={stage} machine={machine} queue_ms={queue_ms} exec_ms={exec_ms} outcome={terminal}"
+            ),
+        );
+        outcome
     }
 
     /// `herdr plugin list --json` on the target host → installed
     /// plugins. Single-flight per machine.
     pub fn list_plugins(&self, machine: &str) -> Result<PluginListResult, HerdrError> {
-        self.coalesce(format!("list\u{0}{machine}"), || {
-            self.list_plugins_inner(machine)
-        })
+        self.list_plugins_ctx(machine, None)
     }
 
-    fn list_plugins_inner(&self, machine: &str) -> Result<PluginListResult, HerdrError> {
+    /// `plugin_list` under the request lifecycle (#1102): `ctx` bounds
+    /// both the coalesced wait and — for the flight creator — the
+    /// discovery exec at `min(DEFAULT_TIMEOUT, remaining)`. `None`
+    /// keeps the historical unbounded-wait / fixed-budget behavior.
+    fn list_plugins_ctx(
+        &self,
+        machine: &str,
+        ctx: Option<&StageCtx<'_>>,
+    ) -> Result<PluginListResult, HerdrError> {
+        match self.coalesce(format!("list\u{0}{machine}"), ctx, || {
+            self.list_plugins_inner(machine, ctx)
+        }) {
+            Ok(result) => result,
+            Err(exit) => Err(wait_exit_error(exit, "plugin discovery")),
+        }
+    }
+
+    /// `plugin_list` request entry point (#1102): the request's
+    /// aggregate deadline (`DEFAULT_REQUEST_TIMEOUT_MS` — the frame
+    /// carries no timeout field) bounds the whole op, with `op`
+    /// supplying cancel + log identity.
+    pub fn list_plugins_lifecycle(
+        &self,
+        machine: &str,
+        op: Option<&PluginOp>,
+    ) -> Result<PluginListResult, HerdrError> {
+        let ctx = StageCtx::new(
+            Instant::now() + Duration::from_millis(DEFAULT_REQUEST_TIMEOUT_MS),
+            op,
+        );
+        op_log(
+            Some(&ctx),
+            &format!("begin machine={machine} stage=list"),
+        );
+        let started = Instant::now();
+        let result = self.list_plugins_ctx(machine, Some(&ctx));
+        let terminal = match &result {
+            Ok(_) => "ok",
+            Err(e) => e.code.as_str(),
+        };
+        op_log(
+            Some(&ctx),
+            &format!(
+                "end machine={machine} stage=list total_ms={} result={terminal}",
+                started.elapsed().as_millis()
+            ),
+        );
+        result
+    }
+
+    fn list_plugins_inner(
+        &self,
+        machine: &str,
+        ctx: Option<&StageCtx<'_>>,
+    ) -> Result<PluginListResult, HerdrError> {
         {
             let cache = self.discovery.lock().unwrap();
             if let Some((at, result)) = cache.get(machine) {
@@ -1180,17 +1613,27 @@ impl PluginService {
         if let Some(socket) = host.plugin_socket() {
             env_set.push(("HERDR_SOCKET_PATH".to_string(), socket.to_string()));
         }
-        let outcome = self.exec_with_slot(machine, DEFAULT_TIMEOUT.as_millis() as u64, |timeout_ms| {
-            host.exec(
-                &argv,
-                &PluginExecOptions {
-                    timeout_ms,
-                    env_remove: PLUGIN_ENV_SCRUB.iter().map(|s| s.to_string()).collect(),
-                    env_set,
-                    ..Default::default()
-                },
-            )
-        });
+        let Some(exec_deadline) = stage_exec_deadline(ctx, DEFAULT_TIMEOUT) else {
+            return Err(herdr_error("plugin_timeout", "plugin discovery timed out"));
+        };
+        let outcome = self.exec_with_slot_until(
+            machine,
+            exec_deadline,
+            ctx,
+            "list",
+            |timeout_ms, cancel| {
+                host.exec(
+                    &argv,
+                    &PluginExecOptions {
+                        timeout_ms,
+                        env_remove: PLUGIN_ENV_SCRUB.iter().map(|s| s.to_string()).collect(),
+                        env_set: env_set.clone(),
+                        cancel,
+                        ..Default::default()
+                    },
+                )
+            },
+        );
         let doc = outcome_to_json(&outcome, "herdr plugin list")?;
         // herdr CLI envelope: {id, result:{plugins:[InstalledPluginInfo]}}
         let plugins_raw = doc
@@ -1266,11 +1709,69 @@ impl PluginService {
     /// Run one contract command: discovery → capability → argv exec.
     /// The plugin's own JSON document is returned verbatim on success.
     pub fn call(&self, machine: &str, request: &PluginCallRequest) -> Result<Value, HerdrError> {
-        self.call_inner(machine, request)
+        self.call_lifecycle(machine, request, None)
     }
 
-    fn call_inner(&self, machine: &str, request: &PluginCallRequest) -> Result<Value, HerdrError> {
-        let list = self.list_plugins(machine)?;
+    /// `plugin_call` under the request lifecycle (#1102): the request's
+    /// `timeout_ms` is the **aggregate** deadline for the whole
+    /// discovery → capability → exec chain (previously it bounded only
+    /// the final exec, so a cold chain could run ~4× the caller's
+    /// budget). `op` supplies the cancel flag and request-id log
+    /// correlation; `None` keeps cancellation off but the aggregate
+    /// deadline still applies.
+    pub fn call_lifecycle(
+        &self,
+        machine: &str,
+        request: &PluginCallRequest,
+        op: Option<&PluginOp>,
+    ) -> Result<Value, HerdrError> {
+        let timeout_ms = request
+            .timeout_ms
+            .unwrap_or(DEFAULT_REQUEST_TIMEOUT_MS)
+            .clamp(MIN_CALL_TIMEOUT_MS, MAX_TIMEOUT_MS);
+        let ctx = StageCtx::new(Instant::now() + Duration::from_millis(timeout_ms), op);
+        let started = Instant::now();
+        op_log(
+            Some(&ctx),
+            &format!(
+                "begin machine={machine} plugin={} command={}",
+                request.plugin, request.command
+            ),
+        );
+        let result = self.call_inner(machine, request, &ctx);
+        let terminal = match &result {
+            Ok(_) => "ok",
+            Err(e) => e.code.as_str(),
+        };
+        op_log(
+            Some(&ctx),
+            &format!(
+                "end machine={machine} plugin={} command={} total_ms={} result={terminal}",
+                request.plugin,
+                request.command,
+                started.elapsed().as_millis()
+            ),
+        );
+        result
+    }
+
+    fn call_inner(
+        &self,
+        machine: &str,
+        request: &PluginCallRequest,
+        ctx: &StageCtx<'_>,
+    ) -> Result<Value, HerdrError> {
+        // Read-cache generation captured at call start: an `invalidate`
+        // mid-call bumps it, so this call's late cache write is tagged
+        // stale and never served to post-invalidate callers.
+        let read_gen = *self
+            .read_gens
+            .lock()
+            .unwrap()
+            .get(machine)
+            .unwrap_or(&0);
+        let list = self.list_plugins_ctx(machine, Some(ctx))?;
+        ensure_active(ctx, "plugin call")?;
         let entry = list
             .plugins
             .iter()
@@ -1287,7 +1788,8 @@ impl PluginService {
                 format!("plugin {} is disabled", request.plugin),
             ));
         }
-        let capability = self.capability(machine, &entry.plugin_root, &entry.version)?;
+        let capability = self.capability_ctx(machine, &entry.plugin_root, &entry.version, Some(ctx))?;
+        ensure_active(ctx, "plugin call")?;
         let cap_doc = capability.doc.clone();
         let commands = cap_doc.get("commands").and_then(Value::as_array);
         let contract = cap_doc.get("contract").and_then(Value::as_str);
@@ -1315,17 +1817,16 @@ impl PluginService {
         }
 
         let host = self.require_host(machine)?;
-        let mut argv = vec![
-            "bun".to_string(),
-            "run".to_string(),
-            "src/cli.ts".to_string(),
-            request.command.clone(),
-        ];
-        if let Some(args) = &request.args {
-            argv.extend(args.iter().cloned());
-        }
-        argv.extend(plugin_target_args(&*host));
-        let call_timeout_ms = request
+        let argv = plugin_cli_argv(
+            &entry.plugin_root,
+            &request.command,
+            request.args.as_deref().unwrap_or(&[]),
+            &*host,
+        );
+        // The coalesce key keeps the *requested* budget so callers with
+        // different declared timeouts never share an exec slot entry;
+        // the actual exec deadline is the aggregate `ctx.deadline`.
+        let request_timeout_ms = request
             .timeout_ms
             .unwrap_or(DEFAULT_TIMEOUT.as_millis() as u64)
             .clamp(MIN_CALL_TIMEOUT_MS, MAX_TIMEOUT_MS);
@@ -1345,11 +1846,34 @@ impl PluginService {
             .unwrap_or_default();
         let stdin_key = request.stdin.clone().unwrap_or_default();
         let key = format!(
-            "exec\u{0}{machine}\u{0}{}\u{0}{}\u{0}{args_key}\u{0}{stdin_key}\u{0}{call_timeout_ms}",
+            "exec\u{0}{machine}\u{0}{}\u{0}{}\u{0}{args_key}\u{0}{stdin_key}\u{0}{request_timeout_ms}",
             entry.plugin_root, request.command
         );
+        // Read-command result cache (issue #424): within the TTL an
+        // identical contract-read is served without a spawn. Only
+        // coalescible reads qualify — declared mutations, stdin
+        // payloads and plugins that omit `mutation_commands` always
+        // exec, and failures are never stored.
+        let read_key = may_coalesce.then(|| {
+            format!(
+                "read\u{0}{machine}\u{0}{}\u{0}{}\u{0}{args_key}",
+                entry.plugin_root, request.command
+            )
+        });
+        if let Some(key) = &read_key {
+            let hit = {
+                let cache = self.read_cache.lock().unwrap();
+                cache.get(key).and_then(|(gen, at, doc)| {
+                    (*gen == read_gen && at.elapsed() < READ_CACHE_TTL)
+                        .then(|| doc.clone())
+                })
+            };
+            if let Some(doc) = hit {
+                return Ok(doc);
+            }
+        }
         let exec = || {
-            self.exec_with_slot(machine, call_timeout_ms, |timeout_ms| {
+            self.exec_with_slot_until(machine, ctx.deadline, Some(ctx), "exec", |timeout_ms, cancel| {
                 host.exec(
                     &argv,
                     &PluginExecOptions {
@@ -1357,16 +1881,48 @@ impl PluginService {
                         timeout_ms,
                         env_remove: PLUGIN_ENV_SCRUB.iter().map(|s| s.to_string()).collect(),
                         stdin: request.stdin.clone(),
+                        cancel,
                         ..Default::default()
                     },
                 )
             })
         };
         let outcome = if may_coalesce {
-            self.coalesce(key, exec)
+            match self.coalesce(key, Some(ctx), exec) {
+                Ok(outcome) => outcome,
+                Err(exit) => match exit {
+                    WaitExit::Timeout => PluginExecOutcome {
+                        code: None,
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        timed_out: true,
+                        cancelled: false,
+                        error: None,
+                    },
+                    WaitExit::Cancelled => PluginExecOutcome {
+                        code: None,
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        timed_out: false,
+                        cancelled: true,
+                        error: None,
+                    },
+                },
+            }
         } else {
             exec()
         };
+        // A completed mutation exec invalidates this plugin's cached
+        // reads — post-mutation freshness is contractual, not TTL-bound
+        // (#424). Purge on any outcome: a failed mutation may still have
+        // applied side effects upstream.
+        if declared_mutation {
+            let prefix = format!("read\u{0}{machine}\u{0}{}\u{0}", entry.plugin_root);
+            self.read_cache
+                .lock()
+                .unwrap()
+                .retain(|k, _| !k.starts_with(&prefix));
+        }
         let parsed = outcome_to_json(&outcome, &format!("{} {}", request.plugin, request.command))?;
         if !is_record(&parsed) {
             return Err(herdr_error(
@@ -1377,6 +1933,12 @@ impl PluginService {
                 ),
             ));
         }
+        if let Some(key) = read_key {
+            self.read_cache
+                .lock()
+                .unwrap()
+                .insert(key, (read_gen, Instant::now(), parsed.clone()));
+        }
         Ok(parsed)
     }
 
@@ -1385,15 +1947,25 @@ impl PluginService {
     /// `version` means an upstream plugin update can never be served a
     /// stale capability document inside the TTL window; superseded
     /// same-root entries are dropped on write. Concurrent misses
-    /// single-flight (#538).
-    fn capability(
+    /// single-flight (#538). Under a request ctx (#1102) each probe
+    /// exec is bounded by `min(DEFAULT_TIMEOUT, remaining aggregate)`
+    /// and the cold-start re-probe re-checks the budget and cancel
+    /// flag — the retry can never extend the request past its
+    /// deadline.
+    fn capability_ctx(
         &self,
         machine: &str,
         plugin_root: &str,
         plugin_version: &str,
+        ctx: Option<&StageCtx<'_>>,
     ) -> Result<Arc<CapabilityCacheEntry>, HerdrError> {
         let key = format!("cap\u{0}{machine}\u{0}{plugin_root}\u{0}{plugin_version}");
-        self.coalesce(key, || self.capability_inner(machine, plugin_root, plugin_version))
+        match self.coalesce(key, ctx, || {
+            self.capability_inner(machine, plugin_root, plugin_version, ctx)
+        }) {
+            Ok(result) => result,
+            Err(exit) => Err(wait_exit_error(exit, "capability probe")),
+        }
     }
 
     fn capability_inner(
@@ -1401,6 +1973,7 @@ impl PluginService {
         machine: &str,
         plugin_root: &str,
         plugin_version: &str,
+        ctx: Option<&StageCtx<'_>>,
     ) -> Result<Arc<CapabilityCacheEntry>, HerdrError> {
         let key = format!("{machine}\u{0}{plugin_root}\u{0}{plugin_version}");
         {
@@ -1415,28 +1988,38 @@ impl PluginService {
             }
         }
         let host = self.require_host(machine)?;
-        let mut argv = vec![
-            "bun".to_string(),
-            "run".to_string(),
-            "src/cli.ts".to_string(),
-            "capability".to_string(),
-        ];
-        argv.extend(plugin_target_args(&*host));
+        let argv = plugin_cli_argv(plugin_root, "capability", &[], &*host);
         let probe = || {
-            let outcome = self.exec_with_slot(machine, DEFAULT_TIMEOUT.as_millis() as u64, |timeout_ms| {
-                host.exec(
-                    &argv,
-                    &PluginExecOptions {
-                        cwd: Some(plugin_root.to_string()),
-                        timeout_ms,
-                        env_remove: PLUGIN_ENV_SCRUB.iter().map(|s| s.to_string()).collect(),
-                        ..Default::default()
-                    },
-                )
-            });
+            let Some(exec_deadline) = stage_exec_deadline(ctx, DEFAULT_TIMEOUT) else {
+                return Err(herdr_error(
+                    "plugin_timeout",
+                    "capability probe timed out",
+                ));
+            };
+            let outcome = self.exec_with_slot_until(
+                machine,
+                exec_deadline,
+                ctx,
+                "capability",
+                |timeout_ms, cancel| {
+                    host.exec(
+                        &argv,
+                        &PluginExecOptions {
+                            cwd: Some(plugin_root.to_string()),
+                            timeout_ms,
+                            env_remove: PLUGIN_ENV_SCRUB.iter().map(|s| s.to_string()).collect(),
+                            cancel,
+                            ..Default::default()
+                        },
+                    )
+                },
+            );
             outcome_to_json(&outcome, &format!("{plugin_root} capability"))
         };
         let mut doc = probe()?;
+        if ctx.map(|c| c.cancelled()).unwrap_or(false) {
+            return Err(herdr_error("plugin_cancelled", "capability probe was cancelled"));
+        }
         if !capability_doc_has_contract(&doc) {
             // Cold-start guard (#339): the first `bun run` on a remote
             // can exit 0 with a document that lacks `contract` (observed
@@ -1499,6 +2082,60 @@ fn plugin_max_concurrent_execs() -> usize {
         .and_then(|raw| raw.parse::<usize>().ok())
         .filter(|n| *n > 0)
         .unwrap_or(DEFAULT_MAX_CONCURRENT_EXECS)
+}
+
+/// Contract CLI argv (issue #1061): `<plugin_root>/bin/<name>
+/// <command> [args] [--socket|--session]` — every published plugin is a
+/// native binary under `bin/` named after its plugin directory
+/// (hoxay-plugins ADR-0035/0037). Installs predating that layout still
+/// ship `src/cli.ts`; local hosts fall back to `bun run src/cli.ts`
+/// when the binary is absent (#1082, mirroring `pluginCliArgv` in
+/// server/plugins/host.ts). On Windows managed installs the `[[build]]`
+/// step has already copied `bin/<name>.exe` onto `bin/<name>`; linked
+/// checkouts need that copy done manually (ADR-0037 §2).
+fn plugin_cli_argv(
+    plugin_root: &str,
+    command: &str,
+    args: &[String],
+    host: &dyn PluginHost,
+) -> Vec<String> {
+    // `plugin_root` may carry either separator (remote Windows host
+    // reached from a POSIX client, or vice versa) — split on both.
+    let name = plugin_root
+        .trim_end_matches(['/', '\\'])
+        .rsplit(['/', '\\'])
+        .next()
+        .filter(|n| !n.is_empty())
+        .unwrap_or("cli");
+    // Forward slashes on purpose: `plugin_root` may be a remote POSIX
+    // path executed through ssh from any client OS — `\` would be shell
+    // escapes — and Windows CreateProcess accepts `/` separators.
+    let root = plugin_root.trim_end_matches(['/', '\\']);
+    let binary = format!("{root}/bin/{name}");
+    let target = plugin_target_args(host);
+    // Legacy install fallback (#1082): installs predating the
+    // native-binary layout still ship `src/cli.ts`, executed with bun
+    // from the plugin root — the same fallback `pluginCliArgv` in
+    // server/plugins/host.ts applies on the Electron side. Local
+    // hosts only: a remote root's filesystem is not visible here.
+    if host.plugin_local()
+        && !std::path::Path::new(&binary).exists()
+        && std::path::Path::new(&format!("{root}/src/cli.ts")).exists()
+    {
+        let mut argv = vec![
+            "bun".to_string(),
+            "run".to_string(),
+            "src/cli.ts".to_string(),
+            command.to_string(),
+        ];
+        argv.extend(args.iter().cloned());
+        argv.extend(target);
+        return argv;
+    }
+    let mut argv = vec![binary, command.to_string()];
+    argv.extend(args.iter().cloned());
+    argv.extend(target);
+    argv
 }
 
 /// Session/socket targeting argv for plugin CLIs (#289): an explicit

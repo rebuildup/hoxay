@@ -1,0 +1,29 @@
+{
+  "format": "herdr-t3/ui-scenario",
+  "version": 1,
+  "id": "shell.context-menu",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "os": ["macos", "windows-11"],
+  "note": "Context-menu chrome on the two product surfaces reachable without plugins/agents (issue #810): workspace sidebar row and terminal pane. Covers open-via-right-click, verbatim item labels/order, item activation (Focus — the only non-plugin/RPC action), auto-close on select, and Escape dismiss. The host mirrors ContextMenuItem order and Focus dispatch; other items close-only like a real select.",
+  "steps": [
+    { "assert": "state.context_menu_open", "equals": false },
+    { "action": "contextmenu", "target": "workspace.item", "params": { "id": "$second" } },
+    { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
+    { "assert": "state.context_menu_items", "equals": ["Focus", "Rename…", "New workspace here", "Copy workspace ID", "Close"] },
+    { "action": "activate", "target": "contextmenu.item", "params": { "label": "Focus" } },
+    { "wait": { "until": "state.context_menu_open", "equals": false, "timeout_ms": 5000 } },
+    { "assert": "state.selected_workspace", "equals": "$second" },
+    { "action": "contextmenu", "target": "terminal.pane", "params": { "id": "$first" } },
+    { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
+    { "assert": "state.context_menu_items", "equals": ["Focus", "Split right", "Split down", "Zoom", "Details…", "Copy output…", "Close pane"] },
+    { "action": "activate", "target": "contextmenu.item", "params": { "label": "Focus" } },
+    { "wait": { "until": "state.context_menu_open", "equals": false, "timeout_ms": 5000 } },
+    { "assert": "state.focused_pane", "equals": "$first" },
+    { "action": "contextmenu", "target": "workspace.item", "params": { "id": "$first" } },
+    { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
+    { "action": "dismiss", "target": "contextmenu" },
+    { "wait": { "until": "state.context_menu_open", "equals": false, "timeout_ms": 5000 } }
+  ]
+}

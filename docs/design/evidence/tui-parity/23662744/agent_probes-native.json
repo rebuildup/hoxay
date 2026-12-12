@@ -1,0 +1,366 @@
+{
+ "format": "hoxay/tui-parity-agent-probes",
+ "version": 1,
+ "git_sha": "23662744",
+ "recorded_at": "2026-12-01T06:00:53.083Z",
+ "side": "native",
+ "session": "f14agnet",
+ "fixtureAgents": [
+  {
+   "label": "alpha-aed17",
+   "state": "blocked",
+   "paneId": "w4:p1",
+   "awaiting": true
+  },
+  {
+   "label": "beta-aed17",
+   "state": "blocked",
+   "paneId": "w4:p3",
+   "awaiting": true
+  },
+  {
+   "label": "gamma-aed17",
+   "state": "idle",
+   "paneId": "w4:p2",
+   "awaiting": true
+  }
+ ],
+ "observations": [
+  {
+   "probe": "P10",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "serverStates=[\"blocked\",\"idle\"] clientAgentRows=true statusWordInText=15/15 agentLabelsVisible=3/3",
+   "detail": {
+    "fixtureAgents": [
+     {
+      "label": "alpha-aed17",
+      "state": "blocked",
+      "paneId": "w4:p1",
+      "awaiting": true
+     },
+     {
+      "label": "beta-aed17",
+      "state": "blocked",
+      "paneId": "w4:p3",
+      "awaiting": true
+     },
+     {
+      "label": "gamma-aed17",
+      "state": "idle",
+      "paneId": "w4:p2",
+      "awaiting": true
+     }
+    ],
+    "clientAgentSamples": [
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-aed17",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-aed17",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-aed17",
+       "state": "idle"
+      }
+     ],
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-aed17",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-aed17",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-aed17",
+       "state": "idle"
+      }
+     ],
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-aed17",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-aed17",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-aed17",
+       "state": "idle"
+      }
+     ],
+     [
+      {
+       "id": "w4:p1",
+       "label": "alpha-aed17",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p3",
+       "label": "beta-aed17",
+       "state": "blocked"
+      },
+      {
+       "id": "w4:p2",
+       "label": "gamma-aed17",
+       "state": "idle"
+      }
+     ]
+    ],
+    "serverTimeline": [
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ],
+     [
+      "alpha-aed17:blocked",
+      "beta-aed17:blocked",
+      "gamma-aed17:idle"
+     ]
+    ]
+   }
+  },
+  {
+   "probe": "P11",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "blockedAgentSamples=15/15 clientTextSignal=15/15",
+   "detail": {
+    "blockedTimeline": [
+     {
+      "server": [
+       {
+        "label": "alpha-aed17",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-aed17",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-aed17\nwf-scroll-aed17\nwf-agents-aed17\n~\n1\nw1:p1\nAttention\nbeta-aed17\nblocked\nalpha-aed17\nblocked\nIdle\ngamma-aed17\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-aed17",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-aed17",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-aed17\nwf-scroll-aed17\nwf-agents-aed17\n~\n1\nw1:p1\nAttention\nbeta-aed17\nblocked\nalpha-aed17\nblocked\nIdle\ngamma-aed17\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-aed17",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-aed17",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-aed17\nwf-scroll-aed17\nwf-agents-aed17\n~\n1\nw1:p1\nAttention\nbeta-aed17\nblocked\nalpha-aed17\nblocked\nIdle\ngamma-aed17\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-aed17",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-aed17",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-aed17\nwf-scroll-aed17\nwf-agents-aed17\n~\n1\nw1:p1\nAttention\nbeta-aed17\nblocked\nalpha-aed17\nblocked\nIdle\ngamma-aed17\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-aed17",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-aed17",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-aed17\nwf-scroll-aed17\nwf-agents-aed17\n~\n1\nw1:p1\nAttention\nbeta-aed17\nblocked\nalpha-aed17\nblocked\nIdle\ngamma-aed17\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     },
+     {
+      "server": [
+       {
+        "label": "alpha-aed17",
+        "state": "blocked",
+        "awaiting": false
+       },
+       {
+        "label": "beta-aed17",
+        "state": "blocked",
+        "awaiting": false
+       }
+      ],
+      "textTail": "~\nwf-edit-aed17\nwf-scroll-aed17\nwf-agents-aed17\n~\n1\nw1:p1\nAttention\nbeta-aed17\nblocked\nalpha-aed17\nblocked\nIdle\ngamma-aed17\nidle\nrebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     }
+    ]
+   }
+  },
+  {
+   "probe": "P15",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "agents=3 statesPerAgent=[{\"label\":\"alpha-aed17\",\"states\":[\"blocked\"]},{\"label\":\"beta-aed17\",\"states\":[\"blocked\"]},{\"label\":\"gamma-aed17\",\"states\":[\"idle\"]}]",
+   "detail": {
+    "triage": [
+     {
+      "label": "alpha-aed17",
+      "states": [
+       "blocked"
+      ]
+     },
+     {
+      "label": "beta-aed17",
+      "states": [
+       "blocked"
+      ]
+     },
+     {
+      "label": "gamma-aed17",
+      "states": [
+       "idle"
+      ]
+     }
+    ],
+    "fixtureAgents": 3
+   }
+  },
+  {
+   "probe": "P16",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P17",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P18",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  },
+  {
+   "probe": "P19",
+   "area": "エージェント管理",
+   "side": "native",
+   "seen": "not driven — no client act surface for agent rename/focus/close",
+   "detail": {},
+   "notExecuted": "parity host exposes only select/input/scroll/expand acts; the scripted corpus agents.* tasks cover prompt/answer paths"
+  }
+ ]
+}

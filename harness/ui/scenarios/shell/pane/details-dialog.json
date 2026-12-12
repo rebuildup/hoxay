@@ -1,0 +1,20 @@
+{
+  "format": "herdr-t3/ui-scenario",
+  "version": 1,
+  "id": "shell.pane-details-dialog",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "os": ["macos", "windows-11"],
+  "note": "Pane details dialog reached through the real context-menu path (issue #810): right-click a mounted pane, activate Details…, assert the shared dialog primitive opens with its title, then Escape-dismiss. The host mirrors the pane-details dialog kind only.",
+  "steps": [
+    { "assert": "dialog.open", "equals": false },
+    { "action": "contextmenu", "target": "terminal.pane", "params": { "id": "$first" } },
+    { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
+    { "action": "activate", "target": "contextmenu.item", "params": { "label": "Details…" } },
+    { "wait": { "until": "dialog.open", "equals": true, "timeout_ms": 5000 } },
+    { "assert": "dialog.title", "equals": "Pane details" },
+    { "action": "key", "params": { "key": "Escape" } },
+    { "wait": { "until": "dialog.open", "equals": false, "timeout_ms": 5000 } }
+  ]
+}

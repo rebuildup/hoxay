@@ -1,0 +1,335 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.controls",
+  "level": "surface",
+  "case": "ready-gated-closed",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "no operations offered — capability gating closed every command for this host",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait, and agent launch with per-provider options. Only capabilities herdr does not already provide are offered; send/rename/read stay on the bridge RPCs.\nRefresh\nRefresh controls\ncontract herdr-plugins.controls/v1 v0.9.0\nthis plugin build advertises no mutation commands — read-only wait remains available\nAGENTS\nAgents\nfix-login\nclaude\nworking\nw1:p1\nseq 41\nsession sess-abc\nfix-loginclaudeworkingw1:p1seq 41session sess-abc\ncodex\ncodex\nblocked\nlaunch pending\nw1:p2\nseq 7\nnot interactive-ready\ncodexcodexblockedlaunch pendingw1:p2seq 7not interactive-ready\nOPERATIONS — FIX-LOGIN\nOperations — fix-login\nno operations offered — capability gating closed every command for this host\nstructured dialogs (approval/question/attachments/goals): not advertised",
+    "text_chars": 877,
+    "node_count": 26,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Agent control operations from the rebuildup.controls plugin — provider slash commands, PTY-level interrupt, status wait, and agent launch with per-provider options. Only capabilities herdr does not already provide are offered; send/rename/read stay on the bridge RPCs.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1261.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh controls",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "contract herdr-plugins.controls/v1 v0.9.0",
+        "bounds": {
+          "x": 48.0,
+          "y": 96.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "this plugin build advertises no mutation commands — read-only wait remains available",
+        "bounds": {
+          "x": 48.0,
+          "y": 128.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "AGENTS",
+        "bounds": {
+          "x": 48.0,
+          "y": 160.0,
+          "w": 46.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Agents",
+        "bounds": {
+          "x": 48.0,
+          "y": 160.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "fix-login",
+        "bounds": {
+          "x": 79.0,
+          "y": 189.0,
+          "w": 1205.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 1292.0,
+          "y": 189.0,
+          "w": 35.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "working",
+        "bounds": {
+          "x": 1339.0,
+          "y": 192.0,
+          "w": 40.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "w1:p1",
+        "bounds": {
+          "x": 57.0,
+          "y": 209.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "seq 41",
+        "bounds": {
+          "x": 103.0,
+          "y": 209.0,
+          "w": 35.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "session sess-abc",
+        "bounds": {
+          "x": 150.0,
+          "y": 209.0,
+          "w": 106.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "fix-loginclaudeworkingw1:p1seq 41session sess-abc",
+        "bounds": {
+          "x": 48.0,
+          "y": 182.0,
+          "w": 1344.0,
+          "h": 50.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 79.0,
+          "y": 243.0,
+          "w": 1117.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 1204.0,
+          "y": 243.0,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "blocked",
+        "bounds": {
+          "x": 1248.0,
+          "y": 246.0,
+          "w": 39.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "launch pending",
+        "bounds": {
+          "x": 1303.0,
+          "y": 246.0,
+          "w": 76.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "w1:p2",
+        "bounds": {
+          "x": 57.0,
+          "y": 263.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "seq 7",
+        "bounds": {
+          "x": 103.0,
+          "y": 263.0,
+          "w": 29.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "not interactive-ready",
+        "bounds": {
+          "x": 144.0,
+          "y": 263.0,
+          "w": 111.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "codexcodexblockedlaunch pendingw1:p2seq 7not interactive-ready",
+        "bounds": {
+          "x": 48.0,
+          "y": 236.0,
+          "w": 1344.0,
+          "h": 50.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "OPERATIONS — FIX-LOGIN",
+        "bounds": {
+          "x": 48.0,
+          "y": 302.0,
+          "w": 144.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Operations — fix-login",
+        "bounds": {
+          "x": 48.0,
+          "y": 302.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no operations offered — capability gating closed every command for this host",
+        "bounds": {
+          "x": 48.0,
+          "y": 330.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "structured dialogs (approval/question/attachments/goals): not advertised",
+        "bounds": {
+          "x": 48.0,
+          "y": 362.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 3,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.033958999999999996,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.controls__ready-gated-closed__dark.png"
+  }
+}

@@ -12,7 +12,7 @@
 
 use herdr_bridge::client_session::{SessionHub, SessionHubOptions};
 use herdr_bridge::io::{Connection, Connector};
-use herdr_bridge::machines::{MachineMetadata, SavedMachine};
+use herdr_bridge::machines::{MachineListSource, MachineMetadataLoader, SavedMachine};
 use herdr_bridge::mem::MemHubOwned;
 use herdr_bridge::ssh::{
     self, EndpointResolver, SshExec, SshExecResult, SshTransport,
@@ -25,7 +25,10 @@ use std::time::{Duration, Instant};
 
 /* ------------------------------- harness -------------------------------- */
 
-fn collect() -> (Arc<Mutex<Vec<Value>>>, Arc<dyn Fn(Value) + Send + Sync>) {
+/// Frame sink pushed by the hub under test.
+type FrameSink = Arc<dyn Fn(Value) + Send + Sync>;
+
+fn collect() -> (Arc<Mutex<Vec<Value>>>, FrameSink) {
     let frames = Arc::new(Mutex::new(Vec::new()));
     let f = frames.clone();
     (frames, Arc::new(move |v| f.lock().unwrap().push(v)))
@@ -232,9 +235,9 @@ fn ssh_hub(
 ) -> SessionHub {
     let transport = SshTransport::new(env_stub(), "ssh");
     let resolver = EndpointResolver::with_exec(transport.clone(), exec);
-    let list: Arc<dyn Fn() -> Vec<SavedMachine> + Send + Sync> =
+    let list: MachineListSource =
         Arc::new(|| vec![saved_box()]);
-    let metadata: Arc<dyn Fn(&str) -> Option<MachineMetadata> + Send + Sync> =
+    let metadata: MachineMetadataLoader =
         Arc::new(|_id| None);
     let api_clone = api.connector.clone();
     let open: ssh::SshConnectors = Arc::new(move |_endpoint| {
@@ -461,9 +464,9 @@ fn ssh_boot_failure_classifies_auth_required() {
     // auth refusal — the boot rpc_result drives markFailure.
     let transport = SshTransport::new(env_stub(), "ssh");
     let resolver = EndpointResolver::with_exec(transport.clone(), herdr_found_exec());
-    let list: Arc<dyn Fn() -> Vec<SavedMachine> + Send + Sync> =
+    let list: MachineListSource =
         Arc::new(|| vec![saved_box()]);
-    let metadata: Arc<dyn Fn(&str) -> Option<MachineMetadata> + Send + Sync> =
+    let metadata: MachineMetadataLoader =
         Arc::new(|_id| None);
     let open: ssh::SshConnectors = Arc::new(|_endpoint| {
         struct FailAuth;
@@ -537,7 +540,12 @@ fn install_fake_ssh(dir: &std::path::Path, mode: &str) -> String {
         ),
     };
     let path = dir.join("fake-ssh.sh");
-    std::fs::write(&path, script).unwrap();
+    // Write-then-rename: the exec target must never exist at its final
+    // path while still open for writing, or spawn can race the close and
+    // fail with ETXTBSY (os error 26, issue #1174).
+    let tmp = dir.join(format!("fake-ssh.sh.tmp-{}", std::process::id()));
+    std::fs::write(&tmp, script).unwrap();
+    std::fs::rename(&tmp, &path).unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
     path.to_string_lossy().into_owned()
 }
@@ -599,7 +607,7 @@ fn ssh_connector_surfaces_exit_code_and_stderr() {
 
 /// Oversized remote stdout must be capped exactly like the local plugin
 /// exec path — `sshExecEndpoint` accumulates under OUTPUT_CAP
-/// (`server/ssh.test.ts` "remote stdout is capped at OUTPUT_CAP").
+/// (`server/machine/ssh.test.ts` "remote stdout is capped at OUTPUT_CAP").
 #[cfg(unix)]
 #[test]
 fn ssh_exec_stdout_is_capped_at_output_cap() {
@@ -623,7 +631,7 @@ fn ssh_exec_stdout_is_capped_at_output_cap() {
 
 /// The remote lifetime bound must reap the payload *and* its
 /// grandchildren even when the local side is already gone — the orphan
-/// scenario `posixBoundedCommand` exists for (`server/ssh.test.ts`
+/// scenario `posixBoundedCommand` exists for (`server/machine/ssh.test.ts`
 /// "a timed-out remote command cannot outlive its bound"). Here the
 /// generated remote command runs under a real local `sh` in its own
 /// session (setsid), standing in for the remote shell; nothing kills

@@ -12,19 +12,19 @@ bun run test
 
 printf 'Running differential harness (rust adapter)...\n'
 ./scripts/ghostty-vt/ensure-native.sh
-cargo build -p diff-adapter -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host
-cargo test -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host
+cargo build -p diff-adapter -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
+cargo test -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
 bun harness/run.ts harness/scenarios --adapters rust
 
 printf 'UI lint...\n'
 bun run lint:ui
 
 printf 'Stable identifiers (hoxay brand migration)...\n'
-bun scripts/check-stable-identifiers.ts
+bun scripts/check2/stable-ids.ts
 
 printf 'Brand icon pipeline...\n'
-bun scripts/check-brand-icons.ts
-bun scripts/check-brand-icons.ts --self-test
+bun scripts/icons/check-brand.ts
+bun scripts/icons/check-brand.ts --self-test
 
 printf 'Checking ADR index...\n'
 python3 - <<'PY'
@@ -42,22 +42,45 @@ print("ok      ADR index covers all ADR files")
 PY
 
 printf 'Checking migration registry...\n'
-bun scripts/check-migration-registry.ts
-bun scripts/check-migration-registry.ts --self-test
+bun scripts/check2/migration-registry.ts
+bun scripts/check2/migration-registry.ts --self-test
 
 printf 'Checking UI conformance scenarios...\n'
-bun scripts/check-ui-scenarios.ts
+bun scripts/ui/check-scenarios.ts
+
+printf 'Checking story manifests...\n'
+bun scripts/story/check-manifest.ts
 
 printf 'Checking migration readiness...\n'
-bun scripts/check-migration-readiness.ts
-bun scripts/check-migration-readiness.ts --self-test
+bun scripts/readiness/check-migration.ts
+bun scripts/readiness/check-migration.ts --self-test
 
 printf 'Checking performance contract...\n'
-bun scripts/perf-contract-check.ts
-bun scripts/perf-contract-check.ts --self-test
+bun scripts/check/perf-contract.ts
+bun scripts/check/perf-contract.ts --self-test
+
+printf 'Verifying Pen canonical reference (issue #1318)...\n'
+bun scripts/visual/pen-manifest.ts verify docs/design/evidence/1303/reference.json
 
 printf 'Checking plugin upstream contract (issue #555)...\n'
-bun scripts/plugin-contract-check.ts
-bun scripts/plugin-contract-check.ts --self-test
+bun scripts/check/plugin-contract.ts
+bun scripts/check/plugin-contract.ts --self-test
+
+printf 'Checking port-source ledger (issue #803)...\n'
+bun scripts/ledger/check-port.ts
+bun scripts/ledger/check-port.ts --self-test
+
+printf 'Checking icon parity ledger (issue #874)...\n'
+bun scripts/ledger/check-icon.ts
+bun scripts/ledger/check-icon.ts --self-test
+
+printf 'Checking CPUI layer-gate ledger (issue #1017)...\n'
+bun scripts/check2/layer-gates.ts
+bun scripts/check2/layer-gates.ts --self-test
+# The freeze scope gate itself (issue #1071) is NOT executed here on the
+# candidate checkout: it must run from the trusted base (workflow
+# release-path.yml) so a candidate cannot approve its own diff. ci.sh
+# keeps its self-contained validator suite.
+bun test scripts/scope/check-cpui.test.ts
 
 printf 'All repository checks passed.\n'
