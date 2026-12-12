@@ -701,6 +701,11 @@ export class SurfaceCore {
     effects.push({ type: "render_selection_fx", kind: "cancel" });
   }
 
+  /** the measured cell grid, or null before the first render metrics arrive */
+  cellMetrics(): SurfaceMetrics | null {
+    return this.metrics;
+  }
+
   /**
    * Client point -> cell under it, in the surface's own cell space
    * (col 0..cols-1, row 0..rows-1 of the *visible* viewport).
