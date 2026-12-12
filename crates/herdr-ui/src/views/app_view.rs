@@ -8166,6 +8166,14 @@ impl AppView {
                 );
                 self.arm_refocus(true);
             }
+            ContextMenuAction::PaneClear { machine, pane_id } => {
+                self.bridge_rpc_mut(
+                    &machine,
+                    "pane.clear",
+                    serde_json::json!({ "pane_id": pane_id }),
+                );
+                self.arm_refocus(true);
+            }
             ContextMenuAction::RenamePane {
                 machine,
                 pane_id,

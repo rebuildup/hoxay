@@ -402,9 +402,11 @@
    "ui_icon": "UiIcon::Eraser",
    "asset": "icons/eraser.svg",
    "status": "mapped",
-   "import_sites": 1,
+   "import_sites": 3,
    "files": [
-    "src/components/plugins/agents/ArtifactsSurface.tsx"
+    "src/components/plugins/agents/ArtifactsSurface.tsx",
+    "src/shell/canvas/workspace.tsx",
+    "src/shell/chrome/WorkspaceHeader.tsx"
    ]
   },
   {

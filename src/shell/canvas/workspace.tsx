@@ -41,6 +41,7 @@ import { WorkspaceContextCard } from "../overlays/PaneContextCard.tsx";
 import {
   Columns2,
   Copy,
+  EraserIcon,
   Info,
   Maximize2,
   MousePointerClick,
@@ -210,6 +211,14 @@ function PaneSurface({
           <Copy /> Copy output…
         </ContextMenuItem>
         <ContextMenuSeparator />
+        <ContextMenuItem
+          destructive
+          onSelect={() =>
+            void callRpc(machine, "pane.clear", { pane_id: pane.pane_id })
+          }
+        >
+          <EraserIcon /> Clear pane
+        </ContextMenuItem>
         <ContextMenuItem
           destructive
           onSelect={() => void callRpc(machine, "pane.close", { pane_id: pane.pane_id })}

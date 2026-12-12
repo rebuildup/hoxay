@@ -87,6 +87,9 @@ pub enum ContextMenuAction {
     PaneClose { machine: String, pane_id: String },
     /// Topbar ⋯ "Zoom"/"Unzoom" — `pane.zoom { pane_id }`.
     PaneZoom { machine: String, pane_id: String },
+    /// Topbar ⋯ / pane right-click "Clear pane" — `pane.clear
+    /// { pane_id }` (screen+scrollback, issue #1285).
+    PaneClear { machine: String, pane_id: String },
     /// Topbar ⋯ "Rename pane…" — `RenameKind::Pane` → `pane.rename`
     /// (the TS `setRename({ kind: "pane", … })` row).
     RenamePane {
@@ -777,6 +780,21 @@ pub fn pane_menu(
         ),
         UiIcon::X,
     ));
+    items.push(iconed(
+        ContextMenuItem {
+            destructive: true,
+            ..opt_item(
+                "pane.clear",
+                "Clear pane",
+                pane_act(&|pid| ContextMenuAction::PaneClear {
+                    machine: machine.clone(),
+                    pane_id: pid,
+                }),
+                !has_pane,
+            )
+        },
+        UiIcon::Eraser,
+    ));
     items.push(separator());
     items.push(iconed(
         opt_item(
@@ -1040,6 +1058,17 @@ pub fn pane_context_menu(
         separator(),
         iconed(
             destructive(
+                "pane.rc-clear",
+                "Clear pane",
+                ContextMenuAction::PaneClear {
+                    machine: machine.clone(),
+                    pane_id: pane_id.clone(),
+                },
+            ),
+            UiIcon::Eraser,
+        ),
+        iconed(
+            destructive(
                 "pane.rc-close",
                 "Close pane",
                 ContextMenuAction::PaneClose {
@@ -1221,6 +1250,7 @@ mod tests {
                 "pane.swap",
                 "pane.focus-next",
                 "pane.close",
+                "pane.clear",
                 "",
                 "pane.zoom",
                 "tab.rename",
@@ -1251,16 +1281,16 @@ mod tests {
             items[4].action,
             Some(ContextMenuAction::PaneFocus { ref pane_id, .. }) if pane_id == "p2"
         ));
-        assert_eq!(items[10].label, "Prompt agent…");
+        assert_eq!(items[11].label, "Prompt agent…");
         assert!(matches!(
-            items[13].action,
+            items[14].action,
             Some(ContextMenuAction::OpenPanel {
                 surface: PanelSurface::Git { .. }
             })
         ));
         // Close tab is a plain row here — the ⋯ menu has no destructive
         // styling upstream.
-        assert!(!items[26].destructive);
+        assert!(!items[27].destructive);
     }
 
     #[test]
@@ -1310,11 +1340,13 @@ mod tests {
                 "pane.rc-details",
                 "pane.rc-copy",
                 "",
+                "pane.rc-clear",
                 "pane.rc-close",
             ]
         );
         assert_eq!(items[4].label, "Zoom");
         assert!(items[8].destructive);
+        assert!(items[9].destructive);
         assert!(items.iter().all(|i| !i.disabled));
         // Actions target the clicked pane, not the focused one.
         for (i, dir) in [(1usize, "right"), (2, "down")] {
@@ -1334,10 +1366,14 @@ mod tests {
         ));
         assert!(matches!(
             items[8].action,
+            Some(ContextMenuAction::PaneClear { ref pane_id, .. }) if pane_id == "p2"
+        ));
+        assert!(matches!(
+            items[9].action,
             Some(ContextMenuAction::PaneClose { ref pane_id, .. }) if pane_id == "p2"
         ));
         // Every non-separator row carries the upstream lucide glyph.
-        for i in [0usize, 1, 2, 4, 5, 6, 8] {
+        for i in [0usize, 1, 2, 4, 5, 6, 8, 9] {
             assert!(items[i].icon.is_some(), "row {} missing icon", items[i].id);
         }
     }
