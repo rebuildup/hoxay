@@ -358,6 +358,27 @@ function git(...args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 }
 
+/**
+ * The trusted workflow checks out the PR base with a shallow fetch and
+ * then fetches the head as FETCH_HEAD, so `git merge-base` fails whenever
+ * the real merge-base is not the shallow boundary (#1321 — stacked or
+ * retargeted candidates). Complete the object graph before diffing:
+ * `--unshallow` restores branch history but does not backfill objects
+ * reachable only through FETCH_HEAD, so the PR head is re-fetched under
+ * a real ref when the workflow provides PR_NUMBER. Fail-closed is
+ * unchanged: when a fetch cannot run, merge-base still errors and the
+ * gate reports failure rather than guessing.
+ */
+function ensureCompleteHistory(): void {
+  if (git("rev-parse", "--is-shallow-repository").trim() === "true") {
+    git("fetch", "--unshallow", "--no-tags", "origin");
+  }
+  const pr = process.env.PR_NUMBER;
+  if (pr) {
+    git("fetch", "--no-tags", "origin", `+refs/pull/${pr}/head:refs/remotes/pr/${pr}/head`);
+  }
+}
+
 const ZERO_BLOB = "0".repeat(40);
 const blobAt = (rev: string, path: string): string | null => {
   const out = spawnSync("git", ["rev-parse", "--verify", `${rev}:${path}`], { encoding: "utf8" });
@@ -402,6 +423,7 @@ function referencedProductInputs(rev: string, tree: Set<string>): Set<string> {
 }
 
 export function inspectChanges(base: string, head: string): Change[] {
+  ensureCompleteHistory();
   // PR diffs are three-dot: judge the candidate against the common
   // ancestor, so unrelated base-side advancement never enters the check.
   const mergeBase = git("merge-base", base, head).trim();
@@ -446,7 +468,10 @@ export function run(base: string, head: string): string[] {
     bootstrap = true;
     trusted = { ...candidate, scopeApprovals: [], contentApprovals: [], productInputs: [] };
   }
-  const mergeBase = git("merge-base", baseSha, headSha).trim();
+  const mergeBase = (() => {
+    ensureCompleteHistory();
+    return git("merge-base", baseSha, headSha).trim();
+  })();
   console.log(`cpui-scope: authority=${trusted.authority} base=${baseSha} head=${headSha} mergeBase=${mergeBase}${bootstrap ? " (bootstrap: base has no state; approvals inert)" : ""}`);
   return checkChanges(trusted, candidate, inspectChanges(baseSha, headSha), (path) => git("show", `${mergeBase}:${path}`), { bootstrap });
 }
