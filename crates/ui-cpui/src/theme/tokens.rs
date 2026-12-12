@@ -195,6 +195,10 @@ pub struct Tokens {
     pub scrollbar_thumb: Color,
     pub thumb_on: Color,
     pub thumb_off: Color,
+    /// `agent-claude` / `agent-codex`: agent identity glyph colors
+    /// (consumer: agent icon/glyph components, audit §2.2).
+    pub agent_claude: Color,
+    pub agent_codex: Color,
 }
 
 fn hex(v: u32) -> Color {
@@ -327,6 +331,8 @@ pub fn tokens(dark: bool) -> Tokens {
             scrollbar_thumb: hex(0xffffff).alpha(92.0 / 255.0),
             thumb_on: hex(0x000000),
             thumb_off: hex(0xa3a3a3),
+            agent_claude: hex(0xd97757),
+            agent_codex: hex(0xffffff),
         }
     } else {
         let bg = hex(0xfcfcfc); // Pen `bg` #FCFCFC
@@ -422,6 +428,8 @@ pub fn tokens(dark: bool) -> Tokens {
             scrollbar_thumb: hex(0x000000).alpha(64.0 / 255.0),
             thumb_on: hex(0xfcfcfc),
             thumb_off: hex(0xfcfcfc),
+            agent_claude: hex(0xd97757),
+            agent_codex: hex(0x000000),
         }
     }
 }
@@ -530,6 +538,8 @@ pub fn tokens_json(dark: bool) -> serde_json::Value {
         ("scrollbar_thumb", t.scrollbar_thumb),
         ("thumb_on", t.thumb_on),
         ("thumb_off", t.thumb_off),
+        ("agent_claude", t.agent_claude),
+        ("agent_codex", t.agent_codex),
     ] {
         m.insert(k.to_string(), c(v).into());
     }
