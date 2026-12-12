@@ -9442,6 +9442,168 @@
         "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
         "pr": 1324
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "b28c2bfeb86cc0d52820260ab2a2bf536e41458c072a790c5cba90a78a64bed5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "1b5b8ec5d6213ac49a82027361034d3982ebfe16ec8ea74faaac51e4abc6e870",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "c42c241998050abae13315c7c5131086989b08c1d75e7d857f7186d3450b3c9b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "9f50bcd56c2d192eee6c3b7e90b92dbaf702b7e8bbd2649a25c8aa4e14d96af9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "3e16c3ccb90698037a3d9b663a004dd75d43bf517f63415f62e9ba9d593b93b4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "14d5f04163d350b00b160b79e7b8779ff1b201f6fdd63ead4b3853f27a3bd9b0",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
     }
   ],
   "quarantine": {
@@ -9472,10 +9634,10 @@
         }
       ],
       "provenance": {
-        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
-        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
-        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
-        "pr": 1324
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
       }
     }
   ]
