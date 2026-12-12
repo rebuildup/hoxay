@@ -350,13 +350,15 @@
         "super+shift+["
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
         "tab switching reachable: TabStrip click -> tab.focus RPC both legs (Electron src/shell/chrome/TabStrip.tsx:203-212,286; CPUI crates/ui-cpui/src/chrome/shell.rs:2968)",
         "no keyboard tab-cycling chord in either leg: CPUI chrome/shortcuts.rs declares only palette/sidebar/pane-focus/find; Electron globals are cmd+k / cmd+b / pane-focus / find only (src/App.tsx:113-119, AppShell.tsx:139-148, workspace.tsx:331-340, terminal.tsx:558-559)",
-        "native_verdict stays NOT_RUN"
+        "native_verdict stays NOT_RUN",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.next_tab",
@@ -365,12 +367,14 @@
         "super+shift+]"
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
         "same reachable surface as previous_tab: click -> tab.focus RPC; no keyboard chord",
-        "ctrl+tab / super+shift+] have no binding path in either leg"
+        "ctrl+tab / super+shift+] have no binding path in either leg",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.goto_tab",
@@ -379,12 +383,14 @@
         "super+1..8"
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
         "no indexed/direct tab-jump path: TabStrip click + tab.focus RPC only; super+digit_N unreachable in both legs",
-        "cpui palette lists workspaces/settings/panels only, no tab actions (theme/palette.rs:127-192)"
+        "cpui palette lists workspaces/settings/panels only, no tab actions (theme/palette.rs:127-192)",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.last_tab",
@@ -392,11 +398,13 @@
         "super+9"
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
-        "no last-tab jump path; same tab.switch surface as goto_tab"
+        "no last-tab jump path; same tab.switch surface as goto_tab",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.new_tab",
@@ -404,12 +412,14 @@
         "super+t"
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
         "tab.create reachable via trailing '+' button both legs (Electron TabStrip.tsx:332-335; CPUI chrome/shell.rs:3033-3038 header_icon_button)",
-        "no keyboard new-tab chord in either leg"
+        "no keyboard new-tab chord in either leg",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.close_tab",
@@ -417,12 +427,14 @@
         "super+alt+w"
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
         "tab.close reachable via per-tab x + context menu both legs (Electron TabStrip.tsx:246-249,321-324; CPUI chrome/shell.rs:1991-1997,2227)",
-        "no keyboard close-tab chord in either leg"
+        "no keyboard close-tab chord in either leg",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.close_surface",
@@ -430,12 +442,14 @@
         "super+w"
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
         "Ghostty close_surface closes the current surface (tab); hoxay equivalent is tab.close via x/context menu (same evidence as close_tab)",
-        "no keyboard path"
+        "no keyboard path",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.close_window",
@@ -481,12 +495,14 @@
         "super+shift+d"
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
         "pane.split RPC + context-menu 'Split right/down' reachable both legs (Electron src/shell/canvas/workspace.tsx:173-190; CPUI chrome/shell.rs:1569,1795-1806,2343-2348)",
-        "no keyboard split chord in either leg"
+        "no keyboard split chord in either leg",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.goto_split",
@@ -496,11 +512,13 @@
         "super+alt+arrow_*"
       ],
       "scope": "app",
-      "cpui_status": "APP_EQUIVALENT_PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
-        "pane focus exists via ⌘+Arrow (macOS) / Ctrl+Alt+Arrow (chrome/shortcuts.rs:175) -> pane.focus_direction; super+[/] split-cycle has no confirmed equivalent"
+        "pane focus exists via ⌘+Arrow (macOS) / Ctrl+Alt+Arrow (chrome/shortcuts.rs:175) -> pane.focus_direction; super+[/] split-cycle has no confirmed equivalent",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.resize_split",
@@ -538,12 +556,14 @@
         "super+shift+enter"
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
         "pane.zoom RPC + context-menu Zoom reachable both legs (Electron workspace.tsx:198-202; CPUI chrome/shell.rs:1858,2360 + host menu pane Zoom infra/host.rs:307)",
-        "no keyboard zoom chord in either leg"
+        "no keyboard zoom chord in either leg",
+        "tracked as issue #1278 (app-level keyboard chord family)"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
     },
     {
       "id": "ghostty.action.toggle_fullscreen",
