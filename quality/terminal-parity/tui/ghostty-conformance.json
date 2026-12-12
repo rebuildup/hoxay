@@ -286,10 +286,10 @@
         "super+backspace->\\x15"
       ],
       "scope": "terminal",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "readline helpers (ctrl-E/A/U equivalents): super+arrow_* collides with the hoxay pane-focus chord — deliberate conflict, recorded not defected",
-        "super+backspace (ctrl-U kill-line) has no equivalent; meta chords are swallowed with no host handler"
+        "issue #1272 / PR #1274: super+backspace -> \\x15 kill-line via SurfaceChord::SendBytes (Darwin-only, read_only gated)",
+        "super+arrow_left/right (\\x01/\\x05) collide with the hoxay pane-focus chord — app layer claims Cmd+Arrow for pane.focus_direction before the surface sees it (Electron capture phase, CPUI app shortcut); deliberate conflict recorded like clear_screen, not a defect"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -300,9 +300,9 @@
         "alt+arrow_right->esc:f"
       ],
       "scope": "terminal",
-      "cpui_status": "UNVERIFIED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "alt+arrow reaches the key encoder; whether libghostty-vt emits ESC b/f (readline word jump) vs an alt-modified arrow sequence is not established — needs engine-level check"
+        "issue #1272 / PR #1274: engine check confirmed the unbound encoder emits \\x1b[1;3D/C; the chord now sends ESC b/f (1b62/1b66) via SendBytes on mac only — non-mac keeps \\x1b[1;3D/C"
       ],
       "native_verdict": "NOT_RUN"
     },
