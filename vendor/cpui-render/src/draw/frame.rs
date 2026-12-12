@@ -74,6 +74,11 @@ pub struct Frame<'a> {
     pub(crate) bounds: Rect,
     /// Nothing draws outside it; see [`Frame::within`].
     pub(crate) limit: Rect,
+    /// The rectangle this pass repaints, in logical pixels; `None` on a
+    /// whole-frame repaint (hoxay patch — see PATCH.md). Drawing outside
+    /// it is discarded by the canvas anyway, so callers may skip work
+    /// whose output cannot intersect it.
+    pub(crate) damage: Option<Rect>,
     /// 0–1; see [`Frame::with_opacity`].
     pub(crate) opacity: f32,
     /// `0xAARRGGBB`.
@@ -146,6 +151,30 @@ impl Frame<'_> {
     /// ```
     pub fn bounds(&self) -> Rect {
         self.bounds
+    }
+
+    /// The rectangle this pass repaints, in logical pixels, or `None`
+    /// when the whole frame is being repainted (hoxay patch).
+    ///
+    /// With declared damage the renderer calls `paint` once per damaged
+    /// rectangle; this is that rectangle. Output outside it is clipped
+    /// away, so expensive work — text shaping above all — can be skipped
+    /// for content that cannot intersect it. `None` means no damage
+    /// information is available and everything must be painted.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cpui_render::Color;
+    /// # cpui_render::doctest::frame(|frame| {
+    /// if frame.damage().is_some_and(|d| !d.contains(10.0, 10.0)) {
+    ///     return;
+    /// }
+    /// frame.rect(frame.bounds(), Color::hex(0xfafafa));
+    /// # });
+    /// ```
+    pub fn damage(&self) -> Option<Rect> {
+        self.damage
     }
 
     /// Runs `paint` with drawing limited to `clip`, whatever clip each call passes, and returns its

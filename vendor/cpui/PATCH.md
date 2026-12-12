@@ -422,3 +422,21 @@ aria_click_reaches_the_containers_own_response` drives
 the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
 describe yet — they have no single handler `Id` to own.
 
+
+Twenty-ninth addition — custom element sub-rect damage
+(`CustomOptions::damage_rects`, `Content::Custom::damage`,
+`context/damage.rs`, `ui/layout/canvas.rs`, `ui/layout/painter.rs`,
+`render/element.rs`, hoxay #1236): `CustomOptions` gains
+`damage_rects(Vec<Rect>)` — element-local rectangles that repaint when
+the content changes, instead of the whole element. The declaration is
+part of the paint-entry hash (a shifted band set redeclares damage even
+at a stable `revision`), and `declare_damage` emits each band as its
+own `damage_next_frame` rectangle — intersected with the node's clip
+and the window — so the renderer's existing per-rect partial repaint
+drives band-limited repaints end to end. Sub-rects apply only when the
+node existed last frame unmoved; new, moved, or removed nodes keep the
+whole-rect path (a new node has no retained pixels outside its bands).
+Empty `damage` is the whole-element default, so existing callers are
+unaffected. Pairing: `cpui-render`'s `Frame::damage` exposes the
+active pass rectangle to paint callbacks, which is how consumers skip
+off-band work.
