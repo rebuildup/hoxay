@@ -11745,6 +11745,198 @@
         "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
         "pr": 1310
       }
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "08cc05e60f92e367e317d4b8a465bd24c79ee8da09e50eba61663676825ecd8a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for server.reload_config (#1281)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "64573239ed4918b5e4f496561feb7f0bae3aa3d0",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1313
+      }
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
+      "hunkSha256": "b899c5af383b7736093e6d4b0e14ba41878bfa3924ad3bf08bdb417f8654b9cd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for server.reload_config (#1281)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "64573239ed4918b5e4f496561feb7f0bae3aa3d0",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1313
+      }
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
+      "hunkSha256": "028a97a08f7b8badcdf0bf56efafb496b3a83b09a25b899bd65d99b9558b01cf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for server.reload_config (#1281)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "64573239ed4918b5e4f496561feb7f0bae3aa3d0",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1313
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "c65820b4fea45d28f514edd3be0627f8d6b0abfdba8a4d1dccf3feb98371483f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "64573239ed4918b5e4f496561feb7f0bae3aa3d0",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1313
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "7d9f78692e87d93ea4c55f159737e06bcb17351d51543a3f49ac4943843998b3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "64573239ed4918b5e4f496561feb7f0bae3aa3d0",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1313
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "38f8fa0399b075d2e85b626b7f591bf91720efb72bccd0dc0ef2f5daf9b96a43",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "64573239ed4918b5e4f496561feb7f0bae3aa3d0",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1313
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "ad9906ed6cbc9b19a8d29be36e1ba1c23fcf5334a47064020e16257b56c9e87c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "64573239ed4918b5e4f496561feb7f0bae3aa3d0",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1313
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "13f3e42fc3d1816254e5a84312f56b118eb7609a82acd51248610900600f5bdb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "64573239ed4918b5e4f496561feb7f0bae3aa3d0",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1313
+      }
     }
   ],
   "quarantine": {
