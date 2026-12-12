@@ -10613,6 +10613,44 @@
         "mergeBase": "795f9c75a35709ba220ef63840740d13296c8152",
         "pr": 1269
       }
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "0052462878218d0776cea291ab1305f987d70e4eeff1f712df63512beacfe530",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for workspace.move_block (#1283)",
+      "provenance": {
+        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
+        "head": "5a7811658aaaa759ec53811bacbad6dadbd62289",
+        "mergeBase": "3e93659d6452f88e03bc37a4a55d73594f199e56",
+        "pr": 1300
+      }
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
+      "hunkSha256": "542dd36870c0b7d0f99931c8e16da845bda3d6f13767354fa3863fb3a50411b8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for workspace.move_block (#1283)",
+      "provenance": {
+        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
+        "head": "5a7811658aaaa759ec53811bacbad6dadbd62289",
+        "mergeBase": "3e93659d6452f88e03bc37a4a55d73594f199e56",
+        "pr": 1300
+      }
     }
   ],
   "quarantine": {
