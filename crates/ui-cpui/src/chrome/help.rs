@@ -266,11 +266,32 @@ mod tests {
         for expected in [
             "app.palette",
             "app.help",
-            "app.sidebar",
             "pane.focus_direction",
             "pane.find",
+            "tab.next",
+            "tab.previous",
         ] {
             assert!(ids.contains(&expected), "missing {expected}");
+        }
+        // macOS-only bindings resolve to an empty `other` hint and are
+        // skipped by help_rows off-macOS — assert the gate, not presence.
+        for expected in [
+            "app.sidebar",
+            "tab.create",
+            "tab.close",
+            "tab.goto",
+            "tab.last",
+            "pane.split_right",
+            "pane.split_down",
+            "pane.close",
+            "pane.zoom",
+            "pane.cycle",
+        ] {
+            assert_eq!(
+                ids.contains(&expected),
+                shortcuts::is_mac(),
+                "{expected} macOS gate"
+            );
         }
         // Not dispatched on this leg -> never advertised.
         assert!(!ids.contains(&"app.right_panel"));
