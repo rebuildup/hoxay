@@ -75,7 +75,7 @@ hoxay `release-0-4-0` 時点の実装。
 herdr 0.9.5 の JSON API は 102 method を持つ。上の表は v0.4.0 時点で
 書かれており、herdr の追加に追随できていなかった。#640 の herdr TUI
 直接比較 (正本: `quality/terminal-parity/tui/inventory.json`、生成:
-`quality/terminal-parity/tui/derive_inventory.py`) で、**全 method が実装済み
+`quality/terminal-parity/tui/derive/inventory.py`) で、**全 method が実装済み
 か判定済みのどちらかに属すること**を機械チェックするため、未分類だった
 method の判定をここで確定する。判定は「hoxay が herdr を日常利用の
 ベースラインとして置き換えるか」という観点からの意図であり、method

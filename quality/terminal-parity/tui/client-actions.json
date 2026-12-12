@@ -1,0 +1,1290 @@
+{
+  "issue": 1250,
+  "source": {
+    "repo": "herdr",
+    "version": "0.9.5",
+    "commit": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
+    "enum_path": "src/input/keybindings.rs",
+    "enum_sha256": "c6d01acf8fb18812662ee64d7d570ccfac16d23e902aa3378c896d3c5b58f876",
+    "model_path": "src/config/model.rs",
+    "model_sha256": "22a0e0ea19728d63dca866ea8669ca558e516d8d4ccac346a262aba4ec6ad6b2"
+  },
+  "method": "Enumerate KeybindAction variants and KeysConfig default bindings from pinned herdr source, then attach per-variant dispatch evidence (record_binding handler, effect, reachable modes) derived from src/client/shell/actions.rs, endpoint_navigation.rs and input.rs at the same commit. Default labels describe upstream defaults; effective bindings additionally depend on user config and binding-conflict resolution. Copy-mode keys, overlay keys, custom commands (KeybindMatch::Command) and mouse input are separate surfaces not covered by this action list.",
+  "dispatch_model": {
+    "entry_point": "ClientShellState::record_binding (src/client/shell/actions.rs:4)",
+    "order": [
+      "special-cased arms actions.rs:10-179",
+      "handle_endpoint_navigation endpoint_navigation.rs:103-226 (multi_endpoint_active only)",
+      "endpoint_method_for_action actions.rs:861-1119 -> Method::* RPC",
+      "fallback ClientShellAction::Keybind(actions.rs:179) when the method map returns None"
+    ],
+    "delivery": "Terminal=direct bindings (user-configured; defaults are prefix-class), Prefix=prefix bindings, Navigate=prefix-dispatch re-resolution + synthesized keys, Resize=hjkl/arrows -> ResizePane* only; Copy mode and overlays never reach record_binding"
+  },
+  "action_count": 52,
+  "unmapped_fields": [],
+  "navigate_bindings": {
+    "note": "Navigate-mode direct key bindings (unprefixed); not KeybindAction variants. Left/right arrows always focus the adjacent pane per the mode contract.",
+    "fields": {
+      "navigate_workspace_up": "up",
+      "navigate_workspace_down": "down",
+      "navigate_pane_left": "h",
+      "navigate_pane_down": "j",
+      "navigate_pane_up": "k",
+      "navigate_pane_right": "l"
+    }
+  },
+  "actions": [
+    {
+      "id": "herdr.action.NewWorkspace",
+      "variant": "NewWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 21
+      },
+      "dispatch": {
+        "handler": "new_workspace",
+        "evidence": "src/client/shell/actions.rs:83-102",
+        "effect": "open_new_workspace_overlay() when prompt_new_workspace_name, else WorkspaceCreate RPC",
+        "classification": "WORKSPACE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+n",
+      "binding_field": "new_workspace",
+      "semantic_classification": "WORKSPACE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NewWorktree",
+      "variant": "NewWorktree",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 22
+      },
+      "dispatch": {
+        "handler": "worktree_action",
+        "evidence": "src/client/shell/actions.rs:37-45",
+        "effect": "begin_worktree_action -> worktree overlay flow",
+        "classification": "OVERLAY_FLOW",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+g",
+      "binding_field": "new_worktree",
+      "semantic_classification": "OVERLAY_FLOW",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.OpenWorktree",
+      "variant": "OpenWorktree",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 23
+      },
+      "dispatch": {
+        "handler": "worktree_action",
+        "evidence": "src/client/shell/actions.rs:37-45",
+        "effect": "begin_worktree_action -> worktree overlay flow",
+        "classification": "OVERLAY_FLOW",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "open_worktree",
+      "semantic_classification": "OVERLAY_FLOW",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.RemoveWorktree",
+      "variant": "RemoveWorktree",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 24
+      },
+      "dispatch": {
+        "handler": "worktree_action",
+        "evidence": "src/client/shell/actions.rs:37-45",
+        "effect": "begin_worktree_action -> worktree overlay flow",
+        "classification": "OVERLAY_FLOW",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "remove_worktree",
+      "semantic_classification": "OVERLAY_FLOW",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.RenameWorkspace",
+      "variant": "RenameWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 25
+      },
+      "dispatch": {
+        "handler": "rename_workspace",
+        "evidence": "src/client/shell/actions.rs:23-36,103-107",
+        "effect": "open_rename_workspace_overlay(); rejected while workspace_preview_action_blocked",
+        "classification": "WORKSPACE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+w",
+      "binding_field": "rename_workspace",
+      "semantic_classification": "WORKSPACE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CloseWorkspace",
+      "variant": "CloseWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 26
+      },
+      "dispatch": {
+        "handler": "close_workspace_request",
+        "evidence": "src/client/shell/actions.rs:108-114",
+        "effect": "request_workspace_close(workspace_id) confirm flow",
+        "classification": "ENDPOINT_REQUEST",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+d",
+      "binding_field": "close_workspace",
+      "semantic_classification": "ENDPOINT_REQUEST",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwitchWorkspace",
+      "variant": "SwitchWorkspace",
+      "parameter": "usize",
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 27
+      },
+      "dispatch": {
+        "handler": "workspace_focus_indexed",
+        "evidence": "src/client/shell/actions.rs:933-942; src/client/shell/input.rs:811-832,973-984",
+        "effect": "WorkspaceFocus RPC on the indexed navigation entry; Navigate digits synthesize it",
+        "classification": "WORKSPACE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "switch_workspace",
+      "semantic_classification": "WORKSPACE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwitchTab",
+      "variant": "SwitchTab",
+      "parameter": "usize",
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 28
+      },
+      "dispatch": {
+        "handler": "tab_focus_indexed",
+        "evidence": "src/client/shell/actions.rs:966-975; src/client/shell/input.rs:985-995",
+        "effect": "TabFocus RPC on the indexed tab of the focused workspace",
+        "classification": "TAB_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+1..9",
+      "binding_field": "switch_tab",
+      "semantic_classification": "TAB_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusAgent",
+      "variant": "FocusAgent",
+      "parameter": "usize",
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 29
+      },
+      "dispatch": {
+        "handler": "agent_focus",
+        "evidence": "src/client/shell/endpoint_navigation.rs:166-224; src/client/shell/actions.rs:893-901",
+        "effect": "cross-endpoint agent cycle or PaneFocus on the indexed agent pane",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "focus_agent",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.WorkspacePicker",
+      "variant": "WorkspacePicker",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 30
+      },
+      "dispatch": {
+        "handler": "workspace_picker_mode",
+        "evidence": "src/client/shell/actions.rs:151-160",
+        "effect": "mode=Navigate; navigate_workspace_id=focused target",
+        "classification": "MODE_TRANSITION",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+w",
+      "binding_field": "workspace_picker",
+      "semantic_classification": "MODE_TRANSITION",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.PreviousWorkspace",
+      "variant": "PreviousWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 31
+      },
+      "dispatch": {
+        "handler": "workspace_cycle",
+        "evidence": "src/client/shell/endpoint_navigation.rs:112-165; src/client/shell/actions.rs:943-965",
+        "effect": "cross-endpoint workspace cycle when multi_endpoint_active, else WorkspaceFocus wrap",
+        "classification": "WORKSPACE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "previous_workspace",
+      "semantic_classification": "WORKSPACE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NextWorkspace",
+      "variant": "NextWorkspace",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 32
+      },
+      "dispatch": {
+        "handler": "workspace_cycle",
+        "evidence": "src/client/shell/endpoint_navigation.rs:112-165; src/client/shell/actions.rs:943-965",
+        "effect": "cross-endpoint workspace cycle when multi_endpoint_active, else WorkspaceFocus wrap",
+        "classification": "WORKSPACE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "next_workspace",
+      "semantic_classification": "WORKSPACE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.PreviousAgent",
+      "variant": "PreviousAgent",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 33
+      },
+      "dispatch": {
+        "handler": "agent_cycle",
+        "evidence": "src/client/shell/endpoint_navigation.rs:166-224; src/client/shell/actions.rs:902-932",
+        "effect": "cross-endpoint or in-snapshot agent pane cycle via PaneFocus",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "previous_agent",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NextAgent",
+      "variant": "NextAgent",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 34
+      },
+      "dispatch": {
+        "handler": "agent_cycle",
+        "evidence": "src/client/shell/endpoint_navigation.rs:166-224; src/client/shell/actions.rs:902-932",
+        "effect": "cross-endpoint or in-snapshot agent pane cycle via PaneFocus",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "next_agent",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NewTab",
+      "variant": "NewTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 35
+      },
+      "dispatch": {
+        "handler": "new_tab",
+        "evidence": "src/client/shell/actions.rs:135-140,1021-1029",
+        "effect": "open_new_tab_overlay() when prompt_new_tab_name, else TabCreate RPC",
+        "classification": "TAB_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+c",
+      "binding_field": "new_tab",
+      "semantic_classification": "TAB_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.RenameTab",
+      "variant": "RenameTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 36
+      },
+      "dispatch": {
+        "handler": "rename_tab",
+        "evidence": "src/client/shell/actions.rs:141-145",
+        "effect": "open_rename_tab_overlay()",
+        "classification": "OVERLAY_OPEN",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+t",
+      "binding_field": "rename_tab",
+      "semantic_classification": "OVERLAY_OPEN",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.PreviousTab",
+      "variant": "PreviousTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 37
+      },
+      "dispatch": {
+        "handler": "tab_focus_relative",
+        "evidence": "src/client/shell/actions.rs:976-993",
+        "effect": "TabFocus wrap within the focused workspace",
+        "classification": "TAB_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+p",
+      "binding_field": "previous_tab",
+      "semantic_classification": "TAB_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.NextTab",
+      "variant": "NextTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 38
+      },
+      "dispatch": {
+        "handler": "tab_focus_relative",
+        "evidence": "src/client/shell/actions.rs:976-993",
+        "effect": "TabFocus wrap within the focused workspace",
+        "classification": "TAB_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+n",
+      "binding_field": "next_tab",
+      "semantic_classification": "TAB_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.MoveTabPrevious",
+      "variant": "MoveTabPrevious",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 39
+      },
+      "dispatch": {
+        "handler": "tab_move",
+        "evidence": "src/client/shell/actions.rs:994-1020",
+        "effect": "TabMove RPC reordering the focused tab",
+        "classification": "TAB_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "move_tab_previous",
+      "semantic_classification": "TAB_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.MoveTabNext",
+      "variant": "MoveTabNext",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 40
+      },
+      "dispatch": {
+        "handler": "tab_move",
+        "evidence": "src/client/shell/actions.rs:994-1020",
+        "effect": "TabMove RPC reordering the focused tab",
+        "classification": "TAB_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "move_tab_next",
+      "semantic_classification": "TAB_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CloseTab",
+      "variant": "CloseTab",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 41
+      },
+      "dispatch": {
+        "handler": "close_tab_request",
+        "evidence": "src/client/shell/actions.rs:125-134",
+        "effect": "request_tab_close(focused_tab_id) confirm flow",
+        "classification": "ENDPOINT_REQUEST",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+x",
+      "binding_field": "close_tab",
+      "semantic_classification": "ENDPOINT_REQUEST",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.RenamePane",
+      "variant": "RenamePane",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 42
+      },
+      "dispatch": {
+        "handler": "rename_pane",
+        "evidence": "src/client/shell/actions.rs:146-150",
+        "effect": "open_rename_pane_overlay()",
+        "classification": "OVERLAY_OPEN",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+p",
+      "binding_field": "rename_pane",
+      "semantic_classification": "OVERLAY_OPEN",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusPaneLeft",
+      "variant": "FocusPaneLeft",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 43
+      },
+      "dispatch": {
+        "handler": "pane_focus_direction",
+        "evidence": "src/client/shell/actions.rs:1030-1038; src/client/shell/input.rs:852-895",
+        "effect": "PaneFocusDirection RPC; Navigate arrows/hjkl synthesize it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+h",
+      "binding_field": "focus_pane_left",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusPaneDown",
+      "variant": "FocusPaneDown",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 44
+      },
+      "dispatch": {
+        "handler": "pane_focus_direction",
+        "evidence": "src/client/shell/actions.rs:1030-1038; src/client/shell/input.rs:872-895",
+        "effect": "PaneFocusDirection RPC; Navigate hjkl synthesize it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+j",
+      "binding_field": "focus_pane_down",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusPaneUp",
+      "variant": "FocusPaneUp",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 45
+      },
+      "dispatch": {
+        "handler": "pane_focus_direction",
+        "evidence": "src/client/shell/actions.rs:1030-1038; src/client/shell/input.rs:872-895",
+        "effect": "PaneFocusDirection RPC; Navigate hjkl synthesize it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+k",
+      "binding_field": "focus_pane_up",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.FocusPaneRight",
+      "variant": "FocusPaneRight",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 46
+      },
+      "dispatch": {
+        "handler": "pane_focus_direction",
+        "evidence": "src/client/shell/actions.rs:1030-1038; src/client/shell/input.rs:852-895",
+        "effect": "PaneFocusDirection RPC; Navigate arrows/hjkl synthesize it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+l",
+      "binding_field": "focus_pane_right",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwapPaneLeft",
+      "variant": "SwapPaneLeft",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 47
+      },
+      "dispatch": {
+        "handler": "pane_swap",
+        "evidence": "src/client/shell/actions.rs:1039-1047",
+        "effect": "PaneSwap RPC with direction=Left",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+h",
+      "binding_field": "swap_pane_left",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwapPaneDown",
+      "variant": "SwapPaneDown",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 48
+      },
+      "dispatch": {
+        "handler": "pane_swap",
+        "evidence": "src/client/shell/actions.rs:1039-1047",
+        "effect": "PaneSwap RPC with direction=Down",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+j",
+      "binding_field": "swap_pane_down",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwapPaneUp",
+      "variant": "SwapPaneUp",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 49
+      },
+      "dispatch": {
+        "handler": "pane_swap",
+        "evidence": "src/client/shell/actions.rs:1039-1047",
+        "effect": "PaneSwap RPC with direction=Up",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+k",
+      "binding_field": "swap_pane_up",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SwapPaneRight",
+      "variant": "SwapPaneRight",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 50
+      },
+      "dispatch": {
+        "handler": "pane_swap",
+        "evidence": "src/client/shell/actions.rs:1039-1047",
+        "effect": "PaneSwap RPC with direction=Right",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+l",
+      "binding_field": "swap_pane_right",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SplitVertical",
+      "variant": "SplitVertical",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 51
+      },
+      "dispatch": {
+        "handler": "pane_split",
+        "evidence": "src/client/shell/actions.rs:1048-1063",
+        "effect": "PaneSplit RPC direction=Right, focus=true",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+v",
+      "binding_field": "split_vertical",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.SplitHorizontal",
+      "variant": "SplitHorizontal",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 52
+      },
+      "dispatch": {
+        "handler": "pane_split",
+        "evidence": "src/client/shell/actions.rs:1048-1063",
+        "effect": "PaneSplit RPC direction=Down, focus=true",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+minus",
+      "binding_field": "split_horizontal",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ClosePane",
+      "variant": "ClosePane",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 53
+      },
+      "dispatch": {
+        "handler": "close_pane_request",
+        "evidence": "src/client/shell/actions.rs:115-124",
+        "effect": "request_pane_close(focused_pane_id) confirm flow",
+        "classification": "ENDPOINT_REQUEST",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+x",
+      "binding_field": "close_pane",
+      "semantic_classification": "ENDPOINT_REQUEST",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.EditScrollback",
+      "variant": "EditScrollback",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 54
+      },
+      "dispatch": {
+        "handler": "pane_edit_scrollback",
+        "evidence": "src/client/shell/actions.rs:1106-1108",
+        "effect": "PaneEditScrollback RPC on the focused pane",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+e",
+      "binding_field": "edit_scrollback",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ClearPane",
+      "variant": "ClearPane",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 55
+      },
+      "dispatch": {
+        "handler": "pane_clear",
+        "evidence": "src/client/shell/actions.rs:1103-1105",
+        "effect": "PaneClear RPC on the focused pane",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "clear_pane",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CopyMode",
+      "variant": "CopyMode",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 56
+      },
+      "dispatch": {
+        "handler": "copy_mode",
+        "evidence": "src/client/shell/actions.rs:166-171; src/client/shell/copy_mode.rs:12-100",
+        "effect": "enter_copy_mode() -> mode=Copy for the focused pane",
+        "classification": "MODE_TRANSITION",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+[",
+      "binding_field": "copy_mode",
+      "semantic_classification": "MODE_TRANSITION",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.Zoom",
+      "variant": "Zoom",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 57
+      },
+      "dispatch": {
+        "handler": "pane_zoom",
+        "evidence": "src/client/shell/actions.rs:1099-1102",
+        "effect": "PaneZoom RPC mode=Toggle on the focused pane",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+z",
+      "binding_field": "zoom",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.EnterResizeMode",
+      "variant": "EnterResizeMode",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 58
+      },
+      "dispatch": {
+        "handler": "resize_mode",
+        "evidence": "src/client/shell/actions.rs:161-165",
+        "effect": "mode=Resize",
+        "classification": "MODE_TRANSITION",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+r",
+      "binding_field": "resize_mode",
+      "semantic_classification": "MODE_TRANSITION",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ResizePaneLeft",
+      "variant": "ResizePaneLeft",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 59
+      },
+      "dispatch": {
+        "handler": "pane_resize",
+        "evidence": "src/client/shell/actions.rs:1109-1116; src/client/shell/input.rs:1058-1068",
+        "effect": "PaneResize RPC direction=Left; Resize-mode hjkl/arrows synthesize it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate",
+          "Resize"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "resize_pane_left",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ResizePaneDown",
+      "variant": "ResizePaneDown",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 60
+      },
+      "dispatch": {
+        "handler": "pane_resize",
+        "evidence": "src/client/shell/actions.rs:1109-1116; src/client/shell/input.rs:1058-1068",
+        "effect": "PaneResize RPC direction=Down; Resize-mode hjkl/arrows synthesize it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate",
+          "Resize"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "resize_pane_down",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ResizePaneUp",
+      "variant": "ResizePaneUp",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 61
+      },
+      "dispatch": {
+        "handler": "pane_resize",
+        "evidence": "src/client/shell/actions.rs:1109-1116; src/client/shell/input.rs:1058-1068",
+        "effect": "PaneResize RPC direction=Up; Resize-mode hjkl/arrows synthesize it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate",
+          "Resize"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "resize_pane_up",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ResizePaneRight",
+      "variant": "ResizePaneRight",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 62
+      },
+      "dispatch": {
+        "handler": "pane_resize",
+        "evidence": "src/client/shell/actions.rs:1109-1116; src/client/shell/input.rs:1058-1068",
+        "effect": "PaneResize RPC direction=Right; Resize-mode hjkl/arrows synthesize it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate",
+          "Resize"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "resize_pane_right",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ToggleSidebar",
+      "variant": "ToggleSidebar",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 63
+      },
+      "dispatch": {
+        "handler": "chrome_toggle",
+        "evidence": "src/client/shell/actions.rs:13-21",
+        "effect": "flips sidebar_collapsed, marks manual, persists chrome prefs",
+        "classification": "CLIENT_STATE",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+b",
+      "binding_field": "toggle_sidebar",
+      "semantic_classification": "CLIENT_STATE",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CyclePaneNext",
+      "variant": "CyclePaneNext",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 64
+      },
+      "dispatch": {
+        "handler": "pane_cycle",
+        "evidence": "src/client/shell/actions.rs:1064-1087; src/client/shell/input.rs:834-843",
+        "effect": "PaneFocus next pane in the focused tab; Navigate Tab synthesizes it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+tab",
+      "binding_field": "cycle_pane_next",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.CyclePanePrevious",
+      "variant": "CyclePanePrevious",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 65
+      },
+      "dispatch": {
+        "handler": "pane_cycle",
+        "evidence": "src/client/shell/actions.rs:1064-1087; src/client/shell/input.rs:844-851",
+        "effect": "PaneFocus previous pane in the focused tab; Navigate BackTab synthesizes it",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+tab",
+      "binding_field": "cycle_pane_previous",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.LastPane",
+      "variant": "LastPane",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 66
+      },
+      "dispatch": {
+        "handler": "last_pane",
+        "evidence": "src/client/shell/actions.rs:1088-1098",
+        "effect": "PaneFocus on previous_pane_id when still valid",
+        "classification": "PANE_OP",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": null,
+      "binding_field": "last_pane",
+      "semantic_classification": "PANE_OP",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.Help",
+      "variant": "Help",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 67
+      },
+      "dispatch": {
+        "handler": "help_overlay",
+        "evidence": "src/client/shell/actions.rs:51-59",
+        "effect": "installs ClientShellOverlay::Help with a TextEditor query",
+        "classification": "OVERLAY_OPEN",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+?",
+      "binding_field": "help",
+      "semantic_classification": "OVERLAY_OPEN",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.Settings",
+      "variant": "Settings",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 68
+      },
+      "dispatch": {
+        "handler": "settings_overlay",
+        "evidence": "src/client/shell/actions.rs:60-64",
+        "effect": "open_settings_overlay()",
+        "classification": "OVERLAY_OPEN",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+s",
+      "binding_field": "settings",
+      "semantic_classification": "OVERLAY_OPEN",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.ReloadConfig",
+      "variant": "ReloadConfig",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 69
+      },
+      "dispatch": {
+        "handler": "reload_config",
+        "evidence": "src/client/shell/actions.rs:69-82",
+        "effect": "ServerReloadConfig RPC + reload_client_config + repaint/resize",
+        "classification": "ENDPOINT_METHOD",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+shift+r",
+      "binding_field": "reload_config",
+      "semantic_classification": "ENDPOINT_METHOD",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.OpenNotificationTarget",
+      "variant": "OpenNotificationTarget",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 70
+      },
+      "dispatch": {
+        "handler": "notification_target",
+        "evidence": "src/client/shell/actions.rs:65-68",
+        "effect": "focus_visible_notification(outcome)",
+        "classification": "NAVIGATION",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+o",
+      "binding_field": "open_notification_target",
+      "semantic_classification": "NAVIGATION",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.Detach",
+      "variant": "Detach",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 71
+      },
+      "dispatch": {
+        "handler": "session_detach",
+        "evidence": "src/client/shell/actions.rs:10-12",
+        "effect": "outcome.detach=true; client detaches from the endpoint",
+        "classification": "SESSION_CONTROL",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+q",
+      "binding_field": "detach",
+      "semantic_classification": "SESSION_CONTROL",
+      "cpui_conformance": "NOT_ASSESSED"
+    },
+    {
+      "id": "herdr.action.OpenNavigator",
+      "variant": "OpenNavigator",
+      "parameter": null,
+      "source": {
+        "path": "src/input/keybindings.rs",
+        "line": 72
+      },
+      "dispatch": {
+        "handler": "navigator_overlay",
+        "evidence": "src/client/shell/actions.rs:46-50",
+        "effect": "open_navigator_overlay()",
+        "classification": "OVERLAY_OPEN",
+        "reachable_modes": [
+          "Terminal",
+          "Prefix",
+          "Navigate"
+        ]
+      },
+      "default_binding": "prefix+g",
+      "binding_field": "goto",
+      "semantic_classification": "OVERLAY_OPEN",
+      "cpui_conformance": "NOT_ASSESSED"
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "issue": 1250,
+  "note": "Remaining herdr 0.9.5 client surfaces beyond KeybindAction: pointer/mouse input, installed plugin [[actions]], custom keybind commands, and herdr config families. Adjudicated against hoxay commit 4f76ffee (Electron src/ + crates/ui-cpui). Statuses match conformance/client-actions.json.",
+  "mouse": {
+    "source": "herdr src/client/shell/mouse.rs, src/input/mouse.rs, src/pane/input.rs, src/client/attach.rs @2ecf19a9",
+    "model": "crossterm mouse events -> TUI-internal hit-testing (pane focus, scrollbars, split boundaries, tab/workspace drag) AND SGR/pixel mouse reports forwarded into the focused pane's PTY (ghostty_mouse_encoder_for_terminal, scroll lines, modifiers).",
+    "rows": [
+      {
+        "surface": "mouse reports into pane (buttons/drag/motion/wheel)",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "cpui: crates/ui-cpui/src/terminal/input.rs:157-208 pointer_input/wheel_input (delta_x+delta_y, modifiers); terminal-surface WheelInput has_on_wheel DEC 1007; attach.rs MouseReport/Wheel host actions",
+          "electron: src/lib/ghostty/input/policy.ts wheelButton dominant-axis incl. wheelLeft/wheelRight; runtime.ts wheel pipeline"
+        ]
+      },
+      {
+        "surface": "horizontal wheel (wheelLeft/wheelRight)",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "cpui: WheelInput.delta_x passes through (input.rs:194-208); terminal-surface maps wheelLeft/wheelRight (lib.rs:397-407)",
+          "electron: policy.ts:145-153 deltaX -> wheelLeft/wheelRight"
+        ]
+      },
+      {
+        "surface": "pixel-precision mouse position (SGR pixels)",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "cpui: PointerInput carries client_x/client_y floats; terminal-surface encodes cell/pixel per surface mode",
+          "electron: DOM mouse events carry pixel coords natively"
+        ],
+        "native_verdict": "NOT_RUN"
+      },
+      {
+        "surface": "click pane to focus",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "both legs route pointer position to the pane under it (cpui host/terminal.rs feed_pointer cached rect; electron canvas pane hit areas)"
+        ]
+      },
+      {
+        "surface": "drag pane split boundary to resize (PaneSplit drag -> pane_split_ratio -> resize RPC)",
+        "cpui_status": "MISSING_TRACKED",
+        "electron_status": "MISSING_TRACKED",
+        "evidence": [
+          "herdr mouse.rs:429-451,1146-1195 drag on split hit -> pane resize; hoxay has NO draggable split divider and no pane.resize call site in either leg — same defect family as #1264"
+        ]
+      },
+      {
+        "surface": "drag tab to reorder (Tab drag -> tab_drop_index -> tab.move)",
+        "cpui_status": "MISSING",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "electron: src/shell/chrome/TabStrip.tsx:111-129 HTML5 drag -> tab.move",
+          "cpui: recorded gap crates/ui-cpui/src/chrome/shell.rs:1377 'tab drag-reorder/inline rename/context menu'"
+        ]
+      },
+      {
+        "surface": "drag pane onto pane to swap (pane.swap)",
+        "cpui_status": "PARTIAL",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "electron: workspace.tsx:494-518 drag-swap -> pane.swap (issue #111)",
+          "cpui: pane.swap RPC exists (shell.rs:1818) via menu; drag gesture not established"
+        ]
+      },
+      {
+        "surface": "drag workspace row to reorder (Workspace drag -> workspace.move / worktree move)",
+        "cpui_status": "PARTIAL",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "electron: WorkspaceSidebar.tsx HTML5 drag -> workspace.move; worktree blocks -> workspace.move_block via workspaceDropDecision (fix in review PR #1300, issue #1283)",
+          "gpui/herdr-ui: commit_workspace_drop -> workspace.move; block move in review PR #1300",
+          "cpui/ui-cpui: no workspace reorder surface yet (workspace.move also absent) — tracked under #908 port scope"
+        ]
+      },
+      {
+        "surface": "sidebar width drag",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "electron: components/ui/layout/sidebar.tsx:594 col-resize + hooks/useResizeDrag.ts",
+          "cpui: right-panel edge drag shell.rs:3544-3629; sidebar width persisted (verify native drag parity NOT_RUN)"
+        ],
+        "native_verdict": "NOT_RUN"
+      },
+      {
+        "surface": "selection drag with edge autoscroll",
+        "cpui_status": "PARTIAL",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "electron: libghostty selection + autoscroll during drag (terminal_pointer tests cover selection)",
+          "cpui: selection drag exists (terminal.rs drag_active) but edge-autoscroll while dragging NOT_ESTABLISHED"
+        ],
+        "native_verdict": "NOT_RUN"
+      },
+      {
+        "surface": "list scrollbar dragging (workspace/agent/navigator/help scrollbars)",
+        "cpui_status": "APP_EQUIVALENT",
+        "electron_status": "APP_EQUIVALENT",
+        "evidence": [
+          "GUI lists use native/web scrollbars; cpui scroll areas — equivalent affordance, different mechanism"
+        ]
+      }
+    ]
+  },
+  "plugin_actions": {
+    "source": "installed ~/.config/herdr/plugins.json (15 enabled plugins) -> herdr-plugin.toml [[actions]] blocks; invoked in herdr TUI via plugin.action.list/invoke and pane-context/custom commands",
+    "denominator": "10 action ids: checkpoints.create, git.{status,files,log,compare,project}, handoff.open, inbox.{settle,restore,snooze}",
+    "mechanism_note": "hoxay never calls herdr plugin.action.* RPCs; it uses the ADR-0011 plugin_list/plugin_call CLI contract. Coverage is adjudicated by function, not RPC identity.",
+    "rows": [
+      { "action": "rebuildup.inbox/settle", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/agent/inbox.ts:307-313 plugin_call settle/snooze/restore"] },
+      { "action": "rebuildup.inbox/restore", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/agent/inbox.ts:361-366"] },
+      { "action": "rebuildup.inbox/snooze", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/agent/inbox.ts:307"] },
+      { "action": "rebuildup.checkpoints/create", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/activity/checkpoints.ts:1504 command 'create'"] },
+      { "action": "rebuildup.git/status", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/code/git.ts:540; crates/herdr-ui + ui-cpui plugins/code/git.rs"] },
+      { "action": "rebuildup.git/files", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/code/git.ts:616"] },
+      { "action": "rebuildup.git/log", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/code/git.ts:658"] },
+      { "action": "rebuildup.git/compare", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/code/git.ts:694"] },
+      { "action": "rebuildup.git/project", "cpui_status": "APP_EQUIVALENT_PARTIAL", "electron_status": "APP_EQUIVALENT_PARTIAL", "evidence": [
+        "git project = pane-context action projecting git_branch/git_changes/git_ahead_behind tokens via pane.report_metadata (plugin cli.ts:1185-1245)",
+        "hoxay git.ts:18 explicitly does not consume the project projection; branch shown via worktree.list index instead — but NO hoxay path ever refreshes pane metadata tokens, so tokens stay stale for any other herdr client reading them"
+      ] },
+      { "action": "rebuildup.handoff/open", "cpui_status": "APP_EQUIVALENT", "electron_status": "APP_EQUIVALENT", "evidence": [
+        "action opens the plugin's own record TUI in a new tab; hoxay's Handoffs surface (src/shell/plugins/agent/handoffs.ts list/status/execute/delegate/merge-back/resume-info) covers the function natively"
+      ] }
+    ],
+    "manifest_surfaces": {
+      "source": "installed manifest_path herdr-plugin.toml top-level keys beyond [[actions]]: panes/events/startup/link_handlers (rebuildup/* 0.9.5-era manifests)",
+      "panes": { "verdict": "APP_EQUIVALENT", "evidence": ["only rebuildup.handoff declares a pane ('main' record browser) opened via plugin.pane.open popup; hoxay has no plugin.pane.open path but covers the same function in the dedicated HandoffsSurface plugin panel via plugin_call"] },
+      "events": { "verdict": "NOT_APPLICABLE", "evidence": ["automations/checkpoints/inbox event hooks are consumed by plugin CLI daemons inside the herdr plugin runtime — server/plugin-side, not a client surface"] },
+      "startup": { "verdict": "NOT_APPLICABLE", "evidence": ["inbox startup reconcile runs inside the herdr plugin runtime on load — server-side"] },
+      "link_handlers": { "verdict": "NOT_APPLICABLE", "evidence": ["schema supports link_handlers but no installed plugin declares one; hoxay has no link-handler dispatch — mechanism gap recorded only"] }
+    }
+  },
+  "overlay_key_handlers": {
+    "source": "herdr src/client/shell/overlay_input.rs (1221 lines) + copy_mode.rs (856) @2ecf19a9 — per-overlay key routing that never reaches record_binding",
+    "model": "Each ClientShellOverlay variant owns a key handler: ProductAnnouncement/ReleaseNotes (j/k/arrows/pageup/pagedown/home/end scroll, enter/esc dismiss), Navigator (type-to-filter, ctrl+p/n, b=blocked filter, g/G/end jumps), Help (/? search, j/k), ContextMenu/GlobalMenu (arrows+enter), ConfirmClose (y/n), Rename/NewWorkspace/NewTab prompts (text input). Copy mode has its own vim-style key table (covered by #1265).",
+    "rows": [
+      { "overlay": "rename workspace/tab/pane + new workspace/tab prompts", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["RenameDialog.tsx; WorkspaceSidebar confirm dialogs; cpui infra/host.rs dialog+rename_kind state, shell.rs:2395 RenameDialog"] },
+      { "overlay": "confirm close workspace", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["WorkspaceSidebar.tsx:973-998 'Close workspace' dialog; cpui dialog state equivalents"] },
+      { "overlay": "context menu / global menu", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["pane/tab/workspace context menus both legs; arrow+enter navigation is native GUI menu behavior"] },
+      { "overlay": "navigator (type-to-filter jump list)", "cpui_status": "APP_EQUIVALENT_PARTIAL", "electron_status": "APP_EQUIVALENT_PARTIAL", "evidence": ["no dedicated navigator overlay; command palette covers workspace/tab-level jump but not pane-level MRU/filter semantics (mirrors herdr.action.OpenNavigator row)"] },
+      { "overlay": "help overlay (? keybind reference)", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "evidence": ["fix in review PR #1317 — help overlay on all three legs; rows derive from canonical registry shared/keybinds.json consumed via src/lib/keybinds.ts (Electron) and crates/keybinds (herdr-ui, ui-cpui) so advertised chords cannot drift from dispatch; merge pending scope-state approval #1320 (re-stamped at 6e76b179); mirrors herdr.action.Help row"] },
+      { "overlay": "product announcement / release notes scrollable overlays", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "evidence": ["herdr-server release UX owned by the TUI client; hoxay has its own update path and no herdr release-notes feed contract"] },
+      { "overlay": "onboarding overlay", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "evidence": ["herdr first-run onboarding; installed config sets onboarding=false and hoxay is a separate client"] },
+      { "overlay": "copy mode key table", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "evidence": ["#1265 — prefix+[ enters copy mode with vim-style scroll/selection keys; no hoxay copy-mode state exists"] },
+      { "overlay": "settings overlay", "cpui_status": "APP_EQUIVALENT", "electron_status": "APP_EQUIVALENT", "evidence": ["SettingsModal.tsx / cpui settings dialog — richer than herdr settings overlay"] }
+    ]
+  },
+  "custom_commands": {
+    "source": "herdr src/config/keybinds.rs CustomCommandAction (Shell/Pane/Popup/PluginAction) parsed from keys.command[]",
+    "installed_config": "~/.config/herdr/config.toml has NO [keys] section — zero custom commands in the audited environment",
+    "rows": [
+      {
+        "surface": "user-defined keybind -> shell/pane/popup/plugin command",
+        "cpui_status": "NOT_APPLICABLE",
+        "electron_status": "NOT_APPLICABLE",
+        "evidence": [
+          "no custom commands configured; hoxay has no user keybind configuration surface at all (fixed chord set) — if users add keys.command[] entries they silently do nothing in hoxay"
+        ],
+        "note": "residual: hoxay cannot honor herdr custom keybinds; acceptable only while audited config stays empty — record as limitation, not defect"
+      }
+    ]
+  },
+  "config_families": {
+    "source": "herdr src/config/model.rs Config struct @2ecf19a9 vs installed ~/.config/herdr/config.toml",
+    "installed_keys": ["onboarding", "ui.toast.delivery", "theme.custom.panel_bg", "theme.name", "theme.auto_switch", "experimental.allow_nested", "remote.manage_ssh_config"],
+    "rows": [
+      { "family": "keys.* (all BindingConfig)", "status": "IGNORED_BY_DESIGN", "evidence": ["hoxay chord set is fixed (palette/sidebar/pane-focus/find); herdr keybind config has no effect — consistent with custom_commands row"] },
+      { "family": "theme.*", "status": "CLIENT_LOCAL", "evidence": ["herdr theme is TUI-render-side; hoxay has its own theme/palette system (crates/ui-cpui/src/theme/) — no conflict, tokens not shared"] },
+      { "family": "ui.toast.*", "status": "CLIENT_LOCAL", "evidence": ["herdr toast delivery=system applies to TUI; hoxay NoticeToasts + settings notifications.position are independent"] },
+      { "family": "terminal.* (shell, cwd, kitty_graphics)", "status": "SERVER_SIDE", "evidence": ["owned by herdr server/pane spawn; hoxay attaches to resulting panes — inherited correctly"] },
+      { "family": "session.* / server.* / update.* / worktrees.* / advanced.*", "status": "SERVER_SIDE", "evidence": ["herdr server lifecycle/config; hoxay never stops the server (ADR-0039) and does not reconfigure it"] },
+      { "family": "experimental.allow_nested", "status": "SERVER_SIDE", "evidence": ["herdr nesting policy; hoxay runs inside panes unaffected"] },
+      { "family": "remote.manage_ssh_config", "status": "SERVER_SIDE", "evidence": ["herdr machine/SSH management; hoxay machine connect is read-only client of herdr endpoints"] }
+    ]
+  },
+  "rpc_surface": {
+    "source": "herdr@2ecf19a9 src/client Method:: variants constructed by the TUI client, diffed against hoxay RPC call sites in src/ + crates/ + shared/ + server/",
+    "denominator": {
+      "method": "rg 'Method::[A-Za-z]+' over herdr src/client/, excluding mod tests blocks, tests/ dirs and *_tests.rs; variant->rpc name via src/api/schema.rs operation() table",
+      "total": 41,
+      "production": 40,
+      "test_only": ["WorkspaceList"]
+    },
+    "adjudication_notes": {
+      "client_shell_endpoint": "client_shell.surface.set, product_announcement.dismiss and release_notes.dismiss belong to herdr's headless client-shell endpoint protocol (src/protocol/wire.rs ClientShell* surface). hoxay is a different client kind: it uses direct socket RPC (one connection per call) plus the attach stream, and implements no client-shell endpoint surface, so there is nothing to activate or dismiss. Recorded as NOT_APPLICABLE with this alternative-responsibility note, not as coverage.",
+      "client_shell_wire": "Confirmed practical effect (herdr@2ecf19a9): the server pushes unseen product announcements (product_announcements manifest, persisted via product_announcement.dismiss -> mark_seen), cached What's-New release notes (latest_release_notes_available + release_notes body + update_install_command), and update_available — all carried ONLY on ClientShellSnapshot (protocol/wire.rs:924-938), the client-shell endpoint wire hoxay does not speak. No socket-RPC method exposes them, so hoxay users get no herdr-server update/announcement surface at all. Recorded as a client-kind protocol gap (would need upstream schema addition or endpoint-protocol support), not as covered functionality.",
+      "test_only": "workspace.list appears only inside test modules; the production TUI obtains workspace state via session snapshot/events.",
+      "pane_input_set_protocol_gap": "pane.input.set writes server-side pane.right_click_passthrough, but the socket-RPC snapshot schema (PaneInfo) does not expose it — only the client-shell wire snapshot (ClientShellPane, wire.rs:1066) does. hoxay's parity path therefore needs either client-tracked toggle state or an upstream schema addition; recorded on #1282."
+    },
+    "note": "Every one of the 41 herdr-TUI RPCs has exactly one row. refs point at stable IDs in conformance/client-actions.json, this file's other sections, or filed issues. Literal call-site presence is reachability evidence only; behavioral equivalence is adjudicated per action in client-actions.json and per gesture in mouse rows.",
+    "rows": [
+      {"variant": "ClientShellSurfaceSet", "rpc": "client_shell.surface.set", "reach": "production", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "refs": ["rpc_surface:notes.client_shell_endpoint"], "evidence": ["herdr endpoint/activation/protocol.rs:226 — active-surface gate inside the headless client-shell endpoint protocol; hoxay uses direct socket RPC + attach stream (server/bridge/core.ts) so there is no endpoint surface to activate; alternative responsibility = hoxay session/attach lifecycle"]},
+      {"variant": "CommandInvoke", "rpc": "command.invoke", "reach": "production", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "refs": ["surfaces:custom_commands.rows[0]"], "evidence": ["actions.rs:244-263 — invokes user [keys] command= entries; installed herdr config has zero [keys] (custom_commands row); hoxay has no user keybind config surface — capability gap recorded, not an active-env defect"]},
+      {"variant": "IntegrationInstall", "rpc": "integration.install", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1284, "refs": ["issue:1284"], "evidence": ["fix in review PR #1310 — Integrations settings section dispatches integration.install per-row and via sequential Install-recommended batch on all three legs; merge pending scope-state approval #1311", "settings.rs:275 IntegrationInstall — agent integration management UI"]},
+      {"variant": "IntegrationList", "rpc": "integration.list", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1284, "refs": ["issue:1284"], "evidence": ["fix in review PR #1310 — Integrations settings section fetches integration.list on entry/machine-change on all three legs; merge pending scope-state approval #1311", "settings.rs:242 — agent integration management surface"]},
+      {"variant": "LayoutSetSplitRatio", "rpc": "layout.set_split_ratio", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1264, "refs": ["client-actions:herdr.action.EnterResizeMode", "surfaces:mouse.rows[4]"], "evidence": ["mouse.rs:1182,1348 — split-boundary drag sets split ratio; hoxay has no call site (protocol def only) — same defect family as #1264"]},
+      {"variant": "PaneClear", "rpc": "pane.clear", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1285, "refs": ["client-actions:herdr.action.ClearPane"], "evidence": ["fix in review PR #1294 — 'Clear pane' menu items dispatch pane.clear in WorkspaceHeader/workspace.tsx, ui-cpui shell.rs, herdr-ui menu.rs+app_view.rs; merge pending scope-state approvals"]},
+      {"variant": "PaneClose", "rpc": "pane.close", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.ClosePane"], "evidence": ["pane context menu Close pane -> pane.close (electron workspace.tsx; cpui chrome/shell.rs)"]},
+      {"variant": "PaneCopyMotion", "rpc": "pane.copy_motion", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1265, "refs": ["client-actions:herdr.action.CopyMode"], "evidence": ["copy_mode.rs:726 — copy-mode motion RPC; covered by #1265", "semantics pinned @herdr e8d7d970: client sends PaneTextPoint cursor + motion(10 kinds) + optional content_revision; server returns new cursor — cursor-computation RPC (#1265 comment 7654897260)", "design pivot (#1265 comment 7655062441): hoxay terminal engines already keep scrollback text (history/textOf/wordAt/lineAt/search on all legs), so copy mode can run client-locally — this RPC is expected to become NOT_APPLICABLE once the local copy mode lands; word/paragraph motions need a textOf-based motion layer"]},
+      {"variant": "PaneCopySearch", "rpc": "pane.copy_search", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1265, "refs": ["client-actions:herdr.action.CopyMode"], "evidence": ["copy_mode.rs — copy-mode search RPC; covered by #1265", "semantics pinned @herdr e8d7d970: client sends query(<=4096B)+direction+cursor+content_revision(required; stale_content on mismatch)+optional previous range; server returns matches/total/current (#1265 comment 7654897260)", "design pivot (#1265 comment 7655062441): engine.search/searchStep already cover scrollback search client-locally on all legs — this RPC is expected to become NOT_APPLICABLE once the local copy mode lands"]},
+      {"variant": "PaneEditScrollback", "rpc": "pane.edit_scrollback", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1280, "refs": ["client-actions:herdr.action.EditScrollback"], "evidence": ["fix in review PR #1304 — 'Edit scrollback' menu items dispatch pane.edit_scrollback on all legs (right-click paths focus the pane first for the server's stale_pane_target gate); merge pending scope-state approval #1305", "actions.rs:1105 — keybind dispatch pinned; server opens $EDITOR overlay via scrollback_editor_argv (panes.rs:212, custom_commands.rs:307)"]},
+      {"variant": "PaneFocus", "rpc": "pane.focus", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.FocusAgent", "client-actions:herdr.action.CyclePaneNext", "client-actions:herdr.action.OpenNotificationTarget"], "evidence": ["pane/agent/workspace focus all resolve to pane.focus call sites in both legs"]},
+      {"variant": "PaneFocusDirection", "rpc": "pane.focus_direction", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.FocusPaneLeft", "client-actions:herdr.action.FocusPaneRight"], "evidence": ["cpui chrome/shortcuts.rs pane_focus_chord (⌘+arrows); electron workspace.tsx capture-phase handler"]},
+      {"variant": "PaneInputSet", "rpc": "pane.input.set", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1282, "refs": ["issue:1282", "surfaces:mouse.rows[4]", "rpc_surface:notes.pane_input_set_protocol_gap"], "evidence": ["context_menu.rs:56-76,439-442 — pane menu 'Send right_clicks to pane'/'Use Herdr right-click menu' toggle -> Method::PaneInputSet{right_click: Pane|Herdr}", "mouse.rs:1784-1833 pinned conditions: right-down inside pane inner_rect AND hit.mouse_reporting AND (pane.right_click_passthrough && modifiers empty OR config.ui.right_click_passthrough_modifiers == mouse.modifiers); passthrough sends pane mouse event with stripped modifiers + PaneFocus, else herdr context menu", "server state: app/api/panes.rs:115,1479 — pane.input.set flips pane.right_click_passthrough (also settable at pane.split params.right_click)", "PROTOCOL GAP: right_click_passthrough is carried only on ClientShellPane (protocol/wire.rs:1066) — the client-shell wire snapshot hoxay does not consume; socket-RPC PaneInfo (api/schema/panes.rs:449) has no such field, so hoxay cannot read the state back — client-side toggle tracking or upstream schema request required", "hoxay pane menus lack the item; Electron suppresses contextmenu; upstream schema request filed herdrdev/herdr#6426 — blocked on PaneInfo.right_click_passthrough read-back; fix unified with #1181/#1217 per review"]},
+      {"variant": "PaneLinkActivate", "rpc": "pane.link.activate", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["OSC8 link activation -> pane.link.activate (server/herdr/client.ts, crates/herdr-bridge)"]},
+      {"variant": "PaneLinkResolve", "rpc": "pane.link.resolve", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["OSC8 link hover/resolve -> pane.link.resolve (same call sites)"]},
+      {"variant": "PaneRename", "rpc": "pane.rename", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.RenamePane"], "evidence": ["RenameDialog -> pane.rename (electron; cpui dialog equivalent)"]},
+      {"variant": "PaneResize", "rpc": "pane.resize", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1264, "refs": ["client-actions:herdr.action.ResizePaneLeft", "client-actions:herdr.action.EnterResizeMode", "surfaces:mouse.rows[4]"], "evidence": ["actions.rs:1111 ResizePane* -> pane.resize; no call site in either leg — #1264 resize family"]},
+      {"variant": "PaneScroll", "rpc": "pane.scroll", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["issue:1255", "pr:1269"], "evidence": ["scroll chords -> ScrollViewportRequest -> pane.scroll (lands via PR #1269; Electron scrollViewportTo + ui-cpui channel.scroll_to)"]},
+      {"variant": "PaneSelectionRead", "rpc": "pane.selection.read", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["Copy output -> pane.selection.read (server/herdr/client.ts, crates/herdr-bridge/src/lib.rs)"]},
+      {"variant": "PaneSplit", "rpc": "pane.split", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.SplitVertical", "client-actions:herdr.action.SplitHorizontal"], "evidence": ["pane context menu Split right/down -> pane.split both legs"]},
+      {"variant": "PaneSwap", "rpc": "pane.swap", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.SwapPaneLeft"], "evidence": ["drag-swap + context menu -> pane.swap (electron workspace.tsx; cpui shell.rs:1818)"]},
+      {"variant": "PaneZoom", "rpc": "pane.zoom", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.Zoom"], "evidence": ["pane context menu/header zoom toggle both legs"]},
+      {"variant": "ProductAnnouncementDismiss", "rpc": "product_announcement.dismiss", "reach": "production", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "refs": ["rpc_surface:notes.client_shell_wire"], "evidence": ["overlay_input.rs:20 — dismisses an overlay fed by the client-shell wire stream (protocol/wire.rs ClientShellProductAnnouncement); hoxay does not implement that stream, so there is no announcement surface to dismiss; hoxay also has no herdr-update notification surface — recorded as client-kind limitation, not defect", "practical effect confirmed: server-pushed unseen announcement / cached release notes + update_available live only on ClientShellSnapshot (wire.rs:924-938); no socket-RPC equivalent exists — see adjudication_notes.client_shell_wire"]},
+      {"variant": "ReleaseNotesDismiss", "rpc": "release_notes.dismiss", "reach": "production", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "refs": ["rpc_surface:notes.client_shell_wire"], "evidence": ["overlay_input.rs:93 — same client-shell wire stream family as product_announcement.dismiss", "practical effect confirmed: server-pushed unseen announcement / cached release notes + update_available live only on ClientShellSnapshot (wire.rs:924-938); no socket-RPC equivalent exists — see adjudication_notes.client_shell_wire"]},
+      {"variant": "ServerReloadConfig", "rpc": "server.reload_config", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1281, "refs": ["client-actions:herdr.action.ReloadConfig"], "evidence": ["fix in review PR #1313 (scope-state #1316): server.reload_config allow-listed (40 RPCs), Settings Diagnostics reload row on all legs; client-side reload_client_config/invalidate_pane_surface have no hoxay equivalent"]},
+      {"variant": "TabClose", "rpc": "tab.close", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.CloseTab"], "evidence": ["tab close button/context menu both legs"]},
+      {"variant": "TabCreate", "rpc": "tab.create", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.NewTab"], "evidence": ["cpui chrome/shell.rs 'New tab'; electron tab strip"]},
+      {"variant": "TabFocus", "rpc": "tab.focus", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.SwitchTab"], "evidence": ["TabStrip click -> tab.focus both legs"]},
+      {"variant": "TabMove", "rpc": "tab.move", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.MoveTabPrevious", "client-actions:herdr.action.MoveTabNext"], "evidence": ["tab context menu/drag -> tab.move both legs"]},
+      {"variant": "TabRename", "rpc": "tab.rename", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.RenameTab"], "evidence": ["RenameDialog -> tab.rename"]},
+      {"variant": "WorkspaceClose", "rpc": "workspace.close", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.CloseWorkspace"], "evidence": ["sidebar close + confirm dialog both legs"]},
+      {"variant": "WorkspaceCreate", "rpc": "workspace.create", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.NewWorkspace"], "evidence": ["sidebar 'new workspace' -> workspace.create both legs"]},
+      {"variant": "WorkspaceFocus", "rpc": "workspace.focus", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.SwitchWorkspace"], "evidence": ["sidebar row click / palette -> workspace.focus both legs"]},
+      {"variant": "WorkspaceList", "rpc": "workspace.list", "reach": "test-only", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "refs": ["rpc_surface:notes.test_only"], "evidence": ["only constructed inside endpoint_commands.rs mod tests; production TUI relies on snapshot/events — not a client surface"]},
+      {"variant": "WorkspaceMove", "rpc": "workspace.move", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.NextWorkspace", "surfaces:mouse.rows[7]"], "evidence": ["command palette workspace-move-prev/next -> workspace.move; single-workspace reorder reachable; block move is #1283"]},
+      {"variant": "WorkspaceMoveBlock", "rpc": "workspace.move_block", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "issue": 1283, "refs": ["surfaces:mouse.rows[7]", "issue:1283"], "evidence": ["fix in review PR #1300 — workspaceDropDecision + workspace.move_block on Electron/GPUI legs; merge pending scope-state approval #1301"]},
+      {"variant": "WorkspaceRename", "rpc": "workspace.rename", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.RenameWorkspace"], "evidence": ["RenameDialog -> workspace.rename"]},
+      {"variant": "WorktreeCreate", "rpc": "worktree.create", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "IMPLEMENTED", "issue": 1006, "refs": ["client-actions:herdr.action.NewWorktree"], "evidence": ["electron WorktreesSurface.tsx:161; cpui plugin-surface freeze #908/#1006"]},
+      {"variant": "WorktreeList", "rpc": "worktree.list", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["worktree branch index call sites in both legs (host/bridge.rs:185; electron worktrees surface)"]},
+      {"variant": "WorktreeOpen", "rpc": "worktree.open", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "IMPLEMENTED", "issue": 1006, "refs": ["client-actions:herdr.action.OpenWorktree"], "evidence": ["electron WorktreesSurface.tsx:152; cpui freeze #908/#1006"]},
+      {"variant": "WorktreeRemove", "rpc": "worktree.remove", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "IMPLEMENTED", "issue": 1006, "refs": ["client-actions:herdr.action.RemoveWorktree"], "evidence": ["electron WorktreesSurface.tsx:173; cpui freeze #908/#1006"]}
+    ]
+  }
+}

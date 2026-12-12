@@ -1,0 +1,605 @@
+{
+  "issue": 1250,
+  "denominator": "../client-actions.json",
+  "denominator_sha256_note": "one row per KeybindAction variant (52); ids match client-actions.json exactly",
+  "audited_hoxay_commit": "4f76ffee4adaeff42051be82161e4fb75678f80e",
+  "note": "Adjudication of every herdr 0.9.5 client KeybindAction against hoxay. cpui_status covers crates/ui-cpui; electron_status covers the shipping Electron leg (src/). Statuses: IMPLEMENTED = operation fully reachable; APP_EQUIVALENT = a different mechanism fully covers the outcome; PARTIAL = reachable with a material gap; MISSING = no path; MISSING_TRACKED = absent under a recorded freeze/issue. `chord` records whether a dedicated keyboard chord exists — hoxay's deliberate keyboard surface is small (palette cmd/ctrl+k, sidebar cmd+b, pane-focus cmd/ctrl+alt+arrows, terminal find); pointer reachability is first-class in a GUI client, so chord absence is evidence, not automatically a defect. native_verdict stays NOT_RUN until native macOS chord delivery is exercised.",
+  "keyboard_chord_gap": {
+    "summary": "Only four app-level chords exist in hoxay (palette, sidebar, pane-focus arrows, terminal find). Every other herdr prefix action is pointer-only. This is a systematic keyboard-parity gap, tracked as audit evidence rather than one defect per row.",
+    "actions_without_chord": [
+      "NewWorkspace", "RenameWorkspace", "CloseWorkspace", "SwitchWorkspace", "SwitchTab",
+      "FocusAgent", "WorkspacePicker", "PreviousWorkspace", "NextWorkspace",
+      "PreviousAgent", "NextAgent", "NewTab", "RenameTab", "PreviousTab", "NextTab",
+      "MoveTabPrevious", "MoveTabNext", "CloseTab", "RenamePane", "SwapPaneLeft",
+      "SwapPaneDown", "SwapPaneUp", "SwapPaneRight", "SplitVertical", "SplitHorizontal",
+      "ClosePane", "Zoom", "CyclePaneNext", "CyclePanePrevious", "LastPane", "Help",
+      "Settings", "ReloadConfig", "OpenNotificationTarget", "OpenNavigator"
+    ]
+  },
+  "actions": [
+    {
+      "id": "herdr.action.NewWorkspace",
+      "variant": "NewWorkspace",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "cpui: crates/ui-cpui/src/chrome/sidebar.rs:591,809 and chrome/shell.rs:3349,3373 -> workspace.create",
+        "electron: src/shell/chrome/WorkspaceSidebar.tsx:780,825 'New workspace' and WorkspaceRow.tsx:142 'New workspace here'"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.NewWorktree",
+      "variant": "NewWorktree",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "electron: src/components/plugins/code/WorktreesSurface.tsx:161 -> worktree.create (plugin surface)",
+        "cpui: only worktree.list branch index (host/bridge.rs:185, chrome worktrees); plugin surfaces frozen per #908/#1006"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.OpenWorktree",
+      "variant": "OpenWorktree",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "electron: src/components/plugins/code/WorktreesSurface.tsx:152 -> worktree.open",
+        "cpui: plugin surface freeze (#908/#1006); no worktree.open call site"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.RemoveWorktree",
+      "variant": "RemoveWorktree",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "electron: src/components/plugins/code/WorktreesSurface.tsx:173 -> worktree.remove",
+        "cpui: plugin surface freeze (#908/#1006); no worktree.remove call site"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.RenameWorkspace",
+      "variant": "RenameWorkspace",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "electron: src/components/dialogs/RenameDialog.tsx:23 -> workspace.rename",
+        "cpui: crates/ui-cpui/src/infra/host.rs:236-241 rename dialog kind 'workspace'; chrome/shell.rs:2395 RenameDialog port"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.CloseWorkspace",
+      "variant": "CloseWorkspace",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "electron: src/shell/chrome/WorkspaceSidebar.tsx:370,973-998 confirm dialog -> workspace.close",
+        "cpui: workspace.close call sites in chrome/shell.rs and chrome/sidebar.rs"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.SwitchWorkspace",
+      "variant": "SwitchWorkspace",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "indexed jump has no chord; any workspace is reachable by sidebar row click -> workspace.focus (cpui chrome/sidebar.rs; electron WorkspaceSidebar)",
+        "palette (cmd/ctrl+k) also lists workspaces"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.SwitchTab",
+      "variant": "SwitchTab",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "indexed jump has no chord; TabStrip click -> tab.focus (cpui host/bridge.rs:790; electron tab strip)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.FocusAgent",
+      "variant": "FocusAgent",
+      "cpui_status": "APP_EQUIVALENT",
+      "electron_status": "APP_EQUIVALENT",
+      "chord": "none",
+      "evidence": [
+        "herdr agent.focus RPC is unused; agents are panes — AgentRow click -> pane.focus (electron src/shell/chrome/AgentRow.tsx:160; cpui pane.focus call sites)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.WorkspacePicker",
+      "variant": "WorkspacePicker",
+      "cpui_status": "APP_EQUIVALENT",
+      "electron_status": "APP_EQUIVALENT",
+      "chord": "cmd/ctrl+k",
+      "evidence": [
+        "command palette (App.tsx:113-119 electron; cpui chrome/shortcuts.rs palette_chord) covers workspace search/switch"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.PreviousWorkspace",
+      "variant": "PreviousWorkspace",
+      "cpui_status": "PARTIAL",
+      "electron_status": "PARTIAL",
+      "chord": "none",
+      "evidence": [
+        "no previous/next workspace control or chord; reachable only via sidebar click or palette — two-step for an adjacent move"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.NextWorkspace",
+      "variant": "NextWorkspace",
+      "cpui_status": "PARTIAL",
+      "electron_status": "PARTIAL",
+      "chord": "none",
+      "evidence": [
+        "same gap as PreviousWorkspace"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.PreviousAgent",
+      "variant": "PreviousAgent",
+      "cpui_status": "PARTIAL",
+      "electron_status": "PARTIAL",
+      "chord": "none",
+      "evidence": [
+        "agent list click -> pane.focus only; no agent-cycle control"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.NextAgent",
+      "variant": "NextAgent",
+      "cpui_status": "PARTIAL",
+      "electron_status": "PARTIAL",
+      "chord": "none",
+      "evidence": [
+        "same gap as PreviousAgent"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.NewTab",
+      "variant": "NewTab",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "cpui: chrome/shell.rs:3041 'New tab' -> tab.create",
+        "electron: tab strip '+' -> tab create RPC (shared/protocol tab.item/tab.new)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.RenameTab",
+      "variant": "RenameTab",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "electron: RenameDialog.tsx:24 -> tab.rename",
+        "cpui: infra/host.rs tab_rename_draft + chrome/shell.rs:2904 tab.rename"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.PreviousTab",
+      "variant": "PreviousTab",
+      "cpui_status": "PARTIAL",
+      "electron_status": "PARTIAL",
+      "chord": "none",
+      "evidence": [
+        "TabStrip click reaches any tab; no prev/next-tab control or chord"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.NextTab",
+      "variant": "NextTab",
+      "cpui_status": "PARTIAL",
+      "electron_status": "PARTIAL",
+      "chord": "none",
+      "evidence": [
+        "same gap as PreviousTab"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.MoveTabPrevious",
+      "variant": "MoveTabPrevious",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "tab context menu / drag -> tab.move (electron; cpui chrome/shell.rs:2218,2222)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.MoveTabNext",
+      "variant": "MoveTabNext",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "same path as MoveTabPrevious"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.CloseTab",
+      "variant": "CloseTab",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "tab close button / context menu -> tab.close (electron; cpui chrome/shell.rs:2000,2229,2957)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.RenamePane",
+      "variant": "RenamePane",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "electron: RenameDialog.tsx:25 -> pane.rename",
+        "cpui: chrome/shell.rs:1860-1893 'Rename pane' header menu -> rename dialog"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.FocusPaneLeft",
+      "variant": "FocusPaneLeft",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "cmd+left (macOS) / ctrl+alt+left",
+      "evidence": [
+        "cpui: chrome/shortcuts.rs pane_focus_chord + app/product.rs:316-330 -> pane.focus_direction",
+        "electron: src/shell/canvas/workspace.tsx:310-340 capture-phase chord -> pane.focus_direction; CommandMenu.tsx:473 menu items"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.FocusPaneDown",
+      "variant": "FocusPaneDown",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "cmd+down (macOS) / ctrl+alt+down",
+      "evidence": [
+        "same chord path as FocusPaneLeft"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.FocusPaneUp",
+      "variant": "FocusPaneUp",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "cmd+up (macOS) / ctrl+alt+up",
+      "evidence": [
+        "same chord path as FocusPaneLeft"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.FocusPaneRight",
+      "variant": "FocusPaneRight",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "cmd+right (macOS) / ctrl+alt+right",
+      "evidence": [
+        "same chord path as FocusPaneLeft"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.SwapPaneLeft",
+      "variant": "SwapPaneLeft",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "directional swap has no chord; pane.swap reachable via drag-swap and context menu (electron workspace.tsx:495-518; cpui chrome/shell.rs:1818)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.SwapPaneDown",
+      "variant": "SwapPaneDown",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "same path as SwapPaneLeft"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.SwapPaneUp",
+      "variant": "SwapPaneUp",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "same path as SwapPaneLeft"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.SwapPaneRight",
+      "variant": "SwapPaneRight",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "same path as SwapPaneLeft"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.SplitVertical",
+      "variant": "SplitVertical",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "pane context menu 'Split right' -> pane.split (electron workspace.tsx:173-181; cpui chrome/shell.rs:1569,1795,2343)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.SplitHorizontal",
+      "variant": "SplitHorizontal",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "pane context menu 'Split down' -> pane.split (same call sites)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.ClosePane",
+      "variant": "ClosePane",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "pane context menu 'Close pane' -> pane.close (electron workspace.tsx:215-217; cpui chrome/shell.rs:1845,2388)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.EditScrollback",
+      "variant": "EditScrollback",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "fix in review PR #1304 — 'Edit scrollback' items in the pane overflow + right-click menus dispatch pane.edit_scrollback on all legs; herdr's keys.edit_scrollback binding has no hoxay keybind surface yet (#1287 tracks the keybind registry); merge pending scope-state approval #1305"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.ClearPane",
+      "variant": "ClearPane",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "fix in review PR #1294 — destructive 'Clear pane' menu items dispatch pane.clear on all legs; herdr's keys.clear_pane is unbound by default so UI reachability is the parity surface; merge pending scope-state approvals"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.CopyMode",
+      "variant": "CopyMode",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "fix in review PR #1349 — vim-style copy mode on the Electron leg: src/lib/model/scrollbackMode.ts ports herdr copy_mode.rs semantics (motions/search/selection/yank/two-stage Esc) client-side over the engine kept scrollback; no pane.copy_* RPCs needed; entry chord provisional (Cmd+Shift+B / Ctrl+Shift+B) pending the #1278 keybind registry; CPUI/herdr-ui legs pending"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.Zoom",
+      "variant": "Zoom",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "pane context menu / header -> pane.zoom toggle (electron; cpui chrome/shell.rs:1541,1858,2360)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.EnterResizeMode",
+      "variant": "EnterResizeMode",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "tracked as defect #1264 — herdr resize mode (prefix then hjkl) has no hoxay equivalent; pane.resize RPC uncalled"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.ResizePaneLeft",
+      "variant": "ResizePaneLeft",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "tracked as defect #1264 (resize-mode family)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.ResizePaneDown",
+      "variant": "ResizePaneDown",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "tracked as defect #1264 (resize-mode family)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.ResizePaneUp",
+      "variant": "ResizePaneUp",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "tracked as defect #1264 (resize-mode family)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.ResizePaneRight",
+      "variant": "ResizePaneRight",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "tracked as defect #1264 (resize-mode family)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.ToggleSidebar",
+      "variant": "ToggleSidebar",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "cmd+b (macOS)",
+      "evidence": [
+        "cpui: chrome/shell.rs:608-620 sidebar_chord; electron: src/AppShell.tsx:140-148 meta+b capture handler"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.CyclePaneNext",
+      "variant": "CyclePaneNext",
+      "cpui_status": "APP_EQUIVALENT",
+      "electron_status": "APP_EQUIVALENT",
+      "chord": "none",
+      "evidence": [
+        "'Focus next pane' in workspace header menu -> nextPaneInReadingOrder + pane.focus (electron WorkspaceHeader.tsx:142-146,338; cpui chrome/shell.rs:1822-1834; crates/herdr-ui menu.rs:82)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.CyclePanePrevious",
+      "variant": "CyclePanePrevious",
+      "cpui_status": "PARTIAL",
+      "electron_status": "PARTIAL",
+      "chord": "none",
+      "evidence": [
+        "no 'focus previous pane'; only forward reading-order step exists — backward cycling unreachable without pane.focus_direction approximations"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.LastPane",
+      "variant": "LastPane",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "mod+`",
+      "evidence": [
+        "fix in review PR #1297 — session-tracked previous_pane_id + selectWorkspace/pane.focus jump on all legs; mod+Backquote chord and gated palette entry; merges pending scope-state approvals"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.Help",
+      "variant": "Help",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "fix in review PR #1317 — help overlay on all three legs fed by canonical registry shared/keybinds.json (Electron src/lib/keybinds.ts, crates/keybinds for herdr-ui+ui-cpui); dispatch predicates, help rows and palette hints share one source; merges pending scope-state approval #1320 (re-stamped at 6e76b179)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.Settings",
+      "variant": "Settings",
+      "cpui_status": "APP_EQUIVALENT",
+      "electron_status": "APP_EQUIVALENT",
+      "chord": "none",
+      "evidence": [
+        "settings route + SettingsModal (electron src/shell/overlays/SettingsModal.tsx; cpui settings dialog state in infra/host.rs)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.ReloadConfig",
+      "variant": "ReloadConfig",
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "chord": "none",
+      "evidence": [
+        "fix in review PR #1313 (scope-state #1316): server.reload_config allow-listed; Settings ▸ Diagnostics 'Reload herdr config' row fires the RPC and renders the ConfigReload report on all legs; client-side reload_client_config/invalidate_pane_surface have no hoxay equivalent (no herdr.toml client config)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.OpenNotificationTarget",
+      "variant": "OpenNotificationTarget",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "none",
+      "evidence": [
+        "attention toast action -> focusAgent: select workspace + focus pane (electron src/shell/notifications/attention.ts:96-106)",
+        "cpui: chrome/shell.rs:467-494 run_toast_action -> select_workspace + focus_pane"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.Detach",
+      "variant": "Detach",
+      "cpui_status": "APP_EQUIVALENT",
+      "electron_status": "APP_EQUIVALENT",
+      "chord": "none",
+      "evidence": [
+        "herdr detach = leave client running while session persists; hoxay sessions live server-side — closing the window/disconnecting leaves herdr untouched (bridge invariants, AGENTS.md §3)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "herdr.action.OpenNavigator",
+      "variant": "OpenNavigator",
+      "cpui_status": "APP_EQUIVALENT_PARTIAL",
+      "electron_status": "APP_EQUIVALENT_PARTIAL",
+      "chord": "none",
+      "evidence": [
+        "herdr navigator overlay (workspace/tab/pane jump list) has no dedicated surface; command palette + sidebar cover most navigation but not a single pane-level navigator"
+      ],
+      "native_verdict": "NOT_RUN"
+    }
+  ]
+}

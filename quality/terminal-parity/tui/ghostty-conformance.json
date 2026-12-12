@@ -1,0 +1,925 @@
+{
+  "issue": 1250,
+  "denominator": "ghostty-keybinds.json",
+  "audited_hoxay_commit": "4f76ffee",
+  "cpui_leg_commit": "7570d533",
+  "note": "Per-action adjudication of the installed Ghostty 1.4.0 effective keybinds against the CPUI terminal surface and hoxay shell. 'MISSING' means the operation has no reachable path in the CPUI product; Electron-leg parity is noted where checked. Native runtime verification is NOT_RUN for every row.",
+  "actions": [
+    {
+      "id": "ghostty.action.copy_to_clipboard",
+      "triggers": [
+        "copy",
+        "super+c"
+      ],
+      "scope": "terminal",
+      "cpui_status": "IMPLEMENTED",
+      "evidence": [
+        "crates/ui-cpui/src/host/terminal.rs:668 copy_shortcut (Cmd+C macOS / Ctrl+Shift+C elsewhere)",
+        "crates/ui-cpui/src/host/terminal.rs:1488-1501 selection text -> pending_clipboard -> ui.copy_text; empty selection falls through to the pane",
+        "platform `copy` trigger (edit-menu Copy) has no cpui key event equivalent — residual gap, low impact"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.paste_from_clipboard",
+      "triggers": [
+        "paste",
+        "super+v"
+      ],
+      "scope": "terminal",
+      "cpui_status": "IMPLEMENTED",
+      "evidence": [
+        "crates/ui-cpui/src/host/terminal.rs:652 paste_shortcut",
+        "crates/ui-cpui/src/host/terminal.rs:1507-1511 input.text rerouted through mode-aware paste_text (bracketed-paste parity)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.increase_font_size",
+      "triggers": [
+        "super+=",
+        "super++"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1251 / PR #1253: font_size_for_key + host re-measure; offscreen tests pass, native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.decrease_font_size",
+      "triggers": [
+        "super+-"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1251 / PR #1253"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.reset_font_size",
+      "triggers": [
+        "super+0"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1251 / PR #1253: resets to initial surface size"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.adjust_selection",
+      "triggers": [
+        "shift+arrow_left",
+        "shift+arrow_right",
+        "shift+arrow_up",
+        "shift+arrow_down",
+        "shift+page_up",
+        "shift+page_down",
+        "shift+home",
+        "shift+end"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN",
+      "precondition": "An active selection exists on the focused surface (Ghostty Surface.zig:5770-5776: no selection -> return false, key falls through to the pty).",
+      "branch": "selection present -> sel.adjust(direction) + auto-scroll if endpoint leaves viewport; selection absent -> unbound, key encodes to the app (e.g. vim shift+arrows).",
+      "outcome": "selection endpoint moves; viewport scrolls to keep it visible."
+    },
+    {
+      "id": "ghostty.action.select_all",
+      "triggers": [
+        "super+a"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN",
+      "precondition": "None beyond a focused surface; selectAll on the active screen (Surface.zig:5635).",
+      "branch": "always consumes; sets selection and copies per setSelectionAndCopy.",
+      "outcome": "whole screen selected (and copied per Ghostty copy-on-select semantics)."
+    },
+    {
+      "id": "ghostty.action.scroll_to_top",
+      "triggers": [
+        "super+home"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN",
+      "precondition": "None; unconditional scroll_viewport .top (Surface.zig:5366).",
+      "branch": "always consumes.",
+      "outcome": "viewport to top of scrollback."
+    },
+    {
+      "id": "ghostty.action.scroll_to_bottom",
+      "triggers": [
+        "super+end"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN",
+      "precondition": "None; unconditional scroll_viewport .bottom (Surface.zig:5372).",
+      "branch": "always consumes.",
+      "outcome": "viewport to bottom."
+    },
+    {
+      "id": "ghostty.action.scroll_page_up",
+      "triggers": [
+        "super+page_up"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN",
+      "precondition": "None; scroll_viewport delta = -rows (Surface.zig:5401).",
+      "branch": "always consumes.",
+      "outcome": "one page up."
+    },
+    {
+      "id": "ghostty.action.scroll_page_down",
+      "triggers": [
+        "super+page_down"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN",
+      "precondition": "None; scroll_viewport delta = +rows (Surface.zig:5408).",
+      "branch": "always consumes.",
+      "outcome": "one page down."
+    },
+    {
+      "id": "ghostty.action.scroll_to_selection",
+      "triggers": [
+        "super+j"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+      ],
+      "issue": 1255,
+      "native_verdict": "NOT_RUN",
+      "precondition": "An active selection exists (Surface.zig:5389-5398: orelse return false).",
+      "branch": "selection present -> scroll viewport to pin selection top-left; absent -> fall-through.",
+      "outcome": "viewport jumps to the selection."
+    },
+    {
+      "id": "ghostty.action.jump_to_prompt",
+      "triggers": [
+        "super+arrow_up",
+        "super+shift+arrow_up",
+        "super+arrow_down",
+        "super+shift+arrow_down"
+      ],
+      "scope": "terminal",
+      "cpui_status": "NOT_ESTABLISHED",
+      "evidence": [
+        "Ghostty semantics require shell integration semantic prompts (ghostty@83fb9562:src/input/Binding.zig:512-515); herdr panes do not provide Ghostty prompt marks",
+        "trigger conflict: super+arrow_* is the hoxay pane-focus chord (chrome/shortcuts.rs:175) — an unresolved conflict tracked as issue #1291 (no alternative established)",
+        "super+shift+arrow_* is also consumed by pane_focus_chord (shift unconstrained)"
+      ],
+      "native_verdict": "NOT_RUN",
+      "precondition": "Ghostty shell-integration semantic prompt marks (Surface.zig jump_to_prompt -> termio); absent in herdr panes.",
+      "branch": "NOT_ESTABLISHED for hoxay panes.",
+      "outcome": "viewport jumps N prompts.",
+      "issue": 1291
+    },
+    {
+      "id": "ghostty.action.start_search",
+      "triggers": [
+        "super+f"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "issue #1243: find chord suppresses input but no find UI exists; core search/search_step are implemented but unwired"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.search_selection",
+      "triggers": [
+        "super+e"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "depends on find UI (#1243) and selection text; no path"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.end_search",
+      "triggers": [
+        "super+shift+f",
+        "escape"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "depends on find UI (#1243)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.navigate_search",
+      "triggers": [
+        "super+g",
+        "super+shift+g"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "depends on find UI (#1243)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.write_screen_file",
+      "triggers": [
+        "super+ctrl+shift+j",
+        "super+shift+j",
+        "super+alt+shift+j"
+      ],
+      "scope": "terminal",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "issue #1276: screen/scrollback/selection file-write family unimplemented; emit=copy minimal form proposed, scrollback dump path needs libghostty-vt dump API check"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1276
+    },
+    {
+      "id": "ghostty.action.text",
+      "triggers": [
+        "super+arrow_right->\\x05",
+        "super+arrow_left->\\x01",
+        "super+backspace->\\x15"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1272 / PR #1274: super+backspace -> \\x15 kill-line via SurfaceChord::SendBytes (Darwin-only, read_only gated) — 1 of 3 triggers implemented",
+        "super+arrow_left/right (\\x01/\\x05) remain UNREACHABLE: bare super+arrow_* is claimed by pane.focus_direction at the app layer (Electron capture phase, CPUI pane_focus_chord) before the surface sees it; conflict is unresolved — no alternative chord established, product decision tracked as issue #1291"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1291
+    },
+    {
+      "id": "ghostty.action.esc",
+      "triggers": [
+        "alt+arrow_left->esc:b",
+        "alt+arrow_right->esc:f"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1272 / PR #1274: engine check confirmed the unbound encoder emits \\x1b[1;3D/C; the chord now sends ESC b/f (1b62/1b66) via SendBytes on mac only — non-mac keeps \\x1b[1;3D/C"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.paste_from_selection",
+      "triggers": [
+        "super+shift+v"
+      ],
+      "scope": "terminal",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1275 / PR #1277: SurfaceChord::PasteSelection pastes the surface's own selection via the mode-aware paste path (mac super+shift+v, non-mac shift+insert); empty selection still consumes; differential scenarios pass ts+rust; native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1275
+    },
+    {
+      "id": "ghostty.action.clear_screen",
+      "triggers": [
+        "super+k"
+      ],
+      "scope": "app",
+      "cpui_status": "CONFLICT_RECORDED",
+      "evidence": [
+        "super+k is the hoxay command-palette chord on every platform (chrome/shortcuts.rs:153) — deliberate T3 contract; terminal clear-screen has no chord; conflict resolution tracked as issue #1291"
+      ],
+      "native_verdict": "NOT_RUN",
+      "precondition": "Active screen must NOT be alternate (Surface.zig:5349-5364: alternate -> return false fall-through).",
+      "branch": "normal screen -> queueIo clear_screen history=true; alternate screen -> key reaches the app.",
+      "outcome": "screen+history cleared on normal buffer only.",
+      "issue": 1291
+    },
+    {
+      "id": "ghostty.action.toggle_command_palette",
+      "triggers": [
+        "super+shift+p"
+      ],
+      "scope": "app",
+      "cpui_status": "APP_EQUIVALENT",
+      "evidence": [
+        "hoxay palette is super+k / ctrl+k (palette_chord)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.previous_tab",
+      "triggers": [
+        "ctrl+shift+tab",
+        "super+shift+["
+      ],
+      "scope": "app",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1278 / PR #1342: registry tab.previous binds ctrl+shift+Tab (all OS) and super+shift+[/] (macOS); all three legs dispatch -> tab.focus wrap (Electron runAppChord, herdr-ui/ui-cpui dispatch_app_chord); native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.next_tab",
+      "triggers": [
+        "ctrl+tab",
+        "super+shift+]"
+      ],
+      "scope": "app",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1278 / PR #1342: registry tab.next binds ctrl+Tab (all OS) and super+shift+]/} (macOS); all three legs dispatch -> tab.focus wrap; native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.goto_tab",
+      "triggers": [
+        "super+digit_1..8",
+        "super+1..8"
+      ],
+      "scope": "app",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1278 / PR #1342: registry tab.goto binds super+digit_1..8 (macOS); all three legs dispatch -> tab.focus by index; native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.last_tab",
+      "triggers": [
+        "super+9"
+      ],
+      "scope": "app",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1278 / PR #1342: registry tab.last binds super+9 (macOS); all three legs dispatch -> tab.focus of the previously focused tab; native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.new_tab",
+      "triggers": [
+        "super+t"
+      ],
+      "scope": "app",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1278 / PR #1342: registry tab.create binds super+t (macOS); all three legs dispatch -> tab.create RPC; pointer '+' remains the non-macOS path; native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.close_tab",
+      "triggers": [
+        "super+alt+w"
+      ],
+      "scope": "app",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1278 / PR #1342: registry tab.close binds super+alt+w (macOS); all three legs dispatch -> tab.close RPC; native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.close_surface",
+      "triggers": [
+        "super+w"
+      ],
+      "scope": "app",
+      "cpui_status": "MISSING_TRACKED",
+      "evidence": [
+        "super+w (close_surface) intentionally unbound: it collides with pane.close super+w semantics in hoxay; surface close is covered by super+alt+w -> tab.close per issue #1278 / PR #1342"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.close_window",
+      "triggers": [
+        "super+shift+w"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "OS window scope: hoxay is a single-window session client; window close is provided by the OS window chrome, not an in-app action",
+        "Electron desktop/main.ts has no custom window-close handling beyond standard BrowserWindow lifecycle"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.close_all_windows",
+      "triggers": [
+        "super+alt+shift+w"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "OS window scope; no multi-window model in hoxay"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.new_window",
+      "triggers": [
+        "super+n"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "hoxay has no multi-window model: one window hosts all machines/workspaces; Ghostty new_window (Surface.zig:4948-4951 parent-surface spawn) has no counterpart and none is required by the product model"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.new_split",
+      "triggers": [
+        "super+d",
+        "super+shift+d"
+      ],
+      "scope": "app",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1278 / PR #1342: registry pane.split_right binds super+d and pane.split_down binds super+shift+d (macOS); all three legs dispatch -> pane.split RPC direction Right/Down focus=true; native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.goto_split",
+      "triggers": [
+        "super+[",
+        "super+]",
+        "super+alt+arrow_*"
+      ],
+      "scope": "app",
+      "cpui_status": "PARTIAL",
+      "evidence": [
+        "issue #1278 / PR #1342: super+alt+arrow_* covered via pane.focus_direction macOS meta+alt+Arrow triggers on all legs",
+        "super+[/] split-cycle triggers NOT bound — registry assigns super+shift+[/] to tab.previous/next; Ghostty bracket split-cycle has no hoxay equivalent; native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.resize_split",
+      "triggers": [
+        "super+ctrl+arrow_*"
+      ],
+      "scope": "app",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "pane.resize is declared in shared/protocol.ts:619 and crates/protocol-codec/src/lib.rs:47 but has ZERO callers in either leg",
+        "no pane divider drag affordance (only sidebar/right-panel resize rails exist: chrome/shell.rs:3548,3634)",
+        "herdr TUI resize mode (prefix+r + hjkl -> Method::PaneResize, herdr src/client/shell/input.rs:1042-1068) has no hoxay equivalent; backend PaneResize exists (herdr src/api/schema.rs:167) — defect, see filed issue",
+        "native_verdict NOT_RUN",
+        "tracked as issue #1264"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.equalize_splits",
+      "triggers": [
+        "super+ctrl+="
+      ],
+      "scope": "app",
+      "cpui_status": "MISSING",
+      "evidence": [
+        "no equalize/balance path in either leg; no herdr equalize RPC (would need N x pane.resize, itself uncalled)",
+        "same defect class as resize_split",
+        "tracked as issue #1264"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.toggle_split_zoom",
+      "triggers": [
+        "super+shift+enter"
+      ],
+      "scope": "app",
+      "cpui_status": "FIX_IN_REVIEW",
+      "evidence": [
+        "issue #1278 / PR #1342: registry pane.zoom binds super+shift+Enter (macOS); all three legs dispatch -> pane.zoom RPC mode=Toggle; native chord delivery NOT_RUN"
+      ],
+      "native_verdict": "NOT_RUN",
+      "issue": 1278
+    },
+    {
+      "id": "ghostty.action.toggle_fullscreen",
+      "triggers": [
+        "super+enter",
+        "super+ctrl+f"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "OS/window-manager scope: standard fullscreen is provided by the platform; Electron tracks state only to restore traffic-light inset (desktop/main.ts:466-472,626-628)"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.quit",
+      "triggers": [
+        "super+q"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "OS/app-quit scope: cmd+Q / window close are platform-provided; desktop/main.ts has standard will-quit/before-quit lifecycle only"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.reload_config",
+      "triggers": [
+        "super+shift+,"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE_REVIEWED",
+      "evidence": [
+        "hoxay does not read or reload Ghostty configuration files; terminal appearance is owned by hoxay settings (appearance.rs/theme), so there is no Ghostty config artifact to reload or open.",
+        "The daily-env operation 'change terminal settings' maps to the hoxay settings UI, not a config-file chord; no equivalent chord is required by the parity contract.",
+        "Re-reviewed per #1250 comment 7645815827: N/A is grounded in responsibility split, not UI absence."
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.open_config",
+      "triggers": [
+        "super+,"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE_REVIEWED",
+      "evidence": [
+        "hoxay does not read or reload Ghostty configuration files; terminal appearance is owned by hoxay settings (appearance.rs/theme), so there is no Ghostty config artifact to reload or open.",
+        "The daily-env operation 'change terminal settings' maps to the hoxay settings UI, not a config-file chord; no equivalent chord is required by the parity contract.",
+        "Re-reviewed per #1250 comment 7645815827: N/A is grounded in responsibility split, not UI absence."
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.inspector",
+      "triggers": [
+        "super+alt+i"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "Ghostty dev inspector; no hoxay counterpart required"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.undo",
+      "triggers": [
+        "super+shift+t",
+        "super+z"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "Ghostty forwards surface-target undo to app.performAction (ghostty@83fb9562 src/Surface.zig:4955-4960) — app-level text-editing undo; a PTY terminal surface owns no editable text history, so no hoxay counterpart is required"
+      ],
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.redo",
+      "triggers": [
+        "super+shift+z"
+      ],
+      "scope": "app",
+      "cpui_status": "NOT_APPLICABLE",
+      "evidence": [
+        "same dispatch as undo (Surface.zig:4961-4966)"
+      ],
+      "native_verdict": "NOT_RUN"
+    }
+  ],
+  "unbound_actions": [
+    {
+      "id": "ghostty.action.ignore",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.unbind",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.csi",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.cursor_key",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.reset",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.copy_url_to_clipboard",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.copy_title_to_clipboard",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.set_font_size",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1251",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.search",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1243",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.scroll_to_row",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1255",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.scroll_page_fractional",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1255",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.scroll_page_lines",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_1255",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.write_scrollback_file",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_MISSING_DUMP",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.write_selection_file",
+      "effective_binding": null,
+      "cpui_status": "FAMILY_MISSING_DUMP",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.move_tab",
+      "effective_binding": null,
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "tab.move reachable both legs: Electron TabStrip drag-reorder + context menu Move left/right + CommandMenu tab-move-left/right (TabStrip.tsx:142,297-308; CommandMenu.tsx:381-405); CPUI tab context menu Move left/right (chrome/shell.rs:2214-2218) + host menu (infra/host.rs:272-273) | unbound in installed Ghostty; operation exists without a chord",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.move_tab_to_new_window",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "no multi-window model in hoxay; single window hosts all sessions",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.toggle_tab_overview",
+      "effective_binding": null,
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "hoxay TabStrip is the persistent tab overview/switcher (click-to-focus, drag-reorder, context menu); no separate overview mode needed",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.prompt_surface_title",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "hoxay has no per-surface title concept distinct from tab labels",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.prompt_tab_title",
+      "effective_binding": null,
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "tab rename reachable both legs: context menu Rename + inline rename (Electron tab.rename RPC; CPUI tab_rename state chrome/shell.rs:2801-3001)",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.prompt_window_title",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "window title is app-owned, not user-settable in hoxay",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.set_surface_title",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "no surface-title domain in hoxay",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.set_tab_title",
+      "effective_binding": null,
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "same rename path as prompt_tab_title (tab.rename RPC both legs)",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.set_window_title",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "no user-settable window title in hoxay",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.goto_window",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "single-window app; no window switching domain",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.toggle_readonly",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.reset_window_size",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "OS window geometry is platform-managed; hoxay has no fixed-size window model to reset",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.show_gtk_inspector",
+      "effective_binding": null,
+      "cpui_status": "DEV_ONLY",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.show_on_screen_keyboard",
+      "effective_binding": null,
+      "cpui_status": "DEV_ONLY",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_maximize",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "OS window maximize is provided by the platform window chrome",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.toggle_window_decorations",
+      "effective_binding": null,
+      "cpui_status": "PLATFORM_GTK_NA",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_window_float_on_top",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "hoxay does not implement always-on-top; window-chrome feature outside the terminal-parity scope. Recorded for completeness — no in-app path exists",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.toggle_secure_input",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_mouse_reporting",
+      "effective_binding": null,
+      "cpui_status": "TERMINAL_NICHE_MISSING",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_quick_terminal",
+      "effective_binding": null,
+      "cpui_status": "PLATFORM_GTK_NA",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_visibility",
+      "effective_binding": null,
+      "cpui_status": "PLATFORM_GTK_NA",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.toggle_background_opacity",
+      "effective_binding": null,
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "terminal background opacity + image are user settings: SettingsModal terminalBackground {opacity,image} (src/shell/overlays/SettingsModal.tsx:227,1271-1341); CPUI theme tokens carry the same surface model",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.check_for_updates",
+      "effective_binding": null,
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "hoxay is distributed/updated via the managed pc-setup channel, not an in-app updater; no update-check surface exists or is required",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "ghostty.action.end_key_sequence",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.activate_key_table",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.activate_key_table_once",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.deactivate_key_table",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.deactivate_all_key_tables",
+      "effective_binding": null,
+      "cpui_status": "KEYBIND_DSL_INTERNAL",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    },
+    {
+      "id": "ghostty.action.crash",
+      "effective_binding": null,
+      "cpui_status": "DEV_ONLY",
+      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+    }
+  ],
+  "action_universe": {
+    "total_actions": 88,
+    "bound_actions": 45,
+    "unbound_actions": 43,
+    "source": "ghostty +list-actions -> ghostty_actions.txt"
+  }
+}

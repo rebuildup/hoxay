@@ -23,3 +23,7 @@ harness/story/evidence/**/*.png
 
 spikes/**/target/
 .guard-cache/
+
+# Python bytecode caches (audit test runs)
+__pycache__/
+*.pyc

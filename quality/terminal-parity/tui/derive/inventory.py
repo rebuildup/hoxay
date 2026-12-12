@@ -7,9 +7,9 @@ installed herdr binary, so the comparison can be re-run against any
 herdr version and the diff between baselines is meaningful.
 
 Usage:
-    python3 quality/terminal-parity/tui/derive_inventory.py [--herdr-bin herdr] [--out PATH]
+    python3 quality/terminal-parity/tui/derive/inventory.py [--herdr-bin herdr] [--out PATH]
 
-Outputs (default: next to this script):
+Outputs (default: the parent `tui/` directory):
     inventory.json   the machine-readable baseline
 """
 import argparse
@@ -19,7 +19,7 @@ import re
 import subprocess
 import sys
 
-HERE = pathlib.Path(__file__).resolve().parent
+HERE = pathlib.Path(__file__).resolve().parent.parent
 
 
 def run(binary: str, *args: str) -> str:
@@ -48,7 +48,8 @@ def keybindings(config_text: str) -> dict:
 
 
 def parse_modes(raw: dict) -> dict:
-    prefix_default = raw.pop("prefix", "ctrl+b")
+    prefix_default = raw.get("prefix", "ctrl+b")
+    raw = {key: value for key, value in raw.items() if key != "prefix"}
     prefix, navigate, resize, unset = {}, {}, {}, set()
     for key, value in raw.items():
         if key.startswith("navigate_"):
@@ -75,8 +76,9 @@ def parse_modes(raw: dict) -> dict:
             "note": "prefix+r enters resize mode; the four resize_pane_* bindings are optional and unset by default",
         },
         "copy_mode": {
-            "default_binding": "prefix+e (edit_scrollback)",
-            "note": "the binary keybind action enum also contains 'copy_mode'",
+            "default_binding": raw.get("copy_mode"),
+            "binding_evidence": "DEFAULT_CONFIG" if "copy_mode" in raw else "NOT_EXPOSED_BY_DEFAULT_CONFIG",
+            "note": "edit_scrollback is a separate action; absence from the config template does not establish an unbound or unsupported operation",
         },
         "overlay": {
             "note": "popup/help/settings overlays are opened via prefix-mode actions (help=prefix+?, settings=prefix+s)",
