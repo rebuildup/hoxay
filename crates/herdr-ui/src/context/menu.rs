@@ -87,6 +87,9 @@ pub enum ContextMenuAction {
     PaneClose { machine: String, pane_id: String },
     /// Topbar ⋯ "Zoom"/"Unzoom" — `pane.zoom { pane_id }`.
     PaneZoom { machine: String, pane_id: String },
+    /// Topbar ⋯ / pane right-click "Clear pane" — `pane.clear
+    /// { pane_id }` (screen+scrollback, issue #1285).
+    PaneClear { machine: String, pane_id: String },
     /// Topbar ⋯ "Rename pane…" — `RenameKind::Pane` → `pane.rename`
     /// (the TS `setRename({ kind: "pane", … })` row).
     RenamePane {
@@ -777,6 +780,21 @@ pub fn pane_menu(
         ),
         UiIcon::X,
     ));
+    items.push(iconed(
+        ContextMenuItem {
+            destructive: true,
+            ..opt_item(
+                "pane.clear",
+                "Clear pane",
+                pane_act(&|pid| ContextMenuAction::PaneClear {
+                    machine: machine.clone(),
+                    pane_id: pid,
+                }),
+                !has_pane,
+            )
+        },
+        UiIcon::Eraser,
+    ));
     items.push(separator());
     items.push(iconed(
         opt_item(
@@ -1038,6 +1056,17 @@ pub fn pane_context_menu(
             UiIcon::Copy,
         ),
         separator(),
+        iconed(
+            destructive(
+                "pane.rc-clear",
+                "Clear pane",
+                ContextMenuAction::PaneClear {
+                    machine: machine.clone(),
+                    pane_id: pane_id.clone(),
+                },
+            ),
+            UiIcon::Eraser,
+        ),
         iconed(
             destructive(
                 "pane.rc-close",

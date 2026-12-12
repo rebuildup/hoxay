@@ -11,6 +11,7 @@ import {
   CalendarClockIcon,
   Columns2,
   EllipsisIcon,
+  Eraser,
   Focus,
   FolderGit2Icon,
   FolderKanbanIcon,
@@ -346,6 +347,17 @@ export function WorkspaceHeader() {
                 disabled={!focusedPane}
               >
                 <XIcon /> Close pane
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={paneAct(
+                  () =>
+                    focusedPane &&
+                    void rpc("pane.clear", { pane_id: focusedPane.pane_id }),
+                )}
+                disabled={!focusedPane}
+              >
+                <Eraser /> Clear pane
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

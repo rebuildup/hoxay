@@ -1844,6 +1844,14 @@ fn pane_actions_menu(
                     false,
                     Some(rpc("pane.close", serde_json::json!({"pane_id":fid}))),
                 );
+                item(
+                    ui,
+                    Icon::Eraser,
+                    "Clear pane",
+                    focused.is_some(),
+                    true,
+                    Some(rpc("pane.clear", serde_json::json!({"pane_id":fid}))),
+                );
                 sep(ui);
                 item(
                     ui,
@@ -2382,6 +2390,10 @@ fn pane_context_menu(
                 });
                 ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
+                });
+                item(ui, Some(Icon::Eraser), "Clear pane", true, {
+                    let p = serde_json::json!({"pane_id":pid});
+                    Some(rpc("pane.clear", p))
                 });
                 item(ui, Some(Icon::X), "Close pane", true, {
                     let p = serde_json::json!({"pane_id":pid});
