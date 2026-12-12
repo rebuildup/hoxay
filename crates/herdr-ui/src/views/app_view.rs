@@ -8503,14 +8503,14 @@ impl AppView {
         // T3 `rightPanel.toggle` (`mod+alt+b`, issue #636) — flips the
         // docked right panel's visibility like T3's `isOpen` toggle;
         // the GPUI host's right panel is the Plugins panel.
-        if shortcuts::matches(&shortcuts::SHORTCUT_RIGHT_PANEL, &ks.key, &mods) {
+        if shortcuts::right_panel_chord(&ks.key, &mods) {
             self.toggle_plugins(cx);
             return;
         }
-        // TS registers ⌘B unconditionally but `metaKey` only exists on
-        // macOS in practice; the palette hint is macOS-gated the same
-        // way (`isMacPlatform()`).
-        if shortcuts::is_mac() && shortcuts::matches(&shortcuts::SHORTCUT_SIDEBAR, &ks.key, &mods) {
+        // Registry `app.sidebar` — the trigger's `os` gate already
+        // limits it to macOS, matching the palette hint's
+        // `isMacPlatform()` gate.
+        if shortcuts::sidebar_chord(&ks.key, &mods) {
             self.toggle_sidebar(window, cx);
             return;
         }
@@ -22313,12 +22313,9 @@ impl AppView {
         }
         // `/` focuses the settings search (TS global keydown →
         // `searchRef.current?.focus()` with preventDefault, so the
-        // slash itself is not inserted — issue #753).
-        if ks.key == "/"
-            && !ks.modifiers.control
-            && !ks.modifiers.platform
-            && !ks.modifiers.alt
-        {
+        // slash itself is not inserted — issue #753). Registry
+        // `settings.search`.
+        if shortcuts::settings_search_chord(&ks.key, &mods) {
             self.settings_search_active = true;
         }
         cx.notify();
@@ -26956,7 +26953,7 @@ impl AppView {
                     .text_size(px(11.0))
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .text_color(p.muted_foreground)
-                    .child(group.label()),
+                    .child(group.clone()),
             );
             for item in items {
                 let row_index = index;
@@ -26966,7 +26963,7 @@ impl AppView {
                     div()
                         .id(SharedString::from(format!("help.row.{}", item.id)))
                         .debug_selector({
-                            let id = item.id;
+                            let id = item.id.clone();
                             move || format!("help.row.{id}")
                         })
                         .mx(px(4.0))
@@ -26983,7 +26980,7 @@ impl AppView {
                                 .flex_1()
                                 .overflow_hidden()
                                 .whitespace_nowrap()
-                                .child(item.label),
+                                .child(item.label.clone()),
                         )
                         .child(Kbd::new(
                             SharedString::from(format!("help.kbd.{}", item.id)),

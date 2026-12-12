@@ -22,7 +22,7 @@ import { RightPanel } from "./shell/panels/RightPanel.tsx";
 import { SettingsModal } from "./shell/overlays/SettingsModal.tsx";
 import { CommandMenu } from "./shell/overlays/CommandMenu.tsx";
 import { HelpOverlay } from "./shell/overlays/HelpOverlay.tsx";
-import { isMacPlatform } from "./lib/prefs/shortcuts.ts";
+import { matchKeybind } from "./lib/keybinds.ts";
 import { NoticeToasts } from "./shell/overlays/NoticeToasts.tsx";
 import { observeSnapshotAttention } from "./shell/notifications/attention.ts";
 import { initRouter, useRoute } from "./shell/nav/router.ts";
@@ -114,14 +114,15 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const mod = isMacPlatform() ? event.metaKey : event.ctrlKey;
-      const key = event.key.toLowerCase();
-      if ((event.metaKey || event.ctrlKey) && key === "k") {
+      // App chords resolve through the canonical registry
+      // (shared/keybinds.json via src/lib/keybinds.ts, #1287) — the
+      // same source the help overlay renders.
+      const matched = matchKeybind(event, "global");
+      if (matched?.action.id === "app.palette") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
-      }
-      // ⌘/ / Ctrl+/ — herdr's `help` keybind equivalent (issue #1287).
-      if (mod && !event.altKey && key === "/") {
+      } else if (matched?.action.id === "app.help") {
+        // ⌘/ / Ctrl+/ — herdr's `help` keybind equivalent (issue #1287).
         event.preventDefault();
         setHelpOpen((open) => !open);
       }

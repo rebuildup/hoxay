@@ -17,7 +17,7 @@
 use state_projections::{GotoKind, GotoRow};
 
 use crate::model::ShellModel;
-use crate::shortcuts::{self, is_mac};
+use crate::shortcuts;
 
 /* ------------------------------ palette ------------------------------- */
 
@@ -387,7 +387,7 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 "sidebar",
                 PaletteCommand::ToggleSidebar,
             );
-            a.shortcut = shortcuts::sidebar_hint().map(str::to_string);
+            a.shortcut = shortcuts::sidebar_hint();
             a
         },
         {
@@ -400,7 +400,7 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 "panel plugins right hide show toggle",
                 PaletteCommand::TogglePluginsPanel,
             );
-            a.shortcut = Some(shortcuts::right_panel_hint().to_string());
+            a.shortcut = shortcuts::right_panel_hint();
             a
         },
         {
@@ -434,7 +434,7 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 "help keys shortcuts overlay bindings",
                 PaletteCommand::OpenHelp,
             );
-            a.shortcut = Some(shortcuts::help_hint().to_string());
+            a.shortcut = shortcuts::help_hint();
             a
         },
     ];
@@ -671,7 +671,6 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                             direction,
                         },
                     );
-                    focus.shortcut = Some(shortcuts::pane_focus_hint(direction.as_str(), is_mac()));
                     focus.refocus_pane = true;
                     list.push(focus);
                 }
