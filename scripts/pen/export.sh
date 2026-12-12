@@ -56,9 +56,19 @@ fail() { printf 'export: FAIL %s\n' "$*" >&2; exit 1; }
 command -v python3 >/dev/null || fail "missing python3"
 
 # --- resolve expected ids (+ manifest dims when known) -----------------
-ids_file="$(mktemp -t pen-export-ids)"; dims_file="$(mktemp -t pen-export-dims)"
-cmds="$(mktemp -t pen-export-cmds)"; log="$(mktemp -t pen-export-log)"
+# mktemp template needs explicit X's for GNU coreutils (Linux CI);
+# macOS mktemp accepts the same form.
+tmp="${TMPDIR:-/tmp}"
+ids_file="$(mktemp "$tmp/pen-export-ids.XXXXXXXX")"
+dims_file="$(mktemp "$tmp/pen-export-dims.XXXXXXXX")"
+cmds="$(mktemp "$tmp/pen-export-cmds.XXXXXXXX")"
+log="$(mktemp "$tmp/pen-export-log.XXXXXXXX")"
 trap 'rm -f "$ids_file" "$dims_file" "$cmds" "$log"' EXIT
+
+sha256_of() {
+  if command -v sha256sum >/dev/null; then sha256sum "$1" | awk '{print $1}';
+  else shasum -a 256 "$1" | awk '{print $1}'; fi
+}
 
 if [[ "$#" -gt 0 ]]; then
   for id in "$@"; do printf '%s\n' "$id" >> "$ids_file"; done
@@ -122,7 +132,7 @@ done
 [[ "$stale" -eq 0 ]] || exit 1
 
 # --- source hash before --------------------------------------------------
-before="$(shasum -a 256 "$pen_file" | awk '{print $1}')"
+before="$(sha256_of "$pen_file")"
 
 # --- build export commands (scale 1 = manifest pixel size) ---------------
 : > "$cmds"
@@ -192,7 +202,7 @@ if failures:
 PY
 
 # --- source hash after (must be unchanged) --------------------------------
-after="$(shasum -a 256 "$pen_file" | awk '{print $1}')"
+after="$(sha256_of "$pen_file")"
 [[ "$after" == "$before" ]] || fail "source .pen mutated during export ($before -> $after)"
 
 printf 'export: PASS %d frame(s) from %s\n' "${#IDS[@]}" "$pen_file"
