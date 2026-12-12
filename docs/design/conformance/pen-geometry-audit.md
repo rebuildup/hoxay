@@ -107,6 +107,8 @@ Open items for #1015:
 ## 5. Owner & acceptance
 
 - Owner: **#1015** (L1b region contract + shell implementation).
+- Status: audit landed via PR #1323; the `app-shell-layout.md` §2
+  metric update it feeds is #1015's contract work.
 - Acceptance: region metrics above feed the contract update in
   `app-shell-layout.md` §2; visual conformance is judged per
   `pen-canonical.md` §10 / `scripts/visual/verdict.ts` (geometry axis

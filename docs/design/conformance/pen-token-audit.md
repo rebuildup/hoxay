@@ -238,6 +238,9 @@ Values are verbatim from `GetVariables()` at the blob above;
   `scripts/visual/verdict.ts` — per-region token dumps must match the
   Pen-resolved values above on the integration candidate; mismatches
   are `reject-mismatch`, not averages.
-- This audit does not change `tokens.rs`; value re-basing is the
-  #1016 implementation slice and requires the usual scope approvals
-  (`canonical-layout` now binds `pen-canonical.md` + the `.pen` blob).
+- Value re-basing landed under #1016: PR #1324 (existing-field values
+  + `error`/`error_foreground` split), PR #1326 (absent-role fields),
+  PR #1328 (font canonical), PR #1330 (agent glyph colors); scope
+  approvals via #1325/#1327/#1329/#1331. Remaining dispositions:
+  `sidebar_global_*` stays Electron-semantic (no Pen scoped variant),
+  os-context variables are never rendered in-app, `scm-*` stays frozen.
