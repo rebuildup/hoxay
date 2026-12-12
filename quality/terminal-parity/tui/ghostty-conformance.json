@@ -309,9 +309,9 @@
         "super+shift+v"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1275: super+shift+v unimplemented. Semantics resolved: Ghostty macOS uses a private named NSPasteboard (com.mitchellh.ghostty.selection) fed by surface selection; hoxay equivalent = paste the focused surface's current selection via surface.paste() — no new clipboard layer needed; PRIMARY is nil on macOS"
+        "issue #1275 / PR #1277: SurfaceChord::PasteSelection pastes the surface's own selection via the mode-aware paste path (mac super+shift+v, non-mac shift+insert); empty selection still consumes; differential scenarios pass ts+rust; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1275
