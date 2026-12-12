@@ -726,62 +726,72 @@
     {
       "id": "ghostty.action.move_tab",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "tab.move reachable both legs: Electron TabStrip drag-reorder + context menu Move left/right + CommandMenu tab-move-left/right (TabStrip.tsx:142,297-308; CommandMenu.tsx:381-405); CPUI tab context menu Move left/right (chrome/shell.rs:2214-2218) + host menu (infra/host.rs:272-273) | unbound in installed Ghostty; operation exists without a chord",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.move_tab_to_new_window",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "no multi-window model in hoxay; single window hosts all sessions",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.toggle_tab_overview",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "hoxay TabStrip is the persistent tab overview/switcher (click-to-focus, drag-reorder, context menu); no separate overview mode needed",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.prompt_surface_title",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "hoxay has no per-surface title concept distinct from tab labels",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.prompt_tab_title",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "tab rename reachable both legs: context menu Rename + inline rename (Electron tab.rename RPC; CPUI tab_rename state chrome/shell.rs:2801-3001)",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.prompt_window_title",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "window title is app-owned, not user-settable in hoxay",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.set_surface_title",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "no surface-title domain in hoxay",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.set_tab_title",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "same rename path as prompt_tab_title (tab.rename RPC both legs)",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.set_window_title",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "no user-settable window title in hoxay",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.goto_window",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "single-window app; no window switching domain",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.toggle_readonly",
@@ -792,8 +802,9 @@
     {
       "id": "ghostty.action.reset_window_size",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "OS window geometry is platform-managed; hoxay has no fixed-size window model to reset",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.show_gtk_inspector",
@@ -810,8 +821,9 @@
     {
       "id": "ghostty.action.toggle_maximize",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "OS window maximize is provided by the platform window chrome",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.toggle_window_decorations",
@@ -822,8 +834,9 @@
     {
       "id": "ghostty.action.toggle_window_float_on_top",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "Window float-on-top exists across Ghostty platforms; hoxay window-chrome equivalent not confirmed."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "hoxay does not implement always-on-top; window-chrome feature outside the terminal-parity scope. Recorded for completeness — no in-app path exists",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.toggle_secure_input",
@@ -852,14 +865,16 @@
     {
       "id": "ghostty.action.toggle_background_opacity",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "APP_EQUIVALENT",
+      "note": "terminal background opacity + image are user settings: SettingsModal terminalBackground {opacity,image} (src/shell/overlays/SettingsModal.tsx:227,1271-1341); CPUI theme tokens carry the same surface model",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.check_for_updates",
       "effective_binding": null,
-      "cpui_status": "APP_SCOPE_UNADJUDICATED",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "NOT_APPLICABLE",
+      "note": "hoxay is distributed/updated via the managed pc-setup channel, not an in-app updater; no update-check surface exists or is required",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.end_key_sequence",
