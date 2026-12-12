@@ -113,9 +113,12 @@ function paneFocusShortcut(direction: string): string {
 export function CommandMenu({
   open,
   onOpenChange,
+  onOpenHelp,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Opens the keyboard-shortcut help overlay (issue #1287). */
+  onOpenHelp?: () => void;
 }) {
   const bridge = useBridgeState();
   const branchIndex = useWorkspaceBranchIndex();
@@ -182,6 +185,17 @@ export function CommandMenu({
         run: () => setGotoOpen(true),
       },
     ];
+    if (onOpenHelp) {
+      list.push({
+        id: "keyboard-shortcuts",
+        label: "Keyboard shortcuts",
+        group: "Actions",
+        icon: <KeyRoundIcon className="size-4" />,
+        keywords: "help keys shortcuts overlay bindings",
+        shortcut: isMacPlatform() ? "⌘/" : "Ctrl+/",
+        run: onOpenHelp,
+      });
+    }
     if (workspace) {
       // Plugin surfaces open as docked right-panel tabs (issue #333);
       // Source Control targets the focused pane's repo.
