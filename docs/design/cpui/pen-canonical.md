@@ -187,9 +187,12 @@ evidence.
 ## 10. Verification mechanism (new basis)
 
 1. **Reference**: export the applicable Pen frame(s) at 1× PNG from the
-   accepted `.pen` commit (Pen app or `@pen.dev/cli` per #1309's CLI
-   note; key injected from the shared Infisical FlashBeat dev secret,
-   never committed). Record frame ID, Pen commit/blob, export digest.
+   accepted `.pen` commit. Verified access path (evidence:
+   `docs/design/evidence/1309_pen_cli_access.md`): `scripts/pen/cli`
+   injects only `PEN_CLI_KEY` (shared FlashBeat Infisical dev secret);
+   `pen interactive -a desktop` + `execute({ uri, input: "Export(...)" })`
+   exports nodes. Headless `--export` cannot open schema-2.28 files on
+   `@pen.dev/cli` 0.3.23. Record frame ID, Pen commit/blob, export digest.
 2. **Candidate**: capture the real CPUI product window
    (`scripts/capture22/cpui.sh`, `scripts/matrix/capture-shell.sh`
    legs) at the same theme (`mode` dark/light), viewport, DPR, fixture
@@ -222,9 +225,11 @@ evidence.
 
 - `JoPwB` count/action contradiction — awaiting maintainer design
   diff or contract confirmation (§8).
-- Pen CLI (`@pen.dev/cli`) authentication/`pen status` verification —
-  tracked under #1309; the MCP Pen connection used for this inventory
-  already reads the document.
+- ~~Pen CLI verification~~ — done 2026-12-12: `pen status` Active,
+  node export proven, `.pen` hash unchanged
+  (`docs/design/evidence/1309_pen_cli_access.md`). Headless
+  `--in/--export` remains blocked on schema 2.28 until the CLI editor
+  catches up; the desktop-bridge interactive path is the route.
 - Follow-up implementation tickets for `visual-change` items are
   filed against the owning layers (#1015 shell, #1016 rendering/input
   fonts, overlay/panel slices); frozen surfaces stay frozen.
