@@ -8495,7 +8495,7 @@
                                             "x": 0,
                                             "y": 1
                                           },
-                                          "blur": 2
+                                          "blur": 1
                                         },
                                         {
                                           "type": "shadow",
@@ -8503,9 +8503,9 @@
                                           "color": "$raised-shadow",
                                           "offset": {
                                             "x": 0,
-                                            "y": 6
+                                            "y": 2
                                           },
-                                          "blur": 16
+                                          "blur": 4
                                         },
                                         {
                                           "type": "shadow",
@@ -8555,8 +8555,8 @@
                                           "type": "icon",
                                           "id": "khryF",
                                           "name": "Surface Icon",
-                                          "width": 14,
-                                          "height": 14,
+                                          "width": 16,
+                                          "height": 16,
                                           "library": "lucide",
                                           "icon": "folder-git-2",
                                           "fill": "$fg"
@@ -8567,8 +8567,8 @@
                                           "name": "Surface Label",
                                           "fill": "$fg",
                                           "fontFamily": "$font-ui",
-                                          "fontSize": 12,
-                                          "fontWeight": "normal",
+                                          "fontSize": 13,
+                                          "fontWeight": "500",
                                           "content": "Source Control · w3:p2"
                                         },
                                         {
@@ -8610,8 +8610,9 @@
                                           "type": "icon",
                                           "id": "T8BaO",
                                           "name": "Surface Icon",
-                                          "width": 14,
-                                          "height": 14,
+                                          "opacity": 0.6,
+                                          "width": 16,
+                                          "height": 16,
                                           "library": "lucide",
                                           "icon": "folder-git-2",
                                           "fill": "$muted-fg"
@@ -8622,7 +8623,7 @@
                                           "name": "Surface Label",
                                           "fill": "$muted-fg",
                                           "fontFamily": "$font-ui",
-                                          "fontSize": 12,
+                                          "fontSize": 13,
                                           "fontWeight": "normal",
                                           "content": "Source Control · w3:p2"
                                         },
@@ -8656,7 +8657,7 @@
                                             "x": 0,
                                             "y": 1
                                           },
-                                          "blur": 2
+                                          "blur": 1
                                         },
                                         {
                                           "type": "shadow",
@@ -8664,9 +8665,9 @@
                                           "color": "$raised-shadow",
                                           "offset": {
                                             "x": 0,
-                                            "y": 6
+                                            "y": 2
                                           },
-                                          "blur": 16
+                                          "blur": 4
                                         },
                                         {
                                           "type": "shadow",
@@ -8717,8 +8718,8 @@
                                           "id": "lLPaL",
                                           "name": "Surface Icon",
                                           "opacity": 0,
-                                          "width": 14,
-                                          "height": 14,
+                                          "width": 16,
+                                          "height": 16,
                                           "library": "lucide",
                                           "icon": "folder-git-2",
                                           "fill": "$fg"
@@ -8729,14 +8730,14 @@
                                           "name": "Surface Label",
                                           "fill": "$fg",
                                           "fontFamily": "$font-ui",
-                                          "fontSize": 12,
+                                          "fontSize": 13,
                                           "fontWeight": "500",
                                           "content": "Source Control · w3:p2"
                                         },
                                         {
                                           "type": "icon",
                                           "id": "QJyLk",
-                                          "x": 10,
+                                          "x": 11,
                                           "y": 6,
                                           "name": "Close",
                                           "layoutPosition": "absolute",
@@ -8774,8 +8775,8 @@
                                           "id": "R5dqd",
                                           "name": "Surface Icon",
                                           "opacity": 0,
-                                          "width": 14,
-                                          "height": 14,
+                                          "width": 16,
+                                          "height": 16,
                                           "library": "lucide",
                                           "icon": "info",
                                           "fill": "$fg"
@@ -8786,14 +8787,14 @@
                                           "name": "Surface Label",
                                           "fill": "$fg",
                                           "fontFamily": "$font-ui",
-                                          "fontSize": 12,
+                                          "fontSize": 13,
                                           "fontWeight": "normal",
                                           "content": "Source Control · w3:p2"
                                         },
                                         {
                                           "type": "icon",
                                           "id": "EBszI",
-                                          "x": 10,
+                                          "x": 11,
                                           "y": 6,
                                           "name": "Close",
                                           "layoutPosition": "absolute",
@@ -27524,8 +27525,9 @@
                                       "type": "frame",
                                       "id": "rLL5N",
                                       "name": "Tab Switch",
-                                      "width": "fill_container",
                                       "height": 32,
+                                      "stroke": "$border",
+                                      "strokeWidth": 1,
                                       "fill": "$control-bg",
                                       "cornerRadius": 16,
                                       "gap": 2,
