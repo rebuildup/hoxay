@@ -125,7 +125,14 @@
       { "action": "rebuildup.handoff/open", "cpui_status": "APP_EQUIVALENT", "electron_status": "APP_EQUIVALENT", "evidence": [
         "action opens the plugin's own record TUI in a new tab; hoxay's Handoffs surface (src/shell/plugins/agent/handoffs.ts list/status/execute/delegate/merge-back/resume-info) covers the function natively"
       ] }
-    ]
+    ],
+    "manifest_surfaces": {
+      "source": "installed manifest_path herdr-plugin.toml top-level keys beyond [[actions]]: panes/events/startup/link_handlers (rebuildup/* 0.9.5-era manifests)",
+      "panes": { "verdict": "APP_EQUIVALENT", "evidence": ["only rebuildup.handoff declares a pane ('main' record browser) opened via plugin.pane.open popup; hoxay has no plugin.pane.open path but covers the same function in the dedicated HandoffsSurface plugin panel via plugin_call"] },
+      "events": { "verdict": "NOT_APPLICABLE", "evidence": ["automations/checkpoints/inbox event hooks are consumed by plugin CLI daemons inside the herdr plugin runtime — server/plugin-side, not a client surface"] },
+      "startup": { "verdict": "NOT_APPLICABLE", "evidence": ["inbox startup reconcile runs inside the herdr plugin runtime on load — server-side"] },
+      "link_handlers": { "verdict": "NOT_APPLICABLE", "evidence": ["schema supports link_handlers but no installed plugin declares one; hoxay has no link-handler dispatch — mechanism gap recorded only"] }
+    }
   },
   "overlay_key_handlers": {
     "source": "herdr src/client/shell/overlay_input.rs (1221 lines) + copy_mode.rs (856) @2ecf19a9 — per-overlay key routing that never reaches record_binding",
