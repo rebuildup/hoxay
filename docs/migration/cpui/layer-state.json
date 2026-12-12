@@ -11304,6 +11304,447 @@
         "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
         "pr": 1304
       }
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "505bdc539c31d8fb23edb72a33b72ff32f052e42718fb51375f98e19baa3a375",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "61ced44e08b6cacfdb571c3ad4efa363bd3d85187ea4df12e79cd56a0f35fa41",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "85bdeb6c17442e524473b0b1bb8a24773c07bc72a59585ac47c7ed7eb88593b8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "c759dca6842669ab42b6f1ff0ac2766350e82084b7a5b5b3f4c355733ba885b8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
+      "hunkSha256": "68360e8850aeac93f6dae064f09f2e7a00765537b9ce631ee76a861d0799b9c4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/settings.rs",
+      "baseBlob": "e75b759ed1b11e3ce7b36a101110b2c9a7fa473c",
+      "hunkSha256": "5262e45e2595d76c69a97b8928adcef8ea05d0448b05b678860b5021a3126b43",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        }
+      ],
+      "reason": "Canonical settings section registry parity with SettingsModal.tsx — Integrations section (#1284)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/settings.rs",
+      "baseBlob": "e75b759ed1b11e3ce7b36a101110b2c9a7fa473c",
+      "hunkSha256": "78b9d0510efc3489da85e70a981791e9678c102fce5dae08102ca164ec8e8848",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        }
+      ],
+      "reason": "Canonical settings section registry parity with SettingsModal.tsx — Integrations section (#1284)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/settings.rs",
+      "baseBlob": "e75b759ed1b11e3ce7b36a101110b2c9a7fa473c",
+      "hunkSha256": "17542f2e33878afe7086cd13de672a7cc4ba7c4b028adf6bbf14c1f0e9b371dd",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        }
+      ],
+      "reason": "Canonical settings section registry parity with SettingsModal.tsx — Integrations section (#1284)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/settings.rs",
+      "baseBlob": "e75b759ed1b11e3ce7b36a101110b2c9a7fa473c",
+      "hunkSha256": "34affac7b7a4473e3cdfcffa53cd98360e3037e590a2a3476eb6d4f7583a91ef",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        }
+      ],
+      "reason": "Canonical settings section registry parity with SettingsModal.tsx — Integrations section (#1284)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "3a82f9eee202efbc2b04b42961f910bb99e6e7b9eeca692426baeb44fd73afbb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "6eec988d2ad8489af945c67880e72e016837109059ab3eeddeca8813b77bb732",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "cf41ef528a8e749d9fe3deb5c5f54624e3402ef09128c99679fae46b82bc09a5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "1ba7b5627d2c075f293b7c571e8e6544400167662612603807caad31e60fbf8e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "f77e65007744a5d75febf92ffa4084165680e48cd5e0777054ee513f9f49a88f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "eb5cc5cccb8dc7337104c571d87804bf4ff12ff5571e0045b1e779b7ccbaf2d6",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "6cbe8d2dccaeca46434829940482cbbcacb5855eddb181ec2a89cbd4e4ff8c15",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "8e03c08044bc0d22718395b9666967d954fdd07c1381aee688504664eb4beec7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "3f18f3996d60c3d32869e636cbc693de16df5627923e1b4242f987a1fa869172",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "b83b557e2834242fb9e9298f97fdfd881082fcc78973c5f8bc8158a7a85e5140",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "3de97dbc2c9ed1fb15bda2f2e31bbe9e582a6f9b",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1310
+      }
     }
   ],
   "quarantine": {
