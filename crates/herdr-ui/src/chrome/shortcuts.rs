@@ -222,6 +222,17 @@ pub fn right_panel_hint() -> Option<String> {
     keybinds::action_hint("app.right_panel", LEG)
 }
 
+/// Registry `global`-context chord lookup for the tab/pane workspace
+/// actions (issue #1278 — Ghostty-parity `new_tab`/`close_tab`/
+/// `next_tab`/`goto_tab`/`new_split`/`close_surface`/`goto_split`/
+/// `toggle_split_zoom`). Returns the first registry match; the shell
+/// handler switches on `action_id` and ignores ids owned by the
+/// dedicated predicates above. `keyArgs` actions (`tab.goto`,
+/// `pane.cycle`) carry their argument in [`keybinds::KeybindMatch::arg`].
+pub fn app_chord(key: &str, mods: &Mods) -> Option<keybinds::KeybindMatch> {
+    keybinds::match_keybind(&registry_key(key), registry_mods(mods), "global", LEG)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

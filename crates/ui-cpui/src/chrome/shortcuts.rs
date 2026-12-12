@@ -178,6 +178,19 @@ pub fn pane_focus_chord(key: KeyCode, mods: &Mods) -> Option<&'static str> {
     }
 }
 
+/// Registry `global`-context chord lookup for the tab/pane workspace
+/// actions (issue #1278 — Ghostty-parity `new_tab`/`close_tab`/
+/// `next_tab`/`goto_tab`/`new_split`/`close_surface`/`goto_split`/
+/// `toggle_split_zoom`). Returns the first registry match; the app
+/// dispatch in `product.rs` switches on `action_id` and ignores ids
+/// owned by the dedicated predicates above. `keyArgs` actions
+/// (`tab.goto`, `pane.cycle`) carry their argument in
+/// [`keybinds::KeybindMatch::arg`].
+pub fn app_chord(key: KeyCode, mods: &Mods) -> Option<keybinds::KeybindMatch> {
+    let key = registry_key(key)?;
+    keybinds::match_keybind(&key, registry_mods(mods), "global", LEG)
+}
+
 /// `PaneTerminal.tsx` find chord — registry `pane.find` (`⌘F` /
 /// `Ctrl+Shift+F`). Fires only for the focused pane's surface; the
 /// terminal view claims it before the pane sees it.
@@ -285,13 +298,19 @@ mod tests {
                 pane_focus_chord(left, &cpui_mods(true, false, false, false)),
                 Some("left")
             );
-            // ctrl or alt held vetoes on macOS.
+            // ⌘⌥+Arrow is the registry's second macOS trigger
+            // (`goto_split` parity, issue #1278) — it resolves too.
+            assert_eq!(
+                pane_focus_chord(left, &cpui_mods(true, false, true, false)),
+                Some("left")
+            );
+            // ctrl still vetoes both macOS triggers.
             assert_eq!(
                 pane_focus_chord(left, &cpui_mods(true, true, false, false)),
                 None
             );
             assert_eq!(
-                pane_focus_chord(left, &cpui_mods(true, false, true, false)),
+                pane_focus_chord(left, &cpui_mods(true, true, true, false)),
                 None
             );
         } else {

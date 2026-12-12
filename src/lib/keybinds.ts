@@ -18,7 +18,7 @@ import { isMacPlatform, isEditableTarget } from "./prefs/shortcuts.ts";
 
 export type KeybindLeg = "electron" | "herdr-ui" | "ui-cpui";
 export type KeybindContext = "global" | "canvas" | "pane" | "settings";
-export type KeybindGroupId = "general" | "navigation" | "panes" | "settings";
+export type KeybindGroupId = "general" | "navigation" | "panes" | "tabs" | "settings";
 
 interface ModsSpec {
   ctrl?: boolean;

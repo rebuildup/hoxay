@@ -32,6 +32,7 @@ use serde_json::json;
 
 use crate::forensics::{self, Forensics};
 use crate::router::{Router, ShellRoute};
+use protocol_codec::{PaneInfo, TabInfo};
 
 /// Idle UI tick cadence — `forensics::HEARTBEAT_MS` (the TS
 /// `HEARTBEAT_MS` = 250 ms). Bridge inbound frames wake the UI
@@ -90,6 +91,17 @@ pub struct ProductApp {
     /// `SheetBackdrop` tint (`bg-background/60`), refreshed each `ui()`
     /// pass so `App::paint` — which sees no `Ui` — can fill the scrim.
     scrim_color: cpui::Color,
+}
+
+/// `Option<String>` wire id -> `Option<&str>` for chord dispatch
+/// (`planAppChord` parity, issue #1278). Fn items keep the
+/// borrow-through lifetime closures cannot express.
+fn opt_tab_id(t: &TabInfo) -> Option<&str> {
+    t.tab_id.as_deref()
+}
+
+fn opt_pane_id(p: &PaneInfo) -> Option<&str> {
+    p.pane_id.as_deref()
 }
 
 impl ProductApp {
@@ -237,6 +249,138 @@ impl ProductApp {
             self.declared_machine = Some(desired);
         }
     }
+
+    /// Execute a registry `global`-context chord against the routed
+    /// workspace (issue #1278). Mirrors `planAppChord` in
+    /// `src/lib/model/appChords.ts`: same action ids, same RPC shapes,
+    /// same empty-target swallow. Focus-changing ops need no explicit
+    /// refocus here — the pushed snapshot drives terminal remounts.
+    fn dispatch_app_chord(&mut self, action_id: &str, arg: Option<&str>) {
+        let route = self.router.route().clone();
+        let ShellRoute::Workspace {
+            machine: route_machine,
+            workspace_id,
+        } = route
+        else {
+            return;
+        };
+        let machine = route_machine.unwrap_or_else(|| self.shell.machine().to_string());
+        let Some(bridge) = self.bridge.as_ref() else {
+            return;
+        };
+        let Some(snapshot) = bridge.snapshots.get(&machine) else {
+            return;
+        };
+        let view =
+            state_projections::derive_workspace(Some(snapshot), workspace_id.as_deref());
+        match action_id {
+            "tab.create" => {
+                if let Some(ws) = view.workspace.and_then(|w| w.workspace_id.as_deref()) {
+                    let _ = bridge.rpc(
+                        &machine,
+                        "tab.create",
+                        json!({ "workspace_id": ws, "focus": true }),
+                    );
+                }
+            }
+            "tab.close" => {
+                if let Some(id) = view.active_tab.and_then(opt_tab_id) {
+                    let _ = bridge.rpc(&machine, "tab.close", json!({ "tab_id": id }));
+                }
+            }
+            "tab.next" | "tab.previous" => {
+                if view.tabs.len() >= 2 {
+                    if let Some(cur) = view.active_tab.and_then(opt_tab_id) {
+                        let i = view
+                            .tabs
+                            .iter()
+                            .copied()
+                            .position(|t| opt_tab_id(t) == Some(cur))
+                            .unwrap_or(0);
+                        let next = if action_id == "tab.next" {
+                            (i + 1) % view.tabs.len()
+                        } else {
+                            (i + view.tabs.len() - 1) % view.tabs.len()
+                        };
+                        if let Some(id) = view.tabs.get(next).copied().and_then(opt_tab_id) {
+                            if id != cur {
+                                let _ = bridge.rpc(
+                                    &machine,
+                                    "tab.focus",
+                                    json!({ "tab_id": id }),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            "tab.goto" => {
+                let n = arg.and_then(|a| a.parse::<usize>().ok()).unwrap_or(0);
+                if let Some(id) = n
+                    .checked_sub(1)
+                    .and_then(|i| view.tabs.get(i).copied())
+                    .and_then(opt_tab_id)
+                {
+                    let _ = bridge.rpc(&machine, "tab.focus", json!({ "tab_id": id }));
+                }
+            }
+            "tab.last" => {
+                if let Some(id) = view.tabs.last().copied().and_then(opt_tab_id) {
+                    let _ = bridge.rpc(&machine, "tab.focus", json!({ "tab_id": id }));
+                }
+            }
+            "pane.split_right" | "pane.split_down" => {
+                if view.focused_pane.is_some() {
+                    let _ = bridge.rpc(
+                        &machine,
+                        "pane.split",
+                        json!({
+                            "direction": if action_id == "pane.split_right" { "right" } else { "down" },
+                            "focus": true,
+                        }),
+                    );
+                }
+            }
+            "pane.close" => {
+                if let Some(id) = view.focused_pane.and_then(opt_pane_id) {
+                    let _ = bridge.rpc(&machine, "pane.close", json!({ "pane_id": id }));
+                }
+            }
+            "pane.zoom" => {
+                if view.focused_pane.is_some() {
+                    let _ = bridge.rpc(&machine, "pane.zoom", json!({}));
+                }
+            }
+            "pane.cycle" if view.tab_panes.len() >= 2 => {
+                if let Some(cur) = view.focused_pane.and_then(opt_pane_id) {
+                    let i = view
+                        .tab_panes
+                        .iter()
+                        .copied()
+                        .position(|p| opt_pane_id(p) == Some(cur))
+                        .unwrap_or(0);
+                    let delta: isize = if arg == Some("previous") { -1 } else { 1 };
+                    let next = (i as isize + delta + view.tab_panes.len() as isize)
+                        % view.tab_panes.len() as isize;
+                    if let Some(id) = view
+                        .tab_panes
+                        .get(next as usize)
+                        .copied()
+                        .and_then(opt_pane_id)
+                    {
+                        if id != cur {
+                            let _ = bridge.rpc(
+                                &machine,
+                                "pane.focus",
+                                json!({ "pane_id": id }),
+                            );
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 impl Default for ProductApp {
@@ -356,6 +500,18 @@ impl App for ProductApp {
                 // terminal find bar — suppressing keeps the chord out
                 // of the pty like the Electron preventDefault; the
                 // find UI itself is terminal-surface scope.
+                app_chord = true;
+            }
+            if let Some(m) = crate::shortcuts::app_chord(s.key, &s.mods) {
+                // Registry tab/pane workspace chords (issue #1278) —
+                // `planAppChord` parity. Overlays own the keyboard
+                // while open (the Electron overlay-open swallow), so
+                // the chord is consumed but not dispatched; a matched
+                // chord with no reachable target is likewise consumed
+                // so ⌘W can never fall through to a window accelerator.
+                if !self.palette.open && !self.help.open {
+                    self.dispatch_app_chord(&m.action_id, m.arg.as_deref());
+                }
                 app_chord = true;
             }
         }

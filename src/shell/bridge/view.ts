@@ -10,12 +10,13 @@ import { LOCAL_MACHINE } from "../../lib/client/api.ts";
 import { deriveWorkspace, type WorkspaceView } from "../../lib/model/workspace.ts";
 import {
   ensureMachine,
+  getBridgeState,
   machineListOf,
   useBridgeState,
   type ShellBridgeState,
 } from "./connection.ts";
 import { machineSelect } from "../../lib/client/api.ts";
-import { useRoute } from "../nav/router.ts";
+import { currentRoute, useRoute } from "../nav/router.ts";
 
 export interface RouteWorkspace {
   /** Resolved machine id (route value, or the default machine). */
@@ -134,6 +135,25 @@ export function useRouteWorkspace(): RouteWorkspace {
     probe: snapshot !== null && bridge.probeSnapshots[machine] === true,
     summary: snapshot !== null && summarySnapshot,
   };
+}
+
+/**
+ * Synchronous route+snapshot resolution for non-React callers (the App
+ * keydown chord handler, issue #1278). Mirrors the machine/workspace
+ * resolution `useRouteWorkspace` performs, minus the connect effect —
+ * chords only fire against an already-live snapshot.
+ */
+export function currentWorkspaceContext(): {
+  machine: string;
+  view: WorkspaceView;
+} | null {
+  const route = currentRoute();
+  if (route.name !== "workspace") return null;
+  const bridge = getBridgeState();
+  const machine = route.machine ?? defaultMachine(bridge);
+  const snapshot = bridge.snapshots[machine] ?? null;
+  if (!snapshot) return null;
+  return { machine, view: deriveWorkspace(snapshot, route.workspaceId) };
 }
 
 /**
