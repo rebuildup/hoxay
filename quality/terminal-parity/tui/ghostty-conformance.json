@@ -268,12 +268,12 @@
         "super+alt+shift+j"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
-        "no screen-dump/snapshot-to-file or clipboard action in TerminalHost/TerminalSurface",
-        "core exposes get_selection_text only for the live selection, not scrollback dump"
+        "issue #1276: screen/scrollback/selection file-write family unimplemented; emit=copy minimal form proposed, scrollback dump path needs libghostty-vt dump API check"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1276
     },
     {
       "id": "ghostty.action.text",
@@ -309,11 +309,12 @@
         "super+shift+v"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING",
+      "cpui_status": "MISSING_TRACKED",
       "evidence": [
-        "primary-selection paste has no cpui path; paste_shortcut requires !shift"
+        "issue #1275: super+shift+v selection-clipboard paste unimplemented; selection clipboard semantics on macOS need Ghostty apprt verification before design"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1275
     },
     {
       "id": "ghostty.action.clear_screen",
