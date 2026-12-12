@@ -10627,9 +10627,9 @@
       ],
       "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for workspace.move_block (#1283)",
       "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "5a7811658aaaa759ec53811bacbad6dadbd62289",
-        "mergeBase": "3e93659d6452f88e03bc37a4a55d73594f199e56",
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
         "pr": 1300
       }
     },
@@ -10646,9 +10646,9 @@
       ],
       "reason": "RPC allow-list parity coverage for workspace.move_block (#1283)",
       "provenance": {
-        "base": "bbb1b85ee1204669ade03e53f25326450797384a",
-        "head": "5a7811658aaaa759ec53811bacbad6dadbd62289",
-        "mergeBase": "3e93659d6452f88e03bc37a4a55d73594f199e56",
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
         "pr": 1300
       }
     }
