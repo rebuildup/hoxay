@@ -311,7 +311,7 @@
       "scope": "terminal",
       "cpui_status": "MISSING_TRACKED",
       "evidence": [
-        "issue #1275: super+shift+v selection-clipboard paste unimplemented; selection clipboard semantics on macOS need Ghostty apprt verification before design"
+        "issue #1275: super+shift+v unimplemented. Semantics resolved: Ghostty macOS uses a private named NSPasteboard (com.mitchellh.ghostty.selection) fed by surface selection; hoxay equivalent = paste the focused surface's current selection via surface.paste() — no new clipboard layer needed; PRIMARY is nil on macOS"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1275
