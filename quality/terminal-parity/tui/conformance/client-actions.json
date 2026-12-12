@@ -563,7 +563,7 @@
       "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "fix in review PR #1313 (scope-state #1314): server.reload_config allow-listed; Settings ▸ Diagnostics 'Reload herdr config' row fires the RPC and renders the ConfigReload report on all legs; client-side reload_client_config/invalidate_pane_surface have no hoxay equivalent (no herdr.toml client config)"
+        "fix in review PR #1313 (scope-state #1316): server.reload_config allow-listed; Settings ▸ Diagnostics 'Reload herdr config' row fires the RPC and renders the ConfigReload report on all legs; client-side reload_client_config/invalidate_pane_surface have no hoxay equivalent (no herdr.toml client config)"
       ],
       "native_verdict": "NOT_RUN"
     },
