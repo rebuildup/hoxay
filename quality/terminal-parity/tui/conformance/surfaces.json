@@ -1,0 +1,158 @@
+{
+  "issue": 1250,
+  "note": "Remaining herdr 0.9.5 client surfaces beyond KeybindAction: pointer/mouse input, installed plugin [[actions]], custom keybind commands, and herdr config families. Adjudicated against hoxay commit 4f76ffee (Electron src/ + crates/ui-cpui). Statuses match conformance/client-actions.json.",
+  "mouse": {
+    "source": "herdr src/client/shell/mouse.rs, src/input/mouse.rs, src/pane/input.rs, src/client/attach.rs @2ecf19a9",
+    "model": "crossterm mouse events -> TUI-internal hit-testing (pane focus, scrollbars, split boundaries, tab/workspace drag) AND SGR/pixel mouse reports forwarded into the focused pane's PTY (ghostty_mouse_encoder_for_terminal, scroll lines, modifiers).",
+    "rows": [
+      {
+        "surface": "mouse reports into pane (buttons/drag/motion/wheel)",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "cpui: crates/ui-cpui/src/terminal/input.rs:157-208 pointer_input/wheel_input (delta_x+delta_y, modifiers); terminal-surface WheelInput has_on_wheel DEC 1007; attach.rs MouseReport/Wheel host actions",
+          "electron: src/lib/ghostty/input/policy.ts wheelButton dominant-axis incl. wheelLeft/wheelRight; runtime.ts wheel pipeline"
+        ]
+      },
+      {
+        "surface": "horizontal wheel (wheelLeft/wheelRight)",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "cpui: WheelInput.delta_x passes through (input.rs:194-208); terminal-surface maps wheelLeft/wheelRight (lib.rs:397-407)",
+          "electron: policy.ts:145-153 deltaX -> wheelLeft/wheelRight"
+        ]
+      },
+      {
+        "surface": "pixel-precision mouse position (SGR pixels)",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "cpui: PointerInput carries client_x/client_y floats; terminal-surface encodes cell/pixel per surface mode",
+          "electron: DOM mouse events carry pixel coords natively"
+        ],
+        "native_verdict": "NOT_RUN"
+      },
+      {
+        "surface": "click pane to focus",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "both legs route pointer position to the pane under it (cpui host/terminal.rs feed_pointer cached rect; electron canvas pane hit areas)"
+        ]
+      },
+      {
+        "surface": "drag pane split boundary to resize (PaneSplit drag -> pane_split_ratio -> resize RPC)",
+        "cpui_status": "MISSING_TRACKED",
+        "electron_status": "MISSING_TRACKED",
+        "evidence": [
+          "herdr mouse.rs:429-451,1146-1195 drag on split hit -> pane resize; hoxay has NO draggable split divider and no pane.resize call site in either leg — same defect family as #1264"
+        ]
+      },
+      {
+        "surface": "drag tab to reorder (Tab drag -> tab_drop_index -> tab.move)",
+        "cpui_status": "MISSING",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "electron: src/shell/chrome/TabStrip.tsx:111-129 HTML5 drag -> tab.move",
+          "cpui: recorded gap crates/ui-cpui/src/chrome/shell.rs:1377 'tab drag-reorder/inline rename/context menu'"
+        ]
+      },
+      {
+        "surface": "drag pane onto pane to swap (pane.swap)",
+        "cpui_status": "PARTIAL",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "electron: workspace.tsx:494-518 drag-swap -> pane.swap (issue #111)",
+          "cpui: pane.swap RPC exists (shell.rs:1818) via menu; drag gesture not established"
+        ]
+      },
+      {
+        "surface": "drag workspace row to reorder (Workspace drag -> workspace.move / worktree move)",
+        "cpui_status": "PARTIAL",
+        "electron_status": "PARTIAL",
+        "evidence": [
+          "reorder reachable via command palette workspace-move-prev/next -> workspace.move (CommandMenu.tsx:425-436); no sidebar drag gesture in either leg"
+        ]
+      },
+      {
+        "surface": "sidebar width drag",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "electron: components/ui/layout/sidebar.tsx:594 col-resize + hooks/useResizeDrag.ts",
+          "cpui: right-panel edge drag shell.rs:3544-3629; sidebar width persisted (verify native drag parity NOT_RUN)"
+        ],
+        "native_verdict": "NOT_RUN"
+      },
+      {
+        "surface": "selection drag with edge autoscroll",
+        "cpui_status": "PARTIAL",
+        "electron_status": "IMPLEMENTED",
+        "evidence": [
+          "electron: libghostty selection + autoscroll during drag (terminal_pointer tests cover selection)",
+          "cpui: selection drag exists (terminal.rs drag_active) but edge-autoscroll while dragging NOT_ESTABLISHED"
+        ],
+        "native_verdict": "NOT_RUN"
+      },
+      {
+        "surface": "list scrollbar dragging (workspace/agent/navigator/help scrollbars)",
+        "cpui_status": "APP_EQUIVALENT",
+        "electron_status": "APP_EQUIVALENT",
+        "evidence": [
+          "GUI lists use native/web scrollbars; cpui scroll areas — equivalent affordance, different mechanism"
+        ]
+      }
+    ]
+  },
+  "plugin_actions": {
+    "source": "installed ~/.config/herdr/plugins.json (15 enabled plugins) -> herdr-plugin.toml [[actions]] blocks; invoked in herdr TUI via plugin.action.list/invoke and pane-context/custom commands",
+    "denominator": "10 action ids: checkpoints.create, git.{status,files,log,compare,project}, handoff.open, inbox.{settle,restore,snooze}",
+    "mechanism_note": "hoxay never calls herdr plugin.action.* RPCs; it uses the ADR-0011 plugin_list/plugin_call CLI contract. Coverage is adjudicated by function, not RPC identity.",
+    "rows": [
+      { "action": "rebuildup.inbox/settle", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/agent/inbox.ts:307-313 plugin_call settle/snooze/restore"] },
+      { "action": "rebuildup.inbox/restore", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/agent/inbox.ts:361-366"] },
+      { "action": "rebuildup.inbox/snooze", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/agent/inbox.ts:307"] },
+      { "action": "rebuildup.checkpoints/create", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/activity/checkpoints.ts:1504 command 'create'"] },
+      { "action": "rebuildup.git/status", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/code/git.ts:540; crates/herdr-ui + ui-cpui plugins/code/git.rs"] },
+      { "action": "rebuildup.git/files", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/code/git.ts:616"] },
+      { "action": "rebuildup.git/log", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/code/git.ts:658"] },
+      { "action": "rebuildup.git/compare", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["src/shell/plugins/code/git.ts:694"] },
+      { "action": "rebuildup.git/project", "cpui_status": "APP_EQUIVALENT_PARTIAL", "electron_status": "APP_EQUIVALENT_PARTIAL", "evidence": [
+        "git project = pane-context action projecting git_branch/git_changes/git_ahead_behind tokens via pane.report_metadata (plugin cli.ts:1185-1245)",
+        "hoxay git.ts:18 explicitly does not consume the project projection; branch shown via worktree.list index instead — but NO hoxay path ever refreshes pane metadata tokens, so tokens stay stale for any other herdr client reading them"
+      ] },
+      { "action": "rebuildup.handoff/open", "cpui_status": "APP_EQUIVALENT", "electron_status": "APP_EQUIVALENT", "evidence": [
+        "action opens the plugin's own record TUI in a new tab; hoxay's Handoffs surface (src/shell/plugins/agent/handoffs.ts list/status/execute/delegate/merge-back/resume-info) covers the function natively"
+      ] }
+    ]
+  },
+  "custom_commands": {
+    "source": "herdr src/config/keybinds.rs CustomCommandAction (Shell/Pane/Popup/PluginAction) parsed from keys.command[]",
+    "installed_config": "~/.config/herdr/config.toml has NO [keys] section — zero custom commands in the audited environment",
+    "rows": [
+      {
+        "surface": "user-defined keybind -> shell/pane/popup/plugin command",
+        "cpui_status": "NOT_APPLICABLE",
+        "electron_status": "NOT_APPLICABLE",
+        "evidence": [
+          "no custom commands configured; hoxay has no user keybind configuration surface at all (fixed chord set) — if users add keys.command[] entries they silently do nothing in hoxay"
+        ],
+        "note": "residual: hoxay cannot honor herdr custom keybinds; acceptable only while audited config stays empty — record as limitation, not defect"
+      }
+    ]
+  },
+  "config_families": {
+    "source": "herdr src/config/model.rs Config struct @2ecf19a9 vs installed ~/.config/herdr/config.toml",
+    "installed_keys": ["onboarding", "ui.toast.delivery", "theme.custom.panel_bg", "theme.name", "theme.auto_switch", "experimental.allow_nested", "remote.manage_ssh_config"],
+    "rows": [
+      { "family": "keys.* (all BindingConfig)", "status": "IGNORED_BY_DESIGN", "evidence": ["hoxay chord set is fixed (palette/sidebar/pane-focus/find); herdr keybind config has no effect — consistent with custom_commands row"] },
+      { "family": "theme.*", "status": "CLIENT_LOCAL", "evidence": ["herdr theme is TUI-render-side; hoxay has its own theme/palette system (crates/ui-cpui/src/theme/) — no conflict, tokens not shared"] },
+      { "family": "ui.toast.*", "status": "CLIENT_LOCAL", "evidence": ["herdr toast delivery=system applies to TUI; hoxay NoticeToasts + settings notifications.position are independent"] },
+      { "family": "terminal.* (shell, cwd, kitty_graphics)", "status": "SERVER_SIDE", "evidence": ["owned by herdr server/pane spawn; hoxay attaches to resulting panes — inherited correctly"] },
+      { "family": "session.* / server.* / update.* / worktrees.* / advanced.*", "status": "SERVER_SIDE", "evidence": ["herdr server lifecycle/config; hoxay never stops the server (ADR-0039) and does not reconfigure it"] },
+      { "family": "experimental.allow_nested", "status": "SERVER_SIDE", "evidence": ["herdr nesting policy; hoxay runs inside panes unaffected"] },
+      { "family": "remote.manage_ssh_config", "status": "SERVER_SIDE", "evidence": ["herdr machine/SSH management; hoxay machine connect is read-only client of herdr endpoints"] }
+    ]
+  }
+}
