@@ -9758,6 +9758,196 @@
         "mergeBase": "af58e20bfb3b87befbb1b8d4374c747237702751",
         "pr": 1330
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "c0651e7a7fef63c2a71f9acccf3842427b688755222e7bd9c9d6cb65e521ead3",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "37b3f611eabf36510926bc2435ce08330c204c0ed09aa44af943fe672ac80464",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "e50d1fe6ac2e9f030e18ba228cc22f4771830c791f9c8b7916dbadb77f662f36",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "efe4db19aaadcbffaad98a7cdd2e931cf8c74e08ddd49cf82d34cb045b5ac7dd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "f7f31e74c066d2d9fa8dcaee015ddea0c701613a4a5b95b96ecf258bb75a0c86",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "39074f4e8ea810e36a6818a3c42579c931793403",
+      "hunkSha256": "7b06eef54dd5bfe67a46cd3345c9980636cb000d5b9ba4f6ec2a942cbed89d55",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "vendor/cpui/PATCH.md",
+      "baseBlob": "b41fc48117ababc76a79bf3e58410d4c49ffe09e",
+      "hunkSha256": "5ff013b0617f719d576547f220fc4c05ebc4a30488b16936d5bffb3f705991e5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "vendor/cpui/src/app/view.rs",
+      "baseBlob": "e46252d69b7d4f7c6080114fbb049b393576d052",
+      "hunkSha256": "765c6863af78a1da2bd112f30085f87c1606a547a7fa16f93a411d453f312357",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "vendor/cpui/src/input/keyboard.rs",
+      "baseBlob": "f4daa3f60562980737653d5ee64a5869b92518f7",
+      "hunkSha256": "b82e8a9d9846080c07dbe897ebc3643bcb7a42663ce520afccb869bfa24b0e92",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "vendor/cpui/src/input/keyboard.rs",
+      "baseBlob": "f4daa3f60562980737653d5ee64a5869b92518f7",
+      "hunkSha256": "1f44c5ca61eff0575a43197a695ca0d4840a1c60c95c56fe4f311805304bb232",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
     }
   ],
   "quarantine": {
@@ -9788,10 +9978,10 @@
         }
       ],
       "provenance": {
-        "base": "af58e20bfb3b87befbb1b8d4374c747237702751",
-        "head": "1935f7382156a5a35cf0ac4e5544aaedddf08fc2",
-        "mergeBase": "af58e20bfb3b87befbb1b8d4374c747237702751",
-        "pr": 1330
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
       }
     }
   ]
