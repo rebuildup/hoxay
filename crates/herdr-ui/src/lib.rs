@@ -77,6 +77,8 @@ pub mod motion;
 // notices/attention live in state-projections (shared with ui-cpui);
 // re-exported so `crate::notices::` paths keep working.
 pub use state_projections::notices;
+#[path = "chrome/help.rs"]
+pub mod help;
 #[path = "chrome/palette.rs"]
 pub mod palette;
 #[path = "views/pane_terminal.rs"]

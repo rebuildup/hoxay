@@ -154,6 +154,22 @@ pub fn palette_chord(key: KeyCode, mods: &Mods) -> bool {
     key == KeyCode::Char('k') && (mods.cmd || mods.ctrl)
 }
 
+/// `App.tsx` help chord (issue #1287): `mod && !alt && key === "/"`
+/// toggles the keyboard-shortcut help overlay. `mod` follows the
+/// platform rule (cmd on macOS, ctrl elsewhere) — the DOM
+/// `isMacPlatform() ? metaKey : ctrlKey` predicate, NOT the palette
+/// chord's `meta||ctrl` exception.
+pub fn help_chord(key: KeyCode, mods: &Mods) -> bool {
+    if key != KeyCode::Char('/') || mods.alt {
+        return false;
+    }
+    if is_mac() {
+        mods.cmd
+    } else {
+        mods.ctrl
+    }
+}
+
 /// `AppShell.tsx` sidebar chord: `metaKey && key === "b"`, registered
 /// on the capture phase before other handlers. `metaKey` maps to cpui
 /// `cmd`, which the platform layer only sets on Apple — so this is
@@ -227,6 +243,26 @@ pub fn pane_focus_hint(direction: &str) -> String {
         format!("⌘{arrow}")
     } else {
         format!("Ctrl+Alt+{arrow}")
+    }
+}
+
+/// Display hint for the find chord — `⌘F` on macOS, `Ctrl+Shift+F`
+/// elsewhere (the `find_hint()` port; both chords work on every
+/// platform, the label names the platform-primary one).
+pub fn find_hint() -> &'static str {
+    if is_mac() {
+        "⌘F"
+    } else {
+        "Ctrl+Shift+F"
+    }
+}
+
+/// Display hint for the help chord — `⌘/` on macOS, `Ctrl+/` elsewhere.
+pub fn help_hint() -> &'static str {
+    if is_mac() {
+        "⌘/"
+    } else {
+        "Ctrl+/"
     }
 }
 
@@ -355,6 +391,27 @@ mod tests {
             KeyCode::Char('k'),
             &cpui_mods(true, false, true, false)
         ));
+    }
+
+    #[test]
+    fn help_chord_follows_mod_rule() {
+        let slash = KeyCode::Char('/');
+        if is_mac() {
+            assert!(help_chord(slash, &cpui_mods(true, false, false, false)));
+            assert!(!help_chord(slash, &cpui_mods(false, true, false, false)));
+        } else {
+            assert!(help_chord(slash, &cpui_mods(false, true, false, false)));
+            assert!(!help_chord(slash, &cpui_mods(true, false, false, false)));
+        }
+        // alt vetoes everywhere; wrong key and bare slash never match.
+        assert!(!help_chord(slash, &cpui_mods(true, false, true, false)));
+        assert!(!help_chord(KeyCode::Char('?'), &cpui_mods(true, false, false, false)));
+        assert!(!help_chord(slash, &Mods::default()));
+    }
+
+    #[test]
+    fn help_hint_matches_platform() {
+        assert_eq!(help_hint(), if is_mac() { "⌘/" } else { "Ctrl+/" });
     }
 
     #[test]
