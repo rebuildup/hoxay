@@ -84,11 +84,9 @@
         "shift+end"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "terminal-surface key_down has no selection branch; shift+arrow reaches the PTY encoder as a modified arrow",
-        "selection is pointer-drag only (pointer_drag_kind / drag state)",
-        "Electron leg (src/lib/ghostty) also lacks keyboard selection — product-wide gap, not a CPUI regression"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -102,10 +100,9 @@
         "super+a"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "meta-only chords are swallowed by the engine platform-shortcut guard (terminal-surface lib.rs:1791) and no host handler selects all scrollback",
-        "no select_all path in TerminalHost or TerminalSurface"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -119,9 +116,9 @@
         "super+home"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "no keyboard scroll path: meta chords are swallowed and TerminalHost has no scroll-key handling (wheel -> pane.scroll only)"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -135,9 +132,9 @@
         "super+end"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "same as scroll_to_top"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -151,9 +148,9 @@
         "super+page_up"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "same as scroll_to_top"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -167,9 +164,9 @@
         "super+page_down"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "same as scroll_to_top"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -183,9 +180,9 @@
         "super+j"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "same as scroll_to_top; also presupposes a selection, which keyboard selection lacks"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
