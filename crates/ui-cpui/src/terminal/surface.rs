@@ -756,8 +756,26 @@ impl TerminalSurface {
     /// div whose textContent the composition events own).
     pub fn feed_input(&mut self, input: &cpui::Input) -> Result<(), String> {
         let composing = !input.preedit.is_empty();
-        for key in input::key_inputs(input) {
+        // Committed text belonging to key events the encoder consumed
+        // (`PreventDefault`) is suppressed from the text channel — the
+        // DOM equivalent is `preventDefault()` on keydown suppressing
+        // `beforeinput`. Without it a kitty-all-keys pane receives the
+        // char twice: once encoded, once as insertText.
+        let mut consumed: Vec<&str> = Vec::new();
+        for (i, shortcut) in input.shortcuts.iter().enumerate() {
+            let committed = input.key_text.get(i).map(String::as_str).unwrap_or("");
+            let Some(key) = input::key_input(shortcut, committed) else {
+                continue;
+            };
             let result = self.core.key_down(&key);
+            if !committed.is_empty()
+                && result
+                    .effects
+                    .iter()
+                    .any(|e| matches!(e, SurfaceEffect::PreventDefault))
+            {
+                consumed.push(committed);
+            }
             self.apply(result)?;
         }
         if composing && !self.core.composition_active() {
@@ -771,10 +789,18 @@ impl TerminalSurface {
             self.apply(result)?;
         }
         if !input.text.is_empty() {
-            let result = self
-                .core
-                .before_input_insert_text(&input.text, self.core.composition_active());
-            self.apply(result)?;
+            let mut text = input.text.clone();
+            for c in consumed {
+                if let Some(pos) = text.find(c) {
+                    text.replace_range(pos..pos + c.len(), "");
+                }
+            }
+            if !text.is_empty() {
+                let result = self
+                    .core
+                    .before_input_insert_text(&text, self.core.composition_active());
+                self.apply(result)?;
+            }
         }
         Ok(())
     }
@@ -1190,6 +1216,33 @@ mod tests {
             .flatten()
             .collect();
         // Enter encodes as CR (0x0d) in the default keyboard mode.
+        assert_eq!(bytes, b"\r".to_vec());
+    }
+
+    #[test]
+    fn encoder_consumed_key_suppresses_committed_text() {
+        // DOM parity: a keydown the encoder consumes (PreventDefault)
+        // suppresses the matching committed text — otherwise kitty
+        // all-keys / modified-char panes receive the char twice.
+        // Enter encodes as CR; the committed text must not follow it.
+        let mut s = measured();
+        let mut input = Input::default();
+        input
+            .shortcuts
+            .push(shortcut(KeyCode::Named(Key::Enter), Mods::default()));
+        input.key_text.push("x".into());
+        input.text.push('x');
+        s.feed_input(&input).expect("feed");
+        let (actions, _) = s.take_host_output();
+        let bytes: Vec<u8> = actions
+            .iter()
+            .filter_map(|a| match a {
+                HostAction::Input { bytes } => Some(bytes.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        // Enter encodes as CR (0x0d); committed 'x' suppressed.
         assert_eq!(bytes, b"\r".to_vec());
     }
 
