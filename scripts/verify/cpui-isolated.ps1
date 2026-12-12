@@ -87,6 +87,19 @@ function Note($m) { $script:results.notes += "$m"; Write-Host "note: $m" }
 function Gap($m) { $script:results.gaps += "$m"; Write-Host "gap: $m" }
 function IsoOp([string]$op, [string]$arg) { return [Iso]::RunOnDesktop($script:deskName, $op, $arg) }
 function ProbePid { return IsoOp "probe:$($lr.Pid)" "" | ConvertFrom-Json }
+# Fail-closed op variant (#1308): parses the op JSON and records a Check
+# failure on transport error / {"error":...} / ok=false instead of letting
+# the result be silently discarded. Returns $null on failure. Ops whose
+# contract is data-bearing (probe/focus/ime-info/clip-get/snap) keep the
+# raw IsoOp path because found:false / error fields are meaningful data.
+function IsoOpChecked([string]$op, [string]$arg, [string]$what) {
+  $raw = IsoOp $op $arg
+  $j = $null
+  try { $j = $raw | ConvertFrom-Json } catch { Check "iso_op_$what" $false "unparseable result for '$op': $raw"; return $null }
+  if ($j.PSObject.Properties.Name -contains 'error') { Check "iso_op_$what" $false "op '$op' error: $($j.error)"; return $null }
+  if ($j.PSObject.Properties.Name -contains 'ok' -and $j.ok -eq $false) { Check "iso_op_$what" $false "op '$op' returned ok=false"; return $null }
+  return $j
+}
 
 # ---------------------------------------------------------------------------
 # Win32 surface (all desktop/input/job work happens on attached threads)
@@ -125,8 +138,33 @@ $results.non_interference.pre_clipboard_len = if ($null -ne $preClip) { $preClip
 Note "pre-state: fg=$($preFg.hwnd) '$($preFg.title)' clipLen=$($results.non_interference.pre_clipboard_len)"
 
 # ---------------------------------------------------------------------------
-# Fixture herdr session
+# Fixture herdr session — inside the outer try so ANY later terminating
+# error still reclaims it via the emergency teardown in finally (#1308).
 # ---------------------------------------------------------------------------
+$script:teardownDone = $false
+$script:CleanupNotes = @()
+function Invoke-EmergencyTeardown {
+  # Best-effort residue reclaim for terminating errors that bypass the
+  # sequential verified teardown below. Every step is guarded; failures
+  # are noted (results object may be partially populated).
+  if ($null -ne $job) { try { [Iso]::TerminateJob($job) } catch { $script:CleanupNotes += "emergency TerminateJob: $_" } }
+  if ($null -ne $lr -and $lr.Process -ne [IntPtr]::Zero -and -not [Iso]::HasExited($lr.Process)) {
+    try { Stop-Process -Id $lr.Pid -Force -ErrorAction SilentlyContinue } catch {}
+  }
+  if ($deskHandle -ne [IntPtr]::Zero) { try { [Iso]::CloseDesktopHandle($deskHandle) | Out-Null } catch { $script:CleanupNotes += "emergency CloseDesktopHandle: $_" } }
+  if ($null -ne $profile -and (Test-Path $profile)) { try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch { $script:CleanupNotes += "emergency profile cleanup: $_" } }
+  if ($fixtureOwned -and $HerdrSession) {
+    # `session stop` stops server+session; `session delete` removes a
+    # STOPPED session — `server stop` first would make `session stop`
+    # report not-running (benign but noisy). Delete is the authoritative
+    # residue check.
+    try { & herdr session stop $HerdrSession 2>$null | Out-Null } catch {}
+    try { & herdr session delete $HerdrSession 2>$null | Out-Null } catch {}
+  } elseif ($serverStartedByUs -and -not $sessionWasRunning -and $HerdrSession) {
+    try { & herdr --session $HerdrSession server stop 2>$null | Out-Null } catch {}
+  }
+}
+try {
 $fixtureOwned = $false
 $serverStartedByUs = $false
 $sockDir = $null; $sockPath = $null
@@ -198,10 +236,13 @@ if ($null -eq $lr -or $lr.Error) {
 Check "launch" $true "pid=$($lr.Pid) exe=$exe"
 $launchUtc = Get-Date   # spawn reference for the operable SLA below
 
-# containment BEFORE the app can spawn anything: job + deadline
+# containment BEFORE the app can spawn anything: job + deadline.
+# Assignment failure means the deadline kill cannot reach the process —
+# refuse to continue uncontained; the finally reclaims everything (#1308).
 $job = [Iso]::CreateKillJob()
 $assigned = [Iso]::AssignToJob($job, $lr.Process)
 Check "job_containment" $assigned "KILL_ON_JOB_CLOSE; deadline=${DeadlineSeconds}s"
+if (-not $assigned) { throw "AssignToJob failed for pid=$($lr.Pid) — job admission denied, refusing uncontained run" }
 [Iso]::ArmDeadline($job, $DeadlineSeconds)
 
 # wait for window + first frame mark.
@@ -268,26 +309,26 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
   # exercise the same window-state code paths as caption clicks minus
   # OS hit-testing, and work on a non-input desktop.
   $geom0 = ClientProbe
-  $sp = IsoOp "setpos:40,40,980,640" $pidStr | ConvertFrom-Json
+  $sp = IsoOpChecked "setpos:40,40,980,640" $pidStr "setpos"
   Start-Sleep -Milliseconds 800
   $geom1 = ClientProbe
   $dw = [Math]::Abs($geom1.client.w - $geom0.client.w)
   $dh = [Math]::Abs($geom1.client.h - $geom0.client.h)
   Check "resize_setwindowpos" (($sp.ok -eq $true) -and ($dw -gt 40) -and ($dh -gt 40)) "setpos=$($sp | ConvertTo-Json -Compress) client $($geom0.client.w)x$($geom0.client.h) -> $($geom1.client.w)x$($geom1.client.h)"
 
-  $sm = IsoOp "show:3" $pidStr | ConvertFrom-Json   # SW_MAXIMIZE
+  $sm = IsoOpChecked "show:3" $pidStr "show"   # SW_MAXIMIZE
   Start-Sleep -Milliseconds 800
   $gm = ClientProbe
   Check "show_maximize" ($gm.zoomed -eq $true) "show=$($sm | ConvertTo-Json -Compress) zoomed=$($gm.zoomed)"
-  $sr = IsoOp "show:9" $pidStr | ConvertFrom-Json   # SW_RESTORE
+  $sr = IsoOpChecked "show:9" $pidStr "show"   # SW_RESTORE
   Start-Sleep -Milliseconds 800
   $gr = ClientProbe
   Check "show_restore" ($gr.zoomed -eq $false -and $gr.visible -eq $true) "zoomed=$($gr.zoomed) visible=$($gr.visible)"
-  $smin = IsoOp "show:6" $pidStr | ConvertFrom-Json # SW_MINIMIZE
+  $smin = IsoOpChecked "show:6" $pidStr "show" # SW_MINIMIZE
   Start-Sleep -Milliseconds 800
   $gmin = ClientProbe
   Check "show_minimize" ($gmin.iconic -eq $true) "iconic=$($gmin.iconic)"
-  IsoOp "show:9" $pidStr | Out-Null                # SW_RESTORE
+  IsoOpChecked "show:9" $pidStr "show" | Out-Null  # SW_RESTORE
   Start-Sleep -Milliseconds 600
   $gpost = ClientProbe
   Check "show_restore_after_min" ($gpost.iconic -eq $false -and $gpost.visible -eq $true) "iconic=$($gpost.iconic) visible=$($gpost.visible)"
@@ -299,16 +340,25 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
       MinX = $p.clientOrigin.x + $p.client.w - 122
     }
   }
-  function ClickAt($x, $y) { IsoOp "click:$x,$y" "" | Out-Null }
+  function ClickAt($x, $y) { IsoOpChecked "click:$x,$y" "" "click" | Out-Null }
 
   $f0 = IsoOp "focus:$pidStr" "" | ConvertFrom-Json
-  Check "window_focus" ($f0.foreground -eq $true) "focus=$($f0 | ConvertTo-Json -Compress)"
-
   # Route gate: a desktop that is not the window station's INPUT desktop
   # cannot hold foreground and drops SendInput/mouse_event. Detect that
   # once and mark every input-dependent contract as route_blocked rather
-  # than burning the deadline on ops that cannot land.
+  # than burning the deadline on ops that cannot land. fgHwnd=0 means no
+  # foreground window exists on this desktop at all — foreground can never
+  # be granted there, so window_focus is route_blocked evidence, not a
+  # product FAIL. A nonzero fgHwnd with foreground=false means another
+  # window holds foreground while ours failed to take it — a real defect.
   $script:inputRouteOk = ($f0.foreground -eq $true)
+  if ($f0.foreground -eq $true) {
+    Check "window_focus" $true "focus=$($f0 | ConvertTo-Json -Compress)"
+  } elseif ($f0.found -eq $true -and $f0.fgHwnd -eq 0) {
+    Gap "window_focus: route_blocked (fgHwnd=0 — no foreground exists on a non-input desktop; focus=$($f0 | ConvertTo-Json -Compress))"
+  } else {
+    Check "window_focus" $false "focus=$($f0 | ConvertTo-Json -Compress)"
+  }
   if (-not $script:inputRouteOk) {
     Gap ("OS input route unavailable on this host: SetForegroundWindow denied / no foreground on non-input desktop (diag: " + $f0.diag + "). Same-OS-input-stack acceptance is ENVIRONMENT-DEPENDENT: checked routes — private desktop (input dropped), CreateWindowStation (ACCESS_DENIED @ medium IL), SwitchDesktop (prohibited), Windows Sandbox (unavailable on Win11 Home), VMware/Hyper-V (not installed), tailnet 'lab-win' dedicated host (offline). Read-only + WM-op contracts still verified; see header survey.")
   }
@@ -332,7 +382,7 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
   ClickAt $cpn.MinX $cpn.Y; Start-Sleep -Milliseconds 900
   $pmin = ClientProbe
   Check "caption_minimize" ($pmin.iconic -eq $true) "iconic=$($pmin.iconic)"
-  IsoOp "focus:$pidStr" "" | Out-Null   # SW_RESTORE inside Activate
+  IsoOpChecked "focus:$pidStr" "" "focus" | Out-Null   # SW_RESTORE inside Activate
   Start-Sleep -Milliseconds 800
   for ($i = 0; $i -lt 10; $i++) { $a = ClientProbe; Start-Sleep -Milliseconds 150; $b2 = ClientProbe; if ($a.rect.l -eq $b2.rect.l -and $a.rect.t -eq $b2.rect.t) { break } }
 
@@ -345,7 +395,7 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
   foreach ($sx in $probePoints) {
     $sy = $rd.rect.t + 26
     $before = ClientProbe
-    IsoOp "drag:$sx,$sy,$($sx+120),$($sy+80)" "" | Out-Null
+    IsoOpChecked "drag:$sx,$sy,$($sx+120),$($sy+80)" "" "drag" | Out-Null
     $after = ClientProbe
     if (([Math]::Abs($after.rect.l - $before.rect.l) -gt 40) -or ([Math]::Abs($after.rect.t - $before.rect.t) -gt 20)) {
       $dragOk = $true
@@ -364,7 +414,7 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
     $moved = ([Math]::Abs($s.after.l - $s.before.l) -gt 100) -or ([Math]::Abs($s.after.r - $s.before.r) -gt 100) -or ($s.zoomed -eq $true)
     Note "snap_$dir`: before=$($s.before | ConvertTo-Json -Compress) after=$($s.after | ConvertTo-Json -Compress) zoomed=$($s.zoomed) moved=$moved"
     if (-not $moved) { Gap "snap_$dir`: Win+Arrow produced no window move/zoom on the shell-less isolated desktop; DWM snap layouts may require explorer. Recorded as attempted-route evidence." }
-    IsoOp "focus:$pidStr" "" | Out-Null
+    IsoOpChecked "focus:$pidStr" "" "focus" | Out-Null
   }
   } else {
     Gap "W1 caption/drag/snap: route_blocked (no OS input route on non-input desktop)"
@@ -383,15 +433,15 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
     $ime0 = IsoOp "ime-info:$pidStr" "" | ConvertFrom-Json
     Note "ime-info baseline: $($ime0 | ConvertTo-Json -Compress)"
     Check "ime_context_probe" ($null -ne $ime0.imeWnd) "imeWnd=$($ime0.imeWnd) ctx=$($ime0.ctx) open=$($ime0.open) conv=$($ime0.conv) sent=$($ime0.sent) kbdLayout=$($ime0.kbdLayout)"
-    IsoOp "key:vk21" "" 2>$null | Out-Null
-    IsoOp "focus:$pidStr" "" | Out-Null
+    IsoOpChecked "key:vk21" "" "key" 2>$null | Out-Null
+    IsoOpChecked "focus:$pidStr" "" "focus" | Out-Null
     Start-Sleep -Milliseconds 300
     $ime1 = IsoOp "ime-info:$pidStr" "" | ConvertFrom-Json
     Note "ime-info after probe key: $($ime1 | ConvertTo-Json -Compress)"
     Gap "W2 IME composition: SendInput reaches the window but deterministic Japanese composition needs an active IME context bound to the app thread; ime-info open=$($ime0.open) conv=$($ime0.conv) sent=$($ime0.sent). Route attempted and recorded; full composition acceptance remains open."
 
     # real key event smoke: Escape must not kill the app
-    IsoOp "key:escape" "" | Out-Null
+    IsoOpChecked "key:escape" "" "key" | Out-Null
     Start-Sleep -Milliseconds 300
     $pAfter = IsoOp "probe:$pidStr" "" | ConvertFrom-Json
     Check "shortcut_input_accepted" ($pAfter.found -eq $true -and $pAfter.isWindow -eq $true) "window alive after SendInput key events"
@@ -406,8 +456,8 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
   # #1233 review we take READ-ONLY snapshots only — never write or
   # restore. clip-get is a pure read; clip-set exists in the op table
   # for a future dedicated-winsta route but is intentionally unused.
-  $clipIso0 = IsoOp "clip-get:" "" | ConvertFrom-Json
-  Note "isolated-desktop clipboard (read-only): $(if ($clipIso0.empty) {'<empty>'} else {'len=' + $clipIso0.text.Length})"
+  $clipIso0 = IsoOpChecked "clip-get:" "" "clipget"
+  Note "isolated-desktop clipboard (read-only): $(if ($null -eq $clipIso0 -or $clipIso0.empty) {'<empty or unavailable>'} else {'len=' + $clipIso0.text.Length})"
   Gap "app-level clipboard copy/paste: environment-dependent — clipboard is window-station scoped and this desktop shares winsta0 with the user session; CreateWindowStation is denied at medium IL, so no isolated clipboard exists on this host. Non-interference verified by read-only snapshots only."
 } elseif ($probe0j.found) {
   Gap "W2 skipped (-ProbeOnly)"
@@ -418,15 +468,15 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
 # ===========================================================================
 if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
   if ($script:inputRouteOk) {
-    IsoOp "focus:$pidStr" "" | Out-Null
+    IsoOpChecked "focus:$pidStr" "" "focus" | Out-Null
     Start-Sleep -Milliseconds 400
     $pc = ClientProbe
     $cx = [int](($pc.clientOrigin.x + $pc.clientOrigin.x + $pc.client.w) / 2)
     $cy = [int](($pc.clientOrigin.y + $pc.clientOrigin.y + $pc.client.h) / 2)
-    IsoOp "click:$cx,$cy" "" | Out-Null
+    IsoOpChecked "click:$cx,$cy" "" "click" | Out-Null
     Start-Sleep -Milliseconds 500
     $marker = "HOXISO" + [guid]::NewGuid().ToString("N").Substring(0, 8)
-    IsoOp "type:echo $marker\n" "" | Out-Null
+    IsoOpChecked "type:echo $marker\n" "" "type" | Out-Null
     Note "typed 'echo $marker' into focused pane at ($cx,$cy)"
     $paneHit = $false; $paneId = $null; $panesTried = 0
     $pdeadline = (Get-Date).AddSeconds(25)
@@ -471,12 +521,15 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
   Gap "W3 skipped (-ProbeOnly)"
 }
 
-# screenshot evidence (best-effort; PrintWindow on a hidden desktop may fail)
+# screenshot evidence — the shot op result is verified via IsoOpChecked
+# (#1308): an op-level failure is a recorded check failure, not a silent
+# skip. PrintWindow itself may still fail on a hidden desktop; that
+# surfaces as ok=false -> iso_op_shot FAIL.
 if ($probe0j.found -and -not [Iso]::DeadlineFired) {
   $shotDir = Join-Path $env:TEMP ("cpui-iso-shot-" + [guid]::NewGuid().ToString("N"))
   New-Item -ItemType Directory -Path $shotDir -Force | Out-Null
-  $shot = IsoOp "shot:$shotDir\window.png" $pidStr | ConvertFrom-Json
-  if ($shot.ok) {
+  $shot = IsoOpChecked "shot:$shotDir\window.png" $pidStr "shot"
+  if ($null -ne $shot -and $shot.ok) {
     Note "screenshot: $($shot | ConvertTo-Json -Compress)"
     # rendering-content evidence (no input needed): a real painted frame
     # has many distinct colors; a blank/failed surface would not.
@@ -490,7 +543,7 @@ if ($probe0j.found -and -not [Iso]::DeadlineFired) {
       $dc = $distinct.Count; $bmp.Dispose()
       Check "screenshot_rendered" ($dc -gt 30) "distinctColors=$dc size=$($shot.w)x$($shot.h) path=$($shot.path)"
     } catch { Note "screenshot analysis failed: $_" }
-  } else { Note "screenshot unavailable: $($shot.error)" }
+  } else { Note "screenshot unavailable (op failure already recorded as iso_op_shot)" }
 }
 
 # ===========================================================================
@@ -521,10 +574,11 @@ Check "desktop_destroyed" $deskGone "post-close op result=$deskProbeShort"
 
 # fixture session cleanup: restore prior state
 if ($fixtureOwned) {
-  & herdr --session $HerdrSession server stop 2>$null | Out-Null
-  Start-Sleep -Seconds 1
   & herdr session stop $HerdrSession 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) { Note "fixture session stop exit=$LASTEXITCODE" }
+  Start-Sleep -Seconds 1
   & herdr session delete $HerdrSession 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) { Note "fixture session delete exit=$LASTEXITCODE" }
   $stillThere = Test-Path (Join-Path $env:APPDATA "herdr\sessions\$HerdrSession")
   Check "fixture_removed" (-not $stillThere) "session dir removed=$(-not $stillThere)"
 } elseif ($serverStartedByUs -and -not $sessionWasRunning) {
@@ -536,6 +590,7 @@ if ($fixtureOwned) {
 # temp profile removal
 try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch { Note "profile cleanup: $_" }
 Check "profile_removed" (-not (Test-Path $profile)) "profile=$profile"
+$script:teardownDone = $true   # sequential verified teardown completed
 
 # clipboard non-interference: READ-ONLY snapshots only. The shared
 # winsta0 clipboard is never written or restored by this script (per
@@ -548,12 +603,29 @@ $results.non_interference.post_clipboard_len = if ($null -ne $postClip) { $postC
 Check "clipboard_untouched" $clipSame "preLen=$(if($null -ne $preClip){$preClip.Length}else{-1}) postLen=$($results.non_interference.post_clipboard_len) (read-only; no writes issued)"
 if (-not $clipSame) { Gap "clipboard content changed during run; this script issued no writes — app or external actor modified the shared winsta0 clipboard" }
 
-# non-interference: foreground unchanged
+# non-interference: foreground unchanged BY THIS RUN. The app window lives
+# on the private desktop and cannot hold foreground on the input desktop,
+# so only a post-run foreground window owned by the launched pid is real
+# interference; the user or another app switching windows during the run
+# is external activity, recorded as a note rather than a FAIL.
 $postFg = [Iso]::ForegroundInfo() | ConvertFrom-Json
 $results.non_interference.post_foreground = $postFg
 $fgSame = ($preFg.hwnd -eq $postFg.hwnd)
-Check "foreground_unchanged" $fgSame "pre=$($preFg.hwnd) post=$($postFg.hwnd)"
-if (-not $fgSame) { Gap "foreground window changed during run (pre=$($preFg.hwnd) '$($preFg.title)' -> post=$($postFg.hwnd) '$($postFg.title)')" }
+$fgSteal = ($postFg.pid -ne 0 -and [int64]$postFg.pid -eq [int64]$lr.Pid)
+Check "foreground_undisturbed" (-not $fgSteal) "pre=$($preFg.hwnd) post=$($postFg.hwnd) postPid=$($postFg.pid) appPid=$($lr.Pid)"
+if (-not $fgSame) { Note "foreground window changed during run by external actor (pre=$($preFg.hwnd) '$($preFg.title)' -> post=$($postFg.hwnd) '$($postFg.title)' pid=$($postFg.pid)); not attributable to the isolated app" }
+if ($fgSteal) { Gap "foreground window is owned by the launched app pid=$($lr.Pid) — isolated run disturbed the user session" }
+} finally {
+  # A terminating error anywhere above bypasses the sequential verified
+  # teardown — reclaim whatever exists so no desktop/job/profile/session
+  # residue survives (#1308).
+  if (-not $script:teardownDone) {
+    Invoke-EmergencyTeardown
+    foreach ($cn in $script:CleanupNotes) { Note "emergency-cleanup: $cn" }
+    Note "emergency teardown ran (sequential teardown bypassed by terminating error)"
+    Gap "run terminated early; emergency teardown executed — inspect notes for residue"
+  }
+}
 
 $results.non_interference.deadline_fired = [Iso]::DeadlineFired
 $results.ended_utc = (Get-Date).ToUniversalTime().ToString("o")
