@@ -127,6 +127,21 @@
       ] }
     ]
   },
+  "overlay_key_handlers": {
+    "source": "herdr src/client/shell/overlay_input.rs (1221 lines) + copy_mode.rs (856) @2ecf19a9 — per-overlay key routing that never reaches record_binding",
+    "model": "Each ClientShellOverlay variant owns a key handler: ProductAnnouncement/ReleaseNotes (j/k/arrows/pageup/pagedown/home/end scroll, enter/esc dismiss), Navigator (type-to-filter, ctrl+p/n, b=blocked filter, g/G/end jumps), Help (/? search, j/k), ContextMenu/GlobalMenu (arrows+enter), ConfirmClose (y/n), Rename/NewWorkspace/NewTab prompts (text input). Copy mode has its own vim-style key table (covered by #1265).",
+    "rows": [
+      { "overlay": "rename workspace/tab/pane + new workspace/tab prompts", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["RenameDialog.tsx; WorkspaceSidebar confirm dialogs; cpui infra/host.rs dialog+rename_kind state, shell.rs:2395 RenameDialog"] },
+      { "overlay": "confirm close workspace", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["WorkspaceSidebar.tsx:973-998 'Close workspace' dialog; cpui dialog state equivalents"] },
+      { "overlay": "context menu / global menu", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["pane/tab/workspace context menus both legs; arrow+enter navigation is native GUI menu behavior"] },
+      { "overlay": "navigator (type-to-filter jump list)", "cpui_status": "APP_EQUIVALENT_PARTIAL", "electron_status": "APP_EQUIVALENT_PARTIAL", "evidence": ["no dedicated navigator overlay; command palette covers workspace/tab-level jump but not pane-level MRU/filter semantics (mirrors herdr.action.OpenNavigator row)"] },
+      { "overlay": "help overlay (? keybind reference)", "cpui_status": "MISSING", "electron_status": "MISSING", "evidence": ["no in-app help surface; mirrors herdr.action.Help row"] },
+      { "overlay": "product announcement / release notes scrollable overlays", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "evidence": ["herdr-server release UX owned by the TUI client; hoxay has its own update path and no herdr release-notes feed contract"] },
+      { "overlay": "onboarding overlay", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "evidence": ["herdr first-run onboarding; installed config sets onboarding=false and hoxay is a separate client"] },
+      { "overlay": "copy mode key table", "cpui_status": "MISSING_TRACKED", "electron_status": "MISSING_TRACKED", "evidence": ["#1265 — prefix+[ enters copy mode with vim-style scroll/selection keys; no hoxay copy-mode state exists"] },
+      { "overlay": "settings overlay", "cpui_status": "APP_EQUIVALENT", "electron_status": "APP_EQUIVALENT", "evidence": ["SettingsModal.tsx / cpui settings dialog — richer than herdr settings overlay"] }
+    ]
+  },
   "custom_commands": {
     "source": "herdr src/config/keybinds.rs CustomCommandAction (Shell/Pane/Popup/PluginAction) parsed from keys.command[]",
     "installed_config": "~/.config/herdr/config.toml has NO [keys] section — zero custom commands in the audited environment",

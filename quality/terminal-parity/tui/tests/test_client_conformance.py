@@ -92,6 +92,15 @@ class SurfacesConformanceTest(unittest.TestCase):
                 self.assertIn(row["electron_status"], STATUSES)
                 self.assertTrue(row["evidence"])
 
+    def test_overlay_key_handler_rows_are_adjudicated(self):
+        rows = self.surfaces["overlay_key_handlers"]["rows"]
+        self.assertGreaterEqual(len(rows), 8)
+        for row in rows:
+            with self.subTest(overlay=row["overlay"]):
+                self.assertIn(row["cpui_status"], STATUSES)
+                self.assertIn(row["electron_status"], STATUSES)
+                self.assertTrue(row["evidence"])
+
     def test_config_and_custom_command_surfaces_recorded(self):
         self.assertTrue(self.surfaces["custom_commands"]["rows"])
         families = {r["family"] for r in self.surfaces["config_families"]["rows"]}
