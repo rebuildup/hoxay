@@ -41,7 +41,7 @@ import { WorkspaceContextCard } from "../overlays/PaneContextCard.tsx";
 import {
   Columns2,
   Copy,
-  Eraser,
+  EraserIcon,
   Info,
   Maximize2,
   MousePointerClick,
@@ -217,7 +217,7 @@ function PaneSurface({
             void callRpc(machine, "pane.clear", { pane_id: pane.pane_id })
           }
         >
-          <Eraser /> Clear pane
+          <EraserIcon /> Clear pane
         </ContextMenuItem>
         <ContextMenuItem
           destructive
