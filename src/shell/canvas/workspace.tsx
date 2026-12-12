@@ -47,6 +47,7 @@ import {
   Plus,
   RefreshCw,
   Rows2,
+  ScrollText,
   X,
 } from "lucide-react";
 import { Button } from "~/components/ui/actions/button.tsx";
@@ -208,6 +209,23 @@ function PaneSurface({
             transcript/scrollback — instead of drag-selecting the TUI. */}
         <ContextMenuItem onSelect={onCopy}>
           <Copy /> Copy output…
+        </ContextMenuItem>
+        {/* Scrollback editor (issue #1280): herdr opens $EDITOR on a
+            scrollback snapshot as an overlay pane; the RPC carries the
+            pane_id and the server enforces focused-pane targeting. */}
+        <ContextMenuItem
+          onSelect={() => {
+            // The server only opens the editor for the workspace's focused
+            // pane (stale_pane_target otherwise), so focus first when the
+            // right-clicked pane is not already focused.
+            void callRpc(machine, "pane.focus", { pane_id: pane.pane_id })
+              .then(() =>
+                callRpc(machine, "pane.edit_scrollback", { pane_id: pane.pane_id }),
+              )
+              .finally(() => setTimeout(() => focusPaneTerminal(), 0));
+          }}
+        >
+          <ScrollText /> Edit scrollback
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem

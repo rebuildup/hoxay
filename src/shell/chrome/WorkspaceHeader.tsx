@@ -29,6 +29,7 @@ import {
   PlugIcon,
   Rows2,
   ServerIcon,
+  ScrollTextIcon,
   SquarePlayIcon,
   SquareSplitHorizontalIcon,
   SparklesIcon,
@@ -378,6 +379,16 @@ export function WorkspaceHeader() {
                 disabled={!focusedPane}
               >
                 <PencilIcon /> Rename pane
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={paneAct(
+                  () =>
+                    focusedPane &&
+                    void rpc("pane.edit_scrollback", { pane_id: focusedPane.pane_id }),
+                )}
+                disabled={!focusedPane}
+              >
+                <ScrollTextIcon /> Edit scrollback
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => focusedPane && setMessagePane(focusedPane)}

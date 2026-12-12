@@ -1892,6 +1892,20 @@ fn pane_actions_menu(
                         .as_ref()
                         .map(|(pid, _, title)| rename("pane", pid.clone(), title.clone())),
                 );
+                // Edit scrollback (issue #1280) — `pane.edit_scrollback`
+                // opens $EDITOR on a scrollback snapshot as an overlay
+                // pane; the ⋯ menu's target is already the focused pane.
+                item(
+                    ui,
+                    Icon::ScrollText,
+                    "Edit scrollback",
+                    focused.is_some(),
+                    false,
+                    Some(rpc(
+                        "pane.edit_scrollback",
+                        serde_json::json!({"pane_id":fid}),
+                    )),
+                );
                 // Prompt agent…/Send text to pane… — opens the shared
                 // `PaneMessageDialog` via `bridge.message`.
                 let (msg_label, msg_click): (&str, Option<Box<dyn FnOnce()>>) = match &pane_ctx {
@@ -2378,6 +2392,27 @@ fn pane_context_menu(
                     let (m2, p2) = (m.clone(), pid.clone());
                     Some(Box::new(move || {
                         *cp.borrow_mut() = Some((m2, p2));
+                    }))
+                });
+                // Edit scrollback (issue #1280) — the server only opens
+                // the editor for the workspace's focused pane
+                // (`stale_pane_target` otherwise), and this menu acts on
+                // the clicked pane, so focus it first. Bridge frames go
+                // out in order, matching the TS leg's focus-then-edit
+                // chain.
+                item(ui, Some(Icon::ScrollText), "Edit scrollback", false, {
+                    let (m2, p2) = (m.clone(), pid.clone());
+                    Some(Box::new(move || {
+                        let _ = bridge.rpc(
+                            &m2,
+                            "pane.focus",
+                            serde_json::json!({"pane_id": p2}),
+                        );
+                        let _ = bridge.rpc(
+                            &m2,
+                            "pane.edit_scrollback",
+                            serde_json::json!({"pane_id": p2}),
+                        );
                     }))
                 });
                 ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {

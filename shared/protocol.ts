@@ -621,6 +621,7 @@ export const RPC_METHODS = [
   "pane.swap",
   "pane.scroll",
   "pane.clear",
+  "pane.edit_scrollback",
   "layout.set_split_ratio",
   "pane.send_text",
   "pane.send_input",

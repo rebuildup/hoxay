@@ -27,7 +27,7 @@ use serde_json::{Map, Number, Value};
 
 /// Mirror of `RPC_METHODS` in shared/protocol.ts — order and membership
 /// are part of the contract.
-pub const RPC_METHODS: [&str; 39] = [
+pub const RPC_METHODS: [&str; 40] = [
     "session.snapshot",
     "workspace.create",
     "workspace.focus",
@@ -49,6 +49,7 @@ pub const RPC_METHODS: [&str; 39] = [
     "pane.swap",
     "pane.scroll",
     "pane.clear",
+    "pane.edit_scrollback",
     "layout.set_split_ratio",
     "pane.send_text",
     "pane.send_input",
