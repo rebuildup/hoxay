@@ -86,6 +86,16 @@ describe("classifyVerdict", () => {
     expect(reasons[0]).toContain("diagnostic only");
   });
 
+  test("Electron-leg evidence remains usable as diagnostic alongside Pen evidence", () => {
+    const i = input();
+    i.evidence.push(
+      { region: "sidebar", axis: "geometry", method: "compare-shell", basis: "electron", result: "mismatch", detail: "expected divergence" },
+      { region: "canvas", axis: "image", method: "compare-shell", basis: "electron", result: "match" },
+    );
+    const { verdict } = classifyVerdict(i);
+    expect(verdict).toBe("accept");
+  });
+
   test("Electron evidence does not satisfy a region even alongside Pen evidence", () => {
     const i = input();
     // canvas/image has only electron evidence -> missing, not accepted
