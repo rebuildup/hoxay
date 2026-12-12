@@ -266,12 +266,14 @@ mod tests {
         for expected in [
             "app.palette",
             "app.help",
-            "app.sidebar",
             "pane.focus_direction",
             "pane.find",
         ] {
             assert!(ids.contains(&expected), "missing {expected}");
         }
+        // macOS-only bindings resolve to an empty `other` hint and are
+        // skipped by help_rows off-macOS — assert the gate, not presence.
+        assert_eq!(ids.contains(&"app.sidebar"), shortcuts::is_mac());
         // Not dispatched on this leg -> never advertised.
         assert!(!ids.contains(&"app.right_panel"));
         assert!(!ids.contains(&"settings.search"));
