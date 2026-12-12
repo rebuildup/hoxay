@@ -97,6 +97,54 @@
       "width": 540,
       "height": 900,
       "file": "JoPwB.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "nhwoS",
+      "name": "Workspace row · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/nhwoS.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "hNwFL",
+      "name": "Device row · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/hNwFL.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "d8olD",
+      "name": "Terminal tab · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/d8olD.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "CyyNH",
+      "name": "Terminal pane · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/CyyNH.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "FO9PY",
+      "name": "Agent row · Hover details",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/FO9PY.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "hg349",
+      "name": "Device add · Hover tooltip",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/hg349.webp"
     }
   ]
 }

@@ -19,9 +19,22 @@
 | 11 · Sidebar collapsed, thread details — dark | [aP21x](../evidence/1303/aP21x.webp) | Remaining navigation and details dock |
 | Source Control · Clean | [JoPwB](../evidence/1303/JoPwB.webp) | Empty-state copy, change count and commit affordance |
 
+## Hover and context-menu states
+
+`Shell · Hover & Context Overlays` on `Components` contains the menu and hover-card masters. Secondary click or the context-menu key opens an action menu; hover or keyboard focus reveals information. The six additional `Pages` frames show these states separately, not simultaneous overlays.
+
+| State | WebP | What to inspect |
+| --- | --- | --- |
+| Workspace row · Context menu | [nhwoS](../evidence/1303/overlays/nhwoS.webp) | Row anchor, rename highlight, ID copy, destructive close |
+| Device row · Context menu | [hNwFL](../evidence/1303/overlays/hNwFL.webp) | Light-theme contrast and machine-scoped actions |
+| Terminal tab · Context menu | [d8olD](../evidence/1303/overlays/d8olD.webp) | Disabled focus and move-left actions on the first selected tab |
+| Terminal pane · Context menu | [CyyNH](../evidence/1303/overlays/CyyNH.webp) | Pane-local split, zoom, details, copy, and close |
+| Agent row · Hover details | [FO9PY](../evidence/1303/overlays/FO9PY.webp) | Read-only details beside the originating agent row |
+| Device add · Hover tooltip | [hg349](../evidence/1303/overlays/hg349.webp) | Device-specific label under the add control |
+
 ## Re-export and evaluate
 
-Open the `.pen` file in Pen. Export the 11 top-level frames on `Pages` and the `Source Control · Clean` frame on `Clean Source Control Verification` individually as PNG at 1× into `docs/design/evidence/1303/`, using the frame IDs above as filenames. Convert each PNG with `cwebp -lossless input.png -o output.webp`, using the relative output paths in `manifest.json`. Keep PNGs local and commit the updated WebPs and manifest with any change that affects the renders.
+Open the `.pen` file in Pen. Export each of the 18 frames listed in the [manifest](../evidence/1303/manifest.json) individually as PNG at 1×, using the frame ID as the filename. Convert each PNG with `cwebp -lossless input.png -o output.webp`, using the manifest's relative output paths. Keep PNGs local and commit the updated WebPs and manifest with any change that affects the renders.
 
 Review each frame at 1× alongside the matching T3 primitive/token reference and, for shell behavior and layout, the canonical Electron state described by the [shell inventory](../cpui/shell-inventory.md). Match platform, window size, theme, and fixture state where applicable. Record the frame ID, compared commit(s), expected vs. observed discrepancy, and verdict (`pass`, `deviation`, or `not checked`) in the review PR. The initial `JoPwB` export shows a `100` change count and prominent commit action next to `No changes`; verify both against the clean-state contract rather than treating the image as the expected result.
 

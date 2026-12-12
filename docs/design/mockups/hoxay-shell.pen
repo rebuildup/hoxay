@@ -2017,6 +2017,992 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "nhwoS",
+          "x": 0,
+          "y": 1268,
+          "name": "Workspace row · Context menu",
+          "theme": {
+            "mode": "dark"
+          },
+          "width": 1440,
+          "height": 924,
+          "fill": "$desktop",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "id": "x7ez1X",
+              "type": "ref",
+              "ref": "IAByr",
+              "name": "System Menu Bar",
+              "width": "fill_container",
+              "variant": {
+                "open": "none"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "BlR0k",
+              "name": "Window",
+              "width": 1440,
+              "height": 900,
+              "fill": "$bg",
+              "cornerRadius": 10,
+              "clip": true,
+              "children": [
+                {
+                  "id": "rbfDJ",
+                  "type": "ref",
+                  "ref": "g9rctj",
+                  "name": "Sidebar",
+                  "width": 256,
+                  "height": "fill_container"
+                },
+                {
+                  "type": "frame",
+                  "id": "hwV7H",
+                  "name": "Main",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$sidebar-bg",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "id": "SuCjt",
+                      "type": "ref",
+                      "ref": "QNJRq",
+                      "name": "Workspace Header",
+                      "width": "fill_container",
+                      "height": 52,
+                      "descendants": {
+                        "TdUiN/CMzVu": {
+                          "content": "Local"
+                        },
+                        "TdUiN/CrGzl": {
+                          "content": "ui-a"
+                        },
+                        "E83g7m/d8f9z": {
+                          "variant": {
+                            "kind": "agent",
+                            "panes": "triple"
+                          }
+                        },
+                        "E83g7m/d8f9z/KgiwP": {
+                          "variant": {
+                            "size": "sm",
+                            "status": "working"
+                          }
+                        },
+                        "E83g7m/Rr28o": {
+                          "content": "dev"
+                        },
+                        "bOblU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "bOblU/bDyAJ": {
+                          "content": "tests"
+                        },
+                        "CigDU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "CigDU/bDyAJ": {
+                          "content": "git"
+                        },
+                        "e1dBVf/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "e1dBVf/bDyAJ": {
+                          "content": "shell"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Ab67V",
+                      "name": "Canvas",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": "$sidebar-bg",
+                      "children": [
+                        {
+                          "id": "tOt0Z",
+                          "type": "ref",
+                          "ref": "VkInI",
+                          "name": "Pane Grid",
+                          "width": "fill_container",
+                          "height": "fill_container",
+                          "variant": {
+                            "layout": "three"
+                          },
+                          "descendants": {
+                            "aszdI": {
+                              "width": 696
+                            },
+                            "aszdI/DJIio": {
+                              "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
+                            },
+                            "BlcOG/d1kimP": {
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                            },
+                            "DmH9Q/d1kimP": {
+                              "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "t2XJN",
+              "type": "ref",
+              "ref": "Sno6l",
+              "name": "Context menu",
+              "x": 76,
+              "y": 170,
+              "layoutPosition": "absolute"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "hNwFL",
+          "x": 1560,
+          "y": 1268,
+          "name": "Device row · Context menu",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1440,
+          "height": 924,
+          "fill": "$desktop",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "id": "p1NShu",
+              "type": "ref",
+              "ref": "IAByr",
+              "name": "System Menu Bar",
+              "width": "fill_container",
+              "variant": {
+                "open": "none"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "FELCL",
+              "name": "Window",
+              "width": 1440,
+              "height": 900,
+              "fill": "$bg",
+              "cornerRadius": 10,
+              "clip": true,
+              "children": [
+                {
+                  "id": "dszeP",
+                  "type": "ref",
+                  "ref": "pQi4d",
+                  "name": "Sidebar",
+                  "width": 296,
+                  "height": "fill_container",
+                  "descendants": {
+                    "uenwy/eLFFC/hvqwn": {
+                      "enabled": false
+                    },
+                    "uenwy/eLFFC/QMIAs": {
+                      "enabled": false
+                    },
+                    "uenwy/ibvDk/zzpny": {
+                      "width": 144
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "XcHx8",
+                  "name": "Main",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$sidebar-bg",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "id": "nfvQ7",
+                      "type": "ref",
+                      "ref": "QNJRq",
+                      "name": "Workspace Header",
+                      "width": "fill_container",
+                      "height": 52,
+                      "padding": [
+                        0,
+                        "$pane-grid-inset"
+                      ],
+                      "descendants": {
+                        "TdUiN/CMzVu": {
+                          "content": "Lab"
+                        },
+                        "TdUiN/CrGzl": {
+                          "content": "herdr"
+                        },
+                        "E83g7m/d8f9z": {
+                          "variant": {
+                            "kind": "agent",
+                            "panes": "double"
+                          }
+                        },
+                        "E83g7m/d8f9z/vjoWd": {
+                          "variant": {
+                            "size": "sm",
+                            "status": "done"
+                          }
+                        },
+                        "E83g7m/Rr28o": {
+                          "content": "herdr"
+                        },
+                        "bOblU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "bOblU/bDyAJ": {
+                          "content": "build"
+                        },
+                        "CigDU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "CigDU/bDyAJ": {
+                          "content": "logs"
+                        },
+                        "e1dBVf": {
+                          "enabled": false
+                        },
+                        "e1dBVf/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "e1dBVf/bDyAJ": {
+                          "content": "shell"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "fwpFu",
+                      "name": "Canvas",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": "$sidebar-bg",
+                      "children": [
+                        {
+                          "id": "AY5qO",
+                          "type": "ref",
+                          "ref": "VkInI",
+                          "name": "Pane Grid",
+                          "width": "fill_container",
+                          "height": "fill_container",
+                          "variant": {
+                            "layout": "zoomed"
+                          },
+                          "descendants": {
+                            "FQur1/DJIio": {
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/home/lab/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "Y9S8vQ",
+              "type": "ref",
+              "ref": "HC7QF",
+              "name": "Context menu",
+              "x": 289,
+              "y": 344,
+              "layoutPosition": "absolute"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "d8olD",
+          "x": 3120,
+          "y": 1268,
+          "name": "Terminal tab · Context menu",
+          "theme": {
+            "mode": "dark"
+          },
+          "width": 1440,
+          "height": 924,
+          "fill": "$desktop",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "id": "ija4D",
+              "type": "ref",
+              "ref": "IAByr",
+              "name": "System Menu Bar",
+              "width": "fill_container",
+              "variant": {
+                "open": "none"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "gso7Y",
+              "name": "Window",
+              "width": 1440,
+              "height": 900,
+              "fill": "$bg",
+              "cornerRadius": 10,
+              "clip": true,
+              "children": [
+                {
+                  "id": "fWymu",
+                  "type": "ref",
+                  "ref": "g9rctj",
+                  "name": "Sidebar",
+                  "width": 256,
+                  "height": "fill_container"
+                },
+                {
+                  "type": "frame",
+                  "id": "WD2ba",
+                  "name": "Main",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$sidebar-bg",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "id": "eiyn6",
+                      "type": "ref",
+                      "ref": "QNJRq",
+                      "name": "Workspace Header",
+                      "width": "fill_container",
+                      "height": 52,
+                      "descendants": {
+                        "TdUiN/CMzVu": {
+                          "content": "Local"
+                        },
+                        "TdUiN/CrGzl": {
+                          "content": "ui-a"
+                        },
+                        "E83g7m/d8f9z": {
+                          "variant": {
+                            "kind": "agent",
+                            "panes": "triple"
+                          }
+                        },
+                        "E83g7m/d8f9z/KgiwP": {
+                          "variant": {
+                            "size": "sm",
+                            "status": "working"
+                          }
+                        },
+                        "E83g7m/Rr28o": {
+                          "content": "dev"
+                        },
+                        "bOblU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "bOblU/bDyAJ": {
+                          "content": "tests"
+                        },
+                        "CigDU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "CigDU/bDyAJ": {
+                          "content": "git"
+                        },
+                        "e1dBVf/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "e1dBVf/bDyAJ": {
+                          "content": "shell"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "gbhrc",
+                      "name": "Canvas",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": "$sidebar-bg",
+                      "children": [
+                        {
+                          "id": "Su2y4",
+                          "type": "ref",
+                          "ref": "VkInI",
+                          "name": "Pane Grid",
+                          "width": "fill_container",
+                          "height": "fill_container",
+                          "variant": {
+                            "layout": "three"
+                          },
+                          "descendants": {
+                            "aszdI": {
+                              "width": 696
+                            },
+                            "aszdI/DJIio": {
+                              "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
+                            },
+                            "BlcOG/d1kimP": {
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                            },
+                            "DmH9Q/d1kimP": {
+                              "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "x9lDb",
+              "type": "ref",
+              "ref": "mN2PG",
+              "name": "Context menu",
+              "x": 383,
+              "y": 67,
+              "layoutPosition": "absolute"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "CyyNH",
+          "x": 0,
+          "y": 2312,
+          "name": "Terminal pane · Context menu",
+          "theme": {
+            "mode": "dark"
+          },
+          "width": 1440,
+          "height": 924,
+          "fill": "$desktop",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "id": "sFbxf",
+              "type": "ref",
+              "ref": "IAByr",
+              "name": "System Menu Bar",
+              "width": "fill_container",
+              "variant": {
+                "open": "none"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "IRbwu",
+              "name": "Window",
+              "width": 1440,
+              "height": 900,
+              "fill": "$bg",
+              "cornerRadius": 10,
+              "clip": true,
+              "children": [
+                {
+                  "id": "FLWZ2",
+                  "type": "ref",
+                  "ref": "g9rctj",
+                  "name": "Sidebar",
+                  "width": 256,
+                  "height": "fill_container"
+                },
+                {
+                  "type": "frame",
+                  "id": "lyNre",
+                  "name": "Main",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$sidebar-bg",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "id": "J4Kqpy",
+                      "type": "ref",
+                      "ref": "QNJRq",
+                      "name": "Workspace Header",
+                      "width": "fill_container",
+                      "height": 52,
+                      "descendants": {
+                        "TdUiN/CMzVu": {
+                          "content": "Local"
+                        },
+                        "TdUiN/CrGzl": {
+                          "content": "ui-a"
+                        },
+                        "E83g7m/d8f9z": {
+                          "variant": {
+                            "kind": "agent",
+                            "panes": "triple"
+                          }
+                        },
+                        "E83g7m/d8f9z/KgiwP": {
+                          "variant": {
+                            "size": "sm",
+                            "status": "working"
+                          }
+                        },
+                        "E83g7m/Rr28o": {
+                          "content": "dev"
+                        },
+                        "bOblU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "bOblU/bDyAJ": {
+                          "content": "tests"
+                        },
+                        "CigDU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "CigDU/bDyAJ": {
+                          "content": "git"
+                        },
+                        "e1dBVf/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "e1dBVf/bDyAJ": {
+                          "content": "shell"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "o3GF5Q",
+                      "name": "Canvas",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": "$sidebar-bg",
+                      "children": [
+                        {
+                          "id": "sv24f",
+                          "type": "ref",
+                          "ref": "VkInI",
+                          "name": "Pane Grid",
+                          "width": "fill_container",
+                          "height": "fill_container",
+                          "variant": {
+                            "layout": "three"
+                          },
+                          "descendants": {
+                            "aszdI": {
+                              "width": 696
+                            },
+                            "aszdI/DJIio": {
+                              "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
+                            },
+                            "BlcOG/d1kimP": {
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                            },
+                            "DmH9Q/d1kimP": {
+                              "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "uFYEd",
+              "type": "ref",
+              "ref": "ijNkL",
+              "name": "Context menu",
+              "x": 977,
+              "y": 134,
+              "layoutPosition": "absolute"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "FO9PY",
+          "x": 1560,
+          "y": 2312,
+          "name": "Agent row · Hover details",
+          "theme": {
+            "mode": "dark"
+          },
+          "width": 1440,
+          "height": 924,
+          "fill": "$desktop",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "id": "bBIlp",
+              "type": "ref",
+              "ref": "IAByr",
+              "name": "System Menu Bar",
+              "width": "fill_container",
+              "variant": {
+                "open": "none"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "cXohB",
+              "name": "Window",
+              "width": 1440,
+              "height": 900,
+              "fill": "$bg",
+              "cornerRadius": 10,
+              "clip": true,
+              "children": [
+                {
+                  "id": "fzAUT",
+                  "type": "ref",
+                  "ref": "g9rctj",
+                  "name": "Sidebar",
+                  "width": 256,
+                  "height": "fill_container",
+                  "descendants": {
+                    "ZbYJS/obinv": {
+                      "fill": "$row-hover"
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "A2FaL",
+                  "name": "Main",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$sidebar-bg",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "id": "QJQHO",
+                      "type": "ref",
+                      "ref": "QNJRq",
+                      "name": "Workspace Header",
+                      "width": "fill_container",
+                      "height": 52,
+                      "descendants": {
+                        "TdUiN/CMzVu": {
+                          "content": "Local"
+                        },
+                        "TdUiN/CrGzl": {
+                          "content": "ui-a"
+                        },
+                        "E83g7m/d8f9z": {
+                          "variant": {
+                            "kind": "agent",
+                            "panes": "triple"
+                          }
+                        },
+                        "E83g7m/d8f9z/KgiwP": {
+                          "variant": {
+                            "size": "sm",
+                            "status": "working"
+                          }
+                        },
+                        "E83g7m/Rr28o": {
+                          "content": "dev"
+                        },
+                        "bOblU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "bOblU/bDyAJ": {
+                          "content": "tests"
+                        },
+                        "CigDU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "CigDU/bDyAJ": {
+                          "content": "git"
+                        },
+                        "e1dBVf/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "e1dBVf/bDyAJ": {
+                          "content": "shell"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "x2r7ka",
+                      "name": "Canvas",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": "$sidebar-bg",
+                      "children": [
+                        {
+                          "id": "veJQU",
+                          "type": "ref",
+                          "ref": "VkInI",
+                          "name": "Pane Grid",
+                          "width": "fill_container",
+                          "height": "fill_container",
+                          "variant": {
+                            "layout": "three"
+                          },
+                          "descendants": {
+                            "aszdI": {
+                              "width": 696
+                            },
+                            "aszdI/DJIio": {
+                              "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
+                            },
+                            "BlcOG/d1kimP": {
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                            },
+                            "DmH9Q/d1kimP": {
+                              "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "Z8SCA",
+              "type": "ref",
+              "ref": "sokjy",
+              "name": "Hover details",
+              "x": 256,
+              "y": 703,
+              "layoutPosition": "absolute"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "hg349",
+          "x": 3120,
+          "y": 2312,
+          "name": "Device add · Hover tooltip",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1440,
+          "height": 924,
+          "fill": "$desktop",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "id": "mz9qo",
+              "type": "ref",
+              "ref": "IAByr",
+              "name": "System Menu Bar",
+              "width": "fill_container",
+              "variant": {
+                "open": "none"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "TDelC",
+              "name": "Window",
+              "width": 1440,
+              "height": 900,
+              "fill": "$bg",
+              "cornerRadius": 10,
+              "clip": true,
+              "children": [
+                {
+                  "id": "od8zU",
+                  "type": "ref",
+                  "ref": "pQi4d",
+                  "name": "Sidebar",
+                  "width": 296,
+                  "height": "fill_container",
+                  "descendants": {
+                    "Z8diwo/kn0Kx": {
+                      "fill": "$sidebar-fg"
+                    },
+                    "uenwy/eLFFC/hvqwn": {
+                      "enabled": false
+                    },
+                    "uenwy/eLFFC/QMIAs": {
+                      "enabled": false
+                    },
+                    "uenwy/ibvDk/zzpny": {
+                      "width": 144
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "UNjMa",
+                  "name": "Main",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$sidebar-bg",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "id": "WMd7E",
+                      "type": "ref",
+                      "ref": "QNJRq",
+                      "name": "Workspace Header",
+                      "width": "fill_container",
+                      "height": 52,
+                      "padding": [
+                        0,
+                        "$pane-grid-inset"
+                      ],
+                      "descendants": {
+                        "TdUiN/CMzVu": {
+                          "content": "Lab"
+                        },
+                        "TdUiN/CrGzl": {
+                          "content": "herdr"
+                        },
+                        "E83g7m/d8f9z": {
+                          "variant": {
+                            "kind": "agent",
+                            "panes": "double"
+                          }
+                        },
+                        "E83g7m/d8f9z/vjoWd": {
+                          "variant": {
+                            "size": "sm",
+                            "status": "done"
+                          }
+                        },
+                        "E83g7m/Rr28o": {
+                          "content": "herdr"
+                        },
+                        "bOblU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "bOblU/bDyAJ": {
+                          "content": "build"
+                        },
+                        "CigDU/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "CigDU/bDyAJ": {
+                          "content": "logs"
+                        },
+                        "e1dBVf": {
+                          "enabled": false
+                        },
+                        "e1dBVf/Kghw4": {
+                          "variant": {
+                            "kind": "terminal",
+                            "panes": "single"
+                          }
+                        },
+                        "e1dBVf/bDyAJ": {
+                          "content": "shell"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "fFThN",
+                      "name": "Canvas",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": "$sidebar-bg",
+                      "children": [
+                        {
+                          "id": "meQo1",
+                          "type": "ref",
+                          "ref": "VkInI",
+                          "name": "Pane Grid",
+                          "width": "fill_container",
+                          "height": "fill_container",
+                          "variant": {
+                            "layout": "zoomed"
+                          },
+                          "descendants": {
+                            "FQur1/DJIio": {
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/home/lab/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "L6HLa",
+              "type": "ref",
+              "ref": "caKhI",
+              "name": "Hover tooltip",
+              "x": 184,
+              "y": 367,
+              "layoutPosition": "absolute"
+            }
+          ]
         }
       ]
     },
@@ -33045,6 +34031,912 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "Mu8wz",
+          "x": 5960,
+          "y": 0,
+          "name": "Shell · Hover & Context Overlays",
+          "theme": {
+            "mode": "dark"
+          },
+          "width": 1180,
+          "height": 472,
+          "fill": "$sidebar-bg",
+          "layout": "vertical",
+          "gap": 16,
+          "padding": 24,
+          "children": [
+            {
+              "type": "text",
+              "id": "JCBb8",
+              "name": "Library Title",
+              "fill": "$fg",
+              "fontFamily": "$font-ui",
+              "fontSize": 22,
+              "fontWeight": "600",
+              "content": "Hover & context overlays"
+            },
+            {
+              "type": "text",
+              "id": "MIf4x",
+              "name": "Activation Guide",
+              "fill": "$muted-fg",
+              "fontFamily": "$font-ui",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "content": "Hover or keyboard focus shows details; secondary click or the context-menu key opens actions."
+            },
+            {
+              "type": "variants",
+              "id": "NVin4",
+              "name": "Context Menu Item",
+              "gap": 12,
+              "reusable": {
+                "state": [
+                  "rest",
+                  "highlighted",
+                  "disabled",
+                  "destructive"
+                ]
+              },
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "TeGfa",
+                  "name": "Context Menu Item · rest",
+                  "width": 180,
+                  "height": 28,
+                  "fill": "$bg-clear",
+                  "cornerRadius": 4,
+                  "reusable": {
+                    "state": "rest"
+                  },
+                  "gap": 8,
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "U5h80",
+                      "name": "Action Icon",
+                      "width": 16,
+                      "height": 16,
+                      "library": "lucide",
+                      "icon": "mouse-pointer-click",
+                      "fill": "$muted-fg"
+                    },
+                    {
+                      "type": "text",
+                      "id": "l7YLpV",
+                      "name": "Action Label",
+                      "fill": "$fg",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "content": "Focus"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "DjB75",
+                  "name": "Context Menu Item · highlighted",
+                  "width": 180,
+                  "height": 28,
+                  "fill": "$accent",
+                  "cornerRadius": 4,
+                  "reusable": {
+                    "state": "highlighted"
+                  },
+                  "gap": 8,
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "u4STdD",
+                      "name": "Action Icon",
+                      "width": 16,
+                      "height": 16,
+                      "library": "lucide",
+                      "icon": "mouse-pointer-click",
+                      "fill": "$muted-fg"
+                    },
+                    {
+                      "type": "text",
+                      "id": "iFLcO",
+                      "name": "Action Label",
+                      "fill": "$fg",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "content": "Focus"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "j0rqH",
+                  "name": "Context Menu Item · disabled",
+                  "opacity": 0.64,
+                  "width": 180,
+                  "height": 28,
+                  "fill": "$bg-clear",
+                  "cornerRadius": 4,
+                  "reusable": {
+                    "state": "disabled"
+                  },
+                  "gap": 8,
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "uqf65",
+                      "name": "Action Icon",
+                      "width": 16,
+                      "height": 16,
+                      "library": "lucide",
+                      "icon": "mouse-pointer-click",
+                      "fill": "$muted-fg"
+                    },
+                    {
+                      "type": "text",
+                      "id": "X4Wjpo",
+                      "name": "Action Label",
+                      "fill": "$fg",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "content": "Focus"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "o22bB",
+                  "name": "Context Menu Item · destructive",
+                  "width": 180,
+                  "height": 28,
+                  "fill": "$bg-clear",
+                  "cornerRadius": 4,
+                  "reusable": {
+                    "state": "destructive"
+                  },
+                  "gap": 8,
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "nsfpE",
+                      "name": "Action Icon",
+                      "width": 16,
+                      "height": 16,
+                      "library": "lucide",
+                      "icon": "x",
+                      "fill": "$error-fg"
+                    },
+                    {
+                      "type": "text",
+                      "id": "moT5T",
+                      "name": "Action Label",
+                      "fill": "$error-fg",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "content": "Close"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "KJfd4",
+              "name": "Context Menu Masters",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "HC7QF",
+                  "name": "Machine Context Menu",
+                  "width": 216,
+                  "effect": [
+                    {
+                      "type": "background_blur",
+                      "radius": 16
+                    },
+                    {
+                      "type": "shadow",
+                      "shadowType": "outer",
+                      "color": "$overlay-shadow",
+                      "offset": {
+                        "x": 0,
+                        "y": 8
+                      },
+                      "blur": 24
+                    }
+                  ],
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$glass",
+                  "cornerRadius": 8,
+                  "reusable": true,
+                  "layout": "vertical",
+                  "padding": 4,
+                  "children": [
+                    {
+                      "id": "aPSAx",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Disconnect",
+                      "variant": {
+                        "state": "highlighted"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "u4STdD": {
+                          "icon": "unplug"
+                        },
+                        "iFLcO": {
+                          "content": "Disconnect"
+                        }
+                      }
+                    },
+                    {
+                      "id": "e6DOQA",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "New workspace here",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "square-pen"
+                        },
+                        "l7YLpV": {
+                          "content": "New workspace here"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Sno6l",
+                  "name": "Workspace Context Menu",
+                  "width": 216,
+                  "effect": [
+                    {
+                      "type": "background_blur",
+                      "radius": 16
+                    },
+                    {
+                      "type": "shadow",
+                      "shadowType": "outer",
+                      "color": "$overlay-shadow",
+                      "offset": {
+                        "x": 0,
+                        "y": 8
+                      },
+                      "blur": 24
+                    }
+                  ],
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$glass",
+                  "cornerRadius": 8,
+                  "reusable": true,
+                  "layout": "vertical",
+                  "padding": 4,
+                  "children": [
+                    {
+                      "id": "M0yEeo",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Focus",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "mouse-pointer-click"
+                        },
+                        "l7YLpV": {
+                          "content": "Focus"
+                        }
+                      }
+                    },
+                    {
+                      "id": "DwBUs",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Rename…",
+                      "variant": {
+                        "state": "highlighted"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "u4STdD": {
+                          "icon": "pencil"
+                        },
+                        "iFLcO": {
+                          "content": "Rename…"
+                        }
+                      }
+                    },
+                    {
+                      "id": "iciQD",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "New workspace here",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "square-pen"
+                        },
+                        "l7YLpV": {
+                          "content": "New workspace here"
+                        }
+                      }
+                    },
+                    {
+                      "id": "fhEf3",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Copy workspace ID",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "copy"
+                        },
+                        "l7YLpV": {
+                          "content": "Copy workspace ID"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "OfaMs",
+                      "name": "Separator Spacing",
+                      "width": "fill_container",
+                      "padding": [
+                        4,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "Cnftp",
+                          "name": "Menu Separator",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$border"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "SBxQc",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Close",
+                      "variant": {
+                        "state": "destructive"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "nsfpE": {
+                          "icon": "x"
+                        },
+                        "moT5T": {
+                          "content": "Close"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "mN2PG",
+                  "name": "Tab Context Menu",
+                  "width": 216,
+                  "effect": [
+                    {
+                      "type": "background_blur",
+                      "radius": 16
+                    },
+                    {
+                      "type": "shadow",
+                      "shadowType": "outer",
+                      "color": "$overlay-shadow",
+                      "offset": {
+                        "x": 0,
+                        "y": 8
+                      },
+                      "blur": 24
+                    }
+                  ],
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$glass",
+                  "cornerRadius": 8,
+                  "reusable": true,
+                  "layout": "vertical",
+                  "padding": 4,
+                  "children": [
+                    {
+                      "id": "Lj3Wj",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Focus tab",
+                      "variant": {
+                        "state": "disabled"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "uqf65": {
+                          "icon": "mouse-pointer-click"
+                        },
+                        "X4Wjpo": {
+                          "content": "Focus tab"
+                        }
+                      }
+                    },
+                    {
+                      "id": "b55zV",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Rename…",
+                      "variant": {
+                        "state": "highlighted"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "u4STdD": {
+                          "icon": "pencil"
+                        },
+                        "iFLcO": {
+                          "content": "Rename…"
+                        }
+                      }
+                    },
+                    {
+                      "id": "BekwX",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Move left",
+                      "variant": {
+                        "state": "disabled"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "uqf65": {
+                          "icon": "chevron-left"
+                        },
+                        "X4Wjpo": {
+                          "content": "Move left"
+                        }
+                      }
+                    },
+                    {
+                      "id": "YtWkt",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Move right",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "chevron-right"
+                        },
+                        "l7YLpV": {
+                          "content": "Move right"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "R2OTch",
+                      "name": "Separator Spacing",
+                      "width": "fill_container",
+                      "padding": [
+                        4,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "w5tGC",
+                          "name": "Menu Separator",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$border"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "spEMt",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Close tab",
+                      "variant": {
+                        "state": "destructive"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "nsfpE": {
+                          "icon": "x"
+                        },
+                        "moT5T": {
+                          "content": "Close tab"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ijNkL",
+                  "name": "Pane Context Menu",
+                  "width": 216,
+                  "effect": [
+                    {
+                      "type": "background_blur",
+                      "radius": 16
+                    },
+                    {
+                      "type": "shadow",
+                      "shadowType": "outer",
+                      "color": "$overlay-shadow",
+                      "offset": {
+                        "x": 0,
+                        "y": 8
+                      },
+                      "blur": 24
+                    }
+                  ],
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$glass",
+                  "cornerRadius": 8,
+                  "reusable": true,
+                  "layout": "vertical",
+                  "padding": 4,
+                  "children": [
+                    {
+                      "id": "KZDDp",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Focus",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "mouse-pointer-click"
+                        },
+                        "l7YLpV": {
+                          "content": "Focus"
+                        }
+                      }
+                    },
+                    {
+                      "id": "h4OkW",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Split right",
+                      "variant": {
+                        "state": "highlighted"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "u4STdD": {
+                          "icon": "columns-2"
+                        },
+                        "iFLcO": {
+                          "content": "Split right"
+                        }
+                      }
+                    },
+                    {
+                      "id": "jvHbx",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Split down",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "rows-2"
+                        },
+                        "l7YLpV": {
+                          "content": "Split down"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "bTZUM",
+                      "name": "Separator Spacing",
+                      "width": "fill_container",
+                      "padding": [
+                        4,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "drqzV",
+                          "name": "Menu Separator",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$border"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "IJq1r",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Zoom",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "maximize-2"
+                        },
+                        "l7YLpV": {
+                          "content": "Zoom"
+                        }
+                      }
+                    },
+                    {
+                      "id": "rxICD",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Details…",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "info"
+                        },
+                        "l7YLpV": {
+                          "content": "Details…"
+                        }
+                      }
+                    },
+                    {
+                      "id": "kjhgh",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Copy output…",
+                      "variant": {
+                        "state": "rest"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "U5h80": {
+                          "icon": "copy"
+                        },
+                        "l7YLpV": {
+                          "content": "Copy output…"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "CAQda",
+                      "name": "Separator Spacing",
+                      "width": "fill_container",
+                      "padding": [
+                        4,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "bGr5v",
+                          "name": "Menu Separator",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$border"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "ivJSq",
+                      "type": "ref",
+                      "ref": "NVin4",
+                      "name": "Close pane",
+                      "variant": {
+                        "state": "destructive"
+                      },
+                      "width": "fill_container",
+                      "descendants": {
+                        "nsfpE": {
+                          "icon": "x"
+                        },
+                        "moT5T": {
+                          "content": "Close pane"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "sokjy",
+                  "name": "Agent Hover Card",
+                  "width": 238,
+                  "effect": [
+                    {
+                      "type": "background_blur",
+                      "radius": 16
+                    },
+                    {
+                      "type": "shadow",
+                      "shadowType": "outer",
+                      "color": "$overlay-shadow",
+                      "offset": {
+                        "x": 0,
+                        "y": 8
+                      },
+                      "blur": 24
+                    }
+                  ],
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$glass",
+                  "cornerRadius": 8,
+                  "reusable": true,
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": 12,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Z0FkDO",
+                      "name": "Pane Title",
+                      "fill": "$fg",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 12,
+                      "fontWeight": "500",
+                      "content": "bun test --watch"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "j9I1XZ",
+                      "name": "Agent Status Detail",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "iGBbE",
+                          "name": "Agent Status Icon",
+                          "width": 12,
+                          "height": 12,
+                          "library": "lucide",
+                          "icon": "circle-alert",
+                          "fill": "$warning"
+                        },
+                        {
+                          "type": "text",
+                          "id": "hEGHn",
+                          "name": "Agent Status Value",
+                          "fill": "$secondary-label",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "Blocked"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "h7bhmx",
+                      "name": "Provider Detail",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "ae9wh",
+                          "name": "Provider Icon",
+                          "width": 12,
+                          "height": 12,
+                          "library": "lucide",
+                          "icon": "bot",
+                          "fill": "$agent-claude"
+                        },
+                        {
+                          "type": "text",
+                          "id": "RjvcY",
+                          "name": "Provider Value",
+                          "fill": "$secondary-label",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "Claude"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "z78wOa",
+                      "name": "Workspace Detail",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "Igw1X",
+                          "name": "Workspace Icon",
+                          "width": 12,
+                          "height": 12,
+                          "library": "lucide",
+                          "icon": "map-pin",
+                          "fill": "$muted-fg"
+                        },
+                        {
+                          "type": "text",
+                          "id": "jUl6P",
+                          "name": "Workspace Value",
+                          "fill": "$secondary-label",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "ui-b"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -54813,6 +56705,5 @@
       "type": "number",
       "value": 8
     }
-  },
-  "fileToken": "89df12cb-f615-49ce-bce6-b14523526b64"
+  }
 }
