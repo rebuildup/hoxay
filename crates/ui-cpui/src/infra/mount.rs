@@ -18,6 +18,19 @@ use crate::components;
 use crate::manifest::Node;
 use crate::tokens::{gap_px, Tokens};
 
+/// `TabStrip` drag state — see [`MountCx::tab_drag`].
+#[derive(Debug, Clone)]
+pub struct TabDragState {
+    /// Dragged tab id (`tab.move` payload on commit).
+    pub id: String,
+    /// Pointer x at press — the 4px activation threshold anchor.
+    pub start_x: f32,
+    /// The drag passed its threshold; click-focus is suppressed.
+    pub active: bool,
+    /// Live canonical insert index (pre-removal, `tabs.len()` appends).
+    pub drop: Option<usize>,
+}
+
 /// Per-run mount state shared through the recursive render.
 pub struct MountCx {
     pub tokens: Tokens,
@@ -145,6 +158,12 @@ pub struct MountCx {
     /// canonical hover-reveal × close on inactive tabs (issue #1015).
     /// Plain field (not `Rc`): `tab_strip` holds `&mut MountCx`.
     pub tab_hover: Option<String>,
+    /// In-flight workspace-tab drag-reorder (canonical `TabStrip`
+    /// HTML5 drag, issues #111/#1015): press origin + tab id, active
+    /// past a 4px movement threshold; `drop` is the live canonical
+    /// insert index (`target + (after ? 1 : 0)` — herdr `insert_index`
+    /// is pre-removal). Plain field like `tab_hover`.
+    pub tab_drag: Option<TabDragState>,
     /// Right-panel "+" add-surface `Menu` anchor rect while open — the
     /// `RightPanel` `MenuPopup` port (issue #1015). Set by the "+"
     /// trigger's click; cleared on item activation or outside press.
@@ -197,6 +216,7 @@ impl MountCx {
             pane_menu: Rc::new(RefCell::new(None)),
             tab_menu: None,
             tab_hover: None,
+            tab_drag: None,
             panel_add_menu: Rc::new(RefCell::new(None)),
             capture_action: Rc::new(RefCell::new(None)),
         }
