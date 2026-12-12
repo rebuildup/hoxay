@@ -420,7 +420,7 @@
       "electron_status": "MISSING_TRACKED",
       "chord": "none",
       "evidence": [
-        "tracked as defect #1265 — herdr prefix+[ copy mode (scroll/selection chords, mode transitions) has no hoxay equivalent"
+        "fix in review PR #1349 — vim-style copy mode on the Electron leg: src/lib/model/scrollbackMode.ts ports herdr copy_mode.rs semantics (motions/search/selection/yank/two-stage Esc) client-side over the engine kept scrollback; no pane.copy_* RPCs needed; entry chord provisional (Cmd+Shift+B / Ctrl+Shift+B) pending the #1278 keybind registry; CPUI/herdr-ui legs pending"
       ],
       "native_verdict": "NOT_RUN"
     },
