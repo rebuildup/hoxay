@@ -11,7 +11,7 @@ import {
   CalendarClockIcon,
   Columns2,
   EllipsisIcon,
-  Eraser,
+  EraserIcon,
   Focus,
   FolderGit2Icon,
   FolderKanbanIcon,
@@ -357,7 +357,7 @@ export function WorkspaceHeader() {
                 )}
                 disabled={!focusedPane}
               >
-                <Eraser /> Clear pane
+                <EraserIcon /> Clear pane
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
