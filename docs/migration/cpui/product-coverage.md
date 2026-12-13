@@ -1,6 +1,8 @@
 # CPUI 製品の設計・実装・検証対応台帳
 
-[#1381](https://github.com/rebuildup/hoxay/issues/1381) の受入作業に使う。release 基準は `4cf9c6682f7e9fc1be48f0dc2d8694d351144a28`。確認対象は [#1214](https://github.com/rebuildup/hoxay/pull/1214) の製品候補 `1652a69feaf206c82b3d0ee7a4fc342e47c8e42b` と、Windows 診断の [#1384](https://github.com/rebuildup/hoxay/pull/1384) `e917ff6a74d548d4f241bd87a17a9e4a852f92a6`。統合候補 SHA は未確定。
+[#1381](https://github.com/rebuildup/hoxay/issues/1381) の受入作業に使う。検証時の release 基準は `6cc835f703e7cd5dfb24ae047beb899256fcf5bc`。macOS arm64 と Windows 11 x64 の配布物を照合したローカル統合候補は `c4e03845eeb6d5021878307a680dd5d872e5bea5`。証跡マニフェストの SHA-256 は `7eb168b395d9d6a3c6d4d3410ef5df60df712f2557edb11fb1335e4c95e65781`。[#1381 の検証記録](https://github.com/rebuildup/hoxay/issues/1381)
+
+撮影の観測器は `46774683232d1f5cd3eac70f4a4dffd991d5df2a`。別のソケット指定が呼び出し元にある状態で、両 OS の指定された隔離 herdr セッションから状態を取得できることを検証した。以下の表で [#1214](https://github.com/rebuildup/hoxay/pull/1214) や [#1384](https://github.com/rebuildup/hoxay/pull/1384) を引用する箇所は、その時点の実装・証跡を参照する。
 
 設計と適用範囲は [ADR-0043](../../adr/ADR-0043.md)、[Pen 正本対応表](../../design/cpui/pen-canonical.md)、[参照マニフェスト](../../design/evidence/1303/reference.json)、[製品機能台帳](../capabilities.json)、[移植台帳](../ledger/port.json) に従う。Pen blob は `2145a83733c93029e6a9d749f31ba17ea1f2e6b8`。受入権限と解禁は [layer-state.json](layer-state.json) と [層ゲート](../layer-gates.md) が決める。表の実装・証跡は記載した候補の観測範囲を示す。受入はシナリオごとに同一 SHA・fixture・状態・テーマ・表示中画像・OS・viewport・DPR・独立判定を照合する。
 
@@ -8,15 +10,15 @@
 
 | 層 | 正式状態 | 担当・適用契約 | 実装・既存証跡と残件 |
 | --- | --- | --- | --- |
-| L0 | partial | #908 / #1309 / #1318 / #1071、Pen capture、scope、各軸の判定 | 18参照と macOS 観測・Pen 判定器あり。Windows 診断と提示中の観測、全シナリオの結合、正式受入が残る。 |
+| L0 | partial | #908 / #1309 / #1318 / #1071、Pen capture、scope、各軸の判定 | 18参照、両 OS の隔離 fixture 観測、ウィンドウモードを照合する Pen 判定器あり。提示中の観測、全シナリオの結合、独立スコープ承認と正式受入が残る。 |
 | L1a | partial | #1014 / #1045、OS メニュー・ウィンドウ・DPI・ライフサイクル | [window.md](../../design/cpui/window.md)、PR #1224 の macOS 操作、#1054 の Windows attach 実績は別 SHA。両 OS の通常導入候補で window mode・DPI・focus・復帰を再確認。 |
 | L1b | reacceptance-required | #1015 / #1212、正規シェル、正式な下位部品、sidebar・tabs・pane grid・panel・overlay | #1214 に一部の実画面と操作証跡。下表に列挙した Pen ケースと狭幅、スクロール、resize、drag、overlay の実操作を閉じる。 |
 | L1c | partial | #1016、Pen token・font・glyph・入力共通系 | #1214 の Inter / JetBrains Mono、描画回帰、枠線試験。両 OS の font fallback、明暗、IME、pointer capture、focus と accessibility を照合。 |
-| L1d | partial | #938、実 PTY・セル・キー・IME・clipboard・非干渉・復旧 | #1214 の macOS 隔離 PTY、描画性能・再接続は別 SHA。対象 Windows 11 と統合候補で同じ操作、負荷、切断・復帰、終了時資源回収を確認。 |
+| L1d | partial | #938、実 PTY・セル・キー・IME・clipboard・非干渉・復旧 | 同一候補を両 OS の実機でオフスクリーン描画し、隔離実 PTY の11項目、3ペイン負荷、強制終了後の復旧、fixture 回収を確認。提示中の OS 入力経路と正式受入が残る。 |
 | L2 | frozen | #908 / #931 / #935 / #954、L1 受入後に primitives を再受入 | `components/actions`、`fields`、`feedback`、`layout`、`overlays`。既存 story を活用し実製品で hover・focus・disabled・destructive と明暗を測定。 |
 | L3 | frozen | #908 / #937、L2 後に composites を再受入 | `components/nav`、`overlays` と製品の `chrome`。実データ、行選択、キーボード、スクロール、重なり順を照合。 |
 | L4 | frozen | #939 / #1084、L3 後に surfaces を再受入 | `components/surfaces` と下記パネル。L4 の fixture を実データ・正常/空/異常/復旧へ接続して検証。 |
-| L5 | frozen | #940 / #1006 / #1007 / #1081 / #1202 / #790、L1–L4 後に application integration | #1214 で macOS 配布用 bundle の署名・起動・表示、#1384 で Windows CI 診断。管理導入・更新・ロールバック、実 herdr/plugin/persistence、両 OS の操作・性能・復旧、統合 SHA が残る。 |
+| L5 | frozen | #940 / #1006 / #1007 / #1081 / #1202 / #790、L1–L4 後に application integration | 同一候補の両 OS 配布物を照合。Windows の通常スクリプトによる隔離管理導入、macOS の隔離配置とロールバックを確認。対象候補の通常更新、実ウィンドウの提示、解禁後の plugin・永続化・製品操作が残る。 |
 
 ## 18 の参照フレーム
 
@@ -49,7 +51,7 @@
 
 | 担当領域・実装経路 | Pen のカードと追加 case | 既存証跡から残る経路 |
 | --- | --- | --- |
-| Sidebar / #1015、`chrome/sidebar.rs` | `ZULkU` workspace、`j1vaeo` multi-machine、`T3Fwca` search、`TDAlN` Agents Dock | `rQn7x` 部分証跡。選択・検索空・長い行・Agent 状態・棚の展開と件数を実データで比較。 |
+| Sidebar / #1015、`chrome/sidebar.rs` | `ZULkU` workspace、`j1vaeo` multi-machine、`T3Fwca` search、`TDAlN` Agents Dock | `rQn7x` 部分証跡。統合候補で検索欄の明暗・フォーカスと絞り込み・解除をオフスクリーン検証。提示中の検索画像、選択・長い行・Agent 状態・棚の展開と件数を実データで比較。 |
 | 右パネル / #1015/#939、`chrome/right_panel.rs`、`components/surfaces` | `Lhs2W` Source Control、`xByPQ` clean、`lF4Qu` agent details、`mfxVq` worktrees、`A1FYju` add surface | L1b の chrome と L4/L5 内容。実データ・保留/エラー・mutation/recovery は凍結解除後に照合。 |
 | Settings / #939/#1006、`components/overlays/settings_modal.rs`、`chrome/settings.rs` | `Q9ebUq` nav default、`VO9T1` search、`xNKjd` empty、`ZOKDT` General、`QhD0F` Appearance、`ursG9` Connections、`dNH6Z` Terminal、`DGAYX` Diagnostics、`CEmWf` About | 一部の入り口と既存 UI はあり。設定別の適用・再起動後復元・異常値・暗明を解禁後に確認。 |
 | Usage / #939/#1006、`components/surfaces/platform/usage.rs` | `j8y7c` Limits、`mCUUz` Usage & cost | fixture は staged。実 usage、読み込み・空・エラーと復帰、開閉操作を解禁後に確認。 |
@@ -267,5 +269,5 @@ Pen の reusable 定義100件の索引。variant 行には実際に定義され�
 | --- | --- | --- |
 | #640/#1250 の実作業 | [製品検証シナリオ](../../design/conformance/verification.md)、[#1250](https://github.com/rebuildup/hoxay/issues/1250) | windowed/maximized/fullscreen、明暗、狭幅、scroll、drag、reorder、hover/focus、keyboard、OS クリップボード、通常のデータ・空・異常・リカバリを合意した適用範囲で両 OS 実測。 |
 | herdr、PTY、plugin、設定の契約 | [契約一覧](../contracts/migration.status.json)、#938/#1006 | 実 PTY attach/mirror/input/IME/resize、RPC、失敗後の再試行、plugin capability/read/mutation、設定・ウィンドウ状態の再起動後復元。herdr の生存と入力非干渉、後片付け。 |
-| 性能・回収・復旧 | [性能契約](../../design/cpui/rendering-input.md)、#938/#1081/#1202 | macOS オフスクリーン旧候補のフレーム P95 と強制終了後 PTY 復旧を再利用。管理導入版で起動・提示中フレーム・リソース・複数負荷・障害復旧を同じ統合 SHA で計測する。 |
-| 管理導入と更新 | [distribution 契約](../contracts/distribution.md)、#1007/#1081/#1202 | macOS bundle と Windows CI の診断に加え、実機の通常導入、起動/更新/ロールバック、署名とバイナリ同一性。release→main は明示承認を要する。 |
+| 性能・回収・復旧 | [性能契約](../../design/cpui/rendering-input.md)、#938/#1081/#1202 | 同一候補のオフスクリーン実 PTY 3ペイン負荷で全フレーム P95 は macOS 8.18 ms、Windows 11.99 ms。強制終了後も両 OS で PTY と履歴を復旧し、隔離 fixture を回収。管理導入版で起動、提示中フレーム、リソースと複数負荷を同一 SHA で計測する。 |
+| 管理導入と更新 | [distribution 契約](../contracts/distribution.md)、#1007/#1081/#1202 | Windows の隔離管理導入、macOS の隔離配置・署名・ロールバック、両 OS 配布物の候補 SHA を確認。候補を用いた通常更新と提示中のウィンドウ起動、macOS Launch Services 登録の証跡が残る。release→main は明示承認を要する。 |
