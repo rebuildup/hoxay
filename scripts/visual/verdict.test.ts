@@ -302,6 +302,17 @@ describe("verifyExportCapture", () => {
     expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: malformed }).verdict).toBe("invalid-missing-evidence");
   });
 
+  test("requires the device add tooltip on the reviewed machine", () => {
+    const i = boundInput();
+    const tooltip = { kind: "device-add-tooltip" as const, machineId: "remote", targetId: null };
+    i.expected.shell = { ...SHELL, overlays: [tooltip] };
+    expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: i.expected.shell }).verdict).toBe("accept");
+    for (const overlays of [[], [{ ...tooltip, machineId: "local" }]]) {
+      const shell = { ...SHELL, overlays };
+      expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell }).verdict).toBe("invalid-state");
+    }
+  });
+
   test("blocks a review recorded on an axis outside the scenario", () => {
     const i = boundInput();
     i.evidence.at(-1)!.independentReview = false;

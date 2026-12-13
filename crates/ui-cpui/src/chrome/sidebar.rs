@@ -329,7 +329,16 @@ impl SidebarView {
             ui.column().w_fill().h_fill().children(|ui| {
                 chrome_header(ui, self, bridge, router, active);
                 search_block(ui, self, bridge);
-                body(ui, self, bridge, router, machine, active, worktrees);
+                body(
+                    ui,
+                    self,
+                    bridge,
+                    router,
+                    machine,
+                    active,
+                    worktrees,
+                    rendered.as_deref_mut(),
+                );
                 footer(ui, self, bridge, router);
             });
         });
@@ -661,6 +670,7 @@ fn body(
     machine: &str,
     active: Option<(&str, &str)>,
     worktrees: &WorktreeIndex,
+    mut rendered: Option<&mut CaptureShell>,
 ) {
     let machines = machine_list(bridge);
     let searching = !view.query.trim().is_empty();
@@ -790,7 +800,18 @@ fn body(
                                         workspaces_by_machine.get(&id).cloned().unwrap_or_default();
                                     let collapsed = view.collapsed.get(&id).copied().unwrap_or(false);
                                     let revealed = folder_hover_frame.as_deref() == Some(mid(m));
-                                    folder_header(ui, view, bridge, m, wss.len(), collapsed, revealed);
+                                    if let (true, Some(shell)) = (
+                                        folder_header(
+                                            ui, view, bridge, m, wss.len(), collapsed, revealed,
+                                        ),
+                                        rendered.as_deref_mut(),
+                                    ) {
+                                        shell.overlay(
+                                            CaptureOverlayKind::DeviceAddTooltip,
+                                            Some(&id),
+                                            None,
+                                        );
+                                    }
                                     if !collapsed {
                                         let ws_len = wss.len();
                                         for (ws_index, ws) in wss.iter().enumerate() {
@@ -1080,7 +1101,7 @@ fn folder_header(
     count: usize,
     collapsed: bool,
     show_plus: bool,
-) {
+) -> bool {
     let t = view.cx.tokens;
     let id = mid(machine).to_string();
     let offline = !matches!(
@@ -1088,8 +1109,9 @@ fn folder_header(
         Some("online") | Some("connecting")
     );
     let aria_label = mlab(machine);
+    let has_chevron = collapsed || count > 0;
+    let mut tooltip_shown = false;
     aria_row(ui, &aria_label, |ui| {
-        let plus_clicked_out = std::rc::Rc::new(std::cell::RefCell::new(false));
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
             .w_fill()
             .h(32.0)
@@ -1131,51 +1153,62 @@ fn folder_header(
                             t.sidebar_muted_foreground
                         });
                 }
-                // Hover-revealed "+" — canonical `absolute inset-y-0
-                // right-6` overlay button (`opacity-0` → group-hover),
-                // `New workspace on {label}`; zero-width slot + negative
-                // offset keeps it out of the row layout (chevron position
-                // unchanged), one-frame reveal lag like `tab_hover`.
-                ui.row().w(0.0).h(24.0).children(|ui| {
-                    if show_plus {
-                        let plus_label = format!("New workspace on {}", mlab(machine));
-                        let (_, plus) = aria_el(ui, Role::Button, &plus_label)
-                            .w(24.0)
-                            .h(24.0)
-                            .items_center()
-                            .justify_center()
-                            .rounded(4.0)
-                            .hover(|r| r.bg(t.sidebar_row_hover))
-                            .offset(-30.0, 0.0)
-                            .children_with_response(|ui| {
-                                icon(ui, Icon::Plus, 14.0, t.sidebar_muted_foreground);
-                            });
-                        if plus.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        ui.tooltip(&plus, plus_label);
-                        if plus.clicked() {
-                            new_workspace(bridge, &id);
-                            *view.pending_nav.borrow_mut() = Some("#/".to_string());
-                            *plus_clicked_out.borrow_mut() = true;
-                        }
-                    }
-                });
-                if collapsed || count > 0 {
+                if has_chevron {
                     icon(ui, Icon::ChevronDown, 12.0, t.sidebar_muted_foreground);
                 }
             });
+        let mut plus_hovered = false;
+        let mut plus_clicked = false;
+        if show_plus {
+            // Stack the add control above the disclosure button as its sibling,
+            // preserving independent pointer and accessibility targets.
+            let right_inset = ROW_INSET + if has_chevron { 32.0 } else { 6.0 };
+            ui.row()
+                .w_fill()
+                .h(32.0)
+                .pr(right_inset)
+                .items_center()
+                .justify_end()
+                .children(|ui| {
+                    let plus_label = format!("New workspace on {aria_label}");
+                    let (_, plus) = aria_el(ui, Role::Button, &plus_label)
+                        .w(24.0)
+                        .h(24.0)
+                        .items_center()
+                        .justify_center()
+                        .rounded(4.0)
+                        .hover(|r| r.bg(t.sidebar_row_hover))
+                        .children_with_response(|ui| {
+                            icon(ui, Icon::Plus, 14.0, t.sidebar_muted_foreground);
+                        });
+                    plus_hovered = plus.hovered();
+                    plus_clicked = plus.clicked();
+                    // Pen Tooltip master caKhI (device-add frame hg349).
+                    let tooltip = cpui::Style::row()
+                        .padding(cpui::Edges::xy(8.0, 4.0))
+                        .bg(t.dropdown_glass)
+                        .border(1.0, t.tooltip_border)
+                        .rounded(6.0);
+                    tooltip_shown = ui.tooltip_content(&plus, tooltip, |ui| {
+                        ui.text(plus_label).text_size(12.0).text_color(t.foreground);
+                    });
+                });
+        }
         // Only the hovered row writes — non-hovered rows must not clobber
         // a later/earlier sibling's Some (multi-machine ordering); the
         // per-frame reset in `body` clears stale state instead.
-        if response.hovered() {
-            view.hovered_folder = Some(id.clone());
+        let hovered = response.hovered() || plus_hovered;
+        if show_plus != hovered {
+            ui.request_repaint();
         }
-        if response.hovered() {
+        if hovered {
+            view.hovered_folder = Some(id.clone());
             ui.set_cursor(CursorIcon::Pointer);
         }
-        let plus_clicked = *plus_clicked_out.borrow();
-        if response.clicked() && !plus_clicked {
+        if plus_clicked {
+            new_workspace(bridge, &id);
+            *view.pending_nav.borrow_mut() = Some("#/".to_string());
+        } else if response.clicked() {
             view.collapsed.insert(id.clone(), !collapsed);
         }
         // `ContextMenuTrigger` — right-click opens the folder context menu
@@ -1185,6 +1218,7 @@ fn folder_header(
             *view.folder_menu.borrow_mut() = Some((response.rect(), id.clone()));
         }
     });
+    tooltip_shown
 }
 
 /// Machine-folder `ContextMenu` — right-click on a `MachineFolderHeader`

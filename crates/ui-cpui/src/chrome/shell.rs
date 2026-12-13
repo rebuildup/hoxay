@@ -5719,20 +5719,21 @@ mod tests {
     use crate::settings::NotificationPosition;
     use serde_json::json;
 
+    struct FixtureApp {
+        shell: ShellView,
+        bridge: BridgeHost,
+        router: Router,
+        terminal: TerminalHost,
+    }
+
+    impl cpui::App for FixtureApp {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            self.shell.ui(ui, &mut self.bridge, &mut self.router, &mut self.terminal);
+        }
+    }
+
     #[test]
     fn capture_reports_the_route_workspace_and_only_the_rendered_zoomed_pane() {
-        struct FixtureApp {
-            shell: ShellView,
-            bridge: BridgeHost,
-            router: Router,
-            terminal: TerminalHost,
-        }
-        impl cpui::App for FixtureApp {
-            fn ui(&mut self, ui: &mut Ui<'_>) {
-                self.shell.ui(ui, &mut self.bridge, &mut self.router, &mut self.terminal);
-            }
-        }
-
         let snapshot = serde_json::from_value(json!({
             "focused_workspace_id": "w1",
             "workspaces": [
@@ -5781,6 +5782,78 @@ mod tests {
 
         *app.terminal.ctx_menu.borrow_mut() = None;
         context.frame(&mut offscreen, &mut app);
+        assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+    }
+
+    #[test]
+    fn capture_binds_the_device_add_tooltip_after_the_hover_delay() {
+        use cpui::accesskit::Role;
+        use std::time::{Duration, Instant};
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local fixture", "status": "online" },
+            { "id": "remote", "label": "Remote fixture", "status": "online" }
+        ])).unwrap();
+        bridge.snapshots.insert("local".into(), Default::default());
+        bridge.snapshots.insert("remote".into(), Default::default());
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router: Router::new_default(),
+            terminal: TerminalHost::new(fonts),
+        };
+        let center = |ctx: &cpui::Context, label: &str| {
+            let rect = ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some(label))
+                    .then(|| node.bounds())
+                    .flatten()
+            }).unwrap_or_else(|| panic!("button {label} was not laid out"));
+            (((rect.x0 + rect.x1) / 2.0) as f32, ((rect.y0 + rect.y1) / 2.0) as f32)
+        };
+        let now = Instant::now();
+        context.inject_input(|input| input.time = Some(now));
+        context.frame(&mut target, &mut app);
+        let row = center(&context, "Remote fixture");
+        context.inject_input(|input| input.pointer = Some(row));
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+
+        let plus = center(&context, "New workspace on Remote fixture");
+        context.inject_input(|input| {
+            input.time = Some(now + Duration::from_millis(16));
+            input.pointer = Some(plus);
+        });
+        context.frame(&mut target, &mut app);
+        assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+
+        context.inject_input(|input| input.time = Some(now + Duration::from_millis(116)));
+        context.frame(&mut target, &mut app);
+        let overlays = &app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays;
+        assert_eq!(overlays.len(), 1);
+        assert_eq!(overlays[0].kind, CaptureOverlayKind::DeviceAddTooltip);
+        assert_eq!(overlays[0].machine_id.as_deref(), Some("remote"));
+        assert!(context.accessibility().nodes.iter().any(|(_, node)| node.role() == Role::Tooltip));
+
+        context.inject_input(|input| {
+            input.time = Some(now + Duration::from_millis(132));
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+
+        context.inject_input(|input| {
+            input.time = Some(now + Duration::from_millis(148));
+            input.down = false;
+            input.pointer = None;
+        });
+        context.frame(&mut target, &mut app);
         assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
     }
 

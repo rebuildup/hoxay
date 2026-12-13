@@ -63,6 +63,8 @@ pub struct Tokens {
     /// `dropdown-glass` border — `--contrast-foreground` (= `--foreground`)
     /// at 10%, not the opaque `--border` mix.
     pub dropdown_glass_border: Color,
+    /// Pen `border` for the tooltip, retaining alpha over its glass fill.
+    pub tooltip_border: Color,
     pub primary: Color,
     pub primary_foreground: Color,
     pub secondary: Color,
@@ -240,6 +242,7 @@ pub fn tokens(dark: bool) -> Tokens {
             // Pen `glass` #0D0D0DE6 = card at 230/255 alpha.
             dropdown_glass: card.alpha(230.0 / 255.0),
             dropdown_glass_border: fg.alpha(0.10),
+            tooltip_border: hex(0xffffff).alpha(20.0 / 255.0),
             primary: hex(0x346bf1),
             primary_foreground: hex(0xffffff),
             secondary: secondary_a,
@@ -344,6 +347,7 @@ pub fn tokens(dark: bool) -> Tokens {
             // Pen `glass` #FFFFFFF2 = white at 242/255 alpha.
             dropdown_glass: hex(0xffffff).alpha(242.0 / 255.0),
             dropdown_glass_border: hex(0x18181b).alpha(0.10),
+            tooltip_border: hex(0xe4e4e7),
             primary: hex(0x1b4ed8),
             primary_foreground: hex(0xffffff),
             secondary: hex(0xfafafa), // Pen `secondary` #FAFAFA

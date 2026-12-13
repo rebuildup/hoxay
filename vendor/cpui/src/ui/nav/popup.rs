@@ -54,31 +54,62 @@ impl<'a> Ui<'a> {
         text: Range<u32>,
         key: Option<Shortcut>,
     ) {
-        let ctx = &mut *self.ctx;
-        if !target.hovered || ctx.input.down || ctx.tooltip_pressed {
+        if !self.tooltip_ready(target) {
             return;
         }
-        let Some(since) = ctx.hot_since else { return };
-        let (now, at) = (ctx.now(), since + TOOLTIP_DELAY);
-        let warm = ctx.tooltip_at.is_some_and(|shown| now < shown + TOOLTIP_WARM);
-        if now < at && !warm {
-            ctx.wake_at(at);
-            return;
-        }
-        ctx.tooltip_at = Some(now);
-        let t = ctx.theme;
+        let t = self.ctx.theme;
         let style = Style::row()
             .gap(8)
             .padding(Edges::xy(8.0, 4.0))
             .bg(t.tooltip)
             .rounded(t.radius_sm);
-        let (_, id, node) = self.float_layer(Place::Below(target.last_rect), style, false, |ui| {
+        self.build_tooltip(target, style, |ui| {
             ui.text_from(text).text_sm().text_color(t.tooltip_foreground);
             if let Some(key) = key {
                 let color = t.tooltip_foreground.alpha(0.6);
                 ui.text(key).text_sm().text_color(color);
             }
         });
+    }
+
+    /// Builds a custom tooltip with the same hover and dismissal behavior as
+    /// [`Self::tooltip`]. Returns whether the tooltip was built in this pass.
+    pub fn tooltip_content(
+        &mut self,
+        target: &Response,
+        style: Style,
+        content: impl FnOnce(&mut Ui<'a>),
+    ) -> bool {
+        if !self.tooltip_ready(target) {
+            return false;
+        }
+        self.build_tooltip(target, style, content);
+        true
+    }
+
+    fn tooltip_ready(&mut self, target: &Response) -> bool {
+        let ctx = &mut *self.ctx;
+        if !target.hovered || ctx.input.down || ctx.tooltip_pressed {
+            return false;
+        }
+        let Some(since) = ctx.hot_since else { return false };
+        let (now, at) = (ctx.now(), since + TOOLTIP_DELAY);
+        let warm = ctx.tooltip_at.is_some_and(|shown| now < shown + TOOLTIP_WARM);
+        if now < at && !warm {
+            ctx.wake_at(at);
+            return false;
+        }
+        ctx.tooltip_at = Some(now);
+        true
+    }
+
+    fn build_tooltip(
+        &mut self,
+        target: &Response,
+        style: Style,
+        content: impl FnOnce(&mut Ui<'a>),
+    ) {
+        let (_, id, node) = self.float_layer(Place::Below(target.last_rect), style, false, content);
         self.describe(id, node, accesskit::Role::Tooltip);
     }
 

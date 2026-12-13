@@ -180,6 +180,7 @@ pub(crate) struct CaptureShell {
 pub(crate) enum CaptureOverlayKind {
     WorkspaceMenu,
     DeviceMenu,
+    DeviceAddTooltip,
     AgentMenu,
     AgentHoverCard,
     CloseWorkspace,

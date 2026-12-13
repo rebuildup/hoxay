@@ -23,7 +23,7 @@ export interface CaptureObservation {
 const CANVAS_STATES = ["live", "settings", "stale", "down", "disabled", "error", "connecting", "loading", "empty-workspace", "empty-pane"] as const;
 const RIGHT_PANEL_STATES = ["closed", "docked", "sheet"] as const;
 const OVERLAY_KINDS = [
-  "workspace-menu", "device-menu", "agent-menu", "agent-hover-card", "close-workspace",
+  "workspace-menu", "device-menu", "device-add-tooltip", "agent-menu", "agent-hover-card", "close-workspace",
   "pane-actions", "tab-menu", "add-panel-surface", "pane-menu", "rename", "pane-message",
   "pane-copy", "command-palette", "keyboard-help",
 ] as const;

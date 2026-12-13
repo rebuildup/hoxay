@@ -468,3 +468,7 @@ window appearance, so Ghostty can resolve its own light and dark palettes.
 `Text::fade_out` draws a clipped, unwrapped label with an alpha ramp across its
 natural text width. The renderer applies the same physical-pixel mask to
 monochrome and color glyphs, without painting over the underlying surface.
+
+`Ui::tooltip_content` lets hoxay supply the Pen device-add tooltip's style
+and content and reports whether CPUI built it in the current pass. It
+shares the delay, warm-hover and press handling with `Ui::tooltip`.
