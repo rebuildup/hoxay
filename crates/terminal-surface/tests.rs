@@ -992,3 +992,74 @@ fn link_press_outside_region_selects_normally() {
         .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
     assert!(!c.link_gesture_pending());
 }
+
+// ---- scrollback copy mode (issue #1265) -------------------------------------
+
+use terminal_surface::scrollback_mode::CopyKey;
+
+#[test]
+fn scrollback_copy_mode_roundtrip_through_core() {
+    let mut c = core(false, true, true);
+    measure(&mut c);
+    for i in 0..40 {
+        c.write(format!("row {i:02}\r\n").as_bytes());
+    }
+    assert!(!c.scrollback_active());
+
+    // entry emits the mode effect and activates
+    let r = c.enter_scrollback_mode();
+    assert!(r.effects.iter().any(|e| matches!(
+        e,
+        SurfaceEffect::ScrollbackMode { active: true }
+    )));
+    assert!(c.scrollback_active());
+    let snap = c.scrollback_snapshot().expect("active snapshot");
+    assert!(snap.viewport_top <= snap.cursor_row);
+
+    // motion produces scroll/invalidate effects, snapshot tracks the cursor
+    let before = c.scrollback_snapshot().unwrap().cursor_row;
+    let r = c.scrollback_key(&CopyKey::Char('k'));
+    assert!(!r.effects.is_empty());
+    let after = c.scrollback_snapshot().unwrap().cursor_row;
+    assert!(after < before, "cursor {before} -> {after}");
+
+    // /row 07 Enter — unique logical-line match; y yanks it and exits
+    c.scrollback_key(&CopyKey::Char('/'));
+    for ch in "row 07".chars() {
+        c.scrollback_key(&CopyKey::Char(ch));
+    }
+    c.scrollback_key(&CopyKey::Named("Enter"));
+    let snap = c.scrollback_snapshot().unwrap();
+    assert!(snap.bar.is_some(), "search status bar expected");
+    assert!(!snap.matches.is_empty(), "search matches expected");
+
+    let mut yanked = None;
+    for e in c.scrollback_key(&CopyKey::Char('y')).effects {
+        if let SurfaceEffect::ScrollbackYank { text } = e {
+            yanked = Some(text);
+        }
+    }
+    let text = yanked.expect("yank effect");
+    assert!(text.contains("row 07"), "yank text was {text:?}");
+    assert!(!c.scrollback_active());
+    assert!(c.scrollback_snapshot().is_none());
+}
+
+#[test]
+fn scrollback_frame_reconciles_non_key_updates() {
+    let mut c = core(false, true, true);
+    measure(&mut c);
+    for i in 0..40 {
+        c.write(format!("stable {i:02}\r\n").as_bytes());
+    }
+    c.enter_scrollback_mode();
+    // a selection exists, then new output rewrites the screen — the
+    // fingerprint must invalidate it on the next frame reconcile
+    c.scrollback_key(&CopyKey::Char('v'));
+    assert!(c.scrollback_snapshot().unwrap().selection.is_some());
+    for _ in 0..30 {
+        c.write(b"new content row\r\n");
+    }
+    let _ = c.scrollback_frame();
+    assert!(c.scrollback_snapshot().unwrap().selection.is_none());
+}
