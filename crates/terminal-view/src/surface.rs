@@ -111,6 +111,8 @@ impl From<&SurfaceConfig> for terminal_surface::SurfaceParams {
             has_on_mouse: config.has_on_mouse,
             has_on_wheel: config.has_on_wheel,
             is_mac: config.is_mac,
+            keybinds_leg: "herdr-ui",
+            keybinds: keybinds::effective().clone(),
         }
     }
 }

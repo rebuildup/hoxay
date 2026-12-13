@@ -224,6 +224,8 @@ interface FixtureMatch {
   context: string;
   leg: string;
   action: string | null;
+  arg?: string;
+  send?: string;
 }
 
 const fixture = fixtureJson as unknown as {
@@ -232,6 +234,7 @@ const fixture = fixtureJson as unknown as {
     warnings: string[];
     matches: FixtureMatch[];
     hints: Record<string, string | null>;
+    hintsRaw?: Record<string, { mac: string; other: string } | null>;
   };
 };
 
@@ -246,6 +249,8 @@ describe("user keybind overrides (#1279)", () => {
         m.leg as KeybindLeg,
       );
       expect(got?.action.id ?? null).toBe(m.action);
+      if (m.arg !== undefined) expect(got?.arg ?? null).toBe(m.arg);
+      if (m.send !== undefined) expect(got?.binding.send?.text ?? null).toBe(m.send);
     }
     const isMac = /mac/i.test(navigator.platform);
     for (const [id, expected] of Object.entries(fixture.expect.hints)) {
@@ -254,6 +259,11 @@ describe("user keybind overrides (#1279)", () => {
       const hint = binding?.hint;
       const resolved = hint ? (isMac ? hint.mac : hint.other) || null : null;
       expect(resolved).toBe(expected);
+    }
+    for (const [id, expected] of Object.entries(fixture.expect.hintsRaw ?? {})) {
+      const action = keybindActions("electron").find((a) => a.id === id);
+      const binding = action?.bindings.find((b) => b.status === "active");
+      expect(binding?.hint ?? null).toEqual(expected);
     }
   });
 
@@ -272,10 +282,12 @@ describe("user keybind overrides (#1279)", () => {
     const palette = merged.find((a) => a.id === "app.palette");
     expect(palette?.bindings ?? []).toEqual([]);
     expect(paletteBefore?.bindings.length).toBe(1);
-    // help gained a prepended binding carrying the inherited hint.
+    // help gained a prepended binding whose hint is derived from the
+    // trigger itself (#1360) — never inherited from the displaced
+    // binding, which used to advertise the wrong chord.
     const help = merged.find((a) => a.id === "app.help");
     expect(help?.bindings[0]?.triggers[0]?.key).toBe("k");
-    expect(help?.bindings[0]?.hint).toEqual({ mac: "⌘/", other: "Ctrl+/" });
+    expect(help?.bindings[0]?.hint).toEqual({ mac: "⌘K", other: "Ctrl+K" });
   });
 
   test("unbind removes only the matching trigger and drops emptied bindings", () => {
