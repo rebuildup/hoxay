@@ -18818,6 +18818,581 @@
           "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
         }
       ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "84f5c0e1618c30a46570f31bd027936e0df14368f05fbd77abf1ab7a7ce784fd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "6650ebe60624b6831bc6344eabb343b325bec86aec18df8338548b6a6de4e62f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "c6272dd17e7eddea5f35a6d32c79f63d609535d34a49131e44d456b8952628c5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "5542b64c768c6ff5c73551bc8516f7617b8b27bd5de0ab5c2f70302be05ee1f5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "ab709d0a4b79690cdc8e73d8ac9eb6ea6f062672e3c9ccfa575752e71b8dea92",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "d202b8720ed0798d8b40dca8efd85f5412cd9519099e5a3869d98224f49fb5d1",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "455b1dc7374bb1b77f6c6290d9d42ff5b525933747e0c409dd4386fddf9014b5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "aa540f1d637247fcc1e28484cc508750d6434fb89203ad5df8c6cc4efda27b4b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "d24024e4d045b2dbfef05ca565d228420cb5ffa09d269bb222a33b465b95abd4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "5f65477d17002ed8029f163d02e20665ea52af2bf2be6d4a356562be26cf59df",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "34a27c06df311cf75b0f2356cae879568856317db1f6c1b75db5450d81aae6db",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "92e6cbba8b88a2eb6efe858cc98fba177d8bc5c01836e92ae837f48861e758e2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "ede8df99f42e10adf202384e6cfc8500cd2ddb6241ff3a7ec69178bbb32ee6d8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "e1b68230267d0c61658ed5309cb94ec088de173e4e872628cbf054c16e2bbedd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "9f2bcca830164ad6d1c879539c53a727f7c864bedc84e5f1139a6fa18a0f92c7",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "4ec3b7d200244788af25f6af84cb2eae904548a86716d457e81d27ff9807ad1a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "ecf65dec612b696a00ddd7898eca88283811d5a8143019e7c739e5a7e9a2540c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "487ab600e655abcacb97f04debfebabb4a8f1f96",
+      "hunkSha256": "9c6d6b79ced8faeadaf725c2f10db346471577a1bb328b5fba78c97ef5a1b415",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind rejection, directional unbind; registry now also carries #1278 tab.goto/pane.cycle/pane.focus_direction converted to trigger-level keyArgs on merge",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "c3080d1e42a116f96046ed27d5d0a794ab53c2fb",
+      "hunkSha256": "8418f8a0407a02b6167b74504468d54690d28ed3268bb0a3e0a109b224be2be7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "aa6f8cf14e27b409cf6b39f9e683d5eff8fd7ba67ddfae6ab487fb96914981a4"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "94f0ceef1a2afb05b283616d0010995afb19a7ece37d3135e86c20e86f7ea8f0"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "8c74c0508cf31f0696e50be40cbc6606f408324e75fc28eb7f18c31ae5563549"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "#1360 review residual: derived display hint joins every reachable trigger; test expectation updated to the honest dual-chord string (pane.find)",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+        }
+      ]
     }
   ],
   "quarantine": {
@@ -19067,6 +19642,11 @@
           "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
           "head": "cfc18c7b2a3bc6e5249e634356013fbd8dad7561",
           "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9"
+        },
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
         }
       ]
     },
@@ -19101,6 +19681,31 @@
           "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
           "head": "cfc18c7b2a3bc6e5249e634356013fbd8dad7561",
           "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9"
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": "f8e863df9133a87ea89a9b3e9012d956c6bd3a83",
+      "headBlob": "d4fcd4ba86cac1d6243047ba0fb6547f390c4876",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shared keybinds registry: trigger-level keyArgs for #1278 actions folded into the #1360 schema on merge; semantic canonical is the existing prefs/shortcuts contract",
+      "provenance": {
+        "base": "d00fa994160b3336bc436141976d663d66488850",
+        "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+        "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
+      },
+      "uses": [
+        {
+          "base": "d00fa994160b3336bc436141976d663d66488850",
+          "head": "7f1e8901d4a3170afac9ebdd8eddbc70fd4fc606",
+          "mergeBase": "d00fa994160b3336bc436141976d663d66488850"
         }
       ]
     }
