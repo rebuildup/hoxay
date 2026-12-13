@@ -90,6 +90,11 @@ pub enum ContextMenuAction {
     /// Topbar ⋯ / pane right-click "Clear pane" — `pane.clear
     /// { pane_id }` (screen+scrollback, issue #1285).
     PaneClear { machine: String, pane_id: String },
+    /// Topbar ⋯ / pane right-click "Edit scrollback" —
+    /// `pane.edit_scrollback { pane_id }` (issue #1280). The server only
+    /// opens the editor for the workspace's focused pane, so dispatch
+    /// focuses the pane first.
+    PaneEditScrollback { machine: String, pane_id: String },
     /// Topbar ⋯ "Rename pane…" — `RenameKind::Pane` → `pane.rename`
     /// (the TS `setRename({ kind: "pane", … })` row).
     RenamePane {
@@ -845,6 +850,18 @@ pub fn pane_menu(
     ));
     items.push(iconed(
         opt_item(
+            "pane.edit_scrollback",
+            "Edit scrollback",
+            focused.map(|p| ContextMenuAction::PaneEditScrollback {
+                machine: machine.clone(),
+                pane_id: p.pane_id.clone(),
+            }),
+            !has_pane,
+        ),
+        UiIcon::ScrollText,
+    ));
+    items.push(iconed(
+        opt_item(
             "pane.message",
             if focused.map(|p| p.info.agent.is_some()).unwrap_or(false) {
                 "Prompt agent…"
@@ -1055,6 +1072,17 @@ pub fn pane_context_menu(
             ),
             UiIcon::Copy,
         ),
+        iconed(
+            item(
+                "pane.rc-edit-scrollback",
+                "Edit scrollback",
+                ContextMenuAction::PaneEditScrollback {
+                    machine: machine.clone(),
+                    pane_id: pane_id.clone(),
+                },
+            ),
+            UiIcon::ScrollText,
+        ),
         separator(),
         iconed(
             destructive(
@@ -1255,6 +1283,7 @@ mod tests {
                 "pane.zoom",
                 "tab.rename",
                 "pane.rename",
+                "pane.edit_scrollback",
                 "pane.message",
                 "pane.details",
                 "",
@@ -1281,16 +1310,16 @@ mod tests {
             items[4].action,
             Some(ContextMenuAction::PaneFocus { ref pane_id, .. }) if pane_id == "p2"
         ));
-        assert_eq!(items[11].label, "Prompt agent…");
+        assert_eq!(items[12].label, "Prompt agent…");
         assert!(matches!(
-            items[14].action,
+            items[15].action,
             Some(ContextMenuAction::OpenPanel {
                 surface: PanelSurface::Git { .. }
             })
         ));
         // Close tab is a plain row here — the ⋯ menu has no destructive
         // styling upstream.
-        assert!(!items[27].destructive);
+        assert!(!items[29].destructive);
     }
 
     #[test]
@@ -1308,6 +1337,7 @@ mod tests {
             "pane.close",
             "pane.zoom",
             "pane.rename",
+            "pane.edit_scrollback",
             "pane.message",
             "pane.details",
             "panel.git",
@@ -1339,14 +1369,15 @@ mod tests {
                 "pane.rc-zoom",
                 "pane.rc-details",
                 "pane.rc-copy",
+                "pane.rc-edit-scrollback",
                 "",
                 "pane.rc-clear",
                 "pane.rc-close",
             ]
         );
         assert_eq!(items[4].label, "Zoom");
-        assert!(items[8].destructive);
         assert!(items[9].destructive);
+        assert!(items[10].destructive);
         assert!(items.iter().all(|i| !i.disabled));
         // Actions target the clicked pane, not the focused one.
         for (i, dir) in [(1usize, "right"), (2, "down")] {
@@ -1365,15 +1396,20 @@ mod tests {
             Some(ContextMenuAction::PaneCopy { ref pane_id }) if pane_id == "p2"
         ));
         assert!(matches!(
-            items[8].action,
-            Some(ContextMenuAction::PaneClear { ref pane_id, .. }) if pane_id == "p2"
+            items[7].action,
+            Some(ContextMenuAction::PaneEditScrollback { ref machine, ref pane_id })
+                if machine == "local" && pane_id == "p2"
         ));
         assert!(matches!(
             items[9].action,
+            Some(ContextMenuAction::PaneClear { ref pane_id, .. }) if pane_id == "p2"
+        ));
+        assert!(matches!(
+            items[10].action,
             Some(ContextMenuAction::PaneClose { ref pane_id, .. }) if pane_id == "p2"
         ));
         // Every non-separator row carries the upstream lucide glyph.
-        for i in [0usize, 1, 2, 4, 5, 6, 8, 9] {
+        for i in [0usize, 1, 2, 4, 5, 6, 7, 9, 10] {
             assert!(items[i].icon.is_some(), "row {} missing icon", items[i].id);
         }
     }
