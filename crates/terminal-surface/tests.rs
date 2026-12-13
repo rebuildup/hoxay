@@ -1005,6 +1005,59 @@ fn link_press_outside_region_selects_normally() {
     assert!(!c.link_gesture_pending());
 }
 
+#[test]
+fn hyperlink_uri_query_and_press_without_regions() {
+    // OSC 8 cells carry no `pane.link.resolve` regions by design —
+    // the local engine's hyperlink refs stand in for `in_link_region`
+    // (issue #1374). Activation still flows through `LinkActivate` →
+    // `pane.link.activate`.
+    let mut c = core(false, true, true);
+    c.write(b"\x1b]8;;https://example.com\x1b\\LINK\x1b]8;;\x1b\\ tail");
+    measure(&mut c);
+
+    // the query reports the URI at link cells, null on plain text
+    let r = c.hyperlink_uri_at_viewport(0, 0);
+    assert_eq!(r.value.as_str(), Some("https://example.com"));
+    assert!(c.hyperlink_uri_at_viewport(5, 0).value.is_null());
+
+    // the host-installed hover flag joins `link_hover_active`
+    assert!(!c.link_hover_active());
+    assert_eq!(c.set_link_hover_local(true).value.as_bool(), Some(true));
+    assert!(c.link_hover_active());
+    assert_eq!(c.set_link_hover_local(false).value.as_bool(), Some(true));
+    assert!(!c.link_hover_active());
+    assert_eq!(c.set_link_hover_local(false).value.as_bool(), Some(false));
+
+    // press on the hyperlink cell suppresses the selection gesture and
+    // release on the same cell activates — no regions installed.
+    let down = c.pointer_down(&pointer(0, 5.0, 10.0, 1000.0), rect());
+    assert!(down
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::LinkPress { col: 0, row: 0 })));
+    assert!(!down
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
+    assert!(c.link_gesture_pending());
+    let up = c.pointer_up(&pointer(0, 5.0, 10.0, 1100.0), rect());
+    assert!(up
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::LinkActivate { col: 0, row: 0 })));
+
+    // a press on the plain tail selects normally
+    let down2 = c.pointer_down(&pointer(0, 65.0, 10.0, 2000.0), rect());
+    assert!(!down2
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::LinkPress { .. })));
+    assert!(down2
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
+}
+
 // ---- scrollback copy mode (issue #1265) -------------------------------------
 
 use terminal_surface::scrollback_mode::CopyKey;

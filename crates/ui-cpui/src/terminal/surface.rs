@@ -1258,6 +1258,36 @@ impl TerminalSurface {
         let r = self.core.set_link_regions(regions);
         self.apply(r)
     }
+
+    /// The OSC 8 hyperlink URI under a visible-viewport cell — the
+    /// local engine's own refs; `pane.link.resolve` excludes OSC 8 by
+    /// design (issue #1374). Returns the URI or `None`.
+    pub fn hyperlink_uri_at_viewport(
+        &mut self,
+        col: i64,
+        row: i64,
+    ) -> Result<Option<String>, String> {
+        let r = self.core.hyperlink_uri_at_viewport(col, row);
+        let value = r
+            .value
+            .as_str()
+            .map(str::to_string);
+        self.apply(r)?;
+        Ok(value)
+    }
+
+    /// Install the host's OSC 8 hover verdict — joins the resolved
+    /// regions in [`Self::link_hover_active`] (issue #1374).
+    pub fn set_link_hover_local(&mut self, on: bool) -> Result<(), String> {
+        let r = self.core.set_link_hover_local(on);
+        self.apply(r)
+    }
+
+    /// Whether any link hover affordance is active — resolved regions
+    /// or a local OSC 8 hyperlink (issue #1374).
+    pub fn link_hover_active(&self) -> bool {
+        self.core.link_hover_active()
+    }
 }
 
 /// `ScrollbackSnapshotJson` → render-side overlay — absolute kept rows

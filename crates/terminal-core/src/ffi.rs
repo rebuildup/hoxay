@@ -71,6 +71,12 @@ extern "C" {
     ) -> i32;
     pub fn ghostty_tracked_grid_ref_free(ref_: Handle);
     pub fn ghostty_grid_ref_row(ref_: *const c_void, out_row: *mut u64) -> i32;
+    pub fn ghostty_grid_ref_hyperlink_uri(
+        ref_: *const c_void,
+        out_buf: *mut u8,
+        buf_len: usize,
+        out_len: *mut usize,
+    ) -> i32;
     pub fn ghostty_grid_ref_cell(ref_: *const c_void, out_cell: *mut u64) -> i32;
     pub fn ghostty_grid_ref_graphemes(
         ref_: *const c_void,

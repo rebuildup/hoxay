@@ -36,6 +36,7 @@ import { awaitingInput } from "../../lib/ghostty/input/awaiting.ts";
 import { AttachEgress, observeScrollTarget } from "../../lib/pane/operator.ts";
 import { isMacPlatform } from "../../lib/prefs/shortcuts.ts";
 import { deliverPanePaste } from "../../lib/clipboard/paste.ts";
+import { safeWebUrl } from "../../lib/pane/link/url.ts";
 import { GhosttySurface } from "../../lib/ghostty/canvas/surface.ts";
 import { registerMemoryProbe, registerMemoryShedder } from "../../lib/memory/budget.ts";
 import {
@@ -871,6 +872,7 @@ export function PaneTerminal({
     // is the designed fallback — links stay inert, selection unaffected.
     const link = {
       regions: [] as PaneLinkRegion[],
+      hyperlink: null as string | null,
       cell: null as { col: number; row: number } | null,
       token: 0,
       timer: null as ReturnType<typeof setTimeout> | null,
@@ -880,6 +882,7 @@ export function PaneTerminal({
       surfaceRef.current?.cellAtClientPoint(event.clientX, event.clientY) ?? null;
     const clearLinkHover = () => {
       link.cell = null;
+      link.hyperlink = null;
       link.regions = [];
       link.token += 1;
       if (link.timer) clearTimeout(link.timer);
@@ -902,6 +905,18 @@ export function PaneTerminal({
       link.cell = cell;
       const token = ++link.token;
       if (link.timer) clearTimeout(link.timer);
+      link.timer = null;
+      // OSC 8 hyperlinks resolve client-side from the local engine's
+      // own refs — `pane.link.resolve` excludes them by design
+      // (issue #1374). Activation still goes through `pane.link.activate`.
+      const uri =
+        surfaceRef.current?.hyperlinkUriAtViewportCell(cell.col, cell.row) ?? null;
+      link.hyperlink = uri;
+      if (uri !== null) {
+        link.regions = [];
+        surfaceRef.current?.setLinkHover(true);
+        return;
+      }
       link.timer = setTimeout(() => {
         link.timer = null;
         if (token !== link.token || !link.cell) return;
@@ -925,7 +940,11 @@ export function PaneTerminal({
     const onLinkPointerDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
       const cell = linkCell(event);
-      if (!cell || !inLinkRegion(cell)) return;
+      if (!cell) return;
+      const uri =
+        surfaceRef.current?.hyperlinkUriAtViewportCell(cell.col, cell.row) ?? null;
+      link.hyperlink = uri;
+      if (!inLinkRegion(cell) && uri === null) return;
       // Suppress the surface's selection/mouse-report path for this press;
       // the wrapper's pane.focus mousedown is skipped too, so focus here.
       event.preventDefault();
@@ -950,7 +969,8 @@ export function PaneTerminal({
       )
         .then((res) => {
           const url = res?.url;
-          if (url) window.open(url, "_blank", "noopener,noreferrer");
+          const safe = url ? safeWebUrl(url) : null;
+          if (safe) window.open(safe, "_blank", "noopener,noreferrer");
         })
         .catch(() => {});
     };

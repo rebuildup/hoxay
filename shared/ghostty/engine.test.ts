@@ -721,6 +721,22 @@ describe("shared/ghostty engine", () => {
     expect(keptRows(browsers)).toBeLessThan(1000);
   });
 
+  it("hyperlinkUriAt resolves OSC 8 URIs and nulls plain cells", () => {
+    const { engine } = screenEngine(80, 6, { scrollbackLines: 1000 });
+    try {
+      engine.write(
+        bytesOf("\x1b]8;;https://example.com\x1b\\link text\x1b]8;;\x1b\\ and plain"),
+      );
+      expect(engine.hyperlinkUriAt({ x: 0, y: 0 })).toBe("https://example.com");
+      expect(engine.hyperlinkUriAt({ x: 8, y: 0 })).toBe("https://example.com");
+      expect(engine.hyperlinkUriAt({ x: 10, y: 0 })).toBeNull();
+      expect(engine.hyperlinkUriAt({ x: 0, y: 5 })).toBeNull();
+      expect(engine.hyperlinkUriAt({ x: 200, y: 0 })).toBeNull();
+    } finally {
+      engine.dispose();
+    }
+  });
+
   it("engine refuses every call after a trap in its module", () => {
     const exports = instantiate().exports as unknown as GhosttyExports;
     const module = new GhosttyModule({ ...exports, ghostty_terminal_vt_write: () => { throw new WebAssembly.RuntimeError("unreachable"); } });

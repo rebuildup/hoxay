@@ -796,6 +796,11 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     /// selection/mouse reports exactly like the TS wrapper's
     /// `preventDefault`/`stopPropagation` on `onLinkPointerDown`.
     link_regions: Vec<LinkRegion>,
+    /// OSC 8 hyperlink under the last hover probe — host-installed from
+    /// the local engine's own refs (`pane.link.resolve` excludes OSC 8
+    /// by design, issue #1374); joins `link_regions` in
+    /// [`Self::link_hover_active`].
+    link_hover_local: bool,
     /// Viewport cell of an in-flight link press — `Some` between the
     /// suppressed `pointer_down` and its `pointer_up` (release on the
     /// same cell emits `LinkActivate`).
@@ -858,6 +863,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             dead_message: None,
             blink_timer_armed: false,
             link_regions: Vec::new(),
+            link_hover_local: false,
             link_gesture: None,
             scrollback: scrollback_mode::ScrollbackMode::new(),
         };
@@ -1735,6 +1741,41 @@ impl<P: SessionProvider> SurfaceCore<P> {
         }
     }
 
+    /// The OSC 8 hyperlink URI under a visible-viewport cell — the local
+    /// engine's own hyperlink refs (issue #1374). `pane.link.resolve`
+    /// deliberately excludes OSC 8 regions, so hover detection is
+    /// client-side; activation still goes through `pane.link.activate`
+    /// so the server stays the URL authority.
+    pub fn hyperlink_uri_at_viewport(&mut self, col: i64, row: i64) -> CoreResult {
+        let mut effects = Vec::new();
+        let value = match self.hyperlink_uri_at_viewport_inner(col, row, &mut effects) {
+            Some(uri) => Value::String(uri),
+            None => Value::Null,
+        };
+        result(effects, value)
+    }
+
+    /// shared OSC 8 lookup for the public query and the press predicate —
+    /// `None` on a plain cell, an unmeasured surface, or a dead session.
+    fn hyperlink_uri_at_viewport_inner(
+        &mut self,
+        col: i64,
+        row: i64,
+        effects: &mut Vec<SurfaceEffect>,
+    ) -> Option<String> {
+        let m = self.metrics?;
+        if col < 0 || col >= m.cols as i64 || row < 0 || row >= m.rows as i64 {
+            return None;
+        }
+        let top = self.effective_viewport_top(effects)?;
+        let point = ScreenPoint {
+            x: col.min(u16::MAX as i64) as u16,
+            y: (top + row).max(0) as u32,
+        };
+        self.try_session(effects, |s| s.hyperlink_uri_at(point))
+            .flatten()
+    }
+
     // ---- pane links (issue #751) ------------------------------------------------
 
     /// Install the regions the host's `pane.link.resolve` returned for
@@ -1753,11 +1794,22 @@ impl<P: SessionProvider> SurfaceCore<P> {
             .any(|r| r.row == row && col >= r.start_col && col <= r.end_col)
     }
 
+    /// Install the host's OSC 8 hover verdict for the probed cell —
+    /// `pane.link.resolve` excludes OSC 8 regions by design, so the
+    /// host reads the local engine's hyperlink refs itself (issue
+    /// #1374). The value reports whether the flag changed.
+    pub fn set_link_hover_local(&mut self, on: bool) -> CoreResult {
+        let changed = self.link_hover_local != on;
+        self.link_hover_local = on;
+        result(Vec::new(), Value::Bool(changed))
+    }
+
     /// Link-hover affordance for the host's cursor styling — the TS
     /// `setLinkHover` flag, derived: on while any resolved region is
-    /// installed (the host clears them when the probe finds nothing).
+    /// installed (the host clears them when the probe finds nothing)
+    /// or the probed cell carries an OSC 8 hyperlink.
     pub fn link_hover_active(&self) -> bool {
-        !self.link_regions.is_empty()
+        !self.link_regions.is_empty() || self.link_hover_local
     }
 
     /// A link press is mid-gesture (down seen, up pending) — the host
@@ -2687,7 +2739,12 @@ impl<P: SessionProvider> SurfaceCore<P> {
             if let Some((col, row)) =
                 self.viewport_cell_at_client_point(input.client_x, input.client_y, rect)
             {
-                if self.in_link_region(col, row) {
+                // OSC 8 cells carry no `pane.link.resolve` regions by
+                // design — the local engine's hyperlink refs stand in
+                // for `in_link_region` here (issue #1374).
+                let linked = self.in_link_region(col, row)
+                    || self.hyperlink_uri_at_viewport_inner(col, row, &mut effects).is_some();
+                if linked {
                     self.link_gesture = Some((col, row));
                     effects.push(SurfaceEffect::LinkPress { col, row });
                     effects.push(SurfaceEffect::PointerCapture);
@@ -3396,6 +3453,10 @@ pub fn run_op(
             req_f64(input, "client_x")?,
             req_f64(input, "client_y")?,
             req_rect(input)?,
+        ),
+        "surface_hyperlink_uri_at" => core.hyperlink_uri_at_viewport(
+            req(input, "col")?.as_i64().ok_or("col must be an integer")?,
+            req(input, "row")?.as_i64().ok_or("row must be an integer")?,
         ),
         "surface_search" => core.search(&req_string(input, "needle")?),
         "surface_search_step" => core.search_step(&req_string(input, "toward")?),

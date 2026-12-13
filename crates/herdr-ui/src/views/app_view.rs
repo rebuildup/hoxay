@@ -3427,7 +3427,7 @@ impl AppView {
                 .and_then(|r| r.get("url"))
                 .and_then(Value::as_str)
             {
-                if !url.is_empty() {
+                if !url.is_empty() && safe_web_url(url) {
                     self.link_open_urls.push(url.to_string());
                 }
             }
@@ -23625,6 +23625,13 @@ const GHOSTTY_PALETTE_TTL: Duration = Duration::from_secs(2);
 /// `"{machine}:{pane_id}"` — pane ids are only unique per machine.
 fn terminal_key(machine: &str, pane_id: &str) -> String {
     format!("{machine}:{pane_id}")
+}
+
+/// herdr `app::actions::safe_web_url` parity (issue #1374) — only
+/// http(s) URLs may reach `App::open_url`; `pane.link.activate`
+/// returns raw OSC 8 URIs without a scheme check.
+fn safe_web_url(url: &str) -> bool {
+    url.starts_with("http://") || url.starts_with("https://")
 }
 
 /// `pane.link.resolve` result payload → surface regions (issue #751) —

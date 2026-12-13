@@ -276,6 +276,11 @@ export class GhosttySurface {
     }).value;
   }
 
+  /** the OSC 8 hyperlink URI under a visible-viewport cell, if any (issue #1374) */
+  hyperlinkUriAtViewportCell(col: number, row: number): string | null {
+    return this.core.hyperlinkUriAtViewportCell(col, row);
+  }
+
   /** pointer cursor while the host reports a hoverable link under the pointer */
   setLinkHover(on: boolean): void {
     this.root.classList.toggle("is-link", on);
