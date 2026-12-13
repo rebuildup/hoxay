@@ -17879,6 +17879,600 @@
           "review": "pr-1342"
         }
       ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "84f5c0e1618c30a46570f31bd027936e0df14368f05fbd77abf1ab7a7ce784fd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "6650ebe60624b6831bc6344eabb343b325bec86aec18df8338548b6a6de4e62f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "c6272dd17e7eddea5f35a6d32c79f63d609535d34a49131e44d456b8952628c5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "5542b64c768c6ff5c73551bc8516f7617b8b27bd5de0ab5c2f70302be05ee1f5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "ab709d0a4b79690cdc8e73d8ac9eb6ea6f062672e3c9ccfa575752e71b8dea92",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "d202b8720ed0798d8b40dca8efd85f5412cd9519099e5a3869d98224f49fb5d1",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "455b1dc7374bb1b77f6c6290d9d42ff5b525933747e0c409dd4386fddf9014b5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "aa540f1d637247fcc1e28484cc508750d6434fb89203ad5df8c6cc4efda27b4b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "d24024e4d045b2dbfef05ca565d228420cb5ffa09d269bb222a33b465b95abd4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "5f65477d17002ed8029f163d02e20665ea52af2bf2be6d4a356562be26cf59df",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "34a27c06df311cf75b0f2356cae879568856317db1f6c1b75db5450d81aae6db",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "92e6cbba8b88a2eb6efe858cc98fba177d8bc5c01836e92ae837f48861e758e2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "ede8df99f42e10adf202384e6cfc8500cd2ddb6241ff3a7ec69178bbb32ee6d8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "e1b68230267d0c61658ed5309cb94ec088de173e4e872628cbf054c16e2bbedd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "9f2bcca830164ad6d1c879539c53a727f7c864bedc84e5f1139a6fa18a0f92c7",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "4ec3b7d200244788af25f6af84cb2eae904548a86716d457e81d27ff9807ad1a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "ecf65dec612b696a00ddd7898eca88283811d5a8143019e7c739e5a7e9a2540c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b6f88973adc217445bd2f3e341b713504749f41a",
+      "hunkSha256": "9c6d6b79ced8faeadaf725c2f10db346471577a1bb328b5fba78c97ef5a1b415",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1360 review residuals: per-trigger keyArgs (os-scoped unbind), context/leg-scoped bind steal, derived display chords via binding_chord, typed-arg bind/unbind/remap, deep-copied keyArgs maps; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
     }
   ],
   "quarantine": {
@@ -18090,6 +18684,64 @@
           "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
           "pr": 1342,
           "review": "pr-1342"
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds-overrides.fixture.json",
+      "baseBlob": "f3824a96e22736b1ef17eb5e376d714305f4e739",
+      "headBlob": "71b9b8fafce7d3e2bb65507f1e9c36206f04a643",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "3467edc430576cbabe02d53c3e73ddd696a178efc685c0c9a572c8c947454f9c"
+        }
+      ],
+      "reason": "Differential fixture extended for #1360 review residuals (per-platform unbind counterexamples, context-scoped steal, typed-arg bind, derived chords section); semantic canonical is docs/design/keybind-overrides.md",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": "e42422393a70823d2db958acefe4f26b7208ae05",
+      "headBlob": "1945375a908e2fabef9396ca14f80094b748d78b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shared keybinds registry: keyArgs moved into trigger objects for os-scoped unbind semantics (#1360 review); semantic canonical is the existing src/lib/prefs/shortcuts.ts contract (#1287)",
+      "provenance": {
+        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "pr": 1367,
+        "review": "#1360 independent-review residuals"
+      },
+      "uses": [
+        {
+          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "head": "3f24d5012ee90c978dba991a2077bc43962b8917",
+          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "pr": 1367,
+          "review": "#1360 independent-review residuals"
         }
       ]
     }
