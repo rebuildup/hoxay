@@ -23,9 +23,17 @@
  *      content, verifies complete coverage (no unapproved protected
  *      hunk, no unapproved product input, no stale approval), and only
  *      then merges the batch into the state file (#1144): approvals
- *      are stamped with the candidate provenance and only records owned
- *      by the same candidate head are replaced, so independent
- *      candidates' approvals and product-input registrations survive.
+ *      are stamped with the candidate provenance. An exact approval key
+ *      (path/blob/digest, or path/blob pair for content approvals) that
+ *      two candidates independently approved with identical reviewed
+ *      content is ONE record carrying every reviewed usage basis
+ *      (`uses`): revoking or refreshing one candidate removes only its
+ *      own basis and the record is reclaimed when the last basis is
+ *      gone, so parallel candidates sharing hunks never destroy each
+ *      other's approvals. Differing reviewed content on a shared key
+ *      still fails closed as INSTALL_CONFLICT. Records predating
+ *      `uses` keep their single-`provenance` semantics and migrate by
+ *      re-install, never by invented ownership.
  *      The read-merge-write runs under a lockfile with an atomic
  *      rename so concurrent installs cannot lost-update each other.
  *      The installed state reaches the trusted base exclusively
@@ -465,6 +473,26 @@ function install(proposalPath: string, statePath: string): void {
       process.exitCode = 1;
       return;
     }
+    // `canonical-layout` approvals must bind the Pen source (#1318,
+    // ADR-0043, #1071): the auto-classifier always appends it, so a
+    // reviewer-classified REVIEW row that omits it is incomplete
+    // evidence, not an alternative canonical. Enforce at install —
+    // records predating the binding are untouched because this check
+    // only inspects the incoming reviewed batch, and reviewed content
+    // is never silently rewritten. Records stored before the binding
+    // existed keep their old canonical until a candidate naturally
+    // re-installs; nothing is retro-fitted in bulk (#1144).
+    const missingPen = [...proposal.scopeApprovals, ...proposal.contentApprovals]
+      .filter((a) => a.category === "canonical-layout"
+        && PEN_DOCS.some((doc) => !a.canonical.some((c) => c.path === doc)));
+    if (missingPen.length) {
+      for (const a of missingPen) {
+        console.error(`cpui-approvals: ${a.path}: canonical-layout approval lacks the Pen source binding; add ${PEN_DOCS.join(" + ")} (hashes at mergeBase ${proposal.mergeBase}) to canonical`);
+      }
+      console.error(`cpui-approvals: FAIL (${missingPen.length} canonical-layout approval(s) missing Pen source binding)`);
+      process.exitCode = 1;
+      return;
+    }
     const merged = mergeInstallations(state, {
       scopeApprovals: proposal.scopeApprovals.map((a) => ({
         path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256,
@@ -495,8 +523,11 @@ function install(proposalPath: string, statePath: string): void {
 
 /**
  * Explicit reclamation for consumed/closed/revoked installs (#1144).
- * Removes approval records whose provenance matches --head and/or --pr;
- * product-input registrations additionally require --include-inputs so
+ * Removes the matched usage bases (`--head` and/or `--pr`, ANDed) from
+ * every approval record: a record shared by several candidates loses
+ * only the matched bases and is reclaimed when its last basis is
+ * gone; legacy single-`provenance` records keep their old semantics.
+ * Product-input registrations additionally require --include-inputs so
  * a routine approval revoke never silently drops protection coverage.
  * The change reaches the trusted base only through the normal reviewed
  * PR path, same as install.
@@ -574,6 +605,9 @@ if (cmd === "propose" && args.length >= 3) {
     ``,
     `## review items`,
     ...(proposal.review.length ? proposal.review.map((r) => `- ${r}`) : ["- none"]),
+    ``,
+    `note: reviewer-classified canonical-layout entries must bind the Pen source`,
+    `(${PEN_CANONICAL} + ${PEN_SOURCE} at mergeBase) same as auto-classified ones (#1318/ADR-0043); install warns when absent.`,
     ``,
     `## per-file summary`,
     ...Object.entries(

@@ -1,4 +1,4 @@
-# cpui-fontprobe.ps1 — Windows font-fallback evidence probe (#1202 W2).
+# cpui-fontprobe.ps1 — Windows font-fallback evidence probe (#1202 W2, #1341).
 #
 # Sends a deterministic glyph corpus to a fixture herdr pane through the
 # product's own data path (`herdr pane send-text` + `send-keys Enter` —
@@ -9,12 +9,24 @@
 # combining / emoji / PUA / non-BMP glyphs actually rasterize instead of
 # collapsing to .notdef boxes.
 #
+# Input-integrity gate (#1341): every probe's expected payload is compared
+# against the pane content at Unicode-scalar level, read back over the
+# herdr socket API (`pane.read`, UTF-8 JSON). `herdr pane read` CLI
+# stdout is NOT used for gating — PS5.1 decodes native stdout through the
+# ANSI codepage, which mojibakes non-ASCII output and would both hide
+# real corruption and invent fake corruption. There is no warmup: the
+# first non-ASCII send to a fresh pane IS the cold-input verdict. (The
+# earlier "first send mojibake" observation was this read-side decode
+# artifact — cold/warm scalar dumps of CLI argv and RPC send paths both
+# showed byte-exact payloads; see issue #1341.)
+#
 # Fail-closed contract identical to cpui-scrolldiff.ps1: fixture gates
-# (pane received every probe line), startup gates (marks present,
-# firstFrame <= 5s SLA), capture gate (valid PNG, expected dims), owned
-# teardown in finally, cleanup errors fail the run.
+# (pane received every probe payload scalar-exact), startup gates (marks
+# present, firstFrame <= 5s SLA), capture gate (valid PNG, expected
+# dims), owned teardown in finally, cleanup errors fail the run.
 #
 #   powershell -File cpui-fontprobe.ps1 -ExePath <hoxay.exe> -OutDir <dir>
+#   powershell -File cpui-fontprobe.ps1 -SelfTest        # no fixture/app
 #
 # Requires a dist-layout exe (ghostty-vt.dll beside it). Non-interference:
 # private desktop, throwaway LOCALAPPDATA/profile, fixture session fully
@@ -26,7 +38,9 @@ param(
   [int]$RenderWaitMs = 3000,
   [int]$BridgeDeadlineSec = 60,
   [int]$OverallDeadlineSec = 600,
-  [switch]$PerProbe
+  [int]$RpcTimeoutMs = 8000,
+  [switch]$PerProbe,
+  [switch]$SelfTest
 )
 $ErrorActionPreference = 'Stop'
 
@@ -44,40 +58,90 @@ function Test-OverallDeadline {
   }
 }
 
-if (-not $ExePath -or -not $OutDir) { throw "-ExePath -OutDir are required" }
-$exe = (Resolve-Path $ExePath).Path
-New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
-$runId = (Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
-$runDir = Join-Path $OutDir $runId
-New-Item -ItemType Directory -Path $runDir -Force | Out-Null
-
-# Probe corpus — built from codepoints so the script file stays pure ASCII
-# (PS5.1 reads BOM-less .ps1 as ANSI; literals would mojibake).
+# ---------------------------------------------------------------------------
+# Unicode helpers — the script file stays pure ASCII (PS5.1 reads BOM-less
+# .ps1 as ANSI; literals would mojibake), so all non-ASCII payloads are
+# built from codepoints.
+# ---------------------------------------------------------------------------
 function Utf32Text([int[]]$codes) { return (-join ($codes | ForEach-Object { [char]::ConvertFromUtf32($_) })) }
-$probes = @(
-  @{ tag = 'ascii';  text = "FP-ASCII The quick brown fox 0123456789" }
-  @{ tag = 'jp';     text = "FP-JP " + (Utf32Text @(0x3042,0x3044,0x3046,0x3048,0x304A,0x6F22,0x5B57,0x4EA4,0x3058,0x308A,0x6587)) }
-  @{ tag = 'fw';     text = "FP-FW " + (Utf32Text @(0xFF21,0xFF22,0xFF23,0xFF11,0xFF12,0xFF13,0xFF08,0xFF09,0x30FC)) }
-  @{ tag = 'cmb';    text = "FP-CMB e" + (Utf32Text @(0x0301)) + " " + (Utf32Text @(0x30AB,0x3099)) }
-  @{ tag = 'emoji';  text = "FP-EMOJI " + (Utf32Text @(0x1F600,0x1F389,0x1F44D,0x1F3FD)) + " " + (Utf32Text @(0x1F680)) }
-  @{ tag = 'pua';    text = "FP-PUA " + (Utf32Text @(0xE000,0xF8FF,0xFFFD)) }
-  @{ tag = 'cjkext'; text = "FP-CJKEXT " + (Utf32Text @(0x20000,0x20001)) }
-)
 
-# Resource ownership — everything registered here is reclaimed in finally.
-$script:FixtureSession = $null
-$script:OwnedProfiles = New-Object System.Collections.Generic.List[string]
-$script:OwnedDesktops = New-Object System.Collections.Generic.List[object]
-$script:OwnedJobs = New-Object System.Collections.Generic.List[IntPtr]
+# Scalar-level payload comparison. UTF-16 code units are compared as-is:
+# surrogate pairs must match exactly, so a lone surrogate or a substituted
+# U+FFFD fails. Returns $true on exact equality; $Detail gets a readable
+# first-difference description otherwise.
+function Compare-Payload([string]$Expected, [string]$Actual, [ref]$Detail) {
+  $e = $Expected.ToCharArray(); $a = $Actual.ToCharArray()
+  if ($e.Count -ne $a.Count) { $Detail.Value = "length $($a.Count) != expected $($e.Count)"; return $false }
+  for ($i = 0; $i -lt $e.Count; $i++) {
+    if ([int]$e[$i] -ne [int]$a[$i]) {
+      $Detail.Value = ("code unit U+{0:X4} != expected U+{1:X4} at index {2}" -f [int]$a[$i], [int]$e[$i], $i)
+      return $false
+    }
+  }
+  return $true
+}
 
-function Register-Desktop($handle, $name) { $script:OwnedDesktops.Add(@{ h = $handle; n = $name }) }
-function Register-Job($job) { if ($job -ne [IntPtr]::Zero) { $script:OwnedJobs.Add($job) } }
-function Register-Profile($path) { $script:OwnedProfiles.Add($path) }
+# Finds the pane output line equal to the echoed probe payload. `echo
+# '...'` emits the payload verbatim on its own line; trailing cell padding
+# is trimmed, leading content must match from column 0.
+function Find-PayloadLine([string]$PaneText, [string]$Expected) {
+  foreach ($line in ($PaneText -split "`n")) {
+    $trimmed = $line.TrimEnd("`r", ' ')
+    $d = $null
+    if (Compare-Payload $Expected $trimmed ([ref]$d)) { return $trimmed }
+  }
+  return $null
+}
 
-function Read-PaneTail([string]$Session, [string]$PaneId, [int]$Lines) {
-  $raw = & herdr --session $Session pane read $PaneId --lines $Lines 2>$null
-  if ($LASTEXITCODE -ne 0) { return $null }
-  return ($raw -join "`n")
+# ---------------------------------------------------------------------------
+# herdr socket API client — one JSON request per named-pipe connection.
+# On Windows herdr.sock is a marker; the server listens on \\.\pipe\<same
+# path> (crates/herdr-bridge/src/lib.rs socket_address). Response read has
+# an explicit deadline — a silent server must not hang the harness.
+# Strings are JSON-escaped via ConvertTo-Json so Unicode payloads survive.
+# ---------------------------------------------------------------------------
+function Send-HerdrApiCore([string]$PipeName, [string]$Json, [int]$TimeoutMs) {
+  $short = $PipeName -replace '^\\\\\.\\pipe\\', ''
+  $c = New-Object System.IO.Pipes.NamedPipeClientStream('.', $short, [System.IO.Pipes.PipeDirection]::InOut)
+  try {
+    $c.Connect(5000)
+    $bytes = [Text.Encoding]::UTF8.GetBytes($Json + "`n")
+    $writeTask = $c.WriteAsync($bytes, 0, $bytes.Length)
+    if (-not $writeTask.Wait($TimeoutMs)) { throw "RPC write deadline ${TimeoutMs}ms exceeded" }
+    $sr = $null
+    try {
+      $sr = New-Object System.IO.StreamReader($c, [Text.Encoding]::UTF8)
+      $readTask = $sr.ReadLineAsync()
+      if (-not $readTask.Wait($TimeoutMs)) { throw "RPC response deadline ${TimeoutMs}ms exceeded" }
+      return $readTask.Result
+    } finally {
+      if ($null -ne $sr) { $sr.Dispose() }
+    }
+  } finally { $c.Close() }
+}
+
+function ConvertTo-HerdrApiJson([string]$Method, [hashtable]$Params, [string]$Id = 'fontprobe') {
+  $paramsJson = ($Params.GetEnumerator() | ForEach-Object {
+    $v = $_.Value
+    if ($v -is [string]) { '"' + $_.Key + '":' + (ConvertTo-Json $v -Compress) } else { '"' + $_.Key + '":' + $v }
+  }) -join ','
+  return '{"id":"' + $Id + '","method":"' + $Method + '","params":{' + $paramsJson + '}}'
+}
+
+function Send-HerdrApi([string]$Session, [string]$Method, [hashtable]$Params, [int]$TimeoutMs = 8000) {
+  $sock = Join-Path $env:APPDATA "herdr\sessions\$Session\herdr.sock"
+  $pipeName = '\\.\pipe\' + $sock
+  return Send-HerdrApiCore $pipeName (ConvertTo-HerdrApiJson $Method $Params) $TimeoutMs
+}
+
+# pane.read over the socket API — UTF-8 JSON end to end, unlike the CLI
+# whose stdout decode is ANSI-dependent in PS5.1.
+function Read-PaneText([string]$Session, [string]$PaneId, [int]$Lines) {
+  $resp = Send-HerdrApi $Session 'pane.read' @{ pane_id = $PaneId; source = 'recent'; lines = $Lines } $script:RpcTimeoutMs
+  if ($null -eq $resp) { return $null }
+  try { $j = $resp | ConvertFrom-Json } catch { return $null }
+  if ($j.PSObject.Properties.Name -contains 'error') { return $null }
+  return $j.result.read.text
 }
 
 function Read-PngInfo([string]$Path) {
@@ -93,14 +157,87 @@ function Read-PngInfo([string]$Path) {
   } catch { return @{ ok = $false; err = "undecodable: $_" } }
 }
 
+# Probe corpus — every probe echoes as `echo '<payload>'` so the pane
+# output line equals the payload verbatim and can be scalar-compared.
+# Missing-glyph expectations are separated: `pua` probes Private Use
+# (expected .notdef render — PNG evidence only), `repchar` probes U+FFFD
+# (a real, renderable character), `cjkext` probes CJK Ext-B (fixed by the
+# #1341 windows.rs patch — simsunb/mingliub). All payloads still get the
+# scalar-exact input gate.
+$probes = @(
+  @{ tag = 'ascii';  text = "FP-ASCII The quick brown fox 0123456789" }
+  @{ tag = 'jp';     text = "FP-JP " + (Utf32Text @(0x3042,0x3044,0x3046,0x3048,0x304A,0x6F22,0x5B57,0x4EA4,0x3058,0x308A,0x6587)) }
+  @{ tag = 'fw';     text = "FP-FW " + (Utf32Text @(0xFF21,0xFF22,0xFF23,0xFF11,0xFF12,0xFF13,0xFF08,0xFF09,0x30FC)) }
+  @{ tag = 'cmb';    text = "FP-CMB e" + (Utf32Text @(0x0301)) + " " + (Utf32Text @(0x30AB,0x3099)) }
+  @{ tag = 'emoji';  text = "FP-EMOJI " + (Utf32Text @(0x1F600,0x1F389,0x1F44D,0x1F3FD)) + " " + (Utf32Text @(0x1F680)) }
+  @{ tag = 'pua';    text = "FP-PUA " + (Utf32Text @(0xE000,0xF8FF)) }
+  @{ tag = 'repchar'; text = "FP-REP " + (Utf32Text @(0xFFFD)) }
+  @{ tag = 'cjkext'; text = "FP-CJKEXT " + (Utf32Text @(0x20000,0x20001)) }
+)
+
+# ---------------------------------------------------------------------------
+# -SelfTest: exercise the payload gate and JSON builder without a fixture.
+# Negative cases MUST be rejected — a gate that accepts corruption is the
+# defect this script exists to prevent.
+# ---------------------------------------------------------------------------
+if ($SelfTest) {
+  $st = New-Object System.Collections.Generic.List[string]
+  function St-Expect([bool]$cond, [string]$name) {
+    if ($cond) { Write-Host "[selftest] ok: $name" } else { $script:Failures.Add("selftest: $name"); Write-Host "[selftest] FAIL: $name" }
+  }
+  $jp = "FP-JP " + (Utf32Text @(0x3042,0x3044,0x6F22))
+  $emoji = "FP-EMOJI " + (Utf32Text @(0x1F600))
+  $d = $null
+  # $jp = "FP-JP " + 3 scalars at indices 6..8; build negatives from
+  # codepoints too — this file must stay pure ASCII for PS5.1.
+  St-Expect ((Compare-Payload $jp $jp ([ref]$d)) -eq $true) "exact payload accepted"
+  St-Expect ((Compare-Payload $jp ($jp.Substring(0, 8)) ([ref]$d)) -eq $false) "missing char rejected"
+  $jpSub = $jp.Substring(0, 6) + (Utf32Text @(0xFFFD)) + $jp.Substring(7)
+  St-Expect ((Compare-Payload $jp $jpSub ([ref]$d)) -eq $false) "U+FFFD substitution rejected"
+  St-Expect ((Compare-Payload $jp (Utf32Text @(0x3042,0x3044,0x0068,0x0061,0x006E,0x0067)) ([ref]$d)) -eq $false) "mojibake rejected"
+  St-Expect ((Compare-Payload $emoji ($emoji + 'x') ([ref]$d)) -eq $false) "trailing junk rejected"
+  $lone = $emoji.Substring(0, $emoji.Length - 2) + [char]0xDE00  # unpaired low surrogate tail
+  St-Expect ((Compare-Payload $emoji $lone ([ref]$d)) -eq $false) "lone surrogate rejected"
+  $paneText = "PS C:\>`r`n$jp`r`n$emoji`r`nPS C:\>`r`n"
+  St-Expect ((Find-PayloadLine $paneText $jp) -eq $jp) "payload line found in pane text"
+  St-Expect ($null -eq (Find-PayloadLine $paneText ("FP-JP " + (Utf32Text @(0x3042))))) "absent payload not found"
+  $json = ConvertTo-HerdrApiJson 'pane.send_text' @{ pane_id = 'w1:p1'; text = "echo '" + $jp + "'" }
+  St-Expect ($json -like '*"text":"echo*') "json carries text param"
+  try { $null = $json | ConvertFrom-Json; St-Expect $true "json parses" } catch { St-Expect $false "json parses" }
+  $rt = (ConvertTo-HerdrApiJson 'x' @{ t = 'a"b\c' } | ConvertFrom-Json).params.t
+  St-Expect ($rt -eq 'a"b\c') "json string escaping roundtrips"
+  foreach ($f in $script:Failures) { Note "FAILURE: $f" }
+  if ($script:Failures.Count -gt 0) { exit 1 }
+  Note "selftest PASS"
+  exit 0
+}
+
+if (-not $ExePath -or -not $OutDir) { throw "-ExePath -OutDir are required (or -SelfTest)" }
+$exe = (Resolve-Path $ExePath).Path
+New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
+$runId = (Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+$runDir = Join-Path $OutDir $runId
+New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+
+# Resource ownership — everything registered here is reclaimed in finally.
+$script:FixtureSession = $null
+$script:OwnedProfiles = New-Object System.Collections.Generic.List[string]
+$script:OwnedDesktops = New-Object System.Collections.Generic.List[object]
+$script:OwnedJobs = New-Object System.Collections.Generic.List[IntPtr]
+
+function Register-Desktop($handle, $name) { $script:OwnedDesktops.Add(@{ h = $handle; n = $name }) }
+function Register-Job($job) { if ($job -ne [IntPtr]::Zero) { $script:OwnedJobs.Add($job) } }
+function Register-Profile($path) { $script:OwnedProfiles.Add($path) }
+
 $manifest = [ordered]@{
   runId      = $runId
   startedUtc = $script:RunStart.ToUniversalTime().ToString('o')
-  driver     = 'herdr pane send-text/send-keys -> PTY -> terminal render (not OS input)'
+  driver     = 'herdr pane send-text/send-keys -> PTY -> terminal render (not OS input); payload gate via pane.read RPC (UTF-8)'
   exe        = @{ path = $exe; sha256 = (Get-FileHash $exe -Algorithm SHA256).Hash }
   probes     = @($probes | ForEach-Object { $_.tag })
   marks      = @{}
-  paneMarkers = @{}
+  panePayloads = @{}
+  probeCaptures = @()
   capture    = $null
   failures   = $script:Failures
   cleanupErrors = $script:CleanupErrors
@@ -142,21 +279,12 @@ try {
   $readyDeadline = (Get-Date).AddSeconds(20)
   $shellReady = $false
   do {
-    $rtail = Read-PaneTail $HerdrSession $paneId 10
+    $rtail = Read-PaneText $HerdrSession $paneId 10
     if ($rtail -and $rtail -match '__FNT_READY__') { $shellReady = $true; break }
     Test-OverallDeadline
     Start-Sleep -Milliseconds 500
   } while ((Get-Date) -lt $readyDeadline)
   Check $shellReady "fixture shell at prompt (sentinel echoed)"
-
-  # Unicode warmup: the FIRST non-ASCII send-text to a fresh pane can be
-  # mojibake'd while the console's UTF-8 path lazily initializes (observed
-  # live: first JP probe corrupted, later emoji probe clean). Absorb the
-  # one-time race here; the gated probes below run seconds later.
-  & herdr --session $HerdrSession pane send-text $paneId 'echo __FNT_WARM__ ' 2>$null | Out-Null
-  & herdr --session $HerdrSession pane send-text $paneId (Utf32Text @(0x3042,0x3044)) 2>$null | Out-Null
-  & herdr --session $HerdrSession pane send-keys $paneId Enter 2>$null | Out-Null
-  Start-Sleep -Milliseconds 800
 
   # -------------------------------------------------------------------------
   # Launch on private desktop
@@ -211,12 +339,13 @@ try {
   Check ($j.ok -eq $true) "setpos accepted"
   Start-Sleep -Milliseconds 1200
 
-  # `echo ` prefix makes each probe a valid command: the glyphs print on
-  # their own clean output line instead of a PowerShell error block, and
-  # the pane stays readable for the scrollback marker gate.
+  # `echo '<payload>'` (single-quoted) makes each probe emit its payload
+  # verbatim on one output line — the scalar gate compares that line to
+  # the expected payload exactly. No warmup: probe order puts `jp` early
+  # so the first non-ASCII send is itself gated (cold-input verdict).
   # -PerProbe captures each probe on a cleared screen so every PNG holds
   # exactly one glyph line — trivially analyzable evidence per class.
-  $markersSeen = @{}
+  $payloadSeen = @{}
   $probeCaptures = @()
   foreach ($p in $probes) {
     Test-OverallDeadline
@@ -224,7 +353,7 @@ try {
       & herdr --session $HerdrSession pane run $paneId 'cls' 2>$null | Out-Null
       Start-Sleep -Milliseconds 600
     }
-    & herdr --session $HerdrSession pane send-text $paneId ("echo " + $p.text) 2>$null | Out-Null
+    & herdr --session $HerdrSession pane send-text $paneId ("echo '" + $p.text + "'") 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "send-text $($p.tag) exit=$LASTEXITCODE"; continue }
     & herdr --session $HerdrSession pane send-keys $paneId Enter 2>$null | Out-Null
     Start-Sleep -Milliseconds 250
@@ -241,35 +370,23 @@ try {
       } else {
         Fail "probe-$($p.tag) capture invalid ($($pinfo.err)) shot=$($pshot | ConvertTo-Json -Compress)"
       }
-      # cls wipes scrollback, so each marker is gated immediately after
-      # its own probe — a later cls cannot erase earlier evidence.
-      $mtail = Read-PaneTail $HerdrSession $paneId 30
-      $mtag = "FP-" + $p.tag.ToUpper()
-      $mseen = ($null -ne $mtail -and $mtail -match [regex]::Escape($mtag))
-      $markersSeen[$p.tag] = $mseen
-      Check $mseen "pane received marker $mtag (per-probe gate)"
+    }
+    # Scalar-exact payload gate, immediately after each probe — in
+    # PerProbe mode cls wipes scrollback, so evidence cannot wait.
+    $ptail = Read-PaneText $HerdrSession $paneId 60
+    $found = $null
+    if ($null -ne $ptail) { $found = Find-PayloadLine $ptail $p.text }
+    $payloadSeen[$p.tag] = ($null -ne $found)
+    if ($null -eq $found) {
+      $sample = if ($null -ne $ptail) { ($ptail -split "`n" | Select-Object -Last 4) -join ' | ' } else { 'pane.read empty' }
+      Fail "pane payload $($p.tag) not scalar-exact (tail: $sample)"
+    } else {
+      Note "ok: pane payload $($p.tag) scalar-exact"
     }
   }
   $manifest.probeCaptures = $probeCaptures
   if (-not $PerProbe) { Start-Sleep -Milliseconds $RenderWaitMs }
-
-  # Fixture gate (combined mode): the pane's scrollback must contain every
-  # probe marker — proves the bytes reached the terminal the app renders.
-  # PerProbe mode already gated each marker immediately after its probe
-  # (cls wipes scrollback, so a final sweep would see only the last one).
-  if (-not $PerProbe) {
-    $tail = Read-PaneTail $HerdrSession $paneId 400
-    Check ($null -ne $tail) "pane read returned content"
-    if ($null -ne $tail) {
-      foreach ($p in $probes) {
-        $tag = "FP-" + $p.tag.ToUpper()
-        $seen = ($tail -match [regex]::Escape($tag))
-        $markersSeen[$p.tag] = $seen
-        Check $seen "pane received marker $tag"
-      }
-    }
-  }
-  $manifest.paneMarkers = $markersSeen
+  $manifest.panePayloads = $payloadSeen
 
   # Capture — shot op result verified, PNG validated.
   $capPath = Join-Path $runDir "fontprobe.png"
@@ -325,5 +442,5 @@ try { $manifest | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $runDir 'mani
 foreach ($f in $script:Failures) { Note "FAILURE: $f" }
 foreach ($e in $script:CleanupErrors) { Note "CLEANUP-ERROR: $e" }
 if ($script:Failures.Count -gt 0 -or $script:CleanupErrors.Count -gt 0) { exit 1 }
-Note "PASS: run $runId — probes delivered, capture valid, teardown clean"
+Note "PASS: run $runId — payloads scalar-exact, capture valid, teardown clean"
 exit 0

@@ -605,22 +605,10 @@ impl ShellView {
         };
         let machine = self.effective_machine(bridge, &route).to_string();
         self.machine = machine.clone();
-        // ⌘B / Ctrl+B chord — `SidebarControl`'s shortcut (canonical
-        // `useSidebar` keydown). `Shortcut::command` maps to Cmd on
-        // macOS / Ctrl elsewhere; gated on no dialog/menu holding focus
-        // so typing in a rename/message input doesn't toggle.
-        {
-            let dialog_open = bridge.rename.borrow().is_some()
-                || bridge.message.borrow().is_some()
-                || bridge.copy_pane.borrow().is_some()
-                || bridge.copy_session.borrow().is_some()
-                || self.panel.cx.pane_menu.borrow().is_some()
-                || self.panel.cx.tab_menu.is_some()
-                || self.panel.cx.panel_add_menu.borrow().is_some();
-            if ui.shortcut_pressed(cpui::Shortcut::command('b')) && !dialog_open {
-                *self.sidebar_toggle_pending.borrow_mut() = true;
-            }
-        }
+        // The ⌘B chord is dispatched by the app-level registry path
+        // (`product.rs` → `sidebar_chord`, `shared/keybinds.json`
+        // `app.sidebar`); `sidebar_toggle_pending` below only carries
+        // the SidebarControl button click into `toggle_sidebar`.
         // Surface data pump — rpc_result correlation advances each
         // open surface's store before render reads it. Unclaimed
         // frames split by owner prefix: `wt-` feeds the worktree

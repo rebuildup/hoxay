@@ -44,10 +44,9 @@ ledger.
 
 ## Entry (`enter_copy_mode`)
 
-- Target is the focused pane only (hoxay: the writable/focused attach —
-  observe panes are never focused, so the contract is preserved without
-  an extra capability; copy mode itself is client-local and needs no
-  operator promotion or PTY input).
+- Target is the focused pane only (hoxay: whichever pane surface holds
+  keyboard focus — see "Pane eligibility"; copy mode is client-local
+  and needs no operator promotion or PTY input).
 - Cursor initial position:
   - If the pane's terminal cursor is visible inside the pane rect:
     `(viewport_top + cursor.y - inner.y, cursor.x - inner.x)`.
@@ -58,6 +57,11 @@ ledger.
   `max_offset_from_bottom`, `entry_offset_from_bottom`.
 - Entering while another pane's copy mode is active exits the old one
   first (restoring its entry offset).
+- Entry chord is the canonical registry action `pane.scrollback_mode`
+  (`shared/keybinds.json`, context `pane`): ⌘⇧B on macOS,
+  Ctrl+Shift+B elsewhere. Every leg resolves it through the registry —
+  never a hand-rolled predicate — so dispatch and help rows cannot
+  diverge.
 
 ## Key routing
 
