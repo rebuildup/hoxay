@@ -44,6 +44,8 @@ fn core_platform(
             has_on_mouse: on_mouse,
             has_on_wheel: on_wheel,
             is_mac,
+            keybinds_leg: "electron",
+            keybinds: keybinds::default_registry(),
         },
     )
     .unwrap()
@@ -1282,4 +1284,93 @@ fn read_only_gates_scroll_chords_but_not_selection() {
         .effects
         .iter()
         .any(|e| matches!(e, SurfaceEffect::SelectionChange { text: Some(_) })));
+}
+
+/* ------------- issue #1360: chords resolve through the effective registry - */
+
+fn patched_registry(patch: &str) -> keybinds::RegistryFile {
+    let (ops, warnings) = keybinds::parse_overrides(patch);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let (merged, warnings) = keybinds::merge_overrides(&keybinds::default_registry(), &ops);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    merged
+}
+
+fn core_with_registry(registry: keybinds::RegistryFile) -> SurfaceCore {
+    SurfaceCore::<GhosttySession>::with_session(
+        SessionOptions {
+            cols: 20,
+            rows: 6,
+            scrollback_lines: Some(50),
+            ..Default::default()
+        },
+        SurfaceParams {
+            colors: colors(),
+            font_family: "monospace".into(),
+            font_size: 10.0,
+            line_height: None,
+            read_only: false,
+            has_on_mouse: false,
+            has_on_wheel: false,
+            is_mac: false,
+            keybinds_leg: "electron",
+            keybinds: registry,
+        },
+    )
+    .unwrap()
+}
+
+fn input_hexes(effects: &[SurfaceEffect]) -> Vec<String> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::Input { hex } => Some(hex.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn send_text_binding_delivers_bytes_through_the_input_path() {
+    // `terminal.send_text` is the registry's text-delivery action: the
+    // payload goes through the same emit path as encoded keys — once,
+    // gated by read_only like every other input.
+    let registry = patched_registry(
+        r#"{"version":1,"bindings":[
+            {"action":"terminal.send_text","op":"bind",
+             "trigger":{"key":"F13"},"send":{"text":"\u001b[200~"}}
+        ]}"#,
+    );
+    let mut c = core_with_registry(registry);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.key_down(&key("F13", "F13", false, false, false));
+    assert!(prevent_default(&r.effects));
+    // ESC[200~ — bracketed-paste start, delivered exactly once
+    assert_eq!(input_hexes(&r.effects), vec!["1b5b3230307e".to_string()]);
+}
+
+#[test]
+fn user_bind_rechords_and_unbind_releases_terminal_actions() {
+    let registry = patched_registry(
+        r#"{"version":1,"bindings":[
+            {"action":"terminal.scroll_page_up","op":"bind",
+             "trigger":{"key":"F14","mods":{"shift":true}}},
+            {"action":"terminal.scroll_page_up","op":"unbind",
+             "trigger":{"key":"PageUp","os":"other",
+                        "mods":{"meta":false,"ctrl":false,"alt":false,"shift":true}}}
+        ]}"#,
+    );
+    let mut c = core_with_registry(registry);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    // the remapped chord scrolls a page
+    let remapped = c.key_down(&key("F14", "F14", true, false, false));
+    assert!(prevent_default(&remapped.effects));
+    assert_eq!(viewport_rows(&remapped.effects), vec![4]);
+    // the released chord falls through to the encoder — input bytes,
+    // never a viewport request
+    let released = c.key_down(&key("PageUp", "PageUp", true, false, false));
+    assert!(viewport_rows(&released.effects).is_empty());
+    assert!(has_input(&released.effects));
 }
