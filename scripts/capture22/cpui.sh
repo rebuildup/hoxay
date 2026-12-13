@@ -202,7 +202,8 @@ json.dump(data, open(dst, "w"))
 PY
 fi
 
-"$APP_BIN" --diagnose >"$DIAG_DIR/app-identity.json" 2>>"$DIAG_DIR/identity.log" || fail "could not read CPUI binary identity"
+env HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" HERDR_T3_STARTUP_DIAG=0 \
+  "$APP_BIN" --diagnose >"$DIAG_DIR/app-identity.json" 2>>"$DIAG_DIR/identity.log" || fail "could not read CPUI binary identity"
 CAPTURE_ID="$(uuidgen | tr -d '-')" || fail "could not allocate a CPUI capture ID"
 PROFILE_LOG="$ISO_STATE/herdr-t3-config/logs/hoxay-cpui.log"
 
