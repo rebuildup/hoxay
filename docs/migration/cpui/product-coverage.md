@@ -196,7 +196,7 @@ Pen の reusable 定義100件の索引。variant 行には実際に定義され�
 | `bridge.snapshot-stream` | L0/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `server/herdr/client.test.ts` | 対応行なし |
 | `bridge.reconnect-draft` | L0/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `docs/design/conformance/verification.md` | 対応行なし |
 | `bridge.machines` | L1d/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `server/machine/registry.test.ts`<br>`server/machine/manager.test.ts` | 対応行なし |
-| `bridge.ssh-transport` | L1d/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `server/machine/manager.test.ts` | macOS→Windows 実 SSH で snapshot、PTY 入出力、再 attach 後の shell PID・履歴維持を確認。提示ウィンドウからの機器選択と逆方向は未測定。 |
+| `bridge.ssh-transport` | L1d/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `server/machine/manager.test.ts` | 両方向の実 SSH で snapshot、PTY 入出力、再 attach 後の shell PID・履歴維持を確認。Windows→macOS は Git for Windows 付属 SSH で成立し、同じ隔離環境の Windows 標準 OpenSSH では基礎の標準入出力試験がタイムアウト。通常起動の SSH 解決と提示ウィンドウからの機器選択は未受入。 |
 | `bridge.plugin-boundary` | L0/L5 | `crates/herdr-bridge; crates/ui-cpui/src/host/bridge.rs` | `server/plugins/host.test.ts`<br>`server/machine/registry.test.ts`<br>`shared/protocol.test.ts`<br>`src/shell/plugins/code/projectScripts.test.ts` | 対応行なし |
 | `workspace.ops` | L1b/L5 | `crates/ui-cpui/src/chrome/sidebar.rs; crates/ui-cpui/src/host/bridge.rs` | `src/lib/model/workspace.test.ts` | 対応行なし |
 | `tab.ops` | L1b/L5 | `crates/ui-cpui/src/chrome/shell.rs; crates/ui-cpui/src/host/bridge.rs` | `src/lib/list/reorder.test.ts`<br>`docs/design/conformance/verification.md` | 対応行なし |
