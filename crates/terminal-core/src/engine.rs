@@ -441,6 +441,35 @@ pub struct EngineHistory {
     pub viewport_top: u64,
 }
 
+/// Cell width class of a kept cell — mirrors libghostty-vt's
+/// `GhosttyCellWide` (issue #1265 copy-mode text buffers).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CellWide {
+    Narrow,
+    Wide,
+    SpacerTail,
+    SpacerHead,
+}
+
+/// One cell of a kept row: the grapheme cluster it displays (" " for an
+/// empty cell or a Kitty placeholder) and its width class.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextRowCell {
+    pub text: String,
+    pub wide: CellWide,
+}
+
+/// One kept row's cells plus its soft-wrap flags — the per-row unit
+/// copy-mode text buffers consume (`text_rows`, issue #1265).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextRow {
+    pub cells: Vec<TextRowCell>,
+    /// this row ends mid-logical-line (the next kept row continues it)
+    pub soft_wrapped: bool,
+    /// this row continues the logical line started above
+    pub wrap_continuation: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rgb(pub u8, pub u8, pub u8);
 
@@ -1519,6 +1548,160 @@ impl GhosttyEngine {
                 "row wrap continuation",
             )?;
             Ok(Some(this.scratch.r8(0) != 0))
+        })
+    }
+
+    /// The cells of kept rows `[start_y, end_y)` (absolute kept-row
+    /// coordinates, y 0 = oldest retained row) for copy-mode text buffers
+    /// (issue #1265) — port of `GhosttyEngine.textRows` in
+    /// shared/ghostty/engine.ts. Each row has one entry per column;
+    /// `None` marks a row the kept range no longer resolves (pruned
+    /// mid-read).
+    pub fn text_rows(&mut self, start_y: u32, end_y: u32) -> Result<Vec<Option<TextRow>>, String> {
+        self.inner.guard(|this| {
+            let (grid_cols, _) = this.grid();
+            let cols = grid_cols as usize;
+            let ref_x = this.r.field("GhosttyGridRef", "x");
+            let wide_key = this.r.enum_("GhosttyCellData", "WIDE") as u32;
+            let wrap_key = this.r.enum_("GhosttyRowData", "WRAP") as u32;
+            let cont_key = this.r.enum_("GhosttyRowData", "WRAP_CONTINUATION") as u32;
+            // aux block: row handle | cell | wide i32 | len usize
+            let aux = this.allocate(64, "copy-mode row cells")?;
+            let row_slot = aux as *mut u64;
+            let cell_slot = unsafe { aux.add(8) as *mut u64 };
+            let wide_slot = unsafe { aux.add(16) as *mut i32 };
+            let len_slot = unsafe { aux.add(24) as *mut usize };
+            let mut cp_cap = 0usize;
+            let mut cp_buf: *mut u32 = std::ptr::null_mut();
+            let mut rows_out: Vec<Option<TextRow>> = Vec::new();
+            let mut pending: Result<(), String> = Ok(());
+            'outer: for y in start_y..end_y {
+                match this.grid_ref(ScreenPoint { x: 0, y }, at::REF_START) {
+                    Ok(true) => {}
+                    Ok(false) => {
+                        rows_out.push(None);
+                        continue;
+                    }
+                    Err(e) => {
+                        pending = Err(e);
+                        break 'outer;
+                    }
+                }
+                // row flags once per row (x does not affect the row handle)
+                if let Err(e) = this.check(
+                    unsafe { ffi::ghostty_grid_ref_row(this.scratch.at(at::REF_START) as *const c_void, row_slot) },
+                    "grid_ref_row",
+                ) {
+                    pending = Err(e);
+                    break 'outer;
+                }
+                let row = unsafe { *row_slot };
+                let row_flag = |this: &mut EngineInner, key: u32| -> Result<bool, String> {
+                    this.check(
+                        unsafe { ffi::ghostty_row_get(row, key, this.scratch.at(0) as *mut c_void) },
+                        "row_get",
+                    )?;
+                    Ok(this.scratch.r8(0) != 0)
+                };
+                let soft_wrapped = match row_flag(this, wrap_key) {
+                    Ok(v) => v,
+                    Err(e) => { pending = Err(e); break 'outer; }
+                };
+                let wrap_continuation = match row_flag(this, cont_key) {
+                    Ok(v) => v,
+                    Err(e) => { pending = Err(e); break 'outer; }
+                };
+                let mut cells: Vec<TextRowCell> = Vec::with_capacity(cols);
+                for cx in 0..cols {
+                    // point the ref at this column
+                    this.scratch.w16(at::REF_START + ref_x, cx as u16);
+                    // grapheme cluster -> text (" " for empty / Kitty placeholder)
+                    unsafe {
+                        ffi::ghostty_grid_ref_graphemes(
+                            this.scratch.at(at::REF_START) as *const c_void,
+                            std::ptr::null_mut(),
+                            0,
+                            len_slot,
+                        );
+                    }
+                    let needed = unsafe { *len_slot };
+                    let mut text = " ".to_string();
+                    if needed > 0 {
+                        if needed > cp_cap {
+                            if !cp_buf.is_null() {
+                                unsafe { ffi::ghostty_free(std::ptr::null(), cp_buf as *mut u8, cp_cap * 4) };
+                            }
+                            cp_cap = needed.max(64);
+                            match this.allocate(cp_cap * 4, "copy-mode graphemes") {
+                                Ok(p) => cp_buf = p as *mut u32,
+                                Err(e) => { pending = Err(e); break 'outer; }
+                            }
+                        }
+                        if let Err(e) = this.check(
+                            unsafe {
+                                ffi::ghostty_grid_ref_graphemes(
+                                    this.scratch.at(at::REF_START) as *const c_void,
+                                    cp_buf,
+                                    cp_cap,
+                                    len_slot,
+                                )
+                            },
+                            "grid_ref_graphemes",
+                        ) {
+                            pending = Err(e);
+                            break 'outer;
+                        }
+                        let n = unsafe { (*len_slot).min(cp_cap) };
+                        let cps = unsafe { std::slice::from_raw_parts(cp_buf, n) };
+                        text = if cps.first() == Some(&0x10eeee) {
+                            " ".into()
+                        } else {
+                            cps.iter()
+                                .map(|&cp| char::from_u32(cp).unwrap_or('\u{fffd}'))
+                                .collect()
+                        };
+                    }
+                    // cell width class
+                    if let Err(e) = this.check(
+                        unsafe {
+                            ffi::ghostty_grid_ref_cell(
+                                this.scratch.at(at::REF_START) as *const c_void,
+                                cell_slot,
+                            )
+                        },
+                        "grid_ref_cell",
+                    ) {
+                        pending = Err(e);
+                        break 'outer;
+                    }
+                    let cell = unsafe { *cell_slot };
+                    if let Err(e) = this.check(
+                        unsafe { ffi::ghostty_cell_get(cell, wide_key, wide_slot as *mut c_void) },
+                        "cell_get",
+                    ) {
+                        pending = Err(e);
+                        break 'outer;
+                    }
+                    let wide_idx = unsafe { *wide_slot };
+                    let wide = if wide_idx == this.r.enum_("GhosttyCellWide", "WIDE") {
+                        CellWide::Wide
+                    } else if wide_idx == this.r.enum_("GhosttyCellWide", "SPACER_TAIL") {
+                        CellWide::SpacerTail
+                    } else if wide_idx == this.r.enum_("GhosttyCellWide", "SPACER_HEAD") {
+                        CellWide::SpacerHead
+                    } else {
+                        CellWide::Narrow
+                    };
+                    cells.push(TextRowCell { text, wide });
+                }
+                rows_out.push(Some(TextRow { cells, soft_wrapped, wrap_continuation }));
+            }
+            if !cp_buf.is_null() {
+                unsafe { ffi::ghostty_free(std::ptr::null(), cp_buf as *mut u8, cp_cap * 4) };
+            }
+            unsafe { ffi::ghostty_free(std::ptr::null(), aux, 64) };
+            pending?;
+            Ok(rows_out)
         })
     }
 

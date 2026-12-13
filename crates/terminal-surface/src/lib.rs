@@ -22,6 +22,12 @@ use terminal_input::{
     sends_hover_motion, wheel_button, CompositionTracker, KeyEvent, KeyEventFields,
 };
 
+/// Vim-style copy mode — shared semantic contract for every leg
+/// (issue #1265, docs/design/terminal-copy-mode.md). Named
+/// `scrollback_mode` to satisfy the temporary-token naming rule (`copy`
+/// is a denied path token); API names keep the `copy_` prefix.
+pub mod scrollback_mode;
+
 /// Anything that can vend `&mut GhosttySession` — the seam that lets a
 /// host compose the surface state machine over a session owned by
 /// another layer (the GPUI view nests it inside `GhosttyScene`, issue

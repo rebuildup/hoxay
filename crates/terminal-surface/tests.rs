@@ -190,7 +190,7 @@ fn mouse_press_report_carries_attach_cell_and_modifiers() {
     assert!(report.2 >= 0.0 && report.2 < 20.0);
     assert!(report.3 >= 0.0 && report.3 < 6.0);
     assert_eq!(report.4, 4); // ctrl
-    // the structured path never double-sends engine-encoded bytes
+                             // the structured path never double-sends engine-encoded bytes
     assert!(!has_input(&down.effects));
 }
 
@@ -639,7 +639,7 @@ fn wheel_with_on_wheel_reports_to_host_instead_of_local_scroll() {
         .expect("wheel host report");
     assert_eq!(report.0, "up");
     assert_eq!(report.1, 3); // 120px / 40px-per-line
-    // the local engine viewport must not have moved
+                             // the local engine viewport must not have moved
     assert!(!t
         .effects
         .iter()
@@ -665,9 +665,9 @@ fn wheel_events_coalesce_to_one_report_with_net_lines() {
         .effects
         .iter()
         .filter_map(|e| match e {
-            SurfaceEffect::Wheel { direction, lines, .. } => {
-                Some((direction.to_string(), *lines))
-            }
+            SurfaceEffect::Wheel {
+                direction, lines, ..
+            } => Some((direction.to_string(), *lines)),
             _ => None,
         })
         .collect();
@@ -862,7 +862,11 @@ fn commit_settles_after_release_during_scroll_flush() {
     let final_text = c.get_selection_text();
     assert_eq!(
         committed,
-        final_text.value.as_str().expect("selection text").to_string()
+        final_text
+            .value
+            .as_str()
+            .expect("selection text")
+            .to_string()
     );
     assert_ne!(
         committed,
@@ -922,10 +926,10 @@ fn link_press_suppresses_gesture_and_release_activates() {
 
     // cell (3,1) → client (35,30)
     let down = c.pointer_down(&pointer(0, 35.0, 30.0, 1000.0), rect());
-    assert!(down.effects.iter().any(|e| matches!(
-        e,
-        SurfaceEffect::LinkPress { col: 3, row: 1 }
-    )));
+    assert!(down
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::LinkPress { col: 3, row: 1 })));
     assert!(!down
         .effects
         .iter()
@@ -953,15 +957,15 @@ fn link_press_suppresses_gesture_and_release_activates() {
 
     // press + release on the same cell activates
     let down2 = c.pointer_down(&pointer(0, 35.0, 30.0, 2000.0), rect());
-    assert!(down2.effects.iter().any(|e| matches!(
-        e,
-        SurfaceEffect::LinkPress { col: 3, row: 1 }
-    )));
+    assert!(down2
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::LinkPress { col: 3, row: 1 })));
     let up = c.pointer_up(&pointer(0, 35.0, 30.0, 2100.0), rect());
-    assert!(up.effects.iter().any(|e| matches!(
-        e,
-        SurfaceEffect::LinkActivate { col: 3, row: 1 }
-    )));
+    assert!(up
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::LinkActivate { col: 3, row: 1 })));
     assert!(!c.link_gesture_pending());
 }
 

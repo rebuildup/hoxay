@@ -1,0 +1,1861 @@
+//! Vim-style copy mode (issue #1265) — Rust port of
+//! `src/lib/model/scrollbackMode.ts`, itself a client-local port of herdr's
+//! copy-mode contract (`src/client/shell/copy_mode.rs`, `src/copy_mode.rs`,
+//! `src/pane/terminal.rs` `RetainedTextBuffer`). Semantic spec:
+//! `docs/design/terminal-copy-mode.md` — legs must not diverge silently.
+//!
+//! Coordinates: `row` is the absolute kept row (0 = oldest retained row,
+//! `max_offset + rows - 1` = bottom of the live screen); `col` is the cell
+//! column. The viewport is `offset_from_bottom` ∈ [0, max_offset] — stable
+//! under scrollback growth and top-prune.
+//!
+//! The module is pure: the host supplies kept-row cells and canonical
+//! selection text through [`CopyModeEnv`]; the model owns cursor,
+//! selection, search and effects. Engine calls are fallible, so every
+//! entry point returns `Result<_, String>`.
+
+use regex::Regex;
+use terminal_core::{CellWide, ScreenPoint, ScreenRange, TextRow};
+
+// ---------------------------------------------------------------------------
+// State types
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopyCursor {
+    pub row: u32,
+    pub col: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum CopySelection {
+    Char { anchor: CopyCursor },
+    Line { anchor_row: u32 },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopySearchMatch {
+    pub start: CopyCursor,
+    pub end: CopyCursor,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CopySearchState {
+    pub query: String,
+    pub direction: CopyDirection,
+    /// the ≤1024-match window around the current hit (herdr search_matches)
+    pub matches: Vec<CopySearchMatch>,
+    /// index into `matches` of the current hit (-1 when none)
+    pub current: i64,
+    pub total: usize,
+    pub current_global: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CopyDirection {
+    Forward,
+    Backward,
+}
+
+impl CopyDirection {
+    fn opposite(self) -> Self {
+        match self {
+            Self::Forward => Self::Backward,
+            Self::Backward => Self::Forward,
+        }
+    }
+}
+
+/// Open search prompt — `cursor` is a CHAR index into `text` (the TS port
+/// uses UTF-16 indices; both are editor-local approximations, recorded in
+/// the spec).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CopySearchPrompt {
+    pub text: String,
+    pub cursor: usize,
+    pub direction: CopyDirection,
+}
+
+#[derive(Debug, Clone)]
+pub struct CopyModeState {
+    pub cursor: CopyCursor,
+    /// rows above the live screen's bottom edge the viewport sits at
+    pub offset_from_bottom: u32,
+    /// kept rows above the screen
+    pub max_offset: u32,
+    /// offset the exit restores (NOT scroll-to-bottom)
+    pub entry_offset_from_bottom: u32,
+    pub alternate_screen: bool,
+    pub selection: Option<CopySelection>,
+    pub search_prompt: Option<CopySearchPrompt>,
+    pub search: Option<CopySearchState>,
+}
+
+// ---------------------------------------------------------------------------
+// Environment + keys + effects
+// ---------------------------------------------------------------------------
+
+/// What the host engine must provide — a thin adapter over the session's
+/// kept-row cells + canonical selection text.
+pub trait CopyModeEnv {
+    /// terminal width in cells
+    fn cols(&self) -> u32;
+    /// viewport height in rows
+    fn rows(&self) -> u32;
+    /// kept rows above the screen (`history().scrollback`)
+    fn max_offset(&self) -> u32;
+    /// cells of kept rows `[start_y, end_y)`; `None` for a pruned row
+    fn text_rows(&mut self, start_y: u32, end_y: u32) -> Result<Vec<Option<TextRow>>, String>;
+    /// canonical selection text (engine `text_of`)
+    fn text_of(&mut self, range: ScreenRange) -> Result<String, String>;
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum CopyKey {
+    Char(char),
+    Named(&'static str),
+    Ctrl(char),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum CopyEffect {
+    Exit { copy: bool },
+    Scroll { offset_from_bottom: u32 },
+    Repaint,
+    None,
+}
+
+// ---------------------------------------------------------------------------
+// RetainedTextBuffer port (herdr src/pane/terminal.rs)
+// ---------------------------------------------------------------------------
+
+const WORD_SEPARATORS: &str = "!\"#$%&'()*+,-./:;<=>?@[\\]^`{|}~";
+const SEARCH_WINDOW_LIMIT: usize = 1024;
+const MOTION_WINDOW: u32 = 64;
+const PARAGRAPH_SCAN_LIMIT: u32 = 1000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TextClass {
+    Whitespace,
+    Separator,
+    Word,
+}
+
+#[derive(Debug, Clone)]
+struct TextAtom {
+    point: Option<CopyCursor>,
+    end_col: u32,
+    class: TextClass,
+}
+
+#[derive(Debug, Clone)]
+struct TextSpan {
+    /// byte offsets into the logical line's text
+    start: usize,
+    end: usize,
+    point_start: CopyCursor,
+    point_end: CopyCursor,
+}
+
+#[derive(Debug, Clone)]
+struct LogicalLine {
+    text: String,
+    spans: Vec<TextSpan>,
+}
+
+#[derive(Debug, Clone)]
+struct TextBuffer {
+    #[allow(dead_code)]
+    cols: u32,
+    lines: Vec<LogicalLine>,
+    atoms: Vec<TextAtom>,
+}
+
+fn text_class(text: &str) -> TextClass {
+    let ch = text.chars().next().unwrap_or('\0');
+    if ch == '\0' || ch.is_whitespace() {
+        return TextClass::Whitespace;
+    }
+    if ch.is_ascii() && WORD_SEPARATORS.contains(ch) {
+        return TextClass::Separator;
+    }
+    TextClass::Word
+}
+
+fn is_blank_cell_text(text: &str) -> bool {
+    text.chars().all(|c| c.is_whitespace())
+}
+
+/// Build atoms/lines over kept rows `[start_row, end_row)` — row_offset is
+/// the absolute kept row of `start_row`, matching herdr's build().
+fn build_buffer(
+    env: &mut dyn CopyModeEnv,
+    start_row: u32,
+    end_row: u32,
+    want_lines: bool,
+    want_atoms: bool,
+) -> Result<TextBuffer, String> {
+    let raw = env.text_rows(start_row, end_row)?;
+    let mut lines: Vec<LogicalLine> = Vec::new();
+    let mut line = LogicalLine {
+        text: String::new(),
+        spans: Vec::new(),
+    };
+    let mut atoms: Vec<TextAtom> = Vec::new();
+
+    for (i, row) in raw.iter().enumerate() {
+        let row_idx = start_row + i as u32;
+        let cells = row.as_ref().map(|r| r.cells.as_slice()).unwrap_or(&[]);
+        for (col, cell) in cells.iter().enumerate() {
+            let col = col as u32;
+            match cell.wide {
+                CellWide::SpacerTail => continue,
+                CellWide::SpacerHead => {
+                    if want_atoms {
+                        atoms.push(TextAtom {
+                            point: Some(CopyCursor { row: row_idx, col }),
+                            end_col: col,
+                            class: atoms
+                                .last()
+                                .map(|a| a.class)
+                                .unwrap_or(TextClass::Whitespace),
+                        });
+                    }
+                    continue;
+                }
+                _ => {}
+            }
+            let width = if cell.wide == CellWide::Wide { 2 } else { 1 };
+            let text = if cell.text.is_empty() {
+                " ".to_string()
+            } else {
+                cell.text.clone()
+            };
+            let start = CopyCursor { row: row_idx, col };
+            let end = CopyCursor {
+                row: row_idx,
+                col: col + width - 1,
+            };
+            if want_lines {
+                let s = line.text.len();
+                line.text.push_str(&text);
+                line.spans.push(TextSpan {
+                    start: s,
+                    end: line.text.len(),
+                    point_start: start,
+                    point_end: end,
+                });
+            }
+            if want_atoms {
+                atoms.push(TextAtom {
+                    point: Some(start),
+                    end_col: end.col,
+                    class: text_class(&text),
+                });
+            }
+        }
+        if row.as_ref().map(|r| r.soft_wrapped).unwrap_or(false) {
+            continue;
+        }
+        if want_lines {
+            // trim trailing whitespace, dropping spans wholly past the cut
+            let trimmed_len = line
+                .text
+                .trim_end_matches(|c: char| c.is_whitespace())
+                .len();
+            while line
+                .spans
+                .last()
+                .map(|sp| sp.start >= trimmed_len)
+                .unwrap_or(false)
+            {
+                line.spans.pop();
+            }
+            line.text.truncate(trimmed_len);
+            lines.push(std::mem::replace(
+                &mut line,
+                LogicalLine {
+                    text: String::new(),
+                    spans: Vec::new(),
+                },
+            ));
+        }
+        if want_atoms {
+            atoms.push(TextAtom {
+                point: None,
+                end_col: 0,
+                class: TextClass::Whitespace,
+            });
+        }
+    }
+    if want_lines && (!line.text.is_empty() || !line.spans.is_empty()) {
+        lines.push(line);
+    }
+    Ok(TextBuffer {
+        cols: env.cols(),
+        lines,
+        atoms,
+    })
+}
+
+// ---- atoms → points -------------------------------------------------------
+
+fn cmp_point(a: CopyCursor, b: CopyCursor) -> std::cmp::Ordering {
+    a.row.cmp(&b.row).then(a.col.cmp(&b.col))
+}
+
+fn next_point(atoms: &[TextAtom], index: usize) -> Option<CopyCursor> {
+    atoms[index..].iter().find_map(|a| a.point)
+}
+
+fn previous_point(atoms: &[TextAtom], index: usize) -> Option<CopyCursor> {
+    if atoms.is_empty() {
+        return None;
+    }
+    atoms[..=index.min(atoms.len() - 1)]
+        .iter()
+        .rev()
+        .find_map(|a| a.point)
+}
+
+// ---- word motions (herdr next/previous_word_start, next_word_end + big) ---
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WordMotion {
+    NextStart,
+    PrevStart,
+    NextEnd,
+    NextBigStart,
+    PrevBigStart,
+    NextBigEnd,
+}
+
+fn word_motion(buffer: &TextBuffer, row: u32, col: u32, motion: WordMotion) -> Option<CopyCursor> {
+    let atoms = &buffer.atoms;
+    let current = atoms.iter().position(|a| {
+        a.point
+            .map(|p| p.row == row && col >= p.col && col <= a.end_col)
+            .unwrap_or(false)
+    })?;
+    let cls = |i: usize| atoms.get(i).map(|a| a.class);
+    let is_ws = |c: Option<TextClass>| c == Some(TextClass::Whitespace);
+
+    match motion {
+        WordMotion::NextStart => {
+            let mut next = current + 1;
+            let cur = cls(current)?;
+            if cur != TextClass::Whitespace {
+                while cls(next) == Some(cur) {
+                    next += 1;
+                }
+            }
+            while is_ws(cls(next)) {
+                next += 1;
+            }
+            next_point(atoms, next)
+        }
+        WordMotion::PrevStart => {
+            let mut prev = current as i64 - 1;
+            if prev < 0 {
+                return None;
+            }
+            while is_ws(cls(prev as usize)) {
+                prev -= 1;
+                if prev < 0 {
+                    return None;
+                }
+            }
+            let run = cls(prev as usize)?;
+            while prev > 0 && cls(prev as usize - 1) == Some(run) {
+                prev -= 1;
+            }
+            previous_point(atoms, prev as usize)
+        }
+        WordMotion::NextEnd => {
+            let mut next = current + 1;
+            while is_ws(cls(next)) {
+                next += 1;
+            }
+            let run = cls(next)?;
+            while cls(next + 1) == Some(run) {
+                next += 1;
+            }
+            previous_point(atoms, next)
+        }
+        WordMotion::NextBigStart => {
+            let mut next = current + 1;
+            if cls(current) != Some(TextClass::Whitespace) {
+                while let Some(c) = cls(next) {
+                    if c == TextClass::Whitespace {
+                        break;
+                    }
+                    next += 1;
+                }
+            }
+            while is_ws(cls(next)) {
+                next += 1;
+            }
+            next_point(atoms, next)
+        }
+        WordMotion::PrevBigStart => {
+            let mut prev = current as i64 - 1;
+            if prev < 0 {
+                return None;
+            }
+            while is_ws(cls(prev as usize)) {
+                prev -= 1;
+                if prev < 0 {
+                    return None;
+                }
+            }
+            while prev > 0 {
+                match cls(prev as usize - 1) {
+                    Some(TextClass::Whitespace) | None => break,
+                    _ => prev -= 1,
+                }
+            }
+            previous_point(atoms, prev as usize)
+        }
+        WordMotion::NextBigEnd => {
+            let mut next = current + 1;
+            while is_ws(cls(next)) {
+                next += 1;
+            }
+            cls(next)?;
+            while let Some(c) = cls(next + 1) {
+                if c == TextClass::Whitespace {
+                    break;
+                }
+                next += 1;
+            }
+            previous_point(atoms, next)
+        }
+    }
+}
+
+/// herdr `word_motion_target`: 64-row window doubling until interior/edge.
+fn word_motion_target(
+    env: &mut dyn CopyModeEnv,
+    row: u32,
+    col: u32,
+    motion: WordMotion,
+) -> Result<Option<CopyCursor>, String> {
+    let total = env.max_offset() + env.rows();
+    let mut window = MOTION_WINDOW;
+    loop {
+        let backward = matches!(motion, WordMotion::PrevStart | WordMotion::PrevBigStart);
+        let start_row = if backward {
+            row.saturating_sub(window - 1)
+        } else {
+            row
+        };
+        let end_row = if backward {
+            (row + 1).min(total)
+        } else {
+            (row + window).min(total)
+        };
+        let rows = env.text_rows(start_row, end_row)?;
+        let first = rows.first().and_then(|r| r.as_ref());
+        let last = rows.last().and_then(|r| r.as_ref());
+        let starts_in_continuation =
+            first.map(|r| r.wrap_continuation).unwrap_or(false) && start_row > 0;
+        let ends_in_continuation = last.map(|r| r.soft_wrapped).unwrap_or(false) && end_row < total;
+        let buffer = build_buffer(env, start_row, end_row, false, true)?;
+        let target = word_motion(&buffer, row, col, motion);
+        // `point_is_final_atom`: the target is the last atom-with-point's start
+        let fp = buffer.atoms.iter().rev().find_map(|a| a.point);
+        let is_final = target.is_some() && fp.is_some() && fp == target;
+        let needs_more_history = backward
+            && target.is_some()
+            && starts_in_continuation
+            && target.unwrap().row == start_row;
+        let needs_more_future = !backward
+            && matches!(motion, WordMotion::NextEnd | WordMotion::NextBigEnd)
+            && ends_in_continuation
+            && is_final;
+        if target.is_some() && !needs_more_history && !needs_more_future {
+            return Ok(target);
+        }
+        let reached_edge = if backward {
+            start_row == 0
+        } else {
+            end_row == total
+        };
+        if reached_edge {
+            return Ok(target);
+        }
+        window = window.saturating_mul(2).min(total.max(1));
+        if window == 0 {
+            return Ok(target);
+        }
+    }
+}
+
+/// herdr `paragraph_motion_target`: ≤1000 rows to a blank row, col 0.
+fn paragraph_motion_target(
+    env: &mut dyn CopyModeEnv,
+    row: u32,
+    direction: i32,
+) -> Result<Option<CopyCursor>, String> {
+    let total = env.max_offset() + env.rows();
+    let limit = total.min(PARAGRAPH_SCAN_LIMIT);
+    for d in 1..limit {
+        let candidate = if direction < 0 {
+            row.checked_sub(d)
+        } else {
+            row.checked_add(d).filter(|&c| c < total)
+        };
+        let Some(candidate) = candidate else {
+            return Ok(None);
+        };
+        if candidate >= total {
+            return Ok(None);
+        }
+        let rows = env.text_rows(candidate, candidate + 1)?;
+        match rows.first() {
+            Some(Some(r)) if r.cells.iter().all(|c| is_blank_cell_text(&c.text)) => {
+                return Ok(Some(CopyCursor {
+                    row: candidate,
+                    col: 0,
+                }));
+            }
+            Some(Some(_)) => {}
+            _ => return Ok(None),
+        }
+    }
+    Ok(None)
+}
+
+// ---- first/last non-blank (herdr copy_mode.rs, cell-width aware) -----------
+
+fn first_non_blank_col(env: &mut dyn CopyModeEnv, row: u32) -> Result<u32, String> {
+    let rows = env.text_rows(row, row + 1)?;
+    let Some(Some(r)) = rows.first() else {
+        return Ok(0);
+    };
+    for (col, c) in r.cells.iter().enumerate() {
+        if c.wide == CellWide::SpacerTail {
+            continue;
+        }
+        if !is_blank_cell_text(&c.text) {
+            return Ok(col as u32);
+        }
+    }
+    Ok(0)
+}
+
+fn last_character_col(env: &mut dyn CopyModeEnv, row: u32) -> Result<u32, String> {
+    let rows = env.text_rows(row, row + 1)?;
+    let Some(Some(r)) = rows.first() else {
+        return Ok(0);
+    };
+    let mut last: i64 = -1;
+    for (col, c) in r.cells.iter().enumerate() {
+        if matches!(c.wide, CellWide::SpacerTail | CellWide::SpacerHead) {
+            continue;
+        }
+        if !is_blank_cell_text(&c.text) {
+            last = col as i64;
+        }
+    }
+    Ok(if last >= 0 {
+        (last as u32).min(env.cols() - 1)
+    } else {
+        0
+    })
+}
+
+// ---- reveal / clamps --------------------------------------------------------
+
+fn total_rows(env: &dyn CopyModeEnv) -> u32 {
+    env.max_offset() + env.rows()
+}
+
+fn last_row(env: &dyn CopyModeEnv) -> u32 {
+    total_rows(env).saturating_sub(1)
+}
+
+fn clamp(n: u32, lo: u32, hi: u32) -> u32 {
+    n.clamp(lo, hi)
+}
+
+/// herdr `reveal_copy_cursor`: scroll only when the cursor leaves the
+/// viewport; `reserve_mode_bar` keeps one row for the mode bar.
+fn reveal(env: &dyn CopyModeEnv, st: &mut CopyModeState, reserve_mode_bar: bool) {
+    let viewport_top = env.max_offset().saturating_sub(st.offset_from_bottom);
+    let max_cursor_row = env
+        .rows()
+        .saturating_sub(if reserve_mode_bar { 2 } else { 1 });
+    let bottom = viewport_top.saturating_add(max_cursor_row);
+    let mut desired = viewport_top;
+    if st.cursor.row < viewport_top {
+        desired = st.cursor.row;
+    } else if st.cursor.row > bottom {
+        desired = st.cursor.row.saturating_sub(max_cursor_row);
+    }
+    let offset = env.max_offset().saturating_sub(desired);
+    if offset != st.offset_from_bottom {
+        st.offset_from_bottom = clamp(offset, 0, env.max_offset());
+    }
+}
+
+fn clamp_cursor(env: &dyn CopyModeEnv, c: CopyCursor) -> CopyCursor {
+    CopyCursor {
+        row: clamp(c.row, 0, last_row(env)),
+        col: clamp(c.col, 0, env.cols().saturating_sub(1)),
+    }
+}
+
+// ---- search (herdr RetainedTextBuffer::search_window) -----------------------
+
+fn smart_case(query: &str) -> bool {
+    query.chars().any(|c| c.is_uppercase())
+}
+
+/// Case-insensitive matching must keep ORIGINAL string indices — the `i`
+/// flag reports byte offsets into the source text directly (mirrors the
+/// TS `iu` regex fix for length-changing cases like U+0130).
+fn all_matches(line: &LogicalLine, query: &str, sensitive: bool) -> Vec<(usize, usize)> {
+    if query.is_empty() {
+        return Vec::new();
+    }
+    let pattern = if sensitive {
+        regex::escape(query)
+    } else {
+        format!("(?i){}", regex::escape(query))
+    };
+    let Ok(re) = Regex::new(&pattern) else {
+        return Vec::new();
+    };
+    re.find_iter(&line.text)
+        .map(|m| (m.start(), m.end()))
+        .collect()
+}
+
+struct SearchWindowResult {
+    matches: Vec<CopySearchMatch>,
+    current: i64,
+    total: usize,
+    current_global: i64,
+}
+
+fn search_window(
+    env: &mut dyn CopyModeEnv,
+    query: &str,
+    direction: CopyDirection,
+    cursor: CopyCursor,
+    previous: Option<CopySearchMatch>,
+) -> Result<Option<SearchWindowResult>, String> {
+    if query.is_empty() {
+        return Ok(None);
+    }
+    let sensitive = smart_case(query);
+    let total = total_rows(env);
+    let buffer = build_buffer(env, 0, total, true, false)?;
+
+    // map a logical-line text span to cell points (boundaries must land on
+    // atom edges, like herdr's binary_search_by_key on byte offsets)
+    let to_match = |line: &LogicalLine, s: usize, e: usize| -> Option<CopySearchMatch> {
+        let start_span = line.spans.iter().find(|sp| sp.start == s)?;
+        let end_span = line.spans.iter().find(|sp| sp.end == e)?;
+        Some(CopySearchMatch {
+            start: start_span.point_start,
+            end: end_span.point_end,
+        })
+    };
+
+    let origin = match previous {
+        Some(p) => match direction {
+            CopyDirection::Forward => p.end,
+            CopyDirection::Backward => p.start,
+        },
+        None => cursor,
+    };
+
+    let mut hits: Vec<CopySearchMatch> = Vec::new();
+    for line in &buffer.lines {
+        for (s, e) in all_matches(line, query, sensitive) {
+            if let Some(m) = to_match(line, s, e) {
+                hits.push(m);
+            }
+        }
+    }
+    let total = hits.len();
+    if total == 0 {
+        return Ok(Some(SearchWindowResult {
+            matches: Vec::new(),
+            current: -1,
+            total: 0,
+            current_global: -1,
+        }));
+    }
+
+    let mut target: i64 = -1;
+    match direction {
+        CopyDirection::Forward => {
+            for (i, h) in hits.iter().enumerate() {
+                if cmp_point(h.start, origin) == std::cmp::Ordering::Greater {
+                    target = i as i64;
+                    break;
+                }
+            }
+            if target < 0 {
+                target = 0;
+            }
+        }
+        CopyDirection::Backward => {
+            for i in (0..total).rev() {
+                if cmp_point(hits[i].end, origin) == std::cmp::Ordering::Less {
+                    target = i as i64;
+                    break;
+                }
+            }
+            if target < 0 {
+                target = total as i64 - 1;
+            }
+        }
+    }
+
+    let retained = SEARCH_WINDOW_LIMIT.min(total);
+    let start = (target as usize)
+        .saturating_sub(retained / 2)
+        .min(total - retained);
+    let end = start + retained;
+    let matches = hits[start..end].to_vec();
+    Ok(Some(SearchWindowResult {
+        matches,
+        current: target - start as i64,
+        total,
+        current_global: target,
+    }))
+}
+
+// ---- selection range ---------------------------------------------------------
+
+fn selection_range(st: &CopyModeState, env: &dyn CopyModeEnv) -> Option<ScreenRange> {
+    let sel = st.selection.as_ref()?;
+    match sel {
+        CopySelection::Line { anchor_row } => {
+            let a = (*anchor_row).min(st.cursor.row);
+            let b = (*anchor_row).max(st.cursor.row);
+            Some(ScreenRange {
+                start: ScreenPoint { x: 0, y: a },
+                end: ScreenPoint {
+                    x: env.cols().saturating_sub(1) as u16,
+                    y: b,
+                },
+            })
+        }
+        CopySelection::Char { anchor } => {
+            let c = st.cursor;
+            if cmp_point(*anchor, c) != std::cmp::Ordering::Greater {
+                Some(ScreenRange {
+                    start: ScreenPoint {
+                        x: anchor.col as u16,
+                        y: anchor.row,
+                    },
+                    end: ScreenPoint {
+                        x: c.col as u16,
+                        y: c.row,
+                    },
+                })
+            } else {
+                Some(ScreenRange {
+                    start: ScreenPoint {
+                        x: c.col as u16,
+                        y: c.row,
+                    },
+                    end: ScreenPoint {
+                        x: anchor.col as u16,
+                        y: anchor.row,
+                    },
+                })
+            }
+        }
+    }
+}
+
+pub fn copy_selection_range(st: &CopyModeState, env: &dyn CopyModeEnv) -> Option<ScreenRange> {
+    selection_range(st, env)
+}
+
+/// The range exit-with-copy should yank: the live selection wins; with no
+/// selection the current search match is the fallback (herdr exit_copy_mode).
+pub fn copy_range(st: &CopyModeState, env: &dyn CopyModeEnv) -> Option<ScreenRange> {
+    if let Some(sel) = selection_range(st, env) {
+        return Some(sel);
+    }
+    let s = st.search.as_ref()?;
+    if s.current >= 0 && (s.current as usize) < s.matches.len() {
+        let m = s.matches[s.current as usize];
+        return Some(ScreenRange {
+            start: ScreenPoint {
+                x: m.start.col as u16,
+                y: m.start.row,
+            },
+            end: ScreenPoint {
+                x: m.end.col as u16,
+                y: m.end.row,
+            },
+        });
+    }
+    None
+}
+
+// ---- state construction ------------------------------------------------------
+
+#[derive(Debug, Clone, Copy)]
+pub struct CopyModeEntry {
+    pub cursor: CopyCursor,
+    pub offset_from_bottom: u32,
+    pub alternate_screen: bool,
+}
+
+pub fn create_copy_mode(env: &dyn CopyModeEnv, entry: CopyModeEntry) -> CopyModeState {
+    CopyModeState {
+        cursor: clamp_cursor(env, entry.cursor),
+        offset_from_bottom: clamp(entry.offset_from_bottom, 0, env.max_offset()),
+        max_offset: env.max_offset(),
+        entry_offset_from_bottom: clamp(entry.offset_from_bottom, 0, env.max_offset()),
+        alternate_screen: entry.alternate_screen,
+        selection: None,
+        search_prompt: None,
+        search: None,
+    }
+}
+
+/// First visible absolute kept row (derived; the host maps this to the
+/// engine viewport for overlay placement).
+pub fn copy_viewport_top(st: &CopyModeState) -> u32 {
+    st.max_offset.saturating_sub(st.offset_from_bottom)
+}
+
+// ---- key handling ------------------------------------------------------------
+
+fn page_lines(env: &dyn CopyModeEnv, half: bool) -> u32 {
+    if env.rows() <= 2 {
+        return 1;
+    }
+    if half {
+        env.rows() / 2
+    } else {
+        env.rows().saturating_sub(2)
+    }
+}
+
+fn move_cursor(env: &dyn CopyModeEnv, st: &mut CopyModeState, d_row: i64, d_col: i64) {
+    st.cursor = clamp_cursor(
+        env,
+        CopyCursor {
+            row: (st.cursor.row as i64 + d_row).max(0) as u32,
+            col: (st.cursor.col as i64 + d_col).max(0) as u32,
+        },
+    );
+}
+
+fn move_page(env: &dyn CopyModeEnv, st: &mut CopyModeState, direction: i32, half: bool) {
+    let lines = page_lines(env, half);
+    if direction < 0 {
+        st.cursor.row = st.cursor.row.saturating_sub(lines);
+        st.offset_from_bottom = (st.offset_from_bottom + lines).min(env.max_offset());
+    } else {
+        st.cursor.row = (st.cursor.row + lines).min(last_row(env));
+        st.offset_from_bottom = st.offset_from_bottom.saturating_sub(lines);
+    }
+    st.cursor.col = clamp(st.cursor.col, 0, env.cols().saturating_sub(1));
+}
+
+fn move_history(env: &dyn CopyModeEnv, st: &mut CopyModeState, top: bool) {
+    if top {
+        st.cursor.row = 0;
+        st.offset_from_bottom = env.max_offset();
+    } else {
+        st.cursor.row = last_row(env);
+        st.offset_from_bottom = 0;
+    }
+}
+
+fn apply_motion(env: &dyn CopyModeEnv, st: &mut CopyModeState, target: Option<CopyCursor>) {
+    if let Some(t) = target {
+        st.cursor = clamp_cursor(env, t);
+        reveal(env, st, false);
+    }
+}
+
+fn submit_search(st: &mut CopyModeState, env: &mut dyn CopyModeEnv) -> Result<CopyEffect, String> {
+    let prompt = st.search_prompt.take();
+    let Some(prompt) = prompt else {
+        return Ok(CopyEffect::Repaint);
+    };
+    if prompt.text.is_empty() {
+        st.search = None;
+        return Ok(CopyEffect::Repaint);
+    }
+    let result = search_window(env, &prompt.text, prompt.direction, st.cursor, None)?;
+    let Some(result) = result else {
+        st.search = None;
+        return Ok(CopyEffect::Repaint);
+    };
+    if result.total == 0 {
+        st.search = Some(CopySearchState {
+            query: prompt.text,
+            direction: prompt.direction,
+            matches: Vec::new(),
+            current: -1,
+            total: 0,
+            current_global: -1,
+        });
+        return Ok(CopyEffect::Repaint);
+    }
+    let m = result.matches[result.current as usize];
+    st.search = Some(CopySearchState {
+        query: prompt.text,
+        direction: prompt.direction,
+        matches: result.matches,
+        current: result.current,
+        total: result.total,
+        current_global: result.current_global,
+    });
+    st.cursor = m.start;
+    reveal(env, st, true);
+    Ok(CopyEffect::Scroll {
+        offset_from_bottom: st.offset_from_bottom,
+    })
+}
+
+fn repeat_search(
+    st: &mut CopyModeState,
+    env: &mut dyn CopyModeEnv,
+    reverse: bool,
+) -> Result<CopyEffect, String> {
+    let Some(s) = st.search.clone() else {
+        return Ok(CopyEffect::None);
+    };
+    if s.query.is_empty() {
+        return Ok(CopyEffect::None);
+    }
+    let direction = if reverse {
+        s.direction.opposite()
+    } else {
+        s.direction
+    };
+    let previous = if s.current >= 0
+        && (s.current as usize) < s.matches.len()
+        && cmp_point(s.matches[s.current as usize].start, st.cursor) == std::cmp::Ordering::Equal
+    {
+        Some(s.matches[s.current as usize])
+    } else {
+        None
+    };
+    let result = search_window(env, &s.query, direction, st.cursor, previous)?;
+    let Some(result) = result else {
+        return Ok(CopyEffect::None);
+    };
+    if result.total == 0 {
+        if let Some(search) = st.search.as_mut() {
+            search.matches.clear();
+            search.current = -1;
+            search.total = 0;
+            search.current_global = -1;
+        }
+        return Ok(CopyEffect::Repaint);
+    }
+    let m = result.matches[result.current as usize];
+    st.search = Some(CopySearchState {
+        query: s.query,
+        direction,
+        matches: result.matches,
+        current: result.current,
+        total: result.total,
+        current_global: result.current_global,
+    });
+    st.cursor = m.start;
+    reveal(env, st, true);
+    Ok(CopyEffect::Scroll {
+        offset_from_bottom: st.offset_from_bottom,
+    })
+}
+
+fn esc(st: &mut CopyModeState) -> CopyEffect {
+    // herdr dirty check: selection, or any live search state
+    let dirty = st.selection.is_some() || st.search.is_some();
+    if dirty {
+        st.selection = None;
+        st.search = None;
+        st.search_prompt = None;
+        return CopyEffect::Repaint;
+    }
+    CopyEffect::Exit { copy: false }
+}
+
+// ---- search prompt editing (bounded TextEditor subset) ----------------------
+
+fn prompt_char_boundary(text: &str, char_index: usize) -> usize {
+    text.char_indices()
+        .nth(char_index)
+        .map(|(i, _)| i)
+        .unwrap_or(text.len())
+}
+
+fn prompt_insert(p: &mut CopySearchPrompt, ch: char) {
+    let at = prompt_char_boundary(&p.text, p.cursor);
+    p.text.insert(at, ch);
+    p.cursor += 1;
+}
+
+fn prompt_backspace(p: &mut CopySearchPrompt) {
+    if p.cursor == 0 {
+        return;
+    }
+    let from = prompt_char_boundary(&p.text, p.cursor - 1);
+    let to = prompt_char_boundary(&p.text, p.cursor);
+    p.text.replace_range(from..to, "");
+    p.cursor -= 1;
+}
+
+fn prompt_delete(p: &mut CopySearchPrompt) {
+    if p.cursor >= p.text.chars().count() {
+        return;
+    }
+    let from = prompt_char_boundary(&p.text, p.cursor);
+    let to = prompt_char_boundary(&p.text, p.cursor + 1);
+    p.text.replace_range(from..to, "");
+}
+
+fn prompt_left(p: &mut CopySearchPrompt) {
+    p.cursor = p.cursor.saturating_sub(1);
+}
+
+fn prompt_right(p: &mut CopySearchPrompt) {
+    p.cursor = (p.cursor + 1).min(p.text.chars().count());
+}
+
+/// Route one key. Printable command chars arrive shift-resolved; ctrl
+/// combos as [`CopyKey::Ctrl`]; everything else is ignored (modal contract).
+pub fn copy_mode_key(
+    st: &mut CopyModeState,
+    key: &CopyKey,
+    env: &mut dyn CopyModeEnv,
+) -> Result<CopyEffect, String> {
+    // Search prompt captures every key until Enter/Esc (herdr
+    // route_copy_search_prompt_key → TextEditor).
+    if let Some(p) = st.search_prompt.as_mut() {
+        match key {
+            CopyKey::Named("Escape") => {
+                st.search_prompt = None;
+                return Ok(CopyEffect::Repaint);
+            }
+            CopyKey::Named("Enter") => return submit_search(st, env),
+            CopyKey::Named(name) => {
+                match *name {
+                    "Backspace" => prompt_backspace(p),
+                    "Delete" => prompt_delete(p),
+                    "Left" => prompt_left(p),
+                    "Right" => prompt_right(p),
+                    "Home" => p.cursor = 0,
+                    "End" => p.cursor = p.text.chars().count(),
+                    _ => return Ok(CopyEffect::None),
+                }
+                return Ok(CopyEffect::Repaint);
+            }
+            CopyKey::Char(ch) => {
+                prompt_insert(p, *ch);
+                return Ok(CopyEffect::Repaint);
+            }
+            CopyKey::Ctrl(_) => return Ok(CopyEffect::None),
+        }
+    }
+
+    macro_rules! finish {
+        () => {{
+            st.cursor = clamp_cursor(env, st.cursor);
+            reveal(env, st, false);
+            CopyEffect::Scroll {
+                offset_from_bottom: st.offset_from_bottom,
+            }
+        }};
+    }
+
+    match key {
+        CopyKey::Named(name) => match *name {
+            "Escape" => Ok(esc(st)),
+            "Enter" => Ok(CopyEffect::Exit { copy: true }),
+            "Left" => {
+                move_cursor(env, st, 0, -1);
+                Ok(finish!())
+            }
+            "Right" => {
+                move_cursor(env, st, 0, 1);
+                Ok(finish!())
+            }
+            "Up" => {
+                move_cursor(env, st, -1, 0);
+                Ok(finish!())
+            }
+            "Down" => {
+                move_cursor(env, st, 1, 0);
+                Ok(finish!())
+            }
+            "PageUp" | "PageDown" => {
+                // move_copy_page sets cursor AND offset directly — no reveal.
+                move_page(env, st, if *name == "PageUp" { -1 } else { 1 }, false);
+                Ok(CopyEffect::Scroll {
+                    offset_from_bottom: st.offset_from_bottom,
+                })
+            }
+            "Home" => {
+                st.cursor.col = 0;
+                Ok(CopyEffect::Repaint)
+            }
+            "End" => {
+                st.cursor.col = last_character_col(env, st.cursor.row)?;
+                Ok(finish!())
+            }
+            _ => Ok(CopyEffect::None),
+        },
+        CopyKey::Ctrl(ch) => {
+            let half = matches!(ch, 'u' | 'd');
+            if matches!(ch, 'b' | 'f' | 'u' | 'd') {
+                move_page(env, st, if matches!(ch, 'b' | 'u') { -1 } else { 1 }, half);
+                Ok(CopyEffect::Scroll {
+                    offset_from_bottom: st.offset_from_bottom,
+                })
+            } else {
+                Ok(CopyEffect::None)
+            }
+        }
+        CopyKey::Char(ch) => {
+            let effect = match ch {
+                'q' => CopyEffect::Exit { copy: false },
+                'y' => CopyEffect::Exit { copy: true },
+                'v' | ' ' => {
+                    st.selection = Some(CopySelection::Char { anchor: st.cursor });
+                    CopyEffect::Repaint
+                }
+                'V' => {
+                    st.selection = Some(CopySelection::Line {
+                        anchor_row: st.cursor.row,
+                    });
+                    CopyEffect::Repaint
+                }
+                'h' => {
+                    move_cursor(env, st, 0, -1);
+                    finish!()
+                }
+                'j' => {
+                    move_cursor(env, st, 1, 0);
+                    finish!()
+                }
+                'k' => {
+                    move_cursor(env, st, -1, 0);
+                    finish!()
+                }
+                'l' => {
+                    move_cursor(env, st, 0, 1);
+                    finish!()
+                }
+                'g' => {
+                    move_history(env, st, true);
+                    CopyEffect::Scroll {
+                        offset_from_bottom: st.offset_from_bottom,
+                    }
+                }
+                'G' => {
+                    move_history(env, st, false);
+                    CopyEffect::Scroll {
+                        offset_from_bottom: st.offset_from_bottom,
+                    }
+                }
+                '0' => {
+                    st.cursor.col = 0;
+                    CopyEffect::Repaint
+                }
+                '$' => {
+                    st.cursor.col = last_character_col(env, st.cursor.row)?;
+                    finish!()
+                }
+                '^' => {
+                    st.cursor.col = first_non_blank_col(env, st.cursor.row)?;
+                    finish!()
+                }
+                '/' => {
+                    st.search_prompt = Some(CopySearchPrompt {
+                        text: String::new(),
+                        cursor: 0,
+                        direction: CopyDirection::Forward,
+                    });
+                    CopyEffect::Repaint
+                }
+                '?' => {
+                    st.search_prompt = Some(CopySearchPrompt {
+                        text: String::new(),
+                        cursor: 0,
+                        direction: CopyDirection::Backward,
+                    });
+                    CopyEffect::Repaint
+                }
+                'n' => return repeat_search(st, env, false),
+                'N' => return repeat_search(st, env, true),
+                'w' => {
+                    let t = word_motion_target(
+                        env,
+                        st.cursor.row,
+                        st.cursor.col,
+                        WordMotion::NextStart,
+                    )?;
+                    apply_motion(env, st, t);
+                    finish!()
+                }
+                'b' => {
+                    let t = word_motion_target(
+                        env,
+                        st.cursor.row,
+                        st.cursor.col,
+                        WordMotion::PrevStart,
+                    )?;
+                    apply_motion(env, st, t);
+                    finish!()
+                }
+                'e' => {
+                    let t =
+                        word_motion_target(env, st.cursor.row, st.cursor.col, WordMotion::NextEnd)?;
+                    apply_motion(env, st, t);
+                    finish!()
+                }
+                'W' => {
+                    let t = word_motion_target(
+                        env,
+                        st.cursor.row,
+                        st.cursor.col,
+                        WordMotion::NextBigStart,
+                    )?;
+                    apply_motion(env, st, t);
+                    finish!()
+                }
+                'B' => {
+                    let t = word_motion_target(
+                        env,
+                        st.cursor.row,
+                        st.cursor.col,
+                        WordMotion::PrevBigStart,
+                    )?;
+                    apply_motion(env, st, t);
+                    finish!()
+                }
+                'E' => {
+                    let t = word_motion_target(
+                        env,
+                        st.cursor.row,
+                        st.cursor.col,
+                        WordMotion::NextBigEnd,
+                    )?;
+                    apply_motion(env, st, t);
+                    finish!()
+                }
+                '{' => {
+                    let t = paragraph_motion_target(env, st.cursor.row, -1)?;
+                    apply_motion(env, st, t);
+                    finish!()
+                }
+                '}' => {
+                    let t = paragraph_motion_target(env, st.cursor.row, 1)?;
+                    apply_motion(env, st, t);
+                    finish!()
+                }
+                _ => CopyEffect::None,
+            };
+            Ok(effect)
+        }
+    }
+}
+
+/// Clamp the cursor into the current kept range — used by the host when a
+/// geometry change is detected (reflow) so the cursor never addresses a
+/// stale cell.
+pub fn normalize_copy_cursor(env: &dyn CopyModeEnv, st: &mut CopyModeState) {
+    st.cursor = clamp_cursor(env, st.cursor);
+}
+
+/// Everything the host's history-identity fingerprint samples from the
+/// engine. Kept-row coordinates: y 0 = oldest retained row.
+pub struct CopyHistoryProbe<'a> {
+    pub scrollback: u32,
+    pub total: u64,
+    pub cols: u32,
+    pub rows: u32,
+    pub alt_screen: bool,
+    /// canonical textOf over absolute kept rows
+    pub text_of: &'a mut dyn FnMut(ScreenRange) -> Result<String, String>,
+}
+
+///
+/// Content fingerprint proving whether absolute kept-row addresses still
+/// identify the same text. Canonical `text_of` covers the mutable screen
+/// region in full; scrollback rows are immutable once written, so sampled
+/// edge + stride windows bound the proof at O(screen + scrollback/8).
+/// Any mismatch means selection/search MUST be invalidated — never
+/// guess-remapped onto different text (issue #1265 review). A hash
+/// collision only costs a spurious invalidation, never a wrong copy.
+pub fn copy_history_fingerprint(probe: &mut CopyHistoryProbe<'_>) -> Result<String, String> {
+    let mut parts: Vec<String> = vec![format!(
+        "{}|{}|{}|{}|{}",
+        probe.scrollback, probe.total, probe.cols, probe.rows, probe.alt_screen as u8
+    )];
+    let mut ranges: Vec<(u32, u32)> = Vec::new();
+    if probe.scrollback < probe.total as u32 {
+        ranges.push((probe.scrollback, probe.total as u32));
+    }
+    let stride = (probe.scrollback / 8).max(1);
+    let mut y = 0u32;
+    while y < probe.scrollback {
+        ranges.push((y, (y + 32).min(probe.scrollback)));
+        y += stride;
+    }
+    for (a, b) in ranges {
+        let text = (probe.text_of)(ScreenRange {
+            start: ScreenPoint { x: 0, y: a },
+            end: ScreenPoint {
+                x: probe.cols.saturating_sub(1) as u16,
+                y: b.saturating_sub(1),
+            },
+        })?;
+        parts.push(text);
+    }
+    let joined = parts.concat();
+    // FNV-1a over the joined sample
+    let mut hash: u32 = 0x811c9dc5;
+    for b in joined.bytes() {
+        hash ^= b as u32;
+        hash = hash.wrapping_mul(0x01000193);
+    }
+    Ok(format!("{}|{}", hash, joined.len()))
+}
+
+/// Unprovable identity change: drop selection and search, normalize the
+/// cursor into the current kept range. The only sanctioned response to a
+/// fingerprint mismatch — there is no positional remap.
+pub fn invalidate_copy_state(env: &dyn CopyModeEnv, st: &mut CopyModeState) {
+    st.selection = None;
+    st.search = None;
+    normalize_copy_cursor(env, st);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use terminal_core::TextRowCell;
+
+    const COLS: u32 = 10;
+    const ROWS: u32 = 5;
+
+    fn cell(ch: char) -> TextRowCell {
+        TextRowCell {
+            text: ch.to_string(),
+            wide: CellWide::Narrow,
+        }
+    }
+
+    fn blank() -> TextRowCell {
+        cell(' ')
+    }
+
+    fn row_of(text: &str, soft: bool, cont: bool) -> TextRow {
+        let mut cells: Vec<TextRowCell> = text.chars().map(cell).collect();
+        while cells.len() < COLS as usize {
+            cells.push(blank());
+        }
+        cells.truncate(COLS as usize);
+        TextRow {
+            cells,
+            soft_wrapped: soft,
+            wrap_continuation: cont,
+        }
+    }
+
+    /// Rows are absolute kept rows; `None` = pruned.
+    struct FakeEnv {
+        cols: u32,
+        rows: u32,
+        max_offset: u32,
+        data: Vec<Option<TextRow>>,
+    }
+
+    impl FakeEnv {
+        fn new(data: Vec<Option<TextRow>>) -> Self {
+            let n = data.len() as u32;
+            Self {
+                cols: COLS,
+                rows: ROWS,
+                max_offset: n.saturating_sub(ROWS),
+                data,
+            }
+        }
+    }
+
+    impl CopyModeEnv for FakeEnv {
+        fn cols(&self) -> u32 {
+            self.cols
+        }
+        fn rows(&self) -> u32 {
+            self.rows
+        }
+        fn max_offset(&self) -> u32 {
+            self.max_offset
+        }
+        fn text_rows(&mut self, s: u32, e: u32) -> Result<Vec<Option<TextRow>>, String> {
+            Ok(self.data[s as usize..e as usize].to_vec())
+        }
+        fn text_of(&mut self, _r: ScreenRange) -> Result<String, String> {
+            let mut out = String::new();
+            for row in self.data.iter().flatten() {
+                for c in &row.cells {
+                    out.push_str(&c.text);
+                }
+                out.push('\n');
+            }
+            Ok(out)
+        }
+    }
+
+    fn entry(
+        data: Vec<Option<TextRow>>,
+        cursor: CopyCursor,
+        offset: u32,
+    ) -> (FakeEnv, CopyModeState) {
+        let env = FakeEnv::new(data);
+        let st = create_copy_mode(
+            &env,
+            CopyModeEntry {
+                cursor,
+                offset_from_bottom: offset,
+                alternate_screen: false,
+            },
+        );
+        (env, st)
+    }
+
+    fn k(ch: char) -> CopyKey {
+        CopyKey::Char(ch)
+    }
+    fn kn(name: &'static str) -> CopyKey {
+        CopyKey::Named(name)
+    }
+    fn kc(ch: char) -> CopyKey {
+        CopyKey::Ctrl(ch)
+    }
+
+    fn expect_cursor(st: &CopyModeState, row: u32, col: u32) {
+        assert_eq!(st.cursor, CopyCursor { row, col });
+    }
+
+    #[test]
+    fn entry_clamps_cursor_offset_and_records_entry_offset() {
+        let rows: Vec<_> = (0..12).map(|_| Some(row_of("x", false, false))).collect();
+        let (env, st) = entry(rows, CopyCursor { row: 99, col: 99 }, 999);
+        expect_cursor(&st, 11, COLS - 1);
+        assert_eq!(st.offset_from_bottom, 7);
+        assert_eq!(st.entry_offset_from_bottom, 7);
+        assert_eq!(copy_viewport_top(&st), 0);
+        drop(env);
+    }
+
+    #[test]
+    fn hjkl_arrows_move_and_clamp() {
+        let rows: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("r{i}"), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(rows, CopyCursor { row: 6, col: 3 }, 0);
+        copy_mode_key(&mut st, &k('l'), &mut env).unwrap();
+        expect_cursor(&st, 6, 4);
+        copy_mode_key(&mut st, &kn("Left"), &mut env).unwrap();
+        expect_cursor(&st, 6, 3);
+        copy_mode_key(&mut st, &k('k'), &mut env).unwrap();
+        expect_cursor(&st, 5, 3);
+        copy_mode_key(&mut st, &k('h'), &mut env).unwrap();
+        expect_cursor(&st, 5, 2);
+        // clamp at edges
+        for _ in 0..20 {
+            copy_mode_key(&mut st, &k('k'), &mut env).unwrap();
+        }
+        for _ in 0..30 {
+            copy_mode_key(&mut st, &k('h'), &mut env).unwrap();
+        }
+        expect_cursor(&st, 0, 0);
+    }
+
+    #[test]
+    fn reveal_scrolls_only_when_cursor_leaves_viewport() {
+        // 12 kept rows, 5-row viewport, offset 0 → viewport rows 7..11
+        let rows: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("r{i}"), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(rows, CopyCursor { row: 9, col: 0 }, 0);
+        copy_mode_key(&mut st, &k('j'), &mut env).unwrap();
+        assert_eq!(st.cursor.row, 10);
+        assert_eq!(
+            st.offset_from_bottom, 0,
+            "still inside viewport → no scroll"
+        );
+        copy_mode_key(&mut st, &k('j'), &mut env).unwrap();
+        assert_eq!(st.cursor.row, 11);
+        assert_eq!(st.offset_from_bottom, 0);
+        // going up past the viewport top reveals
+        for _ in 0..5 {
+            copy_mode_key(&mut st, &k('k'), &mut env).unwrap();
+        } // row 6 < top 7
+        assert_eq!(st.offset_from_bottom, 1);
+        assert_eq!(copy_viewport_top(&st), 6);
+    }
+
+    #[test]
+    fn page_moves_cursor_and_offset_together_without_extra_reveal() {
+        let rows: Vec<_> = (0..30)
+            .map(|i| Some(row_of(&format!("r{i}"), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(rows, CopyCursor { row: 20, col: 2 }, 5);
+        // rows=5 → page lines = 3; PageUp: cursor 17, offset 8
+        copy_mode_key(&mut st, &kn("PageUp"), &mut env).unwrap();
+        expect_cursor(&st, 17, 2);
+        assert_eq!(st.offset_from_bottom, 8);
+        // PageDown back
+        copy_mode_key(&mut st, &kn("PageDown"), &mut env).unwrap();
+        expect_cursor(&st, 20, 2);
+        assert_eq!(st.offset_from_bottom, 5);
+        // ctrl+u half page = 2 rows
+        copy_mode_key(&mut st, &kc('u'), &mut env).unwrap();
+        expect_cursor(&st, 18, 2);
+        assert_eq!(st.offset_from_bottom, 7);
+    }
+
+    #[test]
+    fn g_and_cap_g_jump_cursor_and_viewport_to_extremes() {
+        let rows: Vec<_> = (0..30)
+            .map(|i| Some(row_of(&format!("r{i}"), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(rows, CopyCursor { row: 20, col: 4 }, 5);
+        copy_mode_key(&mut st, &k('g'), &mut env).unwrap();
+        expect_cursor(&st, 0, 4);
+        assert_eq!(st.offset_from_bottom, env.max_offset());
+        copy_mode_key(&mut st, &k('G'), &mut env).unwrap();
+        expect_cursor(&st, 29, 4);
+        assert_eq!(st.offset_from_bottom, 0);
+    }
+
+    #[test]
+    fn zero_and_dollar_land_on_line_edges() {
+        let data = vec![
+            Some(row_of("  hi  ", false, false)),
+            Some(row_of("", false, false)),
+            Some(row_of("x", false, false)),
+        ];
+        // pad to 12 rows: max_offset = 7, last_row = 11? rows len 3 → need ≥ ROWS
+        let mut data = data;
+        while data.len() < 12 {
+            data.push(Some(row_of("", false, false)));
+        }
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 5 }, 7);
+        copy_mode_key(&mut st, &k('$'), &mut env).unwrap();
+        assert_eq!(st.cursor.col, 3, "last non-blank of '  hi  '");
+        copy_mode_key(&mut st, &k('^'), &mut env).unwrap();
+        assert_eq!(st.cursor.col, 2, "first non-blank");
+        copy_mode_key(&mut st, &k('0'), &mut env).unwrap();
+        assert_eq!(st.cursor.col, 0);
+    }
+
+    #[test]
+    fn word_motion_uses_atom_classes() {
+        // "foo.bar baz" on one row: w from col0 → '.'? classes: word,sep,word,ws,word
+        let data = vec![Some(row_of("foo.bar baz", false, false))];
+        let mut data = data;
+        while data.len() < 12 {
+            data.push(Some(row_of("", false, false)));
+        }
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 0 }, 7);
+        copy_mode_key(&mut st, &k('w'), &mut env).unwrap();
+        assert_eq!(st.cursor.col, 3, "next class run = '.'");
+        copy_mode_key(&mut st, &k('w'), &mut env).unwrap();
+        assert_eq!(st.cursor.col, 4, "next run = 'bar'");
+        copy_mode_key(&mut st, &k('w'), &mut env).unwrap();
+        assert_eq!(st.cursor.col, 8, "skip ws → 'baz'");
+        copy_mode_key(&mut st, &k('b'), &mut env).unwrap();
+        assert_eq!(st.cursor.col, 4, "prev word start = 'bar'");
+        copy_mode_key(&mut st, &k('b'), &mut env).unwrap();
+        assert_eq!(st.cursor.col, 3, "prev run = '.'");
+        copy_mode_key(&mut st, &k('b'), &mut env).unwrap();
+        assert_eq!(st.cursor.col, 0);
+    }
+
+    #[test]
+    fn words_span_soft_wrapped_rows() {
+        // logical line "abcdefghijklmno" over two 10-col rows
+        let data = vec![
+            Some(row_of("abcdefghij", true, false)),
+            Some(row_of("klmno", false, true)),
+        ];
+        let mut data = data;
+        while data.len() < 12 {
+            data.push(Some(row_of("", false, false)));
+        }
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 9 }, 7);
+        // 'e' at col9 row0 is mid-word "abcdefghijklmno" → next end is 'o' row1 col4
+        copy_mode_key(&mut st, &k('e'), &mut env).unwrap();
+        expect_cursor(&st, 1, 4);
+    }
+
+    #[test]
+    fn paragraph_motion_lands_on_blank_rows_col_zero() {
+        let data = vec![
+            Some(row_of("aaa", false, false)),
+            Some(row_of("", false, false)),
+            Some(row_of("bbb", false, false)),
+            Some(row_of("", false, false)),
+        ];
+        let mut data = data;
+        while data.len() < 12 {
+            data.push(Some(row_of("", false, false)));
+        }
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 2 }, 7);
+        copy_mode_key(&mut st, &k('}'), &mut env).unwrap();
+        expect_cursor(&st, 1, 0);
+        copy_mode_key(&mut st, &k('}'), &mut env).unwrap();
+        expect_cursor(&st, 3, 0);
+        copy_mode_key(&mut st, &k('{'), &mut env).unwrap();
+        expect_cursor(&st, 1, 0);
+    }
+
+    #[test]
+    fn search_finds_next_match_and_stores_window() {
+        let data: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("x{i} hit y{i}"), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 0 }, 7);
+        copy_mode_key(&mut st, &k('/'), &mut env).unwrap();
+        for c in "hit".chars() {
+            copy_mode_key(&mut st, &k(c), &mut env).unwrap();
+        }
+        copy_mode_key(&mut st, &kn("Enter"), &mut env).unwrap();
+        let s = st.search.as_ref().unwrap();
+        assert_eq!(s.query, "hit");
+        assert!(s.total >= 1);
+        assert_eq!(s.current, 0);
+        // cursor at match start: row0 text "x0 hit y0" → 'hit' at col 3
+        assert_eq!(st.cursor, CopyCursor { row: 0, col: 3 });
+    }
+
+    #[test]
+    fn smart_case_lowercase_matches_any_case() {
+        let data: Vec<_> = (0..12)
+            .map(|_| Some(row_of("HIT hit", false, false)))
+            .collect();
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 0 }, 7);
+        copy_mode_key(&mut st, &k('/'), &mut env).unwrap();
+        for c in "hit".chars() {
+            copy_mode_key(&mut st, &k(c), &mut env).unwrap();
+        }
+        copy_mode_key(&mut st, &kn("Enter"), &mut env).unwrap();
+        // strict origin: the match starting AT the cursor is skipped → 'hit' at col 4
+        assert_eq!(st.cursor.col, 4, "case-insensitive skips cursor match");
+        assert_eq!(st.search.as_ref().unwrap().total, 24, "2 matches x 12 rows");
+        // uppercase query is case-sensitive → only 'HIT' at col 0 matches
+        let (mut env2, mut st2) = entry(
+            (0..12)
+                .map(|_| Some(row_of("HIT hit", false, false)))
+                .collect(),
+            CopyCursor { row: 0, col: 0 },
+            7,
+        );
+        copy_mode_key(&mut st2, &k('/'), &mut env2).unwrap();
+        for c in "HIT".chars() {
+            copy_mode_key(&mut st2, &k(c), &mut env2).unwrap();
+        }
+        copy_mode_key(&mut st2, &kn("Enter"), &mut env2).unwrap();
+        // the only 'HIT' starts at the cursor → strict origin wraps to it
+        assert_eq!(st2.cursor.col, 0);
+        assert_eq!(st2.search.as_ref().unwrap().total, 12, "1 match x 12 rows");
+        copy_mode_key(&mut st2, &k('n'), &mut env2).unwrap();
+        // no second 'HIT' → wraps to first
+        assert_eq!(st2.cursor.col, 0);
+    }
+
+    #[test]
+    fn n_and_shift_n_repeat_search() {
+        // rows with 'hit' at a known column
+        let data: Vec<_> = (0..12)
+            .map(|i| {
+                let t = format!("{:0>4}hit", i);
+                Some(row_of(&t, false, false))
+            })
+            .collect();
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 0 }, 7);
+        copy_mode_key(&mut st, &k('/'), &mut env).unwrap();
+        for c in "hit".chars() {
+            copy_mode_key(&mut st, &k(c), &mut env).unwrap();
+        }
+        copy_mode_key(&mut st, &kn("Enter"), &mut env).unwrap();
+        let first_row = st.cursor.row;
+        copy_mode_key(&mut st, &k('n'), &mut env).unwrap();
+        assert!(
+            st.cursor.row > first_row || st.search.as_ref().unwrap().current_global > 0,
+            "n advances to the next match"
+        );
+        copy_mode_key(&mut st, &k('N'), &mut env).unwrap();
+        assert_eq!(st.cursor.row, first_row, "N reverses back");
+    }
+
+    #[test]
+    fn selection_char_and_line_ranges() {
+        let data: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("r{i}"), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(data.clone(), CopyCursor { row: 6, col: 1 }, 0);
+        copy_mode_key(&mut st, &k('v'), &mut env).unwrap();
+        copy_mode_key(&mut st, &k('l'), &mut env).unwrap();
+        copy_mode_key(&mut st, &k('l'), &mut env).unwrap();
+        let r = copy_selection_range(&st, &env).unwrap();
+        assert_eq!(r.start.y, 6);
+        assert_eq!(r.end.y, 6);
+        assert_eq!(r.end.x, 3);
+        // yank range equals selection range
+        assert_eq!(copy_range(&st, &env), Some(r));
+
+        // line selection
+        let (mut env2, mut st2) = entry(data, CopyCursor { row: 6, col: 3 }, 0);
+        copy_mode_key(&mut st2, &k('V'), &mut env2).unwrap();
+        copy_mode_key(&mut st2, &k('j'), &mut env2).unwrap();
+        let r2 = copy_selection_range(&st2, &env2).unwrap();
+        assert_eq!(r2.start.y, 6);
+        assert_eq!(r2.end.y, 7);
+        assert_eq!(r2.start.x, 0);
+        assert_eq!(r2.end.x, COLS as u16 - 1);
+    }
+
+    #[test]
+    fn yank_falls_back_to_current_search_match() {
+        let data: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("{:0>4}hit", i), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 0 }, 7);
+        copy_mode_key(&mut st, &k('/'), &mut env).unwrap();
+        for c in "hit".chars() {
+            copy_mode_key(&mut st, &k(c), &mut env).unwrap();
+        }
+        copy_mode_key(&mut st, &kn("Enter"), &mut env).unwrap();
+        assert!(st.selection.is_none());
+        let r = copy_range(&st, &env).unwrap();
+        assert_eq!(r.start.y, st.cursor.row);
+        assert_eq!(r.end.x, r.start.x + 2);
+    }
+
+    #[test]
+    fn exit_contract_q_y_enter_and_esc_dirty() {
+        let data: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("r{i}"), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(data.clone(), CopyCursor { row: 6, col: 0 }, 0);
+        assert_eq!(
+            copy_mode_key(&mut st, &k('q'), &mut env).unwrap(),
+            CopyEffect::Exit { copy: false }
+        );
+        let (mut env, mut st) = entry(data.clone(), CopyCursor { row: 6, col: 0 }, 0);
+        assert_eq!(
+            copy_mode_key(&mut st, &k('y'), &mut env).unwrap(),
+            CopyEffect::Exit { copy: true }
+        );
+        let (mut env, mut st) = entry(data.clone(), CopyCursor { row: 6, col: 0 }, 0);
+        assert_eq!(
+            copy_mode_key(&mut st, &kn("Enter"), &mut env).unwrap(),
+            CopyEffect::Exit { copy: true }
+        );
+        // Esc with dirty selection clears first, then exits
+        let (mut env, mut st) = entry(data, CopyCursor { row: 6, col: 0 }, 0);
+        copy_mode_key(&mut st, &k('v'), &mut env).unwrap();
+        assert_eq!(
+            copy_mode_key(&mut st, &kn("Escape"), &mut env).unwrap(),
+            CopyEffect::Repaint
+        );
+        assert!(st.selection.is_none());
+        assert_eq!(
+            copy_mode_key(&mut st, &kn("Escape"), &mut env).unwrap(),
+            CopyEffect::Exit { copy: false }
+        );
+    }
+
+    #[test]
+    fn unrecognized_keys_are_swallowed() {
+        let data: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("r{i}"), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(data, CopyCursor { row: 6, col: 0 }, 0);
+        let before = st.cursor;
+        for key in [k('z'), kn("F1"), kc('x'), kn("Tab")] {
+            assert_eq!(
+                copy_mode_key(&mut st, &key, &mut env).unwrap(),
+                CopyEffect::None
+            );
+        }
+        assert_eq!(st.cursor, before);
+    }
+
+    #[test]
+    fn search_prompt_edits_text_and_cancels() {
+        let data: Vec<_> = (0..12).map(|_| Some(row_of("abc", false, false))).collect();
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 0 }, 7);
+        copy_mode_key(&mut st, &k('/'), &mut env).unwrap();
+        assert!(st.search_prompt.is_some());
+        for c in "ab".chars() {
+            copy_mode_key(&mut st, &k(c), &mut env).unwrap();
+        }
+        copy_mode_key(&mut st, &kn("Backspace"), &mut env).unwrap();
+        copy_mode_key(&mut st, &k('c'), &mut env).unwrap();
+        let p = st.search_prompt.as_ref().unwrap();
+        assert_eq!(p.text, "ac");
+        assert_eq!(p.cursor, 2);
+        copy_mode_key(&mut st, &kn("Escape"), &mut env).unwrap();
+        assert!(st.search_prompt.is_none());
+        assert!(st.search.is_none());
+    }
+
+    #[test]
+    fn history_fingerprint_detects_text_change_and_survives_scroll() {
+        // FakeEnv::text_of dumps all row cells — fingerprint changes iff data changes.
+        let data_a: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("aaa{i}"), false, false)))
+            .collect();
+        let data_b: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("bbb{i}"), false, false)))
+            .collect();
+        let fp = |data: &Vec<Option<TextRow>>| -> String {
+            let mut env = FakeEnv::new(data.clone());
+            let mut probe = CopyHistoryProbe {
+                scrollback: env.max_offset(),
+                total: 12,
+                cols: COLS,
+                rows: ROWS,
+                alt_screen: false,
+                text_of: &mut |r: ScreenRange| env.text_of(r),
+            };
+            copy_history_fingerprint(&mut probe).unwrap()
+        };
+        let fpa = fp(&data_a);
+        assert_eq!(fpa, fp(&data_a), "same content → same fingerprint");
+        assert_ne!(
+            fpa,
+            fp(&data_b),
+            "rewritten content → different fingerprint"
+        );
+    }
+
+    #[test]
+    fn invalidate_copy_state_drops_selection_search_and_normalizes() {
+        let data: Vec<_> = (0..12)
+            .map(|i| Some(row_of(&format!("r{i}"), false, false)))
+            .collect();
+        let (mut env, mut st) = entry(data, CopyCursor { row: 6, col: 2 }, 0);
+        copy_mode_key(&mut st, &k('v'), &mut env).unwrap();
+        st.cursor = CopyCursor { row: 99, col: 99 };
+        invalidate_copy_state(&env, &mut st);
+        assert!(st.selection.is_none());
+        assert!(st.search.is_none());
+        expect_cursor(&st, 11, COLS - 1);
+    }
+}

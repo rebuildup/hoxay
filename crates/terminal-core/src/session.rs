@@ -12,7 +12,7 @@
 use crate::engine::{
     EngineColors, EngineCursor, EngineEffect, EngineEvents, EngineHistory, EngineKey, EngineModes,
     EngineMouse, EngineOptions, GhosttyCursor, GhosttyEngine, GhosttyImage, GhosttyPixels,
-    GhosttyRun, ScreenPoint, ScreenRange, Widths,
+    GhosttyRun, ScreenPoint, ScreenRange, TextRow, Widths,
 };
 
 /// bytes of decoded Kitty pictures one pane keeps
@@ -390,6 +390,13 @@ impl GhosttySession {
     /// whether a kept row continues a soft wrap; null when the row is gone
     pub fn row_continues(&mut self, y: u32) -> Result<Option<bool>, String> {
         self.call(|this| this.engine.row_continues(y))
+    }
+
+    /// the cells of kept rows `[start_y, end_y)` for copy-mode text
+    /// buffers (issue #1265): per-column grapheme text + width class +
+    /// soft-wrap flags; `None` for rows pruned mid-read
+    pub fn text_rows(&mut self, start_y: u32, end_y: u32) -> Result<Vec<Option<TextRow>>, String> {
+        self.call(|this| this.engine.text_rows(start_y, end_y))
     }
 
     /// the word under a point, as a double click selects it

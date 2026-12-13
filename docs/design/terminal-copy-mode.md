@@ -10,6 +10,25 @@ single semantic spec every leg (Electron TS, ui-cpui, herdr-ui) ports;
 legs must not diverge silently — differences are recorded in the parity
 ledger.
 
+## Implementations
+
+- **Electron (TS)**: `src/lib/model/scrollbackMode.ts` — pure model over
+  `CopyModeEnv` (`textRows`/`textOf` from `GhosttyEngine`); host wiring in
+  `src/components/pane/terminal.tsx`. Tests:
+  `src/lib/model/scrollbackMode.test.ts` (incl. real libghostty-vt
+  fingerprint regressions).
+- **Rust legs (ui-cpui, herdr-ui)**: `crates/terminal-surface/src/scrollback_mode.rs`
+  — the same state machine ported over `CopyModeEnv` backed by
+  `terminal-core::GhosttySession::text_rows`/`text_of` (absolute kept-row
+  coordinates identical to the TS leg). Tests: the `scrollback_mode::tests`
+  module in the same file mirror the TS contract cases. Engine cell
+  provider: `GhosttySession::text_rows` in `crates/terminal-core`.
+- Known editor-local approximations (both legs, recorded not hidden):
+  search-prompt editing covers printable chars + Backspace/Delete/
+  arrows/Home/End — no kill-ring, IME composition, or paste; the prompt
+  cursor index is a char index (Rust) / UTF-16 index (TS) and never
+  leaves the prompt text.
+
 ## Coordinate space
 
 - Rows are absolute kept-text rows: `0` = oldest retained row,

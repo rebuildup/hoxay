@@ -54,6 +54,14 @@ extern "C" {
         out: *mut c_void,
     ) -> i32;
     pub fn ghostty_grid_ref_row(ref_: *const c_void, out_row: *mut u64) -> i32;
+    pub fn ghostty_grid_ref_cell(ref_: *const c_void, out_cell: *mut u64) -> i32;
+    pub fn ghostty_grid_ref_graphemes(
+        ref_: *const c_void,
+        buf: *mut u32,
+        buf_len: usize,
+        out_len: *mut usize,
+    ) -> i32;
+    pub fn ghostty_cell_get(cell: u64, data: u32, out: *mut c_void) -> i32;
     pub fn ghostty_row_get(row: u64, key: u32, out: *mut c_void) -> i32;
     pub fn ghostty_terminal_select_word(
         terminal: Handle,
