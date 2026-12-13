@@ -68,7 +68,7 @@ pub fn render_loading_rows(ui: &mut Ui<'_>, props: &Value, _children: &[Node], c
         .and_then(Value::as_f64)
         .map(|v| v as f32)
         .unwrap_or(px);
-    ui.request_repaint();
+    crate::components::ambient_repaint(ui);
     // No `w_fill`: the Web root is a plain `flex flex-col` div — it
     // stretches under `items-stretch` parents and shrink-wraps under
     // `items-start` (the story runner's default align), which is what
@@ -102,7 +102,7 @@ pub fn render_skeleton_rows(ui: &mut Ui<'_>, props: &Value, _children: &[Node], 
     // SKELETON_LINES widths: w-2/3, w-1/2, w-3/5, w-2/5 (capped at 4).
     const FRACTIONS: [f32; 4] = [2.0 / 3.0, 0.5, 0.6, 0.4];
 
-    ui.request_repaint();
+    crate::components::ambient_repaint(ui);
     // Same shrink/stretch contract as `render_loading_rows`: no
     // `w_fill`, so `items-start` parents collapse the percent bars.
     ui.stack().children(|ui| {

@@ -103,6 +103,7 @@ use crate::model::{
     PaneTerminalState, ShellModel, ShellModelInput, StatusTone,
 };
 use crate::ghostty_theme::{self, GhosttyPalette};
+use crate::help::{self, HelpEntry};
 use crate::notices::{AttentionTracker, Notice, NoticeKind, NoticeStore};
 use crate::palette::{self, AppearanceMode, PaletteAction, PaletteCommand};
 use crate::pane_terminal::{
@@ -118,8 +119,8 @@ use crate::plugins::{
 };
 use crate::report_copy::{self, ScrollbackInput};
 use crate::settings::{
-    setting_search_results, settings_sections_matching, AppSettings, NotificationPosition,
-    SettingSearchEntry, SettingsSection, SettingsTextField,
+    setting_search_results, settings_sections_matching, AppSettings, IntegrationInfo,
+    NotificationPosition, SettingSearchEntry, SettingsSection, SettingsTextField,
 };
 use crate::shortcuts::{self, Mods};
 use crate::startup;
@@ -231,6 +232,11 @@ pub struct AppView {
     /// [`AppView::sync_terminals`] each render — panes that leave the
     /// canvas (close, workspace switch, summary downgrade) detach.
     terminals: HashMap<String, PaneTerminal>,
+    /// Shared scrollback copy-mode owner cell (issue #1265): one clone
+    /// goes to every mounted [`TerminalView`] so entering copy mode on
+    /// a new pane exits the previous owner's mode first (herdr
+    /// `enter_copy_mode` — one copy mode app-wide at a time).
+    scrollback_owner: terminal_view::ScrollbackOwner,
     /// Frame ledgers of detached terminals — kept so tests/diagnostics
     /// can still assert the trailing `unsubscribe_terminal` after a
     /// pane leaves the canvas (issue #641).
@@ -279,6 +285,15 @@ pub struct AppView {
     palette_open: bool,
     palette_query: String,
     palette_index: usize,
+    /// Keyboard-shortcut help overlay state (issue #1287 — the
+    /// `HelpOverlay.tsx` port): open flag + the filter query living in
+    /// a real `TextField` entity (editor/IME/selection/paste/focus/
+    /// viewport come from `EntityInputHandler`, never key_char pushes),
+    /// reset on every open like the TS overlay.
+    help_open: bool,
+    help_query_field: Entity<crate::text_field::TextField>,
+    help_index: usize,
+    help_focus: FocusHandle,
     /// Go-to picker state (`GotoDialog.tsx`): query persists across
     /// close/reopen exactly like the always-mounted TS dialog.
     goto_open: bool,
@@ -325,6 +340,36 @@ pub struct AppView {
     /// Notification-position `Select` popup open flag (issue #862) —
     /// the TS `Select` dropdown under General → Notifications.
     settings_position_open: bool,
+    /// Integrations section state (issue #1284) — the TS
+    /// `IntegrationsSectionState`: the `integration.list` payload for
+    /// the effective machine, in-flight flags, the per-target busy
+    /// set, and the capped (6, newest-first) mutation message log.
+    settings_integrations: Option<Vec<IntegrationInfo>>,
+    settings_integrations_loading: bool,
+    settings_integrations_error: Option<String>,
+    settings_integrations_installing: bool,
+    settings_integration_busy: Vec<String>,
+    settings_integration_messages: Vec<String>,
+    /// Explicit machine pick; `None` resolves local-first like the TS
+    /// `effectiveIntegrationMachine`.
+    settings_integration_machine: Option<String>,
+    /// Integration-host `Select` popup open flag — the
+    /// `settings_position_open` analogue for this section.
+    settings_integration_machine_open: bool,
+    /// `intg-` request correlation — id → pending kind, routed in
+    /// `poll_bridge`'s `rpc_result` drain before the worktree index.
+    settings_integration_pending: HashMap<String, IntegrationPending>,
+    /// Sequential `integration.install` queue behind "Install
+    /// recommended" — herdr `install_recommended_integrations` runs
+    /// targets in order and collects every target's messages.
+    settings_integration_install_queue: Vec<String>,
+    /// Batch message accumulator — the TS `installAll` `messages`
+    /// array: chronological per-target lines, committed to
+    /// `settings_integration_messages` (first 6) when the queue
+    /// drains. Single mutations prepend newest-first instead.
+    settings_integration_batch_messages: Vec<String>,
+    /// Monotonic suffix for `intg-N` request ids.
+    settings_integration_seq: u64,
     /// Modal dialog state (`dialogs.rs`) — confirm-close-workspace,
     /// rename and the issue-#667 suite (machine/pane-details/
     /// pane-message/pane-copy/worktrees/git). Renders above every
@@ -343,6 +388,11 @@ pub struct AppView {
     /// on the pane and cell that asked for it (the TS `link.token`
     /// staleness guard).
     link_resolve_pending: HashMap<String, (String, i64, i64)>,
+    /// `server.reload_config` probe state (issue #1281) — mirrors the
+    /// TS `ConfigReloadState`; `config_reload_id` is the in-flight
+    /// `cfg-N` `rpc_with_id` correlation consumed by `poll_bridge`.
+    config_reload: ConfigReloadView,
+    config_reload_id: Option<String>,
     /// URLs `pane.link.activate` returned — `poll_bridge` has no `cx`,
     /// so the poll callers (`spawn_poll`, `poll_once`) drain this and
     /// open each through `App::open_url` (the TS `window.open`).
@@ -783,6 +833,36 @@ struct ScriptRowSpec<'a> {
     can_run: bool,
 }
 
+
+/// `intg-` rpc_result routing kind (issue #1284) — what an in-flight
+/// integrations request id resolves to in
+/// [`AppView::handle_integration_result`].
+#[derive(Debug)]
+enum IntegrationPending {
+    /// `integration.list` — payload refresh for the open section.
+    List,
+    /// `integration.install`/`integration.uninstall` — the target
+    /// whose busy flag the result clears (error results carry no
+    /// payload target). `batch` marks "Install recommended" queue
+    /// members: their messages accumulate chronologically and the
+    /// list refetches once at drain; standalone mutations prepend
+    /// newest-first and refetch per success.
+    Mutation { target: String, batch: bool },
+}
+
+/// `rpc_result` id prefix for the integrations section — routed in
+/// `poll_bridge` ahead of the worktree index like `lnk-`/`plg-`.
+const INTEGRATION_PREFIX: &str = "intg-";
+
+/// `server.reload_config` probe state (issue #1281) — the GPUI
+/// counterpart of the TS `ConfigReloadState` in `SettingsModal.tsx`.
+#[derive(Default)]
+struct ConfigReloadView {
+    loading: bool,
+    status: Option<String>,
+    diagnostics: Vec<String>,
+    error: Option<String>,
+}
 
 /// What an in-flight dialog-suite request id resolves to — the
 /// `rpc_result` router in [`AppView::handle_dialog_result`]. Kinds
@@ -1257,6 +1337,7 @@ impl AppView {
             sidebar_scroll: ScrollHandle::new(),
             _appearance_sub: None,
             terminals: HashMap::new(),
+            scrollback_owner: Rc::new(RefCell::new(None)),
             detached_outboxes: HashMap::new(),
             memory_host: MemoryHost::for_platform(),
             last_memory_tick: Instant::now(),
@@ -1272,6 +1353,12 @@ impl AppView {
             palette_open: false,
             palette_query: String::new(),
             palette_index: 0,
+            help_open: false,
+            help_query_field: cx.new(|cx| {
+                crate::text_field::TextField::new("Search shortcuts", cx)
+            }),
+            help_index: 0,
+            help_focus: cx.focus_handle(),
             goto_open: false,
             goto_query: String::new(),
             goto_index: 0,
@@ -1288,11 +1375,25 @@ impl AppView {
             settings_query: String::new(),
             settings_search_active: false,
             settings_position_open: false,
+            settings_integrations: None,
+            settings_integrations_loading: false,
+            settings_integrations_error: None,
+            settings_integrations_installing: false,
+            settings_integration_busy: Vec::new(),
+            settings_integration_messages: Vec::new(),
+            settings_integration_machine: None,
+            settings_integration_machine_open: false,
+            settings_integration_pending: HashMap::new(),
+            settings_integration_install_queue: Vec::new(),
+            settings_integration_batch_messages: Vec::new(),
+            settings_integration_seq: 0,
             dialog: None,
             dialog_focus: cx.focus_handle(),
             dialog_pending: HashMap::new(),
             dialog_seq: 0,
             link_resolve_pending: HashMap::new(),
+            config_reload: ConfigReloadView::default(),
+            config_reload_id: None,
             link_open_urls: Vec::new(),
             dialog_field: 0,
             pending_refocus: false,
@@ -1364,6 +1465,18 @@ impl AppView {
             context_card_busy_automation: None,
             context_card_items_open: false,
         };
+        // Help-search edits re-filter the row list and reset the row
+        // selection — the rule the removed push_str/pop arms applied
+        // inline, now driven by the field entity's own notifies.
+        cx.observe(&view.help_query_field, |this, _, cx| {
+            this.help_index = 0;
+            cx.notify();
+        })
+        .detach();
+        // `help_focus` now aliases the field entity's handle so
+        // `refocus_top` (no `cx`) and the panel's `track_focus` probe
+        // keep working unchanged.
+        view.help_focus = view.help_query_field.read(cx).focus_handle();
         // B7: restore persisted appearance + settings before the first
         // model build so the initial palette/keys honor the saved mode.
         // Only the live product path resolves the platform config dir;
@@ -1639,6 +1752,30 @@ impl AppView {
         self.goto_open
     }
 
+    /// Whether the keyboard-shortcut help overlay is open (issue #1287).
+    pub fn help_open(&self) -> bool {
+        self.help_open
+    }
+
+    /// Current help-overlay filter query (tests/diagnostics).
+    pub fn help_query(&self, cx: &App) -> String {
+        self.help_query_field.read(cx).content().to_string()
+    }
+
+    /// Flat list of help rows visible under the current query —
+    /// tests assert the registry content without a window.
+    pub fn help_rows(&self, cx: &App) -> Vec<HelpEntry> {
+        self.help_filtered(cx)
+    }
+
+    /// The help-search field entity — tests drive its
+    /// `EntityInputHandler` methods (IME marked text, UTF-16 ranges,
+    /// selection) through the same calls the platform input handler
+    /// makes, and read `content()`/`focus_handle()` for assertions.
+    pub fn help_query_field(&self) -> Entity<crate::text_field::TextField> {
+        self.help_query_field.clone()
+    }
+
     /// Whether the settings modal is open (issue #657).
     pub fn settings_open(&self) -> bool {
         self.settings_open
@@ -1683,6 +1820,7 @@ impl AppView {
                 serde_json::json!(self.settings_section.label().to_lowercase())
             }
             "state.palette_open" => serde_json::json!(self.palette_open),
+            "state.help_open" => serde_json::json!(self.help_open),
             "state.goto_open" => serde_json::json!(self.goto_open),
             "state.focused_pane" => serde_json::json!(model
                 .content
@@ -1796,6 +1934,7 @@ impl AppView {
                     Some("connections") => crate::settings::SettingsSection::Connections,
                     Some("terminal") => crate::settings::SettingsSection::Terminal,
                     Some("diagnostics") => crate::settings::SettingsSection::Diagnostics,
+                    Some("integrations") => crate::settings::SettingsSection::Integrations,
                     Some("about") => crate::settings::SettingsSection::About,
                     Some(other) => {
                         return Err(format!("unknown settings section {other}"))
@@ -2723,6 +2862,12 @@ impl AppView {
         self.dialog.as_ref().map(DialogState::kind_id)
     }
 
+    /// Live inline tab-rename draft while the tab-strip rename field is
+    /// open (`PaletteCommand::RenameTab` does not use `DialogState`).
+    pub fn tab_rename_draft(&self) -> Option<&str> {
+        self.tab_rename.as_ref().map(|d| d.draft.as_str())
+    }
+
     /// Whether a deferred pane-terminal refocus is armed (issue #657).
     pub fn pending_refocus(&self) -> bool {
         self.pending_refocus
@@ -2871,6 +3016,19 @@ impl AppView {
                 || result.id.starts_with(LINK_ACTIVATE_PREFIX)
             {
                 link_regions_changed |= self.handle_link_rpc_result(&result);
+                continue;
+            }
+            // Integrations-section correlation (issue #1284): `intg-`
+            // results feed the settings Integrations payload/mutations;
+            // unknown ids are ignored inside.
+            if result.id.starts_with(INTEGRATION_PREFIX) {
+                self.handle_integration_result(result);
+                continue;
+            }
+            // `server.reload_config` correlation (issue #1281): `cfg-`
+            // ids never reach the worktree index or `machine_errors`.
+            if result.id.starts_with("cfg-") {
+                self.handle_config_reload_result(&result);
                 continue;
             }
             // Only `ok` results feed the worktree cache — failures are
@@ -3275,6 +3433,123 @@ impl AppView {
             }
         }
         false
+    }
+
+    /// Fire `server.reload_config` for the content machine (issue
+    /// #1281) — the Diagnostics row's Reload button. Correlated through
+    /// a `cfg-N` id so `poll_bridge` routes the `ConfigReload` report
+    /// back into `config_reload` instead of `machine_errors`.
+    fn request_config_reload(&mut self, cx: &mut Context<Self>) {
+        if self.config_reload.loading {
+            return;
+        }
+        self.dialog_seq += 1;
+        let id = format!("cfg-{}", self.dialog_seq);
+        let machine = self.content_machine();
+        if let DataSource::Live(bridge) = &self.data {
+            let _ = bridge.rpc_with_id(
+                &machine,
+                "server.reload_config",
+                serde_json::json!({}),
+                &id,
+            );
+        }
+        self.config_reload_id = Some(id);
+        self.config_reload = ConfigReloadView {
+            loading: true,
+            ..ConfigReloadView::default()
+        };
+        cx.notify();
+    }
+
+    /// Route one `cfg-N` `rpc_result` into the Diagnostics probe state
+    /// (issue #1281). The herdr `ResponseResult::ConfigReload` payload
+    /// is `{type:"config_reload", status, diagnostics}` — the TS leg
+    /// reads the same top-level fields.
+    fn handle_config_reload_result(
+        &mut self,
+        result: &crate::bridge_host::RpcResultFrame,
+    ) {
+        if self.config_reload_id.as_deref() != Some(result.id.as_str()) {
+            return;
+        }
+        self.config_reload_id = None;
+        if !result.ok {
+            self.config_reload = ConfigReloadView {
+                loading: false,
+                status: None,
+                diagnostics: Vec::new(),
+                error: Some(
+                    result
+                        .error
+                        .as_ref()
+                        .and_then(|e| e.get("message"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("reload failed")
+                        .to_string(),
+                ),
+            };
+            return;
+        }
+        let payload = result.result.clone().unwrap_or(Value::Null);
+        self.config_reload = ConfigReloadView {
+            loading: false,
+            status: payload
+                .get("status")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            diagnostics: payload
+                .get("diagnostics")
+                .and_then(Value::as_array)
+                .map(|lines| {
+                    lines
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            error: None,
+        };
+    }
+
+    /// Diagnostics `server.reload_config` probe state — tests assert
+    /// the badge/report fields after a click + injected `rpc_result`.
+    pub fn config_reload_state(
+        &self,
+    ) -> (bool, Option<String>, Vec<String>, Option<String>) {
+        (
+            self.config_reload.loading,
+            self.config_reload.status.clone(),
+            self.config_reload.diagnostics.clone(),
+            self.config_reload.error.clone(),
+        )
+    }
+
+    /// In-flight `cfg-N` correlation id — tests feed the matching
+    /// `inject_config_reload_result` call.
+    pub fn config_reload_pending_id(&self) -> Option<String> {
+        self.config_reload_id.clone()
+    }
+
+    /// Test hook — feed one `cfg-N` `rpc_result` through the same
+    /// routing `poll_bridge` uses (fixture mounts have no bridge).
+    pub fn inject_config_reload_result(
+        &mut self,
+        id: &str,
+        ok: bool,
+        result: Option<Value>,
+        error: Option<Value>,
+        cx: &mut Context<Self>,
+    ) {
+        self.handle_config_reload_result(&crate::bridge_host::RpcResultFrame {
+            id: id.to_string(),
+            machine: String::new(),
+            ok,
+            result,
+            error,
+        });
+        cx.notify();
     }
 
     /// Mount/detach/subscribe pane terminals to match the current
@@ -3747,6 +4022,7 @@ impl AppView {
                 bells: &bells,
                 scrollback_lines,
                 cursor_text: cursor_text.as_deref(),
+                scrollback_owner: Some(Rc::clone(&self.scrollback_owner)),
             },
             cx,
         );
@@ -7089,7 +7365,16 @@ impl AppView {
 
     /// Filtered palette rows for the current query.
     fn palette_filtered(&self) -> Vec<PaletteAction> {
-        let actions = palette::build_palette_actions(&self.model);
+        // Last-pane entry gate (issue #1286): resolvable previous pane
+        // on the content machine — the TS `lastPaneTarget` check.
+        let has_last_pane = {
+            let machine = self.content_machine();
+            match &self.data {
+                DataSource::Live(b) => b.last_pane_target(&machine).is_some(),
+                DataSource::Fixture(_) => false,
+            }
+        };
+        let actions = palette::build_palette_actions(&self.model, has_last_pane);
         palette::filter_palette_actions(&actions, &self.palette_query)
     }
 
@@ -7123,6 +7408,82 @@ impl AppView {
     fn close_goto(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.goto_open = false;
         self.refocus_top(window);
+        cx.notify();
+    }
+
+    /* ------------------- help overlay (issue #1287) -------------------- */
+
+    /// `setHelpOpen` — the mod+/ chord and the palette's
+    /// "Keyboard shortcuts" row share this path. The palette cannot
+    /// coexist (same single-overlay-slot rule as goto).
+    fn set_help_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.help_open = open;
+        if open {
+            self.help_query_field.update(cx, |field, cx| field.reset(cx));
+            self.help_index = 0;
+            self.palette_open = false;
+            let fh = self.help_focus.clone();
+            window.focus(&fh);
+        } else {
+            self.refocus_top(window);
+        }
+        cx.notify();
+    }
+
+    /// Flat filtered help rows for the current query — group order is
+    /// preserved so `help_index` maps onto render order.
+    fn help_filtered(&self, cx: &App) -> Vec<HelpEntry> {
+        let query = self.help_query_field.read(cx).content().to_string();
+        help::help_groups(&query)
+            .into_iter()
+            .flat_map(|(_, items)| items)
+            .collect()
+    }
+
+    /// Help-overlay keys — same vocabulary as the palette (Esc closes,
+    /// arrows move, Enter is a no-op since rows carry no action, type
+    /// to filter). The help chord toggles closed like the palette
+    /// chord does in `handle_palette_key`.
+    fn handle_help_key(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let ks = &event.keystroke;
+        let mods = Mods::from_gpui(&ks.modifiers);
+        if shortcuts::help_chord(&ks.key, &mods) {
+            self.set_help_open(false, window, cx);
+            return;
+        }
+        // ⌘K swaps overlays like the goto picker does — two modals
+        // never stack.
+        if shortcuts::palette_chord(&ks.key, &mods) {
+            self.help_open = false;
+            self.palette_open = true;
+            self.palette_query.clear();
+            self.palette_index = 0;
+            let fh = self.palette_focus.clone();
+            window.focus(&fh);
+            cx.notify();
+            return;
+        }
+        let len = self.help_filtered(cx).len();
+        match ks.key.as_str() {
+            "escape" => self.set_help_open(false, window, cx),
+            "up" => {
+                self.help_index = self.help_index.saturating_sub(1);
+            }
+            "down" => {
+                self.help_index = (self.help_index + 1).min(len.saturating_sub(1));
+            }
+            // Enter is a no-op (rows carry no action). Printable
+            // chars, backspace, selection and IME never reach this
+            // handler — the focused `help_query_field` claims them via
+            // `EntityInputHandler` and the edit re-filters through the
+            // field's notify -> `help_index` reset observe.
+            _ => {}
+        }
         cx.notify();
     }
 
@@ -7310,6 +7671,58 @@ impl AppView {
         let Some(insert_index) = drag::move_insert_index(from, target, side) else {
             return;
         };
+        // Worktree blocks (issue #1283, herdr `mouse.rs` workspace drag /
+        // `WorkspaceSidebar.tsx` onDrop port): a row with
+        // `worktree.repo_key` drags its whole block — every workspace
+        // sharing the key, dragged row first — via
+        // `workspace.move_block { workspace_ids, before_workspace_id }`.
+        // Linked worktrees sit outside herdr's reorderable roots: dragging
+        // one is a no-op, and a drop resolving before one is refused.
+        let dragged = group
+            .workspaces
+            .iter()
+            .find(|r| r.workspace_id == drag.workspace_id);
+        if dragged.is_some_and(|r| r.worktree_linked) {
+            return;
+        }
+        if let Some(repo_key) = dragged.and_then(|r| r.worktree_repo_key.clone()) {
+            let block: Vec<String> = std::iter::once(drag.workspace_id.clone())
+                .chain(
+                    group
+                        .workspaces
+                        .iter()
+                        .filter(|r| r.workspace_id != drag.workspace_id)
+                        .filter(|r| r.worktree_repo_key.as_deref() == Some(repo_key.as_str()))
+                        .map(|r| r.workspace_id.clone()),
+                )
+                .collect();
+            let is_block = |id: &str| block.iter().any(|b| b.as_str() == id);
+            if is_block(target_workspace_id) {
+                return;
+            }
+            // `before_workspace_id` is the first non-block row at or
+            // after the pre-removal insert point.
+            let before = ids
+                .iter()
+                .skip(insert_index)
+                .find(|id| !is_block(id))
+                .map(|s| s.to_string());
+            if before.as_deref().is_some_and(|b| {
+                group
+                    .workspaces
+                    .iter()
+                    .find(|r| r.workspace_id == b)
+                    .is_some_and(|r| r.worktree_linked)
+            }) {
+                return;
+            }
+            let mut params = serde_json::json!({ "workspace_ids": block });
+            if let Some(b) = before {
+                params["before_workspace_id"] = serde_json::json!(b);
+            }
+            self.bridge_rpc_mut(&drag.machine, "workspace.move_block", params);
+            return;
+        }
         self.bridge_rpc_mut(
             &drag.machine,
             "workspace.move",
@@ -7387,6 +7800,7 @@ impl AppView {
                 self.toggle_sidebar(window, cx);
             }
             PaletteCommand::OpenGoto => self.open_goto(window, cx),
+            PaletteCommand::OpenHelp => self.set_help_open(true, window, cx),
             PaletteCommand::OpenSettings => self.open_settings(window, cx),
             PaletteCommand::SetAppearance { mode } => {
                 self.set_appearance(*mode);
@@ -7538,6 +7952,9 @@ impl AppView {
                         "direction": direction.as_str(),
                     }),
                 );
+            }
+            PaletteCommand::FocusLastPane => {
+                self.jump_to_last_pane(cx);
             }
             // Dialog suite (issue #667) — palette is the entry point
             // until pane context menus / the right panel land.
@@ -8160,6 +8577,33 @@ impl AppView {
                 );
                 self.arm_refocus(true);
             }
+            ContextMenuAction::PaneClear { machine, pane_id } => {
+                self.bridge_rpc_mut(
+                    &machine,
+                    "pane.clear",
+                    serde_json::json!({ "pane_id": pane_id }),
+                );
+                self.arm_refocus(true);
+            }
+            ContextMenuAction::PaneEditScrollback { machine, pane_id } => {
+                // The server rejects `pane.edit_scrollback` for a
+                // non-focused pane (`stale_pane_target`), and the
+                // right-click menu acts on the clicked pane — focus it
+                // first. Frames go out in order on the bridge
+                // connection, matching the TS leg's focus-then-edit
+                // chain (issue #1280).
+                self.bridge_rpc_mut(
+                    &machine,
+                    "pane.focus",
+                    serde_json::json!({ "pane_id": pane_id }),
+                );
+                self.bridge_rpc_mut(
+                    &machine,
+                    "pane.edit_scrollback",
+                    serde_json::json!({ "pane_id": pane_id }),
+                );
+                self.arm_refocus(true);
+            }
             ContextMenuAction::RenamePane {
                 machine,
                 pane_id,
@@ -8337,6 +8781,7 @@ impl AppView {
         if self.palette_open
             || self.goto_open
             || self.settings_open
+            || self.help_open
             || self.dialog.is_some()
             || self.context_menu.is_some()
         {
@@ -8376,18 +8821,30 @@ impl AppView {
             self.toggle_palette(window, cx);
             return;
         }
+        // mod+/ — the `help` keybind equivalent (issue #1287).
+        if shortcuts::help_chord(&ks.key, &mods) {
+            self.set_help_open(true, window, cx);
+            return;
+        }
         // T3 `rightPanel.toggle` (`mod+alt+b`, issue #636) — flips the
         // docked right panel's visibility like T3's `isOpen` toggle;
         // the GPUI host's right panel is the Plugins panel.
-        if shortcuts::matches(&shortcuts::SHORTCUT_RIGHT_PANEL, &ks.key, &mods) {
+        if shortcuts::right_panel_chord(&ks.key, &mods) {
             self.toggle_plugins(cx);
             return;
         }
-        // TS registers ⌘B unconditionally but `metaKey` only exists on
-        // macOS in practice; the palette hint is macOS-gated the same
-        // way (`isMacPlatform()`).
-        if shortcuts::is_mac() && shortcuts::matches(&shortcuts::SHORTCUT_SIDEBAR, &ks.key, &mods) {
+        // Registry `app.sidebar` — the trigger's `os` gate already
+        // limits it to macOS, matching the palette hint's
+        // `isMacPlatform()` gate.
+        if shortcuts::sidebar_chord(&ks.key, &mods) {
             self.toggle_sidebar(window, cx);
+            return;
+        }
+        // Last-pane jump (issue #1286) — `WorkspaceCanvas.tsx`
+        // `mod`+Backquote → herdr `LastPane`. No-ops like the action
+        // when no previous pane resolves.
+        if shortcuts::last_pane_chord(&ks.key, &mods) {
+            self.jump_to_last_pane(cx);
             return;
         }
         // Pane find (issue #750): Cmd+F / Ctrl+Shift+F — the TS
@@ -8397,7 +8854,174 @@ impl AppView {
         // the pty, and this handler opens/retargets the bar.
         if shortcuts::find_chord(&ks.key, &mods) {
             self.open_find_for_focused_terminal(window, cx);
+            return;
         }
+        // Registry workspace chords (issue #1278) — the Ghostty-parity
+        // tab/pane operations (`tab.*`/`pane.*` RPCs). Matched chords
+        // are swallowed even with no reachable target so ⌘W/⌘⌥W can
+        // never fall through to a window-level accelerator.
+        if let Some(m) = shortcuts::app_chord(&ks.key, &mods) {
+            // Editable-target guard (Electron `isEditableTarget`
+            // parity): the find bar's input does not stop key
+            // propagation, so a ⌘W typed into it would otherwise close
+            // the pane. The other text fields (tab rename, sidebar
+            // search, dialog/palette args) stop propagation before this
+            // handler runs. GPUI keystrokes carry no repeat flag, so
+            // held-key repeat cannot be filtered here (same gap as the
+            // ui-cpui leg).
+            if !self.find_focus.is_focused(window) {
+                self.dispatch_app_chord(&m.action_id, m.arg.as_deref(), cx);
+            }
+        }
+    }
+
+    /// Execute a registry `global`-context chord against the shown
+    /// workspace (issue #1278). Mirrors the Electron planner in
+    /// `src/lib/model/appChords.ts`: same action ids, same RPC shapes,
+    /// same empty-target swallow. Focus-changing ops arm the deferred
+    /// pane-terminal refocus like the pointer paths do.
+    fn dispatch_app_chord(
+        &mut self,
+        action_id: &str,
+        arg: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(content) = self.model.content.clone() else {
+            return;
+        };
+        let machine = content.machine.clone();
+        // `deriveWorkspace` parity: herdr's active tab id wins, then
+        // the flagged tab, then the first row.
+        let active_tab_id = content
+            .active_tab_id
+            .clone()
+            .or_else(|| {
+                content
+                    .tabs
+                    .iter()
+                    .find(|t| t.focused || t.selected)
+                    .map(|t| t.tab_id.clone())
+            })
+            .or_else(|| content.tabs.first().map(|t| t.tab_id.clone()));
+        let active_tab = active_tab_id
+            .as_ref()
+            .and_then(|id| content.tabs.iter().find(|t| &t.tab_id == id))
+            .or_else(|| content.tabs.first());
+        let focused_pane = content
+            .canvas
+            .iter()
+            .find(|p| p.focused)
+            .or_else(|| content.canvas.first());
+        let focus_tab = |view: &mut Self, machine: &str, tab_id: &str| {
+            view.bridge_rpc_mut(
+                machine,
+                "tab.focus",
+                serde_json::json!({ "tab_id": tab_id }),
+            );
+            view.arm_refocus(true);
+        };
+        match action_id {
+            "tab.create" => {
+                if let Some(ws) = content.workspace_id.clone() {
+                    self.new_tab(machine, ws, cx);
+                }
+            }
+            "tab.close" => {
+                if let Some(tab) = active_tab {
+                    self.close_tab(machine, tab.tab_id.clone(), cx);
+                }
+            }
+            "tab.next" | "tab.previous" => {
+                if content.tabs.len() > 1 {
+                    if let Some(cur) = active_tab {
+                        let i = content
+                            .tabs
+                            .iter()
+                            .position(|t| t.tab_id == cur.tab_id)
+                            .unwrap_or(0);
+                        let next = if action_id == "tab.next" {
+                            (i + 1) % content.tabs.len()
+                        } else {
+                            (i + content.tabs.len() - 1) % content.tabs.len()
+                        };
+                        let target = &content.tabs[next];
+                        if target.tab_id != cur.tab_id {
+                            focus_tab(self, &machine, &target.tab_id);
+                        }
+                    }
+                }
+            }
+            "tab.goto" => {
+                let n = arg.and_then(|a| a.parse::<usize>().ok()).unwrap_or(0);
+                if let Some(tab) = n.checked_sub(1).and_then(|i| content.tabs.get(i)) {
+                    focus_tab(self, &machine, &tab.tab_id);
+                }
+            }
+            "tab.last" => {
+                if let Some(tab) = content.tabs.last() {
+                    focus_tab(self, &machine, &tab.tab_id);
+                }
+            }
+            "pane.split_right" | "pane.split_down" => {
+                // Explicit `target_pane_id` — the pointer/menu contract;
+                // an implicit target could hit a different pane when the
+                // server focus snapshot is stale (issue #1278 review).
+                if let Some(pane) = focused_pane {
+                    self.bridge_rpc_mut(
+                        &machine,
+                        "pane.split",
+                        serde_json::json!({
+                            "direction": if action_id == "pane.split_right" { "right" } else { "down" },
+                            "target_pane_id": pane.pane_id,
+                            "focus": true,
+                        }),
+                    );
+                    self.arm_refocus(true);
+                }
+            }
+            "pane.close" => {
+                if let Some(pane) = focused_pane {
+                    self.bridge_rpc_mut(
+                        &machine,
+                        "pane.close",
+                        serde_json::json!({ "pane_id": pane.pane_id }),
+                    );
+                    self.arm_refocus(true);
+                }
+            }
+            "pane.zoom" => {
+                if let Some(pane) = focused_pane {
+                    self.bridge_rpc_mut(
+                        &machine,
+                        "pane.zoom",
+                        serde_json::json!({ "pane_id": pane.pane_id }),
+                    );
+                }
+            }
+            "pane.cycle" if content.canvas.len() > 1 => {
+                if let Some(cur) = focused_pane {
+                    let i = content
+                        .canvas
+                        .iter()
+                        .position(|p| p.pane_id == cur.pane_id)
+                        .unwrap_or(0);
+                    let delta: isize = if arg == Some("previous") { -1 } else { 1 };
+                    let next = (i as isize + delta + content.canvas.len() as isize)
+                        % content.canvas.len() as isize;
+                    let target = &content.canvas[next as usize];
+                    if target.pane_id != cur.pane_id {
+                        self.bridge_rpc_mut(
+                            &machine,
+                            "pane.focus",
+                            serde_json::json!({ "pane_id": target.pane_id }),
+                        );
+                        self.arm_refocus(true);
+                    }
+                }
+            }
+            _ => {}
+        }
+        cx.notify();
     }
 
     /* ------------------------- pane find bar (#750) ---------------------- */
@@ -8676,6 +9300,12 @@ impl AppView {
             cx.notify();
             return;
         }
+        // mod+/ swaps to the help overlay — same no-stacking rule.
+        if shortcuts::help_chord(&ks.key, &mods) {
+            self.palette_open = false;
+            self.set_help_open(true, window, cx);
+            return;
+        }
         let filtered = self.palette_filtered();
         let len = filtered.len();
         match ks.key.as_str() {
@@ -8735,6 +9365,11 @@ impl AppView {
             cx.notify();
             return;
         }
+        if shortcuts::help_chord(&ks.key, &Mods::from_gpui(&ks.modifiers)) {
+            self.goto_open = false;
+            self.set_help_open(true, window, cx);
+            return;
+        }
         let rows = self.goto_rows();
         let len = rows.len();
         match ks.key.as_str() {
@@ -8792,6 +9427,9 @@ impl AppView {
         // `useState("")` resets the query (issue #753).
         self.settings_query.clear();
         self.settings_search_active = false;
+        if section == SettingsSection::Integrations {
+            self.settings_enter_integrations();
+        }
         let fh = self.settings_focus.clone();
         window.focus(&fh);
         cx.notify();
@@ -8804,6 +9442,9 @@ impl AppView {
     fn open_settings_result(&mut self, entry: SettingSearchEntry, cx: &mut Context<Self>) {
         self.settings_section = entry.section;
         self.settings_editing = None;
+        if entry.section == SettingsSection::Integrations {
+            self.settings_enter_integrations();
+        }
         cx.notify();
     }
 
@@ -8813,7 +9454,294 @@ impl AppView {
         self.settings_open = false;
         self.settings_editing = None;
         self.settings_position_open = false;
+        self.settings_integration_machine_open = false;
         self.refocus_top(window);
+        cx.notify();
+    }
+
+    /// Section nav click — the `navigate(settingsHash(id))` half of
+    /// the TS modal; entering Integrations fires the section-open
+    /// fetch like the TS `useEffect` on `active.id`.
+    fn settings_select_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
+        self.settings_section = section;
+        self.settings_editing = None;
+        self.settings_position_open = false;
+        self.settings_integration_machine_open = false;
+        if section == SettingsSection::Integrations {
+            self.settings_enter_integrations();
+        }
+        cx.notify();
+    }
+
+    /* -------------------- integrations section (#1284) ------------------ */
+
+    /// TS section-open effect — clears the message log and fetches
+    /// `integration.list` for the effective machine.
+    fn settings_enter_integrations(&mut self) {
+        self.settings_integration_messages.clear();
+        self.settings_integration_batch_messages.clear();
+        self.settings_load_integrations();
+    }
+
+    /// `effectiveIntegrationMachine` — the explicit pick while it
+    /// still exists in the sidebar, else LOCAL_MACHINE when a local
+    /// group is present, else the first machine, else `"local"`.
+    fn settings_integration_machine_id(&self) -> String {
+        if let Some(id) = &self.settings_integration_machine {
+            if self.model.sidebar.iter().any(|g| g.machine.id == *id) {
+                return id.clone();
+            }
+        }
+        if self
+            .model
+            .sidebar
+            .iter()
+            .any(|g| g.machine.id == LOCAL_MACHINE)
+        {
+            return LOCAL_MACHINE.to_string();
+        }
+        self.model
+            .sidebar
+            .first()
+            .map(|g| g.machine.id.clone())
+            .unwrap_or_else(|| LOCAL_MACHINE.to_string())
+    }
+
+    /// Correlated `rpc` send — `rpc_with_id` on the live bridge, the
+    /// same envelope recorded into `rpc_requests` on fixture mounts
+    /// (the `bridge_rpc_mut` contract plus the correlation `id`).
+    fn settings_integration_send(
+        &mut self,
+        machine: &str,
+        method: &str,
+        params: serde_json::Value,
+        id: &str,
+        pending: IntegrationPending,
+    ) {
+        self.settings_integration_pending
+            .insert(id.to_string(), pending);
+        match &mut self.data {
+            DataSource::Live(bridge) => {
+                let _ = bridge.rpc_with_id(machine, method, params, id);
+            }
+            DataSource::Fixture(f) => {
+                f.rpc_requests.push(serde_json::json!({
+                    "type": "rpc",
+                    "id": id,
+                    "method": method,
+                    "params": params,
+                    "machine": machine,
+                }));
+            }
+        }
+    }
+
+    /// `loadIntegrations` — `integration.list` on the effective
+    /// machine; the payload lands via `handle_integration_result`.
+    fn settings_load_integrations(&mut self) {
+        let machine = self.settings_integration_machine_id();
+        self.settings_integrations_loading = true;
+        self.settings_integrations_error = None;
+        self.settings_integration_seq += 1;
+        let id = format!("intg-{}-list", self.settings_integration_seq);
+        self.settings_integration_send(
+            &machine,
+            "integration.list",
+            serde_json::json!({}),
+            &id,
+            IntegrationPending::List,
+        );
+    }
+
+    /// `runIntegrationMutation` — one install/uninstall RPC; the
+    /// target joins the busy set until its `rpc_result` lands.
+    fn settings_integration_mutate(&mut self, method: &str, target: &str, batch: bool) {
+        if self
+            .settings_integration_busy
+            .iter()
+            .any(|t| t == target)
+        {
+            return;
+        }
+        let machine = self.settings_integration_machine_id();
+        self.settings_integration_busy.push(target.to_string());
+        self.settings_integration_seq += 1;
+        let id = format!("intg-{}-{}", self.settings_integration_seq, target);
+        self.settings_integration_send(
+            &machine,
+            method,
+            serde_json::json!({ "target": target }),
+            &id,
+            IntegrationPending::Mutation {
+                target: target.to_string(),
+                batch,
+            },
+        );
+    }
+
+    /// `onIntegrationInstallAll` — herdr `install_recommended_integrations`:
+    /// sequential per-target installs; the queue advances one result at
+    /// a time and per-target failures become message lines.
+    fn settings_integration_install_all(&mut self) {
+        if self.settings_integrations_installing {
+            return;
+        }
+        let targets: Vec<String> = self
+            .settings_integrations
+            .as_deref()
+            .unwrap_or(&[])
+            .iter()
+            .filter(|i| i.needs_install())
+            .map(|i| i.target.clone())
+            .collect();
+        if targets.is_empty() {
+            return;
+        }
+        self.settings_integrations_installing = true;
+        self.settings_integration_messages.clear();
+        self.settings_integration_batch_messages.clear();
+        self.settings_integration_install_queue = targets;
+        self.settings_integration_install_next();
+    }
+
+    /// Pop the next queued install target and send it — called once
+    /// up front and again from `handle_integration_result` as each
+    /// mutation settles.
+    fn settings_integration_install_next(&mut self) {
+        let Some(target) = self.settings_integration_install_queue.first().cloned() else {
+            return;
+        };
+        self.settings_integration_install_queue.remove(0);
+        self.settings_integration_mutate("integration.install", &target, true);
+    }
+
+    /// `onIntegrationMachineChange` — pick a host, clear the message
+    /// log and refetch (the TS `useEffect` machine dependency).
+    fn settings_integration_select_machine(
+        &mut self,
+        machine: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.settings_integration_machine = Some(machine);
+        self.settings_integration_machine_open = false;
+        self.settings_integration_messages.clear();
+        self.settings_integration_batch_messages.clear();
+        self.settings_load_integrations();
+        cx.notify();
+    }
+
+    /// `intg-` result router — `integration.list` refreshes the
+    /// section payload; mutations prepend their `details.messages`
+    /// (newest-first, capped at 6 like the TS `slice(0, 6)`), then
+    /// advance the install-all queue or trigger a refetch. Failures
+    /// surface as `{target}: {error}` lines and never abort the batch
+    /// (the TS per-target `catch` parity).
+    fn handle_integration_result(&mut self, result: crate::bridge_host::RpcResultFrame) {
+        let Some(pending) = self.settings_integration_pending.remove(&result.id) else {
+            return;
+        };
+        match pending {
+            IntegrationPending::List => {
+                self.settings_integrations_loading = false;
+                if result.ok {
+                    self.settings_integrations_error = None;
+                    let list = result
+                        .result
+                        .as_ref()
+                        .and_then(|r| r.get("integrations"))
+                        .and_then(|i| i.as_array())
+                        .map(|rows| {
+                            rows.iter()
+                                .filter_map(IntegrationInfo::from_json)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    self.settings_integrations = Some(list);
+                } else {
+                    self.settings_integrations_error = Some(
+                        result
+                            .error_message()
+                            .unwrap_or("integration.list failed")
+                            .to_string(),
+                    );
+                }
+            }
+            IntegrationPending::Mutation { target, batch } => {
+                self.settings_integration_busy.retain(|t| t != &target);
+                let lines: Vec<String> = if result.ok {
+                    result
+                        .result
+                        .as_ref()
+                        .and_then(|r| r.get("details"))
+                        .and_then(|d| d.get("messages"))
+                        .and_then(|m| m.as_array())
+                        .map(|rows| {
+                            rows.iter()
+                                .filter_map(|m| m.as_str().map(str::to_string))
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                } else {
+                    vec![format!(
+                        "{target}: {}",
+                        result.error_message().unwrap_or("request failed")
+                    )]
+                };
+                if batch {
+                    // TS `installAll`: chronological per-target lines,
+                    // committed once when the queue drains.
+                    self.settings_integration_batch_messages.extend(lines);
+                    self.settings_integration_batch_messages.truncate(6);
+                } else {
+                    // TS single install/uninstall: newest-first prepend,
+                    // cap 6; a failed mutation does not refetch.
+                    let mut next = lines;
+                    next.extend(self.settings_integration_messages.iter().cloned());
+                    next.truncate(6);
+                    self.settings_integration_messages = next;
+                }
+                // Queue advance or settle — the batch refetches once at
+                // the end regardless of individual failures; a single
+                // mutation refetches only on success (TS parity).
+                if batch && !self.settings_integration_install_queue.is_empty() {
+                    self.settings_integration_install_next();
+                } else if batch {
+                    // Last queued result — commit the chronological
+                    // batch log and refetch once, failures included.
+                    self.settings_integrations_installing = false;
+                    self.settings_integration_messages =
+                        std::mem::take(&mut self.settings_integration_batch_messages);
+                    self.settings_load_integrations();
+                } else if result.ok {
+                    // Standalone mutation — `installing` is untouched
+                    // (a batch may still be draining); refetch only on
+                    // success like the TS `.then(loadIntegrations)`.
+                    self.settings_load_integrations();
+                }
+            }
+        }
+    }
+
+    /// Test hook — feed one `intg-` `rpc_result` through the
+    /// integrations router (fixture mounts have no bridge drain), the
+    /// `inject_dialog_result` counterpart (issue #1284).
+    #[doc(hidden)]
+    pub fn inject_integration_result(
+        &mut self,
+        id: &str,
+        ok: bool,
+        result: Option<serde_json::Value>,
+        error: Option<serde_json::Value>,
+        cx: &mut Context<Self>,
+    ) {
+        let frame = crate::bridge_host::RpcResultFrame {
+            id: id.to_string(),
+            machine: String::new(),
+            ok,
+            result,
+            error,
+        };
+        self.handle_integration_result(frame);
         cx.notify();
     }
 
@@ -8827,6 +9755,8 @@ impl AppView {
             self.dialog_focus.clone()
         } else if self.palette_open {
             self.palette_focus.clone()
+        } else if self.help_open {
+            self.help_focus.clone()
         } else if self.settings_open {
             self.settings_focus.clone()
         } else if self.goto_open {
@@ -9209,6 +10139,28 @@ impl AppView {
             .as_ref()
             .map(|c| c.machine.clone())
             .unwrap_or_else(|| self.selected_machine.clone())
+    }
+
+    /// Last-pane jump (issue #1286) — herdr `KeybindAction::LastPane`:
+    /// resolve the session-tracked previous pane, then the same
+    /// `selectWorkspace` + `pane.focus` pair the goto picker issues.
+    /// No-ops when nothing resolves, matching the action's guards.
+    fn jump_to_last_pane(&mut self, cx: &mut Context<Self>) {
+        let machine = self.content_machine();
+        let target = match &self.data {
+            DataSource::Live(bridge) => bridge.last_pane_target(&machine),
+            DataSource::Fixture(_) => None,
+        };
+        let Some((workspace_id, pane_id)) = target else {
+            return;
+        };
+        // `selectWorkspace` first (route + `workspace.focus`), then
+        // `pane.focus` — the same pair `jumpTo` issues for a goto pane
+        // row; herdr activates the pane's tab itself.
+        self.select_workspace(machine.clone(), workspace_id, cx);
+        if let DataSource::Live(bridge) = &self.data {
+            bridge.focus_pane(&machine, &pane_id);
+        }
     }
 
     /// `dlg-N` correlation ids — unique per view, stable enough for
@@ -22176,12 +23128,9 @@ impl AppView {
         }
         // `/` focuses the settings search (TS global keydown →
         // `searchRef.current?.focus()` with preventDefault, so the
-        // slash itself is not inserted — issue #753).
-        if ks.key == "/"
-            && !ks.modifiers.control
-            && !ks.modifiers.platform
-            && !ks.modifiers.alt
-        {
+        // slash itself is not inserted — issue #753). Registry
+        // `settings.search`.
+        if shortcuts::settings_search_chord(&ks.key, &mods) {
             self.settings_search_active = true;
         }
         cx.notify();
@@ -23164,6 +24113,9 @@ impl Render for AppView {
         if self.palette_open {
             root = root.child(self.render_palette_overlay(&p, cx));
         }
+        if self.help_open {
+            root = root.child(self.render_help_overlay(&p, cx));
+        }
         if self.dialog.is_some() {
             root = root.child(self.render_dialog_overlay(&p, cx));
         }
@@ -23260,6 +24212,7 @@ impl AppView {
         if self.palette_open
             || self.goto_open
             || self.settings_open
+            || self.help_open
             || self.dialog.is_some()
             || self.context_menu.is_some()
         {
@@ -26789,6 +27742,129 @@ impl AppView {
         }))
     }
 
+    /// Help overlay (issue #1287) — `HelpOverlay.tsx`: same scrim +
+    /// centered panel vocabulary as the palette, but rows are the
+    /// static chord registry (`help::help_entries`) with no action.
+    fn render_help_overlay(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
+        let query = self.help_query_field.read(cx).content().to_string();
+        let groups = help::help_groups(&query);
+        let flat_len: usize = groups.iter().map(|(_, items)| items.len()).sum();
+        let selected = self.help_index.min(flat_len.saturating_sub(1));
+
+        let mut list = div()
+            .id("help.list")
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
+            .px(px(4.0))
+            .pb(px(4.0));
+
+        let mut index = 0usize;
+        for (group, items) in &groups {
+            list = list.child(
+                div()
+                    .px(px(12.0))
+                    .pt(px(8.0))
+                    .pb(px(2.0))
+                    .text_size(px(11.0))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .text_color(p.muted_foreground)
+                    .child(group.clone()),
+            );
+            for item in items {
+                let row_index = index;
+                index += 1;
+                let is_selected = row_index == selected;
+                list = list.child(
+                    div()
+                        .id(SharedString::from(format!("help.row.{}", item.id)))
+                        .debug_selector({
+                            let id = item.id.clone();
+                            move || format!("help.row.{id}")
+                        })
+                        .mx(px(4.0))
+                        .h(px(30.0))
+                        .px(px(8.0))
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .rounded(px(6.0))
+                        .text_size(px(13.0))
+                        .when(is_selected, |el| el.bg(p.accent))
+                        .child(
+                            div()
+                                .flex_1()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .child(item.label.clone()),
+                        )
+                        .child(Kbd::new(
+                            SharedString::from(format!("help.kbd.{}", item.id)),
+                            item.chord.clone(),
+                        ).render(p)),
+                );
+            }
+        }
+        if flat_len == 0 {
+            list = list.child(
+                div()
+                    .py(px(24.0))
+                    .text_size(px(12.0))
+                    .text_color(p.muted_foreground)
+                    .child("No shortcuts match."),
+            );
+        }
+
+        let panel = div()
+            .id("help.dialog")
+            .debug_selector(|| "help.dialog".to_string())
+            .track_focus(&self.help_focus)
+            .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
+                view.handle_help_key(event, window, cx);
+            }))
+            .w(px(560.0))
+            .flex()
+            .flex_col()
+            .rounded(px(8.0))
+            .border_1()
+            .border_color(p.border)
+            .bg(p.popover)
+            .child(
+                div()
+                    .h(px(44.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .px(px(12.0))
+                    .debug_selector(|| "help.input".to_string())
+                    .child(crate::icons::svg_icon(
+                        crate::icons::UiIcon::Search,
+                        p.icon_muted,
+                        16.0,
+                    ))
+                    // The real editor — IME/selection/paste/focus all
+                    // come from its `EntityInputHandler`; the panel's
+                    // `on_key_down` still sees Esc/arrows/row chords.
+                    .child(self.help_query_field.clone()),
+            )
+            .child(div().h(px(340.0)).flex().flex_col().child(list))
+            // Footer advertises only Esc — rows carry no action, so
+            // there is no Select hint (HelpOverlay.tsx parity).
+            .child(self.render_overlay_footer(p, false, "help.hint", "Select"));
+
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .flex()
+            .justify_center()
+            .pt(px(120.0))
+            .bg(p.overlay_scrim)
+            .occlude()
+            .child(panel)
+    }
+
     /// Footer key hints shared by both overlays — `CommandFooter` in
     /// the TS dialog. Selection hints only render when there is
     /// something to select (issue #417); Esc always shows.
@@ -28481,10 +29557,7 @@ impl AppView {
                     .child(section.icon().render(p, 16.0))
                     .child(section.label())
                     .on_click(cx.listener(move |view, _ev, _win, cx| {
-                        view.settings_section = sec;
-                        view.settings_editing = None;
-                        view.settings_position_open = false;
-                        cx.notify();
+                        view.settings_select_section(sec, cx);
                     })),
             );
         }
@@ -28759,6 +29832,7 @@ impl AppView {
             SettingsSection::Connections => div().child(self.settings_connections(p, cx)),
             SettingsSection::Terminal => div().child(self.settings_terminal(p, cx)),
             SettingsSection::Diagnostics => div().child(self.settings_diagnostics(p, cx)),
+            SettingsSection::Integrations => div().child(self.settings_integrations(p, cx)),
             SettingsSection::About => div().child(self.settings_about(p, cx)),
         }
     }
@@ -29442,7 +30516,7 @@ impl AppView {
     /// host cannot measure (herdr health endpoint, WASM engine probe,
     /// motion-visibility report) are either mapped to honest
     /// equivalents or omitted (documented in the PR).
-    fn settings_diagnostics(&self, p: &Palette, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn settings_diagnostics(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let mut group = self.settings_group(p, "Diagnostics");
 
         // Bridge — connection state derived from the shell model.
@@ -29528,7 +30602,402 @@ impl AppView {
                 .child(env!("CARGO_PKG_VERSION").to_string()),
         ));
 
+        // Reload herdr config (issue #1281) — `server.reload_config`
+        // on the content machine; badge mirrors the last report,
+        // diagnostics render under the row like the TS fixture.
+        let reload = &self.config_reload;
+        let (reload_tone, reload_label) = if reload.loading {
+            (StatusTone::Neutral, "Reloading…".to_string())
+        } else if reload.error.is_some() || reload.status.as_deref() == Some("failed") {
+            (StatusTone::Error, "Error".to_string())
+        } else {
+            match reload.status.as_deref() {
+                Some("applied") => (StatusTone::Success, "applied".to_string()),
+                Some("partial") => (StatusTone::Warning, "partial".to_string()),
+                Some(other) => (StatusTone::Error, other.to_string()),
+                None => (StatusTone::Neutral, "Idle".to_string()),
+            }
+        };
+        group = group.child(self.settings_row(
+            p,
+            "setting-config-reload",
+            "Reload herdr config",
+            "Re-read herdr server configuration from disk and apply it live.",
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .child(
+                    Badge::new("settings.config-reload.status", reload_label)
+                        .variant(badge_variant(reload_tone))
+                        .size(ui_kit::primitives::BadgeSize::Sm)
+                        .render(p),
+                )
+                .child(
+                    Button::new("settings.config-reload", "Reload")
+                        .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::Sm)
+                        .disabled(reload.loading)
+                        .on_click(cx.listener(|view, _ev, _win, cx| {
+                            view.request_config_reload(cx);
+                        }))
+                        .render(p, false, false)
+                        .debug_selector(|| "settings.config-reload.button".to_string()),
+                ),
+        ));
+        if reload.error.is_some() || !reload.diagnostics.is_empty() {
+            let lines: Vec<String> = reload
+                .error
+                .iter()
+                .cloned()
+                .chain(reload.diagnostics.iter().take(6).cloned())
+                .collect();
+            group = group.child(
+                div()
+                    .id("settings.config-reload.diagnostics")
+                    .debug_selector(|| "settings.config-reload.diagnostics".to_string())
+                    .px(px(16.0))
+                    .py(px(10.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.0))
+                    .children(lines.into_iter().map(|line| {
+                        div()
+                            .text_size(px(12.0))
+                            .text_color(p.muted_foreground)
+                            .child(line)
+                    })),
+            );
+        }
+
         div().flex().flex_col().gap(px(32.0)).child(group)
+    }
+
+    /// Integrations section (issue #1284) — herdr Settings ▸
+    /// Integrations: per-target install state plus a batch install of
+    /// everything needing it, with per-row install/update/uninstall
+    /// (hoxay adds the row actions; upstream exposes uninstall
+    /// CLI-only).
+    fn settings_integrations(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut page = div().flex().flex_col().gap(px(32.0));
+
+        let list: &[IntegrationInfo] = self.settings_integrations.as_deref().unwrap_or(&[]);
+        let needs_install = list.iter().filter(|i| i.needs_install()).count();
+        let installing = self.settings_integrations_installing;
+        let busy = &self.settings_integration_busy;
+
+        // Header actions — machine `Select` (only with >1 machine),
+        // Refresh ghost button, "Install recommended" primary.
+        let mut actions = div().flex().items_center().gap(px(8.0));
+        if self.model.sidebar.len() > 1 {
+            actions = actions.child(self.settings_integration_machine_picker(p, cx));
+        }
+        let refresh_icon_color = p.icon_muted;
+        actions = actions
+            .child(
+                Button::new("settings.integrations.refresh", "Refresh")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Sm)
+                    .icon(move || {
+                        crate::icons::svg_icon(
+                            crate::icons::UiIcon::RefreshCw,
+                            refresh_icon_color,
+                            14.0,
+                        )
+                    })
+                    .selector("settings.integrations.refresh")
+                    .on_click(cx.listener(|view, _ev, _win, cx| {
+                        view.settings_load_integrations();
+                        cx.notify();
+                    }))
+                    .disabled(self.settings_integrations_loading)
+                    .render(p, false, false),
+            )
+            .child(
+                Button::new(
+                    "settings.integrations.install-all",
+                    if installing {
+                        "Installing…".to_string()
+                    } else {
+                        "Install recommended".to_string()
+                    },
+                )
+                .variant(ButtonVariant::Default)
+                .size(ButtonSize::Sm)
+                .selector("settings.integrations.install-all")
+                .on_click(cx.listener(|view, _ev, _win, cx| {
+                    view.settings_integration_install_all();
+                    cx.notify();
+                }))
+                .disabled(installing || needs_install == 0)
+                .render(p, false, false),
+            );
+
+        let mut group = self
+            .settings_group(p, "Agent integrations")
+            .header_action(actions);
+
+        if let Some(error) = &self.settings_integrations_error {
+            group = group.child(
+                div()
+                    .px(px(16.0))
+                    .py(px(12.0))
+                    .text_size(px(14.0))
+                    .text_color(p.destructive)
+                    .child(error.clone()),
+            );
+        } else if self.settings_integrations_loading && self.settings_integrations.is_none() {
+            group = group.child(
+                div()
+                    .px(px(16.0))
+                    .py(px(12.0))
+                    .text_size(px(14.0))
+                    .text_color(p.muted_foreground)
+                    .child("Loading integrations…".to_string()),
+            );
+        } else if list.is_empty() {
+            group = group.child(
+                div()
+                    .px(px(16.0))
+                    .py(px(12.0))
+                    .text_size(px(14.0))
+                    .text_color(p.muted_foreground)
+                    .child("No integration targets available".to_string()),
+            );
+        } else {
+            for info in list {
+                let anchor = format!("setting-integration-{}", info.target);
+                let (badge_label, tone) = match info.state.as_str() {
+                    "current" => ("Installed".to_string(), StatusTone::Success),
+                    "outdated" => ("Update available".to_string(), StatusTone::Warning),
+                    "not_installed" if info.available => {
+                        ("Available".to_string(), StatusTone::Info)
+                    }
+                    _ => ("Not found".to_string(), StatusTone::Neutral),
+                };
+                let description = format!(
+                    "{} · {}",
+                    info.command,
+                    if info.available {
+                        "agent CLI detected"
+                    } else {
+                        "agent CLI not found on this host"
+                    }
+                );
+                let is_busy = busy.iter().any(|t| t == &info.target);
+                let target = info.target.clone();
+                let state = info.state.clone();
+                let needs = info.needs_install();
+                let control_target_install = target.clone();
+                let control_target_uninstall = target.clone();
+                let mut control = div().flex().items_center().gap(px(8.0)).child(
+                    Badge::new(
+                        SharedString::from(format!("settings.integration.{}.status", info.target)),
+                        badge_label,
+                    )
+                    .variant(badge_variant(tone))
+                    .size(ui_kit::primitives::BadgeSize::Sm)
+                    .render(p),
+                );
+                if needs {
+                    let label = if state == "outdated" { "Update" } else { "Install" };
+                    control = control.child(
+                        Button::new(
+                            SharedString::from(format!("settings.integration.{}.install", target)),
+                            if is_busy { "…".to_string() } else { label.to_string() },
+                        )
+                        .variant(ButtonVariant::Secondary)
+                        .size(ButtonSize::Sm)
+                        .selector(SharedString::from(format!(
+                            "settings.integration.{}.install",
+                            target
+                        )))
+                        .on_click(cx.listener(move |view, _ev, _win, cx| {
+                            view.settings_integration_mutate(
+                                "integration.install",
+                                &control_target_install,
+                                false,
+                            );
+                            cx.notify();
+                        }))
+                        .disabled(is_busy || installing)
+                        .render(p, false, false),
+                    );
+                } else if state == "current" {
+                    control = control.child(
+                        Button::new(
+                            SharedString::from(format!(
+                                "settings.integration.{}.uninstall",
+                                target
+                            )),
+                            if is_busy { "…".to_string() } else { "Uninstall".to_string() },
+                        )
+                        .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::Sm)
+                        .selector(SharedString::from(format!(
+                            "settings.integration.{}.uninstall",
+                            control_target_uninstall
+                        )))
+                        .on_click(cx.listener(move |view, _ev, _win, cx| {
+                            view.settings_integration_mutate(
+                                "integration.uninstall",
+                                &control_target_uninstall,
+                                false,
+                            );
+                            cx.notify();
+                        }))
+                        .disabled(is_busy)
+                        .render(p, false, false),
+                    );
+                }
+                group = group.child(self.settings_row(
+                    p,
+                    &anchor,
+                    &info.label,
+                    &description,
+                    control,
+                ));
+            }
+        }
+        page = page.child(group);
+
+        if !self.settings_integration_messages.is_empty() {
+            let mut results = self.settings_group(p, "Results");
+            for (i, message) in self.settings_integration_messages.iter().take(6).enumerate() {
+                let message_id = format!("settings.integration.message.{i}");
+                results = results.child(
+                    div()
+                        .id(SharedString::from(message_id.clone()))
+                        .debug_selector(move || message_id.clone())
+                        .px(px(16.0))
+                        .py(px(4.0))
+                        .text_size(px(12.0))
+                        .text_color(p.muted_foreground)
+                        .child(message.clone()),
+                );
+            }
+            page = page.child(results);
+        }
+
+        page
+    }
+
+    /// Integration-host `Select` — the `settings_position_picker`
+    /// pattern: trigger + `MenuSurface` popup listing the sidebar
+    /// machines; picking one refetches `integration.list` on it.
+    fn settings_integration_machine_picker(
+        &self,
+        p: &Palette,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let current = self.settings_integration_machine_id();
+        let current_label = self
+            .model
+            .sidebar
+            .iter()
+            .find(|g| g.machine.id == current)
+            .map(|g| g.machine.label.clone())
+            .unwrap_or_else(|| current.clone());
+        let open = self.settings_integration_machine_open;
+        let mut wrap = div()
+            .id("settings.integration-machine")
+            .debug_selector(|| "settings.integration-machine".to_string())
+            .relative()
+            .w(px(144.0))
+            .flex_shrink_0();
+        wrap = wrap.child(
+            div()
+                .id("settings.integration-machine.trigger")
+                .debug_selector(|| "settings.integration-machine.trigger".to_string())
+                .h(px(28.0))
+                .w_full()
+                .px(px(8.0))
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(6.0))
+                .rounded(px(6.0))
+                .border_1()
+                .border_color(p.input)
+                .bg(p.background)
+                .text_size(px(12.0))
+                .text_color(p.foreground)
+                .cursor_pointer()
+                .hover(|s| s.bg(p.accent))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(current_label),
+                )
+                .child(crate::icons::svg_icon(
+                    crate::icons::UiIcon::ChevronDown,
+                    p.icon_muted,
+                    14.0,
+                ))
+                .on_click(cx.listener(|view, _ev, _win, cx| {
+                    view.settings_integration_machine_open =
+                        !view.settings_integration_machine_open;
+                    cx.notify();
+                })),
+        );
+        if open {
+            let mut menu = MenuSurface::new("settings.integration-machine.menu")
+                .render(p)
+                .absolute()
+                .top(px(32.0))
+                .right(px(0.0))
+                .min_w(px(160.0))
+                .occlude()
+                .on_mouse_down_out(cx.listener(|view, _ev, _win, cx| {
+                    view.settings_integration_machine_open = false;
+                    cx.notify();
+                }));
+            for group in &self.model.sidebar {
+                let machine_id = group.machine.id.clone();
+                let label = group.machine.label.clone();
+                let active = machine_id == current;
+                let item_id = format!("settings.integration-machine.{}", machine_id);
+                let item = div()
+                    .id(SharedString::from(item_id.clone()))
+                    .debug_selector(move || item_id.clone())
+                    .mx(px(4.0))
+                    .h(px(30.0))
+                    .px(px(8.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(6.0))
+                    .rounded(px(6.0))
+                    .cursor_pointer()
+                    .text_size(px(13.0))
+                    .text_color(p.foreground)
+                    .when(active, |el| el.bg(p.accent))
+                    .hover(|s| s.bg(p.accent))
+                    .child(
+                        div()
+                            .w(px(14.0))
+                            .flex_shrink_0()
+                            .flex()
+                            .justify_center()
+                            .when(active, |el| {
+                                el.child(crate::icons::svg_icon(
+                                    crate::icons::UiIcon::Check,
+                                    p.icon_muted,
+                                    14.0,
+                                ))
+                            }),
+                    )
+                    .child(label)
+                    .on_click(cx.listener(move |view, _ev, _win, cx| {
+                        view.settings_integration_select_machine(machine_id.clone(), cx);
+                    }));
+                menu = menu.child(item);
+            }
+            wrap = wrap.child(menu);
+        }
+        wrap
     }
 
     /// About section — credits mirror the TS rows with herdr-t3 naming.
@@ -29579,6 +31048,7 @@ impl AppView {
     fn settings_group(&self, p: &Palette, title: &str) -> SettingsGroup {
         SettingsGroup {
             title: title.to_string(),
+            header_action: None,
             card: div()
                 .flex()
                 .flex_col()
@@ -51606,12 +53076,20 @@ fn pane_state_text(pane: &CanvasPane) -> String {
 /// a small builder that materializes the section on `into_element`.
 struct SettingsGroup {
     title: String,
+    /// Optional right-side header control — the TS `SettingsSection`
+    /// `headerAction` slot (issue #1284 integrations section).
+    header_action: Option<AnyElement>,
     card: Div,
 }
 
 impl SettingsGroup {
     fn child(mut self, el: impl IntoElement) -> Self {
         self.card = self.card.child(el);
+        self
+    }
+
+    fn header_action(mut self, el: impl IntoElement) -> Self {
+        self.header_action = Some(el.into_any_element());
         self
     }
 }
@@ -51623,11 +53101,16 @@ impl IntoElement for SettingsGroup {
         let title = div()
             .flex()
             .items_center()
+            .justify_between()
             .min_h(px(28.0))
             .px(px(16.0))
             .text_size(px(16.0))
             .font_weight(gpui::FontWeight::SEMIBOLD)
             .child(self.title);
+        let title = match self.header_action {
+            Some(action) => title.child(div().flex().items_center().gap(px(8.0)).child(action)),
+            None => title,
+        };
         div()
             .flex()
             .flex_col()

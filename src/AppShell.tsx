@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { isElectron } from "~/lib/client/env.ts";
+import { matchKeybind } from "~/lib/keybinds.ts";
 import { isMacPlatform } from "~/lib/prefs/shared.ts";
 import { observeResize } from "~/lib/desktop/resize.ts";
 import {
@@ -138,7 +139,10 @@ function SidebarControl() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
-      if (event.metaKey && event.key.toLowerCase() === "b") {
+      // `app.sidebar` resolves through the canonical registry
+      // (shared/keybinds.json, #1287) — macOS-only ⌘B with alt/shift
+      // pinned off so ⌥⌘B stays free for the right-panel chord.
+      if (matchKeybind(event, "global")?.action.id === "app.sidebar") {
         event.preventDefault();
         event.stopPropagation();
         toggleSidebar();

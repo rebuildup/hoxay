@@ -719,6 +719,14 @@ impl Renderer {
         self.foreground && !self.occluded
     }
 
+    /// Whether the window is fully invisible (covered, minimized, or on
+    /// another desktop) — hoxay patch (#1175): repaint requests are
+    /// pointless while occluded because `WindowEvent::Occluded(false)`
+    /// forces a full redraw on return.
+    pub fn is_occluded(&self) -> bool {
+        self.occluded
+    }
+
     /// Sets whether the window is fully invisible (covered, minimized, or on another desktop).
     ///
     /// Apple platforms then make the displayed buffer purgeable too. Do not draw while invisible,

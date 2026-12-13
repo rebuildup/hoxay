@@ -27,6 +27,7 @@ import {
 } from "../../../src/lib/ghostty/input/policy.ts";
 import { engineKeyFor } from "../../../src/lib/ghostty/input/keys.ts";
 import { SurfaceCore } from "../../../src/lib/ghostty/canvas/surfaceCore.ts";
+import type { CopyKey } from "../../../src/lib/model/scrollbackMode.ts";
 import type { EngineKey, EngineModes, EngineMouse, ScreenRange } from "../../../shared/ghostty/engine.ts";
 import type { Adapter, Observation } from "../types.ts";
 
@@ -79,6 +80,27 @@ function parseRange(input: unknown): ScreenRange {
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+/** `surface_scrollback_key` input → shared `CopyKey` vocabulary
+ *  (`{kind:"char",ch}` / `{kind:"named",name}` / `{kind:"ctrl",ch}`). */
+function parseCopyKey(input: Record<string, unknown>): CopyKey {
+  const kind = input["kind"];
+  if (kind === "char" || kind === "ctrl") {
+    const ch = input["ch"];
+    if (typeof ch !== "string" || ch.length === 0) {
+      throw new Error(`copy key ${kind} requires a non-empty ch`);
+    }
+    return kind === "char" ? { kind: "char", ch } : { kind: "ctrl", ch };
+  }
+  if (kind === "named") {
+    const name = input["name"];
+    if (typeof name !== "string" || name.length === 0) {
+      throw new Error("copy key named requires a non-empty name");
+    }
+    return { kind: "named", name };
+  }
+  throw new Error(`unknown copy key kind ${String(kind)}`);
 }
 
 /** scene_set `selectionFx` — mirrors the Rust adapter's parser (issue #441) */
@@ -136,6 +158,12 @@ const SURFACE_OPS = new Set([
   "surface_scroll_to",
   "surface_scroll_by",
   "surface_scroll_to_bottom",
+  "surface_scroll_page",
+  "surface_scroll_viewport_top",
+  "surface_scroll_viewport_bottom",
+  "surface_scroll_to_selection",
+  "surface_select_all",
+  "surface_adjust_selection",
   "surface_host_scroll",
   "surface_cell_at",
   "surface_search",
@@ -162,6 +190,12 @@ const SURFACE_OPS = new Set([
   "surface_paste",
   "surface_get_selection_text",
   "surface_clear_selection",
+  "surface_scrollback_enter",
+  "surface_scrollback_key",
+  "surface_scrollback_frame",
+  "surface_scrollback_snapshot",
+  "surface_scrollback_active",
+  "surface_scrollback_exit",
   "surface_dispose",
 ]);
 
@@ -623,6 +657,7 @@ export function createTerminalAdapter(): Adapter {
               fontSize: optNum("font_size") ?? 13,
               ...(typeof lh === "number" ? { lineHeight: lh } : {}),
               ...(optBool("read_only") !== undefined ? { readOnly: optBool("read_only") } : {}),
+              ...(optBool("is_mac") !== undefined ? { isMac: optBool("is_mac") } : {}),
               // capability flags stand in for the host callbacks: the core
               // only checks presence to pick the report path
               ...(optBool("has_on_mouse")
@@ -667,6 +702,32 @@ export function createTerminalAdapter(): Adapter {
           }
           case "surface_scroll_to_bottom": {
             const r = surfaceCore().scrollToBottom();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scroll_page": {
+            const r = surfaceCore().scrollPage(input["up"] === true);
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scroll_viewport_top": {
+            const r = surfaceCore().scrollViewportTop();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scroll_viewport_bottom": {
+            const r = surfaceCore().scrollViewportBottom();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scroll_to_selection": {
+            const r = surfaceCore().scrollToSelection();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_select_all": {
+            const r = surfaceCore().selectAll();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_adjust_selection": {
+            const r = surfaceCore().adjustSelection(
+              str(input, "direction") as Parameters<SurfaceCore["adjustSelection"]>[0],
+            );
             return ok({ effects: r.effects, value: r.value ?? null });
           }
           case "surface_host_scroll": {
@@ -833,6 +894,29 @@ export function createTerminalAdapter(): Adapter {
           }
           case "surface_clear_selection": {
             const r = surfaceCore().clearSelection();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scrollback_enter": {
+            const r = surfaceCore().enterScrollbackMode();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scrollback_key": {
+            const key = parseCopyKey(input);
+            const r = surfaceCore().scrollbackKey(key);
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scrollback_frame": {
+            const r = surfaceCore().scrollbackFrame();
+            return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_scrollback_snapshot": {
+            return ok({ effects: [], value: surfaceCore().scrollbackSnapshot() });
+          }
+          case "surface_scrollback_active": {
+            return ok(surfaceCore().scrollbackActive());
+          }
+          case "surface_scrollback_exit": {
+            const r = surfaceCore().exitScrollbackMode();
             return ok({ effects: r.effects, value: r.value ?? null });
           }
           case "surface_dispose": {

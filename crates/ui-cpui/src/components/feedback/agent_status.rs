@@ -177,7 +177,7 @@ pub fn render_identity(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &
     let white = cx.tokens.primary_foreground;
 
     if status == "working" {
-        ui.request_repaint();
+        crate::components::ambient_repaint(ui);
     }
     let elapsed = ui.elapsed().as_secs_f32();
 

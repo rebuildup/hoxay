@@ -24,6 +24,7 @@ pub mod client_link;
 pub mod egress;
 pub mod io;
 pub mod lifecycle;
+pub use lifecycle::live_guard;
 pub mod machines;
 pub mod mem;
 pub mod plugins;

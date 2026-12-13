@@ -773,7 +773,33 @@ impl<'a> Ui<'a> {
     /// # });
     /// ```
     pub fn request_repaint(&mut self) {
-        self.ctx.repaint = true;
+        // hoxay patch (#1175): drop repaint requests while the window is
+        // fully occluded — the unocclude event already forces a redraw,
+        // so honoring them would only burn display-link frames painting
+        // content nobody can see.
+        if !self.renderer.is_occluded() {
+            self.ctx.repaint = true;
+        }
+    }
+
+    /// Schedules one repaint `after` from now through the view's wake
+    /// timer, without setting `repaint` — the display link stays paused
+    /// between frames, so ambient animation ticks at the requested
+    /// cadence instead of the display rate. Repeated calls keep the
+    /// earliest deadline; call it on every frame the animation should
+    /// continue.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # cpui::doctest::show(move |ui| {
+    /// // A spinner that does not need vsync-rate frames.
+    /// ui.request_repaint_after(std::time::Duration::from_millis(33));
+    /// # });
+    /// ```
+    pub fn request_repaint_after(&mut self, after: std::time::Duration) {
+        let at = self.ctx.now() + after;
+        self.ctx.wake_at(at);
     }
 
     /// Identifies the widgets in `f` by `key`.

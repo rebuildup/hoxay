@@ -32,16 +32,17 @@ use serde_json::json;
 
 use crate::forensics::{self, Forensics};
 use crate::router::{Router, ShellRoute};
+use protocol_codec::{PaneInfo, TabInfo};
 
-/// UI poll cadence — the GPUI host's 50 ms `poll_bridge` tick
-/// (issue #688 cadence).
-const UI_TICK: Duration = Duration::from_millis(50);
-
-/// Forensics heartbeat cadence — `forensics::HEARTBEAT_MS` (the TS
-/// `HEARTBEAT_MS` = 250 ms). The tick thread wakes the UI every
-/// [`UI_TICK`]; `heartbeat()` itself runs on this cadence so the
-/// measured gap is real UI-thread lag, not the poll interval.
-const FORENSICS_HEARTBEAT: Duration = Duration::from_millis(forensics::HEARTBEAT_MS);
+/// Idle UI tick cadence — `forensics::HEARTBEAT_MS` (the TS
+/// `HEARTBEAT_MS` = 250 ms). Bridge inbound frames wake the UI
+/// directly through the producer notify wired in
+/// [`BridgeHost::start`](crate::bridge_host::BridgeHost::start), so
+/// this ticker only remains for cadence-bound work that must keep
+/// running while idle — `heartbeat()` itself runs on this cadence so
+/// the measured gap stays real UI-thread lag, not the poll interval
+/// (issue #1171).
+const IDLE_TICK: Duration = Duration::from_millis(forensics::HEARTBEAT_MS);
 
 /// The product root view. Owns shell state that later slices populate:
 /// `router` (#1004, live), bridge-driven stores (#1005), composed
@@ -56,6 +57,8 @@ pub struct ProductApp {
     terminals: crate::terminal_host::TerminalHost,
     /// Command palette overlay state (#1006).
     palette: crate::palette::PaletteState,
+    /// Keyboard-shortcut help overlay state (issue #1287).
+    help: crate::help::HelpState,
     /// herdr-bridge host — started lazily on the first frame so
     /// `bridge.hostStart` lands after `window.open` in the startup
     /// marks (issue #609 ordering).
@@ -83,11 +86,22 @@ pub struct ProductApp {
     /// `ui()` pass captured the waker.
     ticker: Option<Arc<AtomicBool>>,
     /// Last forensics heartbeat instant — heartbeat runs on
-    /// [`FORENSICS_HEARTBEAT`] cadence, not per UI pass.
+    /// [`IDLE_TICK`] cadence, not per UI pass.
     last_heartbeat: Instant,
     /// `SheetBackdrop` tint (`bg-background/60`), refreshed each `ui()`
     /// pass so `App::paint` — which sees no `Ui` — can fill the scrim.
     scrim_color: cpui::Color,
+}
+
+/// `Option<String>` wire id -> `Option<&str>` for chord dispatch
+/// (`planAppChord` parity, issue #1278). Fn items keep the
+/// borrow-through lifetime closures cannot express.
+fn opt_tab_id(t: &TabInfo) -> Option<&str> {
+    t.tab_id.as_deref()
+}
+
+fn opt_pane_id(p: &PaneInfo) -> Option<&str> {
+    p.pane_id.as_deref()
 }
 
 impl ProductApp {
@@ -105,6 +119,7 @@ impl ProductApp {
             shell: crate::shell::ShellView::new(),
             terminals: crate::terminal_host::TerminalHost::new(cpui::FontSet::default()),
             palette: crate::palette::PaletteState::new(),
+            help: crate::help::HelpState::new(),
             bridge: None,
             forensics,
             declared_machine: None,
@@ -153,11 +168,14 @@ impl ProductApp {
         &mut self.terminals
     }
 
-    /// Spawn the UI-tick waker thread once — CPUI's `App` trait has no
-    /// background executor, so a plain thread wakes the window every
-    /// [`UI_TICK`] (the GPUI host's 50 ms poll cadence). The flag stops
-    /// it on window close; an already-queued wake after exit is a
-    /// harmless no-op redraw request.
+    /// Spawn the idle-tick waker thread once — CPUI's `App` trait has
+    /// no background executor, so a plain thread wakes the window on
+    /// [`IDLE_TICK`]. Bridge frames wake it directly through the
+    /// producer notify (issue #1171); this tick only keeps
+    /// cadence-bound work (forensics heartbeat, toast/exit clocks)
+    /// alive while nothing else repaints. The flag stops it on window
+    /// close; an already-queued wake after exit is a harmless no-op
+    /// redraw request.
     fn start_ticker(&mut self, waker: Waker) {
         if self.ticker.is_some() {
             return;
@@ -165,7 +183,7 @@ impl ProductApp {
         let running = Arc::new(AtomicBool::new(true));
         let flag = Arc::clone(&running);
         std::thread::spawn(move || loop {
-            std::thread::sleep(UI_TICK);
+            std::thread::sleep(IDLE_TICK);
             if !flag.load(Ordering::Relaxed) {
                 break;
             }
@@ -200,7 +218,7 @@ impl ProductApp {
         // Heartbeat on its own cadence — the gap between calls is the
         // UI-thread-lag measurement (a blocked UI thread delays the
         // next heartbeat exactly like the TS `setInterval` analogue).
-        if self.last_heartbeat.elapsed() >= FORENSICS_HEARTBEAT {
+        if self.last_heartbeat.elapsed() >= IDLE_TICK {
             self.last_heartbeat = Instant::now();
             self.forensics.lock().unwrap().heartbeat();
         }
@@ -231,6 +249,143 @@ impl ProductApp {
             self.declared_machine = Some(desired);
         }
     }
+
+    /// Execute a registry `global`-context chord against the routed
+    /// workspace (issue #1278). Mirrors `planAppChord` in
+    /// `src/lib/model/appChords.ts`: same action ids, same RPC shapes,
+    /// same empty-target swallow. Focus-changing ops need no explicit
+    /// refocus here — the pushed snapshot drives terminal remounts.
+    fn dispatch_app_chord(&mut self, action_id: &str, arg: Option<&str>) {
+        let route = self.router.route().clone();
+        let ShellRoute::Workspace {
+            machine: route_machine,
+            workspace_id,
+        } = route
+        else {
+            return;
+        };
+        let machine = route_machine.unwrap_or_else(|| self.shell.machine().to_string());
+        let Some(bridge) = self.bridge.as_ref() else {
+            return;
+        };
+        let Some(snapshot) = bridge.snapshots.get(&machine) else {
+            return;
+        };
+        let view =
+            state_projections::derive_workspace(Some(snapshot), workspace_id.as_deref());
+        match action_id {
+            "tab.create" => {
+                if let Some(ws) = view.workspace.and_then(|w| w.workspace_id.as_deref()) {
+                    let _ = bridge.rpc(
+                        &machine,
+                        "tab.create",
+                        json!({ "workspace_id": ws, "focus": true }),
+                    );
+                }
+            }
+            "tab.close" => {
+                if let Some(id) = view.active_tab.and_then(opt_tab_id) {
+                    let _ = bridge.rpc(&machine, "tab.close", json!({ "tab_id": id }));
+                }
+            }
+            "tab.next" | "tab.previous" => {
+                if view.tabs.len() >= 2 {
+                    if let Some(cur) = view.active_tab.and_then(opt_tab_id) {
+                        let i = view
+                            .tabs
+                            .iter()
+                            .copied()
+                            .position(|t| opt_tab_id(t) == Some(cur))
+                            .unwrap_or(0);
+                        let next = if action_id == "tab.next" {
+                            (i + 1) % view.tabs.len()
+                        } else {
+                            (i + view.tabs.len() - 1) % view.tabs.len()
+                        };
+                        if let Some(id) = view.tabs.get(next).copied().and_then(opt_tab_id) {
+                            if id != cur {
+                                let _ = bridge.rpc(
+                                    &machine,
+                                    "tab.focus",
+                                    json!({ "tab_id": id }),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            "tab.goto" => {
+                let n = arg.and_then(|a| a.parse::<usize>().ok()).unwrap_or(0);
+                if let Some(id) = n
+                    .checked_sub(1)
+                    .and_then(|i| view.tabs.get(i).copied())
+                    .and_then(opt_tab_id)
+                {
+                    let _ = bridge.rpc(&machine, "tab.focus", json!({ "tab_id": id }));
+                }
+            }
+            "tab.last" => {
+                if let Some(id) = view.tabs.last().copied().and_then(opt_tab_id) {
+                    let _ = bridge.rpc(&machine, "tab.focus", json!({ "tab_id": id }));
+                }
+            }
+            "pane.split_right" | "pane.split_down" => {
+                // Explicit `target_pane_id` — the pointer/menu contract
+                // (workspace.tsx / shell.rs); an implicit target could
+                // hit a different pane when the server focus snapshot
+                // is stale (issue #1278 review).
+                if let Some(id) = view.focused_pane.and_then(opt_pane_id) {
+                    let _ = bridge.rpc(
+                        &machine,
+                        "pane.split",
+                        json!({
+                            "direction": if action_id == "pane.split_right" { "right" } else { "down" },
+                            "target_pane_id": id,
+                            "focus": true,
+                        }),
+                    );
+                }
+            }
+            "pane.close" => {
+                if let Some(id) = view.focused_pane.and_then(opt_pane_id) {
+                    let _ = bridge.rpc(&machine, "pane.close", json!({ "pane_id": id }));
+                }
+            }
+            "pane.zoom" => {
+                if let Some(id) = view.focused_pane.and_then(opt_pane_id) {
+                    let _ = bridge.rpc(&machine, "pane.zoom", json!({ "pane_id": id }));
+                }
+            }
+            "pane.cycle" if view.tab_panes.len() >= 2 => {
+                if let Some(cur) = view.focused_pane.and_then(opt_pane_id) {
+                    let i = view
+                        .tab_panes
+                        .iter()
+                        .copied()
+                        .position(|p| opt_pane_id(p) == Some(cur))
+                        .unwrap_or(0);
+                    let delta: isize = if arg == Some("previous") { -1 } else { 1 };
+                    let next = (i as isize + delta + view.tab_panes.len() as isize)
+                        % view.tab_panes.len() as isize;
+                    if let Some(id) = view
+                        .tab_panes
+                        .get(next as usize)
+                        .copied()
+                        .and_then(opt_pane_id)
+                    {
+                        if id != cur {
+                            let _ = bridge.rpc(
+                                &machine,
+                                "pane.focus",
+                                json!({ "pane_id": id }),
+                            );
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 impl Default for ProductApp {
@@ -243,8 +398,14 @@ impl App for ProductApp {
     /// `ui.custom` paint dispatch — terminal surfaces paint here on
     /// their host-assigned tags (issue #1006).
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
-        if tag == crate::grain::SIDEBAR_TAG || tag == crate::grain::CONTENT_TAG {
-            crate::grain::paint(frame, rect);
+        if tag == crate::grain::SIDEBAR_TAG {
+            crate::grain::paint(frame, rect, &[]);
+        } else if tag == crate::grain::CONTENT_TAG {
+            // Tiles under opaque terminal mounts are invisible — skip
+            // them so ambient frames don't pay the full-window blend
+            // (issue #1180).
+            let occluders = self.terminals.grain_occluders();
+            crate::grain::paint(frame, rect, &occluders);
         } else if tag == crate::components::sheet::SCRIM_TAG {
             crate::components::sheet::paint_scrim(frame, rect, self.scrim_color);
         } else {
@@ -266,7 +427,14 @@ impl App for ProductApp {
             // production `ConnectFactory` (local → `ensure_local_server`
             // + socket connectors; others → ssh) and defers `SessionHub::
             // start` to a worker so registry IO never blocks first frame.
-            let mut bridge = crate::bridge_host::BridgeHost::start();
+            // The producer notify wakes the UI as soon as a server
+            // frame lands in the queue — the idle tick only covers
+            // cadence-bound work, so inbound latency no longer waits
+            // out a poll interval (issue #1171).
+            let notify_waker = ui.waker();
+            let mut bridge = crate::bridge_host::BridgeHost::start(Some(Arc::new(
+                move || notify_waker.wake(),
+            )));
             bridge.set_forensics(self.forensics.clone());
             self.terminals.set_forensics(self.forensics.clone());
             self.bridge = Some(bridge);
@@ -277,18 +445,28 @@ impl App for ProductApp {
         // Snapshot the input fields so the `Ui` borrow ends before
         // render. `input.shortcuts` carries every key press with its
         // modifiers — chord predicates decide what the app owns.
-        let (shortcuts, keys, text) = {
+        let (shortcuts, keys, text, preedit) = {
             let input = ui.input();
             (
                 input.shortcuts.clone(),
                 input.keys.clone(),
                 input.text.clone(),
+                input.preedit.clone(),
             )
         };
         let mut app_chord = false;
         for s in &shortcuts {
             if crate::shortcuts::palette_chord(s.key, &s.mods) {
+                // ⌘K swaps overlays — two modals never stack (the
+                // goto/palette rule extended to help, issue #1287).
+                self.help.open = false;
                 self.palette.toggle();
+                app_chord = true;
+            }
+            if crate::shortcuts::help_chord(s.key, &s.mods) {
+                // mod+/ — the `help` keybind equivalent (issue #1287).
+                self.palette.open = false;
+                self.help.toggle();
                 app_chord = true;
             }
             if crate::shortcuts::sidebar_chord(s.key, &s.mods) {
@@ -304,6 +482,7 @@ impl App for ProductApp {
                 // command palette — the palette-open check plus the
                 // previous frame's focus probes are those guards here.
                 if !self.palette.open
+                    && !self.help.open
                     && !self.focus_in_popup
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
@@ -322,6 +501,32 @@ impl App for ProductApp {
                     }
                 }
             }
+            if crate::shortcuts::last_pane_chord(s.key, &s.mods) {
+                // WorkspaceCanvas.tsx last-pane chord (issue #1286):
+                // `mod`+Backquote → herdr `LastPane` — jump to the
+                // pane focused before the current one. Same editable/
+                // overlay guards as the direction chords; a missing
+                // target falls through like herdr's no-op.
+                if !self.palette.open
+                    && !self.focus_in_popup
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                {
+                    if let Some(bridge) = self.bridge.as_ref() {
+                        let machine = self.shell.machine().to_string();
+                        if let Some((workspace_id, pane_id)) =
+                            bridge.last_pane_target(&machine)
+                        {
+                            bridge.select_workspace(&machine, &workspace_id, &machine);
+                            self.router.navigate(&Router::workspace_hash(
+                                &machine,
+                                &workspace_id,
+                            ));
+                            bridge.focus_pane(&machine, &pane_id);
+                            app_chord = true;
+                        }
+                    }
+                }
+            }
             if crate::shortcuts::find_chord(s.key, &s.mods) {
                 // The find chord belongs to the focused pane's
                 // terminal find bar — suppressing keeps the chord out
@@ -329,9 +534,39 @@ impl App for ProductApp {
                 // find UI itself is terminal-surface scope.
                 app_chord = true;
             }
+            if let Some(m) = crate::shortcuts::app_chord(s.key, &s.mods) {
+                // Registry tab/pane workspace chords (issue #1278) —
+                // `planAppChord` parity. Overlays own the keyboard
+                // while open (the Electron overlay-open swallow), so
+                // the chord is consumed but not dispatched; a matched
+                // chord with no reachable target is likewise consumed
+                // so ⌘W can never fall through to a window accelerator.
+                // The dispatch guard mirrors the Electron editable/
+                // dialog contract: popup focus, editable targets and
+                // an active IME composition keep their keys. Key
+                // repeat cannot be detected — cpui `Input` carries
+                // press events only, no repeat flag (terminal/input.rs
+                // documents the same gap).
+                if !self.palette.open
+                    && !self.help.open
+                    && !self.focus_in_popup
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                    && preedit.is_empty()
+                {
+                    self.dispatch_app_chord(&m.action_id, m.arg.as_deref());
+                }
+                app_chord = true;
+            }
         }
+        // Suppression uses the overlay state at frame start: a key that
+        // closes help/palette inside `handle_input` (Escape) must not
+        // leak into the focused terminal on the same frame — the same
+        // frame-start rule `overlay_open` applies to the pointer.
+        let overlay_open = self.palette.open || self.help.open;
         self.palette.handle_input(&keys, &text);
-        self.terminals.suppress_input = self.palette.open || app_chord;
+        self.help.handle_input(&keys, &text);
+        self.terminals.suppress_input =
+            overlay_open || self.palette.open || self.help.open || app_chord;
 
         let theme = ui.theme();
         self.scrim_color = theme.background.alpha(0.60);
@@ -356,7 +591,11 @@ impl App for ProductApp {
                         crate::grain::CONTENT_TAG,
                         cpui::Sizing::FILL,
                         cpui::Sizing::FILL,
-                        cpui::CustomOptions::new(),
+                        // The tile is static; theme/size changes already
+                        // force a full redraw, so a constant revision
+                        // keeps ambient frames from damaging the whole
+                        // window (issue #1180).
+                        cpui::CustomOptions::new().revision(0),
                     );
                     ui.column().fill().children(|ui| {
                     // Body: composed shell (#1006) — sidebar + canvas
@@ -393,6 +632,12 @@ impl App for ProductApp {
                     crate::palette::palette_overlay(ui, &mut self.palette, &actions);
                 }
             }
+
+            // Keyboard-shortcut help overlay (issue #1287) — same
+            // scrim+card mechanism, painted after the palette.
+            if self.help.open {
+                crate::help::help_overlay(ui, &mut self.help);
+            }
         });
 
         // Declare this frame's effective machine — after `shell.ui`
@@ -416,6 +661,11 @@ impl App for ProductApp {
                         self.shell.panel.store.open_surface(&scope, surface.clone());
                         self.shell.panel.store.set_panel_open(&scope, true);
                     }
+                }
+                // "Keyboard shortcuts" palette row (issue #1287) —
+                // opens the help overlay the mod+/ chord toggles.
+                crate::palette::PaletteRun::Help => {
+                    self.help.toggle();
                 }
                 _ => {
                     if let Some(bridge) = self.bridge.as_mut() {

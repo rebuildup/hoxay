@@ -1,5 +1,8 @@
 //! Containers and their style methods.
 
+use std::fmt::Display;
+use std::ops::Range;
+
 use cpui_render::Color;
 
 use super::scroll::ScrollHandle;
@@ -47,6 +50,12 @@ pub struct Container<'u, 'a> {
     focus: Look,
     /// A primary press on the container's own area moves the OS window.
     window_drag: bool,
+    /// How it is described to assistive technology; not at all unless one of these is set.
+    /// hoxay #1162 patch.
+    role: Option<accesskit::Role>,
+    label: Option<Range<u32>>,
+    value: Option<Range<u32>>,
+    range: Option<(f64, f64, f64)>,
     placed: bool,
 }
 
@@ -82,6 +91,10 @@ impl<'u, 'a> Container<'u, 'a> {
             active: Look::default(),
             focus: Look::default(),
             window_drag: false,
+            role: None,
+            label: None,
+            value: None,
+            range: None,
             placed: false,
         }
     }
@@ -528,6 +541,75 @@ impl<'u, 'a> Container<'u, 'a> {
         self
     }
 
+    /// What assistive technology is told the container is: a button, a list item, a dialog.
+    /// The node covers the container's whole area, so an action assistive technology requests
+    /// — a click, for example — reaches the same handlers a pointer press would, through the
+    /// container's own [`Response`]. Without one, a container given a name or a value is an
+    /// image. hoxay #1162 patch.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cpui::accesskit::Role;
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.row().aria_role(Role::Button).aria_label("Settings").children(|ui| {
+    ///     ui.text("Settings");
+    /// });
+    /// # });
+    /// ```
+    pub fn aria_role(mut self, role: accesskit::Role) -> Self {
+        self.role = Some(role);
+        self
+    }
+
+    /// The name assistive technology reads.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.column().aria_label("Search results").children(|ui| {
+    ///     ui.text("No matches");
+    /// });
+    /// # });
+    /// ```
+    pub fn aria_label(mut self, text: impl Display) -> Self {
+        self.label = Some(self.ui.push_text(text));
+        self
+    }
+
+    /// The value assistive technology reads, as text.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.row().aria_value("3 of 5 stars").children(|ui| {
+    ///     ui.text("★★★");
+    /// });
+    /// # });
+    /// ```
+    pub fn aria_value(mut self, text: impl Display) -> Self {
+        self.value = Some(self.ui.push_text(text));
+        self
+    }
+
+    /// A numeric value between `min` and `max`, for a slider, meter or progress.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.row().aria_role(cpui::accesskit::Role::Meter).aria_range(0.4, 0.0, 1.0).children(|ui| {
+    ///     ui.text("40%");
+    /// });
+    /// # });
+    /// ```
+    pub fn aria_range(mut self, value: f64, min: f64, max: f64) -> Self {
+        self.range = Some((value, min, max));
+        self
+    }
+
     /// Places the container with the children declared by `f`, and returns the result of `f`.
     ///
     /// # Examples
@@ -591,6 +673,20 @@ impl<'u, 'a> Container<'u, 'a> {
                 let disabled = ui.disabled;
                 let mut response = ui.respond(id);
                 let node = ui.open(self.style, Content::Box);
+                // hoxay #1162 patch: describe the container's own element so an assistive
+                // action lands on this id — the one `response` reports `clicked` for.
+                let described = self.role.is_some()
+                    || self.label.is_some()
+                    || self.value.is_some()
+                    || self.range.is_some();
+                if described {
+                    let role = self.role.unwrap_or(accesskit::Role::Image);
+                    let access = ui.describe(id, node, role);
+                    access.label = self.label.clone().unwrap_or(0..0);
+                    access.value = self.value.clone().unwrap_or(0..0);
+                    access.numeric = self.range.map(|(value, min, max)| (value, min, max, None));
+                    access.disabled = disabled;
+                }
                 let (widgets, focusables) = (ui.ctx.widgets.len(), ui.ctx.focusables.len());
                 // A drag region is also a widget hit so it wins `hot`
                 // over ancestor containers; it is not focusable.
@@ -913,5 +1009,123 @@ impl<'a> Ui<'a> {
     /// ```
     pub fn overlay(&mut self, place: Place) -> Container<'_, 'a> {
         Container::new(self, Style::column(), Mode::Overlay(place))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! hoxay #1162: aria on a container describes the container's own element, so an assistive
+    //! click is the same `clicked` the container's `Response` reports — it cannot leak into a
+    //! nested widget, fire while disabled, or reach through a modal.
+
+    use crate::accesskit::{Action, ActionRequest, NodeId, Role, TreeId};
+    use crate::{App, Context, Key, Offscreen, Theme, Ui};
+
+    #[derive(Default)]
+    struct Page {
+        outer: u32,
+        inner_row: u32,
+        inner_widget: u32,
+        standalone: u32,
+        locked: u32,
+        modal: bool,
+    }
+
+    impl App for Page {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.column().children(|ui| {
+                let (_, response) = ui
+                    .row()
+                    .aria_role(Role::Button)
+                    .aria_label("Outer row")
+                    .children_with_response(|_| {});
+                self.outer += u32::from(response.clicked());
+
+                let (_, response) = ui
+                    .row()
+                    .aria_role(Role::Button)
+                    .aria_label("Inner row")
+                    .children_with_response(|ui| {
+                        self.inner_widget += u32::from(ui.button("Inner button").clicked());
+                    });
+                self.inner_row += u32::from(response.clicked());
+
+                self.standalone += u32::from(ui.button("Standalone").clicked());
+
+                let (_, response) = ui
+                    .row()
+                    .aria_role(Role::Button)
+                    .aria_label("Locked row")
+                    .disabled(true)
+                    .children_with_response(|_| {});
+                self.locked += u32::from(response.clicked());
+
+                if self.modal {
+                    ui.open_dialog("modal");
+                }
+                ui.dialog("modal").title("Modal").children(|ui| {
+                    ui.text("content");
+                });
+                self.modal = ui.is_dialog_open("modal");
+            });
+        }
+    }
+
+    fn button_named(ctx: &Context, label: &str) -> Option<NodeId> {
+        ctx.accessibility().nodes.iter().find_map(|(id, node)| {
+            (node.role() == Role::Button && node.label() == Some(label)).then_some(*id)
+        })
+    }
+
+    fn press(ctx: &mut Context, target: &mut Offscreen, app: &mut Page, label: &str) -> bool {
+        let Some(target_node) = button_named(ctx, label) else {
+            return false;
+        };
+        let accepted = ctx.accessibility_action(ActionRequest {
+            action: Action::Click,
+            target_tree: TreeId::ROOT,
+            target_node,
+            data: None,
+        });
+        ctx.frame(target, app);
+        ctx.frame(target, app);
+        accepted
+    }
+
+    #[test]
+    fn aria_click_reaches_the_containers_own_response() {
+        let mut target = Offscreen::new(300.0, 300.0, 1.0).unwrap();
+        let mut ctx = Context::new(Theme::light());
+        let mut page = Page::default();
+        ctx.frame(&mut target, &mut page);
+        ctx.frame(&mut target, &mut page);
+
+        assert!(press(&mut ctx, &mut target, &mut page, "Outer row"));
+        assert_eq!(page.outer, 1);
+
+        // The row's own node clicks the row. A button speaks for its children, so the widget
+        // inside is not listed and no assistive action can reach it.
+        assert!(press(&mut ctx, &mut target, &mut page, "Inner row"));
+        assert_eq!((page.inner_row, page.inner_widget), (1, 0));
+        assert!(button_named(&ctx, "Inner button").is_none());
+        assert!(press(&mut ctx, &mut target, &mut page, "Standalone"));
+        assert_eq!(page.standalone, 1);
+
+        // Disabled widgets advertise no click action.
+        assert!(!press(&mut ctx, &mut target, &mut page, "Locked row"));
+        assert_eq!(page.locked, 0);
+
+        // A modal leaves background nodes out of the tree entirely.
+        page.modal = true;
+        ctx.frame(&mut target, &mut page);
+        ctx.frame(&mut target, &mut page);
+        assert!(button_named(&ctx, "Outer row").is_none());
+        assert!(button_named(&ctx, "Inner row").is_none());
+        page.modal = false;
+        ctx.input.keys.push(Key::Escape);
+        ctx.frame(&mut target, &mut page);
+        ctx.frame(&mut target, &mut page);
+        assert!(press(&mut ctx, &mut target, &mut page, "Outer row"));
+        assert_eq!(page.outer, 2);
     }
 }

@@ -127,6 +127,12 @@ const SURFACE_OPS = new Set([
   "surface_scroll_to",
   "surface_scroll_by",
   "surface_scroll_to_bottom",
+  "surface_scroll_page",
+  "surface_scroll_viewport_top",
+  "surface_scroll_viewport_bottom",
+  "surface_scroll_to_selection",
+  "surface_select_all",
+  "surface_adjust_selection",
   "surface_host_scroll",
   "surface_cell_at",
   "surface_search",
@@ -153,6 +159,12 @@ const SURFACE_OPS = new Set([
   "surface_paste",
   "surface_get_selection_text",
   "surface_clear_selection",
+  "surface_scrollback_enter",
+  "surface_scrollback_key",
+  "surface_scrollback_frame",
+  "surface_scrollback_snapshot",
+  "surface_scrollback_active",
+  "surface_scrollback_exit",
   "surface_dispose",
 ]);
 
@@ -254,9 +266,11 @@ function cargoAvailable(): boolean {
 
 function binPath(bin: RustBin): string | null {
   if (bin.path) return bin.path;
+  const exeName =
+    process.platform === "win32" ? `${bin.fileName}.exe` : bin.fileName;
   const candidates = [
     process.env[bin.envVar],
-    join(REPO_ROOT, "target/debug", bin.fileName),
+    join(REPO_ROOT, "target/debug", exeName),
   ].filter((p): p is string => typeof p === "string" && p.length > 0);
   const found = candidates.find((p) => existsSync(p));
   if (found) {

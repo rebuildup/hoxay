@@ -45,6 +45,16 @@ pub fn epoch() -> Instant {
 /// clock starts at the earliest point Rust code executes.
 pub fn init() {
     let _ = EPOCH.set(Instant::now());
+    // #1279: resolve user keybind overrides once and surface patch
+    // warnings through the same stderr/profile-log channel.
+    let _ = keybinds::effective();
+    if !cfg!(test) && diag_enabled() {
+        for warning in keybinds::effective_warnings() {
+            let line = format!("keybinds: {warning}");
+            eprintln!("{line}");
+            append_log(&line);
+        }
+    }
 }
 
 /// Milliseconds since [`epoch`].
@@ -163,6 +173,17 @@ fn append_log(line: &str) {
     {
         let _ = writeln!(f, "{line}");
     }
+}
+
+/// Append one caller-shaped JSON record to `<config>/logs/hoxay-cpui.log`
+/// (issue #1182 runtime identity). Same best-effort contract as
+/// [`append_log`]: an unwritable profile never breaks the caller.
+/// `record` must already be a complete JSON line (no trailing newline).
+pub fn log_record(record: &str) {
+    if cfg!(test) || !diag_enabled() {
+        return;
+    }
+    append_log(record);
 }
 
 /// Snapshot of recorded `(stage, ms)` marks in emission order.

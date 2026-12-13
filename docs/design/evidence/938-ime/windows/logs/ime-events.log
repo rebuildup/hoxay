@@ -1,0 +1,40 @@
+﻿cpui: ime allowed=false
+cpui: ime allowed=true
+cpui: event Ime
+cpui: ime enabled
+cpui: event Ime
+cpui: ime preedit "k" cursor=Some((1, 1))
+cpui: event Ime
+cpui: ime preedit "" cursor=None
+cpui: event Ime
+cpui: ime preedit "" cursor=None
+cpui: event Ime
+cpui: ime commit ""
+cpui: event Ime
+cpui: ime disabled
+cpui: event Ime
+cpui: ime enabled
+cpui: event Ime
+cpui: ime preedit "k" cursor=Some((1, 1))
+cpui: event Ime
+cpui: ime preedit "こ" cursor=Some((3, 3))
+cpui: event Ime
+cpui: ime preedit "こn" cursor=Some((4, 4))
+cpui: event Ime
+cpui: ime preedit "こん" cursor=Some((6, 6))
+cpui: event Ime
+cpui: ime preedit "こんい" cursor=Some((9, 9))
+cpui: event Ime
+cpui: ime preedit "こんいt" cursor=Some((10, 10))
+cpui: event Ime
+cpui: ime preedit "こんいち" cursor=Some((12, 12))
+cpui: event Ime
+cpui: ime preedit "こんいちh" cursor=Some((13, 13))
+cpui: event Ime
+cpui: ime preedit "こんいちは" cursor=Some((15, 15))
+cpui: event Ime
+cpui: ime preedit "" cursor=None
+cpui: event Ime
+cpui: ime commit "こんいちは"
+cpui: event Ime
+cpui: ime disabled

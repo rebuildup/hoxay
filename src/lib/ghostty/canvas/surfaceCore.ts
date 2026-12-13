@@ -21,6 +21,7 @@
 import type { GhosttySession } from "../session.ts";
 import type { GhosttyThemeColors } from "../colors.ts";
 import { engineColors } from "../colors.ts";
+import { matchKeybindStroke, type MatchedKeybind } from "../../keybinds.ts";
 import {
   bypassesKeyEncoder,
   CompositionTracker,
@@ -38,6 +39,14 @@ import type {
   ScreenPoint,
   ScreenRange,
 } from "../../../../shared/ghostty/engine.ts";
+import {
+  CopyModeHost,
+  copySnapshotJson,
+  type CopyHostSession,
+  type CopyKey,
+  type CopyModeDims,
+  type CopySnapshotJson,
+} from "../../model/scrollbackMode.ts";
 
 /** The cell grid the host measured for the surface. */
 export interface SurfaceMetrics {
@@ -116,6 +125,14 @@ export type SurfaceEffect =
     }
   /** `options.onScroll` — rows above the bottom */
   | { type: "scroll"; rows: number }
+  /**
+   * The host should move its authoritative viewport to `rows` rows
+   * above the bottom — keyboard scroll chords (issue #1255). Like
+   * `scroll_request` the host maps it onto `pane.scroll`/
+   * `terminal_scroll`; hosts without one fall back to local
+   * `scrollTo`.
+   */
+  | { type: "scroll_viewport_request"; rows: number }
   /** `options.onResize` — the cell grid changed; host tells the pty */
   | { type: "resize"; cols: number; rows: number }
   /** `options.onDead` — the engine trapped or failed */
@@ -139,6 +156,12 @@ export type SurfaceEffect =
   | { type: "render_set_viewport_shift"; shift: number }
   /** renderer: cursor visibility for the current blink phase */
   | { type: "render_set_cursor_visible"; visible: boolean }
+  /** vim-style scrollback copy mode entered/exited (issue #1265) —
+   *  mirrors `SurfaceEffect::ScrollbackMode` in terminal-surface */
+  | { type: "scrollback_mode"; active: boolean }
+  /** scrollback-mode yank: canonical selection text the host writes to
+   *  the clipboard (issue #1265) */
+  | { type: "scrollback_yank"; text: string }
   /** renderer: repaint everything (resize/theme/scroll jump) */
   | { type: "render_invalidate" }
   /** renderer + painter: new cell metrics */
@@ -271,6 +294,35 @@ export interface WheelInput {
   clientY: number;
 }
 
+/** `adjust_selection` operand set (Ghostty Selection.zig:414). */
+export type SelectionAdjustDirection =
+  | "left"
+  | "right"
+  | "up"
+  | "down"
+  | "page_up"
+  | "page_down"
+  /** `.home` — first live (screen) row, x=0 */
+  | "home"
+  /** `.end` — last row with text on the screen, end-of-line */
+  | "end"
+  | "beginning_of_line"
+  | "end_of_line";
+
+/** A resolved Ghostty scroll/selection chord — internal to `keyDown`. */
+type SurfaceChord =
+  | { type: "scroll_page"; up: boolean }
+  /** `scroll_to_top` — oldest kept row */
+  | { type: "scroll_viewport_top" }
+  /** `scroll_to_bottom` — live screen */
+  | { type: "scroll_viewport_bottom" }
+  /** `scroll_to_selection` — selection-gated */
+  | { type: "scroll_to_selection" }
+  /** `select_all` */
+  | { type: "select_all" }
+  /** `adjust_selection` — selection-gated */
+  | { type: "adjust_selection"; direction: SelectionAdjustDirection };
+
 /** pixel rect of the surface root, for client→cell conversion */
 export interface SurfaceRect {
   left: number;
@@ -322,6 +374,12 @@ export class SurfaceCore {
   private metrics: SurfaceMetrics | null = null;
   private scrollOffset = 0;
   private selection: ScreenRange | null = null;
+  /**
+   * The selection's moving end (Ghostty `Selection.end`) — `selection`
+   * is stored ordered, so the head is tracked separately for keyboard
+   * `adjust_selection` (issue #1255).
+   */
+  private selectionHead: ScreenPoint | null = null;
   private drag: {
     kind: "select" | "mouse";
     anchor: ScreenPoint;
@@ -359,6 +417,13 @@ export class SurfaceCore {
   private pressed = new Set<string>();
   private lastClick = { at: 0, count: 0 };
   private cursorPhase = true;
+  /** copy mode owns the cursor cell — the live engine cursor stays hidden
+   *  until the host releases the overlay (issue #1265) */
+  private cursorSuppressed = false;
+  /** vim-style scrollback copy mode state + tracked-row anchors
+   *  (issue #1265) — the shared `CopyModeHost` contract, mirrored by
+   *  `scrollback_mode::ScrollbackMode` in terminal-surface */
+  private readonly scrollback = new CopyModeHost();
   /**
    * The host's authoritative viewport offset (herdr `pane.scroll_changed`,
    * issue #436): `shift` is how many rows the displayed viewport sits above
@@ -384,6 +449,7 @@ export class SurfaceCore {
   private viewportVersion = 0;
   private disposed = false;
   private dead = false;
+  private readonly isMac: boolean;
   private deadMessage: string | null = null;
 
   constructor(
@@ -394,6 +460,12 @@ export class SurfaceCore {
       fontSize: number;
       lineHeight?: number | undefined;
       readOnly?: boolean | undefined;
+      /**
+       * Host OS is macOS — selects the Ghostty `super` chord table over
+       * the ctrl/shift table (issue #1255). The Electron host passes
+       * `isMacPlatform()`; the wasm target's own platform is irrelevant.
+       */
+      isMac?: boolean | undefined;
     } & SurfaceCoreCallbacks,
   ) {
     this.session = session;
@@ -402,6 +474,7 @@ export class SurfaceCore {
     this.fontSize = options.fontSize;
     this.lineHeight = options.lineHeight;
     this.readOnly = options.readOnly ?? false;
+    this.isMac = options.isMac ?? false;
     this.callbacks = {
       onInput: options.onInput,
       onMouse: options.onMouse,
@@ -562,6 +635,7 @@ export class SurfaceCore {
     if (!this.selection) return ok(effects, undefined);
     const cleared = this.paintedSelection();
     this.selection = null;
+    this.selectionHead = null;
     effects.push({ type: "render_set_selection", range: null });
     effects.push({ type: "selection_change", text: null });
     // the fade-out is only offered when the cleared range's history
@@ -591,12 +665,410 @@ export class SurfaceCore {
     return ok(effects, undefined);
   }
 
+  /** hide/show the live engine cursor while a host overlay owns the
+   *  cursor cell (copy mode); the next tick re-asserts the flag */
+  setCursorSuppressed(suppressed: boolean): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    if (this.cursorSuppressed === suppressed) return ok(effects, undefined);
+    this.cursorSuppressed = suppressed;
+    if (suppressed) effects.push({ type: "render_set_cursor_visible", visible: false });
+    this.schedule(effects);
+    return ok(effects, undefined);
+  }
+
   scrollBy(lines: number): CoreResult {
     return this.scrollTo(this.scrollOffset + lines);
   }
 
   scrollToBottom(): CoreResult {
     return this.scrollTo(0);
+  }
+
+  // ---- scrollback copy mode (issue #1265) ---------------------------------
+  // Mirrors `SurfaceCore`'s scrollback section in crates/terminal-surface:
+  // the shared `CopyModeHost` owns mode state + tracked-row anchors; this
+  // layer maps its events onto scroll/repaint/yank effects.
+
+  private copyDims(): CopyModeDims | null {
+    const m = this.metrics;
+    return m ? { cols: m.cols, rows: m.rows } : null;
+  }
+
+  private copySession(): CopyHostSession {
+    const s = this.session;
+    return {
+      history: () => s.history(),
+      cursorState: () => s.cursorState(),
+      modes: () => s.modes(),
+      textRows: (a, b) => s.textRows(a, b),
+      textOf: (r) => s.textOf(r),
+      trackRow: (y) => s.trackRow(y),
+      trackedRowY: (h) => s.trackedRowY(h),
+      setTrackedRow: (h, y) => s.setTrackedRow(h, y),
+      freeTrackedRow: (h) => s.freeTrackedRow(h),
+    };
+  }
+
+  /** Whether the surface is currently in scrollback copy mode — hosts
+   *  route every key to {@link scrollbackKey} while true. */
+  scrollbackActive(): boolean {
+    return this.scrollback.isActive();
+  }
+
+  /** Enter copy mode (herdr `enter_copy_mode`). Requires `measure` to
+   *  have run — the cursor/viewport anchor needs real cell dims. */
+  enterScrollbackMode(): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    const dims = this.copyDims();
+    if (!dims) return ok(effects, undefined);
+    try {
+      this.scrollback.enter(this.copySession(), dims);
+    } catch (error) {
+      this.fail(error, effects);
+      return ok(effects, undefined);
+    }
+    effects.push({ type: "scrollback_mode", active: true });
+    // herdr enter_copy_mode drops any live text selection — the copy
+    // selection is the only selection in mode.
+    if (this.selection) {
+      this.selection = null;
+      this.selectionHead = null;
+      effects.push({ type: "render_set_selection", range: null });
+      effects.push({ type: "selection_change", text: null });
+    }
+    this.schedule(effects);
+    return ok(effects, undefined);
+  }
+
+  /** Route one copy-mode key. The caller has already confirmed
+   *  {@link scrollbackActive}; every key is swallowed by the model
+   *  (herdr modal contract). `key` uses the shared `CopyKey`
+   *  vocabulary. */
+  scrollbackKey(key: CopyKey): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    const dims = this.copyDims();
+    if (!dims) return ok(effects, undefined);
+    let events;
+    try {
+      events = this.scrollback.key(this.copySession(), dims, key);
+    } catch (error) {
+      this.fail(error, effects);
+      return ok(effects, undefined);
+    }
+    for (const ev of events) {
+      if (ev.type === "scroll") {
+        effects.push(...this.scrollTo(ev.rowsAboveBottom).effects);
+      } else if (ev.type === "repaint") {
+        effects.push({ type: "render_invalidate" });
+      } else {
+        effects.push({ type: "scrollback_mode", active: false });
+        if (ev.yank) {
+          const text = this.trySession(effects, () => this.copySession().textOf(ev.yank!));
+          if (text) effects.push({ type: "scrollback_yank", text });
+        }
+      }
+    }
+    this.schedule(effects);
+    return ok(effects, undefined);
+  }
+
+  /** Leave scrollback copy mode without yanking — the plain `q` path:
+   *  restores `entryOffsetFromBottom` and emits `scrollback_mode
+   *  { active: false }`. Hosts use this for the single-owner handoff
+   *  (entering on another pane exits this one first, herdr
+   *  `enter_copy_mode` contract). */
+  exitScrollbackMode(): CoreResult {
+    if (!this.scrollback.isActive()) return ok([], undefined);
+    return this.scrollbackKey({ kind: "char", ch: "q" });
+  }
+
+  /** Per-frame reconcile for non-key updates (attach output, wheel,
+   *  resize): resolves tracked row pins into deterministic remaps,
+   *  drops components whose rows were discarded, and re-syncs the
+   *  viewport offset. Returns effects only when visible state moved. */
+  scrollbackFrame(): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    const dims = this.copyDims();
+    if (!dims) return ok(effects, undefined);
+    let changed: boolean;
+    try {
+      changed = this.scrollback.frame(this.copySession(), dims);
+    } catch (error) {
+      this.fail(error, effects);
+      return ok(effects, undefined);
+    }
+    if (changed) {
+      effects.push({ type: "render_invalidate" });
+      this.schedule(effects);
+    }
+    return ok(effects, undefined);
+  }
+
+  /** Overlay data for the current frame — `null` when inactive. Rows
+   *  are absolute kept rows; the renderer maps them through the engine
+   *  viewport exactly like selection/search washes. */
+  scrollbackSnapshot(): CopySnapshotJson | null {
+    const dims = this.copyDims();
+    if (!dims) return null;
+    try {
+      const view = this.scrollback.snapshot(this.copySession(), dims);
+      return view ? copySnapshotJson(view) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // ---- keyboard scroll / selection (issue #1255) ------------------------
+  //
+  // Ghostty's default binds give the keyboard a complete scroll and
+  // selection surface (`super+page_*`, `super+home/end`, `super+j`,
+  // `super+a`, `shift+arrow/page/home/end` → `adjust_selection`). These
+  // methods are the surface half: scroll requests emit
+  // `scroll_viewport_request` so the host moves the *authoritative*
+  // viewport (`pane.scroll`, the same path edge auto-scroll takes)
+  // instead of the engine-local `scrollTo` fallback — an observe pane
+  // must never scroll its local engine. Selection operations mutate
+  // the local selection state exactly like pointer drags do.
+
+  /** rows above the bottom the viewport currently shows — the host's
+   *  authoritative offset when known (observe mode), else the local
+   *  engine scroll offset */
+  private currentOffset(): number {
+    return this.hostScroll?.offset ?? this.scrollOffset;
+  }
+
+  /** the largest rows-above-bottom offset the viewport can reach */
+  private maxOffset(effects: SurfaceEffect[]): number | undefined {
+    if (this.hostScroll) return this.hostScroll.max;
+    const history = this.trySession(effects, () => this.session.history());
+    return history === undefined ? undefined : history.scrollback;
+  }
+
+  /** viewport rows — host-reported when known, else the measured grid */
+  private viewportRows(): number {
+    return this.hostScroll?.viewportRows ?? this.metrics?.rows ?? 24;
+  }
+
+  /** emit a `scroll_viewport_request` when `rows` differs from the
+   *  current authoritative offset */
+  private requestScrollViewport(rows: number, effects: SurfaceEffect[]): void {
+    const clamped = Math.max(0, rows);
+    if (clamped === this.currentOffset()) return;
+    effects.push({ type: "scroll_viewport_request", rows: clamped });
+    this.schedule(effects);
+  }
+
+  /** Ghostty `scroll_page_up`/`scroll_page_down`: one viewport of
+   *  history per press, clamped at both ends. */
+  scrollPage(up: boolean): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    const max = this.maxOffset(effects);
+    if (max === undefined) return ok(effects, undefined);
+    const page = this.viewportRows();
+    const cur = this.currentOffset();
+    const target = up ? Math.min(cur + page, max) : Math.max(cur - page, 0);
+    this.requestScrollViewport(target, effects);
+    return ok(effects, undefined);
+  }
+
+  /** Ghostty `scroll_to_top`: jump to the oldest kept row. */
+  scrollViewportTop(): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    const max = this.maxOffset(effects);
+    if (max !== undefined) this.requestScrollViewport(max, effects);
+    return ok(effects, undefined);
+  }
+
+  /** Ghostty `scroll_to_bottom`: return to the live screen. */
+  scrollViewportBottom(): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    this.requestScrollViewport(0, effects);
+    return ok(effects, undefined);
+  }
+
+  /** Ghostty `scroll_to_selection`: bring the selection's moving end
+   *  into the viewport — top-aligned when it sits above, bottom-aligned
+   *  when below (Surface.zig:5786-5802). Returns `false` when there is
+   *  no selection so the host can let the key fall through like
+   *  Ghostty's `return false`. */
+  scrollToSelection(): CoreResult<boolean> {
+    const effects: SurfaceEffect[] = [];
+    const head = this.selectionHead ?? this.selection?.end ?? null;
+    if (head === null) return ok(effects, false);
+    const target = this.scrollTargetForPoint(head.y, effects);
+    if (target !== null) this.requestScrollViewport(target, effects);
+    return ok(effects, true);
+  }
+
+  /** rows-above-bottom offset that puts history row `y` inside the
+   *  viewport: top-align when above, bottom-align when below, `null`
+   *  when already visible */
+  private scrollTargetForPoint(y: number, effects: SurfaceEffect[]): number | null {
+    const top = this.effectiveViewportTop(effects);
+    if (top === undefined) return null;
+    const rows = this.viewportRows();
+    const history = this.trySession(effects, () => this.session.history());
+    if (history === undefined) return null;
+    const scrollback = history.scrollback;
+    const max = this.maxOffset(effects);
+    if (max === undefined) return null;
+    const target =
+      y < top ? scrollback - y : y > top + rows - 1 ? scrollback - (y - rows + 1) : null;
+    return target === null ? null : Math.min(Math.max(0, target), max);
+  }
+
+  /** Ghostty `select_all` (`screens.active.selectAll`): the whole kept
+   *  history — scrollback plus the live screen. */
+  selectAll(): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    const m = this.metrics;
+    if (!m) return ok(effects, undefined);
+    const history = this.trySession(effects, () => this.session.history());
+    if (history === undefined || history.total === 0) return ok(effects, undefined);
+    const range: ScreenRange = {
+      start: { x: 0, y: 0 },
+      end: { x: m.cols - 1, y: Math.min(history.total - 1, 0xffffffff) },
+    };
+    this.selection = range;
+    this.selectionHead = range.end;
+    effects.push({ type: "render_set_selection", range });
+    const text = this.trySession(effects, () => this.session.textOf(range)) ?? "";
+    effects.push({ type: "selection_change", text: text || null });
+    this.schedule(effects);
+    return ok(effects, undefined);
+  }
+
+  /** `adjust_selection` directions (Selection.zig:380-492). The moving
+   *  end (`selectionHead`) advances; the other endpoint stays anchored.
+   *  Returns `false` — host falls through to the pane — when there is
+   *  no selection, matching Ghostty's early `return false`. Cell-exact
+   *  text skipping (ghostty's `cellIterator` walks to the next *text*
+   *  cell) is approximated geometrically; blank-cell skipping only
+   *  applies to the vertical `Down`/`End` scans below. */
+  adjustSelection(direction: SelectionAdjustDirection): CoreResult<boolean> {
+    const effects: SurfaceEffect[] = [];
+    const range = this.selection;
+    const m = this.metrics;
+    if (!range || !m) return ok(effects, false);
+    const cols = m.cols;
+    const history = this.trySession(effects, () => this.session.history());
+    if (history === undefined) return ok(effects, false);
+    const total = Math.max(1, history.total);
+    const scrollback = history.scrollback;
+    const maxY = Math.min(total - 1, 0xffffffff);
+
+    const head = this.selectionHead ?? range.end;
+    const anchor =
+      head.x === range.start.x && head.y === range.start.y ? range.end : range.start;
+    const vpRows = Math.max(1, this.viewportRows());
+
+    let next: ScreenPoint = { ...head };
+    switch (direction) {
+      case "left":
+        if (next.x > 0) next.x -= 1;
+        else if (next.y > 0) {
+          next.y -= 1;
+          next.x = cols - 1;
+        }
+        break;
+      case "right":
+        if (next.x + 1 < cols) next.x += 1;
+        else if (next.y < total - 1) {
+          next.y += 1;
+          next.x = 0;
+        }
+        break;
+      case "up":
+        if (next.y > 0) next.y -= 1;
+        else next.x = 0;
+        break;
+      case "down": {
+        // ghostty walks to the next row containing text; at the
+        // bottom it falls back to end-of-line
+        let y = next.y;
+        let found = false;
+        while (y + 1 < total) {
+          y += 1;
+          if (this.rowHasText(y, cols, effects)) {
+            found = true;
+            break;
+          }
+        }
+        if (found) next.y = y;
+        else next.x = cols - 1;
+        break;
+      }
+      case "page_up":
+        if (next.y >= vpRows) next.y -= vpRows;
+        else next = { x: 0, y: Math.max(0, scrollback) };
+        break;
+      case "page_down":
+        if (next.y + vpRows >= total) {
+          // ghostty `.end`: last row with text inside the screen
+          next = this.lastTextPoint(maxY, scrollback, cols, effects);
+        } else {
+          next.y += vpRows;
+        }
+        break;
+      case "home":
+        // `.home` pins the *screen* page's top-left — the first
+        // live row, not the oldest scrollback row
+        next = { x: 0, y: Math.min(Math.max(0, scrollback), maxY) };
+        break;
+      case "end":
+        next = this.lastTextPoint(maxY, scrollback, cols, effects);
+        break;
+      case "beginning_of_line":
+        next.x = 0;
+        break;
+      case "end_of_line":
+        next.x = cols - 1;
+        break;
+    }
+    next.x = Math.min(next.x, cols - 1);
+    next.y = Math.min(next.y, maxY);
+
+    const newRange = ordered(anchor, next);
+    this.selection = newRange;
+    this.selectionHead = next;
+    const empty = rangeEmpty(newRange);
+    effects.push({ type: "render_set_selection", range: empty ? null : newRange });
+    const text = this.trySession(effects, () => this.session.textOf(newRange)) ?? "";
+    effects.push({ type: "selection_change", text: text || null });
+    // ghostty scrolls the endpoint into view after every adjust
+    const target = this.scrollTargetForPoint(next.y, effects);
+    if (target !== null) this.requestScrollViewport(target, effects);
+    this.schedule(effects);
+    return ok(effects, true);
+  }
+
+  /** whether history row `y` contains any text — the scan primitive
+   *  behind `down`'s blank-row skip and `end`'s last-text search */
+  private rowHasText(y: number, cols: number, effects: SurfaceEffect[]): boolean {
+    const range: ScreenRange = {
+      start: { x: 0, y },
+      end: { x: cols - 1, y },
+    };
+    const text = this.trySession(effects, () => this.session.textOf(range));
+    return text !== undefined && text.trim() !== "";
+  }
+
+  /** ghostty `.end`: scan upward from the bottom of the screen for the
+   *  last row holding text; falls back to the bottom-right cell */
+  private lastTextPoint(
+    maxY: number,
+    scrollback: number,
+    cols: number,
+    effects: SurfaceEffect[],
+  ): ScreenPoint {
+    const screenTop = Math.min(Math.max(0, scrollback), maxY);
+    let y = maxY;
+    for (;;) {
+      if (y < screenTop || this.rowHasText(y, cols, effects)) break;
+      if (y === screenTop) break;
+      y -= 1;
+    }
+    return { x: cols - 1, y };
   }
 
   /**
@@ -688,6 +1160,7 @@ export class SurfaceCore {
     this.drag = null;
     if (this.selection) {
       this.selection = null;
+      this.selectionHead = null;
       effects.push({ type: "render_set_selection", range: null });
       effects.push({ type: "selection_change", text: null });
     }
@@ -699,6 +1172,11 @@ export class SurfaceCore {
     // response must stop rather than paint whatever rows moved into its
     // place (issue #441)
     effects.push({ type: "render_selection_fx", kind: "cancel" });
+  }
+
+  /** the measured cell grid, or null before the first render metrics arrive */
+  cellMetrics(): SurfaceMetrics | null {
+    return this.metrics;
   }
 
   /**
@@ -759,6 +1237,7 @@ export class SurfaceCore {
     if (match === undefined && this.dead) return ok(effects, null);
     if (match) {
       this.selection = match;
+      this.selectionHead = match.end;
       effects.push({ type: "render_set_selection", range: match });
     }
     effects.push({ type: "render_invalidate" });
@@ -895,7 +1374,7 @@ export class SurfaceCore {
       const blinking = cursor?.visible === true && cursor.blinking;
       effects.push({
         type: "render_set_cursor_visible",
-        visible: !blinking || this.cursorPhase,
+        visible: !this.cursorSuppressed && (!blinking || this.cursorPhase),
       });
       effects.push({ type: "render_collect" });
       effects.push({ type: "render_frame" });
@@ -942,6 +1421,7 @@ export class SurfaceCore {
         this.selection.end.x === range.end.x &&
         this.selection.end.y === range.end.y;
       this.selection = range;
+      this.selectionHead = end;
       const empty = rangeEmpty(range);
       if (!same) {
         effects.push({ type: "render_set_selection", range: empty ? null : range });
@@ -1012,6 +1492,7 @@ export class SurfaceCore {
     const empty = sel.start.x === sel.end.x && sel.start.y === sel.end.y;
     if (empty) {
       this.selection = null;
+      this.selectionHead = null;
       effects.push({ type: "render_set_selection", range: null });
       effects.push({ type: "selection_change", text: null });
     } else {
@@ -1281,9 +1762,109 @@ export class SurfaceCore {
     return modes.mouse !== "none";
   }
 
+  /**
+   * Resolve a registry match (`context: "terminal"`, #1360) to the
+   * internal chord the effects below execute. The effective registry
+   * — defaults ⊕ `<config>/keybinds.json` — is the single binding
+   * source; `surfaceChord`'s old hardcoded table is gone. Actions
+   * outside the scroll/selection/send set return `null` and the key
+   * falls through to the encoder like an unbound chord.
+   */
+  private chordForMatch(match: MatchedKeybind): SurfaceChord | null {
+    const direction = (d: string | undefined): SelectionAdjustDirection | null =>
+      d === "left" || d === "right" || d === "up" || d === "down" ||
+      d === "page_up" || d === "page_down" || d === "home" || d === "end"
+        ? d
+        : null;
+    switch (match.action.id) {
+      case "terminal.scroll_page_up": return { type: "scroll_page", up: true };
+      case "terminal.scroll_page_down": return { type: "scroll_page", up: false };
+      case "terminal.scroll_to_top": return { type: "scroll_viewport_top" };
+      case "terminal.scroll_to_bottom": return { type: "scroll_viewport_bottom" };
+      case "terminal.scroll_to_selection": return { type: "scroll_to_selection" };
+      case "terminal.select_all": return { type: "select_all" };
+      case "terminal.adjust_selection": {
+        const d = direction(match.arg);
+        return d === null ? null : { type: "adjust_selection", direction: d };
+      }
+      default: return null;
+    }
+  }
+
   keyDown(input: KeyInput): CoreResult {
     const effects: SurfaceEffect[] = [];
     if (this.composition.active) return ok(effects, undefined);
+    // Terminal scroll/selection/send chords resolve through the
+    // canonical effective registry (shared/keybinds.json `context:
+    // "terminal"`, issue #1360) — checked before the meta
+    // early-return: `super` chords are pane operations, not platform
+    // shortcuts. Scroll ops respect `readOnly` like the wheel path;
+    // selection ops are view state like pointer selection, which is
+    // not gated. `send_text` bindings deliver their payload through
+    // the same `emit` path as encoded keys — exactly once.
+    const match = matchKeybindStroke(
+      input.key,
+      {
+        meta: input.metaKey,
+        ctrl: input.ctrlKey,
+        alt: input.altKey,
+        shift: input.shiftKey,
+      },
+      "terminal",
+      "electron",
+      this.isMac ? "macos" : "other",
+    );
+    if (match) {
+      const send = match.binding.send?.text;
+      if (send !== undefined) {
+        this.emit(new TextEncoder().encode(send), effects);
+        effects.push({ type: "prevent_default" });
+        return ok(effects, undefined);
+      }
+      const chord = this.chordForMatch(match);
+      if (chord) {
+        const scrollOp =
+          chord.type === "scroll_page" ||
+          chord.type === "scroll_viewport_top" ||
+          chord.type === "scroll_viewport_bottom" ||
+          chord.type === "scroll_to_selection";
+        if (!(scrollOp && this.readOnly)) {
+          let consumed = true;
+          switch (chord.type) {
+            case "scroll_page":
+              effects.push(...this.scrollPage(chord.up).effects);
+              break;
+            case "scroll_viewport_top":
+              effects.push(...this.scrollViewportTop().effects);
+              break;
+            case "scroll_viewport_bottom":
+              effects.push(...this.scrollViewportBottom().effects);
+              break;
+            case "select_all":
+              effects.push(...this.selectAll().effects);
+              break;
+            case "scroll_to_selection": {
+              const r = this.scrollToSelection();
+              consumed = r.value === true;
+              effects.push(...r.effects);
+              break;
+            }
+            case "adjust_selection": {
+              const r = this.adjustSelection(chord.direction);
+              consumed = r.value === true;
+              effects.push(...r.effects);
+              break;
+            }
+          }
+          if (consumed) {
+            effects.push({ type: "prevent_default" });
+            return ok(effects, undefined);
+          }
+          // gated chord could not run — Ghostty `performable`
+          // fall-through: encode the key to the pane normally
+        }
+      }
+    }
     // the platform's own shortcuts (copy, paste, reload, devtools) are not the pane's
     if (input.metaKey && !input.ctrlKey && !input.altKey) return ok(effects, undefined);
     if (
@@ -1416,6 +1997,7 @@ export class SurfaceCore {
       // a fade-out — its history coordinates still name the same content
       const replaced = this.paintedSelection();
       this.selection = { start: cell, end: cell };
+      this.selectionHead = cell;
       effects.push({ type: "render_set_selection", range: null });
       if (replaced) {
         effects.push({ type: "render_selection_fx", kind: "clear", range: replaced });
@@ -1485,6 +2067,7 @@ export class SurfaceCore {
       const range = ordered(drag.anchor, end);
       const wasPainted = this.paintedSelection() !== null;
       this.selection = range;
+      this.selectionHead = end;
       const empty = rangeEmpty(range);
       effects.push({ type: "render_set_selection", range: empty ? null : range });
       // the drag's first non-empty range — and any re-grow after a
@@ -1526,6 +2109,7 @@ export class SurfaceCore {
       if (widened) {
         this.drag = null;
         this.selection = widened;
+        this.selectionHead = widened.end;
         effects.push({ type: "render_set_selection", range: widened });
         const text = this.trySession(effects, () => this.session.textOf(widened));
         effects.push({ type: "selection_change", text: text || null });
@@ -1560,6 +2144,7 @@ export class SurfaceCore {
         this.selection.start.y === this.selection.end.y;
       if (empty) {
         this.selection = null;
+        this.selectionHead = null;
         effects.push({ type: "render_set_selection", range: null });
         effects.push({ type: "selection_change", text: null });
       } else {

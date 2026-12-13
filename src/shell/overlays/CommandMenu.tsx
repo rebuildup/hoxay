@@ -64,6 +64,7 @@ import { setAppearanceMode, type AppearanceMode } from "~/lib/prefs/theme.ts";
 import { useSidebar } from "~/components/ui/layout/sidebar.tsx";
 import { GotoDialog } from "./GotoDialog.tsx";
 import { focusPaneTerminal } from "~/lib/client/handoff.ts";
+import { jumpToLastPane, lastPaneTarget } from "~/lib/pane/previousFocus.ts";
 import { openSurface, type RightPanelSurface } from "../panels/rightPanelStore.ts";
 import { workspaceTitle } from "~/lib/model/workspace.ts";
 import { navigate, settingsHash } from "../nav/router.ts";
@@ -110,12 +111,21 @@ function paneFocusShortcut(direction: string): string {
   return isMacPlatform() ? `⌘${arrow}` : `Ctrl+Alt+${arrow}`;
 }
 
+// Last-pane jump chord (issue #1286): `mod`+Backquote — Meta on macOS,
+// Ctrl elsewhere, matching `matchShortcut(event, { key: "`", mod: true })`.
+function lastPaneShortcut(): string {
+  return isMacPlatform() ? "⌘`" : "Ctrl+`";
+}
+
 export function CommandMenu({
   open,
   onOpenChange,
+  onOpenHelp,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Opens the keyboard-shortcut help overlay (issue #1287). */
+  onOpenHelp?: () => void;
 }) {
   const bridge = useBridgeState();
   const branchIndex = useWorkspaceBranchIndex();
@@ -182,6 +192,17 @@ export function CommandMenu({
         run: () => setGotoOpen(true),
       },
     ];
+    if (onOpenHelp) {
+      list.push({
+        id: "keyboard-shortcuts",
+        label: "Keyboard shortcuts",
+        group: "Actions",
+        icon: <KeyRoundIcon className="size-4" />,
+        keywords: "help keys shortcuts overlay bindings",
+        shortcut: isMacPlatform() ? "⌘/" : "Ctrl+/",
+        run: onOpenHelp,
+      });
+    }
     if (workspace) {
       // Plugin surfaces open as docked right-panel tabs (issue #333);
       // Source Control targets the focused pane's repo.
@@ -473,6 +494,21 @@ export function CommandMenu({
               void callRpc(machine, "pane.focus_direction", { direction }),
           });
         }
+      }
+      // Last-pane jump (issue #1286): herdr's LastPane action — offered
+      // only while a valid previous pane exists, like the action's own
+      // no-op guard.
+      if (lastPaneTarget(machine)) {
+        list.push({
+          id: "pane-focus-last",
+          label: "Focus last pane",
+          group: "Actions",
+          icon: <HistoryIcon className="size-4" />,
+          keywords: "pane focus previous last mru back",
+          shortcut: lastPaneShortcut(),
+          refocusPane: true,
+          run: () => jumpToLastPane(machine),
+        });
       }
     }
 

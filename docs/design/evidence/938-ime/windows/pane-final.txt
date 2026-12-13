@@ -1,0 +1,5 @@
+﻿PS C:\Users\rebui> powershell -NoProfile -File C:\Users\rebui\cpui-verify\echo.p
+s1
+ECHO_TEST_123
+ECHO_TEST_123
+kこんいちはkこんいちは

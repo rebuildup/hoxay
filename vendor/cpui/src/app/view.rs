@@ -654,6 +654,25 @@ impl View {
                 }
             }
             WindowEvent::Ime(ime) => {
+                // hoxay patch: trace-gated IME event log — real-OS IME
+                // device verification (#938) needs winit-level evidence
+                // that WM_IME_* reached the app, distinct from the
+                // app-side preedit pipeline the live test injects.
+                if trace {
+                    let preview = |t: &str| t.chars().take(24).collect::<String>();
+                    match &ime {
+                        Ime::Preedit(text, cursor) => eprintln!(
+                            "cpui: ime preedit {:?} cursor={:?}",
+                            preview(text),
+                            cursor
+                        ),
+                        Ime::Commit(text) => {
+                            eprintln!("cpui: ime commit {:?}", preview(text))
+                        }
+                        Ime::Enabled => eprintln!("cpui: ime enabled"),
+                        Ime::Disabled => eprintln!("cpui: ime disabled"),
+                    }
+                }
                 match ime {
                     Ime::Preedit(text, cursor) => {
                         (self.ctx.input.preedit, self.ctx.input.preedit_cursor) = (text, cursor);
@@ -746,6 +765,18 @@ impl View {
                 key,
             };
             input.shortcuts.push(shortcut);
+            // hoxay patch: keep the key event's committed text
+            // index-aligned with `shortcuts` — `KeyCode::Char` is the
+            // unshifted char, so shifted symbols are unrecoverable
+            // without it (hoxay #1016).
+            input.key_text.push(
+                event
+                    .text
+                    .as_ref()
+                    .filter(|t| !t.chars().any(char::is_control))
+                    .map(|t| t.to_string())
+                    .unwrap_or_default(),
+            );
             editing = shortcut.editing();
             if shortcut.mods.command() && key == KeyCode::Char('v') {
                 if let Some(text) = platform::clipboard_text() {

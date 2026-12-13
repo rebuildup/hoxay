@@ -61,7 +61,12 @@ pub fn render_popup(ui: &mut Ui<'_>, props: &Value, children: &[Node], cx: &mut 
     // window like the Web portal does.
     ui.overlay(Place::Fill).children(|ui| {
         ui.stack().w_fill().h_fill().children(|ui| {
-            ui.custom(SCRIM_TAG, cpui::Sizing::FILL, cpui::Sizing::FILL, CustomOptions::new());
+            ui.custom(
+                SCRIM_TAG,
+                cpui::Sizing::FILL,
+                cpui::Sizing::FILL,
+                CustomOptions::new().revision(0),
+            );
             match side {
                 "left" => ui.row().w_fill().h_fill().children(|ui| {
                     hairline_v(ui, &t);

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Capture the REAL CPUI product window (`hoxay-cpui`) as pixels for
-# visual-parity evidence against the Electron captures
-# (scripts/evidence/capture.ts) — the #1015 L1b re-acceptance leg.
+# visual-parity evidence (the #1015 L1b re-acceptance leg). Under
+# ADR-0043/#1309 the acceptance comparator is the applicable Pen frame
+# export (docs/design/cpui/pen-canonical.md §10, scripts/pen/export.sh);
+# Electron captures remain same-state regression references only.
 # Mirrors scripts/gpui/capture.sh: same isolated herdr session fixture,
 # same watchdog/lease discipline, same occlusion-proof `-l<windowid>`
 # capture.

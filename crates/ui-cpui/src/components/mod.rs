@@ -12,6 +12,25 @@ use crate::mount::MountCx;
 
 pub type ComponentFn = fn(&mut Ui<'_>, &Value, &[Node], &mut MountCx);
 
+/// Ambient-animation frame interval (issue #1180). Decorative
+/// animation — working arcs, spinners, skeleton pulses, toast
+/// progress — must not hold the display link at refresh rate: every
+/// CPUI frame repaints the whole window (the grain tile blend plus
+/// the terminal's `render_full`), so a vsync-driven ambient repaint
+/// saturates the UI thread and starves the bridge until the app
+/// reads as frozen. [`ambient_repaint`] schedules one frame at this
+/// cadence through the view's wake timer instead of `animating`.
+pub const AMBIENT_FRAME_INTERVAL: std::time::Duration =
+    std::time::Duration::from_millis(33);
+
+/// Request the next ambient-animation frame without vsync pacing.
+/// Call on every frame the animation should continue; the wake timer
+/// re-arms ~33 ms out, so decorative motion stays alive at ~30 fps
+/// while event-driven repaints remain unaffected.
+pub fn ambient_repaint(ui: &mut Ui<'_>) {
+    ui.request_repaint_after(AMBIENT_FRAME_INTERVAL);
+}
+
 pub struct ComponentDef {
     pub render: ComponentFn,
     pub a11y_role: Option<&'static str>,

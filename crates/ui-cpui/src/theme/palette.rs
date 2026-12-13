@@ -13,7 +13,10 @@
 //! (`Place::Center`) inside the root `ui.stack` — the last slice-D
 //! overlay mechanism this CPUI fork provides.
 
+use cpui::accesskit::Role;
 use cpui::{Key, Ui};
+
+use crate::components::overlay::{aria_row, surface as aria_surface};
 use protocol_codec::SessionSnapshot;
 
 /// Palette UI state. `open` is public so the app can gate terminal
@@ -53,6 +56,9 @@ pub enum PaletteRun {
     Workspace { machine: String, workspace_id: String },
     /// `#/settings[/section]` route.
     Settings { section: Option<String> },
+    /// Open the keyboard-shortcut help overlay (issue #1287) —
+    /// executed by the app like `Panel`, not the router.
+    Help,
     /// Open (or focus) a right-panel surface on the current scope —
     /// the Electron pane-context/header entries, reachable here until
     /// those menus land.
@@ -172,6 +178,14 @@ impl PaletteState {
                 },
             });
         }
+        // "Keyboard shortcuts" — the Electron `onOpenHelp` palette row
+        // (issue #1287); opens the same overlay mod+/ toggles.
+        actions.push(PaletteAction {
+            label: "Keyboard shortcuts".to_string(),
+            keywords: "help keys shortcuts overlay bindings".to_string(),
+            hint: crate::shortcuts::help_hint().unwrap_or_default(),
+            run: PaletteRun::Help,
+        });
         // Right-panel surfaces — every kind `for_kind` can construct
         // (pane-scoped `git` waits for the context-menu path).
         for kind in crate::right_panel::RightPanelSurface::openable_kinds() {
@@ -253,9 +267,9 @@ pub fn run_action(action: &PaletteAction, bridge: &mut crate::bridge_host::Bridg
         PaletteRun::Settings { section } => {
             router.navigate(&crate::router::Router::settings_hash(section.as_deref()));
         }
-        // Panel opens are executed by the app — they need the
-        // right-panel store + scope, not the router.
-        PaletteRun::Panel { .. } => {}
+        // Panel/Help opens are executed by the app — they need the
+        // right-panel store + scope / help state, not the router.
+        PaletteRun::Panel { .. } | PaletteRun::Help => {}
     }
 }
 
@@ -306,6 +320,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
         .bg(theme.surface)
         .shadow_md()
         .children(|ui| {
+            aria_surface(ui, Role::Dialog, "Command palette", true, false, |ui| {
+            ui.column().w_fill().children(|ui| {
             // Query row.
             ui.column().w_fill().children(|ui| {
                 ui.row()
@@ -339,6 +355,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                 .p(6.0)
                 .gap(2.0)
                 .children(|ui| {
+                    aria_surface(ui, Role::ListBox, "Commands", true, false, |ui| {
+                    ui.column().w_fill().gap(2.0).children(|ui| {
                     if filtered.is_empty() {
                         ui.row().px(10.0).py(8.0).children(|ui| {
                             ui.text("No matching commands")
@@ -349,8 +367,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                     for (i, action) in filtered.iter().enumerate() {
                         let selected_row = i == palette.index();
                         let action = (*action).clone();
-                        let row = ui
-                            .row()
+                        let opt_label = action.label.clone();
+                        let row = aria_row(ui, Role::ListBoxOption, &opt_label)
                             .w_fill()
                             .px(10.0)
                             .py(7.0)
@@ -378,6 +396,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                             palette.pick(action);
                         }
                     }
+                    });
+                    });
                 });
 
             // Footer hints.
@@ -395,6 +415,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
                                 .text_color(theme.muted_foreground);
                         }
                     });
+            });
+            });
             });
         });
 }

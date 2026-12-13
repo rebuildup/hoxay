@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-12-07",
+  "purpose": "Real-OS IME composition verification for the CPUI terminal (issues #938/#1016; L1c/L1d of the #908 CPUI migration). Drives an actual OS input method through the product window and proves the full chain: OS IME -> winit Ime events -> cpui input.preedit/input.text -> terminal composition -> marked-text overlay + commit -> pty -> herdr pane read (server-side truth).",
+  "checks": [
+    "ime_source_select: input source/layout is the target IME (Kotoeri RomajiTyping / MS-IME 0x411)",
+    "ime_composition_active (windows): CPUI_TRACE shows Ime events after SendInput scancodes",
+    "ime.marked-text-pixels: window-image diff while composing proves the marked-text overlay drew",
+    "ime.preedit-not-committed: pane read during composition is unchanged (marked text never reaches the pty)",
+    "ime.commit-reaches-pty: after commit, herdr pane read shows the committed text echoed by the pane process"
+  ],
+  "macos": {
+    "host": "local macOS arm64 dev machine",
+    "script": "scripts/cpui_ime_verify.swift",
+    "exe": "target/debug/hoxay-cpui (938 branch)",
+    "session": "hoximeime (isolated herdr session, pane w1:p1 running cat)",
+    "ime": "com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese",
+    "result": "PASS real_os_ime (3 consecutive runs)",
+    "runs": [
+      {
+        "ime_source_select": "PASS",
+        "ime.marked-text-pixels": "PASS changed_px=652",
+        "ime.preedit-not-committed": "PASS",
+        "ime.commit-reaches-pty": "PASS tail=こんにちは"
+      }
+    ],
+    "files": {
+      "ime-events.log": "CPUI_TRACE cpui: ime lines — Enabled -> Preedit(k)->Preedit(こんにちは)->Commit(こんにちは)",
+      "pane-baseline.txt / pane-postclick.txt / pane-composition.txt / pane-final.txt": "herdr pane read snapshots",
+      "composition.webp": "window capture during composition (raw PNG kept local per evidence convention)"
+    }
+  },
+  "windows": {
+    "host": "UUU devnode, Windows 11, interactive session via scheduled task (InteractiveToken)",
+    "script": "scripts/cpui_ime_verify.ps1",
+    "exe": "C:\\Users\\rebui\\work\\hoxay\\target\\debug\\hoxay-cpui.exe (938 branch)",
+    "session": "hox938ime (isolated herdr session, pane w1:p1 running a line-echo powershell)",
+    "ime": "Microsoft IME (TSF, langid 0x0411; window thread layout 0x4110411 via WM_INPUTLANGCHANGEREQUEST; Alt+` toggles open state)",
+    "result": "PASS — verify.json: launch/startup_marks/ime_source_select/ime_composition_active/ime.marked-text-pixels(8154 and 10893 px on two runs)/ime.preedit-not-committed/ime.commit-reaches-pty all ok",
+    "files": {
+      "verify.json": "machine-readable check results",
+      "logs/ime-events.log": "CPUI_TRACE cpui: ime lines — Enabled -> Preedit sequence -> Commit; also records the Esc-cancelled probe composition (commit \"\") and the Alt+` Disabled/Enabled toggle",
+      "logs/probe-0.log / logs/probe-1.log": "stderr slices per probe attempt — attempt 0 direct-input KeyboardInput, attempt 1 Ime events",
+      "logs/stderr.log": "full CPUI_TRACE stderr for the run",
+      "pane-baseline.txt / pane-postclick.txt / pane-composition.txt / pane-final.txt": "herdr pane read snapshots",
+      "captures/before.webp / captures/composition.webp": "window captures before typing and during composition (raw PNGs kept local)"
+    },
+    "notes": "MS-IME committed 'こんいちは' (its own kana segmentation of the romaji stream); conpty echoes the committed text through the console codepage so pane-final.txt shows the console-rendered form. The leading 'k' in pane-final is a deliberately leaked direct-input probe char absorbed into the post-click baseline."
+  }
+}

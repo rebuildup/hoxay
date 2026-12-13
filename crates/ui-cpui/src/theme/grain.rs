@@ -71,9 +71,13 @@ fn tile() -> &'static [u8] {
 }
 
 /// Tiles the grain over `rect` (global logical px). Called from
-/// `App::paint` for [`SIDEBAR_TAG`]; `rect` is the custom element's
-/// bounds, which the caller sizes to the grain surface.
-pub fn paint(frame: &mut Frame<'_>, rect: Rect) {
+/// `App::paint` for [`SIDEBAR_TAG`]/[`CONTENT_TAG`]; `rect` is the
+/// custom element's bounds, which the caller sizes to the grain
+/// surface. `occluders` are opaque surface bounds (window logical
+/// px): a tile fully inside one can never be seen, so skipping it
+/// keeps the per-pixel blend cost proportional to visible grain
+/// (issue #1180 — the blend dominated ambient-animation frames).
+pub fn paint(frame: &mut Frame<'_>, rect: Rect, occluders: &[Rect]) {
     let rgba = tile();
     let x0 = ANCHOR.0 + ((rect.x - ANCHOR.0) / TILE_LOGICAL).floor() * TILE_LOGICAL;
     let y0 = ANCHOR.1 + ((rect.y - ANCHOR.1) / TILE_LOGICAL).floor() * TILE_LOGICAL;
@@ -83,7 +87,14 @@ pub fn paint(frame: &mut Frame<'_>, rect: Rect) {
         let mut tx = x0;
         while tx < x1 {
             let tile_rect = Rect::new(tx, ty, TILE_LOGICAL, TILE_LOGICAL);
-            frame.pixels_scaled(tile_rect, TILE_PX, TILE_PX, rgba, rect);
+            if !occluders.iter().any(|o| {
+                o.x <= tile_rect.x
+                    && o.y <= tile_rect.y
+                    && o.right() >= tile_rect.right()
+                    && o.bottom() >= tile_rect.bottom()
+            }) {
+                frame.pixels_scaled(tile_rect, TILE_PX, TILE_PX, rgba, rect);
+            }
             tx += TILE_LOGICAL;
         }
         ty += TILE_LOGICAL;
