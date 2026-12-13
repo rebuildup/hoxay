@@ -15,7 +15,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { observeCapture } from "./capture-observation";
+import { fixtureSnapshotSha256, observeCapture } from "./capture-observation";
 import { loadVerifiedReference } from "./pen-manifest";
 import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
 
@@ -44,6 +44,7 @@ function input(overrides: Partial<VerdictInput> = {}): VerdictInput {
       viewport: { width: 1440, height: 900 },
       dpr: 2,
       fixture: "ht3cpui",
+      fixtureSha256: "7".repeat(64),
       state: "workspace-view",
       penCommit: PEN.commit,
       penBlob: PEN.blob,
@@ -193,6 +194,7 @@ describe("verifyExportCapture", () => {
     dpr: 2,
     present: true,
     captureSha256: createHash("sha256").update(capture).digest("hex"),
+    fixture: { session: "ht3cpui", sha256: "7".repeat(64) },
   };
 
   function boundInput(): VerdictInput {
@@ -243,6 +245,19 @@ describe("verifyExportCapture", () => {
     expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, present: false }).verdict).toBe("blocked-not-present");
   });
 
+  test("requires a stable snapshot of the named herdr fixture from capture time", () => {
+    const i = boundInput();
+    expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, fixture: null }).verdict).toBe("invalid-missing-evidence");
+    for (const fixture of [
+      { ...observed.fixture, session: "another" },
+      { ...observed.fixture, sha256: "1".repeat(64) },
+    ]) {
+      expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, fixture }).verdict).toBe("invalid-state");
+    }
+    delete i.expected.fixtureSha256;
+    expect(verifyExportCapture(i, reference, capture, candidateSha, observed).verdict).toBe("invalid-spec");
+  });
+
   test("blocks a review recorded on an axis outside the scenario", () => {
     const i = boundInput();
     i.evidence.at(-1)!.independentReview = false;
@@ -285,4 +300,24 @@ test("capture observation derives DPR from pixels and clears presentation on res
   expect(observeCapture(identity, { before: sample, after: sample }, png)).toMatchObject({ dpr: 2, present: true });
   expect(observeCapture(identity, { before: sample, after: { ...sample, width: 1400 } }, png)).toMatchObject({ dpr: null, present: false });
   expect(observeCapture(identity, { before: sample, after: { ...sample, onscreen: false } }, png)).toMatchObject({ dpr: 2, present: false });
+});
+
+test("capture retains the reviewed fixture only when both snapshots agree", () => {
+  const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000b4000000708", "hex");
+  const sample = { width: 1440, height: 900, onscreen: true };
+  const window = { before: sample, after: sample };
+  const identity = { host: "cpui", commit: "a".repeat(40) };
+  const snapshot = {
+    protocol: 2, workspaces: [{ workspace_id: "w1", label: "main" }],
+    tabs: [], panes: [], layouts: [], agents: [],
+  };
+  const response = (state: unknown) => JSON.stringify({ id: "cli:api:snapshot", result: { type: "session_snapshot", snapshot: state } });
+  const before = response(snapshot);
+  const after = response({ ...snapshot, workspaces: [{ label: "main", workspace_id: "w1" }] });
+  const observed = observeCapture(identity, window, png, { session: "ht3cpui", before, after });
+  expect(observed.fixture).toEqual({ session: "ht3cpui", sha256: fixtureSnapshotSha256(before) });
+  const changed = response({ ...snapshot, focused_workspace_id: "w2" });
+  expect(observeCapture(identity, window, png, { session: "ht3cpui", before, after: changed }).fixture).toBeNull();
+  expect(() => fixtureSnapshotSha256(response({ ...snapshot, panes: null }))).toThrow("expected a successful herdr session snapshot");
+  expect(() => fixtureSnapshotSha256('{"id":"cli:api:snapshot","error":{"message":"disconnected"}}')).toThrow("expected a successful herdr session snapshot");
 });
