@@ -246,6 +246,24 @@ describe("verifyExportCapture", () => {
     }
   });
 
+  test("binds dark and light reviews to the exported Pen themes", () => {
+    expect(reference.exports.filter(({ theme }) => theme === "light").map(({ id }) => id))
+      .toEqual(["u67fpV", "hNwFL", "hg349"]);
+    for (const id of ["rQn7x", "u67fpV", "hNwFL", "hg349"]) {
+      const i = boundInput();
+      const frame = reference.exports.find((item) => item.id === id)!;
+      i.expected.frameNodeId = frame.id;
+      i.binding!.frame = { nodeId: frame.id, exportSha256: frame.sha256, width: frame.width, height: frame.height };
+      i.expected.theme = i.candidate.theme = frame.theme;
+      expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: frame.theme }).verdict)
+        .toBe("accept");
+      const wrongTheme = frame.theme === "dark" ? "light" : "dark";
+      i.expected.theme = i.candidate.theme = wrongTheme;
+      expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: wrongTheme }))
+        .toEqual({ verdict: "invalid-spec", reasons: ["reviewed theme differs from the Pen frame"] });
+    }
+  });
+
   test("requires the capture's PNG dimensions to match the scenario despite matching sidecar metadata", () => {
     for (const [bytes, verdict] of [
       [Buffer.from("not a PNG"), "invalid-missing-evidence"],
@@ -275,6 +293,12 @@ describe("verifyExportCapture", () => {
       candidateReference.exports.find((item) => item.id === "rQn7x")!.windowViewport = viewport;
       expect(diffReference(candidateReference, fresh)).toEqual([expect.stringContaining("export rQn7x.windowViewport:")]);
     }
+  });
+
+  test("the committed reference cannot relabel a light Pen export", () => {
+    const candidateReference = structuredClone(reference);
+    candidateReference.exports.find((item) => item.id === "u67fpV")!.theme = "dark";
+    expect(diffReference(candidateReference, buildReference())).toEqual([expect.stringContaining("export u67fpV.theme:")]);
   });
 
   test("rejects absent, substituted or uncontracted exports despite matching verdict metadata", () => {

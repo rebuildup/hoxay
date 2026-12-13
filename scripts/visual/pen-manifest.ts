@@ -40,7 +40,15 @@ const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("he
 
 type Frame1303 = { page: string; id: string; name: string; width: number; height: number; file: string };
 type Viewport = { width: number; height: number };
-type PenNode = { id: string; name: string; type: string; width?: unknown; height?: unknown; children?: PenNode[] };
+type PenNode = {
+  id: string;
+  name: string;
+  type: string;
+  width?: unknown;
+  height?: unknown;
+  theme?: { mode?: unknown };
+  children?: PenNode[];
+};
 
 export interface PenReference {
   schemaVersion: 1;
@@ -58,6 +66,7 @@ export interface PenReference {
     name: string;
     width: number;
     height: number;
+    theme: "dark" | "light";
     /** App window within the export, or null for a standalone surface reference. */
     windowViewport: Viewport | null;
     file: string;
@@ -76,9 +85,7 @@ function indexPenNodes(children: PenNode[], index = new Map<string, PenNode>()):
   return index;
 }
 
-function resolveWindowViewport(frame: Frame1303, nodes: Map<string, PenNode>): Viewport | null {
-  const node = nodes.get(frame.id);
-  if (!node) throw new Error(`export ${frame.id}: missing Pen node`);
+function resolveWindowViewport(frame: Frame1303, node: PenNode): Viewport | null {
   const windows = (node.children ?? []).filter((child) => child.name === "Window" && child.type === "frame");
   if (!windows.length && frame.page !== "Pages") return null;
   const [window] = windows;
@@ -99,10 +106,16 @@ export function buildReference(): PenReference {
     exports: Frame1303[];
   };
   const exports = m1303.exports.map((e) => {
+    const node = penNodes.get(e.id);
+    if (!node) throw new Error(`export ${e.id}: missing Pen node`);
+    const theme = node.theme?.mode;
+    if (theme !== "dark" && theme !== "light") {
+      throw new Error(`export ${e.id}: expected an explicit Pen theme`);
+    }
     const fileAbs = join(REPO, "docs/design/evidence/1303", e.file);
     if (!existsSync(fileAbs)) throw new Error(`missing export ${e.file}`);
     const bytes = readFileSync(fileAbs);
-    return { ...e, sha256: sha256(bytes), bytes: bytes.length, windowViewport: resolveWindowViewport(e, penNodes) };
+    return { ...e, sha256: sha256(bytes), bytes: bytes.length, windowViewport: resolveWindowViewport(e, node), theme };
   });
   return {
     schemaVersion: 1,
@@ -134,7 +147,7 @@ export function diffReference(stored: PenReference, fresh: PenReference): string
   for (const e of stored.exports) {
     const f = byId.get(e.id);
     if (!f) { diffs.push(`export ${e.id}: missing from current manifest`); continue; }
-    for (const k of ["sha256", "bytes", "width", "height", "file"] as const) {
+    for (const k of ["sha256", "bytes", "width", "height", "file", "theme"] as const) {
       if (e[k] !== f[k]) diffs.push(`export ${e.id}.${k}: stored ${e[k]} != current ${f[k]}`);
     }
     const storedViewport = e.windowViewport;

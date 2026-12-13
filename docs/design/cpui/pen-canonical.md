@@ -238,6 +238,8 @@ evidence.
    reviewed host window viewport.
    The verdict also reads the PNG dimensions and compares them with the
    reviewed viewport at the reviewed DPR.
+   The reference records each export's explicit Pen theme. The reviewed
+   scenario and the running product must use that same theme.
    The macOS capture reads the named fixture's `herdr api snapshot` from
    the same isolated socket before and after the image. The observation
    carries a fixture digest only when the snapshots match. The reviewed

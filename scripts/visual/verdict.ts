@@ -305,6 +305,9 @@ export function verifyExportCapture(
   if (viewport && (input.expected.viewport.width !== viewport.width || input.expected.viewport.height !== viewport.height)) {
     return { verdict: "invalid-spec", reasons: ["reviewed viewport differs from the Pen Window frame"] };
   }
+  if (input.expected.theme !== exported.theme) {
+    return { verdict: "invalid-spec", reasons: ["reviewed theme differs from the Pen frame"] };
+  }
   if (!/^[a-f0-9]{40}$/.test(candidateSha) || input.candidate.sha !== candidateSha) {
     return { verdict: "invalid-state", reasons: ["capture SHA does not identify the candidate under review"] };
   }

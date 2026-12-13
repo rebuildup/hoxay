@@ -21,7 +21,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -35,7 +36,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -49,7 +51,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "light"
     },
     {
       "page": "Pages",
@@ -63,7 +66,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -77,7 +81,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -91,7 +96,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -105,7 +111,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -119,7 +126,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -133,7 +141,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -147,7 +156,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -161,7 +171,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Clean Source Control Verification",
@@ -172,7 +183,8 @@
       "file": "JoPwB.webp",
       "sha256": "9278fb74c36327efa4f498c08fe9f054d5bdef2e8116fc7f768b90382bebcc2e",
       "bytes": 4674,
-      "windowViewport": null
+      "windowViewport": null,
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -186,7 +198,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -200,7 +213,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "light"
     },
     {
       "page": "Pages",
@@ -214,7 +228,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -228,7 +243,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -242,7 +258,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "dark"
     },
     {
       "page": "Pages",
@@ -256,7 +273,8 @@
       "windowViewport": {
         "width": 1440,
         "height": 900
-      }
+      },
+      "theme": "light"
     }
   ],
   "generatedAt": "2026-12-12T11:21:34.537Z",
