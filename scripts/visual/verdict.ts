@@ -90,6 +90,8 @@ export interface ExpectedContract {
   viewport: { width: number; height: number };
   dpr: number;
   fixture: string;
+  /** Digest of the independently reviewed herdr session snapshot. */
+  fixtureSha256?: string;
   state: string;
   /** Accepted Pen revision this evidence must bind to. */
   penCommit: string;
@@ -309,6 +311,15 @@ export function verifyExportCapture(
   }
   if (observed.present !== true) {
     return { verdict: "blocked-not-present", reasons: ["capture window was offscreen or unstable during capture"] };
+  }
+  if (!input.expected.fixtureSha256 || !/^[a-f0-9]{64}$/.test(input.expected.fixtureSha256)) {
+    return { verdict: "invalid-spec", reasons: ["reviewed scenario has no valid herdr fixture snapshot digest"] };
+  }
+  if (!observed.fixture) {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture has no stable herdr fixture snapshot"] };
+  }
+  if (observed.fixture.session !== input.expected.fixture || observed.fixture.sha256 !== input.expected.fixtureSha256) {
+    return { verdict: "invalid-state", reasons: ["observed herdr fixture differs from the reviewed scenario"] };
   }
   if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
       item.independentReview === true && input.regions.some((region) =>

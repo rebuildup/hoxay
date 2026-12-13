@@ -67,6 +67,7 @@ case "$SOCK" in
 esac
 command -v screencapture >/dev/null || { echo "capture-cpui: screencapture missing (macOS only)" >&2; exit 1; }
 command -v osascript >/dev/null || { echo "capture-cpui: osascript missing" >&2; exit 1; }
+HERDR_CLI="$(command -v herdr)" || { echo "capture-cpui: herdr missing" >&2; exit 1; }
 [[ "$(uname -s)" == "Darwin" ]] || { echo "capture-cpui: macOS leg only" >&2; exit 1; }
 
 DIAG_DIR="$(mktemp -d -t cpui-capture-diag)"
@@ -314,9 +315,17 @@ shot() {
   kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited before capture; log: $APP_LOG"
   local image="$OUT/$name.png"
   local samples="$DIAG_DIR/window-samples.json"
+  local fixture_before="$DIAG_DIR/$name.fixture-before.json"
+  local fixture_after="$DIAG_DIR/$name.fixture-after.json"
+  local fixture_args=()
   rm -f "$image.json"
+  bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_before" || echo "capture-cpui: fixture read failed before $name" >&2
   swift scripts/capture22/window-shot.swift "$APP_PID" "$WIN_ID" "$image" >"$samples" || fail "window capture failed for $name"
-  bun scripts/visual/capture-observation.ts "$image" "$DIAG_DIR/app-identity.json" "$samples" || fail "capture observation failed for $name"
+  bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_after" || echo "capture-cpui: fixture read failed after $name" >&2
+  if [[ -s "$fixture_before" && -s "$fixture_after" ]]; then
+    fixture_args=("$SESSION" "$fixture_before" "$fixture_after")
+  fi
+  bun scripts/visual/capture-observation.ts "$image" "$DIAG_DIR/app-identity.json" "$samples" ${fixture_args[@]+"${fixture_args[@]}"} || fail "capture observation failed for $name"
   echo "captured $OUT/$name.png"
 }
 

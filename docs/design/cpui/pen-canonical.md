@@ -227,6 +227,13 @@ evidence.
    references, not in-app pixels). Record candidate SHA, fixture
    identity, capture digest.
 
+   The macOS capture reads the named fixture's `herdr api snapshot` from
+   the same isolated socket before and after the image. The observation
+   carries a fixture digest only when the snapshots match. The reviewed
+   contract must bind that session name and digest (`fixtureSha256`).
+   The snapshot covers herdr state. Theme and CPUI-only presentation
+   state still require observation through the applicable review.
+
    The Windows isolated verifier can export a client-area PNG with a
    `-ProbeOnly -CaptureDirectory <path>` run using its own herdr fixture.
    The capture worker joins the verification Job at process creation. If
