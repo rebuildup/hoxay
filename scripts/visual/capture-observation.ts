@@ -18,6 +18,22 @@ export interface CaptureObservation {
   fixture?: { session: string; sha256: string } | null;
   theme?: "dark" | "light" | null;
   shell?: CaptureShell | null;
+  window?: CaptureWindow | null;
+}
+
+const WINDOW_MODES = ["windowed", "maximized", "fullscreen"] as const;
+
+export interface CaptureWindow {
+  platform: string;
+  mode: (typeof WINDOW_MODES)[number];
+  sidebarHeaderVisible: boolean;
+}
+
+export function isCaptureWindow(value: unknown): value is CaptureWindow {
+  if (!value || typeof value !== "object") return false;
+  const window = value as CaptureWindow;
+  return typeof window.platform === "string" && window.platform.length > 0 &&
+    WINDOW_MODES.includes(window.mode) && typeof window.sidebarHeaderVisible === "boolean";
 }
 
 const CANVAS_STATES = ["live", "settings", "stale", "down", "disabled", "error", "connecting", "loading", "empty-workspace", "empty-pane"] as const;
@@ -138,15 +154,16 @@ interface FrameSamples {
 
 function observedFrame(samples: FrameSamples, commit: string) {
   const read = (log: string) => {
-    const events: { theme: "dark" | "light"; shell: CaptureShell }[] = [];
+    const events: { theme: "dark" | "light"; shell: CaptureShell; window?: CaptureWindow }[] = [];
     for (const line of log.split("\n")) {
       if (!line.includes(samples.captureId) || !line.includes("app.capture_frame")) continue;
       try {
         const event = JSON.parse(line);
         if (event.captureId !== samples.captureId || event.stage !== "app.capture_frame") continue;
         if (event.pid !== samples.pid || event.commit !== commit ||
-            (event.theme !== "dark" && event.theme !== "light") || !isCaptureShell(event.shell)) return null;
-        events.push({ theme: event.theme, shell: event.shell });
+            (event.theme !== "dark" && event.theme !== "light") || !isCaptureShell(event.shell) ||
+            (event.window !== undefined && !isCaptureWindow(event.window))) return null;
+        events.push({ theme: event.theme, shell: event.shell, ...(event.window && { window: event.window }) });
       } catch {
         return null;
       }
@@ -237,6 +254,7 @@ export function observeCapture(
       : null,
     theme: frame?.theme ?? null,
     shell: frame?.shell ?? null,
+    window: frame?.window ?? null,
   };
 }
 

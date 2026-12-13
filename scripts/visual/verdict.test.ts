@@ -301,6 +301,44 @@ describe("verifyExportCapture", () => {
     expect(verifyExportCapture(i, reference, capture, candidateSha, observed).verdict).toBe("invalid-spec");
   });
 
+  test("requires each Pen window-mode frame's platform, actual mode and header visibility", () => {
+    const cases = [
+      ["B1BIYI", "windows", "windowed", true],
+      ["IvaOi", "windows", "maximized", true],
+      ["Po1RF", "windows", "fullscreen", false],
+      ["rN8DH", "macos", "fullscreen", true],
+    ] as const;
+    for (const [id, platform, mode, sidebarHeaderVisible] of cases) {
+      const frame = reference.exports.find((entry) => entry.id === id)!;
+      const i = boundInput();
+      i.binding!.frame = { nodeId: id, exportSha256: frame.sha256, width: frame.width, height: frame.height };
+      i.expected.frameNodeId = id;
+      const shell: CaptureShell = { ...SHELL, rightPanel: id === "B1BIYI" ? "docked" : "closed" };
+      i.expected.shell = shell;
+      const window = { platform, mode, sidebarHeaderVisible };
+      const actual = { ...observed, shell, window };
+      const verify = (sample: typeof actual | typeof observed) =>
+        verifyExportCapture(i, reference, capture, candidateSha, sample).verdict;
+      expect(verify(actual)).toBe("accept");
+      expect(verify({ ...observed, shell })).toBe("invalid-missing-evidence");
+      expect(verifyExportCapture(i, reference, capture, candidateSha, {
+        ...actual, window: { ...window, platform: platform === "windows" ? "macos" : "windows" },
+      }).verdict).toBe("invalid-state");
+      expect(verifyExportCapture(i, reference, capture, candidateSha, {
+        ...actual, window: { ...window, mode: mode === "fullscreen" ? "windowed" : "fullscreen" },
+      }).verdict).toBe("invalid-state");
+      expect(verifyExportCapture(i, reference, capture, candidateSha, {
+        ...actual, window: { ...window, sidebarHeaderVisible: !sidebarHeaderVisible },
+      }).verdict).toBe("invalid-state");
+      i.expected.shell = { ...shell, sidebarOpen: false };
+      expect(verify({ ...actual, shell: i.expected.shell })).toBe("invalid-state");
+      if (id === "B1BIYI") {
+        i.expected.shell = { ...shell, rightPanel: "closed" };
+        expect(verify({ ...actual, shell: i.expected.shell })).toBe("invalid-state");
+      }
+    }
+  });
+
   test("compares rendered overlay kind, target and stacking order", () => {
     const i = boundInput();
     const paneMenu = { kind: "pane-menu" as const, machineId: "local", targetId: "p2", paneItems: PANE_ITEMS };
@@ -473,7 +511,8 @@ test("capture binds stable frame events to the launched build, PID and capture r
   const sample = { width: 1440, height: 900, onscreen: true };
   const commit = "a".repeat(40);
   const captureId = "c".repeat(32);
-  const event = { stage: "app.capture_frame", captureId, pid: 17, commit, theme: "dark", shell: SHELL };
+  const window = { platform: "macos", mode: "windowed", sidebarHeaderVisible: true };
+  const event = { stage: "app.capture_frame", captureId, pid: 17, commit, theme: "dark", shell: SHELL, window };
   const log = JSON.stringify(event);
   const previousRun = JSON.stringify({ ...event, captureId: "f".repeat(32), theme: "light" });
   const read = (after: string) => observeCapture(
@@ -482,6 +521,12 @@ test("capture binds stable frame events to the launched build, PID and capture r
   );
   expect(read(`${previousRun}\n${log}`).theme).toBe("dark");
   expect(read(log).shell).toEqual(SHELL);
+  expect(read(log).window).toEqual(window);
+  const fullscreen = JSON.stringify({ ...event, window: { ...window, mode: "fullscreen" } });
+  expect(read(`${log}
+${fullscreen}
+${log}`).window).toBeNull();
+  expect(read(JSON.stringify({ ...event, window: { ...window, mode: "invalid" } })).window).toBeNull();
   expect(read(previousRun).theme).toBeNull();
   expect(read(JSON.stringify({ ...event, pid: 18 })).theme).toBeNull();
   expect(read(JSON.stringify({ ...event, commit: "b".repeat(40) })).theme).toBeNull();

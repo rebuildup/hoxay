@@ -256,6 +256,12 @@ evidence.
    Edit scrollback and Clear pane retain their product operations, which
    extend the states shown in the Pen menu. Other menus' item states and surface-specific
    state still require observation through the applicable review.
+   For the window-mode frames in §6, the product frame log must also
+   show the matching platform and window mode throughout the capture.
+   The sidebar must be open, with its header visible in Windows
+   windowed and maximized mode, hidden in Windows fullscreen, and
+   revealed in the macOS fullscreen hover state. The Windows windowed
+   frame `B1BIYI` also requires the docked right panel.
 3. **Evaluation axes, kept separate**:
    - *Visual/structural*: independent review of structure, dimensions,
      tokens, icons and local imagery against the Pen frame — mismatch

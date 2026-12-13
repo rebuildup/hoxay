@@ -159,6 +159,15 @@ pub fn log_record(record: &str) {
     append_log(record);
 }
 
+/// Window chrome used by the same product render as the shell observation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CaptureWindow {
+    pub platform: &'static str,
+    pub mode: &'static str,
+    pub sidebar_header_visible: bool,
+}
+
 /// The workspace and pane selection used by one shell render pass.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -171,6 +180,8 @@ pub(crate) struct CaptureShell {
     pub visible_pane_ids: Vec<String>,
     pub zoomed: bool,
     pub sidebar_open: bool,
+    #[serde(skip)] // Reported separately from the reviewed shell state.
+    pub window: CaptureWindow,
     pub right_panel: &'static str,
     pub overlays: Vec<CaptureOverlay>,
 }
@@ -393,6 +404,7 @@ impl CaptureFrame {
             "commit": crate::identity::current()["commit"],
             "theme": if dark { "dark" } else { "light" },
             "shell": shell,
+            "window": shell.window,
         });
         self.last = Some((dark, shell));
         Some(record)
@@ -431,12 +443,25 @@ mod tests {
             visible_pane_ids: vec!["p1".into()],
             zoomed: false,
             sidebar_open: true,
+            window: CaptureWindow {
+                platform: "macos",
+                mode: "windowed",
+                sidebar_header_visible: true,
+            },
             right_panel: "closed",
             overlays: Vec::new(),
         };
-        assert_eq!(observation.transition(false, shell.clone()).unwrap()["theme"], "light");
+        let initial = observation.transition(false, shell.clone()).unwrap();
+        assert_eq!(initial["theme"], "light");
+        assert_eq!(initial["window"]["mode"], "windowed");
+        assert!(initial["shell"].get("window").is_none());
         assert!(observation.transition(false, shell.clone()).is_none());
         assert_eq!(observation.transition(true, shell.clone()).unwrap()["theme"], "dark");
+        shell.window.mode = "fullscreen";
+        shell.window.sidebar_header_visible = false;
+        let fullscreen = observation.transition(true, shell.clone()).unwrap();
+        assert_eq!(fullscreen["window"]["mode"], "fullscreen");
+        assert_eq!(fullscreen["window"]["sidebarHeaderVisible"], false);
         shell.right_panel = "docked";
         assert_eq!(observation.transition(true, shell).unwrap()["shell"]["rightPanel"], "docked");
     }

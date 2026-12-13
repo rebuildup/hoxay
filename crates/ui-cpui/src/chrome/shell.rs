@@ -34,7 +34,7 @@ use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
 use crate::router::{Router, ShellRoute};
 use crate::startup::{
     CaptureFrame, CaptureOverlayKind, CapturePaneMenuItem, CaptureShell, CaptureTabMenuItem,
-    PaneMenuAction, TabMenuAction,
+    CaptureWindow, PaneMenuAction, TabMenuAction,
 };
 use crate::surface_data::{SessionsTarget, SurfaceDataHost};
 use crate::terminal_host::{PaneMenu, TerminalHost};
@@ -825,18 +825,6 @@ impl ShellView {
             capture,
             ..
         } = self;
-        let mut rendered = capture.as_ref().map(|_| CaptureShell {
-            machine: machine.clone(),
-            canvas: if is_settings { "settings" } else { "loading" },
-            workspace_id: None,
-            tab_id: None,
-            focused_pane_id: None,
-            visible_pane_ids: Vec::new(),
-            zoomed: false,
-            sidebar_open: *sidebar_open,
-            right_panel: "closed",
-            overlays: Vec::new(),
-        });
         // Route-selected `(machine, workspace)` for sidebar row/shelf
         // active state. Canonical `WorkspaceSidebar` reads the same
         // `deriveWorkspace` fallback the header/canvas use, so the
@@ -858,6 +846,29 @@ impl ShellView {
         } else {
             true
         };
+        let mut rendered = capture.as_ref().map(|_| CaptureShell {
+            machine: machine.clone(),
+            canvas: if is_settings { "settings" } else { "loading" },
+            workspace_id: None,
+            tab_id: None,
+            focused_pane_id: None,
+            visible_pane_ids: Vec::new(),
+            zoomed: false,
+            sidebar_open: *sidebar_open,
+            window: CaptureWindow {
+                platform: std::env::consts::OS,
+                mode: if ui.is_fullscreen() {
+                    "fullscreen"
+                } else if ui.is_maximized() {
+                    "maximized"
+                } else {
+                    "windowed"
+                },
+                sidebar_header_visible: *sidebar_open && sidebar_header_visible,
+            },
+            right_panel: "closed",
+            overlays: Vec::new(),
+        });
         ui.row().w_fill().h_fill().children(|ui| {
             if *sidebar_open {
                 // Settings → General "Confirm before closing workspace"
@@ -5859,6 +5870,43 @@ mod tests {
         context.frame(&mut offscreen, &mut app);
         assert!(app.terminal.ctx_menu.is_none());
         assert_eq!(context.accessibility().focus, trigger);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn capture_tracks_the_rendered_fullscreen_sidebar_header() {
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let mut app = FixtureApp {
+            shell,
+            bridge: BridgeHost::isolated_for_test(),
+            router: Router::new_default(),
+            terminal: TerminalHost::new(fonts),
+        };
+        let observed_window = |app: &FixtureApp| {
+            app.shell.capture.as_ref().unwrap().last_shell().unwrap().window
+        };
+
+        context.frame(&mut target, &mut app);
+        assert_eq!(observed_window(&app).mode, "windowed");
+        assert!(observed_window(&app).sidebar_header_visible);
+
+        context.set_window_fullscreen(true);
+        context.frame(&mut target, &mut app);
+        assert_eq!(observed_window(&app).mode, "fullscreen");
+        assert!(!observed_window(&app).sidebar_header_visible);
+
+        context.inject_input(|input| input.pointer = Some((20.0, 30.0)));
+        context.frame(&mut target, &mut app);
+        assert!(observed_window(&app).sidebar_header_visible);
+        assert!(context.accessibility().nodes.iter().any(|(_, node)| node.label() == Some("Toggle sidebar")));
+
+        context.inject_input(|input| input.pointer = Some((20.0, 60.0)));
+        context.frame(&mut target, &mut app);
+        assert!(!observed_window(&app).sidebar_header_visible);
     }
 
     #[test]

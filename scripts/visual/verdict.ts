@@ -26,7 +26,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { canonicalJson, isCaptureShell, type CaptureObservation, type CaptureShell } from "./capture-observation";
+import { canonicalJson, isCaptureShell, isCaptureWindow, type CaptureObservation, type CaptureShell, type CaptureWindow } from "./capture-observation";
 import { loadVerifiedReference, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review";
@@ -276,6 +276,14 @@ export function classifyVerdict(input: VerdictInput): { verdict: Verdict; reason
 
 type VerdictResult = ReturnType<typeof classifyVerdict>;
 
+// Canonical window-mode frames from docs/design/cpui/pen-canonical.md.
+const PEN_WINDOW_STATES: ReadonlyMap<string, CaptureWindow> = new Map([
+  ["B1BIYI", { platform: "windows", mode: "windowed", sidebarHeaderVisible: true }],
+  ["IvaOi", { platform: "windows", mode: "maximized", sidebarHeaderVisible: true }],
+  ["Po1RF", { platform: "windows", mode: "fullscreen", sidebarHeaderVisible: false }],
+  ["rN8DH", { platform: "macos", mode: "fullscreen", sidebarHeaderVisible: true }],
+]);
+
 export function verifyExportCapture(
   input: VerdictInput,
   reference: PenReference,
@@ -334,6 +342,17 @@ export function verifyExportCapture(
   }
   if (canonicalJson(observed.shell) !== canonicalJson(input.expected.shell)) {
     return { verdict: "invalid-state", reasons: ["observed CPUI shell state differs from the reviewed scenario"] };
+  }
+  const window = PEN_WINDOW_STATES.get(exported.id);
+  if (window) {
+    if (!isCaptureWindow(observed.window)) {
+      return { verdict: "invalid-missing-evidence", reasons: ["capture has no stable CPUI window chrome observation"] };
+    }
+    if (window.platform !== observed.window.platform || window.mode !== observed.window.mode ||
+        window.sidebarHeaderVisible !== observed.window.sidebarHeaderVisible ||
+        !observed.shell.sidebarOpen || (exported.id === "B1BIYI" && observed.shell.rightPanel !== "docked")) {
+      return { verdict: "invalid-state", reasons: ["observed CPUI window chrome differs from the Pen window-mode frame"] };
+    }
   }
   if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
       item.independentReview === true && input.regions.some((region) =>
