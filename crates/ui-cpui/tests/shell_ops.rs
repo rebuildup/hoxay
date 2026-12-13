@@ -629,6 +629,15 @@ fn attention_row_stays_above_the_next_shelf() {
     }));
 }
 
+#[test]
+fn light_sidebar_keeps_its_surface_color() {
+    let mut rig = ShellRig::new();
+    rig.ctx.set_theme(cpui_theme(false));
+    rig.pump(8);
+    let color = rig.rgb(40, 400);
+    assert_eq!(color, (250, 250, 250), "light sidebar surface");
+}
+
 /// The three-pane Pen layout leaves logical gaps between all terminal bodies,
 /// including the T junction where the vertical split meets the left pane.
 #[test]

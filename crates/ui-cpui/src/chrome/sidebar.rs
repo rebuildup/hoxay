@@ -309,20 +309,21 @@ impl SidebarView {
         worktrees: &WorktreeIndex,
         confirm_close_ws: bool,
     ) {
-        self.ensure_cx(ui.theme().is_dark());
+        let dark = ui.theme().is_dark();
+        self.ensure_cx(dark);
         let bg = self.cx.tokens.sidebar;
         // `surface-grain` parity: the canonical sidebar layers the SVG
         // turbulence tile over `bg-sidebar`; paint it as the stack's
         // first child so content rows composite above it.
         ui.stack().w_fill().h_fill().bg(bg).children(|ui| {
-            ui.custom(
-                crate::grain::SIDEBAR_TAG,
-                cpui::Sizing::FILL,
-                cpui::Sizing::FILL,
-                // Static tile — see the CONTENT_TAG revision note
-                // (issue #1180).
-                cpui::CustomOptions::new().revision(0),
-            );
+            if dark {
+                ui.custom(
+                    crate::grain::SIDEBAR_TAG,
+                    cpui::Sizing::FILL,
+                    cpui::Sizing::FILL,
+                    cpui::CustomOptions::new().revision(0),
+                );
+            }
             ui.column().w_fill().h_fill().children(|ui| {
                 chrome_header(ui, self, bridge, router, active);
                 search_block(ui, self, bridge);

@@ -588,16 +588,15 @@ impl App for ProductApp {
                 .bg(theme.background)
                 .text_color(theme.foreground)
                 .children(|ui| {
-                    ui.custom(
-                        crate::grain::CONTENT_TAG,
-                        cpui::Sizing::FILL,
-                        cpui::Sizing::FILL,
-                        // The tile is static; theme/size changes already
-                        // force a full redraw, so a constant revision
-                        // keeps ambient frames from damaging the whole
-                        // window (issue #1180).
-                        cpui::CustomOptions::new().revision(0),
-                    );
+                    if theme.is_dark() {
+                        ui.custom(
+                            crate::grain::CONTENT_TAG,
+                            cpui::Sizing::FILL,
+                            cpui::Sizing::FILL,
+                            // The tile is static; theme and size changes already redraw it.
+                            cpui::CustomOptions::new().revision(0),
+                        );
+                    }
                     ui.column().fill().children(|ui| {
                     // Body: composed shell (#1006) — sidebar + canvas
                     // driven by live bridge snapshots once the host is
