@@ -68,12 +68,15 @@ image. Take the candidate SHA from the integration or PR ref under review.
 bun scripts/visual/verdict.ts evidence.json scenario.json capture.png "$candidate_sha" verdict.json
 ```
 
-Only `accept` exits successfully. The CLI verifies the current reference,
-checks the bound export digest and dimensions, checks the candidate SHA,
-hashes the supplied image, and requires matching independent review on
-a declared comparison axis. Review still establishes present/data
-identity and evaluates the regions. Library states outside the 18-export
-set require a verified reference and a scenario of their own.
+Only `accept` exits successfully. Keep `capture.png.json` beside the
+PNG. The macOS capture harness records the running binary's build
+identity, the same WindowServer window on either side of capture,
+logical size, pixel scale and image digest. The verdict uses this
+observation to reject offscreen or unstable windows and mismatched
+builds or dimensions, even when the submitted review claims a match.
+The reviewer still verifies the fixture, visible product state and
+regional comparisons. Library states outside the 18-export set
+require a verified reference and a scenario of their own.
 
 **Verdict: PARTIAL — mechanisms exist; full #908 acceptance is not issued.**
 The #936 font-metrics cascade is resolved — the

@@ -201,6 +201,8 @@ json.dump(data, open(dst, "w"))
 PY
 fi
 
+"$APP_BIN" --diagnose >"$DIAG_DIR/app-identity.json" 2>>"$DIAG_DIR/identity.log" || fail "could not read CPUI binary identity"
+
 env HERDR_SOCKET="$SOCK" \
 XDG_STATE_HOME="$ISO_STATE" \
 HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" \
@@ -310,7 +312,11 @@ fi
 shot() {
   local name="$1"
   kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited before capture; log: $APP_LOG"
-  screencapture -o -x -l"$WIN_ID" "$OUT/$name.png" || fail "screencapture failed for $name"
+  local image="$OUT/$name.png"
+  local samples="$DIAG_DIR/window-samples.json"
+  rm -f "$image.json"
+  swift scripts/capture22/window-shot.swift "$APP_PID" "$WIN_ID" "$image" >"$samples" || fail "window capture failed for $name"
+  bun scripts/visual/capture-observation.ts "$image" "$DIAG_DIR/app-identity.json" "$samples" || fail "capture observation failed for $name"
   echo "captured $OUT/$name.png"
 }
 

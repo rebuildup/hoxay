@@ -25,7 +25,8 @@
  * classifying evidence for the committed Pen exports.
  */
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import type { CaptureObservation } from "./capture-observation";
 import { loadVerifiedReference, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review";
@@ -276,6 +277,7 @@ export function verifyExportCapture(
   reference: PenReference,
   capture: Buffer,
   candidateSha: string,
+  observed: CaptureObservation | null,
 ): VerdictResult {
   const result = classifyVerdict(input);
   if (result.verdict !== "accept") return result;
@@ -293,6 +295,17 @@ export function verifyExportCapture(
   const digest = createHash("sha256").update(capture).digest("hex");
   if (!capture.length || input.candidate.captureSha256 !== digest) {
     return { verdict: "invalid-missing-evidence", reasons: ["capture bytes do not match the recorded image digest"] };
+  }
+  if (!observed || observed.captureSha256 !== digest) {
+    return { verdict: "invalid-missing-evidence", reasons: ["missing observation for these capture bytes"] };
+  }
+  if (observed.sha !== candidateSha || observed.tool !== input.candidate.tool ||
+      observed.viewport?.width !== input.expected.viewport.width ||
+      observed.viewport?.height !== input.expected.viewport.height || observed.dpr !== input.expected.dpr) {
+    return { verdict: "invalid-state", reasons: ["observed build or window geometry differs from the reviewed scenario"] };
+  }
+  if (observed.present !== true) {
+    return { verdict: "blocked-not-present", reasons: ["capture window was offscreen or unstable during capture"] };
   }
   if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
       item.independentReview === true && input.regions.some((region) =>
@@ -312,11 +325,15 @@ if (import.meta.main) {
   try {
     const { binding, candidate, evidence } = JSON.parse(readFileSync(inputPath, "utf8"));
     const { expected, regions } = JSON.parse(readFileSync(contractPath, "utf8"));
+    const capture = readFileSync(capturePath);
+    const observationPath = `${capturePath}.json`;
+    const observed = existsSync(observationPath) ? JSON.parse(readFileSync(observationPath, "utf8")) : null;
     result = verifyExportCapture(
       { binding, candidate, evidence, expected, regions },
       loadVerifiedReference(),
-      readFileSync(capturePath),
+      capture,
       candidateSha,
+      observed,
     );
   } catch (error) {
     result = { verdict: "invalid-spec", reasons: [String(error)] };
