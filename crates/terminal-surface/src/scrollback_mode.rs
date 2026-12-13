@@ -963,7 +963,10 @@ fn repeat_search(
     let m = result.matches[result.current as usize];
     st.search = Some(CopySearchState {
         query: s.query,
-        direction,
+        // herdr keeps `search_direction` pinned to the last *submitted*
+        // search — `N` computes the reverse per-repeat without rewriting
+        // it, so repeated `N` keeps walking backward (never flip-flops).
+        direction: s.direction,
         matches: result.matches,
         current: result.current,
         total: result.total,
@@ -1703,6 +1706,32 @@ mod tests {
     }
 
     #[test]
+    fn repeated_shift_n_keeps_submitted_direction() {
+        // herdr never rewrites `search_direction` on repeat: `N`
+        // computes the reverse per-key, so N,N walks backward twice —
+        // it must not flip back to forward on the second press.
+        let data: Vec<_> = [
+            "foo a", "x", "foo b", "x", "foo c", "", "", "", "", "", "", "",
+        ]
+        .iter()
+        .map(|t| Some(row_of(t, false, false)))
+        .collect();
+        let (mut env, mut st) = entry(data, CopyCursor { row: 0, col: 0 }, 7);
+        copy_mode_key(&mut st, &k('/'), &mut env).unwrap();
+        for c in "foo".chars() {
+            copy_mode_key(&mut st, &k(c), &mut env).unwrap();
+        }
+        copy_mode_key(&mut st, &kn("Enter"), &mut env).unwrap();
+        assert_eq!(st.cursor.row, 2, "forward → first match after origin");
+        copy_mode_key(&mut st, &k('N'), &mut env).unwrap();
+        assert_eq!(st.cursor.row, 0, "N → backward to row 0");
+        copy_mode_key(&mut st, &k('N'), &mut env).unwrap();
+        assert_eq!(st.cursor.row, 4, "N again stays backward → wraps to last");
+        copy_mode_key(&mut st, &k('n'), &mut env).unwrap();
+        assert_eq!(st.cursor.row, 0, "n uses submitted forward → wraps to first");
+    }
+
+    #[test]
     fn selection_char_and_line_ranges() {
         let data: Vec<_> = (0..12)
             .map(|i| Some(row_of(&format!("r{i}"), false, false)))
@@ -1913,7 +1942,11 @@ pub struct ScrollbackSearchView {
     pub direction: CopyDirection,
     /// every window match; `current` marks the bright one
     pub matches: Vec<(CopySearchMatch, bool)>,
+    /// index within the retained window — for the bright-match flag
     pub current: i64,
+    /// index across ALL matches — the `n/total` status shows this,
+    /// not the window-local `current` (windows cap at 1024)
+    pub current_global: i64,
     pub total: usize,
 }
 
@@ -2167,6 +2200,7 @@ impl ScrollbackMode {
                 .map(|(i, m)| (*m, s.current >= 0 && i == s.current as usize))
                 .collect(),
             current: s.current,
+            current_global: s.current_global,
             total: s.total,
         });
         let prompt = st.search_prompt.as_ref().map(|p| ScrollbackPromptView {

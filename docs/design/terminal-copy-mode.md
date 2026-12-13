@@ -146,7 +146,10 @@ ledger.
 - Result carries `total` (all matches), a ≤1024-match window centered
   on the target, `current` (index within window), `current_global`.
 - Repeat (`n`/`N`) re-issues with `previous` = current match; `N`
-  reverses direction. Empty query → no-op.
+  reverses direction *for that repeat only* — the stored
+  `search_direction` stays pinned to the last submitted search, so
+  repeated `N` keeps walking backward (herdr `apply_copy_search_result`
+  only writes `search_direction` when `!repeat`). Empty query → no-op.
 - Applying a result sets cursor = match start, reveals (mode-bar
   reserve), syncs selection, stores query/direction/matches.
 
@@ -220,8 +223,9 @@ scope.
   engine cursor is suppressed (`setCursorSuppressed`) so exactly one
   cursor is visible — the copy cursor.
 - Search results render every window match dimmed with the current match
-  highlighted, and the prompt shows `current+1/total` when a submitted
-  search has matches.
+  highlighted, and the status shows `current_global+1/total` (the global
+  match index, not the window-local one) when a submitted search has
+  matches.
 - Non-key updates (attach output, wheel, resize) reconcile copy state
   and repaint the overlay before the next key — the overlay never shows
   a stale cursor/selection/search state.

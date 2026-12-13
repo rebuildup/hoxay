@@ -297,7 +297,8 @@ impl From<scrollback_mode::ScrollbackSnapshot> for ScrollbackSnapshotJson {
             ))
         } else {
             s.search.as_ref().and_then(|se| {
-                (se.total > 0).then(|| format!("{} {}/{}", se.query, se.current + 1, se.total))
+                (se.total > 0 && se.current_global >= 0)
+                    .then(|| format!("{} {}/{}", se.query, se.current_global + 1, se.total))
             })
         };
         Self {

@@ -216,6 +216,25 @@ describe("search", () => {
     expect(st.cursor.row).toBe(2);
   });
 
+  test("repeated N keeps the submitted direction (herdr search_direction)", () => {
+    // herdr never rewrites `search_direction` on repeat: `N` computes
+    // the reverse per-key, so N,N walks backward twice — it must not
+    // flip back to forward on the second press.
+    const three = [
+      row("foo a"), row("x"), row("foo b"), row("x"), row("foo c"),
+      ...Array.from({ length: 5 }, () => row("")),
+    ];
+    const { env, st } = entry(three, { row: 0, col: 0 });
+    search(env, st, "foo"); // forward → first match strictly after {0,0} = row 2
+    expect(st.cursor.row).toBe(2);
+    copyModeKey(st, key("N"), env); // backward → row 0
+    expect(st.cursor.row).toBe(0);
+    copyModeKey(st, key("N"), env); // still backward → wraps to last = row 4
+    expect(st.cursor.row).toBe(4);
+    copyModeKey(st, key("n"), env); // submitted direction forward → wraps to row 0
+    expect(st.cursor.row).toBe(0);
+  });
+
   test("smart-case: lowercase query matches either case", () => {
     const rows2 = [row("Foo"), ...Array.from({ length: 9 }, () => row(""))];
     const { env, st } = entry(rows2, { row: 0, col: 0 });

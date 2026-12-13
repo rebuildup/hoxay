@@ -651,7 +651,10 @@ function repeatSearch(st: CopyModeState, env: CopyModeEnv, reverse: boolean): Co
   const m = result.matches[result.current]!;
   st.search = {
     query: s.query,
-    direction,
+    // herdr keeps `search_direction` pinned to the last *submitted*
+    // search — `N` computes the reverse per-repeat without rewriting
+    // it, so repeated `N` keeps walking backward (never flip-flops).
+    direction: s.direction,
     matches: result.matches,
     current: result.current,
     total: result.total,
