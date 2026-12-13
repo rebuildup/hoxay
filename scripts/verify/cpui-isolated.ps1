@@ -465,22 +465,25 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
     Gap "W3 PTY input: route_blocked (no OS input route on non-input desktop; bridge reconnect below still exercised)"
   }
 
-  # disconnect/reconnect: restart fixture server, watch hoxay recover
-  Note "restarting the contained fixture server for reconnect test"
-  Restart-CpuiFixtureServer $fixture
-  $rdeadline = (Get-Date).AddSeconds(40)
-  $reconnected = $false
-  while ((Get-Date) -lt $rdeadline) {
-    if (Test-Path $errLog) {
-      $tail = Get-Content $errLog -Tail 300 -ErrorAction SilentlyContinue
-      if ($tail -match "bridge_ready|reconnect|resubscribe|bridge") { $reconnected = $true; break }
+  # The bridge refreshes its status even when its data is unchanged. Prove
+  # that the app saw a workspace created only after the fixture restarted.
+  $statusPath = Join-Path $configDirectory 'bridge-status.json'
+  $beforeRestart = Get-CpuiFixtureCounts $fixture
+  $baseline = Wait-CpuiFixtureBridgeStatus $statusPath $fixture $beforeRestart ([DateTimeOffset]$launchUtc) 10
+  if (-not $baseline) {
+    Check 'bridge_reconnect' $false 'No app-side baseline for the owned fixture before restart.'
+  } else {
+    Note 'restarting the contained fixture server for reconnect test'
+    Restart-CpuiFixtureServer $fixture
+    $mutationStart = [DateTimeOffset]::FromUnixTimeMilliseconds([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+    Invoke-CpuiFixtureCommand $fixture @('workspace', 'create', '--label', 'reconnect check', '--cwd', $profile) | Out-Null
+    $afterRestart = Get-CpuiFixtureCounts $fixture
+    if ($afterRestart.workspaces -ne ($beforeRestart.workspaces + 1)) {
+      throw 'The restarted fixture did not report the expected workspace count after creating the reconnect workspace.'
     }
-    if ([Iso]::DeadlineFired) { break }
-    Start-Sleep -Milliseconds 700
-  }
-  Check "bridge_reconnect" $reconnected "fixture server restarted; recovery marker in hoxay stderr within 40s"
-  if (-not $reconnected) {
-    Gap "bridge reconnect not observed in stderr tail; inspect fixture session state and hoxay diag.jsonl"
+    $updated = Wait-CpuiFixtureBridgeStatus $statusPath $fixture $afterRestart $mutationStart 40
+    Check 'bridge_reconnect' ([bool]$updated) "expected $($afterRestart.panes) panes and $($afterRestart.workspaces) workspaces in app status after $($mutationStart.ToString('o'))"
+    if ($updated) { $results.bridge_reconnect = [ordered]@{ before = $baseline; after = $updated } }
   }
 } elseif ($probe0j.found) {
   Gap "W3 skipped (-ProbeOnly)"

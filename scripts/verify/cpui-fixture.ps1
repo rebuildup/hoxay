@@ -74,3 +74,36 @@ function Restart-CpuiFixtureServer($Fixture) {
   if (Test-Path -LiteralPath $Fixture.socket) { Remove-Item -LiteralPath $Fixture.socket -ErrorAction Stop }
   Start-CpuiFixtureServer $Fixture
 }
+
+function Get-CpuiFixtureCounts($Fixture) {
+  $response = Invoke-CpuiFixtureCommand $Fixture @('api', 'snapshot') | ConvertFrom-Json -ErrorAction Stop
+  $snapshot = $response.result.snapshot
+  if ($response.error -or $response.result.type -cne 'session_snapshot' -or
+      $snapshot.workspaces -isnot [array] -or $snapshot.panes -isnot [array]) {
+    throw 'The fixture did not return authoritative workspace and pane counts.'
+  }
+  @{ workspaces = $snapshot.workspaces.Count; panes = $snapshot.panes.Count }
+}
+
+function Read-CpuiFixtureBridgeStatus([string]$Path, [string]$Socket, $Counts, [DateTimeOffset]$NotBefore) {
+  try {
+    $status = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    if (-not $status.at) { return }
+    $at = [DateTimeOffset]$status.at
+    if ($status.ok -is [bool] -and $status.ok -eq $true -and $status.herdr -ceq $Socket -and
+        $status.detail -ceq "$($Counts.panes) panes, $($Counts.workspaces) workspaces" -and $at -ge $NotBefore) {
+      $status
+    }
+  } catch {
+    # Missing or unreadable status is not recovery evidence.
+  }
+}
+
+function Wait-CpuiFixtureBridgeStatus([string]$Path, $Fixture, $Counts, [DateTimeOffset]$NotBefore, [int]$Seconds) {
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  while ($clock.Elapsed.TotalSeconds -lt $Seconds -and -not [Iso]::DeadlineFired) {
+    $status = Read-CpuiFixtureBridgeStatus $Path $Fixture.socket $Counts $NotBefore
+    if ($status) { return $status }
+    Start-Sleep -Milliseconds 100
+  }
+}
