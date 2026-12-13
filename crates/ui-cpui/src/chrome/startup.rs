@@ -45,6 +45,16 @@ pub fn epoch() -> Instant {
 /// clock starts at the earliest point Rust code executes.
 pub fn init() {
     let _ = EPOCH.set(Instant::now());
+    // #1279: resolve user keybind overrides once and surface patch
+    // warnings through the same stderr/profile-log channel.
+    let _ = keybinds::effective();
+    if !cfg!(test) && diag_enabled() {
+        for warning in keybinds::effective_warnings() {
+            let line = format!("keybinds: {warning}");
+            eprintln!("{line}");
+            append_log(&line);
+        }
+    }
 }
 
 /// Milliseconds since [`epoch`].

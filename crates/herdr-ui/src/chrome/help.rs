@@ -15,7 +15,7 @@ pub type HelpEntry = keybinds::HelpRow;
 /// the `keybindGroups()` + filter pipeline of the Electron overlay.
 /// The tuple's first element is the group's display label.
 pub fn help_groups(query: &str) -> Vec<(String, Vec<HelpEntry>)> {
-    let rows = keybinds::help_rows("herdr-ui", query);
+    let rows = keybinds::effective_help_rows("herdr-ui", query);
     keybinds::groups()
         .iter()
         .map(|(_, label)| {
@@ -110,7 +110,7 @@ mod tests {
         assert!(help_entry_matches(e, "find"));
         assert!(help_entry_matches(
             e,
-            &keybinds::action_hint("pane.find", "herdr-ui").unwrap()
+            &keybinds::effective_action_hint("pane.find", "herdr-ui").unwrap()
         ));
         assert!(help_entry_matches(e, "text"));
         assert!(!help_entry_matches(e, "xyzzy"));
