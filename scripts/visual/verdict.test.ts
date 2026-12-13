@@ -11,7 +11,12 @@
  *   - arbitrary region masks are rejected at spec validation
  */
 import { describe, expect, test } from "bun:test";
-import { classifyVerdict, type VerdictInput } from "./verdict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { loadVerifiedReference } from "./pen-manifest";
+import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
 
 const PEN = { commit: "c".repeat(40), blob: "b".repeat(40) };
 
@@ -171,5 +176,85 @@ describe("classifyVerdict", () => {
     const i = input();
     i.evidence.push({ region: "undeclared", axis: "image", method: "x", basis: "pen", result: "match" });
     expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+  });
+});
+
+// These are artifact-binding tests. The sample bytes carry no product verdict.
+describe("verifyExportCapture", () => {
+  const reference = loadVerifiedReference();
+  const capture = Buffer.from("synthetic capture bytes");
+  const candidateSha = "a".repeat(40);
+
+  function boundInput(): VerdictInput {
+    const frame = reference.exports.find((item) => item.id === "rQn7x")!;
+    const i = input();
+    i.binding = {
+      penCommit: reference.pen.commit,
+      penBlob: reference.pen.blob,
+      frame: { nodeId: frame.id, exportSha256: frame.sha256, width: frame.width, height: frame.height },
+    };
+    i.expected.penCommit = reference.pen.commit;
+    i.expected.penBlob = reference.pen.blob;
+    i.candidate.captureSha256 = createHash("sha256").update(capture).digest("hex");
+    return i;
+  }
+
+  test("accepts matching reference and candidate bytes with reviewed evidence", () => {
+    expect(verifyExportCapture(boundInput(), reference, capture, candidateSha).verdict).toBe("accept");
+  });
+
+  test("rejects absent, substituted or uncontracted exports despite matching verdict metadata", () => {
+    for (const mutate of [
+      (i: VerdictInput) => { delete i.expected.frameNodeId; i.binding!.frame = null; },
+      (i: VerdictInput) => { i.binding!.frame!.exportSha256 = "0".repeat(64); },
+      (i: VerdictInput) => { i.binding!.frame!.width += 1; },
+      (i: VerdictInput) => { i.expected.penCommit = i.binding!.penCommit = "0".repeat(40); },
+    ]) {
+      const i = boundInput();
+      mutate(i);
+      expect(verifyExportCapture(i, reference, capture, candidateSha).verdict).toBe("invalid-stale-reference");
+    }
+  });
+
+  test("rejects stale candidate SHA and missing or tampered image digests", () => {
+    const i = boundInput();
+    expect(verifyExportCapture(i, reference, capture, "b".repeat(40)).verdict).toBe("invalid-state");
+    expect(verifyExportCapture(i, reference, Buffer.from("other"), candidateSha).verdict).toBe("invalid-missing-evidence");
+    delete i.candidate.captureSha256;
+    expect(verifyExportCapture(i, reference, capture, candidateSha).verdict).toBe("invalid-missing-evidence");
+  });
+
+  test("blocks a review recorded on an axis outside the scenario", () => {
+    const i = boundInput();
+    i.evidence.at(-1)!.independentReview = false;
+    i.evidence.push({ region: "sidebar", axis: "image", method: "independent-review", basis: "pen", result: "match", independentReview: true });
+    expect(verifyExportCapture(i, reference, capture, candidateSha).verdict).toBe("blocked-review");
+  });
+
+  test("CLI uses the reviewed scenario and exits nonzero on a mismatch", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hoxay-pen-verdict-"));
+    try {
+      const evidencePath = join(dir, "evidence.json");
+      const contractPath = join(dir, "scenario.json");
+      const capturePath = join(dir, "capture.png");
+      const outPath = join(dir, "verdict.json");
+      const i = boundInput();
+      writeFileSync(evidencePath, JSON.stringify(i));
+      writeFileSync(capturePath, capture);
+      const run = () => Bun.spawnSync([
+        process.execPath, join(import.meta.dir, "verdict.ts"),
+        evidencePath, contractPath, capturePath, candidateSha, outPath,
+      ]);
+
+      writeFileSync(contractPath, JSON.stringify({ expected: i.expected, regions: i.regions }));
+      expect(run().exitCode).toBe(0);
+      expect(JSON.parse(readFileSync(outPath, "utf8")).verdict).toBe("accept");
+
+      writeFileSync(contractPath, JSON.stringify({ expected: { ...i.expected, state: "other-state" }, regions: i.regions }));
+      expect(run().exitCode).toBe(1);
+      expect(JSON.parse(readFileSync(outPath, "utf8")).verdict).toBe("invalid-state");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

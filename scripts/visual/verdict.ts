@@ -21,12 +21,12 @@
  *                is required for acceptance, `basis: "electron"` is
  *                diagnostic only
  *
- * CLI: bun scripts/visual/verdict.ts <input.json> <out.json>
- * Prints the verdict and writes { verdict, reasons } to out.json.
- * Exit 0 always for a well-formed input (the verdict is data);
- * exit 2 on malformed input.
+ * The CLI checks the reviewed scenario and actual image bytes before
+ * classifying evidence for the committed Pen exports.
  */
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { loadVerifiedReference, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review";
 export type RegionBasis = "pen-node" | "contract";
@@ -122,6 +122,7 @@ const RESULTS: ReadonlySet<string> = new Set(["match", "mismatch", "unmeasured"]
 
 function validateInput(input: VerdictInput): string[] {
   const errors: string[] = [];
+  if (!input || typeof input !== "object") return ["input missing"];
   const { binding, candidate, expected, regions, evidence } = input;
   if (!candidate || typeof candidate !== "object") return ["candidate missing"];
   for (const k of ["sha", "tool", "fixture", "state"] as const) {
@@ -142,7 +143,7 @@ function validateInput(input: VerdictInput): string[] {
   if (!["dark", "light"].includes(expected.theme)) errors.push("expected.theme invalid");
   if (!Array.isArray(regions) || regions.length === 0) errors.push("regions must be a non-empty array");
   const seen = new Set<string>();
-  for (const r of regions ?? []) {
+  for (const r of Array.isArray(regions) ? regions : []) {
     if (!r || typeof r.name !== "string" || !r.name) { errors.push("region missing name"); continue; }
     if (seen.has(r.name)) errors.push(`duplicate region ${r.name}`);
     seen.add(r.name);
@@ -156,7 +157,7 @@ function validateInput(input: VerdictInput): string[] {
     }
   }
   if (!Array.isArray(evidence)) errors.push("evidence must be an array");
-  for (const e of evidence ?? []) {
+  for (const e of Array.isArray(evidence) ? evidence : []) {
     if (!e || typeof e.region !== "string" || !seen.has(e.region)) {
       errors.push(`evidence for undeclared region '${e?.region}'`);
       continue;
@@ -268,22 +269,59 @@ export function classifyVerdict(input: VerdictInput): { verdict: Verdict; reason
   return { verdict: "accept", reasons };
 }
 
-/* -------------------------------- CLI -------------------------------- */
+type VerdictResult = ReturnType<typeof classifyVerdict>;
+
+export function verifyExportCapture(
+  input: VerdictInput,
+  reference: PenReference,
+  capture: Buffer,
+  candidateSha: string,
+): VerdictResult {
+  const result = classifyVerdict(input);
+  if (result.verdict !== "accept") return result;
+
+  const { frame, penCommit, penBlob } = input.binding!;
+  const exported = reference.exports.find((item) => item.id === input.expected.frameNodeId);
+  if (!frame || !exported || penCommit !== reference.pen.commit || penBlob !== reference.pen.blob ||
+      frame.nodeId !== exported.id || frame.exportSha256 !== exported.sha256 ||
+      frame.width !== exported.width || frame.height !== exported.height) {
+    return { verdict: "invalid-stale-reference", reasons: ["binding does not match the verified Pen export"] };
+  }
+  if (!/^[a-f0-9]{40}$/.test(candidateSha) || input.candidate.sha !== candidateSha) {
+    return { verdict: "invalid-state", reasons: ["capture SHA does not identify the candidate under review"] };
+  }
+  const digest = createHash("sha256").update(capture).digest("hex");
+  if (!capture.length || input.candidate.captureSha256 !== digest) {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture bytes do not match the recorded image digest"] };
+  }
+  if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
+      item.independentReview === true && input.regions.some((region) =>
+        region.name === item.region && region.axes.includes(item.axis)))) {
+    return { verdict: "blocked-review", reasons: ["no matching independent review for a declared Pen comparison axis"] };
+  }
+  return result;
+}
 
 if (import.meta.main) {
-  const [inputPath, outPath] = process.argv.slice(2);
-  if (!inputPath || !outPath) {
-    console.error("usage: bun scripts/visual/verdict.ts <input.json> <out.json>");
+  const [inputPath, contractPath, capturePath, candidateSha, outPath] = process.argv.slice(2);
+  if (!inputPath || !contractPath || !capturePath || !candidateSha || !outPath) {
+    console.error("usage: bun scripts/visual/verdict.ts <evidence.json> <reviewed-contract.json> <capture-image> <candidate-sha> <out.json>");
     process.exit(2);
   }
-  let input: VerdictInput;
+  let result: VerdictResult;
   try {
-    input = JSON.parse(readFileSync(inputPath, "utf8")) as VerdictInput;
-  } catch (e) {
-    console.error(`verdict: cannot parse ${inputPath}: ${e}`);
-    process.exit(2);
+    const { binding, candidate, evidence } = JSON.parse(readFileSync(inputPath, "utf8"));
+    const { expected, regions } = JSON.parse(readFileSync(contractPath, "utf8"));
+    result = verifyExportCapture(
+      { binding, candidate, evidence, expected, regions },
+      loadVerifiedReference(),
+      readFileSync(capturePath),
+      candidateSha,
+    );
+  } catch (error) {
+    result = { verdict: "invalid-spec", reasons: [String(error)] };
   }
-  const { verdict, reasons } = classifyVerdict(input);
-  writeFileSync(outPath, JSON.stringify({ verdict, reasons }, null, 2) + "\n");
-  console.log(`verdict: ${verdict}${reasons.length ? ` — ${reasons.join("; ")}` : ""}`);
+  writeFileSync(outPath, JSON.stringify(result, null, 2) + "\n");
+  console.log(`verdict: ${result.verdict}${result.reasons.length ? ` — ${result.reasons.join("; ")}` : ""}`);
+  process.exitCode = result.verdict === "accept" ? 0 : 1;
 }
