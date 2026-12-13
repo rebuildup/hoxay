@@ -1295,11 +1295,9 @@ fn live_terminal_foundation_acceptance() {
     // ---- (iv) scroll: wheel up over scrollback, verify server-side ---
     // Seed scrollback through the server (setup, like seedFixture —
     // the scroll gesture itself goes through the client).
-    let _ = Command::new("herdr")
-        .arg("--session")
-        .arg(&env.session)
-        .args(["pane", "run", &pane_id, "seq 1 100"])
-        .output();
+    let scrollback_command = if cfg!(windows) { "1..100" } else { "seq 1 100" };
+    let seeded = herdr_command(&env, &["pane", "run", &pane_id, scrollback_command]);
+    assert!(seeded.status.success(), "fixture scrollback command failed");
     // Wait for the seq output to actually reach the pane — `offset == 0`
     // is trivially true before scrollback exists, so poll the pane text
     // for the last line instead.
