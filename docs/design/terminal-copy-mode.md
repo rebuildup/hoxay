@@ -35,6 +35,11 @@ ledger.
   arrows/Home/End — no kill-ring, IME composition, or paste; the prompt
   cursor index is a char index (Rust) / UTF-16 index (TS) and never
   leaves the prompt text.
+- Ctrl page chords (`ctrl+b/f/u/d`) fire only when ctrl is held without
+  alt/meta. herdr's match arm uses `modifiers.contains(CONTROL)`, which
+  also fires with alt/meta held — a deliberate tightening, applied
+  identically by all three legs (the modal contract still swallows the
+  key either way).
 
 ## Coordinate space
 
