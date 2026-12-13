@@ -190,9 +190,11 @@ Note "desktop created: $($results.desktop) handle=$deskHandle"
 
 $outLog = Join-Path $profile "stdout.log"
 $errLog = Join-Path $profile "stderr.log"
+$configDirectory = Join-Path $profile 'config'
 
 $envOverrides = @{
-  "HERDR_T3_CONFIG_DIR" = "$profile\config"
+  "HERDR_T3_CONFIG_DIR" = $configDirectory
+  "HERDR_T3_STARTUP_DIAG" = '1'
   "HERDR_SOCKET" = $sockPath
   # machines::state_dir resolves <state>/herdr via LOCALAPPDATA on Windows;
   # without this override the app probes the user's real endpoints.json
@@ -526,7 +528,7 @@ if ($probe0j.found -and -not [Iso]::DeadlineFired) {
         if ([Iso]::HasExited($lr.Process) -or [Iso]::DeadlineFired) {
           throw "Owned CPUI process exited or reached its deadline during capture."
         }
-        $observation = New-CpuiIsolatedCaptureObservation $errLog $shot $lr.Pid ([string]$probe0j.hwnd)
+        $observation = New-CpuiIsolatedCaptureObservation $configDirectory $shot $lr.Pid ([string]$probe0j.hwnd)
         $observationPath = "$($shot.path).json"
         [IO.File]::WriteAllText($observationPath, ($observation | ConvertTo-Json -Depth 4))
         $results.capture = [ordered]@{ image = $shot.path; observation = $observationPath; present = $false }

@@ -4,13 +4,14 @@
 
 function New-CpuiIsolatedCaptureObservation {
   param(
-    [Parameter(Mandatory)][string]$StartupLog,
+    [Parameter(Mandatory)][string]$ConfigDirectory,
     [Parameter(Mandatory)][object]$Shot,
     [Parameter(Mandatory)][int]$ExpectedPid,
     [Parameter(Mandatory)][string]$ExpectedHwnd
   )
 
-  $identity = @(Get-Content -LiteralPath $StartupLog -ErrorAction Stop |
+  $startupLog = Join-Path $ConfigDirectory 'logs/hoxay-cpui.log'
+  $identity = @(Get-Content -LiteralPath $startupLog -ErrorAction Stop |
     Where-Object { $_ -match '"stage"\s*:\s*"app\.identity"' } |
     ForEach-Object { $_ | ConvertFrom-Json -ErrorAction Stop })
   if ($identity.Count -ne 1 -or $identity[0].stage -cne 'app.identity' -or
