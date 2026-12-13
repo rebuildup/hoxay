@@ -748,6 +748,22 @@ app.whenReady().then(() => {
     ghosttyImageDataUrl(filePath),
   );
 
+  // User keybind overrides (#1279): `<config>/keybinds.json` resolved
+  // once at startup, matching the Rust legs' `keybinds::effective()`.
+  // `HERDR_T3_CONFIG_DIR` wins so every leg shares one override file;
+  // otherwise the Electron profile dir (userData). The renderer pulls
+  // the raw JSON synchronously before the first keydown.
+  const keybindsDir = process.env["HERDR_T3_CONFIG_DIR"]?.trim() || app.getPath("userData");
+  let keybindsJson: string | null = null;
+  try {
+    keybindsJson = readFileSync(join(keybindsDir, "keybinds.json"), "utf8");
+  } catch {
+    keybindsJson = null;
+  }
+  ipcMain.on("herdr-t3:keybinds", (event) => {
+    event.returnValue = keybindsJson;
+  });
+
   diag("info", "startup.services", "ipc handlers + ghostty watcher ready", { ms: startupMs() });
   app.on("activate", () => {
     ensureManager();

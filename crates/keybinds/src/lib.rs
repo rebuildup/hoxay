@@ -29,19 +29,19 @@ use serde::Deserialize;
 
 const REGISTRY_JSON: &str = include_str!("../../../shared/keybinds.json");
 
-#[derive(Debug, Deserialize)]
-struct RegistryFile {
+#[derive(Debug, Clone, Deserialize)]
+pub struct RegistryFile {
     groups: Vec<Group>,
     actions: Vec<Action>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct Group {
     id: String,
     label: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct Action {
     id: String,
     label: String,
@@ -52,7 +52,7 @@ struct Action {
     bindings: Vec<Binding>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct Binding {
     status: String,
     #[serde(default)]
@@ -63,7 +63,7 @@ struct Binding {
     hint: Option<Hint>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct Trigger {
     #[serde(default)]
     key: Option<String>,
@@ -73,7 +73,7 @@ struct Trigger {
     mods: ModsSpec,
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 struct ModsSpec {
     #[serde(default)]
     ctrl: Option<bool>,
@@ -91,7 +91,7 @@ struct ModsSpec {
     ctrl_or_meta: Option<bool>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct Hint {
     mac: String,
     other: String,
@@ -174,9 +174,21 @@ pub fn match_keybind(
     context: &str,
     leg: &str,
 ) -> Option<KeybindMatch> {
+    match_keybind_with(registry(), key, mods, context, leg)
+}
+
+/// `match_keybind` against an explicit registry — the effective set
+/// when user overrides are loaded (#1279).
+pub fn match_keybind_with(
+    reg: &RegistryFile,
+    key: &str,
+    mods: KeyMods,
+    context: &str,
+    leg: &str,
+) -> Option<KeybindMatch> {
     let os = if is_mac() { "macos" } else { "other" };
     let lowered = key.to_lowercase();
-    for action in &registry().actions {
+    for action in &reg.actions {
         if !action.legs.iter().any(|l| l == leg) || action.context != context {
             continue;
         }
@@ -232,7 +244,19 @@ pub fn matches_action(
     context: &str,
     leg: &str,
 ) -> bool {
-    match_keybind(key, mods, context, leg)
+    matches_action_with(registry(), action_id, key, mods, context, leg)
+}
+
+/// `matches_action` against an explicit registry (#1279 effective set).
+pub fn matches_action_with(
+    reg: &RegistryFile,
+    action_id: &str,
+    key: &str,
+    mods: KeyMods,
+    context: &str,
+    leg: &str,
+) -> bool {
+    match_keybind_with(reg, key, mods, context, leg)
         .map(|m| m.action_id == action_id)
         .unwrap_or(false)
 }
@@ -241,7 +265,12 @@ pub fn matches_action(
 /// binding (`⌘K`, `Ctrl+/` …). `None` when the leg cannot reach the
 /// action or no binding advertises a chord on this OS.
 pub fn action_hint(action_id: &str, leg: &str) -> Option<String> {
-    let action = registry()
+    action_hint_with(registry(), action_id, leg)
+}
+
+/// `action_hint` against an explicit registry (#1279 effective set).
+pub fn action_hint_with(reg: &RegistryFile, action_id: &str, leg: &str) -> Option<String> {
+    let action = reg
         .actions
         .iter()
         .find(|a| a.id == action_id && a.legs.iter().any(|l| l == leg))?;
@@ -271,17 +300,21 @@ pub struct HelpRow {
 /// label + keywords + chord. Actions with no active chord are
 /// omitted (they stay reachable via the palette, itself listed).
 pub fn help_rows(leg: &str, query: &str) -> Vec<HelpRow> {
+    help_rows_with(registry(), leg, query)
+}
+
+/// `help_rows` against an explicit registry (#1279 effective set).
+pub fn help_rows_with(reg: &RegistryFile, leg: &str, query: &str) -> Vec<HelpRow> {
     let q = query.trim().to_lowercase();
     let group_label = |id: &str| {
-        registry()
-            .groups
+        reg.groups
             .iter()
             .find(|g| g.id == id)
             .map(|g| g.label.clone())
             .unwrap_or_else(|| id.to_string())
     };
     let mut rows = Vec::new();
-    for action in &registry().actions {
+    for action in &reg.actions {
         if !action.legs.iter().any(|l| l == leg) {
             continue;
         }
@@ -320,6 +353,346 @@ pub fn groups() -> Vec<(String, String)> {
         .iter()
         .map(|g| (g.id.clone(), g.label.clone()))
         .collect()
+}
+
+// ---------------------------------------------------------------------------
+// User keybind overrides (#1279, `docs/design/keybind-overrides.md`)
+//
+// `<config_dir>/keybinds.json` is a patch file over the compiled-in
+// registry: `{version: 1, bindings: [{action, op, trigger, hint?}]}`.
+// Merge semantics mirror `applyKeybindOverrides` in `src/lib/keybinds.ts`
+// exactly — `shared/keybinds-overrides.fixture.json` pins both sides.
+// ---------------------------------------------------------------------------
+
+/// One row of the patch file — mirrors `KeybindOverrideOp` in TS.
+#[derive(Debug, Clone, Deserialize)]
+pub struct OverrideOp {
+    pub action: String,
+    pub op: String,
+    pub trigger: OverrideTrigger,
+    #[serde(default)]
+    pub hint: Option<OverrideHint>,
+}
+
+/// User-declared trigger. `key` is required (keyArgs-style triggers
+/// are not overridable in v1); `os` is `macos`|`other`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct OverrideTrigger {
+    pub key: String,
+    #[serde(default)]
+    pub os: Option<String>,
+    #[serde(default)]
+    pub mods: OverrideMods,
+}
+
+/// Same six fields as [`ModsSpec`]; `deny_unknown_fields` makes an
+/// unrecognized modifier invalidate just that row, matching the TS
+/// `isModsSpec` check.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OverrideMods {
+    #[serde(default)]
+    ctrl: Option<bool>,
+    #[serde(default)]
+    alt: Option<bool>,
+    #[serde(default)]
+    shift: Option<bool>,
+    #[serde(default)]
+    meta: Option<bool>,
+    #[serde(default)]
+    #[serde(rename = "mod")]
+    modifier: Option<bool>,
+    #[serde(default)]
+    #[serde(rename = "ctrlOrMeta")]
+    ctrl_or_meta: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct OverrideHint {
+    pub mac: String,
+    pub other: String,
+}
+
+fn mods_spec_from_override(mods: &OverrideMods) -> ModsSpec {
+    ModsSpec {
+        ctrl: mods.ctrl,
+        alt: mods.alt,
+        shift: mods.shift,
+        meta: mods.meta,
+        modifier: mods.modifier,
+        ctrl_or_meta: mods.ctrl_or_meta,
+    }
+}
+
+fn flag(v: Option<bool>) -> &'static str {
+    match v {
+        None => "-",
+        Some(true) => "1",
+        Some(false) => "0",
+    }
+}
+
+/// Canonical trigger identity — identical string to `triggerKey` in
+/// `keybinds.ts`: lowercased key, `os`, then the six mod flags in
+/// fixed order (`-` = absent).
+fn trigger_key(key: Option<&str>, os: Option<&str>, mods: &ModsSpec) -> String {
+    format!(
+        "{}|{}|{}|{}|{}|{}|{}|{}",
+        key.unwrap_or("").to_lowercase(),
+        os.unwrap_or(""),
+        flag(mods.ctrl),
+        flag(mods.alt),
+        flag(mods.shift),
+        flag(mods.meta),
+        flag(mods.modifier),
+        flag(mods.ctrl_or_meta),
+    )
+}
+
+fn override_trigger_key(o: &OverrideOp) -> String {
+    trigger_key(
+        Some(&o.trigger.key),
+        o.trigger.os.as_deref(),
+        &mods_spec_from_override(&o.trigger.mods),
+    )
+}
+
+fn valid_override_op(o: &OverrideOp) -> bool {
+    !o.action.is_empty()
+        && matches!(o.op.as_str(), "bind" | "unbind")
+        && !o.trigger.key.is_empty()
+        && o.trigger
+            .os
+            .as_deref()
+            .is_none_or(|os| os == "macos" || os == "other")
+}
+
+/// Parse the patch file's raw JSON. Returns validated ops plus one
+/// warning per skipped row; a malformed document yields no ops and a
+/// single warning (fail-open to defaults).
+pub fn parse_overrides(json: &str) -> (Vec<OverrideOp>, Vec<String>) {
+    let doc: serde_json::Value = match serde_json::from_str(json) {
+        Ok(v) => v,
+        Err(_) => {
+            return (
+                Vec::new(),
+                vec!["keybinds.json: invalid JSON — using default bindings".to_string()],
+            )
+        }
+    };
+    if !doc.is_object() {
+        return (
+            Vec::new(),
+            vec!["keybinds.json: not an object — using default bindings".to_string()],
+        );
+    }
+    if let Some(version) = doc.get("version") {
+        if version.as_f64() != Some(1.0) {
+            return (
+                Vec::new(),
+                vec![format!(
+                    "keybinds.json: unsupported version {} — using default bindings",
+                    version
+                )],
+            );
+        }
+    }
+    let Some(bindings) = doc.get("bindings").and_then(|b| b.as_array()) else {
+        return (
+            Vec::new(),
+            vec!["keybinds.json: missing bindings array — using default bindings".to_string()],
+        );
+    };
+    let mut ops = Vec::new();
+    let mut warnings = Vec::new();
+    for (i, row) in bindings.iter().enumerate() {
+        // `hint: null` is invalid in TS (only `undefined` means absent).
+        let hint_null = row.get("hint").is_some_and(|h| h.is_null());
+        match serde_json::from_value::<OverrideOp>(row.clone()) {
+            Ok(op) if valid_override_op(&op) && !hint_null => ops.push(op),
+            _ => warnings.push(format!("keybinds.json: bindings[{i}] is invalid — skipped")),
+        }
+    }
+    (ops, warnings)
+}
+
+/// Apply override ops to a copy of `base`. Bindings left with zero
+/// triggers are dropped so they cannot leave phantom help rows.
+pub fn merge_overrides(base: &RegistryFile, ops: &[OverrideOp]) -> (RegistryFile, Vec<String>) {
+    let mut out = base.clone();
+    let mut warnings = Vec::new();
+    for (i, o) in ops.iter().enumerate() {
+        let at = format!("bindings[{i}]");
+        let Some(idx) = out.actions.iter().position(|a| a.id == o.action) else {
+            warnings.push(format!(
+                "keybinds.json: {at} unknown action \"{}\" — skipped",
+                o.action
+            ));
+            continue;
+        };
+        let tk = override_trigger_key(o);
+        if o.op == "unbind" {
+            let action = &mut out.actions[idx];
+            for binding in &mut action.bindings {
+                binding
+                    .triggers
+                    .retain(|t| trigger_key(t.key.as_deref(), t.os.as_deref(), &t.mods) != tk);
+            }
+            action.bindings.retain(|b| !b.triggers.is_empty());
+            continue;
+        }
+        // bind: the trigger is claimed exclusively — strip it from
+        // every action (defaults and earlier user binds alike), then
+        // prepend a fresh binding so the override wins within the
+        // action's own order.
+        for action in &mut out.actions {
+            for binding in &mut action.bindings {
+                binding
+                    .triggers
+                    .retain(|t| trigger_key(t.key.as_deref(), t.os.as_deref(), &t.mods) != tk);
+            }
+            action.bindings.retain(|b| !b.triggers.is_empty());
+        }
+        let action = &mut out.actions[idx];
+        let inherited = action
+            .bindings
+            .iter()
+            .find(|b| b.status == "active")
+            .and_then(|b| b.hint.clone());
+        let hint = o
+            .hint
+            .as_ref()
+            .map(|h| Hint {
+                mac: h.mac.clone(),
+                other: h.other.clone(),
+            })
+            .or(inherited);
+        action.bindings.insert(
+            0,
+            Binding {
+                status: "active".to_string(),
+                triggers: vec![Trigger {
+                    key: Some(o.trigger.key.clone()),
+                    os: o.trigger.os.clone(),
+                    mods: mods_spec_from_override(&o.trigger.mods),
+                }],
+                key_args: HashMap::new(),
+                hint,
+            },
+        );
+    }
+    (out, warnings)
+}
+
+/// Clone of the compiled-in defaults — the base every merge starts
+/// from and the fallback when no patch file exists.
+pub fn default_registry() -> RegistryFile {
+    registry().clone()
+}
+
+/// Effective registry = defaults ⊕ `<config_dir>/keybinds.json`.
+/// Resolution matches the legs' `config_dir` rule
+/// (`HERDR_T3_CONFIG_DIR` wins, else the platform `herdr-t3` dir).
+/// A missing file yields the defaults silently; an unreadable or
+/// invalid file falls back to defaults with warnings.
+fn effective_inner() -> &'static (RegistryFile, Vec<String>) {
+    static EFFECTIVE: OnceLock<(RegistryFile, Vec<String>)> = OnceLock::new();
+    EFFECTIVE.get_or_init(|| {
+        let json = config_dir()
+            .and_then(|d| std::fs::read_to_string(d.join("keybinds.json")).ok());
+        match json {
+            Some(j) if !j.trim().is_empty() => {
+                let (ops, mut warnings) = parse_overrides(&j);
+                let (merged, merge_warnings) = merge_overrides(&default_registry(), &ops);
+                warnings.extend(merge_warnings);
+                (merged, warnings)
+            }
+            _ => (default_registry(), Vec::new()),
+        }
+    })
+}
+
+/// Profile config dir — same resolution as `herdr-ui`'s
+/// `persist::config_dir` / `ui-cpui`'s `chrome::startup::config_dir`:
+/// `HERDR_T3_CONFIG_DIR` (non-empty) wins, else the platform
+/// `herdr-t3` dir.
+fn config_dir() -> Option<std::path::PathBuf> {
+    if let Ok(dir) = std::env::var("HERDR_T3_CONFIG_DIR") {
+        let trimmed = dir.trim();
+        if !trimmed.is_empty() {
+            return Some(std::path::PathBuf::from(trimmed));
+        }
+    }
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(std::path::PathBuf::from)?;
+    #[cfg(target_os = "macos")]
+    {
+        Some(home.join("Library").join("Application Support").join("herdr-t3"))
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(appdata) = std::env::var_os("APPDATA") {
+            return Some(std::path::PathBuf::from(appdata).join("herdr-t3"));
+        }
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            return Some(std::path::PathBuf::from(local).join("herdr-t3"));
+        }
+        Some(home.join("AppData").join("Roaming").join("herdr-t3"))
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
+            let xdg = std::path::PathBuf::from(xdg);
+            if !xdg.as_os_str().is_empty() {
+                return Some(xdg.join("herdr-t3"));
+            }
+        }
+        Some(home.join(".config").join("herdr-t3"))
+    }
+}
+
+/// The effective registry with user overrides applied — what product
+/// legs dispatch and advertise against.
+pub fn effective() -> &'static RegistryFile {
+    &effective_inner().0
+}
+
+/// Warnings produced while loading the patch file (parse skips,
+/// unknown actions, unsupported version). Empty when no file exists.
+pub fn effective_warnings() -> &'static [String] {
+    &effective_inner().1
+}
+
+/// `match_keybind` against the effective (override-applied) registry.
+pub fn effective_match_keybind(
+    key: &str,
+    mods: KeyMods,
+    context: &str,
+    leg: &str,
+) -> Option<KeybindMatch> {
+    match_keybind_with(effective(), key, mods, context, leg)
+}
+
+/// `matches_action` against the effective registry.
+pub fn effective_matches_action(
+    action_id: &str,
+    key: &str,
+    mods: KeyMods,
+    context: &str,
+    leg: &str,
+) -> bool {
+    matches_action_with(effective(), action_id, key, mods, context, leg)
+}
+
+/// `action_hint` against the effective registry.
+pub fn effective_action_hint(action_id: &str, leg: &str) -> Option<String> {
+    action_hint_with(effective(), action_id, leg)
+}
+
+/// `help_rows` against the effective registry.
+pub fn effective_help_rows(leg: &str, query: &str) -> Vec<HelpRow> {
+    help_rows_with(effective(), leg, query)
 }
 
 #[cfg(test)]
@@ -622,5 +995,137 @@ mod tests {
         if !is_mac() {
             assert_eq!(action_hint("app.sidebar", "electron"), None);
         }
+    }
+
+    // ---- user overrides (#1279) -------------------------------------
+
+    /// `shared/keybinds-overrides.fixture.json` is the differential
+    /// contract shared with `src/lib/keybinds.test.ts`: the same patch
+    /// must produce byte-identical warnings, match results and hints.
+    #[test]
+    fn overrides_fixture_matches_ts_contract() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../shared/keybinds-overrides.fixture.json"
+        ))
+        .unwrap();
+        let patch = fixture["patch"].to_string();
+        let (ops, mut warnings) = parse_overrides(&patch);
+        let (merged, merge_warnings) = merge_overrides(&default_registry(), &ops);
+        warnings.extend(merge_warnings);
+        let expected_warnings: Vec<&str> = fixture["expect"]["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|w| w.as_str().unwrap())
+            .collect();
+        assert_eq!(warnings, expected_warnings);
+
+        for m in fixture["expect"]["matches"].as_array().unwrap() {
+            let mods_json = &m["mods"];
+            let mods = KeyMods {
+                meta: mods_json["meta"].as_bool().unwrap(),
+                ctrl: mods_json["ctrl"].as_bool().unwrap(),
+                alt: mods_json["alt"].as_bool().unwrap(),
+                shift: mods_json["shift"].as_bool().unwrap(),
+            };
+            let got = match_keybind_with(
+                &merged,
+                m["key"].as_str().unwrap(),
+                mods,
+                m["context"].as_str().unwrap(),
+                m["leg"].as_str().unwrap(),
+            )
+            .map(|m| m.action_id);
+            assert_eq!(
+                got.as_deref(),
+                m["action"].as_str(),
+                "match {:?} on leg {}",
+                m["key"].as_str().unwrap(),
+                m["leg"].as_str().unwrap(),
+            );
+        }
+
+        for (id, expected) in fixture["expect"]["hints"].as_object().unwrap() {
+            assert_eq!(
+                action_hint_with(&merged, id, "electron").as_deref(),
+                expected.as_str(),
+                "hint for {id}"
+            );
+        }
+    }
+
+    #[test]
+    fn bind_stays_within_declared_leg_and_context() {
+        // Overrides can never move an action: legs/context are
+        // immutable, so a herdr-ui-only action bound by the user still
+        // cannot dispatch on electron.
+        let (ops, warnings) = parse_overrides(
+            r#"{"version":1,"bindings":[
+                {"action":"app.right_panel","op":"bind","trigger":{"key":"F2"}}
+            ]}"#,
+        );
+        assert!(warnings.is_empty());
+        let (merged, _) = merge_overrides(&default_registry(), &ops);
+        assert!(match_keybind_with(
+            &merged,
+            "F2",
+            KeyMods::default(),
+            "global",
+            "electron"
+        )
+        .is_none());
+        assert_eq!(
+            match_keybind_with(&merged, "F2", KeyMods::default(), "global", "herdr-ui")
+                .map(|m| m.action_id)
+                .as_deref(),
+            Some("app.right_panel")
+        );
+    }
+
+    #[test]
+    fn merge_does_not_mutate_the_base_registry() {
+        let base = default_registry();
+        let before = format!("{:?}", base.actions);
+        let (ops, _) = parse_overrides(
+            r#"{"version":1,"bindings":[
+                {"action":"app.palette","op":"unbind","trigger":{"key":"k","mods":{"ctrlOrMeta":true}}}
+            ]}"#,
+        );
+        let _ = merge_overrides(&base, &ops);
+        assert_eq!(format!("{:?}", base.actions), before);
+        // Defaults still dispatch the original chord.
+        assert!(matches_action(
+            "app.palette",
+            "k",
+            if is_mac() {
+                mods(true, false, false, false)
+            } else {
+                mods(false, true, false, false)
+            },
+            "global",
+            "electron"
+        ));
+    }
+
+    #[test]
+    fn parse_failures_fall_back_to_defaults() {
+        let (ops, warnings) = parse_overrides("{not json");
+        assert!(ops.is_empty());
+        assert_eq!(
+            warnings,
+            vec!["keybinds.json: invalid JSON — using default bindings"]
+        );
+        let (ops, warnings) = parse_overrides(r#"{"version":2,"bindings":[]}"#);
+        assert!(ops.is_empty());
+        assert_eq!(
+            warnings,
+            vec!["keybinds.json: unsupported version 2 — using default bindings"]
+        );
+        let (ops, warnings) = parse_overrides(r#"{"version":1}"#);
+        assert!(ops.is_empty());
+        assert_eq!(
+            warnings,
+            vec!["keybinds.json: missing bindings array — using default bindings"]
+        );
     }
 }

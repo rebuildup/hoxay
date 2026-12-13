@@ -1,0 +1,64 @@
+{
+  "comment": "Differential fixture for user keybind overrides (#1279). `patch` is a <config_dir>/keybinds.json document; `expect` pins the merged-registry behavior both implementations must produce: src/lib/keybinds.test.ts (TS) and crates/keybinds/src/lib.rs tests (Rust). `matches` entries resolve key+mods+context+leg against the effective registry; `action: null` asserts no match. Match `mods` are the raw modifier vector — a trigger's `mod` flag is satisfied by meta on macOS and ctrl elsewhere, so cases that must hold on both platforms either use explicit mods or set both meta and ctrl. `hints` asserts the platform-resolved chord of each action's first active binding on the electron leg (null = no hint). Warning strings must be byte-identical across both sides.",
+  "patch": {
+    "version": 1,
+    "bindings": [
+      {
+        "action": "app.palette",
+        "op": "unbind",
+        "trigger": { "key": "K", "mods": { "ctrlOrMeta": true } }
+      },
+      {
+        "action": "app.help",
+        "op": "bind",
+        "trigger": { "key": "F1" },
+        "hint": { "mac": "F1", "other": "F1" }
+      },
+      {
+        "action": "app.sidebar",
+        "op": "bind",
+        "trigger": { "key": "b", "mods": { "ctrl": true, "alt": true } }
+      },
+      {
+        "action": "pane.find",
+        "op": "bind",
+        "trigger": { "key": "g", "mods": { "mod": true } }
+      },
+      {
+        "action": "no.such.action",
+        "op": "bind",
+        "trigger": { "key": "x" }
+      },
+      {
+        "action": "app.help",
+        "op": "explode",
+        "trigger": { "key": "y" }
+      },
+      {
+        "action": "app.help",
+        "op": "bind",
+        "trigger": { "key": "z", "mods": { "hyper": true } }
+      }
+    ]
+  },
+  "expect": {
+    "warnings": [
+      "keybinds.json: bindings[5] is invalid — skipped",
+      "keybinds.json: bindings[6] is invalid — skipped",
+      "keybinds.json: bindings[4] unknown action \"no.such.action\" — skipped"
+    ],
+    "matches": [
+      { "key": "F1", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": false }, "context": "global", "leg": "electron", "action": "app.help" },
+      { "key": "k", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false }, "context": "global", "leg": "electron", "action": null },
+      { "key": "k", "mods": { "meta": false, "ctrl": true, "alt": false, "shift": false }, "context": "global", "leg": "electron", "action": null },
+      { "key": "b", "mods": { "meta": false, "ctrl": true, "alt": true, "shift": false }, "context": "global", "leg": "electron", "action": "app.sidebar" },
+      { "key": "g", "mods": { "meta": true, "ctrl": true, "alt": false, "shift": false }, "context": "pane", "leg": "electron", "action": "pane.find" },
+      { "key": "g", "mods": { "meta": true, "ctrl": true, "alt": false, "shift": false }, "context": "global", "leg": "electron", "action": null },
+      { "key": "F1", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": false }, "context": "global", "leg": "herdr-ui", "action": "app.help" }
+    ],
+    "hints": {
+      "app.help": "F1",
+      "app.palette": null
+    }
+  }
+}

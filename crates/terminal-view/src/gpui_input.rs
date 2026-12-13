@@ -114,7 +114,7 @@ pub fn key_input(keystroke: &Keystroke, is_held: bool, is_composing: bool) -> Ke
 /// layer owns the find bar UI.
 pub fn is_find_chord(keystroke: &Keystroke) -> bool {
     let m = &keystroke.modifiers;
-    keybinds::matches_action(
+    keybinds::effective_matches_action(
         "pane.find",
         &dom_key(keystroke),
         keybinds::KeyMods {

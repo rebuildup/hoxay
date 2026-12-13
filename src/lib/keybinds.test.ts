@@ -10,12 +10,18 @@ import { afterEach, describe, expect, test } from "bun:test";
  * keeps unreachable chords out of the help list.
  */
 import {
+  applyKeybindOverrides,
+  configureKeybinds,
   helpRows,
   keybindActions,
   keybindHint,
   matchKeybind,
+  parseKeybindOverrides,
   KEYBIND_GROUPS,
+  type KeybindContext,
+  type KeybindLeg,
 } from "./keybinds.ts";
+import fixtureJson from "../../shared/keybinds-overrides.fixture.json";
 
 const originalPlatform = navigator.platform;
 
@@ -36,7 +42,10 @@ function keyEvent(
   } as KeyboardEvent;
 }
 
-afterEach(() => setPlatform(originalPlatform));
+afterEach(() => {
+  setPlatform(originalPlatform);
+  configureKeybinds(null);
+});
 
 describe("matchKeybind — macOS", () => {
   test("global chords resolve to their actions", () => {
@@ -210,5 +219,147 @@ describe("registry integrity", () => {
         expect(keybindHint(binding).length).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+/*
+ * User keybind overrides (#1279, docs/design/keybind-overrides.md).
+ * `shared/keybinds-overrides.fixture.json` is the differential
+ * contract: the Rust port in crates/keybinds asserts the same patch
+ * produces the same warnings, matches and hints, so merge semantics
+ * cannot drift between legs.
+ */
+interface FixtureMatch {
+  key: string;
+  mods: { meta: boolean; ctrl: boolean; alt: boolean; shift: boolean };
+  context: string;
+  leg: string;
+  action: string | null;
+}
+
+const fixture = fixtureJson as unknown as {
+  patch: unknown;
+  expect: {
+    warnings: string[];
+    matches: FixtureMatch[];
+    hints: Record<string, string | null>;
+  };
+};
+
+describe("user keybind overrides (#1279)", () => {
+  test("fixture patch produces the pinned warnings, matches and hints", () => {
+    const warnings = configureKeybinds(JSON.stringify(fixture.patch));
+    expect(warnings).toEqual(fixture.expect.warnings);
+    for (const m of fixture.expect.matches) {
+      const got = matchKeybind(
+        keyEvent(m.key, m.mods),
+        m.context as KeybindContext,
+        m.leg as KeybindLeg,
+      );
+      expect(got?.action.id ?? null).toBe(m.action);
+    }
+    const isMac = /mac/i.test(navigator.platform);
+    for (const [id, expected] of Object.entries(fixture.expect.hints)) {
+      const action = keybindActions("electron").find((a) => a.id === id);
+      const binding = action?.bindings.find((b) => b.status === "active");
+      const hint = binding?.hint;
+      const resolved = hint ? (isMac ? hint.mac : hint.other) || null : null;
+      expect(resolved).toBe(expected);
+    }
+  });
+
+  test("bind steals the trigger from other actions and wins within the action", () => {
+    const actions = keybindActions("electron");
+    const paletteBefore = actions.find((a) => a.id === "app.palette");
+    const { actions: merged, warnings } = applyKeybindOverrides(actions as never, [
+      {
+        action: "app.help",
+        op: "bind",
+        trigger: { key: "k", mods: { ctrlOrMeta: true } },
+      },
+    ]);
+    expect(warnings).toEqual([]);
+    // The palette's only binding lost its trigger and was dropped.
+    const palette = merged.find((a) => a.id === "app.palette");
+    expect(palette?.bindings ?? []).toEqual([]);
+    expect(paletteBefore?.bindings.length).toBe(1);
+    // help gained a prepended binding carrying the inherited hint.
+    const help = merged.find((a) => a.id === "app.help");
+    expect(help?.bindings[0]?.triggers[0]?.key).toBe("k");
+    expect(help?.bindings[0]?.hint).toEqual({ mac: "⌘/", other: "Ctrl+/" });
+  });
+
+  test("unbind removes only the matching trigger and drops emptied bindings", () => {
+    const { actions: merged } = applyKeybindOverrides(keybindActions("electron") as never, [
+      {
+        action: "pane.find",
+        op: "unbind",
+        trigger: { key: "f", mods: { meta: true, ctrl: false, alt: false } },
+      },
+    ]);
+    const find = merged.find((a) => a.id === "pane.find");
+    // The ctrl+shift trigger survives; the binding keeps its hint.
+    expect(find?.bindings).toHaveLength(1);
+    expect(find?.bindings[0]?.triggers).toHaveLength(1);
+    expect(find?.bindings[0]?.triggers[0]?.mods?.ctrl).toBe(true);
+    expect(find?.bindings[0]?.hint?.mac).toBe("⌘F");
+  });
+
+  test("explicit hint overrides the inherited one", () => {
+    const { actions: merged } = applyKeybindOverrides(keybindActions("electron") as never, [
+      {
+        action: "app.help",
+        op: "bind",
+        trigger: { key: "F1" },
+        hint: { mac: "F1!", other: "F1!" },
+      },
+    ]);
+    expect(merged.find((a) => a.id === "app.help")?.bindings[0]?.hint).toEqual({
+      mac: "F1!",
+      other: "F1!",
+    });
+  });
+
+  test("parse failures fall back to defaults; bad rows are skipped", () => {
+    expect(configureKeybinds("{not json")).toEqual([
+      "keybinds.json: invalid JSON — using default bindings",
+    ]);
+    setPlatform("MacIntel");
+    expect(matchKeybind(keyEvent("k", { meta: true }), "global")?.action.id).toBe("app.palette");
+
+    expect(configureKeybinds(JSON.stringify({ version: 2, bindings: [] }))).toEqual([
+      "keybinds.json: unsupported version 2 — using default bindings",
+    ]);
+    expect(configureKeybinds(null)).toEqual([]);
+
+    const parsed = parseKeybindOverrides(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          { action: "app.help", op: "bind", trigger: { key: "F1" } },
+          { action: "app.help", op: "bind" },
+          "junk",
+          { action: "app.help", op: "bind", trigger: { key: "F2", os: "linux" } },
+          { action: "app.help", op: "bind", trigger: { key: "F3", mods: { hyper: true } } },
+          { action: "app.help", op: "bind", trigger: { key: "" } },
+        ],
+      }),
+    );
+    expect(parsed.ops).toHaveLength(1);
+    expect(parsed.warnings).toEqual([
+      "keybinds.json: bindings[1] is invalid — skipped",
+      "keybinds.json: bindings[2] is invalid — skipped",
+      "keybinds.json: bindings[3] is invalid — skipped",
+      "keybinds.json: bindings[4] is invalid — skipped",
+      "keybinds.json: bindings[5] is invalid — skipped",
+    ]);
+  });
+
+  test("applyKeybindOverrides does not mutate the input registry", () => {
+    const before = JSON.stringify(keybindActions("electron"));
+    applyKeybindOverrides(keybindActions("electron") as never, [
+      { action: "app.palette", op: "unbind", trigger: { key: "k", mods: { ctrlOrMeta: true } } },
+    ]);
+    expect(JSON.stringify(keybindActions("electron"))).toBe(before);
   });
 });

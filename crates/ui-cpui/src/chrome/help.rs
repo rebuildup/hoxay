@@ -34,7 +34,7 @@ pub fn entry_matches(entry: &HelpEntry, query: &str) -> bool {
 /// Grouped, filtered entries in registry group order (empty groups
 /// dropped). The tuple's first element is the group's display label.
 pub fn help_groups(query: &str) -> Vec<(String, Vec<HelpEntry>)> {
-    let rows = keybinds::help_rows("ui-cpui", query);
+    let rows = keybinds::effective_help_rows("ui-cpui", query);
     keybinds::groups()
         .iter()
         .map(|(_, label)| {

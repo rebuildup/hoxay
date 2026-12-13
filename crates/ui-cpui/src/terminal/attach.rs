@@ -622,6 +622,14 @@ impl TerminalAttach {
                 };
                 let _ = self.surface.scroll_by(delta);
             }
+            HostAction::ScrollViewportRequest { rows } => {
+                // Keyboard scroll chord (issue #1255): `pane.scroll` is
+                // the authoritative viewport op on both writable and
+                // observe panes — scrolling history is viewing, never
+                // operating intent, so no promotion (same contract as
+                // the Electron `scrollViewportTo` path).
+                self.channel.scroll_to(rows);
+            }
             HostAction::SelectionChange { .. } | HostAction::Scroll { .. } => {
                 // No host handler on the GPUI leg either — dropped.
             }

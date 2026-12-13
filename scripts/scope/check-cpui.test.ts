@@ -368,6 +368,48 @@ describe("CPUI freeze scope", () => {
       expect(errors).toEqual([]);
       expect(next.scopeApprovals).toHaveLength(1);
     });
+    test("unowned legacy approval is not converted to candidate-owned on identical install", () => {
+      // #1144 2026-12-13 review counterexample: an unowned record has an
+      // independent legacy review basis. Installing identical reviewed
+      // content must not stamp this candidate's provenance onto it —
+      // otherwise the candidate's later revoke deletes an approval the
+      // legacy review still justifies.
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk)];
+      const { state: next, errors } = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.scopeApprovals).toHaveLength(1);
+      expect(next.scopeApprovals[0]!.provenance).toBeUndefined();
+      expect(next.scopeApprovals[0]!.uses).toBeUndefined();
+      // install -> revoke order: the candidate's revoke cannot consume
+      // the unowned approval.
+      const { state: revoked } = revokeInstallations(next, { head: headB });
+      expect(revoked.scopeApprovals).toHaveLength(1);
+      expect(revoked.scopeApprovals[0]!.provenance).toBeUndefined();
+    });
+    test("unowned duplicate wins over an owned record for the same key", () => {
+      // Reverse order: state already holds both an unowned legacy
+      // record and a candidate-owned record for identical content.
+      // The merged record must stay unowned so the legacy review basis
+      // survives every candidate revoke.
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk, prov(headA)), mkApproval(layoutHunk)];
+      const { state: next, errors } = mergeInstallations(s, batch([]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.scopeApprovals).toHaveLength(1);
+      expect(next.scopeApprovals[0]!.provenance).toBeUndefined();
+      expect(next.scopeApprovals[0]!.uses).toBeUndefined();
+      const { state: revoked } = revokeInstallations(next, { head: headA });
+      expect(revoked.scopeApprovals).toHaveLength(1);
+    });
+    test("differing content against an unowned record still fails closed", () => {
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk)];
+      const conflicting = { ...mkApproval(layoutHunk), category: "foundation" as const };
+      const { state: next, errors } = mergeInstallations(s, batch([conflicting]), prov(headB));
+      expect(errors.join()).toContain("INSTALL_CONFLICT");
+      expect(next.scopeApprovals[0]!.provenance).toBeUndefined();
+    });
     test("provenance shape is validated", () => {
       const s = contract();
       s.scopeApprovals = [mkApproval(layoutHunk, { base: "x", head: headA, mergeBase: "2".repeat(40) })];
