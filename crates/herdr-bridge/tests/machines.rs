@@ -9,6 +9,7 @@ use herdr_bridge::machines::{
     tail_chars, EnvGet, MachineInfo, MachineKind, MachineStatus, SshFailureKind,
 };
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Isolated fake HOME so `state_dir` resolves under a temp dir and the
 /// user's real `~/.local/state/herdr` is never touched (AGENTS.md §3).
@@ -16,15 +17,17 @@ struct TempHome(PathBuf);
 
 impl TempHome {
     fn new() -> Self {
+        static NEXT_HOME: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "herdr-bridge-machines-test-{}-{}",
+            "herdr-bridge-machines-test-{}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
-                .as_nanos()
+                .as_nanos(),
+            NEXT_HOME.fetch_add(1, Ordering::Relaxed)
         ));
-        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir(&dir).unwrap();
         Self(dir)
     }
 
