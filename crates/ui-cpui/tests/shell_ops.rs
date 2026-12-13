@@ -21,7 +21,7 @@
 
 use cpui::{App, Context, Frame, Offscreen, Rect, Ui};
 use protocol_codec::{
-    PaneInfo, PaneLayoutPane, PaneLayoutRect, PaneLayoutSnapshot, SessionSnapshot, TabInfo,
+    AgentInfo, PaneInfo, PaneLayoutPane, PaneLayoutRect, PaneLayoutSnapshot, SessionSnapshot, TabInfo,
     WorkspaceInfo,
 };
 use ui_cpui::bridge_host::BridgeHost;
@@ -605,5 +605,47 @@ fn window_resize_narrow_sheet_transition() {
     assert!(
         (sum3 as i64 - probe_sum as i64).abs() <= 30,
         "header did not restore after regrow ({probe_sum} -> {sum3})"
+    );
+}
+
+/// The collapsed shelves reserve header space only. Attention's agent row
+/// must fit between its header and the next row, even with several shelves.
+#[test]
+fn attention_row_stays_above_the_next_shelf() {
+    let mut rig = ShellRig::new();
+    let snapshot = rig.app.bridge.snapshots.get_mut("local").expect("fixture");
+    snapshot.agents = Some(
+        ["blocked", "done", "working", "idle"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, status)| AgentInfo {
+                agent: Some("claude".into()),
+                name: Some(format!("{status}-agent")),
+                pane_id: Some(format!("agent-pane-{i}")),
+                workspace_id: Some("w1".into()),
+                tab_id: Some("t1".into()),
+                agent_status: Some(status.into()),
+                ..Default::default()
+            })
+            .collect(),
+    );
+    rig.pump(8);
+    let tree = rig.ctx.accessibility();
+    let bounds = |prefix: &str| {
+        tree.nodes
+            .iter()
+            .find_map(|(_, node)| {
+                node.label()
+                    .filter(|label| label.starts_with(prefix))
+                    .and_then(|_| node.bounds())
+            })
+            .unwrap_or_else(|| panic!("missing layout bounds for {prefix}"))
+    };
+    let heading = bounds("Attention, 1");
+    let blocked = bounds("blocked-agent");
+    let done = bounds("Done, 1");
+    assert!(
+        blocked.y0 >= heading.y1 && blocked.y1 <= done.y0,
+        "blocked row must fit before the next header: {blocked:?}, {done:?}"
     );
 }

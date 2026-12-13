@@ -91,7 +91,8 @@ const CONTROL_RADIUS: f32 = 8.0;
 const TOPBAR_H: f32 = 52.0;
 const TITLEBAR_CONTROL_SIZE: f32 = 28.0;
 const TITLEBAR_CONTROL_GAP: f32 = 12.0;
-const AGENT_ROW_H: f32 = 45.75;
+// Two text lines at their rendered line heights, plus vertical row padding.
+const AGENT_ROW_H: f32 = 50.0;
 const SHELF_HEADER_H: f32 = 32.0;
 const SHOW_MORE_H: f32 = 36.0;
 const SEARCH_BLOCK_H: f32 = 50.0; // p-2 group (32+16) + hairline
@@ -697,7 +698,8 @@ fn body(
     let (win_w, win_h) = ui.window_size();
     let _ = win_w;
     let body_h = (win_h - TOPBAR_H - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
-    let dock_h = agents_dock_height(&model, view, body_h);
+    let shelves = dock_shelves(&model, view);
+    let dock_h = agents_dock_height(&shelves, body_h);
     let list_h = (body_h - dock_h).max(0.0);
 
     ui.column().w_fill().h_fill().children(|ui| {
@@ -976,7 +978,7 @@ fn body(
         // Hover-card state is per-frame: the hovered `agent_row`
         // re-sets it below; no row hovered → card hides.
         view.hover_card = None;
-        agents_dock(ui, view, bridge, router, machine, &model, dock_h);
+        agents_dock(ui, view, bridge, router, machine, &model, &shelves, dock_h);
     });
 }
 
@@ -1584,14 +1586,6 @@ struct AgentModel<'a> {
     organize: Map<String, Value>,
 }
 
-impl AgentModel<'_> {
-    fn is_empty(&self) -> bool {
-        AGENT_SECTIONS
-            .iter()
-            .all(|s| section_list(&self.sections, *s).is_empty())
-    }
-}
-
 /// `collectAgentEntries` + `partitionAgents` + signature counts +
 /// `routeAgentKey`, mirroring `WorkspaceSidebarBody`. The organize map
 /// stays empty while the inbox plugin boundary is frozen — shelves
@@ -1650,40 +1644,59 @@ fn agent_model<'a>(
     }
 }
 
-/// Dock height: natural shelf heights capped at 45% of the body region
-/// (`max-h-[45%]` on the md+ dock).
-fn agents_dock_height(model: &AgentModel<'_>, view: &SidebarView, body_h: f32) -> f32 {
-    if model.is_empty() {
-        return 0.0;
+const DOCK_CHROME_H: f32 = 1.0 + 4.0 + CONTENT_INSET;
+
+struct DockShelf<'a> {
+    section: AgentSection,
+    count: usize,
+    expanded: bool,
+    visible: Vec<&'a AgentListEntry<'a>>,
+    hidden: usize,
+}
+
+impl DockShelf<'_> {
+    fn rows_height(&self) -> f32 {
+        self.visible.len() as f32 * AGENT_ROW_H + if self.hidden > 0 { SHOW_MORE_H } else { 0.0 }
     }
-    let mut natural = 0.0f32;
-    for section in AGENT_SECTIONS {
-        let list = section_list(&model.sections, section);
-        if list.is_empty() {
-            continue;
-        }
-        let key = section_key(section);
-        let expanded = view.shelves.get(key).copied().unwrap_or(true);
-        let capped = !agent_shelf_uncapped(section);
-        let limit = if capped {
-            Some(
+}
+
+fn dock_shelves<'a>(model: &'a AgentModel<'a>, view: &SidebarView) -> Vec<DockShelf<'a>> {
+    AGENT_SECTIONS
+        .into_iter()
+        .filter_map(|section| {
+            let list = section_list(&model.sections, section);
+            if list.is_empty() {
+                return None;
+            }
+            let key = section_key(section);
+            let expanded = view.shelves.get(key).copied().unwrap_or(true);
+            let limit = (!agent_shelf_uncapped(section)).then(|| {
                 view.shelf_limits
                     .get(key)
                     .copied()
-                    .unwrap_or_else(|| agent_shelf_initial_limit(section)),
-            )
-        } else {
-            None
-        };
-        let (visible, hidden) = shelf_rows(list, expanded, limit, model.route_agent_key.as_deref());
-        natural += SHELF_HEADER_H
-            + visible.len() as f32 * AGENT_ROW_H
-            + if expanded && hidden > 0 {
-                SHOW_MORE_H
-            } else {
-                0.0
-            };
+                    .unwrap_or_else(|| agent_shelf_initial_limit(section))
+            });
+            let (visible, hidden) =
+                shelf_rows(list, expanded, limit, model.route_agent_key.as_deref());
+            Some(DockShelf {
+                section,
+                count: list.len(),
+                expanded,
+                visible,
+                hidden,
+            })
+        })
+        .collect()
+}
+
+/// The dock retains every header and divides the capped space among lists.
+fn agents_dock_height(shelves: &[DockShelf<'_>], body_h: f32) -> f32 {
+    if shelves.is_empty() {
+        return 0.0;
     }
+    let natural = DOCK_CHROME_H
+        + shelves.len() as f32 * SHELF_HEADER_H
+        + shelves.iter().map(DockShelf::rows_height).sum::<f32>();
     natural.min(body_h * DOCK_MAX_FRAC)
 }
 
@@ -1697,21 +1710,20 @@ fn agents_dock(
     router: &mut Router,
     machine: &str,
     model: &AgentModel<'_>,
+    shelves: &[DockShelf<'_>],
     dock_h: f32,
 ) {
-    if dock_h <= 0.0 || model.is_empty() {
+    if dock_h <= 0.0 || shelves.is_empty() {
         return;
     }
     let t = view.cx.tokens;
-    // Sections with at least one member, in canonical shelf order.
-    let present: Vec<AgentSection> = AGENT_SECTIONS
-        .iter()
-        .copied()
-        .filter(|s| !section_list(&model.sections, *s).is_empty())
-        .collect();
-    let n = present.len() as f32;
-    let header_total = n * SHELF_HEADER_H;
-    let shelf_h = ((dock_h - header_total) / n).max(0.0);
+    let natural_rows = shelves.iter().map(DockShelf::rows_height).sum::<f32>();
+    let row_budget = (dock_h - DOCK_CHROME_H - shelves.len() as f32 * SHELF_HEADER_H).max(0.0);
+    let scale = if natural_rows > 0.0 {
+        (row_budget / natural_rows).min(1.0)
+    } else {
+        0.0
+    };
 
     ui.column().w_fill().h(dock_h).children(|ui| {
         ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
@@ -1722,8 +1734,17 @@ fn agents_dock(
             .pt(4.0)
             .pb(CONTENT_INSET)
             .children(|ui| {
-                for section in &present {
-                    shelf(ui, view, bridge, router, machine, model, *section, shelf_h);
+                for item in shelves {
+                    shelf(
+                        ui,
+                        view,
+                        bridge,
+                        router,
+                        machine,
+                        model,
+                        item,
+                        item.rows_height() * scale,
+                    );
                 }
             });
     });
@@ -1738,28 +1759,21 @@ fn shelf(
     router: &mut Router,
     machine: &str,
     model: &AgentModel<'_>,
-    section: AgentSection,
-    shelf_h: f32,
+    item: &DockShelf<'_>,
+    rows_h: f32,
 ) {
     let t = view.cx.tokens;
+    let DockShelf {
+        section,
+        count,
+        expanded,
+        visible,
+        hidden,
+    } = item;
+    let (section, expanded, hidden) = (*section, *expanded, *hidden);
     let key = section_key(section).to_string();
-    let list = section_list(&model.sections, section);
-    let count = list.len();
-    let expanded = view.shelves.get(&key).copied().unwrap_or(true);
-    let capped = !agent_shelf_uncapped(section);
-    let limit = if capped {
-        Some(
-            view.shelf_limits
-                .get(&key)
-                .copied()
-                .unwrap_or_else(|| agent_shelf_initial_limit(section)),
-        )
-    } else {
-        None
-    };
-    let (visible, hidden) = shelf_rows(list, expanded, limit, model.route_agent_key.as_deref());
 
-    ui.column().w_fill().h(shelf_h).children(|ui| {
+    ui.column().w_fill().h(SHELF_HEADER_H + rows_h).children(|ui| {
         let header_label = format!("{}, {}", section_label(section), count);
         let (_, header) = aria_el(ui, Role::Button, &header_label)
             .w_fill()
@@ -1798,12 +1812,12 @@ fn shelf(
             view.shelves.insert(key.clone(), next);
             view.shelves_dirty = true;
         }
-        if expanded && !visible.is_empty() {
+        if rows_h > 0.0 && !visible.is_empty() {
             let list_label = format!("{} agents", section_label(section));
             surface(ui, Role::List, &list_label, true, false, |ui| {
                 ui.scroll()
                     .w_fill()
-                    .h((shelf_h - SHELF_HEADER_H).max(0.0))
+                    .h(rows_h)
                     .children(|ui| {
                         for &entry in visible.iter() {
                             agent_row(ui, view, bridge, router, machine, model, entry, section);
