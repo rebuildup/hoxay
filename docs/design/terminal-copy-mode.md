@@ -23,6 +23,13 @@ ledger.
   coordinates identical to the TS leg). Tests: the `scrollback_mode::tests`
   module in the same file mirror the TS contract cases. Engine cell
   provider: `GhosttySession::text_rows` in `crates/terminal-core`.
+  Host wiring: `SurfaceCore::enter/exit_scrollback_mode` +
+  `scrollback_key`/`scrollback_frame`/`scrollback_snapshot`;
+  `ScrollbackOverlay` paint + cursor suppression in
+  `crates/terminal-render`. Single-owner handoff: ui-cpui exits sibling
+  mounts on entry; herdr-ui shares a `ScrollbackOwner`
+  (`WeakEntity` registry) across `TerminalView`s — covered by
+  `tests/pane/terminal.rs::scrollback_mode_single_owner_handoff`.
 - Known editor-local approximations (both legs, recorded not hidden):
   search-prompt editing covers printable chars + Backspace/Delete/
   arrows/Home/End — no kill-ring, IME composition, or paste; the prompt
@@ -173,8 +180,9 @@ reconciles on every key AND on every non-key output/wheel/resize frame
 
 - Fingerprint inputs: scrollback depth, total kept rows, cols, rows,
   alt-screen flag — plus canonical `textOf` over the full mutable screen
-  region and sampled scrollback windows (first/last rows + stride
-  windows). Scrollback rows are append-only/immutable once written, and
+  region and sampled scrollback windows (32-row windows strided at
+  `scrollback/8` anchored at the oldest retained row). Scrollback rows
+  are append-only/immutable once written, and
   every mutation path (new output, top-prune at cap, `\x1b[3J` clear,
   RIS reset, alt-screen switch, reflow, reconnect) either changes a
   header field, rewrites the screen region, or lands inside a sampled
