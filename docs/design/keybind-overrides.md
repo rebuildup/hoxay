@@ -99,14 +99,18 @@ schema の部分集合を再利用し、新しい DSL は導入しない:
    (#1360 review — 旧 binding 単位の共有 map は macos 向け unbind が
    全 platform の chord を殺す欠陥があった)。
 2. `bind`: `action` の bindings 先頭に trigger を追加。奪取範囲は
-   **対象 action と dispatch context が同じで leg が 1 つ以上重なる
-   action に限定**される(#1360 review — app/global の chord が
-   settings context や leg 非交差の action の trigger を剥がしては
-   いけない)。範囲内では同一 trigger(identity = key+os+6 mod flags)
-   と、keyless trigger の `(os+mods shell, keyArgs key)` ペアを全て
-   除去してから prepend するため、user bind は既定・先行 op に常に
-   勝つ(Ghostty の「明示 bind が既定を上書き」に相当)。keyArgs action
-   への bind は §3.1 の型付き契約に従う。
+   **対象 action と dispatch context が同じで、かつ victim の全 leg が
+   対象の leg に含まれる action に限定**される(#1360/#1279 review —
+   app/global の chord が settings context や leg 非交差の action の
+   trigger を剥がしてはならず、leg が部分的にしか重ならない victim
+   (例: herdr-ui 専用 action が全 leg action の chord を bind)の
+   trigger を対象の届かない leg で消してもいけない)。範囲内では同一
+   trigger(identity = key+os+6 mod flags)と、keyless trigger の
+   `(os+mods shell, keyArgs key)` ペアを全て除去してから prepend する
+   ため、user bind は既定・先行 op に常に勝つ(Ghostty の「明示 bind
+   が既定を上書き」に相当)。leg 部分重複の victim は trigger を保持し、
+   共有 leg 上の優先順位は §3.2-3 の resolver が決着する。keyArgs
+   action への bind は §3.1 の型付き契約に従う。
 3. dispatch 優先順位 (#1360): 構造的 steal が拾えない**意味的重複**
    (例: user の修飾非固定 trigger と既定の修飾固定 trigger)は、
    resolver が `origin: "user"` binding を全ての既定より優先し、
