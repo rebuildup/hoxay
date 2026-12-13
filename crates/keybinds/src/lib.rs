@@ -1224,12 +1224,19 @@ mod tests {
                 alt: mods_json["alt"].as_bool().unwrap(),
                 shift: mods_json["shift"].as_bool().unwrap(),
             };
-            let got = match_keybind_with(
+            // `os` pins the platform for os-gated triggers so the
+            // fixture is deterministic on every host; absent `os`
+            // resolves like production.
+            let os = m["os"].as_str().map(str::to_string).unwrap_or_else(|| {
+                if is_mac() { "macos" } else { "other" }.to_string()
+            });
+            let got = match_keybind_os(
                 &merged,
                 m["key"].as_str().unwrap(),
                 mods,
                 m["context"].as_str().unwrap(),
                 m["leg"].as_str().unwrap(),
+                &os,
             );
             assert_eq!(
                 got.as_ref().map(|m| m.action_id.as_str()),

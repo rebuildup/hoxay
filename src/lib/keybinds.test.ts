@@ -16,6 +16,7 @@ import {
   keybindActions,
   keybindHint,
   matchKeybind,
+  matchKeybindStroke,
   parseKeybindOverrides,
   KEYBIND_GROUPS,
   type KeybindContext,
@@ -226,6 +227,7 @@ interface FixtureMatch {
   action: string | null;
   arg?: string;
   send?: string;
+  os?: "macos" | "other";
 }
 
 const fixture = fixtureJson as unknown as {
@@ -243,10 +245,12 @@ describe("user keybind overrides (#1279)", () => {
     const warnings = configureKeybinds(JSON.stringify(fixture.patch));
     expect(warnings).toEqual(fixture.expect.warnings);
     for (const m of fixture.expect.matches) {
-      const got = matchKeybind(
-        keyEvent(m.key, m.mods),
+      const got = matchKeybindStroke(
+        m.key,
+        m.mods,
         m.context as KeybindContext,
         m.leg as KeybindLeg,
+        m.os,
       );
       expect(got?.action.id ?? null).toBe(m.action);
       if (m.arg !== undefined) expect(got?.arg ?? null).toBe(m.arg);
