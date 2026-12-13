@@ -39,9 +39,13 @@
 //! `live_terminal_repaint_profile` test with the same isolated session
 //! admission and `--release -- --ignored`. Its report describes the
 //! offscreen driver and is separate from native-window measurements.
+//!
+//! The ignored `live_terminal_process_recovery` test kills one offscreen
+//! product process and starts a second against the same isolated herdr
+//! fixture and client profile.
 
-use std::path::PathBuf;
-use std::process::Command;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
 use cpui::{Context, Key, KeyCode, Mods, Offscreen, Shortcut};
@@ -453,6 +457,189 @@ fn repaint_percentiles(samples: &mut [f64]) -> Value {
     samples.sort_by(f64::total_cmp);
     let percentile = |percent: usize| samples[(samples.len() * percent).div_ceil(100) - 1];
     json!({ "p50": percentile(50), "p95": percentile(95), "p99": percentile(99) })
+}
+
+/* -------------------------- process recovery -------------------------- */
+
+const RECOVERY_PANE_ENV: &str = "HERDR_UI_RECOVERY_CHILD_PANE";
+const RECOVERY_READY_ENV: &str = "HERDR_UI_RECOVERY_CHILD_READY";
+const RECOVERY_AFTER_ENV: &str = "HERDR_UI_RECOVERY_CHILD_AFTER";
+const BEFORE_EXIT: &str = "HX_RECOVERY_BEFORE_EXIT";
+const BETWEEN_CLIENTS: &str = "HX_RECOVERY_BETWEEN_CLIENTS";
+const AFTER_REATTACH: &str = "HX_RECOVERY_AFTER_REATTACH";
+
+#[test]
+#[ignore = "requires a disposable live herdr fixture and separate product processes"]
+fn live_terminal_process_recovery() {
+    if let Ok(pane) = std::env::var(RECOVERY_PANE_ENV) {
+        run_recovery_client(&pane);
+        return;
+    }
+    let env = live_env().expect("set HERDR_UI_LIVE_SESSION to a running isolated fixture");
+    let created = herdr_json(&env, &["workspace", "create", "--label", "cpui-process-recovery"]);
+    let workspace = created["result"]["workspace"]["workspace_id"].as_str().expect("workspace");
+    let pane = created["result"]["root_pane"]["pane_id"].as_str().expect("pane");
+    assert_eq!(snapshot(&env)["focused_workspace_id"].as_str(), Some(workspace));
+    let shell_pid = |env: &LiveEnv| {
+        let info = herdr_json(env, &["pane", "process-info", "--pane", pane]);
+        let process = info["result"].get("process_info").unwrap_or(&info["result"]);
+        assert_eq!(process["pane_id"].as_str(), Some(pane));
+        process["shell_pid"].as_u64().filter(|pid| *pid > 0).expect("fixture shell PID")
+    };
+    let send_marker = |text: &str| {
+        let result = herdr_command(&env, &["pane", "run", pane, &format!("echo {text}")]);
+        assert!(result.status.success(), "fixture marker command failed");
+    };
+    let contains_line = |text: &str| pane_read(&env, pane, 30).lines().any(|line| line.trim() == text);
+
+    let original_pid = shell_pid(&env);
+    send_marker(BEFORE_EXIT);
+    let first_ready = env._base.join("first-client.json");
+    let mut first = RecoveryClient::spawn(pane, &first_ready, false);
+    let initial = first.wait_ready(&first_ready);
+    first.0.kill().expect("terminate first product process");
+    assert!(!first.0.wait().expect("reap first process").success());
+    assert_eq!(shell_pid(&env), original_pid);
+    assert!(contains_line(BEFORE_EXIT), "history survives first client exit");
+    send_marker(BETWEEN_CLIENTS);
+
+    let second_ready = env._base.join("second-client.json");
+    let mut second = RecoveryClient::spawn(pane, &second_ready, true);
+    let recovered = second.wait_ready(&second_ready);
+    second.expect_success();
+    assert_ne!(initial["client_pid"], recovered["client_pid"]);
+    assert_eq!(shell_pid(&env), original_pid);
+    for marker in [BEFORE_EXIT, BETWEEN_CLIENTS, AFTER_REATTACH] {
+        assert!(contains_line(marker), "server history missing {marker}");
+    }
+
+    let dir = evidence_dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    let report = json!({
+        "schema": "hoxay/cpui-offscreen-process-recovery-v1",
+        "commit": git_sha(),
+        "platform": std::env::consts::OS,
+        "workspace": workspace,
+        "pane": pane,
+        "shell_pid": original_pid,
+        "first_exit": "terminated",
+        "initial_client": initial,
+        "recovered_client": recovered,
+        "server_markers": [BEFORE_EXIT, BETWEEN_CLIENTS, AFTER_REATTACH],
+    });
+    let path = dir.join("terminal-process-recovery.json");
+    std::fs::write(&path, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+    eprintln!("process recovery: {}", path.display());
+    assert!(herdr_command(&env, &["workspace", "close", workspace]).status.success());
+}
+
+struct RecoveryClient(Child);
+
+impl RecoveryClient {
+    fn spawn(pane: &str, ready: &Path, after_restart: bool) -> Self {
+        Self(Command::new(std::env::current_exe().expect("offscreen test executable"))
+            .args(["--exact", "live_terminal_process_recovery", "--ignored", "--nocapture"])
+            .env(RECOVERY_PANE_ENV, pane)
+            .env(RECOVERY_READY_ENV, ready)
+            .env(RECOVERY_AFTER_ENV, if after_restart { "1" } else { "0" })
+            .spawn()
+            .expect("start isolated product worker"))
+    }
+
+    fn wait_ready(&mut self, path: &Path) -> Value {
+        let deadline = Instant::now() + Duration::from_secs(25);
+        loop {
+            if let Ok(bytes) = std::fs::read(path) {
+                if let Ok(value) = serde_json::from_slice(&bytes) {
+                    return value;
+                }
+            }
+            assert!(self.0.try_wait().expect("poll product worker").is_none(), "product worker exited before readiness");
+            assert!(Instant::now() < deadline, "product worker failed to become ready");
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+
+    fn expect_success(&mut self) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(status) = self.0.try_wait().expect("reap product worker") {
+                assert!(status.success(), "recovered product worker exited {status}");
+                return;
+            }
+            assert!(Instant::now() < deadline, "recovered product worker did not exit");
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+}
+
+impl Drop for RecoveryClient {
+    fn drop(&mut self) {
+        if self.0.try_wait().ok().flatten().is_none() {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+}
+
+fn run_recovery_client(pane: &str) {
+    let admission = herdr_bridge::live_guard::admit_live_session("HERDR_UI_LIVE_SESSION")
+        .expect("isolated recovery fixture admission")
+        .expect("isolated recovery fixture");
+    admission.pin_env();
+    let ready = PathBuf::from(std::env::var_os(RECOVERY_READY_ENV).expect("worker readiness path"));
+    let after_restart = std::env::var(RECOVERY_AFTER_ENV).as_deref() == Ok("1");
+    let mut rig = Rig::new();
+    let key = TerminalHost::pane_key("local", pane);
+    // Start at the default product route. The focused workspace arrives
+    // in herdr's snapshot and the client must mount it without a route hint.
+    assert!(rig.pump_until(15, "reattach and paint expected history", |rig| {
+        rig.probe(&key).is_some_and(|probe| {
+            probe.subscribed && probe.text_ops_painted > 0
+                && probe.visible_text.contains(BEFORE_EXIT)
+                && (!after_restart || probe.visible_text.contains(BETWEEN_CLIENTS))
+        })
+    }));
+    if after_restart {
+        let rect = rig.probe(&key).and_then(|probe| probe.rect).expect("reattached pane rect");
+        let point = (rect.x + rect.w / 2.0, rect.y + rect.h / 2.0);
+        rig.frame(Some(&|input| {
+            input.pointer = Some(point);
+            input.pressed = true;
+            input.down = true;
+        }));
+        rig.frame(Some(&|input| {
+            input.pointer = Some(point);
+            input.released = true;
+            input.down = false;
+        }));
+        assert!(rig.pump_until(4, "focus recovered pane", |rig| rig.probe(&key).is_some_and(|p| p.focused)));
+        rig.frame(Some(&|input| input.text.push_str(&format!("echo {AFTER_REATTACH}"))));
+        rig.frame(Some(&|input| {
+            input.keys.push(Key::Enter);
+            input.shortcuts.push(Shortcut { key: KeyCode::Named(Key::Enter), mods: Mods::default() });
+        }));
+        assert!(rig.pump_until(5, "echo input after reattach", |rig| {
+            rig.probe(&key).is_some_and(|p| p.visible_text.lines().any(|l| l.trim() == AFTER_REATTACH))
+        }));
+    }
+    let probe = rig.probe(&key).unwrap();
+    let report = json!({
+        "client_pid": std::process::id(),
+        "frames": rig.frames,
+        "paint_ops": probe.text_ops_painted,
+        "retained_history": probe.visible_text.contains(BEFORE_EXIT),
+        "output_between_clients": probe.visible_text.contains(BETWEEN_CLIENTS),
+        "input_after_reattach": probe.visible_text.lines().any(|line| line.trim() == AFTER_REATTACH),
+    });
+    std::fs::write(&ready, serde_json::to_vec(&report).unwrap()).unwrap();
+    if !after_restart {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while Instant::now() < deadline {
+            rig.frame(None);
+        }
+        panic!("first product process was not terminated by its test parent");
+    }
 }
 
 /* -------------------------------- test --------------------------------- */
