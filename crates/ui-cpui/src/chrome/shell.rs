@@ -638,22 +638,10 @@ impl ShellView {
         };
         let machine = self.effective_machine(bridge, &route).to_string();
         self.machine = machine.clone();
-        // ⌘B / Ctrl+B chord — `SidebarControl`'s shortcut (canonical
-        // `useSidebar` keydown). `Shortcut::command` maps to Cmd on
-        // macOS / Ctrl elsewhere; gated on no dialog/menu holding focus
-        // so typing in a rename/message input doesn't toggle.
-        {
-            let dialog_open = bridge.rename.borrow().is_some()
-                || bridge.message.borrow().is_some()
-                || bridge.copy_pane.borrow().is_some()
-                || bridge.copy_session.borrow().is_some()
-                || self.panel.cx.pane_menu.borrow().is_some()
-                || self.panel.cx.tab_menu.is_some()
-                || self.panel.cx.panel_add_menu.borrow().is_some();
-            if ui.shortcut_pressed(cpui::Shortcut::command('b')) && !dialog_open {
-                *self.sidebar_toggle_pending.borrow_mut() = true;
-            }
-        }
+        // The ⌘B chord is dispatched by the app-level registry path
+        // (`product.rs` → `sidebar_chord`, `shared/keybinds.json`
+        // `app.sidebar`); `sidebar_toggle_pending` below only carries
+        // the SidebarControl button click into `toggle_sidebar`.
         // Surface data pump — rpc_result correlation advances each
         // open surface's store before render reads it. Unclaimed
         // frames split by owner prefix: `wt-` feeds the worktree
@@ -1880,6 +1868,14 @@ fn pane_actions_menu(
                     false,
                     Some(rpc("pane.close", serde_json::json!({"pane_id":fid}))),
                 );
+                item(
+                    ui,
+                    Icon::Eraser,
+                    "Clear pane",
+                    focused.is_some(),
+                    true,
+                    Some(rpc("pane.clear", serde_json::json!({"pane_id":fid}))),
+                );
                 sep(ui);
                 item(
                     ui,
@@ -1927,6 +1923,20 @@ fn pane_actions_menu(
                     pane_ctx
                         .as_ref()
                         .map(|(pid, _, title)| rename("pane", pid.clone(), title.clone())),
+                );
+                // Edit scrollback (issue #1280) — `pane.edit_scrollback`
+                // opens $EDITOR on a scrollback snapshot as an overlay
+                // pane; the ⋯ menu's target is already the focused pane.
+                item(
+                    ui,
+                    Icon::ScrollText,
+                    "Edit scrollback",
+                    focused.is_some(),
+                    false,
+                    Some(rpc(
+                        "pane.edit_scrollback",
+                        serde_json::json!({"pane_id":fid}),
+                    )),
                 );
                 // Prompt agent…/Send text to pane… — opens the shared
                 // `PaneMessageDialog` via `bridge.message`.
@@ -2416,8 +2426,33 @@ fn pane_context_menu(
                         *cp.borrow_mut() = Some((m2, p2));
                     }))
                 });
+                // Edit scrollback (issue #1280) — the server only opens
+                // the editor for the workspace's focused pane
+                // (`stale_pane_target` otherwise), and this menu acts on
+                // the clicked pane, so focus it first. Bridge frames go
+                // out in order, matching the TS leg's focus-then-edit
+                // chain.
+                item(ui, Some(Icon::ScrollText), "Edit scrollback", false, {
+                    let (m2, p2) = (m.clone(), pid.clone());
+                    Some(Box::new(move || {
+                        let _ = bridge.rpc(
+                            &m2,
+                            "pane.focus",
+                            serde_json::json!({"pane_id": p2}),
+                        );
+                        let _ = bridge.rpc(
+                            &m2,
+                            "pane.edit_scrollback",
+                            serde_json::json!({"pane_id": p2}),
+                        );
+                    }))
+                });
                 ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
                     ui.column().h(1.0).w_fill().bg(t.border);
+                });
+                item(ui, Some(Icon::Eraser), "Clear pane", true, {
+                    let p = serde_json::json!({"pane_id":pid});
+                    Some(rpc("pane.clear", p))
                 });
                 item(ui, Some(Icon::X), "Close pane", true, {
                     let p = serde_json::json!({"pane_id":pid});

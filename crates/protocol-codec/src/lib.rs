@@ -27,13 +27,14 @@ use serde_json::{Map, Number, Value};
 
 /// Mirror of `RPC_METHODS` in shared/protocol.ts — order and membership
 /// are part of the contract.
-pub const RPC_METHODS: [&str; 39] = [
+pub const RPC_METHODS: [&str; 45] = [
     "session.snapshot",
     "workspace.create",
     "workspace.focus",
     "workspace.close",
     "workspace.rename",
     "workspace.move",
+    "workspace.move_block",
     "tab.create",
     "tab.focus",
     "tab.close",
@@ -49,6 +50,7 @@ pub const RPC_METHODS: [&str; 39] = [
     "pane.swap",
     "pane.scroll",
     "pane.clear",
+    "pane.edit_scrollback",
     "layout.set_split_ratio",
     "pane.send_text",
     "pane.send_input",
@@ -67,6 +69,10 @@ pub const RPC_METHODS: [&str; 39] = [
     "worktree.create",
     "worktree.open",
     "worktree.remove",
+    "integration.list",
+    "integration.install",
+    "integration.uninstall",
+    "server.reload_config",
 ];
 
 pub fn is_rpc_method(method: &str) -> bool {
@@ -77,7 +83,7 @@ pub fn is_rpc_method(method: &str) -> bool {
 /// methods that cannot mutate session state — a successful call never
 /// schedules a snapshot refetch. Unknown/future methods default to
 /// refreshing (conservative), matching the TS predicate.
-pub const READ_ONLY_RPC_METHODS: [&str; 7] = [
+pub const READ_ONLY_RPC_METHODS: [&str; 8] = [
     "session.snapshot",
     "agent.get",
     "agent.read",
@@ -85,6 +91,7 @@ pub const READ_ONLY_RPC_METHODS: [&str; 7] = [
     "pane.process_info",
     "pane.link.resolve",
     "worktree.list",
+    "integration.list",
 ];
 
 pub fn is_read_only_rpc_method(method: &str) -> bool {

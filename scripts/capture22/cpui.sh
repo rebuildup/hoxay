@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Capture the REAL CPUI product window (`hoxay-cpui`) as pixels for
-# visual-parity evidence against the Electron captures
-# (scripts/evidence/capture.ts) — the #1015 L1b re-acceptance leg.
+# visual-parity evidence (the #1015 L1b re-acceptance leg). Under
+# ADR-0043/#1309 the acceptance comparator is the applicable Pen frame
+# export (docs/design/cpui/pen-canonical.md §10, scripts/pen/export.sh);
+# Electron captures remain same-state regression references only.
 # Mirrors scripts/gpui/capture.sh: same isolated herdr session fixture,
 # same watchdog/lease discipline, same occlusion-proof `-l<windowid>`
 # capture.
@@ -209,13 +211,9 @@ ${WIN_SIZE_ENV[@]+"${WIN_SIZE_ENV[@]}"} \
 "$APP_BIN" >"$APP_LOG" 2>&1 &
 APP_PID=$!
 record_pid "$APP_PID" hoxay-cpui
-# The CGWindowList/AX probes are host-side: under a sandboxed shell the
-# job pid is translated and never matches kCGWindowOwnerPID. Resolve the
-# newest instance's real pid from the process table; keep the job pid
-# for lifecycle (kill -0/kill translate fine).
-APP_HOST_PID="$(pgrep -n -x "$(basename "$APP_BIN")" 2>/dev/null || true)"
-[[ "$APP_HOST_PID" =~ ^[0-9]+$ ]] || APP_HOST_PID="$APP_PID"
-echo "APP_PID=$APP_PID APP_HOST_PID=$APP_HOST_PID BIN=$APP_BIN" >"$DIAG_DIR/app-pids.txt"
+# AX and WindowServer must both resolve the process this run launched.
+# Matching by executable name can select another running hoxay window.
+echo "APP_PID=$APP_PID BIN=$APP_BIN" >"$DIAG_DIR/app-pids.txt"
 
 # Settle for frames + first paint + bridge connect, then verify the
 # process is still alive before raising.
@@ -227,7 +225,8 @@ kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited during settle; log: $A
 # but the AX application element works on any pid with windows
 # (same mechanism as scripts/verify/cpui-macos.swift).
 ax_raise() {
-  AX_PID="$APP_HOST_PID" swift - <<'SWIFT' || echo "capture-cpui: warning — AX raise failed (Accessibility permission?)" >&2
+  kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited before AX raise; log: $APP_LOG"
+  AX_PID="$APP_PID" swift - <<'SWIFT' || echo "capture-cpui: warning — AX raise failed (Accessibility permission?)" >&2
 import Cocoa
 import ApplicationServices
 let pid = pid_t(ProcessInfo.processInfo.environment["AX_PID"]!)!
@@ -262,7 +261,7 @@ for i in $(seq 1 12); do
   # live for windows parked on another Space, and the on-screen filter
   # made captures flaky whenever the active Space differed. The product
   # window dwarfs accessory surfaces, and list order is not stable.
-  WIN_ID="$(swift - "$APP_HOST_PID" <<'SWIFT' | head -1
+  WIN_ID="$(swift - "$APP_PID" <<'SWIFT' | head -1
 import CoreGraphics
 import Foundation
 guard CommandLine.arguments.count > 1, let pid = Int(CommandLine.arguments[1]) else { exit(2) }
@@ -288,13 +287,10 @@ SWIFT
   sleep 1
 done
 if [[ ! "$WIN_ID" =~ ^[0-9]+$ ]]; then
-  # Diagnostics: dump every CGWindowList entry owned by the resolved host
-  # pid (on-screen AND off-screen) so a pid-mismatch vs off-screen-window
-  # failure is distinguishable from the log alone.
+  # Dump the launched process's windows to diagnose visibility and PID resolution.
   {
-    echo "APP_PID=$APP_PID APP_HOST_PID=$APP_HOST_PID"
-    for p in "$APP_HOST_PID" "$APP_PID"; do
-      AX_PID="$p" swift - <<'SWIFT' 2>&1 || true
+    echo "APP_PID=$APP_PID"
+    AX_PID="$APP_PID" swift - <<'SWIFT' 2>&1 || true
 import CoreGraphics
 import Foundation
 let pid = pid_t(ProcessInfo.processInfo.environment["AX_PID"]!)!
@@ -308,12 +304,12 @@ for (label, opts) in [
   }
 }
 SWIFT
-    done
   } >"$DIAG_DIR/window-probe.log" 2>&1 || true
   fail "could not resolve hoxay-cpui window id (probe log: $DIAG_DIR/window-probe.log)"
 fi
 shot() {
   local name="$1"
+  kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited before capture; log: $APP_LOG"
   screencapture -o -x -l"$WIN_ID" "$OUT/$name.png" || fail "screencapture failed for $name"
   echo "captured $OUT/$name.png"
 }

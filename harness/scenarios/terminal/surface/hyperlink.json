@@ -1,0 +1,187 @@
+{
+  "format": "herdr-t3/diff-scenario",
+  "version": 1,
+  "id": "terminal.surface-hyperlink",
+  "capability": "terminal.surface",
+  "contract": "terminal-surface@1",
+  "oracle": "differential",
+  "adapters": [
+    "ts",
+    "rust"
+  ],
+  "steps": [
+    {
+      "op": "surface_new",
+      "input": {
+        "cols": 20,
+        "rows": 6,
+        "cell_w": 10,
+        "cell_h": 20,
+        "scrollback_lines": 50,
+        "colors": {
+          "foreground": "#eeeeee",
+          "background": "#101010",
+          "cursor": "#ffcc00",
+          "ansi": []
+        },
+        "font_family": "monospace",
+        "font_size": 10,
+        "has_on_mouse": false,
+        "has_on_wheel": false
+      },
+      "note": "issue #1374: 20x6 pane — OSC 8 hyperlink URI queries run on the shared engine hyperlink refs",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_measure",
+      "input": {
+        "host_width": 200,
+        "host_height": 120,
+        "advance": 10,
+        "probe_line_height": 20,
+        "dpr": 1
+      },
+      "note": "20x6 grid",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_metrics",
+              "metrics": {
+                "cols": 20,
+                "rows": 6,
+                "cellW": 10,
+                "cellH": 20,
+                "dpr": 1
+              }
+            },
+            {
+              "type": "resize",
+              "cols": 20,
+              "rows": 6
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b]8;;https://example.com/x\u0007LINKONE\u001b]8;;\u0007 plain\r\nplain row here\r\n\u001b]8;;javascript:alert(1)\u0007EVIL\u001b]8;;\u0007 tail"
+      },
+      "note": "row0: OSC8 https link cols0-6 + plain cols7-12; row1: all plain; row2: OSC8 javascript: link cols0-3",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_hyperlink_uri_at",
+      "input": {
+        "col": 0,
+        "row": 0
+      },
+      "note": "first cell of https link",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "https://example.com/x"
+        }
+      }
+    },
+    {
+      "op": "surface_hyperlink_uri_at",
+      "input": {
+        "col": 3,
+        "row": 0
+      },
+      "note": "middle of https link",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "https://example.com/x"
+        }
+      }
+    },
+    {
+      "op": "surface_hyperlink_uri_at",
+      "input": {
+        "col": 7,
+        "row": 0
+      },
+      "note": "just past link end — null",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_hyperlink_uri_at",
+      "input": {
+        "col": 0,
+        "row": 1
+      },
+      "note": "plain row — null",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_hyperlink_uri_at",
+      "input": {
+        "col": 2,
+        "row": 2
+      },
+      "note": "javascript: URI returned raw — scheme filtering is host-level",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "javascript:alert(1)"
+        }
+      }
+    },
+    {
+      "op": "surface_hyperlink_uri_at",
+      "input": {
+        "col": 10,
+        "row": 5
+      },
+      "note": "empty row — null",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    }
+  ]
+}

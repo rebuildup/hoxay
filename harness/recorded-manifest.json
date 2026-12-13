@@ -1,9 +1,9 @@
 {
   "format": "herdr-t3/recorded-manifest",
   "version": 1,
-  "recorded_at": "2026-11-29T08:41:42.311Z",
+  "recorded_at": "2026-12-13T09:38:40.321Z",
   "bun": "1.4.4",
-  "git": "053aa43b67929fd8de9d5eb6d403c340a834c843",
+  "git": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
   "scenarios": [
     {
       "id": "bridge.detach-releases-grants",
@@ -154,6 +154,16 @@
       "id": "terminal.surface-host-scroll",
       "path": "scenarios/terminal/surface-host-scroll.json",
       "input_sha256": "c6fc3f3bd0b31b10efb41bca2eb56c864afef53a46f97d15cb933b7813e7f244"
+    },
+    {
+      "id": "terminal.surface-hyperlink",
+      "path": "scenarios/terminal/surface/hyperlink.json",
+      "input_sha256": "6d0ff4d14dd8c18cd6c1c7946d74e09bd2018ba776c046f9728902499a4e04b4"
+    },
+    {
+      "id": "terminal.surface-scrollback-mode",
+      "path": "scenarios/terminal/surface/scrollback-mode.json",
+      "input_sha256": "719f90be3c63a13e3ea43b7487ec5171ac1aec9eb2b05d6276a8ca8d0c138a32"
     },
     {
       "id": "terminal.surface-select-reverse",

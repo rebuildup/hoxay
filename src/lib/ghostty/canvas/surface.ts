@@ -90,6 +90,15 @@ export interface GhosttySurfaceOptions {
    * hosts without one get the core's local-scroll fallback instead.
    */
   onScrollRequest?(direction: "up" | "down", lines: number): void;
+  /**
+   * Keyboard scroll chord (issue #1255): the core asks the host to move
+   * its authoritative viewport to `rows` rows above the bottom —
+   * `pane.scroll` for attach panes. Hosts without one get the core's
+   * local-scroll fallback (`scrollTo`).
+   */
+  onScrollViewport?(rowsAboveBottom: number): void;
+  /** host OS is macOS — selects the Ghostty `super` chord table (issue #1255) */
+  isMac?: boolean;
   /** the cell grid changed (host resize, font metrics): the host tells the pane's pty the new size */
   onResize?(cols: number, rows: number): void;
   /** the session's engine trapped or failed: the host decides whether to reattach */
@@ -196,6 +205,7 @@ export class GhosttySurface {
       fontSize: options.fontSize,
       lineHeight: options.lineHeight,
       readOnly: options.readOnly,
+      isMac: options.isMac,
       onInput: options.onInput,
       onMouse: options.onMouse,
       onWheel: options.onWheel,
@@ -246,6 +256,11 @@ export class GhosttySurface {
     this.apply(this.core.scrollTo(rowsAboveBottom));
   }
 
+  /** the measured cell grid for overlay placement (copy mode cursor/selection) */
+  cellMetrics(): { cols: number; rows: number; cellW: number; cellH: number } | null {
+    return this.core.cellMetrics();
+  }
+
   /**
    * The viewport cell under a client point, in ghostty viewport coordinates
    * (col 0..cols-1, row 0..rows-1 of the *visible* viewport — the same space
@@ -261,6 +276,11 @@ export class GhosttySurface {
     }).value;
   }
 
+  /** the OSC 8 hyperlink URI under a visible-viewport cell, if any (issue #1374) */
+  hyperlinkUriAtViewportCell(col: number, row: number): string | null {
+    return this.core.hyperlinkUriAtViewportCell(col, row);
+  }
+
   /** pointer cursor while the host reports a hoverable link under the pointer */
   setLinkHover(on: boolean): void {
     this.root.classList.toggle("is-link", on);
@@ -269,6 +289,12 @@ export class GhosttySurface {
   /** keep the input's accessible name in sync with the pane's current title */
   setAriaLabel(label: string): void {
     this.input.setAttribute("aria-label", label);
+  }
+
+  /** suppress the live engine cursor while an overlay owns the cursor
+   *  cell (copy mode, issue #1265) */
+  setCursorSuppressed(suppressed: boolean): void {
+    this.apply(this.core.setCursorSuppressed(suppressed));
   }
 
   scrollBy(lines: number): void {
@@ -446,6 +472,14 @@ export class GhosttySurface {
             this.apply(
               this.core.scrollBy(effect.direction === "up" ? effect.lines : -effect.lines),
             );
+          }
+          break;
+        case "scroll_viewport_request":
+          if (this.options.onScrollViewport) {
+            this.options.onScrollViewport(effect.rows);
+          } else {
+            // no authoritative viewport: move the local engine
+            this.apply(this.core.scrollTo(effect.rows));
           }
           break;
         case "selection_change":
