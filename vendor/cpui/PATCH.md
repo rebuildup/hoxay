@@ -522,3 +522,10 @@ borderless fullscreen); `Quit` routes through `quit_requested` so
 every window is asked first. Verified live: App/Edit/View/Window
 menus render, Enter Full Screen toggles 1440x900 ↔ 1710x1074,
 Minimize/restore round-trips, Quit exits cleanly.
+
+The Windows hidden titlebar also adds **Toggle Full Screen** to the native
+window menu (Alt+Space). The window procedure posts the command to the
+event loop with the owning winit window ID. The existing fullscreen
+handler applies it to that window. The command uses a private ID below
+the reserved system commands, and the other menu commands and terminal
+keyboard events keep their normal routes.

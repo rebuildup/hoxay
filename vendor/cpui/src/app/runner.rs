@@ -31,6 +31,9 @@ pub(super) enum Event {
     Quit,
     /// A native menu item was chosen (macOS menubar).
     MenuCommand(MenuCommand),
+    /// The Windows system menu toggles fullscreen on its owning window.
+    #[cfg(windows)]
+    WindowFullscreen(WindowId),
 }
 
 impl From<accesskit_winit::Event> for Event {
@@ -117,6 +120,14 @@ impl<A: App> Runner<A> {
             &view.options.title_bar,
             view.ctx.theme(),
         );
+        #[cfg(windows)]
+        if matches!(view.options.title_bar, crate::TitleBarStyle::HiddenOverlay { .. }) {
+            let id = window.id();
+            let proxy = self.shared.proxy.clone();
+            platform::install_window_menu(&window, move || {
+                let _ = proxy.send_event(Event::WindowFullscreen(id));
+            });
+        }
         let background = view.ctx.theme().background;
         let shared = (self.views.iter()).find_map(|v| v.surface.as_ref().map(|s| &s.renderer));
         let renderer = match shared {
@@ -280,6 +291,14 @@ impl<A: App> ApplicationHandler<Event> for Runner<A> {
             Event::Access(event) => {
                 if let Some(index) = self.find(event.window_id) {
                     self.views[index].access_event(event.window_event, trace);
+                }
+            }
+            #[cfg(windows)]
+            Event::WindowFullscreen(id) => {
+                if let Some(index) = self.find(id) {
+                    let view = &mut self.views[index];
+                    view.menu_command(MenuCommand::Fullscreen);
+                    view.redraw();
                 }
             }
             Event::Quit => self.quit_requested(event_loop),

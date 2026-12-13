@@ -42,6 +42,8 @@ use windows::{set_text as set_system_text, text as system_text};
 
 #[cfg(windows)]
 pub(crate) use windows::raise_file_dialog;
+#[cfg(windows)]
+pub(crate) use windows::title_bar::install_window_menu;
 
 use std::path::PathBuf;
 use std::sync::Arc;

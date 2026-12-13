@@ -17,10 +17,10 @@
 //!   frame metrics keep drawing the caption even after the style bits
 //!   are cleared. `strip_caption` therefore also installs a
 //!   `GWLP_WNDPROC` subclass (`captionless_wndproc`) that intercepts
-//!   `WM_NCCALCSIZE` only: with `wparam != 0` it returns the proposed
+//!   `WM_NCCALCSIZE`: with `wparam != 0` it returns the proposed
 //!   window rect as the client rect (zero non-client area), or the
 //!   monitor work area when maximized — mirroring winit's own
-//!   undecorated path — and forwards every other message to the
+//!   undecorated path. It delegates normal window messages to the
 //!   original wndproc via `CallWindowProcW`. The remaining thick-frame
 //!   border is the invisible resize border (about one `SM_CXSIZEFRAME`
 //!   inset, ~8 px at 96 DPI); the top strip of it overlaps the top of
@@ -66,7 +66,7 @@
 #![allow(unsafe_code)] // Win32 window-style, DWM and wndproc-subclass APIs
 
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
@@ -80,13 +80,55 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use windows_sys::Win32::UI::Controls::MARGINS;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallWindowProcW, DefWindowProcW, GWLP_WNDPROC, GWL_STYLE, GetWindowLongPtrW, IsZoomed,
-    NCCALCSIZE_PARAMS, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-    SetWindowLongPtrW, SetWindowPos, WM_NCCALCSIZE, WM_NCDESTROY, WNDPROC, WS_CAPTION,
+    AppendMenuW, CallWindowProcW, DefWindowProcW, GWLP_WNDPROC, GWL_STYLE, GetSystemMenu,
+    GetWindowLongPtrW, IsZoomed, MF_STRING, NCCALCSIZE_PARAMS, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, WM_NCCALCSIZE,
+    WM_NCDESTROY, WM_SYSCOMMAND, WNDPROC, WS_CAPTION,
 };
 
 use super::appearance;
 use crate::{Color, TitleBarStyle};
+
+// GetSystemMenu reserves IDs at and above 0xF000 for native commands.
+const FULLSCREEN_COMMAND: usize = 0x1a00;
+
+struct WindowSubclass {
+    previous: WNDPROC,
+    toggle_fullscreen: Option<Arc<dyn Fn() + Send + Sync>>,
+}
+
+/// Adds a fullscreen command to the native window menu (Alt+Space).
+/// The callback queues work on the event loop, outside the window procedure.
+pub(crate) fn install_window_menu(
+    window: &Window,
+    toggle_fullscreen: impl Fn() + Send + Sync + 'static,
+) {
+    let Some(hwnd) = hwnd(window) else {
+        return;
+    };
+    let key = hwnd as usize;
+    let should_install = subclasses()
+        .lock()
+        .ok()
+        .is_some_and(|map| map.get(&key).is_some_and(|state| state.toggle_fullscreen.is_none()));
+    if !should_install {
+        return;
+    }
+    let label: Vec<u16> = "Toggle Full Screen".encode_utf16().chain([0]).collect();
+    // SAFETY: the live HWND belongs to this thread, which owns the system
+    // menu. AppendMenuW copies the NUL-terminated label before it returns.
+    let installed = unsafe {
+        let menu = GetSystemMenu(hwnd, 0);
+        !menu.is_null() && AppendMenuW(menu, MF_STRING, FULLSCREEN_COMMAND, label.as_ptr()) != 0
+    };
+    if installed
+        && let Ok(mut map) = subclasses().lock()
+        && let Some(state) = map.get_mut(&key)
+    {
+        state.toggle_fullscreen = Some(Arc::new(toggle_fullscreen));
+    }
+}
+
 
 /// Applies the requested title bar style. `Default` keeps winit's frame.
 /// `theme` resolves `None` `HiddenOverlay` colors to the live theme.
@@ -204,8 +246,8 @@ unsafe fn apply_dwm(hwnd: HWND, colors: Option<(Color, Color)>) {
 /// caption strip. winit's wndproc owns `WM_NCCALCSIZE` and, because
 /// the window was created decorated (`WindowFlags::MARKER_DECORATIONS`),
 /// delegates it to `DefWindowProc` — the standard frame path. The
-/// `GWLP_WNDPROC` subclass below therefore intercepts exactly that one
-/// message and bypasses winit's decorated-frame branch for it.
+/// `GWLP_WNDPROC` subclass below therefore bypasses winit's decorated-
+/// frame branch for that message.
 ///
 /// # Safety
 ///
@@ -247,12 +289,12 @@ unsafe fn strip_caption(hwnd: HWND) {
     }
 }
 
-/// Original wndprocs of subclassed windows, keyed by `HWND` value.
+/// State of subclassed windows, keyed by `HWND` value.
 /// hoxay runs a single window, but the map is correct for any count —
 /// and dropping entries on `WM_NCDESTROY` keeps a recycled `HWND`
 /// value from resolving to a stale proc.
-fn old_wndprocs() -> &'static Mutex<HashMap<usize, WNDPROC>> {
-    static MAP: OnceLock<Mutex<HashMap<usize, WNDPROC>>> = OnceLock::new();
+fn subclasses() -> &'static Mutex<HashMap<usize, WindowSubclass>> {
+    static MAP: OnceLock<Mutex<HashMap<usize, WindowSubclass>>> = OnceLock::new();
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -284,8 +326,14 @@ unsafe fn install_captionless_wndproc(hwnd: HWND) {
         // returned by `SetWindowLongPtrW`; reinterpreting it as the
         // matching fn-pointer type is the documented subclass contract.
         let previous: WNDPROC = std::mem::transmute::<isize, WNDPROC>(old);
-        if let Ok(mut map) = old_wndprocs().lock() {
-            map.insert(hwnd as usize, previous);
+        if let Ok(mut map) = subclasses().lock() {
+            map.insert(
+                hwnd as usize,
+                WindowSubclass {
+                    previous,
+                    toggle_fullscreen: None,
+                },
+            );
         } else {
             // A poisoned map must not strand the subclass: restore the
             // original proc so messages reach winit again.
@@ -296,14 +344,15 @@ unsafe fn install_captionless_wndproc(hwnd: HWND) {
 
 /// Subclass wndproc installed by `install_captionless_wndproc`.
 ///
-/// `WM_NCCALCSIZE` with `wparam != 0` is the only intercepted message.
+/// Handles `WM_NCCALCSIZE` with `wparam != 0` and the window-menu fullscreen command.
 /// `params.rgrc[0]` already holds the proposed window rect, so leaving
 /// it untouched makes the client area cover the whole window — zero
 /// non-client area, no caption. When maximized the client is instead
 /// clamped to the monitor work area, mirroring winit's own
 /// undecorated `WM_NCCALCSIZE` handling (`MonitorFromRect` +
 /// `GetMonitorInfoW`, not `MonitorFromWindow`, per the WebView2 edge
-/// case winit documents). Every other message — including
+/// case winit documents). The system-menu callback queues a fullscreen toggle.
+/// Every other message — including
 /// `WM_NCHITTEST`, so native resize borders, edge-snap and the system
 /// menu survive — is forwarded to the original wndproc. `WM_NCDESTROY`
 /// restores the original proc and drops the map entry before
@@ -338,19 +387,30 @@ unsafe extern "system" fn captionless_wndproc(
         return 0;
     }
 
+    if msg == WM_SYSCOMMAND && wparam == FULLSCREEN_COMMAND {
+        let toggle_fullscreen = subclasses()
+            .lock()
+            .ok()
+            .and_then(|map| map.get(&(hwnd as usize))?.toggle_fullscreen.clone());
+        if let Some(toggle_fullscreen) = toggle_fullscreen {
+            toggle_fullscreen();
+            return 0;
+        }
+    }
+
     // The guard is dropped at the end of each `let` — `previous` is an
     // owned `Option<WNDPROC>` — so `CallWindowProcW` below can never
     // deadlock on a nested message re-entering this wndproc.
     let previous = if msg == WM_NCDESTROY {
-        old_wndprocs()
+        subclasses()
             .lock()
             .ok()
-            .and_then(|mut map| map.remove(&(hwnd as usize)))
+            .and_then(|mut map| map.remove(&(hwnd as usize)).map(|state| state.previous))
     } else {
-        old_wndprocs()
+        subclasses()
             .lock()
             .ok()
-            .and_then(|map| map.get(&(hwnd as usize)).copied())
+            .and_then(|map| map.get(&(hwnd as usize)).map(|state| state.previous))
     };
     let Some(previous) = previous else {
         // No recorded proc (e.g. the entry was already removed): fall
