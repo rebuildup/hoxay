@@ -226,6 +226,12 @@ evidence.
    and state; OS chrome regions are excluded/masked (they are
    references, not in-app pixels). Record candidate SHA, fixture
    identity, capture digest.
+   The macOS capture reads the named fixture's `herdr api snapshot` from
+   the same isolated socket before and after the image. The observation
+   carries a fixture digest only when the snapshots match. The reviewed
+   contract must bind that session name and digest (`fixtureSha256`).
+   The snapshot covers herdr state. Theme and CPUI-only presentation
+   state still require observation through the applicable review.
 3. **Evaluation axes, kept separate**:
    - *Visual/structural*: independent review of structure, dimensions,
      tokens, icons and local imagery against the Pen frame — mismatch
