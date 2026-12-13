@@ -67,6 +67,17 @@ export type Approval = {
   canonical: Evidence[];
   reason: string;
   provenance?: InstallProvenance;
+  /**
+   * Every reviewed install whose candidate legitimately consumes this
+   * exact approval key (#1144 2026-12-13). A shared hunk/blob approved
+   * independently by candidates A and B keeps both usage bases: the
+   * record is reclaimed only when the last basis is revoked. Records
+   * predating `uses` have an implicit single basis — their
+   * `provenance` — and are migrated by re-install, never by inventing
+   * ownership. Absent `uses` with a `provenance` means exactly that
+   * one basis; absent both means legacy/unowned (always kept).
+   */
+  uses?: InstallProvenance[];
 };
 /**
  * Exact-content approval for a product input that cannot be judged as
@@ -84,6 +95,8 @@ export type ContentApproval = {
   canonical: Evidence[];
   reason: string;
   provenance?: InstallProvenance;
+  /** Same shared-usage contract as `Approval.uses` (#1144). */
+  uses?: InstallProvenance[];
 };
 /**
  * An indirect product input declared in the trusted base contract:
@@ -92,7 +105,19 @@ export type ContentApproval = {
  * Declared paths are scope targets even when no protected file
  * references them by an include_* macro.
  */
-export type ProductInput = { path: string; reason: string; canonical: Evidence[]; provenance?: InstallProvenance };
+export type ProductInput = {
+  path: string;
+  reason: string;
+  canonical: Evidence[];
+  provenance?: InstallProvenance;
+  /**
+   * Install-batch-only marker (#1144): set by the independent reviewer
+   * when a proposal intentionally changes a standing registration's
+   * reason/canonical. Stripped before the record is stored; without it
+   * a differing re-registration fails closed as INSTALL_CONFLICT.
+   */
+  replace?: boolean;
+};
 export type LayerState = {
   schemaVersion: number;
   authority: string;
@@ -155,7 +180,8 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
   if (state.productInputs !== undefined) {
     if (!Array.isArray(state.productInputs)) errors.push("STATE_INPUTS: productInputs must be an array");
     else for (const p of state.productInputs) {
-      if (!p.path || protectedPath(p.path) || !p.reason?.trim() || !validCanonical(p.canonical)) errors.push(`STATE_INPUTS: invalid product input ${p?.path}`);
+      if (!p.path || protectedPath(p.path) || !p.reason?.trim() || !validCanonical(p.canonical)
+        || (p as { replace?: unknown }).replace !== undefined) errors.push(`STATE_INPUTS: invalid product input ${p?.path}`);
     }
   }
   if (state.quarantine?.issue !== 1006 || state.quarantine.status !== "blocked" || state.quarantine.integrationEvidence !== false) errors.push("STATE_QUARANTINE: #1006 is blocked, not integration evidence");
@@ -170,10 +196,25 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
   for (const a of state.scopeApprovals) if (!validProvenance(a.provenance)) errors.push(`STATE_SCOPE: invalid provenance for ${a.path}`);
   for (const a of state.contentApprovals ?? []) if (!validProvenance(a.provenance)) errors.push(`STATE_CONTENT: invalid provenance for ${a?.path}`);
   for (const p of state.productInputs ?? []) if (!validProvenance(p.provenance)) errors.push(`STATE_INPUTS: invalid provenance for ${p?.path}`);
+  // Shared usage bases (#1144 2026-12-13): `uses`, when present, must be
+  // a non-empty list of valid provenances whose first entry is exactly
+  // `provenance` — the two fields can never disagree about the oldest
+  // surviving basis.
+  const validUses = (a: { provenance?: InstallProvenance; uses?: InstallProvenance[] }, label: string) => {
+    if (a.uses === undefined) return;
+    const heads = new Set((a.uses ?? []).map((u) => u?.head));
+    if (!Array.isArray(a.uses) || a.uses.length === 0 || a.uses.some((u) => !validProvenance(u))
+      || heads.size !== a.uses.length
+      || JSON.stringify(a.provenance) !== JSON.stringify(a.uses[0])) {
+      errors.push(`${label}: invalid uses bases`);
+    }
+  };
+  for (const a of state.scopeApprovals) validUses(a, `STATE_SCOPE: ${a.path}`);
+  for (const a of state.contentApprovals ?? []) validUses(a, `STATE_CONTENT: ${a?.path}`);
   return errors;
 }
 
-export function checkChanges(trusted: LayerState, candidate: LayerState, changes: Change[], readBase: (path: string) => string, options: { bootstrap?: boolean } = {}): string[] {
+export function checkChanges(trusted: LayerState, candidate: LayerState, changes: Change[], readBase: (path: string) => string, options: { bootstrap?: boolean; readTrusted?: (path: string) => string } = {}): string[] {
   const errors = [...validateState(trusted, options), ...validateState(candidate, options)];
   if (JSON.stringify(trusted.layers) !== JSON.stringify(candidate.layers) || trusted.authority !== candidate.authority) errors.push("SELF_ACCEPTANCE: candidate cannot change layer acceptance; use an independently reviewed acceptance procedure, never scope diffs or old PASS");
   // In bootstrap mode the trusted contract does not exist yet, so no
@@ -247,7 +288,30 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
       const key = `${evidence.path}${evidence.sha256}`;
       if (seenCanonical.has(key)) continue;
       seenCanonical.add(key);
-      if (digest(readBase(evidence.path)) !== evidence.sha256) errors.push(`STALE_CANONICAL: ${evidence.path}`);
+      const mergeBaseContent = readBase(evidence.path);
+      if (digest(mergeBaseContent) !== evidence.sha256) {
+        errors.push(`STALE_CANONICAL: ${evidence.path}`);
+        continue;
+      }
+      // The trusted contract lives at the PR base, but canonical content
+      // is read at the merge-base (#1071): an approval verified only
+      // against merge-base content stays valid even when the trusted
+      // base's canonical doc has since changed — a stale design basis
+      // silently passing the gate. When the caller can also serve the
+      // trusted-base content, any drift between merge-base and trusted
+      // base fails closed for consulted approvals only.
+      if (options.readTrusted !== undefined) {
+        let trustedContent: string;
+        try {
+          trustedContent = options.readTrusted(evidence.path);
+        } catch {
+          errors.push(`CANONICAL_BASE_DRIFT: ${evidence.path}: absent at trusted base`);
+          continue;
+        }
+        if (trustedContent !== mergeBaseContent) {
+          errors.push(`CANONICAL_BASE_DRIFT: ${evidence.path}: canonical content differs between merge-base and trusted base`);
+        }
+      }
     }
   };
   checkCanonical([...usedScope].flatMap((a) => a.canonical));
@@ -264,57 +328,149 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
  * `provenance.head` (explicit update/revocation for that candidate) and
  * preserves every other candidate's records, including legacy records
  * without provenance. Product inputs are persistent protection
- * registrations managed independently: same-path entries are upserted
- * by the reviewed batch, unrelated registrations are always kept, and
- * nothing is removed implicitly.
+ * registrations managed independently of candidate ownership:
+ * identical re-registration is an idempotent no-op preserving the
+ * standing record, new paths register, and content changes require an
+ * explicitly reviewed `replace` marker — nothing is removed or
+ * re-owned implicitly (#1144 2026-12-12).
  *
  * Duplicate keys (same path/blob/digest binding) are deduplicated
  * deterministically; a key collision whose reviewed content differs is
  * a conflict and fails closed rather than silently picking a winner.
  */
+type UsageRecord = { provenance?: InstallProvenance; uses?: InstallProvenance[] };
+
+/**
+ * Every reviewed usage basis of a record: explicit `uses` when present,
+ * otherwise the implicit single basis `provenance` (legacy records),
+ * otherwise none (unowned legacy — always kept).
+ */
+const effectiveUses = (a: UsageRecord): InstallProvenance[] =>
+  a.uses ?? (a.provenance === undefined ? [] : [a.provenance]);
+
+/** Re-point `provenance` at the oldest surviving basis so the two
+ * fields can never disagree about which install created the record. */
+const withUses = <T extends UsageRecord>(a: T, uses: InstallProvenance[]): T =>
+  ({ ...a, uses, provenance: uses[0] });
+
 export function mergeInstallations(
   state: LayerState,
   batch: { scopeApprovals: Approval[]; contentApprovals: ContentApproval[]; productInputs: ProductInput[] },
   provenance: InstallProvenance,
 ): { state: LayerState; errors: string[] } {
   const errors: string[] = [];
-  const sameCandidate = (p?: InstallProvenance) => p !== undefined && p.head === provenance.head;
-  const dedupe = <T extends { provenance?: InstallProvenance }>(kept: T[], incoming: T[], keyOf: (a: T) => string, label: string, contentOf: (a: T) => unknown): T[] => {
-    const merged = [...kept.filter((a) => !sameCandidate(a.provenance)), ...incoming.map((a) => ({ ...a, provenance }))];
+  // A reinstall refreshes this candidate's usage bases everywhere: uses
+  // it no longer presents are stale and reclaimed, records left with no
+  // basis at all are dropped, and records still consumed by other
+  // candidates keep their surviving bases (#1144 2026-12-13). The
+  // installing candidate is identified by head AND, when stamped, PR
+  // number: a rebase produces a new head for the same PR, so bases
+  // recorded under an older head of the same PR are just as stale and
+  // must not leak — otherwise an abandoned rebase leaves the record
+  // alive forever unless someone remembers `revoke --pr`. Unowned
+  // legacy records (no provenance, no uses) are never touched.
+  const sameCandidate = (u: InstallProvenance) =>
+    u.head === provenance.head || (provenance.pr !== undefined && u.pr === provenance.pr);
+  const refreshOwned = <T extends UsageRecord>(a: T): T | null => {
+    if (a.uses === undefined && a.provenance === undefined) return a;
+    const eff = effectiveUses(a);
+    const remaining = eff.filter((u) => !sameCandidate(u));
+    if (remaining.length === eff.length) return a;
+    if (remaining.length === 0) return null;
+    return withUses(a, remaining);
+  };
+  const mergeKeyed = <T extends UsageRecord>(
+    kept: T[],
+    incoming: T[],
+    keyOf: (a: T) => string,
+    contentOf: (a: T) => unknown,
+    label: string,
+  ): T[] => {
     const byKey = new Map<string, T>();
-    for (const a of merged) {
+    for (const raw of kept) {
+      const a = refreshOwned(raw);
+      if (a === null) continue;
       const key = keyOf(a);
       const prev = byKey.get(key);
       if (prev === undefined) { byKey.set(key, a); continue; }
       if (JSON.stringify(contentOf(prev)) !== JSON.stringify(contentOf(a))) {
-        errors.push(`INSTALL_CONFLICT: ${label} ${key} approved with differing content`);
+        errors.push(`INSTALL_CONFLICT: duplicate ${label} ${key} with differing content`);
+        continue;
       }
+      // Duplicate kept keys with identical content union their bases.
+      const uses = [...effectiveUses(prev)];
+      for (const u of effectiveUses(a)) if (!uses.some((x) => x.head === u.head)) uses.push(u);
+      byKey.set(key, uses.length ? withUses(prev, uses) : prev);
+    }
+    for (const raw of incoming) {
+      const a = { ...raw, provenance } as T;
+      const key = keyOf(a);
+      const prev = byKey.get(key);
+      if (prev === undefined) {
+        byKey.set(key, { ...a, uses: [provenance], provenance });
+        continue;
+      }
+      if (JSON.stringify(contentOf(prev)) !== JSON.stringify(contentOf(a))) {
+        errors.push(`INSTALL_CONFLICT: ${label} ${key} approved with differing content`);
+        continue;
+      }
+      // Identical reviewed content: union the usage bases — the shared
+      // exact key now belongs to every candidate that independently
+      // approved it, and survives until the last basis is revoked.
+      // Same-candidate bases under other heads were already reclaimed
+      // by refreshOwned; filter again defensively so a basis is never
+      // recorded twice for one candidate.
+      const uses = effectiveUses(prev).filter((u) => !sameCandidate(u));
+      uses.push(provenance);
+      byKey.set(key, withUses(prev, uses));
     }
     return [...byKey.values()];
   };
   const next: LayerState = {
     ...state,
-    scopeApprovals: dedupe(
+    scopeApprovals: mergeKeyed(
       state.scopeApprovals,
       batch.scopeApprovals,
       (a) => `${a.path} ${a.baseBlob} ${a.hunkSha256}`,
-      "scope approval",
       (a) => ({ path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256, category: a.category, canonical: a.canonical, reason: a.reason }),
+      "scope approval",
     ),
-    contentApprovals: dedupe(
+    contentApprovals: mergeKeyed(
       state.contentApprovals ?? [],
       batch.contentApprovals,
       (a) => `${a.path} ${a.baseBlob ?? "-"} ${a.headBlob ?? "-"}`,
-      "content approval",
       (a) => ({ path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob, category: a.category, canonical: a.canonical, reason: a.reason }),
+      "content approval",
     ),
     productInputs: (() => {
-      // Persistent registrations: unrelated paths are always kept;
-      // the reviewed batch upserts its own paths (explicit canonical
-      // updates) and never removes anything implicitly.
-      const byPath = new Map<string, ProductInput>();
-      for (const p of state.productInputs ?? []) if (!sameCandidate(p.provenance)) byPath.set(p.path, p);
-      for (const p of batch.productInputs) byPath.set(p.path, { ...p, provenance });
+      // Persistent protection registrations are not candidate-owned
+      // (#1144 2026-12-12): re-presenting an identical registration is
+      // an idempotent no-op that preserves the standing record —
+      // including the provenance of the install that created it —
+      // so an unrelated candidate never inherits or overwrites it.
+      // A new path registers with this install's provenance. Any
+      // content change to a standing registration fails closed unless
+      // the reviewed batch explicitly marks it `replace`; approval
+      // refresh/revocation can never silently drop or transfer a
+      // registration.
+      const byPath = new Map((state.productInputs ?? []).map((p) => [p.path, p]));
+      for (const p of batch.productInputs) {
+        const { replace: _replace, ...content } = p;
+        const incoming: ProductInput = { ...content, provenance };
+        const existing = byPath.get(p.path);
+        if (existing === undefined) {
+          byPath.set(p.path, incoming);
+          continue;
+        }
+        const sameRegistration = existing.reason === incoming.reason
+          && JSON.stringify(existing.canonical) === JSON.stringify(incoming.canonical);
+        if (sameRegistration) continue;
+        if (p.replace === true) {
+          byPath.set(p.path, incoming);
+          continue;
+        }
+        errors.push(`INSTALL_CONFLICT: product input ${p.path} re-registered with differing content; a standing registration changes only via an explicitly reviewed replace`);
+      }
       return [...byPath.values()];
     })(),
   };
@@ -335,14 +491,30 @@ export function revokeInstallations(
   match: { head?: string; pr?: number },
   options: { includeInputs?: boolean } = {},
 ): { state: LayerState; removed: { scopeApprovals: number; contentApprovals: number; productInputs: number } } {
-  const hits = (p?: InstallProvenance) =>
-    p !== undefined
-    && (match.head === undefined || p.head === match.head)
-    && (match.pr === undefined || p.pr === match.pr);
-  const scopeApprovals = state.scopeApprovals.filter((a) => !hits(a.provenance));
-  const contentApprovals = (state.contentApprovals ?? []).filter((a) => !hits(a.provenance));
+  const useHit = (u: InstallProvenance) =>
+    (match.head === undefined || u.head === match.head)
+    && (match.pr === undefined || u.pr === match.pr);
+  // Records track every reviewed usage basis (#1144 2026-12-13): revoke
+  // removes only the matched bases. A record shared by candidates A and
+  // B loses A's basis but survives for B; it is reclaimed only when its
+  // last basis is revoked. Legacy records without `uses` keep the old
+  // single-`provenance` semantics, and unowned records are always kept.
+  const reclaim = <T extends UsageRecord>(a: T): T | null => {
+    if (a.uses !== undefined) {
+      const remaining = a.uses.filter((u) => !useHit(u));
+      if (remaining.length === a.uses.length) return a;
+      if (remaining.length === 0) return null;
+      return withUses(a, remaining);
+    }
+    return a.provenance !== undefined && useHit(a.provenance) ? null : a;
+  };
+  const scopeApprovals = state.scopeApprovals.map(reclaim).filter((a): a is Approval => a !== null);
+  const contentApprovals = (state.contentApprovals ?? []).map(reclaim).filter((a): a is ContentApproval => a !== null);
   const productInputs = options.includeInputs
-    ? (state.productInputs ?? []).filter((p) => !hits(p.provenance))
+    ? (state.productInputs ?? []).filter((p) => {
+        const u = p.provenance;
+        return u === undefined || !useHit(u);
+      })
     : state.productInputs;
   return {
     state: { ...state, scopeApprovals, contentApprovals, productInputs },
@@ -356,6 +528,27 @@ export function revokeInstallations(
 
 function git(...args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+}
+
+/**
+ * The trusted workflow checks out the PR base with a shallow fetch and
+ * then fetches the head as FETCH_HEAD, so `git merge-base` fails whenever
+ * the real merge-base is not the shallow boundary (#1321 — stacked or
+ * retargeted candidates). Complete the object graph before diffing:
+ * `--unshallow` restores branch history but does not backfill objects
+ * reachable only through FETCH_HEAD, so the PR head is re-fetched under
+ * a real ref when the workflow provides PR_NUMBER. Fail-closed is
+ * unchanged: when a fetch cannot run, merge-base still errors and the
+ * gate reports failure rather than guessing.
+ */
+function ensureCompleteHistory(): void {
+  if (git("rev-parse", "--is-shallow-repository").trim() === "true") {
+    git("fetch", "--unshallow", "--no-tags", "origin");
+  }
+  const pr = process.env.PR_NUMBER;
+  if (pr) {
+    git("fetch", "--no-tags", "origin", `+refs/pull/${pr}/head:refs/remotes/pr/${pr}/head`);
+  }
 }
 
 const ZERO_BLOB = "0".repeat(40);
@@ -402,6 +595,7 @@ function referencedProductInputs(rev: string, tree: Set<string>): Set<string> {
 }
 
 export function inspectChanges(base: string, head: string): Change[] {
+  ensureCompleteHistory();
   // PR diffs are three-dot: judge the candidate against the common
   // ancestor, so unrelated base-side advancement never enters the check.
   const mergeBase = git("merge-base", base, head).trim();
@@ -446,9 +640,20 @@ export function run(base: string, head: string): string[] {
     bootstrap = true;
     trusted = { ...candidate, scopeApprovals: [], contentApprovals: [], productInputs: [] };
   }
-  const mergeBase = git("merge-base", baseSha, headSha).trim();
+  const mergeBase = (() => {
+    ensureCompleteHistory();
+    return git("merge-base", baseSha, headSha).trim();
+  })();
   console.log(`cpui-scope: authority=${trusted.authority} base=${baseSha} head=${headSha} mergeBase=${mergeBase}${bootstrap ? " (bootstrap: base has no state; approvals inert)" : ""}`);
-  return checkChanges(trusted, candidate, inspectChanges(baseSha, headSha), (path) => git("show", `${mergeBase}:${path}`), { bootstrap });
+  // Canonical evidence is content-addressed at the merge-base, but the
+  // trusted contract is the base tip: serve both so consulted approvals
+  // fail closed when the canonical doc drifted between merge-base and
+  // base (#1071 double-rebase root cause — a stale merge-base canonical
+  // must not silently pass against a newer trusted design).
+  return checkChanges(trusted, candidate, inspectChanges(baseSha, headSha), (path) => git("show", `${mergeBase}:${path}`), {
+    bootstrap,
+    readTrusted: (path) => git("show", `${baseSha}:${path}`),
+  });
 }
 
 if (import.meta.main) {

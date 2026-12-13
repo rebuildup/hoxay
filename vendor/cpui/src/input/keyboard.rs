@@ -641,6 +641,12 @@ pub struct Input {
     pub alt: bool,
     /// Key presses, including those also in `keys` and `text`.
     pub shortcuts: Vec<Shortcut>,
+    /// Committed text of each `shortcuts` entry, index-aligned (hoxay
+    /// patch — `KeyCode::Char` carries the *unshifted* character, so the
+    /// shifted symbol (`!` for shift+1, `|` for shift+\ on JIS) is only
+    /// recoverable from the key event's own committed text). Empty when
+    /// the key event produced no insertable text.
+    pub key_text: Vec<String>,
     /// Typed or committed text.
     pub text: String,
     /// Composing text of the input method.
@@ -691,6 +697,7 @@ impl Input {
         self.dropped.clear();
         self.file_dialog = None;
         self.shortcuts.clear();
+        self.key_text.clear();
         self.text.clear();
     }
 }

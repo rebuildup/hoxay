@@ -23,14 +23,30 @@
  *      content, verifies complete coverage (no unapproved protected
  *      hunk, no unapproved product input, no stale approval), and only
  *      then merges the batch into the state file (#1144): approvals
- *      are stamped with the candidate provenance and only records owned
- *      by the same candidate head are replaced, so independent
- *      candidates' approvals and product-input registrations survive.
+ *      are stamped with the candidate provenance. An exact approval key
+ *      (path/blob/digest, or path/blob pair for content approvals) that
+ *      two candidates independently approved with identical reviewed
+ *      content is ONE record carrying every reviewed usage basis
+ *      (`uses`): revoking or refreshing one candidate removes only its
+ *      own basis and the record is reclaimed when the last basis is
+ *      gone, so parallel candidates sharing hunks never destroy each
+ *      other's approvals. Differing reviewed content on a shared key
+ *      still fails closed as INSTALL_CONFLICT. Records predating
+ *      `uses` keep their single-`provenance` semantics and migrate by
+ *      re-install, never by invented ownership.
  *      The read-merge-write runs under a lockfile with an atomic
  *      rename so concurrent installs cannot lost-update each other.
  *      The installed state reaches the trusted base exclusively
  *      through the normal reviewed PR path — candidates can never
  *      mint approvals for themselves.
+ *
+ *   Product-input registrations are persistent protection state, not
+ *   candidate-owned approvals (#1144): re-presenting an identical
+ *   registration is an idempotent no-op that preserves the standing
+ *   record and its provenance. To intentionally change a standing
+ *   registration's reason/canonical, the reviewer sets `"replace":
+ *   true` on that proposal entry — anything else fails closed as
+ *   INSTALL_CONFLICT.
  *
  * Usage:
  *   bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json>
@@ -54,8 +70,27 @@ type Canon = { path: string; sha256: string };
 const CANON_ROOT = /^(src\/|docs\/design\/)/;
 
 /**
+ * Visual/structural canonical for CPUI product-shell hunks (ADR-0043,
+ * #1309/#1318): the Pen node/variant → implementation → acceptance map
+ * plus the actual Pen source. `canonical-layout` approvals bind both:
+ * the spec doc AND `hoxay-shell.pen` itself, so a Pen edit invalidates
+ * the approval even when the map document is untouched (the .pen git
+ * blob SHA is the content identity). Electron sources remain the
+ * behavior contract where Pen is silent. Non-visual categories
+ * (foundation etc.) never bind Pen evidence.
+ */
+const PEN_CANONICAL = "docs/design/cpui/pen-canonical.md";
+const PEN_SOURCE = "docs/design/mockups/hoxay-shell.pen";
+const PEN_DOCS = [PEN_CANONICAL, PEN_SOURCE];
+const withPenCanonical = <T extends { category: Category; canonical: string[]; reason: string }>(cls: T): T =>
+  cls.category === "canonical-layout"
+    ? { ...cls, canonical: [...cls.canonical, ...PEN_DOCS.filter((p) => !cls.canonical.includes(p))] }
+    : cls;
+
+/**
  * Per-path classification reviewed against the #908 2026-12-04 contract
- * and the canonical Electron sources. `null` category means the file
+ * and the canonical sources (Electron semantics + Pen visuals,
+ * ADR-0043). `null` category means the file
  * needs explicit reviewer classification — install refuses REVIEW rows.
  */
 const CLASSIFICATION: [RegExp, Category, string[], string][] = [
@@ -184,14 +219,14 @@ function canonicalAt(rev: string, paths: string[]): Canon[] {
 
 function classify(path: string): { category: Category; canonical: string[]; reason: string } | null {
   for (const [re, category, canonical, reason] of CLASSIFICATION) {
-    if (re.test(path)) return { category, canonical, reason };
+    if (re.test(path)) return withPenCanonical({ category, canonical, reason });
   }
   return null;
 }
 
 function contentClassify(path: string): { category: Category; canonical: string[]; reason: string } | null {
   for (const [re, category, canonical, reason] of CONTENT_CLASSIFICATION) {
-    if (re.test(path)) return { category, canonical, reason };
+    if (re.test(path)) return withPenCanonical({ category, canonical, reason });
   }
   return null;
 }
@@ -209,7 +244,7 @@ type Proposal = {
   reviewRef?: string;
   scopeApprovals: { path: string; baseBlob: string; hunkSha256: string; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
   contentApprovals: { path: string; baseBlob: string | null; headBlob: string | null; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
-  productInputs: { path: string; reason: string; canonical: Canon[] }[];
+  productInputs: { path: string; reason: string; canonical: Canon[]; replace?: boolean }[];
   review: string[];
 };
 
@@ -362,6 +397,7 @@ function verifyProposal(proposal: Proposal): string[] {
   }
   for (const p of proposal.productInputs) {
     if (prot(p.path)) errors.push(`PRODUCT_INPUT_PROTECTED: ${p.path} is already scope-covered`);
+    if (p.replace !== undefined && typeof p.replace !== "boolean") errors.push(`PRODUCT_INPUT_REPLACE: ${p.path} replace must be a boolean`);
     for (const e of p.canonical) {
       if (!CANON_ROOT.test(e.path)) errors.push(`CANONICAL_SCOPE: ${e.path}`);
       else {
@@ -437,6 +473,26 @@ function install(proposalPath: string, statePath: string): void {
       process.exitCode = 1;
       return;
     }
+    // `canonical-layout` approvals must bind the Pen source (#1318,
+    // ADR-0043, #1071): the auto-classifier always appends it, so a
+    // reviewer-classified REVIEW row that omits it is incomplete
+    // evidence, not an alternative canonical. Enforce at install —
+    // records predating the binding are untouched because this check
+    // only inspects the incoming reviewed batch, and reviewed content
+    // is never silently rewritten. Records stored before the binding
+    // existed keep their old canonical until a candidate naturally
+    // re-installs; nothing is retro-fitted in bulk (#1144).
+    const missingPen = [...proposal.scopeApprovals, ...proposal.contentApprovals]
+      .filter((a) => a.category === "canonical-layout"
+        && PEN_DOCS.some((doc) => !a.canonical.some((c) => c.path === doc)));
+    if (missingPen.length) {
+      for (const a of missingPen) {
+        console.error(`cpui-approvals: ${a.path}: canonical-layout approval lacks the Pen source binding; add ${PEN_DOCS.join(" + ")} (hashes at mergeBase ${proposal.mergeBase}) to canonical`);
+      }
+      console.error(`cpui-approvals: FAIL (${missingPen.length} canonical-layout approval(s) missing Pen source binding)`);
+      process.exitCode = 1;
+      return;
+    }
     const merged = mergeInstallations(state, {
       scopeApprovals: proposal.scopeApprovals.map((a) => ({
         path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256,
@@ -446,7 +502,10 @@ function install(proposalPath: string, statePath: string): void {
         path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob,
         category: a.category as Category, canonical: a.canonical, reason: a.reason,
       })),
-      productInputs: proposal.productInputs.map((p) => ({ path: p.path, reason: p.reason, canonical: p.canonical })),
+      productInputs: proposal.productInputs.map((p) => ({
+        path: p.path, reason: p.reason, canonical: p.canonical,
+        ...(p.replace === true ? { replace: true } : {}),
+      })),
     }, provenance);
     const stateErrors = [...merged.errors, ...validateState(merged.state)];
     if (stateErrors.length) {
@@ -464,8 +523,11 @@ function install(proposalPath: string, statePath: string): void {
 
 /**
  * Explicit reclamation for consumed/closed/revoked installs (#1144).
- * Removes approval records whose provenance matches --head and/or --pr;
- * product-input registrations additionally require --include-inputs so
+ * Removes the matched usage bases (`--head` and/or `--pr`, ANDed) from
+ * every approval record: a record shared by several candidates loses
+ * only the matched bases and is reclaimed when its last basis is
+ * gone; legacy single-`provenance` records keep their old semantics.
+ * Product-input registrations additionally require --include-inputs so
  * a routine approval revoke never silently drops protection coverage.
  * The change reaches the trusted base only through the normal reviewed
  * PR path, same as install.
@@ -543,6 +605,9 @@ if (cmd === "propose" && args.length >= 3) {
     ``,
     `## review items`,
     ...(proposal.review.length ? proposal.review.map((r) => `- ${r}`) : ["- none"]),
+    ``,
+    `note: reviewer-classified canonical-layout entries must bind the Pen source`,
+    `(${PEN_CANONICAL} + ${PEN_SOURCE} at mergeBase) same as auto-classified ones (#1318/ADR-0043); install warns when absent.`,
     ``,
     `## per-file summary`,
     ...Object.entries(

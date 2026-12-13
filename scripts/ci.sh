@@ -59,6 +59,9 @@ printf 'Checking performance contract...\n'
 bun scripts/check/perf-contract.ts
 bun scripts/check/perf-contract.ts --self-test
 
+printf 'Verifying Pen canonical reference (issue #1318)...\n'
+bun scripts/visual/pen-manifest.ts verify docs/design/evidence/1303/reference.json
+
 printf 'Checking plugin upstream contract (issue #555)...\n'
 bun scripts/check/plugin-contract.ts
 bun scripts/check/plugin-contract.ts --self-test

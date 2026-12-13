@@ -9164,6 +9164,4463 @@
         "mergeBase": "2470721f87220dd432b3164ea94034583d258e43",
         "pr": 1219
       }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/alert.rs",
+      "baseBlob": "59a8c176e7906c5404fe0f14bcff327ae3b37183",
+      "hunkSha256": "ad9364716bd8526bc132225300d06c925012e6056a32597c3530cb59fb328b14",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/alert.tsx",
+          "sha256": "81f1eb1d641d7288716baa761c0778d44575f7e0abde5b937e6cfc61017b5dc3"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical feedback component token/status mapping (Electron src + Pen variables, ADR-0043) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/badge.rs",
+      "baseBlob": "ebb5fcc9fff7fff03931712370e7397709c600bc",
+      "hunkSha256": "83f4fc4ee9800d8042eae2d4c89faefeb58d65f5a8b731e18658119ccbb028af",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/badge.tsx",
+          "sha256": "1fac8a031c221102f957ae1c3c160117141daaaef825654f78fa2d30d4fd6855"
+        },
+        {
+          "path": "src/components/ui/feedback/status-badge.tsx",
+          "sha256": "e1194397b384108bcc6c36f850384c3b07f815df2ef9f936b9cce5298d03c4a4"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical feedback component token/status mapping (Electron src + Pen variables, ADR-0043) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "c49f17a398d6f164d8854862610e02e8738c113c",
+      "hunkSha256": "486f9061d7eb9d2e56f5f5615839362683480af5e080fbc5de96d63d2c02114e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "510e468d86bd8685ee2b24c78164ea2edeade477fd2c4907b71c79e9df9da500",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "b4dd2cf20598054cd1db52ba440a12b0393c0ff25e44cc289cb1aaa5ab181372",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "5ff88cf5e7e91f38bd1f00dcb04599356fb5bc96ee1e0dabb035b11acf5cc13e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "2f38b03dd1b53556b92ad34ab047083fc64a10fb828ed3495cfdb21089d73a01",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "4ccded8344bb6f6baf6ee97171483cfec607aa3ce467fdf659bd66e5964f8b56",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "336cb133f3cef272c91c68173b6ac357bb2b0166839421abb2daf572aa664688",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "b37aa1d32aa779930363d5541eb16f5b1ab3cb33",
+      "hunkSha256": "6aad4a209ec92690278047945e8f2322d961c8f273620e5bbe9b99712429fe1a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "head": "325b391225f079bd8e2ad907fb1d1fb7575f4816",
+        "mergeBase": "7dfc660a330ea22189590e8c53ab729506a230aa",
+        "pr": 1324
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "b28c2bfeb86cc0d52820260ab2a2bf536e41458c072a790c5cba90a78a64bed5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "1b5b8ec5d6213ac49a82027361034d3982ebfe16ec8ea74faaac51e4abc6e870",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "c42c241998050abae13315c7c5131086989b08c1d75e7d857f7186d3450b3c9b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "9f50bcd56c2d192eee6c3b7e90b92dbaf702b7e8bbd2649a25c8aa4e14d96af9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "3e16c3ccb90698037a3d9b663a004dd75d43bf517f63415f62e9ba9d593b93b4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "3c26050a68c9b5224cc4d83d3ac6aa844d7b4943",
+      "hunkSha256": "14d5f04163d350b00b160b79e7b8779ff1b201f6fdd63ead4b3853f27a3bd9b0",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "head": "3f06a3a20a9ece267d4e2ae32c32adca45514c04",
+        "mergeBase": "e3cdf7c4e8dbaafa7c511463187a2d1a8a26e163",
+        "pr": 1326
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
+      "baseBlob": "36a227dfcbd1460503c8571174e53529588ce945",
+      "hunkSha256": "5aafdeb8dcb7162f2be62a4aa70855c19665df4db915e4d7b7edf44fe0cd23d3",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "head": "310d25821cf8e0b32cea803adffc2b8789fb7be2",
+        "mergeBase": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "pr": 1328
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "66f12b27a86b5133edb9c78c27bab16d60f81b61",
+      "hunkSha256": "6aeebbaf2cf5ea96be428c97b0905add05c1f868783730c17c19f8d6194e5c29",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "head": "310d25821cf8e0b32cea803adffc2b8789fb7be2",
+        "mergeBase": "35f5c5affd64a2a4a162c5ad95071724da13dcd8",
+        "pr": 1328
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "aa23e1c4419a3a4e96bd0a75d2b603dd55108ba8",
+      "hunkSha256": "bdc53b3dc61e2453ba0d66e75b1e09f0c8ab86f59d2f478d8143aeeeaf963012",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "af58e20bfb3b87befbb1b8d4374c747237702751",
+        "head": "1935f7382156a5a35cf0ac4e5544aaedddf08fc2",
+        "mergeBase": "af58e20bfb3b87befbb1b8d4374c747237702751",
+        "pr": 1330
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "aa23e1c4419a3a4e96bd0a75d2b603dd55108ba8",
+      "hunkSha256": "652fa2c48e6cd8ca451b0fe2c1046f84c309be536800f8a54a0e70c282085842",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "af58e20bfb3b87befbb1b8d4374c747237702751",
+        "head": "1935f7382156a5a35cf0ac4e5544aaedddf08fc2",
+        "mergeBase": "af58e20bfb3b87befbb1b8d4374c747237702751",
+        "pr": 1330
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "aa23e1c4419a3a4e96bd0a75d2b603dd55108ba8",
+      "hunkSha256": "86db862f03c81bbc78d0ec9d4baa5cee1ec45ff56107fe29e16d4363761696c6",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "af58e20bfb3b87befbb1b8d4374c747237702751",
+        "head": "1935f7382156a5a35cf0ac4e5544aaedddf08fc2",
+        "mergeBase": "af58e20bfb3b87befbb1b8d4374c747237702751",
+        "pr": 1330
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/tokens.rs",
+      "baseBlob": "aa23e1c4419a3a4e96bd0a75d2b603dd55108ba8",
+      "hunkSha256": "d555fda670ab2decb1579d442767c85c5f1118db9fd5127eb62d2e8276894586",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/index.css",
+          "sha256": "845c803ba6604daac5dae458e3ab08d38150ef68829e9f4bee90350153e14b11"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bb13fdb3a469819b883398bd671f286f266bc5cd1da712b75469f5fce32105ae"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical design tokens parity with src/index.css (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "af58e20bfb3b87befbb1b8d4374c747237702751",
+        "head": "1935f7382156a5a35cf0ac4e5544aaedddf08fc2",
+        "mergeBase": "af58e20bfb3b87befbb1b8d4374c747237702751",
+        "pr": 1330
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "c0651e7a7fef63c2a71f9acccf3842427b688755222e7bd9c9d6cb65e521ead3",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "37b3f611eabf36510926bc2435ce08330c204c0ed09aa44af943fe672ac80464",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "e50d1fe6ac2e9f030e18ba228cc22f4771830c791f9c8b7916dbadb77f662f36",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "efe4db19aaadcbffaad98a7cdd2e931cf8c74e08ddd49cf82d34cb045b5ac7dd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "190571373b3953a0c37917f753ebefc6ddb6c82b",
+      "hunkSha256": "f7f31e74c066d2d9fa8dcaee015ddea0c701613a4a5b95b96ecf258bb75a0c86",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "39074f4e8ea810e36a6818a3c42579c931793403",
+      "hunkSha256": "7b06eef54dd5bfe67a46cd3345c9980636cb000d5b9ba4f6ec2a942cbed89d55",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "vendor/cpui/PATCH.md",
+      "baseBlob": "b41fc48117ababc76a79bf3e58410d4c49ffe09e",
+      "hunkSha256": "5ff013b0617f719d576547f220fc4c05ebc4a30488b16936d5bffb3f705991e5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "vendor/cpui/src/app/view.rs",
+      "baseBlob": "e46252d69b7d4f7c6080114fbb049b393576d052",
+      "hunkSha256": "765c6863af78a1da2bd112f30085f87c1606a547a7fa16f93a411d453f312357",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "vendor/cpui/src/input/keyboard.rs",
+      "baseBlob": "f4daa3f60562980737653d5ee64a5869b92518f7",
+      "hunkSha256": "b82e8a9d9846080c07dbe897ebc3643bcb7a42663ce520afccb869bfa24b0e92",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "vendor/cpui/src/input/keyboard.rs",
+      "baseBlob": "f4daa3f60562980737653d5ee64a5869b92518f7",
+      "hunkSha256": "1f44c5ca61eff0575a43197a695ca0d4840a1c60c95c56fe4f311805304bb232",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "head": "c09fcdd1798d428e19d0362a2381a90cf4358170",
+        "mergeBase": "c70bbbd28add816705129da8ab49b98309b9792b",
+        "pr": 1335
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "2586f629bf326653ee33e0c562a4dc29b49ce69e",
+      "hunkSha256": "cb31efdf531450acf6a3d05b8969a467bd9880db243a4dc6d7f11d2e7e69ba75",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "head": "ce8d1d1d8c6a81b3f869ba3b7830bef9a1f61731",
+        "mergeBase": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "pr": 1339
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "2586f629bf326653ee33e0c562a4dc29b49ce69e",
+      "hunkSha256": "dcf961177cb01c61cd2ea60458a8cbfa02792760194a3acde831fb4802b01faf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "head": "ce8d1d1d8c6a81b3f869ba3b7830bef9a1f61731",
+        "mergeBase": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "pr": 1339
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "2586f629bf326653ee33e0c562a4dc29b49ce69e",
+      "hunkSha256": "abd5a37fb1649e5ead04c20c112c4d9407203caba76822cd7d13e0e6d7b4d7c6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "head": "ce8d1d1d8c6a81b3f869ba3b7830bef9a1f61731",
+        "mergeBase": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "pr": 1339
+      }
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "0052462878218d0776cea291ab1305f987d70e4eeff1f712df63512beacfe530",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for workspace.move_block (#1283)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1300
+      }
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
+      "hunkSha256": "542dd36870c0b7d0f99931c8e16da845bda3d6f13767354fa3863fb3a50411b8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for workspace.move_block (#1283)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1300
+      },
+      "uses": [
+        {
+          "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+          "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
+          "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+          "pr": 1300
+        },
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1304
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "2d14255743e17217cc70bcff27ce11d08cfd8a382186572b1431ab49edc79857",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "e4dfe8808fb06f1bae1925ed78c8387b11ee56a0cdbd1c46c617e3133be0e88b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "a272736deb645c02e04b54b5728726e53cb2019c744c3f95a8d76532ac360018",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "2070de0ba3ee3f39c62c0ea4a9d1f3375689ac6b5d5f7f6413401d3c35cf275d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "22a0eef9da5c584f5ffb5048ebfbf5617324575b4680c1ed3a34d446c30340ef",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "fecd0e6c38cff64eae873d707f705731fad198732f327313c9c69c6639700f15",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "2313ebe3508ec2ee07ff2d77592956ae6c58fc849ca22d190f012fc1bf04dbf6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "0ef0749287956291fdc43b0ad156a81989785accecd99e3c1b22ded8d125e441",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "52cd22829138b4e3faf9e028b399c7fd7ea3eb045a22056564b17b986bec25ec",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "ebe4f9c8356d39a7e89ab986ca65c6b631d743d280bd6d2b7f400ffe094c3940",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "0ba9ff32e5d8525e30737432d4d5ed58ac46bf50ec6efafb6ef4157101832501",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "3e96211d8b63cf903998905dcc72bdae672c7d27c876472cab374e698b6853f5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "fdd8a31fdb4ef74d1628219ce96495396daccfc4c137dc49d119cf3f7a6fa899",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "9a1380cc8ffd6b13bb65e67f50efa1360a89e7e84bfe639613a2f3f958c7febd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "a5fac3c19be88012c2a651c05111cdea447e265089437fab706d6916dad19079",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "7a7339c390e4d48bfb220482155013c9726e363ca6fd0720e1aa58bbdf5b3c07",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "d37f10109fbcfd5ff4a4b596b7d481cddf19a16f5865e907c6079d061d7ea123",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "04caae774273b5cc25e8ff6a473e967a7a25a4759314240e1a9d55a43107583e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
+      "hunkSha256": "f4238af43de940dedc1b5037d263ff724d68e213d59d7c66c3b64b45e55170cf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared terminal-surface core: Ghostty keyboard scroll/selection chord table parity (issue #1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/tests.rs",
+      "baseBlob": "da59c0cbcd4228cbe9c4b8f5648db2d92e96f4cd",
+      "hunkSha256": "32d70dbec854d30ee41dcd70bd3938913d338ab9d57d3bd640c4828fe695653a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Regression coverage for the #1255 chord table in the shared terminal-surface core",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/tests.rs",
+      "baseBlob": "da59c0cbcd4228cbe9c4b8f5648db2d92e96f4cd",
+      "hunkSha256": "cfd405e5f7b2d7a8fdfeadd7857d07d1ffe68414bc32936115a31cc3ca75ba6b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Regression coverage for the #1255 chord table in the shared terminal-surface core",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-surface/tests.rs",
+      "baseBlob": "da59c0cbcd4228cbe9c4b8f5648db2d92e96f4cd",
+      "hunkSha256": "56e35da496eead207827c990a76dfea7c3ae7c1ba0c502e7d61ee501ed1fdbff",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Regression coverage for the #1255 chord table in the shared terminal-surface core",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-view/src/effects.rs",
+      "baseBlob": "c01c3bfad7a92e461c207bc6688c1b3ee8a44b9c",
+      "hunkSha256": "b23f792912325aacd414bb55b600c969170d14897d10ccba719556b9d67ffc7d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Maps ScrollViewportRequest onto the C4 ScrollViewport host action (terminal-io contract)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-view/src/surface.rs",
+      "baseBlob": "80be799f99ba50f1ea0919fcd4ea9aa3e09a73f2",
+      "hunkSha256": "2c6de9939fbff1de6fe2b8e93ae52e1bdb5c55b4ce6d8ba6ddfe8e090c01dc52",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Threads the is_mac host flag into SurfaceParams for Ghostty super-chord table selection (#1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-view/src/surface.rs",
+      "baseBlob": "80be799f99ba50f1ea0919fcd4ea9aa3e09a73f2",
+      "hunkSha256": "18e0fb903d194907265803d51535a756e15bd0467c8032d07227f1d356384751",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Threads the is_mac host flag into SurfaceParams for Ghostty super-chord table selection (#1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/terminal-view/src/surface.rs",
+      "baseBlob": "80be799f99ba50f1ea0919fcd4ea9aa3e09a73f2",
+      "hunkSha256": "3dcba3ba510e446ae66da1a341c600f7a671fd655ab93c199ca004ed387cc9d2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Threads the is_mac host flag into SurfaceParams for Ghostty super-chord table selection (#1255)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "4cd3c9aa31a2143a3f738d195f4023e1f976878c",
+      "hunkSha256": "37f3b8b2a94f7f5cca141a6857b7a55f850eb4faf3636d0d3e1370b0ca3baa78",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "778c340f53efd4cb0fbbf867202749dc05c1c96984d33782a6502b02fe3e98b1",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "4f9aa92ffbe3a5a28f8ae9f6e1be7e84bcf011704e81f08906ff7e9e4491ce95",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "3dcba3ba510e446ae66da1a341c600f7a671fd655ab93c199ca004ed387cc9d2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "12205060161e1a20221ef12e7a2125980a30c5cbf726d7814021f4c6cf7ed4ae",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "c61336cfe43f0aa916644952c6f7b798461550cd",
+      "hunkSha256": "ef4d9b5dffc49ce7f640648f94c59b8068994fc82f6b7c5b6c46b0f255bc2995",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "head": "44a5c12e41c75bf71803a6d16c7ecef41f83d949",
+        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
+        "pr": 1269
+      }
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "b159009d11fadbfa20689dfd07372a2f8e4b297a",
+      "hunkSha256": "d236a24428eaa70891582cd1245f03a4a673f91089417254d5489cb2958db493",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "b159009d11fadbfa20689dfd07372a2f8e4b297a",
+      "hunkSha256": "59341b55551e29cbb42049516d2981075bd5edab11f3681cde50849b4157d468",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "b159009d11fadbfa20689dfd07372a2f8e4b297a",
+      "hunkSha256": "c74bf7f98500f1ecf8844ba1802ed12d8472797728df09d45c91abd006dd3d2a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "b159009d11fadbfa20689dfd07372a2f8e4b297a",
+      "hunkSha256": "a935df6024ff829f4643a24c8f891209f5418a834b66be9f3fd851ce42fa085e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "Cargo.toml",
+      "baseBlob": "e6b80ac32e9c4de570fa084445ce2abc4a51c423",
+      "hunkSha256": "ebcbcd491494c7512d7be3eeb2088d70d48f57bb6306b8558c2c56a23969e5d7",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-ui/Cargo.toml",
+      "baseBlob": "0f2d77a882562be12da92e64098c5a91da6ae760",
+      "hunkSha256": "ecf64799a1e30c41500957835ca26ea4fa1babeb70e5ce7ce9b47976b7aabe42",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace/crate manifest wiring for the shared keybinds registry and help overlay (#1287)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/Cargo.toml",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "6df20d71e111b92d166b92fda93ecc5843380619da23c7946fb7efff66d87f8a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace/crate manifest wiring for the shared keybinds registry and help overlay (#1287)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "9b90210946bc115c70302308f64b7168d5ea89fdfb1fd79003e3dabc89ba3692",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shared keybinds registry crate unifying the Electron prefs/shortcuts contract for all legs (#1287)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/Cargo.toml",
+      "baseBlob": "ebc918acade94509d6f7e8a24dcd78b56a991b41",
+      "hunkSha256": "dc73cc19bd90b30d2cb4760acf6d3f1dfaa1fdd55179802b88fb1eab4e481452",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace/crate manifest wiring for the shared keybinds registry and help overlay (#1287)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/gpui_input.rs",
+      "baseBlob": "25dd23b1a97b641310548ce8e36c5537680739a5",
+      "hunkSha256": "ddaf5037b011c6d1ab23f08d6f2b5389ad2bb1dc4c0b2aa54d7c7b955fdfb20c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI-leg key input dispatch feeding the shared keybinds registry (#1287, terminal-io contract)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/Cargo.toml",
+      "baseBlob": "24f304f64cacfb7c1898eb7954526c24e25118fd",
+      "hunkSha256": "b253fa59d1a74fb2075b8490f8c7eeecabc9be1e563083ed8a3113bb034ce14f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace/crate manifest wiring for the shared keybinds registry and help overlay (#1287)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "752df5e4a3f17ed4796458972489a9bcbc30f82f04d18b0034553c2432920015",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "ce9b58f9bf15924cf6834f4935d1d8f52b242f63ab91da76a6c528967e0c237b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "d19af321ccdf0f2c7c30a91483e58770dd3487c407fc8c5ebcf35bf02413aacb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "6b3adef6453502547bbd23492d44021e01bcf05a80e717fd588d892c38283a73",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "4794124269ab60fc2ab360f83ce3341264b2928837163fa18ae33dd6a9a4c262",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "8d0ba0efaa3faf7fdf247b484fd9989822efe233e9709efc67a500edc7016173",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "275a3802da62d8de233e8e428aa012e089804050",
+      "hunkSha256": "0a3d176fc674f29a2ed48c01a6eb98fcc9be4c67bc35b65804bba45c9625b2b7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/help.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "7c408cc3dae9029748dfb8b44cb61612c18303b1ef7cc9937737a0ace8e7c73c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical keyboard-shortcut help overlay: existing overlay conventions + shortcut prefs contract, Pen-bound visuals (#1287, #1318)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "86a30665ff8e0e3d88abddd5031075fc3a9ce715",
+      "hunkSha256": "c426829774b5d10843b72ddaa5429264ee979e2d9554fd03505f68e049bf708b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "82dd1ae491f68a468ada7534bc5a244107f67a85c77242d70403a991e93341f2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut handling/hints: Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1287, #1318)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "6467961074db47d46cb7ce7bfd2700bf2635851fc9ec565f5e3757af35b69f76",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut handling/hints: Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1287, #1318)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "297afc4c26f1b3da137372977cba0aba68718cc72bdcff409dbfd67a88979d20",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut handling/hints: Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1287, #1318)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "91cb388eeb4babbecf986e52a76ef3b4886a597032fac7bcf96a51f72a71f928",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut handling/hints: Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1287, #1318)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "a4c53fdaa99b9f5beb3504acd01fd401f0506c6ae1b64c27468d6fda1f8239b7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut handling/hints: Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1287, #1318)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "d97d3ca61372e7e2d0e3b6c03d1ab78a8de92819e9e53006f97aed06e88e9e0b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut handling/hints: Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1287, #1318)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "71703c45ce1b3379fae5f8c8c41979afa0920fe1",
+      "hunkSha256": "233ecf351aaab4525915c6090b44684a7c28dab9a35ae861c14667e5ac31dd0e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "fedf33a0482b8b9b31a8a67d9397398097fa838136b1ab7b20cb444ac276a0b0"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "6d4894732df5b2c6f0c111fa16e728215550602e57f56f193201770102c96770"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9a4df8f33e137eab7d7929e4756692abf9b3a3a7b0a8a3f61132f32bdc3e5692"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "48e9e12e8f8987a53522f2892cd31605b2f7c3f8c9a71bcbd17c15248a2ca2dd"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "9f43501456af3d72533cf81e4451a406d11b5bc99e43c4a630f6aad8b2da307d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut handling/hints: Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1287, #1318)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/lib.rs",
+      "baseBlob": "cbbd09269cf0d5a19a07ebdc04fc07c1b53d8057",
+      "hunkSha256": "9ea2984e2867403989d0edfe02343649a85d029540634c54e45064ca21eeca1b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "9b873b9de5e4bfd10afeceb75fb77792315ba87c",
+      "hunkSha256": "5e6ba0ab6e03f2e1b0b05f8cf90f92668552f2932dd3e25bd61a5751983815c6",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "9b873b9de5e4bfd10afeceb75fb77792315ba87c",
+      "hunkSha256": "d4ffc358e5b8eb437bd534e733da7137db2682a6eb18b83953b07d74a2df033f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/palette.rs",
+      "baseBlob": "9b873b9de5e4bfd10afeceb75fb77792315ba87c",
+      "hunkSha256": "818f455e3bdbdb4728658a7b6226fc532f835fc1e71db0d99e2d33f2c86e23ae",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/CommandMenu.tsx",
+          "sha256": "8f07726d4748c3541afabc3fcc55de2971dffde12cb4f539b715eb1358ac6afb"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical command palette structure (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "ad6e9aaacbf1365b21f83891dfd9dd9a4dee69f4",
+      "hunkSha256": "e21ecc2f048fdd81e1a00e109cba8fe5f2d4e9eac15bcc8508901cc2db0dcb2b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "94af8c73696f4dca483ce2dfce6bcda30b39ce5ab3fe019cfb8cbaff77bb635b"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1294
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1294
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "ad6e9aaacbf1365b21f83891dfd9dd9a4dee69f4",
+      "hunkSha256": "f3adeb8c96354e7da3fb2bd1fb2faaa5dce00797f10f1e78b08c2f6018cae0e7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "94af8c73696f4dca483ce2dfce6bcda30b39ce5ab3fe019cfb8cbaff77bb635b"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1294
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1294
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/lucide.rs",
+      "baseBlob": "6783324755abc1cf808e5d8ceccdecb7318acf5b",
+      "hunkSha256": "04ee65843724ec8b897492e76bf852666f0166750fcd066f8153f858939ec0a0",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/panels/RightPanel.tsx",
+          "sha256": "f1a9b172183878b90bd2c700912ccbe70e67a306c28597f9d82e91817f190a35"
+        },
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1294
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1294
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/lucide.rs",
+      "baseBlob": "6783324755abc1cf808e5d8ceccdecb7318acf5b",
+      "hunkSha256": "2bd8eb19d6670be15ad18c842c9fd79dc7bfe88033db52a04f5fbaa757c646a8",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/panels/RightPanel.tsx",
+          "sha256": "f1a9b172183878b90bd2c700912ccbe70e67a306c28597f9d82e91817f190a35"
+        },
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1294
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1294
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/lucide.rs",
+      "baseBlob": "6783324755abc1cf808e5d8ceccdecb7318acf5b",
+      "hunkSha256": "04657418c8093dfa90f8576c60c372caacdddea205a21513a668f3f16def20dd",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/panels/RightPanel.tsx",
+          "sha256": "f1a9b172183878b90bd2c700912ccbe70e67a306c28597f9d82e91817f190a35"
+        },
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1294
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "398dd44ff9956032e4dac52b3c3433fe423cc1fa",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1294
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "40d8906ec4e3ba30e8c0e8761c1e3e739b5f081a26af2ec173b9b9f91ba0cc1b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "13d5bf279b4a8bee256dfc1cdd5ca5cc2f896389b15a44f44ebbb6f7d5491923",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "b4a16ba225f2f8bd39a9d46299f32847cba9f1412e019e933cf835a701eb8264",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "313fa1e0ad1aa9690f9f8a8a88baf2450295996c5890a607fd0a7e3a6ac97549",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "b3ad432bdc3067736dbd083f384d74b7a62bb4e7e83690716ffb33a7da4f465e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-bridge/src/client/session.rs",
+      "baseBlob": "6ede86eb23d5ae584697b66ba813fcbf73d67a78",
+      "hunkSha256": "6cf82ca9bb9d90095296c35d393d30e8891d58b734562cd29707a28527114423",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-bridge/tests/client/session.rs",
+      "baseBlob": "f36e3cea4780b2d593578c974e49304d494c5b77",
+      "hunkSha256": "ebfe1ed3ed01cf9b683821328807a3ab47df86c84a56f6cf59bc4fa977c2d85f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "59f87bf0859f039470120e3079fe5ca3ce3d5b5a",
+      "hunkSha256": "25d981337ce768299f2843ffdefda57a24d1f75665636cac991937787540e714",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "pane.last registry action + match coverage for the last-pane jump chord (#1286), extending the #1287 unified keybind registry",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "59f87bf0859f039470120e3079fe5ca3ce3d5b5a",
+      "hunkSha256": "a1264c100a0370686b304d4ab932aff8de3b82e993973c1406ff8cb92d8a3ed5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "pane.last registry action + match coverage for the last-pane jump chord (#1286), extending the #1287 unified keybind registry",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "0030bd45a140af51a8adc0153206299c8b6f918c",
+      "hunkSha256": "58f02cb800bdaa2365a4aa2cd57fd6ebda812798574e8820492b4ae2f2c3bdd9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "671a80c8690a72444b40a1b5c43866a040a84644",
+      "hunkSha256": "0ef340a0dbceda68740ba571ab2f018d5eb4d9d39a546d4a4fcad682b7454ab4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "3a80eac6ef8cc027d236e17672e582037af26e907cd4ec95f305fd2f918709c8"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "9b6d3031558275ad14ae50c760938b3c673f9cd8dc0c6744582da44c44343cba"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "94af8c73696f4dca483ce2dfce6bcda30b39ce5ab3fe019cfb8cbaff77bb635b"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        }
+      ],
+      "reason": "Shell key-chord predicate for the WorkspaceCanvas last-pane chord, matching the Electron dispatch sites exactly (#1286)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "b38c58803884e3b2732a2ef7851a3f3d1f02f65e",
+      "hunkSha256": "8430c44dc131fb2bc34f8dc2db4a74a1fb3beecd1081e0358773fa8cc3b90c9e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "505bdc539c31d8fb23edb72a33b72ff32f052e42718fb51375f98e19baa3a375",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "61ced44e08b6cacfdb571c3ad4efa363bd3d85187ea4df12e79cd56a0f35fa41",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "85bdeb6c17442e524473b0b1bb8a24773c07bc72a59585ac47c7ed7eb88593b8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "c759dca6842669ab42b6f1ff0ac2766350e82084b7a5b5b3f4c355733ba885b8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
+      "hunkSha256": "68360e8850aeac93f6dae064f09f2e7a00765537b9ce631ee76a861d0799b9c4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for the integration.* parity family (#1284)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/settings.rs",
+      "baseBlob": "e75b759ed1b11e3ce7b36a101110b2c9a7fa473c",
+      "hunkSha256": "5262e45e2595d76c69a97b8928adcef8ea05d0448b05b678860b5021a3126b43",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        }
+      ],
+      "reason": "Canonical settings section registry parity with SettingsModal.tsx — Integrations section (#1284)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/settings.rs",
+      "baseBlob": "e75b759ed1b11e3ce7b36a101110b2c9a7fa473c",
+      "hunkSha256": "78b9d0510efc3489da85e70a981791e9678c102fce5dae08102ca164ec8e8848",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        }
+      ],
+      "reason": "Canonical settings section registry parity with SettingsModal.tsx — Integrations section (#1284)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/settings.rs",
+      "baseBlob": "e75b759ed1b11e3ce7b36a101110b2c9a7fa473c",
+      "hunkSha256": "17542f2e33878afe7086cd13de672a7cc4ba7c4b028adf6bbf14c1f0e9b371dd",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        }
+      ],
+      "reason": "Canonical settings section registry parity with SettingsModal.tsx — Integrations section (#1284)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/settings.rs",
+      "baseBlob": "e75b759ed1b11e3ce7b36a101110b2c9a7fa473c",
+      "hunkSha256": "34affac7b7a4473e3cdfcffa53cd98360e3037e590a2a3476eb6d4f7583a91ef",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        }
+      ],
+      "reason": "Canonical settings section registry parity with SettingsModal.tsx — Integrations section (#1284)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "3a82f9eee202efbc2b04b42961f910bb99e6e7b9eeca692426baeb44fd73afbb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "6eec988d2ad8489af945c67880e72e016837109059ab3eeddeca8813b77bb732",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "cf41ef528a8e749d9fe3deb5c5f54624e3402ef09128c99679fae46b82bc09a5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "1ba7b5627d2c075f293b7c571e8e6544400167662612603807caad31e60fbf8e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "f77e65007744a5d75febf92ffa4084165680e48cd5e0777054ee513f9f49a88f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "eb5cc5cccb8dc7337104c571d87804bf4ff12ff5571e0045b1e779b7ccbaf2d6",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "6cbe8d2dccaeca46434829940482cbbcacb5855eddb181ec2a89cbd4e4ff8c15",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        },
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "8e03c08044bc0d22718395b9666967d954fdd07c1381aee688504664eb4beec7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "3f18f3996d60c3d32869e636cbc693de16df5627923e1b4242f987a1fa869172",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "b83b557e2834242fb9e9298f97fdfd881082fcc78973c5f8bc8158a7a85e5140",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1310
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "3fe0c1565417313f7793ecf597260f160aa61b72",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1310
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "af555ca32d4a8071b5e182b233fac6bedc6e0a578be6f372fc51ff9a38ec83b4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for server.reload_config (#1281)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1313
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        },
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1304
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "08cc05e60f92e367e317d4b8a465bd24c79ee8da09e50eba61663676825ecd8a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for server.reload_config (#1281)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1313
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
+      "hunkSha256": "b899c5af383b7736093e6d4b0e14ba41878bfa3924ad3bf08bdb417f8654b9cd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for server.reload_config (#1281)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1313
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
+      "hunkSha256": "028a97a08f7b8badcdf0bf56efafb496b3a83b09a25b899bd65d99b9558b01cf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for server.reload_config (#1281)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1313
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "c65820b4fea45d28f514edd3be0627f8d6b0abfdba8a4d1dccf3feb98371483f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1313
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "7d9f78692e87d93ea4c55f159737e06bcb17351d51543a3f49ac4943843998b3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1313
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "38f8fa0399b075d2e85b626b7f591bf91720efb72bccd0dc0ef2f5daf9b96a43",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1313
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "ad9906ed6cbc9b19a8d29be36e1ba1c23fcf5334a47064020e16257b56c9e87c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1313
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/settings_modal.rs",
+      "baseBlob": "028f67634113a751d83ce66b3891e2a3424058bb",
+      "hunkSha256": "13f3e42fc3d1816254e5a84312f56b118eb7609a82acd51248610900600f5bdb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "b50febe2fb0e84320ac1c6ad60c36560ab1c1cc1497163126269018582ceb280"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical settings modal token/metric parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1313
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "db4f91b3926ac722cda45ac15030de5625c75b4d",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1313
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
+      "hunkSha256": "fbb0c222100bd076fb70f4130e54661239b09df369cf3152e4427d6e959b2eda",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for workspace.move_block (#1280)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1304
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1304
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "ad6e9aaacbf1365b21f83891dfd9dd9a4dee69f4",
+      "hunkSha256": "b28c17d4c790c8c7847bf0bd479e246a5a8ca00bade0358d2f3f504b4aa5d0f7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "94af8c73696f4dca483ce2dfce6bcda30b39ce5ab3fe019cfb8cbaff77bb635b"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1304
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1304
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "ad6e9aaacbf1365b21f83891dfd9dd9a4dee69f4",
+      "hunkSha256": "7d098afa8ad008cf46e9e07e3e8a80605bb6758214f9e4e8668c541086cc8dc4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "29bb38e2e074dae7ff9a1d46e4b910aab452afd5acf5fc263ff0ded88d73944f"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "94af8c73696f4dca483ce2dfce6bcda30b39ce5ab3fe019cfb8cbaff77bb635b"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "84c74284d1a7aef9553ced3da5a032200ccfb39d87856faef96bce22cfc6f0d8"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1304
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1304
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/lucide.rs",
+      "baseBlob": "6783324755abc1cf808e5d8ceccdecb7318acf5b",
+      "hunkSha256": "dbe25311e42e1c7e727464a72643446c182e14d4c68487d041bfd4ee5876bfbb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/panels/RightPanel.tsx",
+          "sha256": "f1a9b172183878b90bd2c700912ccbe70e67a306c28597f9d82e91817f190a35"
+        },
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1304
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1304
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/lucide.rs",
+      "baseBlob": "6783324755abc1cf808e5d8ceccdecb7318acf5b",
+      "hunkSha256": "c2419ab272f269db2f2a20ad705b27480678a78a778d5f9c1ef7413ddfffd37d",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/panels/RightPanel.tsx",
+          "sha256": "f1a9b172183878b90bd2c700912ccbe70e67a306c28597f9d82e91817f190a35"
+        },
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1304
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1304
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/theme/lucide.rs",
+      "baseBlob": "6783324755abc1cf808e5d8ceccdecb7318acf5b",
+      "hunkSha256": "ede87b1dec7326db47eaf6249945f20e5d4359c3e5c820013cb4e8bbea8dee20",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/panels/RightPanel.tsx",
+          "sha256": "f1a9b172183878b90bd2c700912ccbe70e67a306c28597f9d82e91817f190a35"
+        },
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1304
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "45afd41f0225776943c0f8ea877d7a495726d46e",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1304
+        }
+      ]
     }
   ],
   "quarantine": {
@@ -9178,7 +13635,64 @@
     "wipCheckpoint": "114cdd1f70cc766fd01dde1099fd7ed405d57c73",
     "integrationEvidence": false
   },
-  "contentApprovals": [],
+  "contentApprovals": [
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": null,
+      "headBlob": "ad03cc677dd656da1c564caf85ce09d98456e232",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shared keybinds registry data consumed by Electron/GPUI/CPUI legs; semantic canonical is the existing src/lib/prefs/shortcuts.ts contract (#1287)",
+      "provenance": {
+        "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+        "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+        "pr": 1317,
+        "review": "#1144 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "head": "0a50e2c3aa79a75395b0d55b5f3a13637716e6fd",
+          "mergeBase": "0bb5683d574c304f5be92e5ef9fa27f8000a424e",
+          "pr": 1317,
+          "review": "#1144 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": "ad03cc677dd656da1c564caf85ce09d98456e232",
+      "headBlob": "821a54d760b41f3abc89bfa2b403e59f201e9e36",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shared keybinds registry data consumed by Electron/GPUI/CPUI legs; semantic canonical is the existing src/lib/prefs/shortcuts.ts contract (#1287)",
+      "provenance": {
+        "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+        "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+        "pr": 1297
+      },
+      "uses": [
+        {
+          "base": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
+          "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
+          "pr": 1297
+        }
+      ]
+    }
+  ],
   "productInputs": [
     {
       "path": "scripts/icons/gen-lucide.ts",
@@ -9194,10 +13708,10 @@
         }
       ],
       "provenance": {
-        "base": "2470721f87220dd432b3164ea94034583d258e43",
-        "head": "bc124961a86941ae7ab8569f35ff077cef22a0e0",
-        "mergeBase": "2470721f87220dd432b3164ea94034583d258e43",
-        "pr": 1219
+        "base": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "head": "ce8d1d1d8c6a81b3f869ba3b7830bef9a1f61731",
+        "mergeBase": "c1268fc91a8832e9ab16e2e97028453d162e5fe0",
+        "pr": 1339
       }
     }
   ]

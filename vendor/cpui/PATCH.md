@@ -422,3 +422,15 @@ aria_click_reaches_the_containers_own_response` drives
 the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
 describe yet — they have no single handler `Id` to own.
 
+
+Twenty-ninth addition — per-key committed text (`Input::key_text`,
+`src/input/keyboard.rs`, `src/app/view.rs`, hoxay #1016): `KeyCode::Char`
+carries the *unshifted* character (`shortcut_key` uses
+`key_without_modifiers`), so the shifted symbol a key event actually
+commits — `!` for shift+1, `|` for shift+\ on a JIS layout — was
+unrecoverable from `Input::shortcuts` alone and terminals reported the
+unshifted char to the pty. `Input` gains `key_text: Vec<String>`,
+index-aligned with `shortcuts`, holding each key event's committed
+text (empty when the event produced no insertable text; control chars
+filtered). `end_frame` clears it with `shortcuts`. Shortcut identity is
+unchanged — matching still sees the unshifted char.
