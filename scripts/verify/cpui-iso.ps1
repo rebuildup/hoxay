@@ -136,6 +136,7 @@ public static class Iso {
   [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr CreateJobObject(IntPtr sa, string name);
   [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetInformationJobObject(IntPtr h, int c, IntPtr i, uint l);
   [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr proc);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern bool IsProcessInJob(IntPtr proc, IntPtr job, out bool result);
   [DllImport("kernel32.dll")] static extern bool TerminateJobObject(IntPtr h, uint c);
   [DllImport("kernel32.dll", SetLastError = true)] static extern bool QueryInformationJobObject(IntPtr h, int c, IntPtr i, uint l, out uint r);
 
@@ -283,6 +284,11 @@ public static class Iso {
   }
   public static bool CloseNativeHandle(IntPtr handle) { return CloseHandle(handle); }
   public static bool AssignToJob(IntPtr job, IntPtr proc) { return AssignProcessToJobObject(job, proc); }
+  public static bool IsJobMember(IntPtr job, IntPtr proc) {
+    bool member;
+    if (!IsProcessInJob(proc, job, out member)) throw new Exception("IsProcessInJob err " + Marshal.GetLastWin32Error());
+    return member;
+  }
   public static void TerminateJob(IntPtr job) { TerminateJobObject(job, 1); }
   public static int JobMemberCount(IntPtr job) {
     int size = 16 + 512 * 8;

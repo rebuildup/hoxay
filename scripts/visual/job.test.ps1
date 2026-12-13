@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 $root = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("hoxay-job-test-" + [guid]::NewGuid().ToString("N")))
 $job = [IntPtr]::Zero
 $launch = $null
+$child = $null
 try {
   $exe = Join-Path $root.FullName 'fixture.exe'
   Add-Type -OutputAssembly $exe -OutputType ConsoleApplication -TypeDefinition @'
@@ -56,17 +57,22 @@ public static class JobFixture {
     throw "The parent and child did not both execute before the deadline: $(Get-Content -LiteralPath $stderr -Raw)"
   }
 
-  $members = [Iso]::JobMemberCount($job)
-  if ($members -ne 2 -or [Iso]::HasExited($launch.Process)) {
-    throw "Expected two live job members, got $members."
+  $child = [Diagnostics.Process]::GetProcessById([int]$childFromChild)
+  $childHandle = $child.Handle
+  if (-not [Iso]::IsJobMember($job, $launch.Process) -or -not [Iso]::IsJobMember($job, $childHandle) -or
+      [Iso]::HasExited($launch.Process) -or [Iso]::HasExited($childHandle)) {
+    throw "The fixture parent and child must both be live members of the job."
   }
+  Write-Host "Verified parent $($launch.Pid) and child $($child.Id) in the job ($([Iso]::JobMemberCount($job)) total members)."
 
   do {
     $members = [Iso]::JobMemberCount($job)
-    if ([Iso]::DeadlineFired -and $members -eq 0 -and [Iso]::HasExited($launch.Process)) { break }
+    $reaped = [Iso]::DeadlineFired -and $members -eq 0 -and
+      [Iso]::HasExited($launch.Process) -and [Iso]::HasExited($childHandle)
+    if ($reaped) { break }
     Start-Sleep -Milliseconds 50
   } while ($clock.Elapsed.TotalSeconds -lt 20)
-  if (-not [Iso]::DeadlineFired -or $members -ne 0 -or -not [Iso]::HasExited($launch.Process)) {
+  if (-not $reaped -or $clock.Elapsed.TotalSeconds -ge 20) {
     throw "Deadline did not reap the console process tree: members=$members."
   }
   Write-Host "Job deadline reaped parent and child in $([math]::Round($clock.Elapsed.TotalSeconds, 2)) seconds."
@@ -85,6 +91,7 @@ public static class JobFixture {
     if ($launch.Thread -ne [IntPtr]::Zero) { [Iso]::CloseNativeHandle($launch.Thread) | Out-Null }
     if ($launch.Process -ne [IntPtr]::Zero) { [Iso]::CloseNativeHandle($launch.Process) | Out-Null }
   }
+  if ($child) { $child.Dispose() }
   Remove-Item -LiteralPath $root.FullName -Recurse -Force
   if ($job -ne [IntPtr]::Zero -and $remaining -ne 0) {
     throw "Could not verify zero job members after cleanup: members=$remaining."
