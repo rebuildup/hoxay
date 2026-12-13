@@ -86,7 +86,8 @@
       "scope": "terminal",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -102,7 +103,8 @@
       "scope": "terminal",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -118,7 +120,8 @@
       "scope": "terminal",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -134,7 +137,8 @@
       "scope": "terminal",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -150,7 +154,8 @@
       "scope": "terminal",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -166,7 +171,8 @@
       "scope": "terminal",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -182,7 +188,8 @@
       "scope": "terminal",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN"
+        "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
