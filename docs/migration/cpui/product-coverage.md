@@ -14,7 +14,7 @@
 | L1a | partial | #1014 / #1045、OS メニュー・ウィンドウ・DPI・ライフサイクル | [window.md](../../design/cpui/window.md)、PR #1224 の macOS 操作、#1054 の Windows attach 実績は別 SHA。両 OS の通常導入候補で window mode・DPI・focus・復帰を再確認。 |
 | L1b | reacceptance-required | #1015 / #1212、正規シェル、正式な下位部品、sidebar・tabs・pane grid・panel・overlay | #1214 に一部の実画面と操作証跡。下表に列挙した Pen ケースと狭幅、スクロール、resize、drag、overlay の実操作を閉じる。 |
 | L1c | partial | #1016、Pen token・font・glyph・入力共通系 | #1214 の Inter / JetBrains Mono、描画回帰、枠線試験。両 OS の font fallback、明暗、IME、pointer capture、focus と accessibility を照合。 |
-| L1d | partial | #938、実 PTY・セル・キー・IME・clipboard・非干渉・復旧 | 同一候補を両 OS の実機でオフスクリーン描画し、隔離実 PTY の11項目、3ペイン負荷、強制終了後の復旧、fixture 回収を確認。提示中の OS 入力経路と正式受入が残る。 |
+| L1d | partial | #938、実 PTY・セル・キー・IME・clipboard・非干渉・復旧 | `e3bb3925` の別ビルドを両 OS の実機でオフスクリーン描画し、隔離実 PTY の11項目、3・6ペインの30秒負荷、強制終了後の復旧、マウント回収を確認。提示中の OS 入力経路と正式受入が残る。 |
 | L2 | frozen | #908 / #931 / #935 / #954、L1 受入後に primitives を再受入 | `components/actions`、`fields`、`feedback`、`layout`、`overlays`。既存 story を活用し実製品で hover・focus・disabled・destructive と明暗を測定。 |
 | L3 | frozen | #908 / #937、L2 後に composites を再受入 | `components/nav`、`overlays` と製品の `chrome`。実データ、行選択、キーボード、スクロール、重なり順を照合。 |
 | L4 | frozen | #939 / #1084、L3 後に surfaces を再受入 | `components/surfaces` と下記パネル。L4 の fixture を実データ・正常/空/異常/復旧へ接続して検証。 |
@@ -294,4 +294,6 @@ macOS の独立した CPUI 合成試験では、変更なしのカスタム要�
 
 `e3bb3925` の macOS 管理更新は `c4e03845` から行い、署名と埋め込み SHA、更新拒否後の選択維持、旧 EXE と同一ハッシュへのロールバックを確認した。Windows 11 の隔離管理領域では同じ `e3bb3925` の新規導入とショートカット検証が完了した。導入後の補助スクリプトが既存の隔離プロファイルを再作成しようとして終了したため、配布 ZIP は導入済み EXE・DLL を別経路で採取し、診断出力とアーカイブのハッシュを照合した。両 OS の試験領域は回収済み。
 
-同 SHA の macOS オフスクリーン別ビルドで、隔離実 PTY の基本動作11件、プロセス強制終了後の同一 shell PID・履歴への復帰、1440×900 @2×の30秒負荷を確認した。全フレーム P95 は3ペイン 13.92 ms、6ペイン 13.33 ms。60 Hz の予定枠の欠落は130 / 137回。閉じた端末のマウント残留は両試行とも0件。マニフェスト SHA-256 は `052754b8c3af9fa344ff7c3e89c6e177b67051b86aa29fb03c93d4b8026a1e66`。Windows での `7b629206` の回収試験は同じ実行経路のソースを検証している。Windows の `e3bb3925` での実 PTY 計測、両 OS の提示中の検証、独立スコープ承認は残る。
+同 SHA の macOS オフスクリーン別ビルドで、隔離実 PTY の基本動作11件、プロセス強制終了後の同一 shell PID・履歴への復帰、1440×900 @2×の30秒負荷を確認した。全フレーム P95 は3ペイン 13.92 ms、6ペイン 13.33 ms。60 Hz の予定枠の欠落は130 / 137回。閉じた端末のマウント残留は両試行とも0件。マニフェスト SHA-256 は `052754b8c3af9fa344ff7c3e89c6e177b67051b86aa29fb03c93d4b8026a1e66`。
+
+Windows 11 x64 でも `e3bb3925` のリリース設定の試験用ビルドで、隔離実 PTY の基本動作11件と、プロセス強制終了後の同一 shell PID・履歴への復帰を確認した。試験プロセスが読み込んだ Ghostty DLL は配布 ZIP と同一ハッシュ。1440×900 @2×の30秒負荷で3ペインは全フレーム P95 32.48 ms、60 Hz の予定枠の欠落748回、6ペインは P95 36.08 ms、欠落1106回。ワークスペース削除後のマウント残留はいずれも0件。以前の `c4e03845` と同じ出力条件で残留は3 / 6件から0 / 0件になり、Windows のフレーム P95 は引き続き16.67 msを超える。試験終了処理の警告に記録された PID と復旧試験の各 PID は、隔離領域の削除前に消滅を確認した。Windows 実 PTY の証跡マニフェスト SHA-256 は `0ce095e5d0555c6c659795409e66dceb51636322e41d9e03d030e8db10116005`。両 OS の提示中の操作と性能、通常導入から操作可能までの Windows W5 計測、独立スコープ承認は残る。[端末の全シーン再描画 #1236](https://github.com/rebuildup/hoxay/issues/1236)
