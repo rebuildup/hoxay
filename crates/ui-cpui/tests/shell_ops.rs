@@ -687,4 +687,34 @@ fn three_pane_chrome_reserves_gutters_and_keeps_focused_controls_reachable() {
         controls.y1 <= left.y0,
         "title controls must stay outside the terminal hit region"
     );
+    let x = left.x0 as f32 + 48.0;
+    let body_y = left.y0 as f32 + 16.0;
+    rig.frame(Some(&|input| {
+        input.pointer = Some((x, body_y));
+        input.pressed = true;
+        input.down = true;
+    }));
+    assert!(rig.app.terminals.pane_drag.is_none(), "terminal selection must not arm a pane drag");
+    rig.frame(Some(&|input| {
+        input.pointer = Some((x, body_y));
+        input.released = true;
+        input.down = false;
+    }));
+
+    let title_y = left.y0 as f32 - 14.0;
+    rig.frame(Some(&|input| {
+        input.pointer = Some((x, title_y));
+        input.pressed = true;
+        input.down = true;
+    }));
+    let drag = rig.app.terminals.pane_drag.as_ref().expect("title must arm a pane drag");
+    assert_eq!(drag.id, "p1");
+    rig.frame(Some(&|input| {
+        input.pointer = Some((top.x0 as f32 + 16.0, top.y0 as f32 + 16.0));
+        input.down = true;
+    }));
+    let drag = rig.app.terminals.pane_drag.as_ref().expect("drag remains active across the gap");
+    assert!(drag.active);
+    assert_eq!(drag.drop.as_deref(), Some("p2"));
+
 }

@@ -1422,6 +1422,7 @@ fn workspace_header(
     ui.row()
         .w_fill()
         .h(HEADER_HEIGHT)
+        .bg(t.sidebar)
         .px(CANVAS_PAD)
         .gap(12.0)
         .items_center()
@@ -1452,16 +1453,16 @@ fn workspace_header(
                     .overflow_hidden()
                     .children(|ui| {
                         ui.text(machine_label.clone())
-                            .text_size(12.0)
+                            .text_size(13.0)
                             .font_medium()
                             .text_color(theme.muted_foreground);
                         ui.text("/")
-                            .text_size(12.0)
+                            .text_size(13.0)
                             .font_medium()
                             .text_color(theme.muted_foreground);
                         ui.text(ws_display)
                             .truncate()
-                            .text_size(12.0)
+                            .text_size(13.0)
                             .font_medium()
                             .text_color(theme.foreground);
                     });
@@ -1470,63 +1471,6 @@ fn workspace_header(
                 ui.row().w_fill().min_w(0.0).items_center().children(|ui| {
                     tab_strip(ui, bridge, machine, ws_id, &view, cx);
                 });
-
-                // Focused pane summary — `max-w-48 text-xs`, hidden
-                // below `md` (768px) like `max-md:hidden`.
-                if win_w >= 768.0 {
-                    let focused_pane = view.focused_pane;
-                    let focused_title = focused_pane
-                        .map(pane_title)
-                        .unwrap_or_else(|| "pane".to_string());
-                    let agent_name = focused_pane
-                        .and_then(|p| p.agent.clone())
-                        .unwrap_or_default();
-                    let status = focused_pane
-                        .and_then(|p| p.agent_status.clone())
-                        .unwrap_or_default();
-                    let (_, summary_resp) = ui
-                        .row()
-                        .max_w(192.0)
-                        .items_center()
-                        .gap(8.0)
-                        .text_size(12.0)
-                        .text_color(theme.muted_foreground)
-                        .children_with_response(|ui| {
-                            // Canonical: title `min-w-0 truncate`,
-                            // agent `min-w-0 max-w-28 shrink truncate`
-                            // (agent metadata yields width first).
-                            ui.row().min_w(0.0).items_center().gap(6.0).children(|ui| {
-                                ui.text(focused_title).truncate();
-                                if !agent_name.is_empty() {
-                                    ui.row().max_w(112.0).overflow_hidden().children(|ui| {
-                                        ui.text(format!("· {agent_name}")).truncate();
-                                    });
-                                }
-                            });
-                            if focused_pane.is_some() && known_agent_status(&status) {
-                                crate::components::agent_status::render_badge(
-                                    ui,
-                                    &serde_json::json!({
-                                        "status": status,
-                                        "agent": agent_name,
-                                    }),
-                                    &[],
-                                    cx,
-                                );
-                            }
-                        });
-                    // `PaneStatusDetail` tooltip — canonical wraps the
-                    // summary in a `Tooltip` (`side="bottom"`,
-                    // `max-w-64`, text-xs): status label · agent,
-                    // display_agent when it differs, `state_labels`
-                    // entries, cwd. Immediate-show approximation (no
-                    // open delay), solid popover surface.
-                    if summary_resp.hovered() {
-                        if let Some(pane) = focused_pane {
-                            pane_status_tooltip(ui, summary_resp.rect(), pane);
-                        }
-                    }
-                }
 
                 ui.row()
                     .h(32.0)
@@ -2717,12 +2661,6 @@ fn pane_message_dialog(
     });
 }
 
-/// `isKnownAgentStatus` — the badge renders only for statuses in the
-/// canonical LABELS table (`AgentStatusBadge.tsx`).
-fn known_agent_status(status: &str) -> bool {
-    matches!(status, "idle" | "working" | "blocked" | "done")
-}
-
 /// `HeaderIconButton`/`ContextCardTrigger` bottom tooltip — canonical
 /// `TooltipPopup side="bottom"` default variant (opaque `bg-popover` +
 /// `border`, `text-xs`, viewport `px-2 py-1`, `align="center"`,
@@ -2761,14 +2699,14 @@ fn new_tab_button(
     let theme = ui.theme();
     let label = "New tab";
     let row = aria_row(ui, Role::Button, label)
-        .w(26.0)
-        .h(26.0)
+        .w(24.0)
+        .h(24.0)
         .items_center()
         .justify_center()
         .rounded(6.0)
         .hover(|s| s.bg(theme.muted));
     let (_, response) = row.children_with_response(|ui| {
-        icon(ui, Icon::Plus, 16.0, theme.muted_foreground);
+        icon(ui, Icon::Plus, 14.0, theme.muted_foreground);
     });
     // Canonical `HeaderIconButton` wraps the ghost button in a bottom
     // `Tooltip`; a disabled button emits no hover events, so the
@@ -3612,10 +3550,12 @@ fn pane_grid(
     // drag-swap state machine below.
     let mut pane_entries: Vec<(String, cpui::Rect)> = Vec::new();
     let can_drag = canvas.can_drag_panes;
+    let canvas_bg = crate::tokens::tokens(ui.theme().is_dark()).sidebar;
     ui.stack()
         .w_fill()
         .h_fill()
         .p(CANVAS_PAD)
+        .bg(canvas_bg)
         .overflow_hidden()
         .children(|ui| {
             for pane_view in &canvas.panes {
@@ -3761,6 +3701,7 @@ fn pane_frame(
                 bridge,
                 machine,
                 pane_id,
+                pane,
                 &pane_view.title,
                 pane_view.focused || host.hovered_pane_frame.as_deref() == Some(pane_key.as_str()),
                 zoomed,
@@ -3807,20 +3748,19 @@ fn pane_frame(
                         }
                     });
                 });
-            if (header.clicked() || body.clicked()) && !drag_active {
+            if (header.iter().any(cpui::Response::clicked) || body.clicked()) && !drag_active {
                 host.activate(bridge, machine, pane_id);
             }
-            if header.secondary_clicked() || body.secondary_clicked() {
-                let anchor = if header.secondary_clicked() {
-                    header.rect()
-                } else {
-                    body.rect()
-                };
-                *host.ctx_menu.borrow_mut() = Some((anchor, pane_id.to_string()));
+            if let Some(hit) = header
+                .iter()
+                .chain([&body])
+                .find(|hit| hit.secondary_clicked())
+            {
+                *host.ctx_menu.borrow_mut() = Some((hit.rect(), pane_id.to_string()));
             }
             // Use the title bar as the drag handle so terminal selection and
             // pointer reporting in the body keep their existing input stream.
-            if header.pressed() && ui.input().pressed && can_drag {
+            if can_drag && ui.input().pressed && header.iter().any(cpui::Response::pressed) {
                 if let Some(p) = ui.input().pointer {
                     host.pane_drag = Some(crate::terminal_host::PaneDragState {
                         id: pane_id.to_string(),
@@ -3840,12 +3780,13 @@ fn pane_title_bar(
     bridge: &BridgeHost,
     machine: &str,
     pane_id: &str,
+    pane: &PaneInfo,
     title: &str,
     show_controls: bool,
     zoomed: bool,
-) -> cpui::Response {
+) -> [cpui::Response; 2] {
     let theme = ui.theme();
-    let (_, response) = ui
+    let (title_response, response) = ui
         .row()
         .w_fill()
         .h(PANE_HEADER_H)
@@ -3855,65 +3796,73 @@ fn pane_title_bar(
         .gap(6.0)
         .children_with_response(|ui| {
             icon(ui, Icon::SquareTerminal, 14.0, theme.muted_foreground);
-            ui.row()
+            let (_, title_hit) = ui
+                .row()
                 .w_fill()
                 .min_w(0.0)
                 .overflow_hidden()
-                .children(|ui| {
+                .children_with_response(|ui| {
                     ui.text(title)
                         .text_size(12.0)
+                        .font_medium()
                         .text_color(theme.muted_foreground)
                         .truncate();
                 });
+            if title_hit.hovered() && pane.agent.is_some() {
+                pane_status_tooltip(ui, title_hit.rect(), pane);
+            }
             if !show_controls {
-                return;
+                return title_hit;
             }
-            for (glyph, label, method, direction) in [
-                (
-                    Icon::Columns2,
-                    "Split pane right",
-                    "pane.split",
-                    Some("right"),
-                ),
-                (Icon::Rows2, "Split pane down", "pane.split", Some("down")),
-                (
-                    if zoomed {
-                        Icon::Minimize2
-                    } else {
-                        Icon::Maximize2
-                    },
-                    "Toggle pane zoom",
-                    "pane.zoom",
-                    None,
-                ),
-                (Icon::X, "Close pane", "pane.close", None),
-            ] {
-                let (_, button) = aria_row(ui, Role::Button, label)
-                    .w(20.0)
-                    .h(20.0)
-                    .rounded(4.0)
-                    .items_center()
-                    .justify_center()
-                    .hover(|s| s.bg(theme.muted))
-                    .children_with_response(|ui| icon(ui, glyph, 12.0, theme.muted_foreground));
-                if button.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
+            ui.row().gap(2.0).items_center().children(|ui| {
+                for (glyph, label, method, direction) in [
+                    (
+                        Icon::Columns2,
+                        "Split pane right",
+                        "pane.split",
+                        Some("right"),
+                    ),
+                    (Icon::Rows2, "Split pane down", "pane.split", Some("down")),
+                    (
+                        if zoomed {
+                            Icon::Minimize2
+                        } else {
+                            Icon::Maximize2
+                        },
+                        "Toggle pane zoom",
+                        "pane.zoom",
+                        None,
+                    ),
+                    (Icon::X, "Close pane", "pane.close", None),
+                ] {
+                    let (_, button) = aria_row(ui, Role::Button, label)
+                        .w(20.0)
+                        .h(20.0)
+                        .rounded(4.0)
+                        .items_center()
+                        .justify_center()
+                        .hover(|s| s.bg(theme.muted))
+                        .children_with_response(|ui| icon(ui, glyph, 12.0, theme.muted_foreground));
+                    if button.hovered() {
+                        ui.set_cursor(CursorIcon::Pointer);
+                    }
+                    ui.tooltip(&button, label);
+                    if button.clicked() {
+                        let params = match direction {
+                            Some(direction) => serde_json::json!({
+                                "direction": direction,
+                                "target_pane_id": pane_id,
+                                "focus": true,
+                            }),
+                            None => serde_json::json!({ "pane_id": pane_id }),
+                        };
+                        let _ = bridge.rpc(machine, method, params);
+                    }
                 }
-                ui.tooltip(&button, label);
-                if button.clicked() {
-                    let params = match direction {
-                        Some(direction) => serde_json::json!({
-                            "direction": direction,
-                            "target_pane_id": pane_id,
-                            "focus": true,
-                        }),
-                        None => serde_json::json!({ "pane_id": pane_id }),
-                    };
-                    let _ = bridge.rpc(machine, method, params);
-                }
-            }
+            });
+            title_hit
         });
-    response
+    [title_response, response]
 }
 
 /* ------------------------------ right panel --------------------------- */
