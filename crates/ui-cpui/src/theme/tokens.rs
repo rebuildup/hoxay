@@ -40,11 +40,61 @@ pub const RADIUS_FULL: f32 = 9999.0;
 pub const PANE_GRID_INSET_PX: f32 = 8.0;
 
 /// Pen `font-ui` / `font-mono` — CPUI typeface canonical
-/// (`pen-canonical.md` §3, ADR-0043). Registered on the product
-/// `cpui::Options` (`hoxay-cpui`); unresolvable families fall through
-/// to the platform chain per `FontSet` semantics.
+/// (`pen-canonical.md` §3, ADR-0043).
 pub const FONT_UI: &str = "Inter";
 pub const FONT_MONO: &str = "JetBrains Mono";
+
+/// The shipped font stacks used for both window paint and terminal metrics.
+/// Glyphs outside the bundled faces use the platform fallback chain.
+pub fn product_fonts() -> cpui::FontSet {
+    use cpui::FontSpec::Bytes;
+    let mut fonts = cpui::FontSet::default();
+    fonts.ui = vec![Bytes(include_bytes!("fonts/InterVariable.ttf"))];
+    fonts.mono = vec![
+        Bytes(include_bytes!("fonts/JetBrainsMono-Variable.ttf")),
+        Bytes(include_bytes!("fonts/JetBrainsMono-VariableItalic.ttf")),
+    ];
+    fonts
+}
+
+#[cfg(test)]
+mod font_tests {
+    use super::product_fonts;
+    use cpui_render::{Color, Font, FontSystem, Renderer};
+
+    #[test]
+    fn packaged_fonts_load_without_a_system_installation() {
+        let fonts = product_fonts();
+        for face in fonts.ui.iter().chain(&fonts.mono) {
+            face.check().expect("embedded Pen font must load");
+        }
+        let system = FontSystem::new(&fonts).unwrap();
+        let ui = Font::ui(20.0);
+        let mono = Font::mono(20.0);
+        assert!(system.measure(ui, "iii") < system.measure(ui, "WWW"));
+        for face in [mono, mono.italic(), mono.bold()] {
+            assert!((system.measure(face, "iii") - 36.0).abs() < 0.01);
+            assert!((system.measure(face, "WWW") - 36.0).abs() < 0.01);
+        }
+        assert!(system.measure(ui, "日本語") > 0.0);
+
+        // The primary italic outline is the reference for the renderer's
+        // ordinary italic request. Both use the same monospace advance.
+        let paint = |fonts: &cpui::FontSet, font| {
+            let mut renderer =
+                Renderer::offscreen_with(100.0, 40.0, 1.0, Color::hex(0xffffff), fonts).unwrap();
+            renderer.draw(|frame| {
+                frame.text(font, (10.0, 25.0), "Jet", Color::hex(0), frame.bounds());
+            });
+            renderer.snapshot().unwrap().pixels.clone()
+        };
+        let mut reference = fonts.clone();
+        reference.mono = vec![fonts.mono[1].clone()];
+        let actual = paint(&fonts, mono.italic());
+        assert_eq!(actual, paint(&reference, mono));
+        assert_ne!(actual, paint(&fonts, mono));
+    }
+}
 
 /// Resolved T3 tokens for one theme. Field names mirror the CSS custom
 /// properties they come from so the #914 Token axis can diff them

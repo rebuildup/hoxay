@@ -25,6 +25,8 @@
 //! Without it the test returns immediately. The session socket,
 //! `XDG_STATE_HOME` and `HERDR_T3_CONFIG_DIR` are redirected to temp
 //! dirs before `ProductApp` starts its bridge.
+//! Set `HERDR_UI_LIVE_EVIDENCE_DIR` to keep a candidate run's artifacts
+//! separate from the committed evidence.
 //!
 //! Suggested driver (from the repo root, with the session already up):
 //!
@@ -156,15 +158,12 @@ struct Rig {
 
 impl Rig {
     fn new() -> Self {
-        let mut fonts = cpui::FontSet::default();
-        // Menaloid mono — same resolution the story runner pins so the
-        // cell grid measures like the Web leg's `ui-monospace`.
-        fonts.mono = vec![cpui::FontSpec::Name("Menlo".into())];
+        let fonts = ui_cpui::tokens::product_fonts();
         let off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &fonts).expect("offscreen");
         Rig {
             ctx: Context::new(cpui_theme(true)),
             off,
-            app: ProductApp::new(),
+            app: ProductApp::with_fonts(fonts.clone()),
             fonts,
             frames: 0,
         }
@@ -311,6 +310,9 @@ fn write_png(path: &PathBuf, pixels: &[u32], width: u32, height: u32) {
 }
 
 fn evidence_dir() -> PathBuf {
+    if let Some(path) = std::env::var_os("HERDR_UI_LIVE_EVIDENCE_DIR").filter(|path| !path.is_empty()) {
+        return PathBuf::from(path);
+    }
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../docs/design/evidence/938-live")
 }

@@ -55,7 +55,7 @@ this table fixes roles, not literals.
 
 | Pen variable group | Members | Role | CPUI owner | Acceptance |
 | --- | --- | --- | --- | --- |
-| Fonts | `font-ui` = Inter, `font-mono` = JetBrains Mono | UI/mono typeface canonical (replaces the Electron system-font stack for CPUI visuals) | `tokens.rs` font resolution, `crates/ui-cpui` text runs | token axis + frame text metrics in capture eval |
+| Fonts | `font-ui` = Inter, `font-mono` = JetBrains Mono | UI/mono typeface canonical | `tokens.rs` registers bundled Inter 4.1 and JetBrains Mono 2.304 for window paint and terminal measurement | bundled-font load and advance test, plus frame text metrics in capture evaluation |
 | Surfaces | `bg`, `card`, `sidebar-bg`, `field-bg`, `control-bg`, `footer-bg`, `secondary`, `glass`, `scrim`, `desktop`, `taskbar` | surface stack per region | `tokens.rs`, chrome/panel backgrounds | per-frame surface eval |
 | Text | `fg`, `muted-fg`, `secondary-label`, `secondary-fg`, `icon-muted`, `placeholder`, `primary-fg`, `destructive-fg`, `error-fg`, `info-fg`, `success-fg`, `warning-fg` | text/icon color roles | `tokens.rs` | token axis |
 | Lines | `border`, `hairline`, `input`, `line-error`, `line-warning`, `line-info`, `line-success`, `pane-border`, `pane-border-focused` | borders incl. focused-pane emphasis | `tokens.rs`, pane frame chrome | pane focus/blur frames (`rQn7x`, `u67fpV`) |

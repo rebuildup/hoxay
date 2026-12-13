@@ -149,3 +149,9 @@ the sampling region for damage, including when presentation switches
 buffers. Redraws that touch the sampling region repaint it together,
 so the filter samples the current backdrop instead of the previous
 frame's glass or text.
+
+## hoxay patch — bundled monospace italic (#1016)
+
+For an embedded monospace primary, choose a same-family italic from its
+configured embedded font list. The existing advance check still applies
+before the renderer uses the italic in terminal cells.

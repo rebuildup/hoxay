@@ -106,6 +106,11 @@ fn opt_pane_id(p: &PaneInfo) -> Option<&str> {
 
 impl ProductApp {
     pub fn new() -> Self {
+        Self::with_fonts(crate::tokens::product_fonts())
+    }
+
+    /// Uses the window's font set for terminal metrics and cell layout.
+    pub fn with_fonts(fonts: cpui::FontSet) -> Self {
         // Forensics dump log mirrors the GPUI host: `<config>/logs/
         // diag.jsonl` under the shared `herdr-t3` profile dir
         // (`startup::config_dir` — `HERDR_T3_CONFIG_DIR` wins). `None`
@@ -117,7 +122,7 @@ impl ProductApp {
         ProductApp {
             router: Router::new_default(),
             shell: crate::shell::ShellView::new(),
-            terminals: crate::terminal_host::TerminalHost::new(cpui::FontSet::default()),
+            terminals: crate::terminal_host::TerminalHost::new(fonts),
             palette: crate::palette::PaletteState::new(),
             help: crate::help::HelpState::new(),
             bridge: None,
