@@ -449,3 +449,11 @@ as a passive leaf, like built-in icons. An interactive Canvas used as a
 glyph became the topmost hit, so clicking its center bypassed its parent
 button. The L1b shell/sidebar use the passive primitive for decorative
 glyphs, with the sidebar center click exercised by `shell_ops`.
+
+## Pen shell fills and decorative agent marks (#1212, #1381)
+
+`Style::bg_vertical` adds a two-stop vertical gradient using the rounded
+rectangle rasterizer in `cpui-render`. The gradient participates in interaction
+styles and damage hashing, and bypasses the solid background hoisting path.
+`Ui::decorative_image` mounts a bitmap without installing an independent pointer
+or accessibility target, so the enclosing row still owns activation.

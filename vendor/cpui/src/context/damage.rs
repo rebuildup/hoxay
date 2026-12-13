@@ -38,6 +38,7 @@ impl Context {
             let node = &self.tree.nodes[i];
             let style = &node.style;
             let plain = style.background.is_some_and(|c| c.a >= 1.0)
+                && style.background_end.is_none()
                 && style.radius == 0.0
                 && style.border.is_none()
                 && style.outset() == 0.0
@@ -158,6 +159,7 @@ impl Context {
             e.to_bits().hash(&mut h);
         }
         hash_color(style.background, &mut h);
+        hash_color(style.background_end, &mut h);
         for (width, color) in [style.border, style.ring].into_iter().flatten() {
             width.to_bits().hash(&mut h);
             hash_color(Some(color), &mut h);

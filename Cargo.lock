@@ -6809,6 +6809,7 @@ dependencies = [
  "objc",
  "png 0.17.16",
  "protocol-codec",
+ "resvg",
  "serde",
  "serde_json",
  "state-projections",

@@ -4,6 +4,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
+use crate::Color;
 use crate::geometry::pixel;
 use crate::parallel;
 
@@ -695,14 +696,38 @@ impl Canvas<'_> {
         covered: Option<Covered>,
         tint: Option<Tinted<'_>>,
     ) {
-        let limit = area.max_radius();
-        let radii = radii.map(|r| r.clamp(0.0, limit));
-
-        if radii.iter().all(|&r| r <= 0.5) {
+        if radii.iter().all(|&r| r.min(area.max_radius()) <= 0.5) {
             self.rect(area, color, clip, covered, tint);
             return;
         }
+        self.rounded_rows(area, radii, clip, covered, tint, |_| color);
+    }
 
+    pub(crate) fn vertical_gradient(
+        &mut self,
+        area: IRect,
+        radius: f32,
+        top: Color,
+        bottom: Color,
+        clip: IRect,
+    ) {
+        let height = (area.y1 - area.y0) as f32;
+        self.rounded_rows(area, [radius; 4], clip, None, None, |y| {
+            top.mix(bottom, ((y - area.y0) as f32 + 0.5) / height).argb()
+        });
+    }
+
+    fn rounded_rows(
+        &mut self,
+        area: IRect,
+        radii: [f32; 4],
+        clip: IRect,
+        covered: Option<Covered>,
+        tint: Option<Tinted<'_>>,
+        row_color: impl Fn(i32) -> u32,
+    ) {
+        let limit = area.max_radius();
+        let radii = radii.map(|r| r.clamp(0.0, limit));
         let Some(v) = self.visible(area, clip) else {
             return;
         };
@@ -710,11 +735,12 @@ impl Canvas<'_> {
             (area.x0 + area.x1) as f32 / 2.0,
             (area.y0 + area.y1) as f32 / 2.0,
         );
-        let opaque = color >> 24 == 0xff;
         // Only the corners need distances to an arc.
         let r_max = radii.iter().copied().fold(0.0, f32::max).ceil() as i32;
 
         for y in v.y0..v.y1 {
+            let color = row_color(y);
+            let opaque = color >> 24 == 0xff;
             let py = y as f32 + 0.5;
             let (solid0, solid1) = if y >= area.y0 + r_max && y < area.y1 - r_max {
                 (i32::MIN, i32::MAX)

@@ -614,6 +614,18 @@ fn attention_row_stays_above_the_next_shelf() {
         blocked.y0 >= heading.y1 && blocked.y1 <= done.y0,
         "blocked row must fit before the next header: {blocked:?}, {done:?}"
     );
+    let idle = bounds("Idle, 1");
+    let sample_x = heading.x0 as usize + 2;
+    let top = rig.rgb(sample_x, heading.y0 as usize + 1);
+    let bottom = rig.rgb(sample_x, idle.y1 as usize + 3);
+    assert!(heading.x0 >= 16.0);
+    assert!(top.0 > bottom.0, "dock gradient: top {top:?}, bottom {bottom:?}");
+
+    // Press inside the decorative agent mark, where the shelf header still owns the click.
+    rig.click(heading.x1 as f32 - 29.0, (heading.y0 + heading.y1) as f32 / 2.0);
+    assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+        node.label().is_some_and(|label| label.starts_with("blocked-agent"))
+    }));
 }
 
 /// The three-pane Pen layout leaves logical gaps between all terminal bodies,

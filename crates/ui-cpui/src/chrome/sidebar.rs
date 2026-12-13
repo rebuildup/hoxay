@@ -94,6 +94,7 @@ const TITLEBAR_CONTROL_GAP: f32 = 12.0;
 // Two text lines at their rendered line heights, plus vertical row padding.
 const AGENT_ROW_H: f32 = 50.0;
 const SHELF_HEADER_H: f32 = 32.0;
+const DOCK_SHELF_GAP: f32 = 2.0;
 const SHOW_MORE_H: f32 = 36.0;
 const SEARCH_BLOCK_H: f32 = 50.0; // p-2 group (32+16) + hairline
 const FOOTER_H: f32 = 46.0;
@@ -805,7 +806,8 @@ fn body(
                                                 ws_insert_bar(ui, primary);
                                             }
                                             let (rect, pressed) = workspace_row(
-                                                ui, view, bridge, router, machine, m, ws, branch, true,
+                                                ui, view, bridge, router, machine, m, ws, branch,
+                                                model.workspace_marks(mid(m), &wsid), true,
                                                 is_active, is_dragged, ws_dragging,
                                             );
                                             row_entries.push((
@@ -871,7 +873,8 @@ fn body(
                                         ws_insert_bar(ui, primary);
                                     }
                                     let (rect, pressed) = workspace_row(
-                                        ui, view, bridge, router, machine, m, ws, branch, false,
+                                        ui, view, bridge, router, machine, m, ws, branch,
+                                        model.workspace_marks(mid(m), &wsid), false,
                                         is_active, is_dragged, ws_dragging,
                                     );
                                     row_entries.push((
@@ -1293,8 +1296,7 @@ fn ws_insert_bar(ui: &mut Ui<'_>, primary: cpui::Color) {
     });
 }
 
-/// `WorkspaceRow` — two-line row: identity glyph sm + title + meta
-/// (branch · `Nt · Np` · machine label on flat rows).
+/// Pen workspace row KGigE: title and status above branch and agent marks.
 #[allow(clippy::too_many_arguments)]
 fn workspace_row(
     ui: &mut Ui<'_>,
@@ -1305,6 +1307,7 @@ fn workspace_row(
     machine: &MachineInfo,
     ws: &WorkspaceInfo,
     branch: Option<&str>,
+    agent_marks: &[&str],
     in_folder: bool,
     is_active: bool,
     is_dragged: bool,
@@ -1329,44 +1332,64 @@ fn workspace_row(
     if !in_folder {
         meta.push(mlab(machine));
     }
-    let status = ws.agent_status.clone().unwrap_or_else(|| "idle".into());
     let m = mid(machine).to_string();
     let wsid = ws_id.clone();
     let cur = current_machine.to_string();
     let t = view.cx.tokens;
-    let mut aria_label = title.clone();
-    aria_label.push_str(&format!(" — {}", meta.join(" · ")));
-    if !in_folder {
-        aria_label.push_str(&format!(", {}", mlab(machine)));
-    }
+    let status = ws.agent_status.as_deref().unwrap_or("idle");
+    let (status_label, status_color) = match status {
+        "working" => ("Working", t.primary),
+        "blocked" => ("Blocked", t.warning_foreground),
+        "done" => ("Done", t.success_foreground),
+        "idle" => ("Idle", t.muted_foreground),
+        _ => ("Unknown", t.muted_foreground),
+    };
+    let aria_label = format!("{title} — {}, {status_label}", meta.join(" · "));
     let mut row_out = (cpui::Rect::default(), false);
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
             .w_fill()
-            .py(6.0)
-            .when(in_folder, |r| r.pl(28.0).pr(ROW_INSET))
-            .when(!in_folder, |r| r.px(ROW_INSET))
-            .items_center()
-            .gap(10.0)
-            .rounded(CONTROL_RADIUS)
-            .when(is_active, |r| r.bg(t.sidebar_row_selected))
+            .py(5.0)
+            .pr(ROW_INSET - 1.0)
+            .pl(if in_folder { 27.0 } else { ROW_INSET - 1.0 })
+            .rounded(12.0)
+            .border(1.0, if is_active { t.raised_border } else { t.bg_clear })
+            .when(is_active, |r| r.bg_vertical(t.raised_top, t.raised_bottom))
             .when(!is_active, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
             .when(is_dragged, |r| r.opacity(0.6))
             .children_with_response(|ui| {
-                agent_status::render_identity(
-                    ui,
-                    &json!({"agent": "", "status": status.clone(), "size": "sm"}),
-                    &[],
-                    &mut view.cx,
-                );
-                ui.column().w_fill().gap(1.0).children(|ui| {
-                    ui.text(title.clone())
-                        .text_size(14.0)
-                        .text_color(t.sidebar_foreground.alpha(0.9))
-                        .when(is_active, |x| x.font_medium());
-                    ui.text(meta.join(" · "))
-                        .text_size(11.0)
-                        .text_color(t.sidebar_muted_foreground);
+                ui.column().w_fill().gap(2.0).children(|ui| {
+                    ui.row().w_fill().gap(8.0).items_center().children(|ui| {
+                        ui.text(&title)
+                            .w_fill()
+                            .truncate()
+                            .text_size(13.0)
+                            .line_height(16.25)
+                            .text_color(t.sidebar_foreground)
+                            .when(is_active, |x| x.font_medium());
+                        ui.text(status_label)
+                            .text_size(11.0)
+                            .line_height(13.75)
+                            .text_color(status_color)
+                            .when(status == "working", |x| x.font_medium())
+                            .when(status == "blocked", |x| x.font_semibold());
+                    });
+                    ui.row().w_fill().min_h(14.0).gap(8.0).items_center().children(|ui| {
+                        ui.row().w_fill().min_w(0.0).gap(3.0).items_center().children(|ui| {
+                            if let Some(branch) = branch {
+                                icon(ui, Icon::GitBranch, 12.0, t.sidebar_muted_foreground);
+                                ui.text(branch)
+                                    .text_size(11.0)
+                                    .text_color(t.sidebar_muted_foreground)
+                                    .truncate();
+                            }
+                        });
+                        ui.row().gap(2.0).items_center().children(|ui| {
+                            for kind in agent_marks {
+                                agent_status::shell_agent_mark(ui, kind);
+                            }
+                        });
+                    });
                 });
             });
         if response.hovered() {
@@ -1579,11 +1602,21 @@ fn workspace_context_menu(
 
 struct AgentModel<'a> {
     sections: AgentSections<'a>,
+    workspace_marks: HashMap<&'a str, HashMap<&'a str, Vec<&'a str>>>,
     signature_counts: HashMap<String, usize>,
     route_agent_key: Option<String>,
     /// Surviving organize records (`partitionAgents`' `organize`
     /// overlay) — snoozed rows read `until` for their meta line.
     organize: Map<String, Value>,
+}
+
+impl<'a> AgentModel<'a> {
+    fn workspace_marks(&self, machine: &str, workspace: &str) -> &[&'a str] {
+        self.workspace_marks
+            .get(machine)
+            .and_then(|workspaces| workspaces.get(workspace))
+            .map_or(&[], Vec::as_slice)
+    }
 }
 
 /// `collectAgentEntries` + `partitionAgents` + signature counts +
@@ -1603,6 +1636,20 @@ fn agent_model<'a>(
         .collect();
     let branches = worktrees.index();
     let entries = collect_agent_entries(machines, &bridge.snapshots, &stale, branches);
+
+    let mut workspace_marks: HashMap<&str, HashMap<&str, Vec<&str>>> = HashMap::new();
+    for entry in &entries {
+        if let Some(workspace) = entry.agent.workspace_id.as_deref() {
+            let marks = workspace_marks
+                .entry(mid(entry.machine))
+                .or_default()
+                .entry(workspace)
+                .or_default();
+            if marks.len() < 3 {
+                marks.push(entry.agent.agent.as_deref().unwrap_or(""));
+            }
+        }
+    }
 
     let route_agent_key = active.and_then(|(am, _)| {
         let snap = bridge.snapshots.get(am)?;
@@ -1638,18 +1685,20 @@ fn agent_model<'a>(
     }
     AgentModel {
         sections,
+        workspace_marks,
         signature_counts: counts,
         route_agent_key,
         organize: organize_out,
     }
 }
 
-const DOCK_CHROME_H: f32 = 1.0 + 4.0 + CONTENT_INSET;
+const DOCK_CHROME_H: f32 = 2.0 + 4.0 + 2.0 * CONTENT_INSET;
 
 struct DockShelf<'a> {
     section: AgentSection,
     count: usize,
     expanded: bool,
+    marks: Vec<&'a str>,
     visible: Vec<&'a AgentListEntry<'a>>,
     hidden: usize,
 }
@@ -1682,6 +1731,11 @@ fn dock_shelves<'a>(model: &'a AgentModel<'a>, view: &SidebarView) -> Vec<DockSh
                 section,
                 count: list.len(),
                 expanded,
+                marks: list
+                    .iter()
+                    .take(3)
+                    .map(|entry| entry.agent.agent.as_deref().unwrap_or(""))
+                    .collect(),
                 visible,
                 hidden,
             })
@@ -1694,14 +1748,16 @@ fn agents_dock_height(shelves: &[DockShelf<'_>], body_h: f32) -> f32 {
     if shelves.is_empty() {
         return 0.0;
     }
-    let natural = DOCK_CHROME_H
-        + shelves.len() as f32 * SHELF_HEADER_H
+    let natural = dock_chrome_height(shelves.len())
         + shelves.iter().map(DockShelf::rows_height).sum::<f32>();
     natural.min(body_h * DOCK_MAX_FRAC)
 }
 
-/// Bottom agents dock — border-t, collapsible shelves, per-section
-/// persisted expansion, progressive disclosure.
+fn dock_chrome_height(count: usize) -> f32 {
+    DOCK_CHROME_H + SHELF_HEADER_H * count as f32 + DOCK_SHELF_GAP * count.saturating_sub(1) as f32
+}
+
+/// Pen Agents Dock l82vJ1 with independently scrollable expanded shelves.
 #[allow(clippy::too_many_arguments)]
 fn agents_dock(
     ui: &mut Ui<'_>,
@@ -1718,21 +1774,26 @@ fn agents_dock(
     }
     let t = view.cx.tokens;
     let natural_rows = shelves.iter().map(DockShelf::rows_height).sum::<f32>();
-    let row_budget = (dock_h - DOCK_CHROME_H - shelves.len() as f32 * SHELF_HEADER_H).max(0.0);
+    let row_budget = (dock_h - dock_chrome_height(shelves.len())).max(0.0);
     let scale = if natural_rows > 0.0 {
         (row_budget / natural_rows).min(1.0)
     } else {
         0.0
     };
 
-    ui.column().w_fill().h(dock_h).children(|ui| {
-        ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
+    ui.column().w_fill().h(dock_h).px(CONTENT_INSET).pb(CONTENT_INSET).children(|ui| {
         ui.column()
             .w_fill()
-            .h(dock_h - 1.0)
+            .h_fill()
             .px(CONTENT_INSET)
             .pt(4.0)
             .pb(CONTENT_INSET)
+            .gap(DOCK_SHELF_GAP)
+            .rounded(12.0)
+            .bg_vertical(t.raised_top, t.raised_bottom)
+            .border(1.0, t.raised_border)
+            .shadow(16.0, 6.0, t.raised_shadow)
+            .overflow_hidden()
             .children(|ui| {
                 for item in shelves {
                     shelf(
@@ -1767,6 +1828,7 @@ fn shelf(
         section,
         count,
         expanded,
+        marks,
         visible,
         hidden,
     } = item;
@@ -1779,27 +1841,32 @@ fn shelf(
             .w_fill()
             .h(SHELF_HEADER_H)
             .items_center()
+            .pl(10.0)
+            .pr(8.0)
             .gap(6.0)
             .children_with_response(|ui| {
-                icon(
-                    ui,
-                    if expanded {
-                        Icon::ChevronDown
-                    } else {
-                        Icon::ChevronRight
-                    },
-                    12.0,
-                    t.sidebar_muted_foreground,
-                );
-                ui.text(section_label(section))
-                    .text_size(12.0)
-                    .font_medium()
-                    .text_color(if section == AgentSection::Attention {
-                        t.warning
-                    } else {
-                        t.sidebar_muted_foreground
-                    });
+                ui.row().gap(4.0).items_center().children(|ui| {
+                    ui.text(section_label(section))
+                        .text_size(12.0)
+                        .when(section == AgentSection::Attention, |x| x.font_medium())
+                        .text_color(if section == AgentSection::Attention {
+                            t.sidebar_foreground
+                        } else {
+                            t.sidebar_muted_foreground
+                        });
+                    icon(
+                        ui,
+                        if expanded { Icon::ChevronDown } else { Icon::ChevronRight },
+                        10.0,
+                        t.sidebar_muted_foreground,
+                    );
+                });
                 ui.spacer();
+                ui.row().gap(4.0).items_center().children(|ui| {
+                    for kind in marks {
+                        agent_status::shell_agent_mark(ui, kind);
+                    }
+                });
                 ui.text(count.to_string())
                     .text_size(12.0)
                     .text_color(t.sidebar_muted_foreground);

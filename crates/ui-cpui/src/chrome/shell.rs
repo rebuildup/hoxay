@@ -2807,7 +2807,7 @@ fn tab_strip(
                                     t.raised_border.alpha(0.0)
                                 },
                             )
-                            .when(selected, |r| r.bg(t.raised_bottom))
+                            .when(selected, |r| r.bg_vertical(t.raised_top, t.raised_bottom))
                             .when(!selected, |r| r.hover(|s| s.bg(theme.muted)))
                             .when(is_dragged, |r| r.opacity(0.5));
                         let mut pill_hovered = false;

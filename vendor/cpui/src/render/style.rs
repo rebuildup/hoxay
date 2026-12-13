@@ -318,6 +318,8 @@ pub struct Style {
     pub cross: Align,
     /// Background color.
     pub background: Option<Color>,
+    /// Bottom color of a vertical background gradient; `background` holds the top color.
+    pub background_end: Option<Color>,
     /// Corner radius.
     pub radius: f32,
     /// Border width and color.
@@ -371,6 +373,7 @@ impl Default for Style {
             main: Align::Start,
             cross: Align::Start,
             background: None,
+            background_end: None,
             radius: 0.0,
             border: None,
             clip: false,
@@ -1196,6 +1199,14 @@ impl Style {
     /// ```
     pub fn bg(mut self, color: Color) -> Style {
         self.background = Some(color);
+        self.background_end = None;
+        self
+    }
+
+    /// Sets a vertical gradient from `top` to `bottom`.
+    pub fn bg_vertical(mut self, top: Color, bottom: Color) -> Style {
+        self.background = Some(top);
+        self.background_end = Some(bottom);
         self
     }
 
@@ -1378,6 +1389,7 @@ impl Style {
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(crate) struct Look {
     background: Option<Option<Color>>,
+    background_end: Option<Option<Color>>,
     border: Option<Option<(f32, Color)>>,
     radius: Option<f32>,
     shadow: Option<Option<Shadow>>,
@@ -1389,6 +1401,10 @@ impl Look {
     pub(crate) fn diff(base: &Style, changed: &Style) -> Look {
         Look {
             background: (changed.background != base.background).then_some(changed.background),
+            background_end: ((base.background_end.is_some() || changed.background_end.is_some())
+                && (changed.background_end != base.background_end
+                    || changed.background != base.background))
+                .then_some(changed.background_end.or(changed.background)),
             border: (changed.border != base.border).then_some(changed.border),
             radius: (changed.radius != base.radius).then_some(changed.radius),
             shadow: (changed.shadow != base.shadow).then_some(changed.shadow),
@@ -1409,6 +1425,10 @@ impl Look {
         let mut style = base;
         if let Some(to) = self.background {
             style.background = blend_color(base.background, to, t);
+        }
+        if let Some(to) = self.background_end {
+            style.background_end = blend_color(base.background_end.or(base.background), to, t)
+                .filter(|end| Some(*end) != style.background);
         }
         if let Some(to) = self.border {
             style.border = blend_line(base.border, to, t);

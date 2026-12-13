@@ -435,6 +435,31 @@ impl Frame<'_> {
         self.fill(rect, [radius; 4], color, clip, true);
     }
 
+    /// Fills a rounded rectangle with a top-to-bottom sRGB gradient.
+    /// Clipping changes the visible pixels without moving the color stops.
+    pub fn vertical_gradient(
+        &mut self,
+        rect: Rect,
+        radius: f32,
+        top: Color,
+        bottom: Color,
+        clip: Rect,
+    ) {
+        if rect.w <= 0.0 || rect.h <= 0.0 || (top.a <= 0.0 && bottom.a <= 0.0) {
+            return;
+        }
+        let area = rect.to_pixels(self.scale);
+        let clip = clip.intersect(self.limit).to_pixels_outer(self.scale);
+        self.settle(area.intersect(clip));
+        self.canvas.vertical_gradient(
+            area,
+            radius * self.scale,
+            self.faded(top),
+            self.faded(bottom),
+            clip,
+        );
+    }
+
     /// Fills a rectangle; as a surface, with the background image showing through.
     fn fill(&mut self, rect: Rect, radii: [f32; 4], color: Color, clip: Rect, surface: bool) {
         let color = self.faded(color);

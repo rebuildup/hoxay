@@ -327,6 +327,59 @@ pub fn render_badge(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut
     });
 }
 
+/// Pen's 16px agent mark for compact shell rows and shelf summaries.
+pub(crate) fn shell_agent_mark(ui: &mut Ui<'_>, kind: &str) {
+    const CLAUDE: &[u8] =
+        include_bytes!("../../../../herdr-ui/assets/agent-icons/brand/claude/dark.svg");
+    const CODEX: &[u8] =
+        include_bytes!("../../../../herdr-ui/assets/agent-icons/brand/codex/dark.svg");
+    static CLAUDE_MARK: OnceLock<cpui::Bitmap> = OnceLock::new();
+    static CODEX_DARK: OnceLock<cpui::Bitmap> = OnceLock::new();
+    static CODEX_LIGHT: OnceLock<cpui::Bitmap> = OnceLock::new();
+
+    let dark = ui.theme().is_dark();
+    let t = crate::tokens::tokens(dark);
+    match normalize_kind(kind).as_str() {
+        "claude" => ui.decorative_image(
+            CLAUDE_MARK.get_or_init(|| rasterize_shell_mark(CLAUDE, t.agent_claude)),
+            16.0,
+            16.0,
+        ),
+        "codex" => {
+            let mark = if dark { &CODEX_DARK } else { &CODEX_LIGHT };
+            ui.decorative_image(
+                mark.get_or_init(|| rasterize_shell_mark(CODEX, t.agent_codex)),
+                16.0,
+                16.0,
+            );
+        }
+        _ => {
+            let (strokes, width) = Icon::Bot.strokes();
+            ui.stroke_icon(strokes, width, 16.0, t.sidebar_muted_foreground);
+        }
+    }
+}
+
+fn rasterize_shell_mark(svg: &[u8], color: cpui::Color) -> cpui::Bitmap {
+    use resvg::{tiny_skia, usvg};
+
+    const SIZE: u32 = 64;
+    let tree = usvg::Tree::from_data(svg, &usvg::Options::default()).expect("bundled agent icon");
+    let mut pixmap = tiny_skia::Pixmap::new(SIZE, SIZE).expect("agent icon raster");
+    let scale = SIZE as f32 / tree.size().width().max(tree.size().height());
+    let offset_x = (SIZE as f32 - tree.size().width() * scale) * 0.5;
+    let offset_y = (SIZE as f32 - tree.size().height() * scale) * 0.5;
+    let transform = tiny_skia::Transform::from_scale(scale, scale).post_translate(offset_x, offset_y);
+    resvg::render(&tree, transform, &mut pixmap.as_mut());
+    let [r, g, b] = [color.r, color.g, color.b].map(|channel| (channel * 255.0).round() as u8);
+    let mut rgba = pixmap.take();
+    let (pixels, _) = rgba.as_chunks_mut::<4>();
+    for pixel in pixels {
+        pixel[..3].copy_from_slice(&[r, g, b]);
+    }
+    cpui::Bitmap::from_rgba(SIZE, SIZE, rgba).expect("agent icon pixels")
+}
+
 /// `AgentProviderIcon` (`agentIcons.tsx`) — the brand mark alone, no
 /// status ring. Same Sparkle approximation and asset bucketing as
 /// `AgentIdentityIcon`; `className` size variants are not parsed

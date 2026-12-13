@@ -266,7 +266,8 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
 
 fn decorate(frame: &mut Frame<'_>, style: &Style, rect: Rect, clip: Rect) {
     let radius = style.radius;
-    let opaque = style.background.is_some_and(|c| c.a >= 1.0);
+    let opaque = style.background.is_some_and(|c| c.a >= 1.0)
+        && style.background_end.is_none_or(|c| c.a >= 1.0);
     if let Some(s) = style.shadow {
         // A shadow shows around the box only, whatever the box is filled with.
         let covered = Some(frame.covered(rect, radius));
@@ -301,6 +302,18 @@ fn decorate(frame: &mut Frame<'_>, style: &Style, rect: Rect, clip: Rect) {
             let path = Stroke::rounded_rect(middle, radius + w / 2.0);
             frame.stroke(&path, w, color, clip);
         }
+    }
+    if let (Some(top), Some(bottom)) = (style.background, style.background_end) {
+        frame.vertical_gradient(rect, radius, top, bottom, clip);
+        if let Some((w, border)) = style.border {
+            if radius > 0.0 {
+                outline(frame, rect, radius, w, border, clip);
+            } else {
+                let covered = frame.covered(rect.inset(w, w), 0.0);
+                frame.within(clip, |f| f.rect_except(rect, 0.0, border, covered));
+            }
+        }
+        return;
     }
     match (style.border, style.background) {
         // Opaque: fill with the border color, then inside, so the inner edge antialiases into it.
