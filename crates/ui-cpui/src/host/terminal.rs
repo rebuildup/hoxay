@@ -594,6 +594,7 @@ pub struct TerminalHost {
     /// pane frame arms, 4px movement activates, the drop target is the
     /// other pane under the pointer, release commits `pane.swap`.
     pub pane_drag: Option<PaneDragState>,
+    pub hovered_pane_frame: Option<String>,
     /// Set by the app each frame: an overlay (command palette) or a
     /// matched app chord owns the keyboard, so terminal surfaces get
     /// no `feed_input` this frame. Every keystroke lands in
@@ -731,6 +732,7 @@ impl TerminalHost {
             ctx_menu: Rc::new(RefCell::new(None)),
             pending_activate: Rc::new(RefCell::new(None)),
             pane_drag: None,
+            hovered_pane_frame: None,
             suppress_input: false,
             dpr: 1.0,
             metrics: None,

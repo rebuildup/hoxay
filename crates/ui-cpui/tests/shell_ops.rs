@@ -29,7 +29,6 @@ use ui_cpui::router::Router;
 use ui_cpui::shell::ShellView;
 use ui_cpui::story_app::cpui_theme;
 use ui_cpui::terminal_host::TerminalHost;
-use ui_cpui::tokens::tokens;
 
 const WIN_W: f32 = 1200.0;
 const WIN_H: f32 = 800.0;
@@ -204,53 +203,17 @@ impl ShellRig {
         )
     }
 
-    /// x positions of near-full-height columns painted in the theme
-    /// `border` tone — the panel's `border-l` and the sidebar's
-    /// `border-r` are the shell's only full-height 1px rules, so each
-    /// column marks a docked chrome edge.
-    fn border_columns(&self) -> Vec<u32> {
-        let t = tokens(true);
-        let (br, bg, bb) = (
-            (t.border.r * 255.0) as i32,
-            (t.border.g * 255.0) as i32,
-            (t.border.b * 255.0) as i32,
-        );
-        let (w, h, px) = self.pixels();
-        let (w, h) = (w as usize, h as usize);
-        let mut out = Vec::new();
-        'col: for x in 0..w {
-            let mut hits = 0u32;
-            let mut n = 0u32;
-            for y in (8..h - 8).step_by(4) {
-                let v = px[y * w + x];
-                let (r, g, b) = (
-                    ((v >> 16) & 0xff) as i32,
-                    ((v >> 8) & 0xff) as i32,
-                    (v & 0xff) as i32,
-                );
-                n += 1;
-                if (r - br).abs() <= 8 && (g - bg).abs() <= 8 && (b - bb).abs() <= 8 {
-                    hits += 1;
-                }
-            }
-            if hits * 10 >= n * 8 {
-                out.push(x as u32);
-            }
-            if out.len() > 8 {
-                break 'col;
-            }
-        }
-        out
+    /// The splitter bounds give a reliable drag target across themes
+    /// and pane surfaces, which can paint colors near the divider tone.
+    fn panel_splitter_x(&self) -> Option<f32> {
+        self.ctx.accessibility().nodes.iter().find_map(|(_, node)| {
+            (node.label() == Some("Resize right panel"))
+                .then(|| node.bounds())
+                .flatten()
+                .map(|rect| rect.x0 as f32)
+        })
     }
 
-    /// Rightmost border column strictly left of `right_edge` — the
-    /// panel's left border when docked.
-    fn panel_border_x(&self, right_edge: u32) -> Option<u32> {
-        self.border_columns()
-            .into_iter()
-            .filter(|x| *x + 2 < right_edge)
-            .max()
-    }
 }
 
 /// `App` adapter: `ShellView::ui` needs `&mut` on four fields at
@@ -353,13 +316,16 @@ fn panel_dock_open_hide_reopen() {
         "panel separator survived close"
     );
 
-    // Reopen through the same drain.
-    *rig.app.bridge.open_surface.borrow_mut() =
-        Some(ui_cpui::right_panel::RightPanelSurface::Machines {
-            id: "machines".into(),
-        });
-    rig.pump(4);
+    // Reopen from workspace chrome without discarding the docked surface.
+    let tree = rig.ctx.accessibility();
+    let button = tree.nodes.iter().find_map(|(_, node)| {
+        (node.label() == Some("Toggle right panel"))
+            .then(|| node.bounds())
+            .flatten()
+    }).expect("right panel toggle");
+    rig.click(((button.x0 + button.x1) / 2.0) as f32, ((button.y0 + button.y1) / 2.0) as f32);
     assert!(panel_is_open(&rig), "panel did not reopen");
+    assert_eq!(scope_state(&rig).surfaces.len(), 1);
     assert!(panel_separator_left(&rig).is_some());
 }
 
@@ -426,7 +392,7 @@ fn panel_resize_drag_clamps() {
         });
     rig.pump(4);
 
-    let edge0 = rig.panel_border_x(WIN_W as u32).expect("border");
+    let edge0 = rig.panel_splitter_x().expect("border");
     let stored = |rig: &ShellRig| {
         stored_f64(rig, "herdr-t3:right-panel-width").expect("width not persisted")
     };
@@ -436,34 +402,34 @@ fn panel_resize_drag_clamps() {
     // min-content (~370px) exceeds the 360px sibling reserve, so the
     // painted panel overflows the window's right edge by ~10px — a
     // recorded #1015 residual; the stored contract width still clamps.
-    rig.drag((edge0 as f32 + 2.0, 400.0), (500.0, 400.0), 8);
+    rig.drag((edge0 + 2.0, 400.0), (500.0, 400.0), 8);
     let w_max = stored(&rig);
     assert!(
         (w_max - 584.0).abs() <= 1.0,
         "max clamp width {w_max}, expected ~584"
     );
     let edge_max = rig
-        .panel_border_x(WIN_W as u32)
+        .panel_splitter_x()
         .expect("border after max drag");
     assert!(edge_max < edge0, "panel did not grow on max drag");
 
     // Drag far right → min clamp 360.
-    rig.drag((edge_max as f32 + 2.0, 400.0), (1150.0, 400.0), 10);
+    rig.drag((edge_max + 2.0, 400.0), (1150.0, 400.0), 10);
     let w_min = stored(&rig);
     assert!(
         (w_min - 360.0).abs() <= 1.0,
         "min clamp width {w_min}, expected ~360"
     );
     let edge_min = rig
-        .panel_border_x(WIN_W as u32)
+        .panel_splitter_x()
         .expect("border after min drag");
     assert!(edge_min > edge_max, "panel did not shrink on min drag");
 
     // Partial drag lands between clamps: from min, drag left 100px
     // → width ~460.
     rig.drag(
-        (edge_min as f32 + 2.0, 400.0),
-        (edge_min as f32 - 98.0, 400.0),
+        (edge_min + 2.0, 400.0),
+        (edge_min - 98.0, 400.0),
         6,
     );
     let w_mid = stored(&rig);
@@ -542,7 +508,7 @@ fn window_resize_narrow_sheet_transition() {
         });
     rig.pump(4);
     assert!(panel_is_open(&rig));
-    let edge0 = rig.panel_border_x(WIN_W as u32).expect("docked border");
+    let edge0 = rig.panel_splitter_x().expect("docked border");
 
     // Scrim probe: the brightest lit pixel in the canvas region — the
     // `bg-background/60` scrim must dim whatever is underneath (the
@@ -595,7 +561,7 @@ fn window_resize_narrow_sheet_transition() {
         .expect("offscreen regrow");
     rig.pump(6);
     let edge1 = rig
-        .panel_border_x(WIN_W as u32)
+        .panel_splitter_x()
         .expect("docked border after regrow");
     assert_eq!(
         edge0, edge1,
@@ -647,5 +613,78 @@ fn attention_row_stays_above_the_next_shelf() {
     assert!(
         blocked.y0 >= heading.y1 && blocked.y1 <= done.y0,
         "blocked row must fit before the next header: {blocked:?}, {done:?}"
+    );
+}
+
+/// The three-pane Pen layout leaves logical gaps between all terminal bodies,
+/// including the T junction where the vertical split meets the left pane.
+#[test]
+fn three_pane_chrome_reserves_gutters_and_keeps_focused_controls_reachable() {
+    let mut rig = ShellRig::new();
+    let snapshot = rig.app.bridge.snapshots.get_mut("local").expect("fixture");
+    let layout = [
+        ("p1", "left", 0.0, 0.0, 0.6, 1.0),
+        ("p2", "top", 0.6, 0.0, 0.4, 0.5),
+        ("p3", "bottom", 0.6, 0.5, 0.4, 0.5),
+    ];
+    snapshot.panes = Some(
+        layout
+            .iter()
+            .map(|&(id, title, ..)| PaneInfo {
+                pane_id: Some(id.into()),
+                tab_id: Some("t1".into()),
+                focused: Some(id == "p1"),
+                label: Some(title.into()),
+                ..Default::default()
+            })
+            .collect(),
+    );
+    snapshot.layouts.as_mut().expect("fixture")[0].panes = Some(
+        layout
+            .iter()
+            .map(|&(id, _, x, y, width, height)| PaneLayoutPane {
+                pane_id: Some(id.into()),
+                focused: Some(id == "p1"),
+                rect: Some(PaneLayoutRect {
+                    x: Some(num(x)),
+                    y: Some(num(y)),
+                    width: Some(num(width)),
+                    height: Some(num(height)),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            })
+            .collect(),
+    );
+    rig.pump(8);
+    let tree = rig.ctx.accessibility();
+    let bounds = |label| {
+        tree.nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.label() == Some(label))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+            .unwrap_or_else(|| panic!("missing {label}"))
+    };
+    let left = bounds("left pane");
+    let top = bounds("top pane");
+    let bottom = bounds("bottom pane");
+    assert_eq!(left.y0, top.y0, "top bodies must align");
+    assert_eq!(top.x0, bottom.x0, "right bodies must align");
+    // 8px between cards plus each body's 10px inset and 1px frame border.
+    assert!(
+        (top.x0 - left.x1 - 30.0).abs() <= 1.0,
+        "left: {left:?}, top: {top:?}"
+    );
+    assert!(
+        bottom.y0 - top.y1 >= 8.0,
+        "top: {top:?}, bottom: {bottom:?}"
+    );
+    let controls = bounds("Split pane right");
+    assert!(
+        controls.y1 <= left.y0,
+        "title controls must stay outside the terminal hit region"
     );
 }
