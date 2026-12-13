@@ -318,6 +318,28 @@
       "fix_state": "FILED_NOT_IMPLEMENTED",
       "native_verdict": "NOT_RUN",
       "note": "client_shell.surface.set, product_announcement.dismiss, release_notes.dismiss, workspace.list(test-only), pane.copy_motion/copy_search(#1265) adjudicated NOT_APPLICABLE or covered."
+    },
+    {
+      "id": "terminal-hyperlink-activation",
+      "kind": "PRODUCT_GAP",
+      "issue": 1374,
+      "priority": "P2",
+      "operations": [
+        "terminal OSC 8 hyperlink hover/click activation (ghostty surface link detection)"
+      ],
+      "precondition": "A pane program has emitted OSC 8 hyperlink escapes (e.g. gh/cargo/editor URLs); the mouse is over the link text.",
+      "action": "Hover the link (Ghostty shows link styling) then click it.",
+      "observable_outcome": "Ghostty resolves the cell's hyperlink URI via ghostty_grid_ref_hyperlink_uri and opens it with the OS handler; hoxay shows no hover affordance and click performs selection/default handling only.",
+      "source": [
+        "ghostty@83fb9562:src/terminal/c/grid_ref.zig:106 grid_ref_hyperlink_uri (pinned engine e95bed6 exports it; WASM export list verified)",
+        "herdr@2ecf19a9:src/protocol/render_ansi.rs:594-648 attach stream re-emits sanitized OSC 8 hyperlinks, so URIs survive to the client engine",
+        "hoxay: shared/ghostty/engine.ts FFI declarations lack grid_ref_hyperlink_uri; no hyperlink consumer in crates/ or src/"
+      ],
+      "cpui_status": "MISSING_TRACKED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "native_verdict": "NOT_RUN",
+      "note": "Distinct from #1101 (OSC52/BEL attach forwarding): hyperlink data travels inside the re-rendered ANSI cell stream, so it already reaches the engine — only product wiring is absent. Discovered 2026-12-13 during continued #1250 source-derived audit."
     }
   ],
   "known_counterexample_controls": {
