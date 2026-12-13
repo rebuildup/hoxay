@@ -284,6 +284,17 @@ const PEN_WINDOW_STATES: ReadonlyMap<string, CaptureWindow> = new Map([
   ["rN8DH", { platform: "macos", mode: "fullscreen", sidebarHeaderVisible: true }],
 ]);
 
+// Foreground overlays specified by the Pen frames in pen-canonical.md §7.
+const PEN_FOREGROUND_OVERLAYS: ReadonlyMap<string, CaptureShell["overlays"][number]["kind"]> = new Map([
+  ["nuoTs", "command-palette"],
+  ["nhwoS", "workspace-menu"],
+  ["hNwFL", "device-menu"],
+  ["d8olD", "tab-menu"],
+  ["CyyNH", "pane-menu"],
+  ["FO9PY", "agent-hover-card"],
+  ["hg349", "device-add-tooltip"],
+]);
+
 export function verifyExportCapture(
   input: VerdictInput,
   reference: PenReference,
@@ -351,6 +362,10 @@ export function verifyExportCapture(
   }
   if (!isCaptureShell(input.expected.shell)) {
     return { verdict: "invalid-spec", reasons: ["reviewed scenario has no valid CPUI shell state"] };
+  }
+  const foregroundOverlay = PEN_FOREGROUND_OVERLAYS.get(exported.id);
+  if (foregroundOverlay && input.expected.shell.overlays.at(-1)?.kind !== foregroundOverlay) {
+    return { verdict: "invalid-spec", reasons: [`Pen frame ${exported.id} requires ${foregroundOverlay} in the foreground`] };
   }
   if (!isCaptureShell(observed.shell)) {
     return { verdict: "invalid-missing-evidence", reasons: ["capture has no stable shell observation from the running CPUI process"] };

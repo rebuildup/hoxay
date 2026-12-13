@@ -218,8 +218,8 @@ describe("verifyExportCapture", () => {
     shell: SHELL,
   };
 
-  function boundInput(): VerdictInput {
-    const frame = reference.exports.find((item) => item.id === "rQn7x")!;
+  function boundInput(frameId = "rQn7x"): VerdictInput {
+    const frame = reference.exports.find((item) => item.id === frameId)!;
     const i = input();
     i.binding = {
       penCommit: reference.pen.commit,
@@ -228,6 +228,8 @@ describe("verifyExportCapture", () => {
     };
     i.expected.penCommit = reference.pen.commit;
     i.expected.penBlob = reference.pen.blob;
+    i.expected.frameNodeId = frame.id;
+    i.expected.theme = i.candidate.theme = frame.theme;
     i.candidate.captureSha256 = createHash("sha256").update(capture).digest("hex");
     return i;
   }
@@ -249,15 +251,11 @@ describe("verifyExportCapture", () => {
   test("binds dark and light reviews to the exported Pen themes", () => {
     expect(reference.exports.filter(({ theme }) => theme === "light").map(({ id }) => id))
       .toEqual(["u67fpV", "hNwFL", "hg349"]);
-    for (const id of ["rQn7x", "u67fpV", "hNwFL", "hg349"]) {
-      const i = boundInput();
-      const frame = reference.exports.find((item) => item.id === id)!;
-      i.expected.frameNodeId = frame.id;
-      i.binding!.frame = { nodeId: frame.id, exportSha256: frame.sha256, width: frame.width, height: frame.height };
-      i.expected.theme = i.candidate.theme = frame.theme;
-      expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: frame.theme }).verdict)
+    for (const id of ["rQn7x", "u67fpV"]) {
+      const i = boundInput(id);
+      expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: i.expected.theme }).verdict)
         .toBe("accept");
-      const wrongTheme = frame.theme === "dark" ? "light" : "dark";
+      const wrongTheme = i.expected.theme === "dark" ? "light" : "dark";
       i.expected.theme = i.candidate.theme = wrongTheme;
       expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: wrongTheme }))
         .toEqual({ verdict: "invalid-spec", reasons: ["reviewed theme differs from the Pen frame"] });
@@ -402,6 +400,52 @@ describe("verifyExportCapture", () => {
         i.expected.shell = { ...shell, rightPanel: "closed" };
         expect(verify({ ...actual, shell: i.expected.shell })).toBe("invalid-state");
       }
+    }
+  });
+
+  test("requires the foreground overlay shown in each Pen overlay export", () => {
+    const cases: Record<string, CaptureShell["overlays"][number]> = {
+      nuoTs: { kind: "command-palette", machineId: null, targetId: null },
+      nhwoS: {
+        kind: "workspace-menu", machineId: "local", targetId: "w1",
+        workspaceItems: [
+          { action: "focus", highlighted: false },
+          { action: "rename", highlighted: true },
+          { action: "new-workspace", highlighted: false },
+          { action: "copy-id", highlighted: false },
+          { action: "close", highlighted: false },
+        ],
+      },
+      hNwFL: {
+        kind: "device-menu", machineId: "lab", targetId: null,
+        deviceItems: [{ action: "disconnect", highlighted: true }, { action: "new-workspace", highlighted: false }],
+      },
+      d8olD: {
+        kind: "tab-menu", machineId: "local", targetId: "t1",
+        tabItems: [
+          { action: "focus", enabled: false, highlighted: false },
+          { action: "rename", enabled: true, highlighted: true },
+          { action: "move-left", enabled: false, highlighted: false },
+          { action: "move-right", enabled: true, highlighted: false },
+          { action: "close", enabled: true, highlighted: false },
+        ],
+      },
+      CyyNH: { kind: "pane-menu", machineId: "local", targetId: "p2", paneItems: PANE_ITEMS },
+      FO9PY: { kind: "agent-hover-card", machineId: "local", targetId: "p1" },
+      hg349: { kind: "device-add-tooltip", machineId: "lab", targetId: null },
+    };
+    const help: CaptureShell["overlays"][number] = { kind: "keyboard-help", machineId: null, targetId: null };
+    for (const [frameId, required] of Object.entries(cases)) {
+      const i = boundInput(frameId);
+      const verify = (overlays: CaptureShell["overlays"]) => {
+        const shell = { ...SHELL, overlays };
+        i.expected.shell = shell;
+        return verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: i.expected.theme, shell });
+      };
+      expect(verify([required]).verdict).toBe("accept");
+      expect(verify([]).verdict).toBe("invalid-spec");
+      expect(verify([help]).verdict).toBe("invalid-spec");
+      expect(verify([required, help]).verdict).toBe("invalid-spec");
     }
   });
 
