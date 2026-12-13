@@ -398,6 +398,11 @@ impl<'a> Ui<'a> {
         self.ctx.set_appearance(appearance);
     }
 
+    /// The OS color scheme before any application appearance override.
+    pub fn system_dark(&self) -> bool {
+        self.ctx.system_dark()
+    }
+
     /// Returns the framework's own text ([`Locale`](crate::Locale)).
     ///
     /// # Examples

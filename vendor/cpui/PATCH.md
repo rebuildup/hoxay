@@ -461,3 +461,6 @@ or accessibility target, so the enclosing row still owns activation.
 Tab status glyphs use `Ui::decorative_drawing` for stacked, pointer-transparent
 vector art. `Painter::arc` records the renderer's existing circular stroke with
 its geometry and color in the damage key.
+
+`Ui::system_dark` exposes the platform theme hint independently of the selected
+window appearance, so Ghostty can resolve its own light and dark palettes.

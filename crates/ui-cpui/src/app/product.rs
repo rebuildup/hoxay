@@ -568,6 +568,7 @@ impl App for ProductApp {
         self.terminals.suppress_input =
             overlay_open || self.palette.open || self.help.open || app_chord;
 
+        self.terminals.apply_window_appearance(ui, self.shell.appearance_mode());
         let theme = ui.theme();
         self.scrim_color = theme.background.alpha(0.60);
         let mut bridge = self.bridge.as_mut();

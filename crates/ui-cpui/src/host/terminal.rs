@@ -801,6 +801,23 @@ impl TerminalHost {
         )
     }
 
+    /// Apply the persisted mode to the native window before building its chrome.
+    pub(crate) fn apply_window_appearance(&mut self, ui: &mut Ui<'_>, mode: AppearanceMode) {
+        self.set_appearance_mode(mode);
+        self.refresh_ghostty_palette(ui.system_dark());
+        let appearance = match mode {
+            AppearanceMode::Dark => cpui::Appearance::Dark,
+            AppearanceMode::Light => cpui::Appearance::Light,
+            AppearanceMode::System => cpui::Appearance::System,
+            AppearanceMode::Ghostty => match self.ghostty_palette.as_ref().map(|palette| palette.mode) {
+                Some(GhosttyMode::Dark) => cpui::Appearance::Dark,
+                Some(GhosttyMode::Light) => cpui::Appearance::Light,
+                None => cpui::Appearance::System,
+            },
+        };
+        ui.set_appearance(appearance);
+    }
+
     /// Appearance + Ghostty sync pass — runs once per `frame` before
     /// input routing. Ports `AppView::effective_palette`'s TTL
     /// refresh, `sync_terminal_colors` and `sync_terminal_background`:
@@ -813,8 +830,11 @@ impl TerminalHost {
     /// 3. `background-opacity`/`background-image` push to every mount
     ///    whose [`GhosttyBgApplied`] record differs — decode failures
     ///    cache per path and fall back to the plain background.
-    fn sync_appearance(&mut self, system_dark: bool) {
-        self.system_dark = system_dark;
+    fn refresh_ghostty_palette(&mut self, system_dark: bool) {
+        if self.system_dark != system_dark {
+            self.ghostty_checked_at = None;
+            self.system_dark = system_dark;
+        }
 
         // 1. palette refresh — `effective_palette` parity. The OS
         //    hint selects `theme = dark:…,light:…` variants; outside
@@ -846,6 +866,10 @@ impl TerminalHost {
         } else {
             self.ghostty_palette = None;
         }
+    }
+
+    fn sync_appearance(&mut self, system_dark: bool) {
+        self.refresh_ghostty_palette(system_dark);
 
         // 2. colors — the `(mode, palette, resolved_dark)` compare
         //    covers every input `surface_colors_for` reads.
@@ -1263,7 +1287,7 @@ impl TerminalHost {
         // `sync_terminal_colors`/`sync_terminal_background` parity:
         // re-resolves the palette on its TTL, re-applies colors on
         // change, and pushes window background to every mount.
-        self.sync_appearance(ui.theme().is_dark());
+        self.sync_appearance(ui.system_dark());
 
         // 1. inbound server frames — forensics resolves the attach
         // ledger on data/close (the GPUI `AppView` inbound pass).
@@ -2118,6 +2142,38 @@ impl TerminalHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn window_and_terminal_resolve_the_same_manual_appearance() {
+        struct AppearanceTest {
+            host: TerminalHost,
+            mode: AppearanceMode,
+        }
+        impl cpui::App for AppearanceTest {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                self.host.apply_window_appearance(ui, self.mode);
+            }
+        }
+
+        let fonts = cpui::FontSet::default();
+        let mut offscreen = cpui::Offscreen::with_fonts(80.0, 60.0, 1.0, &fonts).unwrap();
+        let mut light = crate::story_app::cpui_theme(false);
+        let mut dark = crate::story_app::cpui_theme(true);
+        light.motion = 0.0;
+        dark.motion = 0.0;
+        let mut ctx = cpui::Context::new(light);
+        ctx.set_themes(light, dark);
+        ctx.set_system_dark(true);
+        let mut app = AppearanceTest { host: TerminalHost::new(fonts), mode: AppearanceMode::Light };
+        ctx.frame(&mut offscreen, &mut app);
+        assert!(!ctx.theme().is_dark());
+        assert!(!app.host.resolved_dark());
+
+        app.mode = AppearanceMode::System;
+        ctx.frame(&mut offscreen, &mut app);
+        assert!(ctx.theme().is_dark());
+        assert!(app.host.resolved_dark());
+    }
 
     #[test]
     fn surface_colors_follow_theme_fallback_ramps() {

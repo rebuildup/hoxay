@@ -622,6 +622,10 @@ impl ShellView {
         Some((self.machine.clone(), pane_id))
     }
 
+    pub(crate) fn appearance_mode(&self) -> crate::appearance::AppearanceMode {
+        crate::appearance::mode_from_storage(self.panel.store.storage())
+    }
+
     /// Render the whole shell below the topbar.
     pub fn ui(
         &mut self,
@@ -1067,9 +1071,7 @@ impl ShellView {
         // persisted appearance mode feeds the host's Ghostty sync
         // (issue #1097) — read through the shared `LocalStorage` each
         // frame so a settings write applies live, like `toast_position`.
-        host.set_appearance_mode(crate::appearance::mode_from_storage(
-            self.panel.store.storage(),
-        ));
+        host.set_appearance_mode(self.appearance_mode());
         // `copyOnSelect` — same live settings read; the attach gates
         // selection-commit clipboard writes on it (issue #440/#1181).
         host.set_copy_on_select(
