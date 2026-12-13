@@ -1183,6 +1183,18 @@ impl TerminalHost {
         self.tags.insert(tag, pane_key);
     }
 
+    /// Single-owner handoff (herdr `enter_copy_mode`, issue #1265):
+    /// leave scrollback copy mode on every mount except `focused`,
+    /// restoring each entry offset. Invoked when the registry entry
+    /// chord fires on the focused mount — one copy mode app-wide.
+    fn exit_scrollback_except(&mut self, focused: &str) {
+        for (tag, m) in self.mounts.iter_mut() {
+            if tag != focused {
+                let _ = m.attach.surface.exit_scrollback_mode();
+            }
+        }
+    }
+
     /// Opaque mount bounds in window logical px, inset past the pane
     /// chrome so rounded corners/translucent edges stay outside —
     /// `surface-grain` uses them to skip tiles that can never be seen
@@ -1495,11 +1507,7 @@ impl TerminalHost {
                     .get(&focused)
                     .is_some_and(|m| m.attach.surface.scrollback_active());
                 if entry.is_some() && !focused_active {
-                    for (tag, other) in self.mounts.iter_mut() {
-                        if *tag != focused {
-                            let _ = other.attach.surface.exit_scrollback_mode();
-                        }
-                    }
+                    self.exit_scrollback_except(&focused);
                 }
                 if let Some(m) = self.mounts.get_mut(&focused) {
                     // Scrollback copy mode is modal (issue #1265):
@@ -2285,5 +2293,67 @@ mod tests {
         assert_eq!(spec.position, "center");
         assert_eq!(spec.fit, "contain");
         assert!(!spec.repeat);
+    }
+
+    /// Issue #1265: the single-owner handoff — `exit_scrollback_except`
+    /// leaves copy mode on every mount but the focused one, restoring
+    /// entry offsets (herdr `enter_copy_mode` contract).
+    #[test]
+    fn exit_scrollback_except_leaves_only_focused_mount() {
+        let bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let mut host = TerminalHost::new(cpui::FontSet::default());
+        host.ensure(&bridge, "local", "p1");
+        host.ensure(&bridge, "local", "p2");
+        let k1 = key("local", "p1");
+        let k2 = key("local", "p2");
+        assert!(host.mounts.contains_key(&k1) && host.mounts.contains_key(&k2));
+
+        // Measure + seed scrollback, then enter copy mode on p1 —
+        // the state a live attach + entry chord leaves behind.
+        for k in [&k1, &k2] {
+            let m = host.mounts.get_mut(k).unwrap();
+            m.attach
+                .surface
+                .measure_host(MeasureInput {
+                    host_width: 800.0,
+                    host_height: 480.0,
+                    advance: 7.2,
+                    probe_line_height: 14.4,
+                    dpr: 1.0,
+                })
+                .expect("measure");
+            let mut text = String::new();
+            for i in 0..60 {
+                text.push_str(&format!("scrollback line {i:02}\r\n"));
+            }
+            m.attach.surface.write(text.as_bytes()).expect("attach write");
+        }
+        host.mounts
+            .get_mut(&k1)
+            .unwrap()
+            .attach
+            .surface
+            .enter_scrollback_mode()
+            .expect("enter p1");
+        assert!(host.mounts[&k1].attach.surface.scrollback_active());
+
+        // Handoff onto p2: p1 exits, p2 untouched (still inactive).
+        host.exit_scrollback_except(&k2);
+        assert!(!host.mounts[&k1].attach.surface.scrollback_active());
+        assert!(!host.mounts[&k2].attach.surface.scrollback_active());
+
+        // Both active → except(k1) exits only p2.
+        for k in [&k1, &k2] {
+            host.mounts
+                .get_mut(k)
+                .unwrap()
+                .attach
+                .surface
+                .enter_scrollback_mode()
+                .expect("re-enter");
+        }
+        host.exit_scrollback_except(&k1);
+        assert!(host.mounts[&k1].attach.surface.scrollback_active());
+        assert!(!host.mounts[&k2].attach.surface.scrollback_active());
     }
 }
