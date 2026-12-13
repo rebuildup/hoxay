@@ -593,7 +593,7 @@ impl ShellView {
     pub fn toggle_sidebar(&mut self) {
         self.sidebar_open = !self.sidebar_open;
         if !self.sidebar_open {
-            self.sidebar_view.close_device_menu();
+            self.sidebar_view.close_context_menus();
         }
         self.panel
             .store
@@ -811,7 +811,7 @@ impl ShellView {
             || bridge.copy_session.borrow().is_some()
             || self.panel.cx.pane_menu.borrow().is_some()
             || self.panel.cx.tab_menu.is_some()
-            || (self.sidebar_open && self.sidebar_view.device_menu_open())
+            || (self.sidebar_open && self.sidebar_view.owns_menu_input())
             || self.panel.cx.panel_add_menu.borrow().is_some()
             || (panel_open && narrow_panel);
         let ShellView {
@@ -5884,6 +5884,178 @@ mod tests {
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut target, &mut app);
         assert!(observation(&app).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+    }
+
+    #[test]
+    fn capture_binds_workspace_menu_actions_to_the_target_row() {
+        use crate::startup::WorkspaceMenuAction;
+        use cpui::accesskit::Role;
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert(
+            "local".into(),
+            serde_json::from_value(json!({
+                "focused_workspace_id": "w1",
+                "workspaces": [
+                    { "workspace_id": "w1", "label": "First fixture", "pane_count": 1 },
+                    { "workspace_id": "w2", "label": "Second fixture", "pane_count": 1 }
+                ]
+            }))
+            .unwrap(),
+        );
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        shell.panel.store.storage_mut().set_json(
+            crate::settings::GENERAL_KEY,
+            json!({ "confirmCloseWorkspace": true }),
+        );
+        let mut router = Router::new_default();
+        router.navigate(&Router::workspace_hash("local", "w1"));
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router,
+            terminal: TerminalHost::new(fonts),
+        };
+        context.frame(&mut target, &mut app);
+
+        let (trigger, row) = context
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, node)| {
+                node.role() == Role::Button
+                    && node
+                        .label()
+                        .is_some_and(|label| label.starts_with("Second fixture —"))
+            })
+            .expect("second workspace row");
+        let bounds = row.bounds().unwrap();
+        let pointer = (bounds.x0 as f32 + 12.0, bounds.y0 as f32 + 12.0);
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let menu = context
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, node)| node.role() == Role::Menu)
+            .expect("workspace menu")
+            .1;
+        let bounds = menu.bounds().unwrap();
+        assert_eq!((bounds.x0 as f32, bounds.y0 as f32), pointer);
+
+        let observe = |app: &FixtureApp, kind| {
+            app.shell
+                .capture
+                .as_ref()
+                .unwrap()
+                .last_shell()
+                .unwrap()
+                .overlays
+                .iter()
+                .find(|overlay| overlay.kind == kind)
+                .cloned()
+        };
+        let workspace_menu = CaptureOverlayKind::WorkspaceMenu;
+        let recorded = observe(&app, workspace_menu).unwrap();
+        assert_eq!(recorded.machine_id.as_deref(), Some("local"));
+        assert_eq!(recorded.target_id.as_deref(), Some("w2"));
+        assert_eq!(
+            recorded.workspace_items.unwrap().map(|item| item.action),
+            [
+                WorkspaceMenuAction::Focus,
+                WorkspaceMenuAction::Rename,
+                WorkspaceMenuAction::NewWorkspace,
+                WorkspaceMenuAction::CopyId,
+                WorkspaceMenuAction::Close,
+            ]
+        );
+
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut target, &mut app);
+        assert!(
+            observe(&app, workspace_menu)
+                .unwrap()
+                .workspace_items
+                .unwrap()[1]
+                .highlighted
+        );
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        {
+            let rename = app.bridge.rename.borrow();
+            let (kind, workspace, label, machine) = rename.as_ref().expect("rename opened");
+            assert_eq!(
+                (
+                    kind.as_str(),
+                    workspace.as_str(),
+                    label.as_str(),
+                    machine.as_str()
+                ),
+                ("workspace", "w2", "Second fixture", "local")
+            );
+        }
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        assert!(app.bridge.rename.borrow().is_none());
+
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Escape);
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observe(&app, workspace_menu).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+
+        context.inject_input(|input| {
+            input.shift = true;
+            input.keys.push(Key::F10);
+        });
+        context.frame(&mut target, &mut app);
+        assert_eq!(
+            observe(&app, workspace_menu).unwrap().target_id.as_deref(),
+            Some("w2")
+        );
+        context.inject_input(|input| {
+            input.shift = false;
+            input.keys.push(Key::Up);
+        });
+        context.frame(&mut target, &mut app);
+        assert!(
+            observe(&app, workspace_menu)
+                .unwrap()
+                .workspace_items
+                .unwrap()[4]
+                .highlighted
+        );
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        let dialog = CaptureOverlayKind::CloseWorkspace;
+        assert_eq!(
+            observe(&app, dialog).unwrap().target_id.as_deref(),
+            Some("w2")
+        );
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        assert!(observe(&app, dialog).is_none());
         assert_eq!(context.accessibility().focus, trigger);
     }
 

@@ -29,6 +29,8 @@ const OVERLAY_KINDS = [
 ] as const;
 const TAB_MENU_ACTIONS = ["focus", "rename", "move-left", "move-right", "close"] as const;
 
+const WORKSPACE_MENU_ACTIONS = ["focus", "rename", "new-workspace", "copy-id", "close"] as const;
+
 interface CaptureTabMenuItem {
   action: (typeof TAB_MENU_ACTIONS)[number];
   enabled: boolean;
@@ -40,6 +42,7 @@ interface CaptureOverlay {
   machineId: string | null;
   targetId: string | null;
   tabItems?: CaptureTabMenuItem[];
+  workspaceItems?: { action: (typeof WORKSPACE_MENU_ACTIONS)[number]; highlighted: boolean }[];
   deviceItems?: [
     { action: "connect" | "disconnect"; highlighted: boolean },
     { action: "new-workspace"; highlighted: boolean },
@@ -67,6 +70,15 @@ function isCaptureOverlay(value: unknown): value is CaptureOverlay {
   if (!value || typeof value !== "object") return false;
   const overlay = value as CaptureOverlay;
   if (!OVERLAY_KINDS.includes(overlay.kind) || ![overlay.machineId, overlay.targetId].every(isOptionalId)) return false;
+  if (overlay.kind === "workspace-menu") {
+    const items = overlay.workspaceItems;
+    return overlay.machineId !== null && overlay.targetId !== null &&
+      overlay.tabItems === undefined && overlay.deviceItems === undefined &&
+      Array.isArray(items) && items.length === WORKSPACE_MENU_ACTIONS.length &&
+      items.every((item, index) => item?.action === WORKSPACE_MENU_ACTIONS[index] &&
+        typeof item.highlighted === "boolean");
+  }
+  if (overlay.workspaceItems !== undefined) return false;
   if (overlay.kind === "device-menu") {
     const items = overlay.deviceItems;
     return overlay.machineId !== null && overlay.targetId === null && overlay.tabItems === undefined &&

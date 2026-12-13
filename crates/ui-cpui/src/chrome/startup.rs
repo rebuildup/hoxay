@@ -206,6 +206,24 @@ pub(crate) struct CaptureOverlay {
     pub tab_items: Vec<CaptureTabMenuItem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device_items: Option<[CaptureDeviceMenuItem; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace_items: Option<[CaptureWorkspaceMenuItem; 5]>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum WorkspaceMenuAction {
+    Focus,
+    Rename,
+    NewWorkspace,
+    CopyId,
+    Close,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub(crate) struct CaptureWorkspaceMenuItem {
+    pub action: WorkspaceMenuAction,
+    pub highlighted: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -252,6 +270,7 @@ impl CaptureShell {
             target_id: target_id.filter(|id| !id.is_empty()).map(str::to_owned),
             tab_items: Vec::new(),
             device_items: None,
+            workspace_items: None,
         });
     }
 
@@ -262,6 +281,23 @@ impl CaptureShell {
             target_id: Some(tab.to_owned()),
             tab_items: items,
             device_items: None,
+            workspace_items: None,
+        });
+    }
+
+    pub(crate) fn workspace_menu(
+        &mut self,
+        machine: &str,
+        workspace: &str,
+        items: [CaptureWorkspaceMenuItem; 5],
+    ) {
+        self.overlays.push(CaptureOverlay {
+            kind: CaptureOverlayKind::WorkspaceMenu,
+            machine_id: Some(machine.to_owned()),
+            target_id: Some(workspace.to_owned()),
+            tab_items: Vec::new(),
+            device_items: None,
+            workspace_items: Some(items),
         });
     }
 
@@ -272,6 +308,7 @@ impl CaptureShell {
             target_id: None,
             tab_items: Vec::new(),
             device_items: Some(items),
+            workspace_items: None,
         });
     }
 }

@@ -35,7 +35,10 @@ use crate::components::shell_rows;
 use crate::local_storage::LocalStorage;
 use crate::mount::MountCx;
 use crate::router::{HistoryDirection, Router};
-use crate::startup::{CaptureDeviceMenuItem, CaptureOverlayKind, CaptureShell, DeviceMenuAction};
+use crate::startup::{
+    CaptureDeviceMenuItem, CaptureOverlayKind, CaptureShell, CaptureWorkspaceMenuItem,
+    DeviceMenuAction, WorkspaceMenuAction,
+};
 use crate::tokens::tokens;
 use crate::worktrees::WorktreeIndex;
 use std::cell::RefCell;
@@ -45,20 +48,11 @@ use std::rc::Rc;
 /// workspace_id, pane_id)`.
 type AgentMenuTarget = (cpui::Rect, String, String, String);
 
-/// `(machine_id, workspace_id)` pair identifying a workspace row —
-/// carried as one unit into the workspace context-menu helper.
-struct WsTarget<'a> {
-    machine_id: &'a str,
-    ws_id: &'a str,
-}
-
-/// Workspace-menu transient state — nav drain, open menu and confirm
-/// dialog handles plus the confirm-close gate carried as one unit.
-struct WsMenuCx {
-    pending_nav: Rc<RefCell<Option<String>>>,
-    ws_menu: Rc<RefCell<Option<(cpui::Rect, String, String)>>>,
-    confirm_close: Rc<RefCell<Option<(String, String)>>>,
-    confirm_close_ws: bool,
+struct WorkspaceMenu {
+    machine: String,
+    workspace: String,
+    place: cpui::Place,
+    trigger: cpui::Response,
 }
 
 /// `(machine_id, workspace_id, pane_id)` triple identifying an agent
@@ -231,11 +225,8 @@ pub struct SidebarView {
     ws_drag: Option<WsDragState>,
     /// Shelf flags changed this frame → persisted at end of `render`.
     shelves_dirty: bool,
-    /// Workspace context-menu anchor + `(machine_id, workspace_id)`
-    /// while open — the `WorkspaceRow` `ContextMenu` port (#1015).
-    /// `Rc<RefCell>` so the trigger, the dismiss overlay and the item
-    /// closures all share one open-state without `&mut` borrow chains.
-    ws_menu: Rc<RefCell<Option<(cpui::Rect, String, String)>>>,
+    /// Workspace row context menu and its focus-restoration target.
+    ws_menu: Option<WorkspaceMenu>,
     /// Pending workspace close confirmation — `(machine_id,
     /// workspace_id)` while the `confirmCloseWorkspace` dialog is open
     /// (#1015; canonical `WorkspaceSidebar.tsx` `confirmClose` /
@@ -280,7 +271,7 @@ impl SidebarView {
             hovered_folder: None,
             ws_drag: None,
             shelves_dirty: false,
-            ws_menu: Rc::new(RefCell::new(None)),
+            ws_menu: None,
             confirm_close: Rc::new(RefCell::new(None)),
             folder_menu: None,
             agent_menu: Rc::new(RefCell::new(None)),
@@ -291,12 +282,13 @@ impl SidebarView {
         }
     }
 
-    pub(crate) fn device_menu_open(&self) -> bool {
-        self.folder_menu.is_some()
+    pub(crate) fn owns_menu_input(&self) -> bool {
+        self.folder_menu.is_some() || self.ws_menu.is_some() || self.confirm_close.borrow().is_some()
     }
 
-    pub(crate) fn close_device_menu(&mut self) {
+    pub(crate) fn close_context_menus(&mut self) {
         self.folder_menu = None;
+        self.ws_menu = None;
     }
 
     fn ensure_cx(&mut self, dark: bool) {
@@ -357,35 +349,17 @@ impl SidebarView {
                 footer(ui, self, bridge, router);
             });
         });
-        // Workspace context menu — transient state set by a row's
-        // secondary click; rendered after the column so `router` is
-        // free for the Focus item's navigate. The `borrow().clone()` is
-        // hoisted into a `let` so the shared `Ref` drops before the
-        // menu body runs — an `if let` scrutinee temporary would live
-        // for the whole body and `borrow_mut` inside the menu's click
-        // handlers would panic (#1199).
-        let ws_menu_open = self.ws_menu.borrow().clone();
-        if let Some((anchor, mid, wsid)) = ws_menu_open {
-            if let Some(shell) = rendered.as_deref_mut() {
-                shell.overlay(CaptureOverlayKind::WorkspaceMenu, Some(&mid), Some(&wsid));
-            }
-            workspace_context_menu(
+        if let Some(menu) = self.ws_menu.take() {
+            if self.workspace_context_menu(
                 ui,
                 bridge,
                 machine,
-                anchor,
-                WsTarget {
-                    machine_id: &mid,
-                    ws_id: &wsid,
-                },
-                &mut self.cx,
-                WsMenuCx {
-                    pending_nav: self.pending_nav.clone(),
-                    ws_menu: self.ws_menu.clone(),
-                    confirm_close: self.confirm_close.clone(),
-                    confirm_close_ws,
-                },
-            );
+                &menu,
+                confirm_close_ws,
+                rendered.as_deref_mut(),
+            ) {
+                self.ws_menu = Some(menu);
+            }
         }
         if let Some(menu) = self.folder_menu.take() {
             if self.query.trim().is_empty() && bridge.machines.len() > 1
@@ -1397,197 +1371,128 @@ fn workspace_row(
             bridge.select_workspace(&m, &wsid, &cur);
             router.navigate(&Router::workspace_hash(&m, &wsid));
         }
-        // `ContextMenuTrigger` — right-click opens the workspace context
-        // menu anchored at the row (#1015 parity with `WorkspaceRow`).
-        if response.secondary_clicked() {
-            *view.ws_menu.borrow_mut() = Some((response.rect(), m.clone(), wsid.clone()));
-        }
         row_out = (response.rect(), pressed);
+        if let Some(place) = context_menu_place(ui, &response) {
+            view.ws_menu = Some(WorkspaceMenu {
+                machine: m.clone(),
+                workspace: wsid.clone(),
+                place,
+                trigger: response,
+            });
+        }
     });
     row_out
 }
 
-/// Workspace `ContextMenu` — right-click on a `WorkspaceRow` (#1015
-/// parity with `WorkspaceRow.tsx`). Canonical order: Focus, Rename…,
-/// New workspace here, Copy workspace ID, separator, Close
-/// (destructive). Anchored below the row, `align=Start`,
-/// light-dismiss overlay.
-fn workspace_context_menu(
-    ui: &mut Ui<'_>,
-    bridge: &BridgeHost,
-    current_machine: &str,
-    anchor: cpui::Rect,
-    target: WsTarget<'_>,
-    cx: &mut MountCx,
-    menu: WsMenuCx,
-) {
-    let WsTarget { machine_id, ws_id } = target;
-    let WsMenuCx {
-        pending_nav,
-        ws_menu,
-        confirm_close,
-        confirm_close_ws,
-    } = menu;
-    let t = cx.tokens;
-    let mid = machine_id.to_string();
-    let wsid = ws_id.to_string();
-    let cur = current_machine.to_string();
+impl SidebarView {
+    /// Pen nhwoS workspace menu.
+    fn workspace_context_menu(
+        &mut self,
+        ui: &mut Ui<'_>,
+        bridge: &BridgeHost,
+        current_machine: &str,
+        menu: &WorkspaceMenu,
+        confirm_close_ws: bool,
+        rendered: Option<&mut CaptureShell>,
+    ) -> bool {
+        use WorkspaceMenuAction as Action;
 
-    let wm = ws_menu.clone();
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *wm.borrow_mut() = None;
-        }
-    });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        ui.container(context_menu_style(t))
-            .aria_role(Role::Menu)
-            .aria_label("Workspace menu")
-            .children(|ui| {
-                let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<Icon>,
-                            label: &str,
-                            destructive: bool,
-                            copy: Option<String>,
-                            on_click: Option<Box<dyn FnOnce()>>| {
-                    let fg = if destructive {
-                        t.destructive
-                    } else {
-                        t.foreground
-                    };
-                    let has_icon = icon_name.is_some();
-                    let icon_color = (if destructive {
-                        t.destructive
-                    } else {
-                        t.muted_foreground
-                    })
-                    .alpha(0.8);
-                    let (_, r) = aria_el(ui, Role::MenuItem, label)
-                        .min_h(28.0)
-                        .w_fill()
-                        .items_center()
-                        .rounded(4.0)
-                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                        .when(!has_icon, |x| x.px(8.0))
-                        .hover(|s| s.bg(t.accent))
-                        .children_with_response(|ui| {
-                            if let Some(name) = icon_name {
-                                icon(ui, name, 16.0, icon_color);
-                            }
-                            ui.text(label.to_string()).text_size(14.0).text_color(fg);
+        let machine = menu.machine.as_str();
+        let workspace = menu.workspace.as_str();
+        let Some(info) = bridge
+            .snapshots
+            .get(machine)
+            .and_then(|snapshot| snapshot.workspaces.as_deref())
+            .and_then(|items| {
+                items
+                    .iter()
+                    .find(|item| item.workspace_id.as_deref() == Some(workspace))
+            })
+        else {
+            return false;
+        };
+        let tokens = self.cx.tokens;
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            ui.column().w_fill().h_fill().children_with_response(|_| {});
+        });
+        let popup = ui.context_menu_content(
+            menu.place,
+            context_menu_style(tokens),
+            &menu.trigger,
+            |ui| {
+                let mut selected = None;
+                let items = [
+                    (Action::Focus, "Focus", Icon::MousePointerClick),
+                    (Action::Rename, "Rename…", Icon::Pencil),
+                    (Action::NewWorkspace, "New workspace here", Icon::SquarePen),
+                    (Action::CopyId, "Copy workspace ID", Icon::Copy),
+                    (Action::Close, "Close", Icon::X),
+                ]
+                .map(|(action, label, glyph)| {
+                    let destructive = action == Action::Close;
+                    if destructive {
+                        ui.column().h(9.0).w_fill().justify_center().children(|ui| {
+                            ui.column().h(1.0).w_fill().bg(tokens.border);
                         });
-                    if r.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
                     }
-                    if r.clicked() {
-                        if let Some(f) = on_click {
-                            f();
-                        }
-                        if let Some(text) = copy {
-                            ui.copy_text(text);
-                        }
-                        *ws_menu.borrow_mut() = None;
+                    let (response, highlighted) =
+                        context_action(ui, tokens, label, glyph, true, destructive);
+                    if response.clicked() {
+                        selected = Some(action);
                     }
-                };
-                let rpc = |method: &str, params: serde_json::Value| {
-                    let (m, method, params) = (mid.clone(), method.to_string(), params);
-                    Box::new(move || {
-                        let _ = bridge.rpc(&m, &method, params);
-                    }) as Box<dyn FnOnce()>
-                };
-
-                // Focus — same path as the row click: select + navigate.
-                // Navigation is deferred through `pending_nav` (drained
-                // by `render`) so `&mut Router` stays out of the closure.
-                item(ui, Some(Icon::MousePointerClick), "Focus", false, None, {
-                    let (m2, w2, c2) = (mid.clone(), wsid.clone(), cur.clone());
-                    let nav = Router::workspace_hash(&m2, &w2);
-                    let pn = pending_nav.clone();
-                    Some(Box::new(move || {
-                        bridge.select_workspace(&m2, &w2, &c2);
-                        *pn.borrow_mut() = Some(nav);
-                    }))
+                    CaptureWorkspaceMenuItem {
+                        action,
+                        highlighted,
+                    }
                 });
-                // Rename… — opens the shared `RenameDialog`; label from
-                // the workspace's own snapshot info.
-                item(ui, Some(Icon::Pencil), "Rename…", false, None, {
-                    let ws_label = bridge
-                        .snapshots
-                        .get(&mid)
-                        .and_then(|s| s.workspaces.as_deref())
-                        .and_then(|ws| {
-                            ws.iter()
-                                .find(|w| w.workspace_id.as_deref() == Some(wsid.as_str()))
-                        })
-                        .map(|w| w.label.clone().unwrap_or_default())
-                        .unwrap_or_default();
-                    let rn = bridge.rename.clone();
-                    let (m3, w3, l3) = (mid.clone(), wsid.clone(), ws_label);
-                    Some(Box::new(move || {
-                        *rn.borrow_mut() = Some(("workspace".to_string(), w3, l3, m3));
-                    }))
-                });
-                item(ui, Some(Icon::SquarePen), "New workspace here", false, None, {
-                    let m2 = mid.clone();
-                    let pn = pending_nav.clone();
-                    Some(Box::new(move || {
-                        new_workspace(bridge, &m2);
-                        *pn.borrow_mut() = Some("#/".to_string());
-                    }) as Box<dyn FnOnce()>)
-                });
-                // Copy workspace ID — canonical `navigator.clipboard`
-                // write; `ui.copy_text` is the cpui clipboard path.
-                item(
-                    ui,
-                    Some(Icon::Copy),
-                    "Copy workspace ID",
-                    false,
-                    Some(wsid.clone()),
-                    None,
-                );
-                ui.column()
-                    .h(9.0)
-                    .w_fill()
-                    .px(8.0)
-                    .justify_center()
-                    .children(|ui| {
-                        ui.column().h(1.0).w_fill().bg(t.border);
-                    });
-                // Close — canonical `requestClose`: with
-                // `confirmCloseWorkspace` on and `pane_count > 0` the
-                // workspace-close dialog opens instead of sending
-                // `workspace.close` immediately (issue #85).
-                let pane_count = bridge
-                    .snapshots
-                    .get(&mid)
-                    .and_then(|s| s.workspaces.as_deref())
-                    .and_then(|ws| {
-                        ws.iter()
-                            .find(|w| w.workspace_id.as_deref() == Some(wsid.as_str()))
-                    })
-                    .and_then(|w| w.pane_count.as_ref())
-                    .and_then(|n| n.as_f64())
+                (selected, items)
+            },
+        );
+        let Some(((selected, items), closed)) = popup else {
+            return false;
+        };
+        if let Some(shell) = rendered {
+            shell.workspace_menu(machine, workspace, items);
+        }
+        match selected {
+            Some(Action::Focus) => {
+                bridge.select_workspace(machine, workspace, current_machine);
+                *self.pending_nav.borrow_mut() = Some(Router::workspace_hash(machine, workspace));
+            }
+            Some(Action::Rename) => {
+                *bridge.rename.borrow_mut() = Some((
+                    "workspace".to_owned(),
+                    workspace.to_owned(),
+                    info.label.clone().unwrap_or_default(),
+                    machine.to_owned(),
+                ));
+            }
+            Some(Action::NewWorkspace) => {
+                new_workspace(bridge, machine);
+                *self.pending_nav.borrow_mut() = Some("#/".to_owned());
+            }
+            Some(Action::CopyId) => ui.copy_text(workspace.to_owned()),
+            Some(Action::Close) => {
+                let pane_count = info
+                    .pane_count
+                    .as_ref()
+                    .and_then(serde_json::Number::as_f64)
                     .unwrap_or(0.0);
-                item(ui, Some(Icon::X), "Close", true, None, {
-                    let p = serde_json::json!({"workspace_id": wsid.clone()});
-                    if confirm_close_ws && pane_count > 0.0 {
-                        let (m4, w4, cc) = (mid.clone(), wsid.clone(), confirm_close.clone());
-                        Some(Box::new(move || {
-                            *cc.borrow_mut() = Some((m4, w4));
-                        }))
-                    } else {
-                        Some(rpc("workspace.close", p))
-                    }
-                });
-            });
-    });
+                if confirm_close_ws && pane_count > 0.0 {
+                    *self.confirm_close.borrow_mut() =
+                        Some((machine.to_owned(), workspace.to_owned()));
+                } else {
+                    let _ = bridge.rpc(
+                        machine,
+                        "workspace.close",
+                        json!({"workspace_id": workspace}),
+                    );
+                }
+            }
+            None => {}
+        }
+        !closed
+    }
 }
 
 /* ------------------------------ agent shelves --------------------------- */

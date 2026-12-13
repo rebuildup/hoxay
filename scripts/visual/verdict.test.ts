@@ -329,6 +329,31 @@ describe("verifyExportCapture", () => {
     expect(observe({ ...menu, deviceItems: [{ action: "disconnect", highlighted: false }, menu.deviceItems![1]] })).toBe("invalid-state");
   });
 
+  test("binds the workspace menu target, action order and highlight", () => {
+    const i = boundInput();
+    const workspaceItems = [
+      { action: "focus", highlighted: false },
+      { action: "rename", highlighted: true },
+      { action: "new-workspace", highlighted: false },
+      { action: "copy-id", highlighted: false },
+      { action: "close", highlighted: false },
+    ] satisfies NonNullable<CaptureShell["overlays"][number]["workspaceItems"]>;
+    const menu: CaptureShell["overlays"][number] = {
+      kind: "workspace-menu", machineId: "local", targetId: "w1", workspaceItems,
+    };
+    i.expected.shell = { ...SHELL, overlays: [menu] };
+    const observe = (actual: CaptureShell["overlays"][number]) => verifyExportCapture(
+      i, reference, capture, candidateSha, { ...observed, shell: { ...SHELL, overlays: [actual] } },
+    ).verdict;
+    expect(observe(menu)).toBe("accept");
+    expect(observe({ ...menu, workspaceItems: undefined })).toBe("invalid-missing-evidence");
+    expect(observe({ ...menu, workspaceItems: workspaceItems.toReversed() })).toBe("invalid-missing-evidence");
+    expect(observe({ ...menu, targetId: "w2" })).toBe("invalid-state");
+    expect(observe({
+      ...menu, workspaceItems: workspaceItems.map((item) => ({ ...item, highlighted: false })),
+    })).toBe("invalid-state");
+  });
+
   test("requires the reviewed tab menu's disabled and highlighted variants", () => {
     const i = boundInput();
     const tabItems = [

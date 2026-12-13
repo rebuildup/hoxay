@@ -249,7 +249,9 @@ evidence.
    order, enabled state and rendered highlight bind the reviewed
    `NVin4` variants. For the device context menu `hNwFL`, the recording
    binds the device, the Connect or Disconnect action and both items'
-   rendered highlights. Other menus' item states and surface-specific
+   rendered highlights. For the workspace context menu `nhwoS`, the
+   recording binds the machine, workspace, five actions in Pen order and
+   each rendered highlight. Other menus' item states and surface-specific
    state still require observation through the applicable review.
 3. **Evaluation axes, kept separate**:
    - *Visual/structural*: independent review of structure, dimensions,
