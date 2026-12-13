@@ -1136,10 +1136,8 @@ fn number_label(n: Option<&Number>) -> Option<String> {
 /// (#1015: cpui-icons approximations replaced by the generated
 /// lucide tables; see `lucide.rs`).
 fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
-    ui.canvas(size, size).paint(move |p| {
-        let (data, width) = icon.strokes();
-        p.icon_strokes(data, width, cpui::Rect::new(0.0, 0.0, size, size), color);
-    });
+    let (data, width) = icon.strokes();
+    ui.stroke_icon(data, width, size, color);
 }
 
 /// Right-panel surface icon — canonical `RightPanelSurface.icon`

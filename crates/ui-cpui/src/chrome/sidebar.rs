@@ -436,10 +436,8 @@ impl Default for SidebarView {
 
 /// Glyph painter — canonical lucide `Icon` at `size` px in `color`.
 fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
-    ui.canvas(size, size).paint(move |p| {
-        let (data, width) = icon.strokes();
-        p.icon_strokes(data, width, cpui::Rect::new(0.0, 0.0, size, size), color);
-    });
+    let (data, width) = icon.strokes();
+    ui.stroke_icon(data, width, size, color);
 }
 
 /* ---------------------------- chrome header ----------------------------- */

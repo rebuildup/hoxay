@@ -6,7 +6,7 @@
 //!
 //! - right-panel dock open → hide → reopen, "+" add-menu open/dismiss
 //! - panel edge-drag resize with canonical clamps
-//! - sidebar ⌘B toggle + resize-rail drag
+//! - sidebar control toggle + resize-rail drag
 //! - window resize → narrow `Sheet` overlay transition and back
 //!
 //! Assertions read two independent truths: the persisted
@@ -181,14 +181,6 @@ impl ShellRig {
             i.pointer = Some((tx, ty));
             i.released = true;
             i.down = false;
-        }));
-        self.pump(2);
-    }
-
-    fn press_chord(&mut self, key: char) {
-        let sc = cpui::Shortcut::command(key);
-        self.frame(Some(&move |i| {
-            i.shortcuts.push(sc);
         }));
         self.pump(2);
     }
@@ -481,7 +473,7 @@ fn panel_resize_drag_clamps() {
     );
 }
 
-/// ⌘B toggles the sidebar column; the rail drag resizes it. The
+/// The SidebarControl toggles the sidebar column; the rail drag resizes it. The
 /// persisted `herdr-t3:sidebar-open` flag is the contract; the
 /// topbar control's glyph patch (`PanelLeftClose` ↔ `PanelLeft`)
 /// proves the chrome state flipped in the painted frame.
@@ -490,12 +482,18 @@ fn sidebar_toggle_and_rail_resize() {
     let mut rig = ShellRig::new();
     rig.pump(8);
 
-    // SidebarControl overlay: 28px control at ~(91,12) — its icon
-    // glyph is the painted open/closed affordance.
+    // This rig mounts ShellView, so use its actual trigger. ProductApp
+    // owns keyboard dispatch outside this fixture.
+    let control_left = if cfg!(target_os = "macos") { 91 } else { 13 };
+    let toggle = |rig: &mut ShellRig| {
+        rig.click(control_left as f32 + 14.0, 26.0);
+        rig.frame(Some(&|input| input.pointer = Some((450.0, 200.0))));
+        rig.pump(4);
+    };
     let control_patch = |rig: &ShellRig| -> u64 {
         let mut n = 0u64;
         for y in 10..42usize {
-            for x in 88..122usize {
+            for x in (control_left - 3)..(control_left + 31) {
                 let c = rig.rgb(x, y);
                 if c.0 as u32 + c.1 as u32 + c.2 as u32 > 60 {
                     n += 1;
@@ -506,9 +504,7 @@ fn sidebar_toggle_and_rail_resize() {
     };
     let open_patch = control_patch(&rig);
 
-    // ⌘B closes — flag persists false, glyph patch changes.
-    rig.press_chord('b');
-    rig.pump(4);
+    toggle(&mut rig);
     assert_eq!(stored_bool(&rig, "herdr-t3:sidebar-open"), Some(false));
     let closed_patch = control_patch(&rig);
     assert_ne!(
@@ -516,9 +512,7 @@ fn sidebar_toggle_and_rail_resize() {
         "sidebar toggle did not repaint the control glyph"
     );
 
-    // ⌘B reopens — flag true, glyph returns to the open-state patch.
-    rig.press_chord('b');
-    rig.pump(4);
+    toggle(&mut rig);
     assert_eq!(stored_bool(&rig, "herdr-t3:sidebar-open"), Some(true));
     assert_eq!(
         control_patch(&rig),

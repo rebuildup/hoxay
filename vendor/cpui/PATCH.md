@@ -443,3 +443,9 @@ builder carries an optional reset size; when the divider response
 reports `double_clicked` (already computed by `Ui::respond`), the
 first-pane value resets before the keyboard/pointer math so a same-frame
 drag still wins. Default (`None`) preserves stock behavior.
+
+Thirty-first addition — `Ui::stroke_icon` draws the generated stroke table
+as a passive leaf, like built-in icons. An interactive Canvas used as a
+glyph became the topmost hit, so clicking its center bypassed its parent
+button. The L1b shell/sidebar use the passive primitive for decorative
+glyphs, with the sidebar center click exercised by `shell_ops`.
