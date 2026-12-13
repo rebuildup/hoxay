@@ -17584,17 +17584,17 @@
       ],
       "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
@@ -17621,17 +17621,17 @@
       ],
       "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
@@ -17658,17 +17658,17 @@
       ],
       "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
@@ -17695,17 +17695,17 @@
       ],
       "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
@@ -17732,17 +17732,17 @@
       ],
       "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
@@ -17765,17 +17765,17 @@
       ],
       "reason": "Help-overlay leg-gated row test updated for the new macOS-gated tab.*/pane.* registry actions — test-only hunk asserting platform-gated presence (#1278)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
@@ -17783,7 +17783,7 @@
     },
     {
       "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
-      "baseBlob": "2666fd11378f6cca6e81691a94862a23633b78e1",
+      "baseBlob": "798f3a4dfd39b4a7b2dd4d98783829ee8065df73",
       "hunkSha256": "4a5f85dd42cd673f1fc5f975cfeec0815b44997cba930696ca0f8ff8b529be76",
       "category": "foundation",
       "canonical": [
@@ -17798,17 +17798,17 @@
       ],
       "reason": "Registry chord predicates (app_chord) porting the canonical keybinds.ts matchKeybind semantics for the ui-cpui leg (#1278)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
@@ -17816,7 +17816,7 @@
     },
     {
       "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
-      "baseBlob": "2666fd11378f6cca6e81691a94862a23633b78e1",
+      "baseBlob": "798f3a4dfd39b4a7b2dd4d98783829ee8065df73",
       "hunkSha256": "c39ac68c1b01f62df19068f60fbe3df86dce3433f0aebb2df0d0d65b8ad8215c",
       "category": "foundation",
       "canonical": [
@@ -17831,17 +17831,17 @@
       ],
       "reason": "Registry chord predicates (app_chord) porting the canonical keybinds.ts matchKeybind semantics for the ui-cpui leg (#1278)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
@@ -17849,8 +17849,8 @@
     },
     {
       "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
-      "baseBlob": "2666fd11378f6cca6e81691a94862a23633b78e1",
-      "hunkSha256": "13e0022a20789d2dce1dac4fddd67f09ef78b0851bff698340d80d94e26c410b",
+      "baseBlob": "798f3a4dfd39b4a7b2dd4d98783829ee8065df73",
+      "hunkSha256": "0e515bd61eb480413dc2eee365c021664b6e3e07980c74ae29b818facfbd2387",
       "category": "foundation",
       "canonical": [
         {
@@ -17860,21 +17860,25 @@
         {
           "path": "src/App.tsx",
           "sha256": "de8eb940161b951baea8b1204f0d5854d7ad02a9852965c82346011c2548690d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
         }
       ],
-      "reason": "Registry chord test asserting app_chord resolution for tab.*/pane.* actions (unshifted super+[/] = pane.cycle keyArgs vs shifted tab bindings) — test-only hunk mirroring keybinds.test.ts coverage (#1278)",
+      "reason": "Registry chord test union after release merge — app_chord tab.*/pane.* assertions coexist with scrollback_entry_chord platform-gating test (#1278)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
@@ -18656,8 +18660,8 @@
     },
     {
       "path": "shared/keybinds.json",
-      "baseBlob": "e42422393a70823d2db958acefe4f26b7208ae05",
-      "headBlob": "cac34d7c35e77c1c08909e127d5f52c933cdcd05",
+      "baseBlob": "1db2aa6b597d10abe2247490ebf7e6ef131d4802",
+      "headBlob": "f8e863df9133a87ea89a9b3e9012d956c6bd3a83",
       "category": "foundation",
       "canonical": [
         {
@@ -18667,21 +18671,25 @@
         {
           "path": "src/App.tsx",
           "sha256": "de8eb940161b951baea8b1204f0d5854d7ad02a9852965c82346011c2548690d"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
         }
       ],
-      "reason": "Canonical keybind registry consumed by crates/keybinds, src/lib/keybinds.ts and the help overlays — tab.*/pane.* global actions plus the pane.focus_direction goto_split trigger (#1278)",
+      "reason": "Canonical keybind registry consumed by crates/keybinds, src/lib/keybinds.ts and the help overlays — tab.*/pane.* global actions plus the pane.focus_direction goto_split trigger, now coexisting with pane.scrollback_mode and terminal.* entries (#1278)",
       "provenance": {
-        "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-        "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-        "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+        "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+        "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+        "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
         "pr": 1342,
         "review": "pr-1342"
       },
       "uses": [
         {
-          "base": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
-          "head": "00fff26c80d4e3c922483daa028cab43a8db188c",
-          "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9",
+          "base": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
+          "head": "366edb3a9415c78fdba6bc34ba3c1906e08bff83",
+          "mergeBase": "c470cb1f398f11af4e5bfeffc840aaf2cb850dc3",
           "pr": 1342,
           "review": "pr-1342"
         }
