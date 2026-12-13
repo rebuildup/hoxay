@@ -144,6 +144,8 @@ mod input;
 mod layout;
 #[path = "foundation/locale.rs"]
 mod locale;
+#[path = "menu.rs"]
+mod menu;
 #[path = "render/offscreen.rs"]
 mod offscreen;
 #[path = "render/paint.rs"]
@@ -177,6 +179,7 @@ pub use id::Id;
 pub use input::{CursorIcon, Input, Key, KeyCode, Mods, Shortcut};
 pub use layout::{FLOAT_GAP, Place, Side};
 pub use locale::{Locale, preferred_languages};
+pub use menu::{MenuCommand, MenuEntry, MenuSpec, NativeMenuAction};
 
 /// Looks up a message of the installed [translations](i18n::Translations) in the current
 /// language, with arguments as `name = value`. The result displays as the translated text, so
