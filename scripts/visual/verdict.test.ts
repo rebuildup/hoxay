@@ -313,6 +313,22 @@ describe("verifyExportCapture", () => {
     }
   });
 
+  test("binds the device menu's connection action and highlight", () => {
+    const i = boundInput();
+    const menu: CaptureShell["overlays"][number] = {
+      kind: "device-menu", machineId: "lab", targetId: null,
+      deviceItems: [{ action: "disconnect", highlighted: true }, { action: "new-workspace", highlighted: false }],
+    };
+    i.expected.shell = { ...SHELL, overlays: [menu] };
+    const observe = (actual: CaptureShell["overlays"][number]) => verifyExportCapture(
+      i, reference, capture, candidateSha, { ...observed, shell: { ...SHELL, overlays: [actual] } },
+    ).verdict;
+    expect(observe(menu)).toBe("accept");
+    expect(observe({ ...menu, deviceItems: undefined })).toBe("invalid-missing-evidence");
+    expect(observe({ ...menu, deviceItems: [{ action: "connect", highlighted: true }, menu.deviceItems![1]] })).toBe("invalid-state");
+    expect(observe({ ...menu, deviceItems: [{ action: "disconnect", highlighted: false }, menu.deviceItems![1]] })).toBe("invalid-state");
+  });
+
   test("requires the reviewed tab menu's disabled and highlighted variants", () => {
     const i = boundInput();
     const tabItems = [

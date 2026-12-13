@@ -15,7 +15,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::components::menu::context_menu_style;
+use crate::components::menu::{context_action, context_menu_place, context_menu_style};
 use crate::lucide::Icon;
 use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use protocol_codec::{MachineInfo, WorkspaceInfo};
@@ -35,7 +35,7 @@ use crate::components::shell_rows;
 use crate::local_storage::LocalStorage;
 use crate::mount::MountCx;
 use crate::router::{HistoryDirection, Router};
-use crate::startup::{CaptureOverlayKind, CaptureShell};
+use crate::startup::{CaptureDeviceMenuItem, CaptureOverlayKind, CaptureShell, DeviceMenuAction};
 use crate::tokens::tokens;
 use crate::worktrees::WorktreeIndex;
 use std::cell::RefCell;
@@ -210,6 +210,12 @@ pub struct WsDragState {
     pub drop: Option<usize>,
 }
 
+struct DeviceMenu {
+    machine: String,
+    place: cpui::Place,
+    trigger: cpui::Response,
+}
+
 pub struct SidebarView {
     query: String,
     collapsed: HashMap<String, bool>,
@@ -237,7 +243,7 @@ pub struct SidebarView {
     confirm_close: Rc<RefCell<Option<(String, String)>>>,
     /// Machine-folder context-menu anchor + machine id while open —
     /// the `MachineFolderHeader` `ContextMenu` port (#1015).
-    folder_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
+    folder_menu: Option<DeviceMenu>,
     agent_menu: Rc<RefCell<Option<AgentMenuTarget>>>,
     /// Hovered agent row's `(anchor rect, AgentHoverCard props)` —
     /// reset each frame before the shelves render and re-set by the
@@ -276,13 +282,21 @@ impl SidebarView {
             shelves_dirty: false,
             ws_menu: Rc::new(RefCell::new(None)),
             confirm_close: Rc::new(RefCell::new(None)),
-            folder_menu: Rc::new(RefCell::new(None)),
+            folder_menu: None,
             agent_menu: Rc::new(RefCell::new(None)),
             hover_card: None,
             pending_nav: Rc::new(RefCell::new(None)),
             cx: MountCx::new(tokens(true), true),
             cx_dark: true,
         }
+    }
+
+    pub(crate) fn device_menu_open(&self) -> bool {
+        self.folder_menu.is_some()
+    }
+
+    pub(crate) fn close_device_menu(&mut self) {
+        self.folder_menu = None;
     }
 
     fn ensure_cx(&mut self, dark: bool) {
@@ -373,20 +387,14 @@ impl SidebarView {
                 },
             );
         }
-        let folder_menu_open = self.folder_menu.borrow().clone();
-        if let Some((anchor, mid)) = folder_menu_open {
-            if let Some(shell) = rendered.as_deref_mut() {
-                shell.overlay(CaptureOverlayKind::DeviceMenu, Some(&mid), None);
+        if let Some(menu) = self.folder_menu.take() {
+            if self.query.trim().is_empty() && bridge.machines.len() > 1
+                && folder_context_menu(
+                    ui, bridge, &menu, self.cx.tokens, &self.pending_nav, rendered.as_deref_mut(),
+                )
+            {
+                self.folder_menu = Some(menu);
             }
-            folder_context_menu(
-                ui,
-                bridge,
-                anchor,
-                &mid,
-                &mut self.cx,
-                self.folder_menu.clone(),
-                self.pending_nav.clone(),
-            );
         }
         let agent_menu_open = self.agent_menu.borrow().clone();
         if let Some((anchor, m, wsid, pid)) = agent_menu_open {
@@ -1212,119 +1220,61 @@ fn folder_header(
         } else if response.clicked() {
             view.collapsed.insert(id.clone(), !collapsed);
         }
-        // `ContextMenuTrigger` — right-click opens the folder context menu
-        // anchored at the header row (#1015 parity with
-        // `MachineFolderHeader`).
-        if response.secondary_clicked() {
-            *view.folder_menu.borrow_mut() = Some((response.rect(), id.clone()));
+        if let Some(place) = context_menu_place(ui, &response) {
+            view.folder_menu = Some(DeviceMenu { machine: id, place, trigger: response });
         }
     });
     tooltip_shown
 }
 
-/// Machine-folder `ContextMenu` — right-click on a `MachineFolderHeader`
-/// (#1015 parity with `WorkspaceSidebar.tsx`): Connect when the machine
-/// is offline (`machine_connect` client frame), Disconnect otherwise
-/// (`machine_disconnect`), plus "New workspace here"
-/// (`workspace.create` + `focus` — canonical `newWorkspaceOn`;
-/// `ensureMachine`+`navigate("#/")` land via `new_workspace` +
-/// `pending_nav`). Anchored below the header, `align=Start`, light-dismiss.
+/// Pen HC7QF device menu. Returns whether the panel stays open.
 fn folder_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    anchor: cpui::Rect,
-    machine_id: &str,
-    cx: &mut MountCx,
-    folder_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
-    pending_nav: Rc<RefCell<Option<String>>>,
-) {
-    let t = cx.tokens;
-    let machine = machine_id.to_string();
-    let offline = bridge
-        .machines
-        .iter()
-        .find(|m| mid(m) == machine)
-        .map(|m| !matches!(m.status.as_deref(), Some("online") | Some("connecting")))
-        .unwrap_or(false);
-
-    let fm = folder_menu.clone();
+    menu: &DeviceMenu,
+    tokens: crate::tokens::Tokens,
+    pending_nav: &RefCell<Option<String>>,
+    rendered: Option<&mut CaptureShell>,
+) -> bool {
+    let Some(machine) = bridge.machines.iter().find(|machine| mid(machine) == menu.machine) else {
+        return false;
+    };
+    let device = mid(machine);
+    let offline = !matches!(machine.status.as_deref(), Some("online" | "connecting"));
+    let (action, label, glyph) = if offline {
+        (DeviceMenuAction::Connect, "Connect", Icon::Plug)
+    } else {
+        (DeviceMenuAction::Disconnect, "Disconnect", Icon::Unplug)
+    };
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *fm.borrow_mut() = None;
+        ui.column().w_fill().h_fill().children_with_response(|_| {});
+    });
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens), &menu.trigger, |ui| {
+        let (connection, connection_highlighted) = context_action(ui, tokens, label, glyph, true, false);
+        let (new, new_highlighted) = context_action(ui, tokens, "New workspace here", Icon::SquarePen, true, false);
+        let items = [
+            CaptureDeviceMenuItem { action, highlighted: connection_highlighted },
+            CaptureDeviceMenuItem { action: DeviceMenuAction::NewWorkspace, highlighted: new_highlighted },
+        ];
+        (connection.clicked(), new.clicked(), items)
+    });
+    let Some(((connection, new, items), closed)) = popup else {
+        return false;
+    };
+    if let Some(shell) = rendered {
+        shell.device_menu(device, items);
+    }
+    if connection {
+        if offline {
+            bridge.machine_connect(device);
+        } else {
+            bridge.machine_disconnect(device);
         }
-    });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        ui.container(context_menu_style(t))
-            .aria_role(Role::Menu)
-            .aria_label("Folder menu")
-            .children(|ui| {
-                let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<Icon>,
-                            label: &str,
-                            on_click: Box<dyn FnOnce()>| {
-                    let has_icon = icon_name.is_some();
-                    let icon_color = t.muted_foreground.alpha(0.8);
-                    let (_, r) = aria_el(ui, Role::MenuItem, label)
-                        .min_h(28.0)
-                        .w_fill()
-                        .items_center()
-                        .rounded(4.0)
-                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                        .when(!has_icon, |x| x.px(8.0))
-                        .hover(|s| s.bg(t.accent))
-                        .children_with_response(|ui| {
-                            if let Some(name) = icon_name {
-                                icon(ui, name, 16.0, icon_color);
-                            }
-                            ui.text(label.to_string())
-                                .text_size(14.0)
-                                .text_color(t.foreground);
-                        });
-                    if r.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if r.clicked() {
-                        on_click();
-                        *folder_menu.borrow_mut() = None;
-                    }
-                };
-
-                if offline {
-                    let m = machine.clone();
-                    item(
-                        ui,
-                        Some(Icon::Wifi),
-                        "Connect",
-                        Box::new(move || {
-                            bridge.machine_connect(&m);
-                        }),
-                    );
-                } else {
-                    let m = machine.clone();
-                    item(
-                        ui,
-                        Some(Icon::WifiOff),
-                        "Disconnect",
-                        Box::new(move || {
-                            bridge.machine_disconnect(&m);
-                        }),
-                    );
-                }
-                let m = machine.clone();
-                let pn = pending_nav.clone();
-                item(ui, Some(Icon::SquarePen), "New workspace here", Box::new(move || {
-                    new_workspace(bridge, &m);
-                    *pn.borrow_mut() = Some("#/".to_string());
-                }));
-            });
-    });
+    } else if new {
+        new_workspace(bridge, device);
+        *pending_nav.borrow_mut() = Some("#/".to_string());
+    }
+    !closed
 }
 
 /* ---------------------------- workspace row ---------------------------- */

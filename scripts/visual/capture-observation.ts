@@ -40,6 +40,10 @@ interface CaptureOverlay {
   machineId: string | null;
   targetId: string | null;
   tabItems?: CaptureTabMenuItem[];
+  deviceItems?: [
+    { action: "connect" | "disconnect"; highlighted: boolean },
+    { action: "new-workspace"; highlighted: boolean },
+  ];
 }
 
 export interface CaptureShell {
@@ -63,6 +67,15 @@ function isCaptureOverlay(value: unknown): value is CaptureOverlay {
   if (!value || typeof value !== "object") return false;
   const overlay = value as CaptureOverlay;
   if (!OVERLAY_KINDS.includes(overlay.kind) || ![overlay.machineId, overlay.targetId].every(isOptionalId)) return false;
+  if (overlay.kind === "device-menu") {
+    const items = overlay.deviceItems;
+    return overlay.machineId !== null && overlay.targetId === null && overlay.tabItems === undefined &&
+      Array.isArray(items) && items.length === 2 &&
+      (items[0]?.action === "connect" || items[0]?.action === "disconnect") &&
+      items[1]?.action === "new-workspace" &&
+      typeof items[0].highlighted === "boolean" && typeof items[1].highlighted === "boolean";
+  }
+  if (overlay.deviceItems !== undefined) return false;
   if (overlay.kind !== "tab-menu") return overlay.tabItems === undefined;
   return overlay.machineId !== null && overlay.targetId !== null &&
     Array.isArray(overlay.tabItems) && overlay.tabItems.length === TAB_MENU_ACTIONS.length &&

@@ -25,7 +25,7 @@ use state_projections::{
 };
 
 use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
-use crate::components::menu::context_menu_style;
+use crate::components::menu::{context_action, context_menu_place, context_menu_style};
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{aria_row, surface as aria_surface};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
@@ -592,6 +592,9 @@ impl ShellView {
     /// persisted like the Electron `SidebarProvider` open flag.
     pub fn toggle_sidebar(&mut self) {
         self.sidebar_open = !self.sidebar_open;
+        if !self.sidebar_open {
+            self.sidebar_view.close_device_menu();
+        }
         self.panel
             .store
             .storage_mut()
@@ -808,6 +811,7 @@ impl ShellView {
             || bridge.copy_session.borrow().is_some()
             || self.panel.cx.pane_menu.borrow().is_some()
             || self.panel.cx.tab_menu.is_some()
+            || (self.sidebar_open && self.sidebar_view.device_menu_open())
             || self.panel.cx.panel_add_menu.borrow().is_some()
             || (panel_open && narrow_panel);
         let ShellView {
@@ -2061,15 +2065,6 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
     });
 }
 
-fn tab_menu_place(ui: &Ui<'_>, trigger: &cpui::Response) -> Option<cpui::Place> {
-    if trigger.secondary_clicked() {
-        return ui.input().pointer.map(|(x, y)| cpui::Place::At(x, y));
-    }
-    let keyboard = ui.key_pressed_on(trigger, Key::ContextMenu)
-        || (ui.input().shift && ui.key_pressed_on(trigger, Key::F10));
-    keyboard.then(|| cpui::Place::Below(trigger.rect()))
-}
-
 /// Pen tab context menu mN2PG. Mouse and keyboard share the same action list.
 fn tab_context_menu(
     ui: &mut Ui<'_>,
@@ -2113,35 +2108,7 @@ fn tab_context_menu(
                     ui.column().h(1.0).w_fill().bg(t.overlay_border);
                 });
             }
-            let (response, highlighted) = ui.menu_item_content(
-                label,
-                enabled,
-                |highlighted| {
-                    cpui::Style::row()
-                        .w_fill()
-                        .min_h(28.0)
-                        .px(8.0)
-                        .gap(8.0)
-                        .items_center()
-                        .rounded(4.0)
-                        .opacity(if enabled { 1.0 } else { 0.64 })
-                        .bg(if highlighted { t.accent } else { t.accent.alpha(0.0) })
-                },
-                |ui, highlighted| {
-                    let (ink, icon_ink) = if destructive {
-                        (t.destructive, t.destructive)
-                    } else if highlighted {
-                        (t.accent_foreground, t.accent_foreground)
-                    } else {
-                        (t.foreground, t.muted_foreground)
-                    };
-                    icon(ui, glyph, 16.0, icon_ink);
-                    ui.text(label).text_size(14.0).text_color(ink);
-                },
-            );
-            if enabled && response.hovered() {
-                ui.set_cursor(CursorIcon::Pointer);
-            }
+            let (response, highlighted) = context_action(ui, t, label, glyph, enabled, destructive);
             if response.clicked() {
                 chosen = Some(action);
             }
@@ -3092,7 +3059,7 @@ fn tab_strip(
                         // tab context menu anchored at the pill (issue
                         // #152 parity). `tab_id` rides along for the
                         // items' RPC dispatch.
-                        if let Some(place) = tab_menu_place(ui, &pill_response) {
+                        if let Some(place) = context_menu_place(ui, &pill_response) {
                             cx.tab_menu = Some(TabMenu {
                                 machine: machine.to_owned(),
                                 tab: tab_id.clone(),
@@ -3137,7 +3104,7 @@ fn tab_strip(
                         if pill_hit.clicked() && !tab_dragging {
                             bridge.focus_tab(machine, &tab_id);
                         }
-                        if let Some(place) = tab_menu_place(ui, &pill_hit) {
+                        if let Some(place) = context_menu_place(ui, &pill_hit) {
                             cx.tab_menu = Some(TabMenu {
                                 machine: machine.to_owned(),
                                 tab: tab_id.clone(),
@@ -5838,6 +5805,86 @@ mod tests {
         });
         context.frame(&mut target, &mut app);
         assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+    }
+
+    #[test]
+    fn capture_binds_device_menu_state_and_keyboard_highlight() {
+        use crate::startup::DeviceMenuAction;
+        use cpui::accesskit::{Action, ActionRequest, Role, TreeId};
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local fixture", "status": "online" },
+            { "id": "lab", "label": "Lab fixture", "status": "online" },
+        ])).unwrap();
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(false));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router: Router::new_default(),
+            terminal: TerminalHost::new(fonts),
+        };
+        context.frame(&mut target, &mut app);
+        let (trigger, node) = context.accessibility().nodes.into_iter().find(|(_, node)| {
+            node.role() == Role::Button && node.label() == Some("Lab fixture")
+        }).expect("device row");
+        let bounds = node.bounds().unwrap();
+        let at = (bounds.x0 as f32 + 15.0, bounds.y0 as f32 + 15.0);
+        context.inject_input(|input| {
+            input.pointer = Some(at);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let menu = context.accessibility().nodes.into_iter()
+            .find(|(_, node)| node.role() == Role::Menu).expect("device menu").1;
+        let menu_bounds = menu.bounds().unwrap();
+        assert_eq!((menu_bounds.x0 as f32, menu_bounds.y0 as f32), at);
+
+        let observation = |app: &FixtureApp| {
+            let shell = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+            shell.overlays.iter().find(|o| o.kind == CaptureOverlayKind::DeviceMenu).cloned()
+        };
+        let device = observation(&app).unwrap();
+        assert_eq!(device.machine_id.as_deref(), Some("lab"));
+        let items = device.device_items.unwrap();
+        assert_eq!(items[0].action, DeviceMenuAction::Disconnect);
+        assert_eq!(items[1].action, DeviceMenuAction::NewWorkspace);
+
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observation(&app).unwrap().device_items.unwrap()[0].highlighted);
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        assert!(observation(&app).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+
+        app.bridge.machines[1].status = Some("offline".into());
+        context.frame(&mut target, &mut app);
+        assert!(context.accessibility_action(ActionRequest {
+            action: Action::Focus, target_tree: TreeId::ROOT, target_node: trigger, data: None,
+        }));
+        context.inject_input(|input| {
+            input.shift = true;
+            input.keys.push(Key::F10);
+        });
+        context.frame(&mut target, &mut app);
+        assert_eq!(observation(&app).unwrap().device_items.unwrap()[0].action, DeviceMenuAction::Connect);
+        context.inject_input(|input| {
+            input.shift = false;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        assert!(observation(&app).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
     }
 
     #[test]
