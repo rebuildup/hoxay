@@ -67,6 +67,7 @@ pub enum Icon {
     MapPin,
     FolderOpen,
     SquareTerminal,
+    Terminal,
     CircleAlert,
     CircleCheck,
     TriangleAlert,
@@ -1786,6 +1787,11 @@ static FOLDEROPEN_SEGMENTS: [f32; 296] = [
     19.97, 7.653, 20.0, 8.0, 20.0, 8.0, 20.0, 10.0,
 ];
 
+static TERMINAL_SEGMENTS: [f32; 12] = [
+    12.0, 19.0, 20.0, 19.0, 4.0, 17.0, 10.0, 11.0,
+    10.0, 11.0, 4.0, 5.0,
+];
+
 static SQUARETERMINAL_SEGMENTS: [f32; 156] = [
     7.0, 11.0, 9.0, 9.0, 9.0, 9.0, 7.0, 7.0,
     11.0, 13.0, 15.0, 13.0, 5.0, 3.0, 19.0, 3.0,
@@ -1976,6 +1982,7 @@ impl Icon {
             Icon::Check => (CHECK_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::MapPin => (MAPPIN_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::FolderOpen => (FOLDEROPEN_SEGMENTS.as_slice(), STROKE_WIDTH),
+            Icon::Terminal => (TERMINAL_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::SquareTerminal => (SQUARETERMINAL_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::CircleAlert => (CIRCLEALERT_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::CircleCheck => (CIRCLECHECK_SEGMENTS.as_slice(), STROKE_WIDTH),

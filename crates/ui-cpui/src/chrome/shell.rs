@@ -11,11 +11,12 @@
 //! measures that body and owns input routing and PTY resize.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use cpui::{accesskit::Role, CursorIcon, Key, Sizing, Ui};
 use crate::lucide::Icon;
-use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot, TabInfo};
+use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot};
 use serde_json::{Number, Value};
 use state_projections::notices::{AttentionTracker, NoticeStore};
 use state_projections::{
@@ -1433,13 +1434,7 @@ fn workspace_header(
                 // WorkspaceBreadcrumb — machine › wsDisplay.
                 let ws_id = ws.workspace_id.as_deref().unwrap_or("");
                 let branch = worktrees.branch(machine, ws_id);
-                let ws_title = workspace_title(ws, branch);
-                let ws_display = match branch {
-                    Some(b) if !b.is_empty() && ws_title != b => {
-                        format!("{ws_title} · {b}")
-                    }
-                    _ => ws_title,
-                };
+                let ws_display = workspace_title(ws, branch);
                 ui.row()
                     .h(32.0)
                     .px(12.0)
@@ -2688,6 +2683,85 @@ fn new_tab_button(
 /// overflow fade/chevrons are recorded gaps; the × close reveals on
 /// the active tab always and on hover for inactive tabs via
 /// `MountCx::tab_hover` (one-frame lag, recorded approximation).
+fn pane_icon_status(has_agent: bool, status: Option<&str>) -> Option<&str> {
+    (has_agent || matches!(status, Some("blocked" | "working" | "done")))
+        .then_some(status.unwrap_or("idle"))
+}
+
+/// Pen lQR6N stacks at most three 16px symbols, 4px apart, in one passive drawing.
+fn pane_icon(ui: &mut Ui<'_>, panes: u64, agent_status: Option<&str>, selected: bool) {
+    let t = tokens(ui.theme().is_dark());
+    let count = panes.clamp(1, 3) as usize;
+    let opacity = [1.0, 0.5, 0.3];
+    let (terminal, terminal_width) = Icon::Terminal.strokes();
+    let inactive_alpha = if selected { 1.0 } else { 0.6 };
+    ui.decorative_drawing(16.0 + 4.0 * (count - 1) as f32, 16.0, |p| {
+        for (index, &alpha) in opacity[..count].iter().enumerate().rev() {
+            let x = 4.0 * index as f32;
+            let alpha = alpha * inactive_alpha;
+            if let Some(status) = agent_status {
+                let status = if index == 0 { status } else { "idle" };
+                tab_agent_glyph(p, x, alpha, status, t);
+            } else {
+                p.icon_strokes(
+                    terminal,
+                    terminal_width,
+                    cpui::Rect::new(x, 0.0, 16.0, 16.0),
+                    t.foreground.alpha(alpha),
+                );
+            }
+        }
+    });
+}
+
+/// Pen xTBxW small status glyph, including the neutral treatment of status rings.
+fn tab_agent_glyph(
+    p: &mut cpui::Painter<'_>,
+    x: f32,
+    alpha: f32,
+    status: &str,
+    t: crate::tokens::Tokens,
+) {
+    use std::f32::consts::{FRAC_PI_2, PI, TAU};
+
+    let center = (x + 8.0, 8.0);
+    let foreground = t.foreground.alpha(alpha);
+    let muted = t.muted_foreground.alpha(alpha);
+    let background = t.background.alpha(alpha);
+    let (mark, mark_width) = Icon::Bot.strokes();
+    match status {
+        "working" => p.arc(center, 7.0, (-FRAC_PI_2, PI), 1.25, foreground),
+        "blocked" => p.circle(center, 7.0, 1.6, foreground),
+        "idle" | "done" => p.circle(center, 7.0, 1.25, muted),
+        _ => {
+            for index in 0..8 {
+                let start = -FRAC_PI_2 + index as f32 * TAU / 8.0;
+                p.arc(center, 7.0, (start, start + 0.54), 1.25, muted);
+            }
+        }
+    }
+    if status != "blocked" {
+        let color = if status == "working" { foreground } else { muted };
+        p.icon_strokes(mark, mark_width, cpui::Rect::new(x + 3.0, 3.0, 10.0, 10.0), color);
+    }
+    match status {
+        "blocked" => {
+            p.rounded(cpui::Rect::new(x + 2.0, 2.0, 12.0, 12.0), 6.0, foreground);
+            p.text(cpui::Font::ui(8.0).bold(), (x + 6.6, 3.3), "!", background);
+        }
+        "done" => {
+            p.rounded(cpui::Rect::new(x + 8.0, 8.0, 8.0, 8.0), 4.0, foreground);
+            let (check, width) = Icon::Check.strokes();
+            p.icon_strokes(check, width, cpui::Rect::new(x + 9.5, 9.5, 5.0, 5.0), background);
+        }
+        "working" | "idle" => {}
+        _ => {
+            p.rounded(cpui::Rect::new(x + 8.0, 8.0, 8.0, 8.0), 4.0, muted);
+            p.text(cpui::Font::ui(6.0).bold(), (x + 10.3, 8.1), "?", background);
+        }
+    }
+}
+
 fn tab_strip(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
@@ -2705,7 +2779,21 @@ fn tab_strip(
         .active_tab
         .and_then(|t| t.tab_id.as_deref())
         .unwrap_or("");
-    let tabs: Vec<&TabInfo> = view.tabs.clone();
+    let mut tab_panes: HashMap<&str, (u64, bool)> = HashMap::new();
+    if let Some(snapshot) = bridge.snapshots.get(machine) {
+        for pane in snapshot.panes.as_deref().unwrap_or(&[]) {
+            if let Some(tab_id) = pane.tab_id.as_deref() {
+                let (count, has_agent) = tab_panes.entry(tab_id).or_default();
+                *count += 1;
+                *has_agent |= pane.agent.as_deref().is_some_and(|kind| !kind.is_empty());
+            }
+        }
+        for agent in snapshot.agents.as_deref().unwrap_or(&[]) {
+            if let Some(tab_id) = agent.tab_id.as_deref() {
+                tab_panes.entry(tab_id).or_default().1 = true;
+            }
+        }
+    }
     // Inline-rename target (`TabStrip` double-click → `ui.text_input`
     // swap). Read once per frame; `tab_id` match drives the swap.
     let renaming_tab = bridge.tab_rename.borrow().clone();
@@ -2760,7 +2848,7 @@ fn tab_strip(
                     // Visible-pill counter — insert indexes count
                     // rendered pills only (empty-id tabs skip).
                     let mut vidx = 0usize;
-                    for tab in tabs.iter() {
+                    for &tab in &view.tabs {
                         let tab_id = tab.tab_id.clone().unwrap_or_default();
                         if tab_id.is_empty() {
                             continue;
@@ -2781,7 +2869,12 @@ fn tab_strip(
                             .clone()
                             .or_else(|| number_label(tab.number.as_ref()))
                             .unwrap_or_else(|| "tab".into());
-                        let status = tab.agent_status.clone().unwrap_or_default();
+                        let (pane_count, has_agent) = tab_panes
+                            .get(tab_id.as_str())
+                            .copied()
+                            .unwrap_or_default();
+                        let pane_count = tab.pane_count.as_ref().and_then(Number::as_u64).unwrap_or(pane_count);
+                        let status = pane_icon_status(has_agent, tab.agent_status.as_deref());
                         let selected = tab_id == active_tab_id;
                         let m = machine.to_string();
                         let tid = tab_id.clone();
@@ -2893,16 +2986,7 @@ fn tab_strip(
                                     }
                                     return;
                                 }
-                                crate::components::agent_status::render_identity(
-                                    ui,
-                                    &serde_json::json!({
-                                        "agent": "",
-                                        "status": status,
-                                        "size": "sm",
-                                    }),
-                                    &[],
-                                    cx,
-                                );
+                                pane_icon(ui, pane_count, status, selected);
                                 ui.text(label.as_str())
                                     .text_size(13.0)
                                     .when(selected, |x| x.font_medium())
@@ -3645,7 +3729,7 @@ fn pane_frame(
     } else if pane_view.focused {
         tokens.pane_border_focused
     } else {
-        tokens.pane_border
+        tokens.raised_border
     };
 
     let ((), frame) = ui
@@ -3759,7 +3843,11 @@ fn pane_title_bar(
         .items_center()
         .gap(6.0)
         .children_with_response(|ui| {
-            icon(ui, Icon::SquareTerminal, 14.0, theme.muted_foreground);
+            let status = pane_icon_status(
+                pane.agent.as_deref().is_some_and(|kind| !kind.is_empty()),
+                pane.agent_status.as_deref(),
+            );
+            pane_icon(ui, 1, status, true);
             let (_, title_hit) = ui
                 .row()
                 .w_fill()

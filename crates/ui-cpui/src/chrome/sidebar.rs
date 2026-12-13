@@ -86,13 +86,12 @@ fn aria_row(ui: &mut Ui<'_>, label: &str, build: impl FnOnce(&mut Ui<'_>)) {
 
 const CONTENT_INSET: f32 = 8.0;
 const ROW_INSET: f32 = 10.0;
-const ROW_GAP: f32 = 10.0;
 const CONTROL_RADIUS: f32 = 8.0;
 const TOPBAR_H: f32 = 52.0;
 const TITLEBAR_CONTROL_SIZE: f32 = 28.0;
 const TITLEBAR_CONTROL_GAP: f32 = 12.0;
-// Two text lines at their rendered line heights, plus vertical row padding.
-const AGENT_ROW_H: f32 = 50.0;
+// Pen WSxli: 16px content and 6px of padding on each side.
+const AGENT_ROW_H: f32 = 28.0;
 const SHELF_HEADER_H: f32 = 32.0;
 const DOCK_SHELF_GAP: f32 = 2.0;
 const SHOW_MORE_H: f32 = 36.0;
@@ -1386,7 +1385,7 @@ fn workspace_row(
                         });
                         ui.row().gap(2.0).items_center().children(|ui| {
                             for kind in agent_marks {
-                                agent_status::shell_agent_mark(ui, kind);
+                                agent_status::shell_agent_mark(ui, kind, 16.0);
                             }
                         });
                     });
@@ -1864,7 +1863,7 @@ fn shelf(
                 ui.spacer();
                 ui.row().gap(4.0).items_center().children(|ui| {
                     for kind in marks {
-                        agent_status::shell_agent_mark(ui, kind);
+                        agent_status::shell_agent_mark(ui, kind, 16.0);
                     }
                 });
                 ui.text(count.to_string())
@@ -1924,7 +1923,7 @@ fn shelf(
     });
 }
 
-/// `AgentRow` — identity glyph + context line + work-target line + meta.
+/// Pen WSxli: workspace, available prompt or work text, and an agent mark.
 #[allow(clippy::too_many_arguments)]
 fn agent_row(
     ui: &mut Ui<'_>,
@@ -1941,7 +1940,6 @@ fn agent_row(
     let pane_id = agent.pane_id.clone().unwrap_or_default();
     let ws_id = agent.workspace_id.clone().unwrap_or_default();
     let focused = agent.focused.unwrap_or(false);
-    let status = agent.agent_status.clone().unwrap_or_else(|| "idle".into());
     let display = agent_display_name(agent);
     let work = agent_work_target(agent, entry.pane);
     let title = work.clone().unwrap_or_else(|| display.clone());
@@ -1995,45 +1993,49 @@ fn agent_row(
     if !context.is_empty() {
         aria_label.push_str(&format!(" — {context}"));
     }
+    let workspace = entry.workspace_title.as_deref().filter(|name| !name.is_empty());
+    let workspace_text = workspace.unwrap_or(&title);
+    let prompt = agent.agent_status.as_deref().and_then(|status| {
+        agent.state_labels.as_ref()?.get(status)?.as_str().filter(|prompt| !prompt.trim().is_empty())
+    });
+    let detail = prompt
+        .or_else(|| aux.first().map(String::as_str))
+        .or_else(|| work.as_deref().filter(|work| !work.is_empty() && *work != workspace_text))
+        .or_else(|| meta.first().map(String::as_str))
+        .or_else(|| (workspace.is_some() && !name_is_kind && display != workspace_text).then_some(display.as_str()));
+    if let Some(detail) = detail.filter(|detail| *detail != title) {
+        aria_label.push_str(&format!(" — {detail}"));
+    }
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
             .w_fill()
-            .py(6.0)
-            .px(ROW_INSET)
+            .h(AGENT_ROW_H)
+            .px(ROW_INSET - 1.0)
             .items_center()
-            .gap(ROW_GAP)
-            .rounded(CONTROL_RADIUS)
-            .when(focused, |r| r.bg(t.sidebar_row_selected))
+            .gap(6.0)
+            .rounded(12.0)
+            .border(1.0, if focused { t.raised_border } else { t.bg_clear })
+            .when(focused, |r| r.bg_vertical(t.raised_top, t.raised_bottom))
             .when(!focused, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
             .children_with_response(|ui| {
-                agent_status::render_identity(
-                    ui,
-                    &json!({
-                        "agent": agent.agent.clone().unwrap_or_default(),
-                        "status": status.clone(),
-                        "size": "md",
-                    }),
-                    &[],
-                    &mut view.cx,
-                );
-                ui.column().w_fill().gap(1.0).children(|ui| {
-                    ui.text(context.clone())
-                        .text_size(11.0)
-                        .text_color(t.sidebar_muted_foreground);
-                    ui.row().w_fill().items_center().gap(8.0).children(|ui| {
-                        ui.text(title.clone())
-                            .text_size(14.0)
-                            .text_color(t.sidebar_foreground.alpha(0.9))
-                            .when(focused, |x| x.font_medium());
-                        if !meta.is_empty() || !aux.is_empty() {
-                            let mut parts = meta.clone();
-                            parts.extend(aux.iter().cloned());
-                            ui.text(parts.join(" · "))
-                                .text_size(12.0)
-                                .text_color(t.muted_foreground);
-                        }
-                    });
+                ui.row().max_w(88.0).overflow_hidden().children(|ui| {
+                    ui.text(workspace_text)
+                        .truncate()
+                        .text_size(13.0)
+                        .font_medium()
+                        .text_color(t.sidebar_foreground);
                 });
+                if let Some(detail) = detail {
+                    ui.text(detail)
+                        .w_fill()
+                        .truncate()
+                        .text_size(12.0)
+                        .line_height(16.0)
+                        .text_color(t.sidebar_muted_foreground);
+                } else {
+                    ui.spacer();
+                }
+                agent_status::shell_agent_mark(ui, agent.agent.as_deref().unwrap_or(""), 14.0);
             });
         if response.hovered() {
             ui.set_cursor(CursorIcon::Pointer);

@@ -457,3 +457,7 @@ rectangle rasterizer in `cpui-render`. The gradient participates in interaction
 styles and damage hashing, and bypasses the solid background hoisting path.
 `Ui::decorative_image` mounts a bitmap without installing an independent pointer
 or accessibility target, so the enclosing row still owns activation.
+
+Tab status glyphs use `Ui::decorative_drawing` for stacked, pointer-transparent
+vector art. `Painter::arc` records the renderer's existing circular stroke with
+its geometry and color in the damage key.

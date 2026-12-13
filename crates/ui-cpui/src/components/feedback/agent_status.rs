@@ -327,8 +327,8 @@ pub fn render_badge(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut
     });
 }
 
-/// Pen's 16px agent mark for compact shell rows and shelf summaries.
-pub(crate) fn shell_agent_mark(ui: &mut Ui<'_>, kind: &str) {
+/// Pen's agent mark for compact shell rows and shelf summaries.
+pub(crate) fn shell_agent_mark(ui: &mut Ui<'_>, kind: &str, size: f32) {
     const CLAUDE: &[u8] =
         include_bytes!("../../../../herdr-ui/assets/agent-icons/brand/claude/dark.svg");
     const CODEX: &[u8] =
@@ -342,20 +342,20 @@ pub(crate) fn shell_agent_mark(ui: &mut Ui<'_>, kind: &str) {
     match normalize_kind(kind).as_str() {
         "claude" => ui.decorative_image(
             CLAUDE_MARK.get_or_init(|| rasterize_shell_mark(CLAUDE, t.agent_claude)),
-            16.0,
-            16.0,
+            size,
+            size,
         ),
         "codex" => {
             let mark = if dark { &CODEX_DARK } else { &CODEX_LIGHT };
             ui.decorative_image(
                 mark.get_or_init(|| rasterize_shell_mark(CODEX, t.agent_codex)),
-                16.0,
-                16.0,
+                size,
+                size,
             );
         }
         _ => {
             let (strokes, width) = Icon::Bot.strokes();
-            ui.stroke_icon(strokes, width, 16.0, t.sidebar_muted_foreground);
+            ui.stroke_icon(strokes, width, size, t.sidebar_muted_foreground);
         }
     }
 }

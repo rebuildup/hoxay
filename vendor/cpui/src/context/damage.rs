@@ -292,6 +292,17 @@ fn hash_cmd(cmd: &Cmd, strings: &str, h: &mut FxHasher) {
             bits(&[center.0, center.1, radius, width], h);
             hash_color(Some(color), h);
         }
+        Cmd::Arc {
+            center,
+            radius,
+            angles,
+            width,
+            color,
+        } => {
+            6u8.hash(h);
+            bits(&[center.0, center.1, radius, angles.0, angles.1, width], h);
+            hash_color(Some(color), h);
+        }
         Cmd::Text {
             at,
             text,

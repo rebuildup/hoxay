@@ -496,6 +496,20 @@ fn replay(frame: &mut Frame<'_>, cmd: &Cmd, strings: &str, (ox, oy): (f32, f32),
                 clip,
             );
         }
+        Cmd::Arc {
+            center,
+            radius,
+            angles,
+            width,
+            color,
+        } => {
+            frame.stroke(
+                &[Stroke::Arc(center.0 + ox, center.1 + oy, radius, angles.0, angles.1)],
+                width,
+                color,
+                clip,
+            );
+        }
         Cmd::Text {
             at,
             text,

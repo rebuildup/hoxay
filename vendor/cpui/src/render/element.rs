@@ -97,6 +97,13 @@ pub(crate) enum Cmd {
         width: f32,
         color: Color,
     },
+    Arc {
+        center: (f32, f32),
+        radius: f32,
+        angles: (f32, f32),
+        width: f32,
+        color: Color,
+    },
     Text {
         at: (f32, f32),
         text: (u32, u32),

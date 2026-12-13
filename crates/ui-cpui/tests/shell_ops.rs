@@ -610,6 +610,7 @@ fn attention_row_stays_above_the_next_shelf() {
     let heading = bounds("Attention, 1");
     let blocked = bounds("blocked-agent");
     let done = bounds("Done, 1");
+    assert_eq!(blocked.y1 - blocked.y0, 28.0);
     assert!(
         blocked.y0 >= heading.y1 && blocked.y1 <= done.y0,
         "blocked row must fit before the next header: {blocked:?}, {done:?}"
@@ -772,6 +773,14 @@ fn tab_pill_reveals_its_close_control_only_on_hover() {
     rig.pump(4);
     assert!(!close_visible(&rig));
     assert_eq!(tab_bounds(&rig), idle);
+
+    let snapshot = rig.app.bridge.snapshots.get_mut("local").expect("fixture");
+    let tab = &mut snapshot.tabs.as_mut().expect("tabs")[0];
+    tab.pane_count = Some(3.into());
+    tab.agent_status = Some("working".into());
+    rig.pump(4);
+    let stacked = tab_bounds(&rig);
+    assert!((stacked.x1 - idle.x1 - 8.0).abs() <= 1.0);
 }
 
 #[test]
