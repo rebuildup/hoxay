@@ -21,6 +21,7 @@
 import type { GhosttySession } from "../session.ts";
 import type { GhosttyThemeColors } from "../colors.ts";
 import { engineColors } from "../colors.ts";
+import { matchKeybindStroke, type MatchedKeybind } from "../../keybinds.ts";
 import {
   bypassesKeyEncoder,
   CompositionTracker,
@@ -1591,122 +1592,106 @@ export class SurfaceCore {
   }
 
   /**
-   * Ghostty's default keybind table, scroll/selection subset (issue
-   * #1255) — `super` chords on macOS, the ctrl/shift table elsewhere,
-   * matching `Config.zig`'s per-platform defaults. Selection-gated
-   * chords mirror Ghostty's `performable` bindings: they only consume
-   * the key when they can run, otherwise the keystroke encodes to the
-   * pane exactly like Ghostty's `return false` fall-through.
+   * Resolve a registry match (`context: "terminal"`, #1360) to the
+   * internal chord the effects below execute. The effective registry
+   * — defaults ⊕ `<config>/keybinds.json` — is the single binding
+   * source; `surfaceChord`'s old hardcoded table is gone. Actions
+   * outside the scroll/selection/send set return `null` and the key
+   * falls through to the encoder like an unbound chord.
    */
-  private surfaceChord(input: KeyInput): SurfaceChord | null {
-    const { metaKey: meta, ctrlKey: ctrl, altKey: alt, shiftKey: shift, code } = input;
-    // exact-modifier match: a chord fires only when no extra modifier
-    // is held, like Ghostty's trigger matching
-    const only = (m: boolean, c: boolean, a: boolean, s: boolean) =>
-      meta === m && ctrl === c && alt === a && shift === s;
-    if (this.isMac) {
-      // `super` = Cmd: page/home/end scroll, `j` scrolls to the
-      // selection, `a` selects all — all without shift (⌘⇧J is
-      // `write_screen_file`, unimplemented)
-      if (only(true, false, false, false)) {
-        switch (code) {
-          case "PageUp": return { type: "scroll_page", up: true };
-          case "PageDown": return { type: "scroll_page", up: false };
-          case "Home": return { type: "scroll_viewport_top" };
-          case "End": return { type: "scroll_viewport_bottom" };
-          case "KeyJ": return { type: "scroll_to_selection" };
-          case "KeyA": return { type: "select_all" };
-        }
-      }
-      // shift+arrows/page/home/end adjust the selection — shared with
-      // the non-mac table below
-    } else {
-      // non-mac Ghostty defaults: Shift+Page/Home/End scroll the
-      // viewport (they overwrite the earlier adjust_selection bindings
-      // for the same triggers), Ctrl+Shift+A selects all
-      if (only(false, false, false, true)) {
-        switch (code) {
-          case "PageUp": return { type: "scroll_page", up: true };
-          case "PageDown": return { type: "scroll_page", up: false };
-          case "Home": return { type: "scroll_viewport_top" };
-          case "End": return { type: "scroll_viewport_bottom" };
-        }
-      }
-      if (only(false, true, false, true) && code === "KeyA") {
-        return { type: "select_all" };
-      }
-    }
-    // `adjust_selection` — shift + navigation key, no other modifier,
-    // both platforms (page/home/end only on mac: off-mac those
-    // triggers are shadowed by the scroll bindings, like Ghostty's
-    // `put` overwrite order)
-    if (only(false, false, false, true)) {
-      const direction =
-        code === "ArrowLeft" ? "left"
-        : code === "ArrowRight" ? "right"
-        : code === "ArrowUp" ? "up"
-        : code === "ArrowDown" ? "down"
-        : this.isMac && code === "PageUp" ? "page_up"
-        : this.isMac && code === "PageDown" ? "page_down"
-        : this.isMac && code === "Home" ? "home"
-        : this.isMac && code === "End" ? "end"
+  private chordForMatch(match: MatchedKeybind): SurfaceChord | null {
+    const direction = (d: string | undefined): SelectionAdjustDirection | null =>
+      d === "left" || d === "right" || d === "up" || d === "down" ||
+      d === "page_up" || d === "page_down" || d === "home" || d === "end"
+        ? d
         : null;
-      if (direction !== null) {
-        return { type: "adjust_selection", direction: direction as SelectionAdjustDirection };
+    switch (match.action.id) {
+      case "terminal.scroll_page_up": return { type: "scroll_page", up: true };
+      case "terminal.scroll_page_down": return { type: "scroll_page", up: false };
+      case "terminal.scroll_to_top": return { type: "scroll_viewport_top" };
+      case "terminal.scroll_to_bottom": return { type: "scroll_viewport_bottom" };
+      case "terminal.scroll_to_selection": return { type: "scroll_to_selection" };
+      case "terminal.select_all": return { type: "select_all" };
+      case "terminal.adjust_selection": {
+        const d = direction(match.arg);
+        return d === null ? null : { type: "adjust_selection", direction: d };
       }
+      default: return null;
     }
-    return null;
   }
 
   keyDown(input: KeyInput): CoreResult {
     const effects: SurfaceEffect[] = [];
     if (this.composition.active) return ok(effects, undefined);
-    // Ghostty default scroll/selection chords (issue #1255) — checked
-    // before the meta early-return: `super` chords are pane
-    // operations, not platform shortcuts. Scroll ops respect
-    // `readOnly` like the wheel path; selection ops are view state
-    // like pointer selection, which is not gated.
-    const chord = this.surfaceChord(input);
-    if (chord) {
-      const scrollOp =
-        chord.type === "scroll_page" ||
-        chord.type === "scroll_viewport_top" ||
-        chord.type === "scroll_viewport_bottom" ||
-        chord.type === "scroll_to_selection";
-      if (!(scrollOp && this.readOnly)) {
-        let consumed = true;
-        switch (chord.type) {
-          case "scroll_page":
-            effects.push(...this.scrollPage(chord.up).effects);
-            break;
-          case "scroll_viewport_top":
-            effects.push(...this.scrollViewportTop().effects);
-            break;
-          case "scroll_viewport_bottom":
-            effects.push(...this.scrollViewportBottom().effects);
-            break;
-          case "select_all":
-            effects.push(...this.selectAll().effects);
-            break;
-          case "scroll_to_selection": {
-            const r = this.scrollToSelection();
-            consumed = r.value === true;
-            effects.push(...r.effects);
-            break;
+    // Terminal scroll/selection/send chords resolve through the
+    // canonical effective registry (shared/keybinds.json `context:
+    // "terminal"`, issue #1360) — checked before the meta
+    // early-return: `super` chords are pane operations, not platform
+    // shortcuts. Scroll ops respect `readOnly` like the wheel path;
+    // selection ops are view state like pointer selection, which is
+    // not gated. `send_text` bindings deliver their payload through
+    // the same `emit` path as encoded keys — exactly once.
+    const match = matchKeybindStroke(
+      input.key,
+      {
+        meta: input.metaKey,
+        ctrl: input.ctrlKey,
+        alt: input.altKey,
+        shift: input.shiftKey,
+      },
+      "terminal",
+      "electron",
+      this.isMac ? "macos" : "other",
+    );
+    if (match) {
+      const send = match.binding.send?.text;
+      if (send !== undefined) {
+        this.emit(new TextEncoder().encode(send), effects);
+        effects.push({ type: "prevent_default" });
+        return ok(effects, undefined);
+      }
+      const chord = this.chordForMatch(match);
+      if (chord) {
+        const scrollOp =
+          chord.type === "scroll_page" ||
+          chord.type === "scroll_viewport_top" ||
+          chord.type === "scroll_viewport_bottom" ||
+          chord.type === "scroll_to_selection";
+        if (!(scrollOp && this.readOnly)) {
+          let consumed = true;
+          switch (chord.type) {
+            case "scroll_page":
+              effects.push(...this.scrollPage(chord.up).effects);
+              break;
+            case "scroll_viewport_top":
+              effects.push(...this.scrollViewportTop().effects);
+              break;
+            case "scroll_viewport_bottom":
+              effects.push(...this.scrollViewportBottom().effects);
+              break;
+            case "select_all":
+              effects.push(...this.selectAll().effects);
+              break;
+            case "scroll_to_selection": {
+              const r = this.scrollToSelection();
+              consumed = r.value === true;
+              effects.push(...r.effects);
+              break;
+            }
+            case "adjust_selection": {
+              const r = this.adjustSelection(chord.direction);
+              consumed = r.value === true;
+              effects.push(...r.effects);
+              break;
+            }
           }
-          case "adjust_selection": {
-            const r = this.adjustSelection(chord.direction);
-            consumed = r.value === true;
-            effects.push(...r.effects);
-            break;
+          if (consumed) {
+            effects.push({ type: "prevent_default" });
+            return ok(effects, undefined);
           }
+          // gated chord could not run — Ghostty `performable`
+          // fall-through: encode the key to the pane normally
         }
-        if (consumed) {
-          effects.push({ type: "prevent_default" });
-          return ok(effects, undefined);
-        }
-        // gated chord could not run — Ghostty `performable`
-        // fall-through: encode the key to the pane normally
       }
     }
     // the platform's own shortcuts (copy, paste, reload, devtools) are not the pane's

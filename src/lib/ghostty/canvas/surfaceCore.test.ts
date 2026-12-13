@@ -335,6 +335,7 @@ describe("surface core: commit settle on release during scroll flush (issue #639
 
 /* ---------------- issue #1255: keyboard scroll / selection chords ------- */
 
+import { configureKeybinds } from "../../keybinds.ts";
 import type { KeyInput } from "./surfaceCore.ts";
 
 function key(code: string, k: string, mods: Partial<Pick<KeyInput, "shiftKey" | "ctrlKey" | "metaKey">> = {}): KeyInput {
@@ -459,5 +460,79 @@ describe("surface core: keyboard scroll/selection chords (issue #1255)", () => {
     const all = core.selectAll();
     expect(changes(all.effects)).toEqual(["l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"]);
     session.dispose();
+  });
+});
+
+/* ------------- issue #1360: chords resolve through the effective registry - */
+
+function inputs(effects: SurfaceEffect[]): string[] {
+  return effects.flatMap((e) => (e.type === "input" ? [e.hex] : []));
+}
+
+describe("surface core: registry-driven terminal chords (issue #1360)", () => {
+  it("send_text bindings deliver their payload through the input path", async () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "terminal.send_text",
+            op: "bind",
+            trigger: { key: "F13" },
+            send: { text: "\u001b[200~" },
+          },
+        ],
+      }),
+    );
+    try {
+      const { core, session } = await makeCore();
+      const r = core.keyDown(key("F13", "F13"));
+      expect(prevented(r.effects)).toBe(true);
+      // ESC[200~ — bracketed-paste start, delivered exactly once
+      expect(inputs(r.effects)).toEqual(["1b5b3230307e"]);
+      session.dispose();
+    } finally {
+      configureKeybinds(null);
+    }
+  });
+
+  it("a user bind re-chords a terminal action and an unbind releases it", async () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          // Shift+F14 scrolls a page up (remapped terminal action)
+          {
+            action: "terminal.scroll_page_up",
+            op: "bind",
+            trigger: { key: "F14", mods: { shift: true } },
+          },
+          // the default non-mac Shift+PageUp trigger, spelled exactly
+          {
+            action: "terminal.scroll_page_up",
+            op: "unbind",
+            trigger: {
+              key: "PageUp",
+              os: "other",
+              mods: { meta: false, ctrl: false, alt: false, shift: true },
+            },
+          },
+        ],
+      }),
+    );
+    try {
+      const { core, session } = await makeCore();
+      const remapped = core.keyDown(key("F14", "F14", { shiftKey: true }));
+      expect(prevented(remapped.effects)).toBe(true);
+      expect(viewportRequests(remapped.effects)).toEqual([4]);
+      // the released chord falls through to the encoder like an
+      // unbound key — input bytes, never a viewport request
+      const released = core.keyDown(key("PageUp", "PageUp", { shiftKey: true }));
+      expect(viewportRequests(released.effects)).toEqual([]);
+      expect(inputs(released.effects).length).toBeGreaterThan(0);
+      session.dispose();
+    } finally {
+      configureKeybinds(null);
+    }
   });
 });
