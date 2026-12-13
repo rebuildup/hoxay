@@ -718,3 +718,98 @@ fn three_pane_chrome_reserves_gutters_and_keeps_focused_controls_reachable() {
     assert_eq!(drag.drop.as_deref(), Some("p2"));
 
 }
+
+#[test]
+fn tab_pill_reveals_its_close_control_only_on_hover() {
+    let mut rig = ShellRig::new();
+    rig.pump(8);
+    let tab_bounds = |rig: &ShellRig| {
+        rig.ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.label() == Some("1") && node.role() == cpui::accesskit::Role::ListItem)
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+            .expect("tab pill bounds")
+    };
+    let close_visible = |rig: &ShellRig| {
+        rig.ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .any(|(_, node)| node.label() == Some("Close 1"))
+    };
+    let idle = tab_bounds(&rig);
+    assert!(!close_visible(&rig));
+
+    rig.frame(Some(&|input| {
+        input.pointer = Some((
+            (idle.x0 + idle.x1) as f32 / 2.0,
+            (idle.y0 + idle.y1) as f32 / 2.0,
+        ));
+    }));
+    rig.pump(4);
+    assert!(close_visible(&rig));
+    let hovered = tab_bounds(&rig);
+    assert!((hovered.x1 - idle.x1 - 20.0).abs() <= 1.0);
+
+    rig.frame(Some(&|input| input.pointer = Some((550.0, 300.0))));
+    rig.pump(4);
+    assert!(!close_visible(&rig));
+    assert_eq!(tab_bounds(&rig), idle);
+}
+
+#[test]
+fn focused_pane_overflow_opens_from_its_title_bar() {
+    let mut rig = ShellRig::new();
+    rig.pump(8);
+    let bounds = |rig: &ShellRig, label| {
+        rig.ctx.accessibility().nodes.iter().find_map(|(_, node)| {
+            (node.label() == Some(label) && node.role() == cpui::accesskit::Role::Button)
+                .then(|| node.bounds())
+                .flatten()
+        })
+    };
+    let pane = bounds(&rig, "shell pane").expect("focused terminal");
+    assert!(bounds(&rig, "Pane actions").is_none());
+
+    rig.frame(Some(&|input| {
+        input.pointer = Some((pane.x0 as f32 + 16.0, pane.y0 as f32 - 14.0));
+    }));
+    rig.pump(4);
+    let trigger = bounds(&rig, "Pane actions").expect("focused title hover shows pane actions");
+    assert!(trigger.y1 <= pane.y0);
+    rig.click(
+        (trigger.x0 + trigger.x1) as f32 / 2.0,
+        (trigger.y0 + trigger.y1) as f32 / 2.0,
+    );
+    let menu = rig
+        .ctx
+        .accessibility()
+        .nodes
+        .iter()
+        .find_map(|(_, node)| {
+            (node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Pane actions"))
+                .then(|| node.bounds())
+                .flatten()
+        })
+        .expect("click opened the pane menu");
+    assert!(menu.y0 >= trigger.y1 && menu.y1 <= f64::from(WIN_H));
+    let close_tab_bounds = |rig: &ShellRig| {
+        rig.ctx.accessibility().nodes.iter().find_map(|(_, node)| {
+            (node.role() == cpui::accesskit::Role::MenuItem && node.label() == Some("Close tab"))
+                .then(|| node.bounds())
+                .flatten()
+        })
+    };
+    rig.frame(Some(&|input| {
+        input.pointer = Some(((menu.x0 + menu.x1) as f32 / 2.0, menu.y0 as f32 + 12.0));
+        input.scroll = 1000.0;
+    }));
+    rig.pump(4);
+    let close_tab = close_tab_bounds(&rig).expect("last menu item has bounds");
+    assert!(close_tab.y0 >= menu.y0 && close_tab.y1 <= menu.y1);
+}

@@ -1316,9 +1316,9 @@ fn content_region(
                         workspace_id,
                     },
                     host,
-                    frame_area_w,
-                    frame_area_h,
+                    (frame_area_w, frame_area_h),
                     router,
+                    &panel.cx,
                 );
             }
         });
@@ -1392,8 +1392,7 @@ fn settings_panel(ui: &mut Ui<'_>) {
 }
 
 /// Pen QNJRq workspace chrome: breadcrumb and tab switch on the
-/// left, panel controls on the right. Pane actions also stay reachable
-/// from the menu and from each pane's title bar.
+/// left and the two panel controls on the right.
 #[allow(clippy::too_many_arguments)]
 fn workspace_header(
     ui: &mut Ui<'_>,
@@ -1535,48 +1534,6 @@ fn workspace_header(
                             panel.store.set_panel_open(scope, !panel_open);
                             ui.request_repaint();
                         }
-
-                        // Overflow "⋯" trigger — canonical opens the pane-actions
-                        // DropdownMenu; menu contents are a recorded gap. Lucide
-                        // `ellipsis` replaces the former text "⋯" approximation.
-                        let (_, more) = aria_row(ui, Role::Button, "Pane actions")
-                            .w(26.0)
-                            .h(26.0)
-                            .items_center()
-                            .justify_center()
-                            .rounded(13.0)
-                            .hover(|s| s.bg(theme.muted))
-                            .children_with_response(|ui| {
-                                icon(ui, Icon::Ellipsis, 16.0, theme.muted_foreground);
-                            });
-                        if more.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        if more.clicked() {
-                            let mut pm = cx.pane_menu.borrow_mut();
-                            *pm = if pm.is_some() {
-                                None
-                            } else {
-                                Some(more.rect())
-                            };
-                        }
-                        // Capture-scenario hook (#1015 §2.6): the
-                        // `hoxay-cpui:capture-action` ui-state key fires the
-                        // same open-state a click would, anchored at the real
-                        // trigger rect — consumed once, then cleared.
-                        if cx.pane_menu.borrow().is_none()
-                            && cx.capture_action.borrow().as_deref() == Some("pane-menu")
-                        {
-                            // `Response::rect` is last frame's layout — empty in
-                            // the first frame. Keep the action pending until the
-                            // trigger reports real bounds or the anchored menu
-                            // pins to the window origin (#1015 §2.6 evidence).
-                            let r = more.rect();
-                            if r.w > 0.0 && r.h > 0.0 {
-                                *cx.pane_menu.borrow_mut() = Some(r);
-                                *cx.capture_action.borrow_mut() = None;
-                            }
-                        }
                     });
             }
             // Windows caption buttons (ADR-0042): the hidden titlebar
@@ -1587,8 +1544,7 @@ fn workspace_header(
         });
 }
 
-/// `⋯` pane-actions `DropdownMenu` — canonical `WorkspaceHeader`
-/// overflow order: splits/swap/focus-next/close/zoom/rename/message/
+/// Focused pane overflow order: splits/swap/focus-next/close/zoom/rename/message/
 /// Details…/panel surfaces/Close tab. Anchored `side=Bottom,
 /// align=End` below the trigger rect.
 fn pane_actions_menu(
@@ -1606,6 +1562,9 @@ fn pane_actions_menu(
     let zoomed = view.layout.and_then(|l| l.zoomed) == Some(true);
     let m = machine.to_string();
     let t = cx.tokens;
+    let space_above = anchor.y;
+    let space_below = ui.window_size().1 - anchor.y - anchor.h;
+    let menu_max_h = (space_above.max(space_below) - 2.0 * cpui::FLOAT_GAP).max(0.0);
 
     // Outside-press dismissal: a full-window layer under the menu swallows
     // the first press anywhere off the panel and closes the dropdown —
@@ -1626,7 +1585,8 @@ fn pane_actions_menu(
         // Canonical `DropdownMenuContent width="content"` — `w-max
         // min-w-0`: shrink to the widest item, no floor.
         aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
-        ui.column()
+        ui.scroll()
+            .max_h(menu_max_h)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
@@ -2828,8 +2788,6 @@ fn tab_strip(
                         let is_renaming = renaming_tab.as_deref() == Some(tab_id.as_str());
                         let pill_label = label.clone();
                         aria_surface(ui, Role::ListItem, &pill_label, false, false, |ui| {
-                        // Pill: `relative flex min-w-0 shrink-0 items-center
-                        // gap-1.5 rounded-md px-2 py-1 pe-7 text-sm`.
                         // The activate region and the close affordance are
                         // sibling buttons: a Button node speaks for its
                         // children, so a close nested inside would be
@@ -2838,7 +2796,7 @@ fn tab_strip(
                             .row()
                             .items_center()
                             .gap(6.0)
-                            .px(10.0)
+                            .px(9.0)
                             .h(26.0)
                             .rounded(13.0)
                             .border(
@@ -2946,7 +2904,7 @@ fn tab_strip(
                                     cx,
                                 );
                                 ui.text(label.as_str())
-                                    .text_size(14.0)
+                                    .text_size(13.0)
                                     .when(selected, |x| x.font_medium())
                                     .text_color(if selected {
                                         theme.foreground
@@ -2954,10 +2912,7 @@ fn tab_strip(
                                         theme.muted_foreground
                                     });
                             });
-                        // Close affordance — canonical reveals on the
-                        // hovered tab. The 14px slot stays mounted (spacer when
-                        // hidden) so pill width doesn't jump. Sibling of
-                        // the activate button, not a child (#1162).
+                        // Pen's hovered pill adds the separate close button.
                         let show_close =
                             hovered_tab.as_deref() == Some(tab_id.as_str());
                         if show_close {
@@ -2982,8 +2937,6 @@ fn tab_strip(
                                     serde_json::json!({ "tab_id": tid }),
                                 );
                             }
-                        } else {
-                            ui.row().w(14.0).h(14.0);
                         }
                         if pill_response.hovered() {
                             ui.set_cursor(CursorIcon::Pointer);
@@ -3196,6 +3149,9 @@ fn tab_strip(
                 });
             }
         });
+    if cx.tab_hover != hovered_tab {
+        ui.request_repaint();
+    }
 }
 
 /// Windows-only min/max/restore/close for the hidden titlebar
@@ -3422,9 +3378,9 @@ fn pane_grid(
     bridge: &BridgeHost,
     ctx: WorkspaceCtx<'_>,
     host: &mut TerminalHost,
-    frame_area_w: f32,
-    frame_area_h: f32,
+    (frame_area_w, frame_area_h): (f32, f32),
     router: &mut Router,
+    cx: &MountCx,
 ) {
     let WorkspaceCtx {
         machine,
@@ -3569,7 +3525,7 @@ fn pane_grid(
                 }
                 let pid = pane_view.pane.pane_id.clone().unwrap_or_default();
                 let rect = pane_frame(
-                    ui, bridge, machine, pane_view, x, y, w, h, host, can_drag, canvas.zoomed,
+                    ui, bridge, machine, pane_view, x, y, w, h, host, can_drag, canvas.zoomed, cx,
                 );
                 if !pid.is_empty() {
                     pane_entries.push((pid, rect));
@@ -3663,6 +3619,7 @@ fn pane_frame(
     host: &mut TerminalHost,
     can_drag: bool,
     zoomed: bool,
+    cx: &MountCx,
 ) -> cpui::Rect {
     let theme = ui.theme();
     let tokens = crate::tokens::tokens(theme.is_dark());
@@ -3671,6 +3628,11 @@ fn pane_frame(
         return cpui::Rect::default();
     };
     let pane_key = TerminalHost::pane_key(machine, pane_id);
+    let hovered = host.hovered_pane_frame.as_deref() == Some(pane_key.as_str());
+    let show_overflow = pane_view.focused
+        && (hovered
+            || cx.pane_menu.borrow().is_some()
+            || cx.capture_action.borrow().as_deref() == Some("pane-menu"));
     host.ensure(bridge, machine, pane_id);
     let dead = host.is_dead(&pane_key);
     let dead_reason = host.dead_reason(&pane_key);
@@ -3703,8 +3665,9 @@ fn pane_frame(
                 pane_id,
                 pane,
                 &pane_view.title,
-                pane_view.focused || host.hovered_pane_frame.as_deref() == Some(pane_key.as_str()),
+                pane_view.focused || hovered,
                 zoomed,
+                show_overflow.then_some(cx),
             );
             let (_, body) = ui
                 .column()
@@ -3784,6 +3747,7 @@ fn pane_title_bar(
     title: &str,
     show_controls: bool,
     zoomed: bool,
+    overflow: Option<&MountCx>,
 ) -> [cpui::Response; 2] {
     let theme = ui.theme();
     let (title_response, response) = ui
@@ -3859,10 +3823,45 @@ fn pane_title_bar(
                         let _ = bridge.rpc(machine, method, params);
                     }
                 }
+                if let Some(cx) = overflow {
+                    pane_overflow_button(ui, cx);
+                }
             });
             title_hit
         });
     [title_response, response]
+}
+
+fn pane_overflow_button(ui: &mut Ui<'_>, cx: &MountCx) {
+    let theme = ui.theme();
+    let (_, button) = aria_row(ui, Role::Button, "Pane actions")
+        .w(20.0)
+        .h(20.0)
+        .rounded(4.0)
+        .items_center()
+        .justify_center()
+        .hover(|s| s.bg(theme.muted))
+        .children_with_response(|ui| icon(ui, Icon::Ellipsis, 12.0, theme.muted_foreground));
+    if button.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    ui.tooltip(&button, "Pane actions");
+    if button.clicked() {
+        let mut anchor = cx.pane_menu.borrow_mut();
+        *anchor = anchor.is_none().then(|| button.rect());
+        ui.request_repaint();
+    }
+    // Capture uses the same dropdown state and waits for real trigger bounds.
+    if cx.pane_menu.borrow().is_none()
+        && cx.capture_action.borrow().as_deref() == Some("pane-menu")
+    {
+        let rect = button.rect();
+        if rect.w > 0.0 && rect.h > 0.0 {
+            *cx.pane_menu.borrow_mut() = Some(rect);
+            *cx.capture_action.borrow_mut() = None;
+        }
+        ui.request_repaint();
+    }
 }
 
 /* ------------------------------ right panel --------------------------- */

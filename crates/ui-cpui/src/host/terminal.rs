@@ -84,28 +84,27 @@ const ANSI_LIGHT: [&str; 16] = [
     "#888a85", "#ef2929", "#3e7c00", "#967000", "#4a7ab5", "#8a5a91", "#0a7d7d", "#555753",
 ];
 
-/// The non-synced token/ramp colours for one resolved dark/light
-/// scheme — `(foreground, background, cursor, ansi)`.
-fn fallback_colors(dark: bool) -> (&'static str, &'static str, &'static str, &'static [&'static str; 16]) {
-    // `--terminal-*` resolve to `--background`/`--foreground` plus the
-    // scheme cursor overrides (`src/index.css`): light cursor
-    // rgb(38 56 78), dark rgb(180 203 255); backgrounds/foregrounds
-    // match `tokens()` — dark #000/#f5f5f5, light #fcfcfc/#18181b.
+/// Foreground, cursor and ANSI ramps for the resolved appearance.
+fn fallback_colors(dark: bool) -> (&'static str, &'static str, &'static [&'static str; 16]) {
     if dark {
-        ("#f5f5f5", "#000000", "#b4cbff", &ANSI_DARK)
+        ("#f5f5f5", "#b4cbff", &ANSI_DARK)
     } else {
-        ("#18181b", "#fcfcfc", "#26384e", &ANSI_LIGHT)
+        ("#18181b", "#26384e", &ANSI_LIGHT)
     }
 }
 
-/// `getTerminalSurfaceColors` without Ghostty appearance sync:
-/// token-derived foreground/background/cursor plus the fallback
-/// ramps — the same non-synced colours the TS client draws.
+fn terminal_card_background(dark: bool) -> String {
+    let card = crate::tokens::tokens(dark).card;
+    let [r, g, b] = [card.r, card.g, card.b].map(|channel| (channel * 255.0).round() as u8);
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// Default colors for the live terminal, including the Pen pane's card fill.
 fn surface_colors(dark: bool) -> SurfaceColors {
-    let (fg, bg, cursor, ansi) = fallback_colors(dark);
+    let (fg, cursor, ansi) = fallback_colors(dark);
     SurfaceColors {
         foreground: fg.into(),
-        background: bg.into(),
+        background: terminal_card_background(dark),
         cursor: cursor.into(),
         cursor_text: None,
         ansi: ansi.iter().map(|c| c.to_string()).collect(),
@@ -145,10 +144,13 @@ fn surface_colors_for(
     let Some(p) = ghostty else {
         return surface_colors(dark);
     };
-    let (fg_fb, bg_fb, cursor_fb, ansi_fb) = fallback_colors(dark);
+    let (fg_fb, cursor_fb, ansi_fb) = fallback_colors(dark);
     SurfaceColors {
         foreground: p.foreground.clone().unwrap_or_else(|| fg_fb.into()),
-        background: p.background.clone().unwrap_or_else(|| bg_fb.into()),
+        background: p
+            .background
+            .clone()
+            .unwrap_or_else(|| terminal_card_background(dark)),
         cursor: p.cursor_color.clone().unwrap_or_else(|| cursor_fb.into()),
         cursor_text: p.cursor_text.clone(),
         ansi: (0..16)
@@ -2123,10 +2125,10 @@ mod tests {
         let light = surface_colors(false);
         assert_eq!(dark.ansi.len(), 16);
         assert_eq!(light.ansi.len(), 16);
-        // Token-derived chrome matches `tokens()` backgrounds.
-        assert_eq!(dark.background, "#000000");
+        // The terminal blends with the pane card in both schemes.
+        assert_eq!(dark.background, "#0d0d0d");
         assert_eq!(dark.foreground, "#f5f5f5");
-        assert_eq!(light.background, "#fcfcfc");
+        assert_eq!(light.background, "#ffffff");
         assert_eq!(light.foreground, "#18181b");
         // Scheme cursor overrides (`src/index.css`).
         assert_eq!(dark.cursor, "#b4cbff");
@@ -2306,7 +2308,7 @@ mod tests {
         // The palette's light mode resolves light regardless of the
         // OS hint — the fallback ramp is the light one.
         assert_eq!(colors.foreground, "#18181b");
-        assert_eq!(colors.background, "#fcfcfc");
+        assert_eq!(colors.background, "#ffffff");
         assert_eq!(colors.cursor, "#26384e");
         assert_eq!(colors.cursor_text, None);
         assert_eq!(colors.ansi, ANSI_LIGHT.iter().map(|c| c.to_string()).collect::<Vec<_>>());
