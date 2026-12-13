@@ -622,6 +622,14 @@ impl TerminalAttach {
                 };
                 let _ = self.surface.scroll_by(delta);
             }
+            HostAction::ScrollViewportRequest { rows } => {
+                // Keyboard scroll chord (issue #1255): `pane.scroll` is
+                // the authoritative viewport op on both writable and
+                // observe panes — scrolling history is viewing, never
+                // operating intent, so no promotion (same contract as
+                // the Electron `scrollViewportTo` path).
+                self.channel.scroll_to(rows);
+            }
             HostAction::SelectionChange { .. } | HostAction::Scroll { .. } => {
                 // No host handler on the GPUI leg either — dropped.
             }
@@ -660,6 +668,15 @@ impl TerminalAttach {
             }
             HostAction::LinkActivate { col, row } => {
                 self.channel.link_activate(col, row);
+            }
+            HostAction::CopyText { text } => {
+                // Scrollback copy-mode yank (issue #1265): an explicit
+                // user copy — bypasses `copy_on_select` like the TS
+                // `yankSelection` path.
+                if let Some(write) = &self.write_clipboard {
+                    write(text);
+                    self.surface.play_copy_fx();
+                }
             }
         }
     }

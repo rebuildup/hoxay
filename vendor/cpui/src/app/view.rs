@@ -198,7 +198,10 @@ impl View {
     /// so app chords handle it unchanged.
     pub(super) fn menu_command(&mut self, command: MenuCommand) {
         match command {
-            MenuCommand::Shortcut(shortcut) => self.ctx.input.shortcuts.push(shortcut),
+            MenuCommand::Shortcut(shortcut) => {
+                self.ctx.input.shortcuts.push(shortcut);
+                self.ctx.input.key_text.push(String::new());
+            }
             MenuCommand::Minimize => self.ctx.minimize_window = true,
             MenuCommand::Zoom => self.ctx.toggle_maximized = true,
             MenuCommand::Close => self.ctx.close_window = true,
@@ -785,6 +788,18 @@ impl View {
                 key,
             };
             input.shortcuts.push(shortcut);
+            // hoxay patch: keep the key event's committed text
+            // index-aligned with `shortcuts` — `KeyCode::Char` is the
+            // unshifted char, so shifted symbols are unrecoverable
+            // without it (hoxay #1016).
+            input.key_text.push(
+                event
+                    .text
+                    .as_ref()
+                    .filter(|t| !t.chars().any(char::is_control))
+                    .map(|t| t.to_string())
+                    .unwrap_or_default(),
+            );
             editing = shortcut.editing();
             if shortcut.mods.command() && key == KeyCode::Char('v') {
                 if let Some(text) = platform::clipboard_text() {

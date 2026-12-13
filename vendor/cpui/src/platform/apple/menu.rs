@@ -283,5 +283,3 @@ fn build_menus(menus: &[MenuSpec], commands: &mut Vec<MenuCommand>) -> BuiltMenu
     }
     built
 }
-
-

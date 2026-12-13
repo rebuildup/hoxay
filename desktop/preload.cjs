@@ -68,6 +68,14 @@ contextBridge.exposeInMainWorld("herdrT3", {
   ghosttyImage(filePath) {
     return ipcRenderer.invoke("herdr-t3:ghostty-image", filePath);
   },
+  /**
+   * Raw `<config>/keybinds.json` contents, or null when absent (#1279).
+   * Synchronous on purpose: overrides must be configured before the
+   * first keydown, and the file is tiny.
+   */
+  keybinds() {
+    return ipcRenderer.sendSync("herdr-t3:keybinds");
+  },
   /** Launch-at-login state; { supported:false } outside macOS/Windows. */
   loginItem() {
     return ipcRenderer.invoke("herdr-t3:login-item");

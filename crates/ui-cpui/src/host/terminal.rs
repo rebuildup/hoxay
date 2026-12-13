@@ -333,11 +333,21 @@ fn parse_link_regions(payload: &Value) -> Vec<LinkRegion> {
         .unwrap_or_default()
 }
 
+/// herdr `app::actions::safe_web_url` parity (issue #1374) — only
+/// http(s) URLs may reach the platform opener; `pane.link.activate`
+/// returns raw OSC 8 URIs without a scheme check.
+fn safe_web_url(url: &str) -> bool {
+    url.starts_with("http://") || url.starts_with("https://")
+}
+
 /// `window.open(url)` / GPUI `App::open_url` parity (issue #751) —
 /// the vendored cpui exposes no URL-open API, so spawn the platform
 /// opener. Fire-and-forget: a failed open leaves the link inert like
 /// the TS `window.open` returning null.
 fn open_url(url: &str) {
+    if !safe_web_url(url) {
+        return;
+    }
     // Test hook (issue #938 live evidence): `HOXAY_CPUI_URL_OPENER`
     // replaces the platform opener so the link-activation chain is
     // observable end-to-end without launching a real browser.
@@ -674,6 +684,18 @@ fn copy_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
             } else {
                 s.mods.ctrl && s.mods.shift && !s.mods.cmd && !s.mods.alt
             }
+    })
+}
+
+/// Scrollback copy-mode entry chord (issue #1265) — resolved through
+/// the canonical `shared/keybinds.json` registry
+/// (`pane.scrollback_mode`, leg `ui-cpui`, #1287): ⌘⇧B on macOS,
+/// Ctrl+Shift+B elsewhere. Returns the matching [`cpui::Shortcut`] so
+/// the host can drop its key event — the chord itself must never
+/// reach the mode machine.
+fn scrollback_entry_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
+    input.shortcuts.iter().copied().find(|s| {
+        crate::shortcuts::action_matches("pane.scrollback_mode", "pane", s.key, &s.mods)
     })
 }
 
@@ -1171,6 +1193,18 @@ impl TerminalHost {
         self.tags.insert(tag, pane_key);
     }
 
+    /// Single-owner handoff (herdr `enter_copy_mode`, issue #1265):
+    /// leave scrollback copy mode on every mount except `focused`,
+    /// restoring each entry offset. Invoked when the registry entry
+    /// chord fires on the focused mount — one copy mode app-wide.
+    fn exit_scrollback_except(&mut self, focused: &str) {
+        for (tag, m) in self.mounts.iter_mut() {
+            if tag != focused {
+                let _ = m.attach.surface.exit_scrollback_mode();
+            }
+        }
+    }
+
     /// Opaque mount bounds in window logical px, inset past the pane
     /// chrome so rounded corners/translucent edges stay outside —
     /// `surface-grain` uses them to skip tiles that can never be seen
@@ -1433,12 +1467,20 @@ impl TerminalHost {
                     if !self.overlay_open {
                         let cell = m.attach.surface.link_probe_cell(x, y, surface_rect);
                         set_link_probe(&mut m.link_probe, cell);
+                        // OSC 8 hover (issue #1374): the local engine's
+                        // hyperlink refs — `pane.link.resolve` excludes
+                        // OSC 8 regions by design.
+                        let uri = cell.and_then(|(c, r)| {
+                            m.attach.surface.hyperlink_uri_at_viewport(c, r).ok().flatten()
+                        });
+                        let _ = m.attach.surface.set_link_hover_local(uri.is_some());
                     }
                 }
             } else if m.pointer_inside {
                 m.pointer_inside = false;
                 let _ = m.attach.surface.pointer_leave();
                 m.link_probe = None;
+                let _ = m.attach.surface.set_link_hover_local(false);
             }
         }
         // IME lifecycle forensics (#938 device check): `input.preedit`
@@ -1473,13 +1515,36 @@ impl TerminalHost {
                 // same serialized clipboard drain as commits/OSC 52
                 // (step 6) instead of calling `ui.copy_text` here.
                 let clip = Arc::clone(&self.pending_clipboard);
+                // Single-owner handoff (herdr `enter_copy_mode`):
+                // entering copy mode on the focused mount exits every
+                // other mount's mode first, restoring its entry
+                // offset — one copy mode app-wide at a time.
+                let entry = scrollback_entry_shortcut(input);
+                let focused_active = self
+                    .mounts
+                    .get(&focused)
+                    .is_some_and(|m| m.attach.surface.scrollback_active());
+                if entry.is_some() && !focused_active {
+                    self.exit_scrollback_except(&focused);
+                }
                 if let Some(m) = self.mounts.get_mut(&focused) {
+                    // Scrollback copy mode is modal (issue #1265):
+                    // once active every key — including the copy/paste
+                    // chords — belongs to the mode machine.
+                    if m.attach.surface.scrollback_active() {
+                        let _ = m.attach.surface.feed_input(input);
+                    // Copy-mode entry chord: consume it and let the
+                    // remaining same-frame keys route through the mode
+                    // (`feed_keys` detects the now-active mode).
+                    } else if let Some(entry) = entry {
+                        let _ = m.attach.surface.enter_scrollback_mode();
+                        let _ = m.attach.surface.feed_keys(input, &entry);
                     // Explicit copy chord (issue #1181): the engine
                     // selection's committed text goes to the OS
                     // clipboard once — `copy` event parity. With no
                     // selection the chord falls through to the pane
                     // like the DOM path (Ctrl+C stays the interrupt).
-                    if let Some(copy) = copy_shortcut(input) {
+                    } else if let Some(copy) = copy_shortcut(input) {
                         let mut copied = false;
                         if let Ok(text) = m.attach.surface.get_selection_text() {
                             if !text.is_empty() {
@@ -1519,6 +1584,7 @@ impl TerminalHost {
         for (pane_key, m) in self.mounts.iter_mut() {
             if !visible.contains(pane_key) {
                 m.link_probe = None;
+                let _ = m.attach.surface.set_link_hover_local(false);
             }
             match m.link_probe {
                 None => {
@@ -1695,7 +1761,7 @@ impl TerminalHost {
         if hovered_key
             .as_deref()
             .and_then(|k| self.mounts.get(k))
-            .is_some_and(|m| m.link_regions_active)
+            .is_some_and(|m| m.attach.surface.link_hover_active())
         {
             ui.set_cursor(cpui::CursorIcon::Pointer);
         }
@@ -2054,6 +2120,24 @@ mod tests {
     }
 
     #[test]
+    fn safe_web_url_allows_only_http_schemes() {
+        // herdr `safe_web_url` parity (issue #1374): `pane.link.activate`
+        // returns raw OSC 8 URIs — non-http(s) must never reach the opener.
+        assert!(safe_web_url("http://example.com"));
+        assert!(safe_web_url("https://example.com/a?b=c"));
+        for url in [
+            "javascript:alert(1)",
+            "file:///etc/passwd",
+            "ftp://example.com",
+            "HTTPS://example.com",
+            " https://example.com",
+            "",
+        ] {
+            assert!(!safe_web_url(url), "{url}");
+        }
+    }
+
+    #[test]
     fn link_probe_dedupes_restarts_and_clears() {
         let mut probe = None;
         set_link_probe(&mut probe, Some((3, 7)));
@@ -2246,5 +2330,67 @@ mod tests {
         assert_eq!(spec.position, "center");
         assert_eq!(spec.fit, "contain");
         assert!(!spec.repeat);
+    }
+
+    /// Issue #1265: the single-owner handoff — `exit_scrollback_except`
+    /// leaves copy mode on every mount but the focused one, restoring
+    /// entry offsets (herdr `enter_copy_mode` contract).
+    #[test]
+    fn exit_scrollback_except_leaves_only_focused_mount() {
+        let bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let mut host = TerminalHost::new(cpui::FontSet::default());
+        host.ensure(&bridge, "local", "p1");
+        host.ensure(&bridge, "local", "p2");
+        let k1 = key("local", "p1");
+        let k2 = key("local", "p2");
+        assert!(host.mounts.contains_key(&k1) && host.mounts.contains_key(&k2));
+
+        // Measure + seed scrollback, then enter copy mode on p1 —
+        // the state a live attach + entry chord leaves behind.
+        for k in [&k1, &k2] {
+            let m = host.mounts.get_mut(k).unwrap();
+            m.attach
+                .surface
+                .measure_host(MeasureInput {
+                    host_width: 800.0,
+                    host_height: 480.0,
+                    advance: 7.2,
+                    probe_line_height: 14.4,
+                    dpr: 1.0,
+                })
+                .expect("measure");
+            let mut text = String::new();
+            for i in 0..60 {
+                text.push_str(&format!("scrollback line {i:02}\r\n"));
+            }
+            m.attach.surface.write(text.as_bytes()).expect("attach write");
+        }
+        host.mounts
+            .get_mut(&k1)
+            .unwrap()
+            .attach
+            .surface
+            .enter_scrollback_mode()
+            .expect("enter p1");
+        assert!(host.mounts[&k1].attach.surface.scrollback_active());
+
+        // Handoff onto p2: p1 exits, p2 untouched (still inactive).
+        host.exit_scrollback_except(&k2);
+        assert!(!host.mounts[&k1].attach.surface.scrollback_active());
+        assert!(!host.mounts[&k2].attach.surface.scrollback_active());
+
+        // Both active → except(k1) exits only p2.
+        for k in [&k1, &k2] {
+            host.mounts
+                .get_mut(k)
+                .unwrap()
+                .attach
+                .surface
+                .enter_scrollback_mode()
+                .expect("re-enter");
+        }
+        host.exit_scrollback_except(&k1);
+        assert!(host.mounts[&k1].attach.surface.scrollback_active());
+        assert!(!host.mounts[&k2].attach.surface.scrollback_active());
     }
 }

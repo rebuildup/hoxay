@@ -423,7 +423,19 @@ the node). `Mode::Scroll`/`ScrollId`/`Overlay` containers do not
 describe yet — they have no single handler `Id` to own.
 
 
-Thirty-first addition — native application menubar (`src/menu.rs`,
+Twenty-ninth addition — per-key committed text (`Input::key_text`,
+`src/input/keyboard.rs`, `src/app/view.rs`, hoxay #1016): `KeyCode::Char`
+carries the *unshifted* character (`shortcut_key` uses
+`key_without_modifiers`), so the shifted symbol a key event actually
+commits — `!` for shift+1, `|` for shift+\ on a JIS layout — was
+unrecoverable from `Input::shortcuts` alone and terminals reported the
+unshifted char to the pty. `Input` gains `key_text: Vec<String>`,
+index-aligned with `shortcuts`, holding each key event's committed
+text (empty when the event produced no insertable text; control chars
+filtered). `end_frame` clears it with `shortcuts`. Shortcut identity is
+unchanged — matching still sees the unshifted char.
+
+Thirtieth addition — native application menubar (`src/menu.rs`,
 `src/platform/apple/menu.rs`, hoxay #1014): winit's built-in menu only
 carries the app menu (About/Services/Hide/Quit), so the standard
 Edit/View/Window menus did not exist — the Window menu was empty and
@@ -436,7 +448,8 @@ the responder chain) or `MenuEntry::Command` (tag-indexed into a
 pattern as `quit.rs`; the callback proxies an `Event::MenuCommand`
 into the runner). `MenuCommand::Shortcut` is pushed into the next
 frame's `ctx.input.shortcuts` so menu chords take exactly the
-physical-key path; `Fullscreen` calls `toggleFullScreen:` on the
+physical-key path, with an empty committed-text entry to keep the
+keyboard input vectors index-aligned; `Fullscreen` calls `toggleFullScreen:` on the
 key window's NSWindow (native Space transition, not winit's
 borderless fullscreen); `Quit` routes through `quit_requested` so
 every window is asked first. Verified live: App/Edit/View/Window

@@ -95,7 +95,7 @@ if ($scaleLine -match 'window_scale=([0-9.]+)') { $scaleOk = ([double]$Matches[1
 Check "window_scale" $scaleOk "$scaleLine"
 
 Start-Sleep -Seconds 3  # let bridge/UI settle
-if ($proc.HasExited) { Check "process_alive" $false "exited early rc=$($proc.ExitCode)"; $results | ConvertTo-Json -Depth 6 | Set-Content $OutFile; exit 1 }
+if ($proc.HasExited) { Check "process_alive" $false "exited early rc=$($proc.ExitCode)"; try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch {}; $results | ConvertTo-Json -Depth 6 | Set-Content $OutFile; exit 1 }
 Check "process_alive" $true "pid=$($proc.Id)"
 
 # ---- window chrome contract --------------------------------------------
@@ -109,8 +109,13 @@ if ($hwnd -eq [IntPtr]::Zero) {
 }
 Check "window_handle" ($hwnd -ne [IntPtr]::Zero) "hwnd=$hwnd"
 if ($hwnd -ne [IntPtr]::Zero) {
-  [Win32]::SetForegroundWindow($hwnd) | Out-Null
-  Start-Sleep -Milliseconds 500
+  # Read-only contract (issue #1233): -SkipInteractive must not change
+  # the foreground window or inject input — every check below this point
+  # uses Get*/Enum*/Dwm* queries only.
+  if (-not $SkipInteractive) {
+    [Win32]::SetForegroundWindow($hwnd) | Out-Null
+    Start-Sleep -Milliseconds 500
+  }
   $style = [Win32]::GetWindowLong($hwnd, -16)   # GWL_STYLE
   $exStyle = [Win32]::GetWindowLong($hwnd, -20) # GWL_EXSTYLE
   $WS_CAPTION = 0x00C00000; $WS_THICKFRAME = 0x00040000; $WS_MINIMIZEBOX=0x00020000; $WS_MAXIMIZEBOX=0x00010000; $WS_SYSMENU=0x00080000
@@ -242,6 +247,10 @@ if (-not $SkipInteractive -and $hwnd -ne [IntPtr]::Zero) {
 # ---- teardown -------------------------------------------------------------
 if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 500
+# temp profile residue check (#1308): the isolated config dir must not
+# survive the run.
+try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch { Note "profile cleanup: $_" }
+Check "profile_removed" (-not (Test-Path $profile)) "profile=$profile"
 $results | ConvertTo-Json -Depth 6 | Set-Content $OutFile
 $failed = @($results.checks | Where-Object { -not $_.ok })
 Write-Host ("verify done: {0} checks, {1} failed -> {2}" -f $results.checks.Count, $failed.Count, $OutFile)

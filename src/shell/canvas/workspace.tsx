@@ -6,7 +6,8 @@
  */
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { cn } from "~/lib/prefs/shared.ts";
-import { isEditableTarget, isMacPlatform } from "~/lib/prefs/shortcuts.ts";
+import { isEditableTarget } from "~/lib/prefs/shortcuts.ts";
+import { matchKeybind } from "~/lib/keybinds.ts";
 import { PaneTerminal } from "~/components/pane/terminal.tsx";
 import { PaneMessageDialog } from "~/components/dialogs/PaneMessageDialog.tsx";
 import { PaneCopyDialog } from "~/components/dialogs/PaneDuplicateDialog.tsx";
@@ -24,6 +25,7 @@ import {
   subscribeWindowActivity,
 } from "~/lib/desktop/activity.ts";
 import { focusPaneTerminal } from "~/lib/client/handoff.ts";
+import { jumpToLastPane } from "~/lib/pane/previousFocus.ts";
 import type { PaneInfo, PaneLayoutSnapshot } from "../../../shared/protocol.ts";
 import { useRouteWorkspace } from "../bridge/view.ts";
 import { openSurface } from "../panels/rightPanelStore.ts";
@@ -41,12 +43,14 @@ import { WorkspaceContextCard } from "../overlays/PaneContextCard.tsx";
 import {
   Columns2,
   Copy,
+  EraserIcon,
   Info,
   Maximize2,
   MousePointerClick,
   Plus,
   RefreshCw,
   Rows2,
+  ScrollText,
   X,
 } from "lucide-react";
 import { Button } from "~/components/ui/actions/button.tsx";
@@ -209,7 +213,32 @@ function PaneSurface({
         <ContextMenuItem onSelect={onCopy}>
           <Copy /> Copy output…
         </ContextMenuItem>
+        {/* Scrollback editor (issue #1280): herdr opens $EDITOR on a
+            scrollback snapshot as an overlay pane; the RPC carries the
+            pane_id and the server enforces focused-pane targeting. */}
+        <ContextMenuItem
+          onSelect={() => {
+            // The server only opens the editor for the workspace's focused
+            // pane (stale_pane_target otherwise), so focus first when the
+            // right-clicked pane is not already focused.
+            void callRpc(machine, "pane.focus", { pane_id: pane.pane_id })
+              .then(() =>
+                callRpc(machine, "pane.edit_scrollback", { pane_id: pane.pane_id }),
+              )
+              .finally(() => setTimeout(() => focusPaneTerminal(), 0));
+          }}
+        >
+          <ScrollText /> Edit scrollback
+        </ContextMenuItem>
         <ContextMenuSeparator />
+        <ContextMenuItem
+          destructive
+          onSelect={() =>
+            void callRpc(machine, "pane.clear", { pane_id: pane.pane_id })
+          }
+        >
+          <EraserIcon /> Clear pane
+        </ContextMenuItem>
         <ContextMenuItem
           destructive
           onSelect={() => void callRpc(machine, "pane.close", { pane_id: pane.pane_id })}
@@ -313,12 +342,6 @@ export function WorkspaceCanvas() {
   // (palette, dialogs, rename fields) keep their keys.
   useEffect(() => {
     if (!focusedPaneId) return;
-    const directions: Record<string, string> = {
-      ArrowLeft: "left",
-      ArrowRight: "right",
-      ArrowUp: "up",
-      ArrowDown: "down",
-    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
       const target = event.target;
@@ -326,18 +349,22 @@ export function WorkspaceCanvas() {
         if (target.closest(".ghostty-input") === null && isEditableTarget(target)) return;
         if (target.closest('[role="dialog"], [role="menu"], [data-command-palette]')) return;
       }
-      const mac = isMacPlatform();
-      const chord = mac
-        ? event.metaKey && !event.ctrlKey && !event.altKey
-        : event.ctrlKey && event.altKey && !event.metaKey;
-      if (!chord) return;
-      const direction = directions[event.key];
-      if (!direction) return;
+      // `pane.last` / `pane.focus_direction` resolve through the
+      // canonical registry (shared/keybinds.json, #1287); `arg`
+      // carries the direction for the latter (issue #1286).
+      const matched = matchKeybind(event, "canvas");
+      if (matched?.action.id === "pane.last") {
+        // No valid target -> the action no-ops like herdr's LastPane
+        // and the key falls through instead of being swallowed.
+        if (jumpToLastPane(machine)) event.preventDefault();
+        return;
+      }
+      if (matched?.action.id !== "pane.focus_direction" || matched.arg === undefined) return;
       event.preventDefault();
       // No pane_id: herdr resolves the source from its own focused pane,
       // so a chord fired before the focus-change snapshot re-renders
       // cannot aim from a stale pane (issue #1081 pane-ops flake).
-      void callRpc(machine, "pane.focus_direction", { direction });
+      void callRpc(machine, "pane.focus_direction", { direction: matched.arg });
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);

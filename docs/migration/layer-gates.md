@@ -111,7 +111,10 @@ product shell shipped interim structure (invented "Machines" /
 "Workspaces" sidebar sections, one-line workspace rows, a bare tab
 strip, a text-only panel tab bar, no agent shelves, no search/new-
 workspace chrome, no canvas session states) that does not match the
-Electron canonical. Region dimensions and per-story PASSes are not a
+canonical. Under ADR-0043/#1309 the visual/structural canonical is the
+Pen document (`docs/design/cpui/pen-canonical.md`); the Electron-derived
+semantic contract still governs behavior, states and operations where
+Pen is silent. Region dimensions and per-story PASSes are not a
 substitute for the real product layout. The canonical diff inventory
 and dependency order live in `docs/design/cpui/shell-inventory.md`;
 the 仮UI approach is abolished — only canonical-faithful product
@@ -129,7 +132,8 @@ implementation lands from here.
 The rows above describe retained mechanisms from PR #1020, not accepted
 product structure. Sidebar/list content, simultaneous multiple panes,
 header/tabs and right-panel dock/open/close/resize/overlay must be compared
-against Electron's actual product path. Independent Machines/Workspaces
+against the canonical — Pen frames for visual/structure (ADR-0043), the
+Electron product path for semantics. Independent Machines/Workspaces
 headings and placeholder structures are defects. The source inventory and
 formal-component dependency order belong to #1015 before implementation;
 required narrow mode and overflow are not optional desktop deferrals.
@@ -143,9 +147,9 @@ not invent interactive split-drag. Child issue: #1015.
 
 | Requirement | State | Evidence / gap |
 | --- | --- | --- |
-| Tokens/theme | established | `tokens.rs` resolved from `src/index.css`; token axis in evaluator |
+| Tokens/theme | established mechanism; values re-based on Pen | `tokens.rs` currently resolved from `src/index.css`; under ADR-0043/#1309 the CPUI token *values* re-base on Pen `Variables` (`docs/design/cpui/pen-canonical.md` §3) — a `visual-change` item, not a mechanism gap |
 | Icons | established | `cpui-icon-map.json`: 96 ledger icons classified, zero unresolved |
-| Font resolution/metrics/shaping/CJK | **resolved on vendored line; residuals triaged** | #984 merged the vendored cpui stack (font candidates + `opsz`/`wght` axes); SF Pro variable font loads and `font_probe` guards `opsz` on macOS. #1024 re-triaged the geometry residuals and fixed the entire layout-defect class (stretch/shrink-wrap, heading overlap, dialog `:has()` chrome, `sm:`-cascade font sizes, skeleton/empty-state geometry, textarea `min-h`); the refreshed 652-pair eval (`harness/story/evidence/eval/summary.json`, #1051) shows **geometry FAIL 0** (608 PASS / 44 UNVERIFIED). Remaining recorded residuals are the glyph rasterization floor (swash vs CoreText anti-aliasing, pixel FAILs at `changed_fraction` ~0.02–0.05 vs the 0.02 threshold), `tracking-wide` having no text-run API, and dialog glass/backdrop-filter approximations — open diff `theme-tokens.font-metrics`, none an evaluator defect |
+| Font resolution/metrics/shaping/CJK | **resolved on vendored line; residuals triaged** | Pen canonical fixes `font-ui`=Inter / `font-mono`=JetBrains Mono (`pen-canonical.md` §3) — CPUI font *selection* is a `visual-change` on top of the established resolution/metrics machinery. #984 merged the vendored cpui stack (font candidates + `opsz`/`wght` axes); SF Pro variable font loads and `font_probe` guards `opsz` on macOS. #1024 re-triaged the geometry residuals and fixed the entire layout-defect class (stretch/shrink-wrap, heading overlap, dialog `:has()` chrome, `sm:`-cascade font sizes, skeleton/empty-state geometry, textarea `min-h`); the refreshed 652-pair eval (`harness/story/evidence/eval/summary.json`, #1051) shows **geometry FAIL 0** (608 PASS / 44 UNVERIFIED). Remaining recorded residuals are the glyph rasterization floor (swash vs CoreText anti-aliasing, pixel FAILs at `changed_fraction` ~0.02–0.05 vs the 0.02 threshold), `tracking-wide` having no text-run API, and dialog glass/backdrop-filter approximations — open diff `theme-tokens.font-metrics`, none an evaluator defect |
 | Hit-testing / pointer | established | cpui pointer pipeline; vendored `Input` patch adds middle/secondary edges + held state + raw ctrl/alt (PATCH.md Fifteenth); `feed_pointer` sequences all buttons and drag-held buttons into `pointer_*`/`wheel`; live SGR encoding verification rides #938 evidence |
 | Keyboard / focus | established | chords dispatch wired (#1006); `FocusTarget` producer landed — `Ui::focused_text`/`focused_in_popup` probes + host terminal-focus flag guard the pane-focus chord with the Web editable/dialog/menu/palette semantics (one-frame lag, same as IME); host-side single-owner focus flag is the focus action; window blur = OS key-delivery boundary |
 | IME | **wired; real-OS verified on macOS + Windows** | vendored `CustomOptions::ime()` + `ime_caret` patches (PATCH.md eighth/seventeenth) let the focused `ui.custom` mount be the frame's IME target with a **cell-grid caret anchor** (`ImeAnchor` → `ime_caret`, one-frame lag); `feed_input` drives `composition_start`/`composition_end` and the host latches `ImeView`/`ImeViewHide` into a marked-text overlay drawn over the cell grid (#1037, GPUI `.ghostty-composition` parity). Commits/preedit flow through `input.text`/`preedit`. **Real-OS composition verified on both targets**: macOS (Kotoeri RomajiTyping, isolated `hoximeime` session, `cat` pane, `scripts/cpui_ime_verify.swift`) and Windows 11 (MS-IME, isolated `hox938ime` session, line-echo pane, `scripts/cpui_ime_verify.ps1` via interactive scheduled task) — `Ime::Enabled` → `Preedit` sequence → `Commit` in the `CPUI_TRACE` stream on both, marked-text pixels drawn (652 px macOS / 8154–10893 px Windows window diff), zero pty output during composition, committed text echoed by the pane and read back via `herdr pane read`. Evidence: `docs/design/evidence/938-ime/{macos,windows}/` |

@@ -45,6 +45,16 @@ pub fn epoch() -> Instant {
 /// clock starts at the earliest point Rust code executes.
 pub fn init() {
     let _ = EPOCH.set(Instant::now());
+    // #1279: resolve user keybind overrides once and surface patch
+    // warnings through the same stderr/profile-log channel.
+    let _ = keybinds::effective();
+    if !cfg!(test) && diag_enabled() {
+        for warning in keybinds::effective_warnings() {
+            let line = format!("keybinds: {warning}");
+            eprintln!("{line}");
+            append_log(&line);
+        }
+    }
 }
 
 /// Milliseconds since [`epoch`].
@@ -109,40 +119,13 @@ pub fn format_line(stage: &str, ms: u128) -> String {
     )
 }
 
-/// Profile-scoped config dir — same resolution as `herdr-ui`'s
-/// `persist::config_dir` so both native hosts share one profile:
-/// `HERDR_T3_CONFIG_DIR` (non-empty) wins, else the platform config
-/// location under the `herdr-t3` dir (persisted identifiers keep the
-/// wire name per AGENTS.md §1). `pub(crate)` so the forensics probe
-/// (issue #1005) resolves the same `<config>/logs/` dump dir.
+/// Profile-scoped config dir — delegates to `keybinds::config_dir`,
+/// the single resolver every Rust leg shares (#1279; this copy
+/// previously ignored `XDG_CONFIG_HOME` on Linux). `pub(crate)` so
+/// the forensics probe (issue #1005) resolves the same
+/// `<config>/logs/` dump dir.
 pub(crate) fn config_dir() -> Option<PathBuf> {
-    if let Ok(dir) = std::env::var("HERDR_T3_CONFIG_DIR") {
-        let trimmed = dir.trim();
-        if !trimmed.is_empty() {
-            return Some(PathBuf::from(trimmed));
-        }
-    }
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)?;
-    #[cfg(target_os = "macos")]
-    {
-        Some(home.join("Library").join("Application Support").join("herdr-t3"))
-    }
-    #[cfg(target_os = "windows")]
-    {
-        if let Some(appdata) = std::env::var_os("APPDATA") {
-            return Some(PathBuf::from(appdata).join("herdr-t3"));
-        }
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            return Some(PathBuf::from(local).join("herdr-t3"));
-        }
-        Some(home.join("AppData").join("Roaming").join("herdr-t3"))
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        Some(home.join(".config").join("herdr-t3"))
-    }
+    keybinds::config_dir()
 }
 
 /// Append one record to `<config>/logs/hoxay-cpui.log`; best-effort —

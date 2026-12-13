@@ -556,7 +556,9 @@ fn pane_right_click_shows_workspacecanvas_menu() {
                 "pane.rc-zoom",
                 "pane.rc-details",
                 "pane.rc-copy",
+                "pane.rc-edit-scrollback",
                 "",
+                "pane.rc-clear",
                 "pane.rc-close",
             ]
         );
@@ -582,6 +584,39 @@ fn pane_right_click_shows_workspacecanvas_menu() {
     view.read_with(&vcx.cx, |v, _| {
         assert_eq!(v.dialog_kind(), Some("pane-copy"));
     });
+
+    // Clear pane dispatches `pane.clear` for the clicked pane (#1285).
+    right_click_selector(vcx, "canvas.pane.w1:p1");
+    click_selector(vcx, "contextmenu.item.pane.rc-clear");
+    view.read_with(&vcx.cx, |v, _| {
+        let frames = v.rpc_requests();
+        assert!(
+            frames.iter().any(|f| f["method"] == "pane.clear"
+                && f["params"]["pane_id"] == "w1:p1"),
+            "expected pane.clear rpc, got {frames:?}"
+        );
+    });
+
+    // Edit scrollback focuses the clicked pane, then issues
+    // `pane.edit_scrollback` (issue #1280 — the server only opens the
+    // editor for the focused pane).
+    right_click_selector(vcx, "canvas.pane.w1:p1");
+    click_selector(vcx, "contextmenu.item.pane.rc-edit-scrollback");
+    view.read_with(&vcx.cx, |v, _| {
+        let frames = v.rpc_requests();
+        let focus = frames
+            .iter()
+            .position(|f| f["method"] == "pane.focus"
+                && f["params"]["pane_id"] == "w1:p1");
+        let edit = frames
+            .iter()
+            .position(|f| f["method"] == "pane.edit_scrollback"
+                && f["params"]["pane_id"] == "w1:p1");
+        assert!(
+            matches!((focus, edit), (Some(f), Some(e)) if f < e),
+            "expected pane.focus before pane.edit_scrollback, got {frames:?}"
+        );
+    });
 }
 
 #[test]
@@ -601,6 +636,7 @@ fn topbar_ellipsis_still_shows_overflow_menu() {
             "pane.swap",
             "pane.focus-next",
             "pane.zoom",
+            "pane.clear",
             "pane.details",
             "panel.git",
             "panel.mcp",

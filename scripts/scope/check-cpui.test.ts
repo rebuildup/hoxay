@@ -276,17 +276,83 @@ describe("CPUI freeze scope", () => {
       expect(next.scopeApprovals).toHaveLength(2);
       expect(next.scopeApprovals.some((a) => a.provenance === undefined)).toBe(true);
     });
-    test("product inputs upsert by path and never drop unrelated registrations", () => {
+    test("identical re-registration is an idempotent no-op preserving provenance", () => {
+      // #1144 2026-12-12 regression: every scope-state proposal re-presents
+      // the standing DECLARED_INPUTS; an unrelated candidate's install
+      // must not inherit or overwrite the standing record's provenance.
+      const s = contract();
+      const standing: ProductInput = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov(headA) };
+      s.productInputs = [standing, { path: "scripts/b.ts", reason: "other candidate", canonical: [{ path: canonicalPath, sha256: digest("b") }], provenance: prov("c") }];
+      const { state: next, errors } = mergeInstallations(s, batch([], [
+        { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+        { path: "scripts/new.ts", reason: "fresh", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+      ]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.productInputs!.map((p) => p.path).sort()).toEqual(["scripts/b.ts", "scripts/icons/gen-lucide.ts", "scripts/new.ts"]);
+      // Standing record byte-identical: provenance still belongs to headA.
+      expect(next.productInputs!.find((p) => p.path === "scripts/icons/gen-lucide.ts")).toEqual(standing);
+      expect(next.productInputs!.find((p) => p.path === "scripts/b.ts")!.provenance?.head).toBe(prov("c").head);
+      expect(next.productInputs!.find((p) => p.path === "scripts/new.ts")!.provenance?.head).toBe(headB);
+      // The stored record carries no batch marker.
+      expect(next.productInputs!.every((p) => p.replace === undefined)).toBe(true);
+    });
+    test("same-candidate re-registration also preserves the standing record", () => {
+      const s = contract();
+      const standing: ProductInput = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov(headA) };
+      s.productInputs = [standing];
+      const { state: next, errors } = mergeInstallations(s, batch([], [
+        { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+      ]), prov(headA));
+      expect(errors).toEqual([]);
+      expect(next.productInputs).toEqual([standing]);
+    });
+    test("differing re-registration fails closed without an explicit replace", () => {
       const s = contract();
       s.productInputs = [
         { path: "scripts/a.ts", reason: "old", canonical: [{ path: canonicalPath, sha256: digest("old") }], provenance: prov(headA) },
         { path: "scripts/b.ts", reason: "other candidate", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov("c") },
       ];
-      const { state: next, errors } = mergeInstallations(s, batch([], [{ path: "scripts/a.ts", reason: "new", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] }]), prov(headB));
-      expect(errors).toEqual([]);
-      expect(next.productInputs!.map((p) => p.path).sort()).toEqual(["scripts/a.ts", "scripts/b.ts"]);
-      expect(next.productInputs!.find((p) => p.path === "scripts/a.ts")!.reason).toBe("new");
+      const { state: next, errors } = mergeInstallations(s, batch([], [
+        { path: "scripts/a.ts", reason: "new", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] },
+      ]), prov(headB));
+      expect(errors.join()).toContain("INSTALL_CONFLICT");
+      expect(errors.join()).toContain("scripts/a.ts");
+      // Fail closed: the conflicting record keeps its standing content.
+      expect(next.productInputs!.find((p) => p.path === "scripts/a.ts")!.reason).toBe("old");
+      expect(next.productInputs!.find((p) => p.path === "scripts/a.ts")!.provenance?.head).toBe(headA);
       expect(next.productInputs!.find((p) => p.path === "scripts/b.ts")!.provenance?.head).toBe(prov("c").head);
+    });
+    test("canonical drift on a standing registration requires reviewed replace", () => {
+      const s = contract();
+      s.productInputs = [{ path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest("stale") }], provenance: prov(headA) }];
+      const drifted = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }] };
+      // No marker → conflict.
+      expect(mergeInstallations(s, batch([], [drifted]), prov(headB)).errors.join()).toContain("INSTALL_CONFLICT");
+      // Explicit reviewer-marked replace → standing record updated.
+      const { state: next, errors } = mergeInstallations(s, batch([], [{ ...drifted, replace: true }]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.productInputs![0]!.canonical[0]!.sha256).toBe(digest(canonical));
+      expect(next.productInputs![0]!.provenance?.head).toBe(headB);
+      expect(next.productInputs![0]!.replace).toBeUndefined();
+    });
+    test("a state record smuggling the batch-only replace marker is invalid", () => {
+      const s = contract();
+      s.productInputs = [{ path: "scripts/a.ts", reason: "a", canonical: [{ path: canonicalPath, sha256: digest("a") }], replace: true } as ProductInput];
+      expect(validateState(s).join()).toContain("STATE_INPUTS");
+    });
+    test("real standing registration survives an unrelated candidate's identical re-presentation", () => {
+      // Fixture: the committed contract's actual productInputs (the
+      // gen-lucide.ts standing registration). Replaying the exact
+      // registration an unrelated scope-state proposal emits must be a
+      // byte-identical no-op — the #1144 provenance-overwrite defect.
+      const s = state();
+      const before = JSON.stringify(s.productInputs);
+      const replay = (s.productInputs ?? []).map(({ provenance: _p, replace: _r, ...content }) => content);
+      const { state: next, errors } = mergeInstallations(s, { scopeApprovals: [], contentApprovals: [], productInputs: replay }, prov(headB));
+      expect(errors).toEqual([]);
+      expect(JSON.stringify(next.productInputs)).toBe(before);
+      // And the gate still passes for an unrelated state-only diff.
+      expect(checkChanges(next, next, [change("@@\n+docs\n", "docs/design/x.md")], () => canonical)).toEqual([]);
     });
     test("same-key approvals with differing reviewed content fail closed", () => {
       const s = contract();
@@ -301,6 +367,48 @@ describe("CPUI freeze scope", () => {
       const { state: next, errors } = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(headB));
       expect(errors).toEqual([]);
       expect(next.scopeApprovals).toHaveLength(1);
+    });
+    test("unowned legacy approval is not converted to candidate-owned on identical install", () => {
+      // #1144 2026-12-13 review counterexample: an unowned record has an
+      // independent legacy review basis. Installing identical reviewed
+      // content must not stamp this candidate's provenance onto it —
+      // otherwise the candidate's later revoke deletes an approval the
+      // legacy review still justifies.
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk)];
+      const { state: next, errors } = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.scopeApprovals).toHaveLength(1);
+      expect(next.scopeApprovals[0]!.provenance).toBeUndefined();
+      expect(next.scopeApprovals[0]!.uses).toBeUndefined();
+      // install -> revoke order: the candidate's revoke cannot consume
+      // the unowned approval.
+      const { state: revoked } = revokeInstallations(next, { head: headB });
+      expect(revoked.scopeApprovals).toHaveLength(1);
+      expect(revoked.scopeApprovals[0]!.provenance).toBeUndefined();
+    });
+    test("unowned duplicate wins over an owned record for the same key", () => {
+      // Reverse order: state already holds both an unowned legacy
+      // record and a candidate-owned record for identical content.
+      // The merged record must stay unowned so the legacy review basis
+      // survives every candidate revoke.
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk, prov(headA)), mkApproval(layoutHunk)];
+      const { state: next, errors } = mergeInstallations(s, batch([]), prov(headB));
+      expect(errors).toEqual([]);
+      expect(next.scopeApprovals).toHaveLength(1);
+      expect(next.scopeApprovals[0]!.provenance).toBeUndefined();
+      expect(next.scopeApprovals[0]!.uses).toBeUndefined();
+      const { state: revoked } = revokeInstallations(next, { head: headA });
+      expect(revoked.scopeApprovals).toHaveLength(1);
+    });
+    test("differing content against an unowned record still fails closed", () => {
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk)];
+      const conflicting = { ...mkApproval(layoutHunk), category: "foundation" as const };
+      const { state: next, errors } = mergeInstallations(s, batch([conflicting]), prov(headB));
+      expect(errors.join()).toContain("INSTALL_CONFLICT");
+      expect(next.scopeApprovals[0]!.provenance).toBeUndefined();
     });
     test("provenance shape is validated", () => {
       const s = contract();
@@ -365,6 +473,189 @@ describe("CPUI freeze scope", () => {
       const none = revokeInstallations(s, { pr: 42 });
       expect(none.removed.scopeApprovals).toBe(0);
       expect(none.state.scopeApprovals).toHaveLength(2);
+    });
+
+    /* -------- shared exact-key usage bases (#1144 2026-12-13) -------- */
+
+    const sharedKey = () => digest(layoutHunk);
+    const gatePass = (s: LayerState, hunk: string) =>
+      checkChanges(s, s, [change(hunk)], () => canonical);
+
+    test("shared hunk approval keeps both usage bases regardless of install order", () => {
+      for (const order of [[headA, headB], [headB, headA]] as const) {
+        let s = contract();
+        for (const h of order) {
+          const r = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(h));
+          expect(r.errors).toEqual([]);
+          s = r.state;
+        }
+        expect(s.scopeApprovals).toHaveLength(1);
+        const rec = s.scopeApprovals[0]!;
+        expect(rec.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+        expect(rec.provenance).toEqual(rec.uses![0]);
+        expect(validateState(s)).toEqual([]);
+      }
+    });
+
+    test("revoking one shared basis keeps the approval alive for the other candidate", () => {
+      let s = contract();
+      for (const h of [headA, headB]) s = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(h)).state;
+      // A's basis is revoked: the record survives for B and B's diff passes.
+      const afterA = revokeInstallations(s, { head: headA }).state;
+      expect(afterA.scopeApprovals).toHaveLength(1);
+      expect(afterA.scopeApprovals[0]!.uses?.map((u) => u.head)).toEqual([headB]);
+      expect(afterA.scopeApprovals[0]!.provenance?.head).toBe(headB);
+      expect(gatePass(afterA, layoutHunk)).toEqual([]);
+      // B's basis is revoked: the last basis is gone, the record is
+      // reclaimed and the same diff now fails closed.
+      const afterB = revokeInstallations(afterA, { head: headB }).state;
+      expect(afterB.scopeApprovals).toHaveLength(0);
+      expect(gatePass(afterB, layoutHunk).join()).toContain("FROZEN_UNCLASSIFIED");
+    });
+
+    test("reinstall refreshes only the reinstalling candidate's bases", () => {
+      let s = contract();
+      for (const h of [headA, headB]) s = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(h)).state;
+      // A reinstalls presenting only a different hunk: its stale basis on
+      // the shared record is reclaimed while B's survives untouched.
+      const r = mergeInstallations(s, batch([mkApproval("@@\n+fresh\n")]), prov(headA));
+      expect(r.errors).toEqual([]);
+      const shared = r.state.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      expect(shared.uses?.map((u) => u.head)).toEqual([headB]);
+      expect(shared.provenance?.head).toBe(headB);
+      // And when A re-presents the shared key, its basis is refreshed —
+      // not duplicated.
+      const r2 = mergeInstallations(r.state, batch([mkApproval(layoutHunk)]), prov(headA));
+      const shared2 = r2.state.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      expect(shared2.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+      expect(shared2.uses?.filter((u) => u.head === headA)).toHaveLength(1);
+    });
+
+    test("shared content approvals follow the same last-basis lifecycle", () => {
+      const mkContent = (): ContentApproval => ({
+        path: "assets_cpui_surface-grain.png", baseBlob: null, headBlob: "c".repeat(40),
+        category: "canonical-layout", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+        reason: "reviewed",
+      });
+      const binChange = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+      let s = contract();
+      s.contentApprovals = [];
+      for (const h of [headA, headB]) {
+        const r = mergeInstallations(s, { scopeApprovals: [], contentApprovals: [mkContent()], productInputs: [] }, prov(h));
+        expect(r.errors).toEqual([]);
+        s = r.state;
+      }
+      expect(s.contentApprovals).toHaveLength(1);
+      expect(s.contentApprovals![0]!.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+      const afterA = revokeInstallations(s, { head: headA }).state;
+      expect(afterA.contentApprovals).toHaveLength(1);
+      expect(checkChanges(afterA, afterA, [binChange], () => canonical)).toEqual([]);
+      const afterB = revokeInstallations(afterA, { head: headB }).state;
+      expect(afterB.contentApprovals).toHaveLength(0);
+      expect(checkChanges(afterB, afterB, [binChange], () => canonical).join()).toContain("UNCLASSIFIED");
+    });
+
+    test("shared approval lifecycle never touches persistent product inputs", () => {
+      const s = contract();
+      const standing: ProductInput = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov(headA) };
+      s.productInputs = [standing];
+      let cur = s;
+      for (const h of [headA, headB]) cur = mergeInstallations(cur, batch([mkApproval(layoutHunk)]), prov(h)).state;
+      cur = revokeInstallations(cur, { head: headA }).state;
+      cur = revokeInstallations(cur, { head: headB }).state;
+      expect(cur.productInputs).toEqual([standing]);
+    });
+
+    test("canonical drift between merge-base and trusted base fails closed (#1071)", () => {
+      // Minimal reproduction of the double-rebase root cause: the gate
+      // content-addresses canonical evidence at the merge-base, so an
+      // approval stays valid even when the trusted base's canonical doc
+      // has moved on. `readTrusted` exposes that second content plane;
+      // consulted approvals must match BOTH or fail closed.
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk)];
+      const opts = { readTrusted: () => "trusted-canonical-v2" };
+      const drift = checkChanges(s, s, [change(layoutHunk)], () => canonical, opts);
+      expect(drift.join()).toContain("CANONICAL_BASE_DRIFT");
+      // Identical content on both planes passes; absent trusted-side
+      // content fails closed too.
+      expect(checkChanges(s, s, [change(layoutHunk)], () => canonical, { readTrusted: () => canonical })).toEqual([]);
+      expect(checkChanges(s, s, [change(layoutHunk)], () => canonical, { readTrusted: () => { throw new Error("absent"); } }).join()).toContain("CANONICAL_BASE_DRIFT");
+      // Without readTrusted the merge-base-only behavior is unchanged
+      // (callers that cannot serve trusted content keep the old contract).
+      expect(checkChanges(s, s, [change(layoutHunk)], () => canonical)).toEqual([]);
+    });
+
+    test("reinstall under a new head of the same PR reclaims stale bases (#1144)", () => {
+      // A candidate that rebases gets a new head SHA for the same PR.
+      // Its old-head bases are stale: reinstalling must reclaim them so
+      // an abandoned rebase cannot keep a shared record alive forever.
+      const provPr = (head: string, pr: number) => ({ ...prov(head), pr });
+      const headA2 = prov("c").head; // A's post-rebase head, same PR
+      let s = contract();
+      for (const h of [headA, headB]) s = mergeInstallations(s, batch([mkApproval(layoutHunk)]), provPr(h, h === headA ? 1164 : 1300)).state;
+      const shared = s.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      expect(shared.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+      // A rebases to headA2 (still PR 1164) and reinstalls the same key.
+      const r = mergeInstallations(s, batch([mkApproval(layoutHunk)]), provPr(headA2, 1164));
+      expect(r.errors).toEqual([]);
+      const after = r.state.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      // Old headA basis is gone; B's basis and A's new basis remain.
+      expect(after.uses?.map((u) => u.head).sort()).toEqual([headB, headA2].sort());
+      expect(after.uses?.some((u) => u.head === headA)).toBe(false);
+      // And when A's new head does NOT re-present the key, the record
+      // still survives for B alone — the stale A bases are reclaimed.
+      const r2 = mergeInstallations(s, batch([mkApproval("@@\n+other2\n")]), provPr(headA2, 1164));
+      const still = r2.state.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      expect(still.uses?.map((u) => u.head)).toEqual([headB]);
+    });
+
+    test("uses bases are shape-validated and kept in sync with provenance", () => {
+      const s = contract();
+      const good = mkApproval(layoutHunk, prov(headA));
+      good.uses = [prov(headA), prov(headB)];
+      s.scopeApprovals = [good];
+      expect(validateState(s)).toEqual([]);
+      for (const bad of [
+        { ...good, uses: [] },
+        { ...good, uses: [prov(headB)] },
+        { ...good, uses: [{ ...prov(headA), head: "xyz" }] },
+        { ...good, uses: [prov(headA), prov(headA)] },
+        { ...good, uses: undefined, provenance: undefined },
+      ]) {
+        s.scopeApprovals = [bad as Approval];
+        if (bad.uses === undefined) {
+          // unowned legacy record: valid, always kept
+          expect(validateState(s)).toEqual([]);
+        } else {
+          expect(validateState(s).join()).toContain("invalid uses");
+        }
+      }
+    });
+
+    test("reinstalling an identical proposal is idempotent and preserves uses", () => {
+      // Regression for the union-state rebuild hazard (#1071 audit
+      // 2026-12-13): re-presenting a proposal whose records already
+      // exist must not duplicate `uses` bases or drop other
+      // candidates' entries — the resulting state is deep-equal.
+      const s = contract();
+      const b = batch([mkApproval(layoutHunk), mkApproval("@@\n+other\n")]);
+      const first = mergeInstallations(s, b, prov(headA));
+      expect(first.errors).toEqual([]);
+      const second = mergeInstallations(first.state, b, prov(headA));
+      expect(second.errors).toEqual([]);
+      expect(second.state.scopeApprovals).toEqual(first.state.scopeApprovals);
+      for (const rec of second.state.scopeApprovals) {
+        expect(rec.uses?.map((u) => u.head)).toEqual([headA]);
+      }
+      // A redundant proposal re-run after another candidate joined
+      // keeps both usage bases exactly once each.
+      const third = mergeInstallations(second.state, batch([mkApproval(layoutHunk)]), prov(headB));
+      const fourth = mergeInstallations(third.state, batch([mkApproval(layoutHunk)]), prov(headB));
+      expect(fourth.errors).toEqual([]);
+      const shared = fourth.state.scopeApprovals.find((a) => a.hunkSha256 === digest(layoutHunk))!;
+      expect(shared.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+      expect(fourth.state.scopeApprovals).toEqual(third.state.scopeApprovals);
     });
   });
 });

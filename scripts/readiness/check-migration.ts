@@ -152,12 +152,16 @@ function uiConformanceVerdict(): "PASS" | "BLOCKED" {
 }
 
 /**
- * design-conformance gate (issue #412): PASS only when the
+ * design-conformance gate (issue #412; visual authority updated by
+ * #1309/ADR-0043): PASS only when the
  * design-system@1 contract is declared in the registry AND the
- * canonical T3 design sources it inherits exist in the repo. This gate
+ * canonical design sources it inherits exist in the repo — the Pen
+ * visual canonical for CPUI plus the T3/Electron sources that remain
+ * the semantic contract and the reference for states Pen does not
+ * cover. This gate
  * proves the conformance machinery is defined and reachable; per-
  * capability enforcement happens at cutover/equivalence via the
- * ui-conformance scenarios plus T3-reference visual review
+ * ui-conformance scenarios plus reference visual review
  * (docs/migration/contracts/design-system.md).
  */
 function designConformanceVerdict(reg: Registry): "PASS" | "BLOCKED" {
@@ -165,6 +169,9 @@ function designConformanceVerdict(reg: Registry): "PASS" | "BLOCKED" {
   if (!declared) return "BLOCKED";
   const required = [
     "docs/migration/contracts/design-system.md",
+    "docs/design/cpui/pen-canonical.md",
+    "docs/design/mockups/hoxay-shell.pen",
+    "docs/design/evidence/1303/manifest.json",
     "docs/design/ux/conformance-audit.md",
     "docs/design/conformance/verification.md",
     "docs/design/ux/rules.md",
@@ -240,6 +247,9 @@ function gates(reg: Registry): Gate[] {
       verdict: designConformanceVerdict(reg),
       evidence: [
         "docs/migration/contracts/design-system.md",
+        "docs/design/cpui/pen-canonical.md",
+        "docs/design/mockups/hoxay-shell.pen",
+        "docs/design/evidence/1303/manifest.json",
         "docs/design/ux/conformance-audit.md",
         "docs/design/conformance/verification.md",
         "docs/design/ux/rules.md",
@@ -247,7 +257,7 @@ function gates(reg: Registry): Gate[] {
         "src/components/ui",
         "src/components/plugins/surfaceLayout.tsx",
       ],
-      note: "design-system@1 contract + canonical T3 sources (tokens, primitives, composition, audit, verification matrix) present; B6 capabilities must pin it (registry-validated); per-capability proof is cutover/equivalence evidence + T3-reference visual review, not this gate",
+      note: "design-system@1 contract + canonical sources present — Pen visual canonical for CPUI (pen-canonical.md + hoxay-shell.pen + 1303 manifest, ADR-0043) and the T3/Electron semantic + uncovered-state references (tokens, primitives, composition, audit, verification matrix); B6 capabilities must pin it (registry-validated); per-capability proof is cutover/equivalence evidence + Pen/T3-reference visual review, not this gate",
     },
     {
       id: "os-real-device",
