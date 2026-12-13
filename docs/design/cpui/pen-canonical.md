@@ -231,6 +231,11 @@ evidence.
    and state; OS chrome regions are excluded/masked (they are
    references, not in-app pixels). Record candidate SHA, fixture
    identity, capture digest.
+   For page exports the reference records the logical dimensions of
+   the embedded Pen `Window` frame. The verdict requires that viewport
+   even when the outer export also includes a system menu bar, taskbar,
+   or window margins. A standalone panel export uses the independently
+   reviewed host window viewport.
    The macOS capture reads the named fixture's `herdr api snapshot` from
    the same isolated socket before and after the image. The observation
    carries a fixture digest only when the snapshots match. The reviewed

@@ -39,6 +39,8 @@ const git = (...args: string[]) =>
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 
 type Frame1303 = { page: string; id: string; name: string; width: number; height: number; file: string };
+type Viewport = { width: number; height: number };
+type PenNode = { id: string; name: string; type: string; width?: unknown; height?: unknown; children?: PenNode[] };
 
 export interface PenReference {
   schemaVersion: 1;
@@ -56,6 +58,8 @@ export interface PenReference {
     name: string;
     width: number;
     height: number;
+    /** App window within the export, or null for a standalone surface reference. */
+    windowViewport: Viewport | null;
     file: string;
     sha256: string;
     bytes: number;
@@ -64,10 +68,33 @@ export interface PenReference {
   generator: string;
 }
 
+function indexPenNodes(children: PenNode[], index = new Map<string, PenNode>()): Map<string, PenNode> {
+  for (const node of children) {
+    index.set(node.id, node);
+    if (node.children) indexPenNodes(node.children, index);
+  }
+  return index;
+}
+
+function resolveWindowViewport(frame: Frame1303, nodes: Map<string, PenNode>): Viewport | null {
+  const node = nodes.get(frame.id);
+  if (!node) throw new Error(`export ${frame.id}: missing Pen node`);
+  const windows = (node.children ?? []).filter((child) => child.name === "Window" && child.type === "frame");
+  if (!windows.length && frame.page !== "Pages") return null;
+  const [window] = windows;
+  if (windows.length !== 1 || typeof window.width !== "number" || typeof window.height !== "number" ||
+      !Number.isInteger(window.width) || !Number.isInteger(window.height) ||
+      window.width < 1 || window.height < 1 || window.width > frame.width || window.height > frame.height) {
+    throw new Error(`export ${frame.id}: expected one bounded Pen Window frame`);
+  }
+  return { width: window.width, height: window.height };
+}
+
 export function buildReference(): PenReference {
   const penAbs = join(REPO, PEN_PATH);
   if (!existsSync(penAbs)) throw new Error(`missing ${PEN_PATH}`);
   const penBytes = readFileSync(penAbs);
+  const penNodes = indexPenNodes((JSON.parse(penBytes.toString("utf8")) as { children: PenNode[] }).children);
   const m1303 = JSON.parse(readFileSync(join(REPO, MANIFEST_1303), "utf8")) as {
     exports: Frame1303[];
   };
@@ -75,7 +102,7 @@ export function buildReference(): PenReference {
     const fileAbs = join(REPO, "docs/design/evidence/1303", e.file);
     if (!existsSync(fileAbs)) throw new Error(`missing export ${e.file}`);
     const bytes = readFileSync(fileAbs);
-    return { ...e, sha256: sha256(bytes), bytes: bytes.length };
+    return { ...e, sha256: sha256(bytes), bytes: bytes.length, windowViewport: resolveWindowViewport(e, penNodes) };
   });
   return {
     schemaVersion: 1,
@@ -109,6 +136,13 @@ export function diffReference(stored: PenReference, fresh: PenReference): string
     if (!f) { diffs.push(`export ${e.id}: missing from current manifest`); continue; }
     for (const k of ["sha256", "bytes", "width", "height", "file"] as const) {
       if (e[k] !== f[k]) diffs.push(`export ${e.id}.${k}: stored ${e[k]} != current ${f[k]}`);
+    }
+    const storedViewport = e.windowViewport;
+    const freshViewport = f.windowViewport;
+    if (freshViewport === null
+      ? storedViewport !== null
+      : storedViewport?.width !== freshViewport.width || storedViewport?.height !== freshViewport.height) {
+      diffs.push(`export ${e.id}.windowViewport: stored ${JSON.stringify(storedViewport)} != current ${JSON.stringify(freshViewport)}`);
     }
   }
   for (const f of fresh.exports) {

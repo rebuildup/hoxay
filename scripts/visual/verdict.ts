@@ -301,6 +301,10 @@ export function verifyExportCapture(
       frame.width !== exported.width || frame.height !== exported.height) {
     return { verdict: "invalid-stale-reference", reasons: ["binding does not match the verified Pen export"] };
   }
+  const viewport = exported.windowViewport;
+  if (viewport && (input.expected.viewport.width !== viewport.width || input.expected.viewport.height !== viewport.height)) {
+    return { verdict: "invalid-spec", reasons: ["reviewed viewport differs from the Pen Window frame"] };
+  }
   if (!/^[a-f0-9]{40}$/.test(candidateSha) || input.candidate.sha !== candidateSha) {
     return { verdict: "invalid-state", reasons: ["capture SHA does not identify the candidate under review"] };
   }

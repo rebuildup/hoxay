@@ -17,7 +17,11 @@
       "height": 924,
       "file": "rQn7x.webp",
       "sha256": "b83d9bda4f3a8976b03211470a6f74542a09c2538cb2e3b9c9afcdd9e3427f32",
-      "bytes": 33034
+      "bytes": 33034,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -27,7 +31,11 @@
       "height": 924,
       "file": "oEOh5.webp",
       "sha256": "f0c5e24e30185439a313a4382e3348b6dbddab552bf614456f21987a7cf7ddef",
-      "bytes": 39616
+      "bytes": 39616,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -37,7 +45,11 @@
       "height": 924,
       "file": "u67fpV.webp",
       "sha256": "eb72bb7a41a2f5595ff64bc563dd568f67b3476c00c3e5c4880c211ac3ed202f",
-      "bytes": 51408
+      "bytes": 51408,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -47,7 +59,11 @@
       "height": 924,
       "file": "TPVUE.webp",
       "sha256": "a277a8e7d6bd7cda98d73ccafadab748798bdb8a04627dc097625879f45c7661",
-      "bytes": 22616
+      "bytes": 22616,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -57,7 +73,11 @@
       "height": 924,
       "file": "nuoTs.webp",
       "sha256": "3476607eabe6ac7fd60d61553e3e4b01917bf7ed6a230b3ad774c5680a593c89",
-      "bytes": 29544
+      "bytes": 29544,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -67,7 +87,11 @@
       "height": 924,
       "file": "kFTd7.webp",
       "sha256": "8645b93804dd79213f3265d861cfd6596ed66882281ade116db92358c822fc4c",
-      "bytes": 24708
+      "bytes": 24708,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -77,7 +101,11 @@
       "height": 940,
       "file": "window-modes/B1BIYI.webp",
       "sha256": "9abac9e75160216cd6d124703b47a0adbd59e374a83cfc849c6f5b23a5f2b28a",
-      "bytes": 38936
+      "bytes": 38936,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -87,7 +115,11 @@
       "height": 948,
       "file": "window-modes/IvaOi.webp",
       "sha256": "1adf1067dcb46af2aa3f36edaa934daaf7b3643d0d277060cf751bfb7633ee7b",
-      "bytes": 32300
+      "bytes": 32300,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -97,7 +129,11 @@
       "height": 900,
       "file": "window-modes/Po1RF.webp",
       "sha256": "b20aa016efaf153d088498ea99dea789f5fbfe1e099c91e93ffe479a10eea50e",
-      "bytes": 29170
+      "bytes": 29170,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -107,7 +143,11 @@
       "height": 900,
       "file": "window-modes/rN8DH.webp",
       "sha256": "f958bf9f7bfa9fc8ea071ec418c360527483ab9be880de4931eea42389775d7b",
-      "bytes": 27552
+      "bytes": 27552,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -117,7 +157,11 @@
       "height": 924,
       "file": "aP21x.webp",
       "sha256": "81c6876cef27030c0e37861c88efb788f247c9f986c7f292d46b430ff39645f9",
-      "bytes": 20162
+      "bytes": 20162,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Clean Source Control Verification",
@@ -127,7 +171,8 @@
       "height": 900,
       "file": "JoPwB.webp",
       "sha256": "9278fb74c36327efa4f498c08fe9f054d5bdef2e8116fc7f768b90382bebcc2e",
-      "bytes": 4674
+      "bytes": 4674,
+      "windowViewport": null
     },
     {
       "page": "Pages",
@@ -137,7 +182,11 @@
       "height": 924,
       "file": "overlays/nhwoS.webp",
       "sha256": "82023591292ae037f28f3c367300675cea57d8a102c31ccfffa799cd63f661eb",
-      "bytes": 37706
+      "bytes": 37706,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -147,7 +196,11 @@
       "height": 924,
       "file": "overlays/hNwFL.webp",
       "sha256": "5fa2d866597a3b3a1665eac98092ef843a69a46383759c9d2d0c621b908dc3cb",
-      "bytes": 55628
+      "bytes": 55628,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -157,7 +210,11 @@
       "height": 924,
       "file": "overlays/d8olD.webp",
       "sha256": "7f52bf9e8a93d45d8c54c2c17776e473359abb32d5b847d5a8ada8fcfc3aeca2",
-      "bytes": 37408
+      "bytes": 37408,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -167,7 +224,11 @@
       "height": 924,
       "file": "overlays/CyyNH.webp",
       "sha256": "30235b173cf8ec5faab43ca86b57dfbfbcc98779d8efd467363ec4824050ed2a",
-      "bytes": 37730
+      "bytes": 37730,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -177,7 +238,11 @@
       "height": 924,
       "file": "overlays/FO9PY.webp",
       "sha256": "a04c5bf9c1b7720530b7fc3a1208830275337d09e52da9a7d70dbf178d05cb65",
-      "bytes": 35750
+      "bytes": 35750,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     },
     {
       "page": "Pages",
@@ -187,7 +252,11 @@
       "height": 924,
       "file": "overlays/hg349.webp",
       "sha256": "9df7b3056f9f8b06d7e4622dd3ce29dcfc1d08f064d1244c2fe94c730726d464",
-      "bytes": 51542
+      "bytes": 51542,
+      "windowViewport": {
+        "width": 1440,
+        "height": 900
+      }
     }
   ],
   "generatedAt": "2026-12-12T11:21:34.537Z",

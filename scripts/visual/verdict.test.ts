@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { fixtureSnapshotSha256, fixtureSocketPath, observeCapture, type CaptureShell } from "./capture-observation";
-import { loadVerifiedReference } from "./pen-manifest";
+import { buildReference, diffReference, loadVerifiedReference } from "./pen-manifest";
 import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
 
 const PEN = { commit: "c".repeat(40), blob: "b".repeat(40) };
@@ -233,6 +233,34 @@ describe("verifyExportCapture", () => {
 
   test("accepts matching reference and candidate bytes with reviewed evidence", () => {
     expect(verifyExportCapture(boundInput(), reference, capture, candidateSha, observed).verdict).toBe("accept");
+  });
+
+  test("enforces the Pen Window viewport even when the contract and capture agree on a different size", () => {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 1440, height: 924 }]) {
+      const i = boundInput();
+      i.expected.viewport = viewport;
+      i.candidate.viewport = viewport;
+      expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, viewport }))
+        .toEqual({ verdict: "invalid-spec", reasons: ["reviewed viewport differs from the Pen Window frame"] });
+    }
+  });
+
+  test("a panel-only export keeps the independently reviewed host window viewport", () => {
+    const i = boundInput();
+    const frame = reference.exports.find((item) => item.id === "JoPwB")!;
+    expect(frame.windowViewport).toBeNull();
+    i.expected.frameNodeId = frame.id;
+    i.binding!.frame = { nodeId: frame.id, exportSha256: frame.sha256, width: frame.width, height: frame.height };
+    expect(verifyExportCapture(i, reference, capture, candidateSha, observed).verdict).toBe("accept");
+  });
+
+  test("the committed reference cannot remove or substitute a Window viewport", () => {
+    const fresh = buildReference();
+    for (const viewport of [null, { width: 1440, height: 924 }]) {
+      const candidateReference = structuredClone(reference);
+      candidateReference.exports.find((item) => item.id === "rQn7x")!.windowViewport = viewport;
+      expect(diffReference(candidateReference, fresh)).toEqual([expect.stringContaining("export rQn7x.windowViewport:")]);
+    }
   });
 
   test("rejects absent, substituted or uncontracted exports despite matching verdict metadata", () => {
