@@ -202,7 +202,9 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
   // surviving basis.
   const validUses = (a: { provenance?: InstallProvenance; uses?: InstallProvenance[] }, label: string) => {
     if (a.uses === undefined) return;
+    const heads = new Set((a.uses ?? []).map((u) => u?.head));
     if (!Array.isArray(a.uses) || a.uses.length === 0 || a.uses.some((u) => !validProvenance(u))
+      || heads.size !== a.uses.length
       || JSON.stringify(a.provenance) !== JSON.stringify(a.uses[0])) {
       errors.push(`${label}: invalid uses bases`);
     }
@@ -360,12 +362,19 @@ export function mergeInstallations(
   // A reinstall refreshes this candidate's usage bases everywhere: uses
   // it no longer presents are stale and reclaimed, records left with no
   // basis at all are dropped, and records still consumed by other
-  // candidates keep their surviving bases (#1144 2026-12-13). Unowned
+  // candidates keep their surviving bases (#1144 2026-12-13). The
+  // installing candidate is identified by head AND, when stamped, PR
+  // number: a rebase produces a new head for the same PR, so bases
+  // recorded under an older head of the same PR are just as stale and
+  // must not leak — otherwise an abandoned rebase leaves the record
+  // alive forever unless someone remembers `revoke --pr`. Unowned
   // legacy records (no provenance, no uses) are never touched.
+  const sameCandidate = (u: InstallProvenance) =>
+    u.head === provenance.head || (provenance.pr !== undefined && u.pr === provenance.pr);
   const refreshOwned = <T extends UsageRecord>(a: T): T | null => {
     if (a.uses === undefined && a.provenance === undefined) return a;
     const eff = effectiveUses(a);
-    const remaining = eff.filter((u) => u.head !== provenance.head);
+    const remaining = eff.filter((u) => !sameCandidate(u));
     if (remaining.length === eff.length) return a;
     if (remaining.length === 0) return null;
     return withUses(a, remaining);
@@ -408,7 +417,10 @@ export function mergeInstallations(
       // Identical reviewed content: union the usage bases — the shared
       // exact key now belongs to every candidate that independently
       // approved it, and survives until the last basis is revoked.
-      const uses = effectiveUses(prev).filter((u) => u.head !== provenance.head);
+      // Same-candidate bases under other heads were already reclaimed
+      // by refreshOwned; filter again defensively so a basis is never
+      // recorded twice for one candidate.
+      const uses = effectiveUses(prev).filter((u) => !sameCandidate(u));
       uses.push(provenance);
       byKey.set(key, withUses(prev, uses));
     }
