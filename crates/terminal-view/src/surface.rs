@@ -20,11 +20,12 @@ use terminal_render::memory_host::MemoryHost;
 use terminal_render::viewport::HostScrollInfo as ViewportScrollInfo;
 use terminal_render::{
     data_plane::ContentGeometry, GhosttyScene, GhosttySceneOptions, SceneBackgroundImage,
-    TextMetrics,
+    ScrollbackOverlay, TextMetrics,
 };
+use terminal_surface::scrollback_mode::CopyKey;
 use terminal_surface::{
-    CoreResult, HostScrollInfo, KeyInput, MeasureInput, PointerInput, SessionProvider,
-    SurfaceColors, SurfaceCore, SurfaceEffect, SurfaceRect, WheelInput,
+    CoreResult, HostScrollInfo, KeyInput, MeasureInput, PointerInput, ScrollbackSnapshotJson,
+    SessionProvider, SurfaceColors, SurfaceCore, SurfaceEffect, SurfaceRect, WheelInput,
 };
 
 use crate::effects::{apply_core_result, FxKind, FxPlayer, FxRequest, HostAction, HostRequest};
@@ -325,7 +326,25 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
             scene.set_selection_fx(fx);
         }
         let result = self.core.tick();
-        self.apply(result)
+        self.apply(result)?;
+        if self.core.scrollback_active() {
+            // per-frame reconcile (non-key updates: output, wheel,
+            // resize) + overlay refresh — the TS `refreshAwaiting`
+            // copy-mode path (issue #1265)
+            let r = self.core.scrollback_frame();
+            self.apply(r)?;
+        }
+        self.sync_scrollback_overlay();
+        Ok(())
+    }
+
+    /// Push the core's scrollback snapshot into the scene overlay —
+    /// `None` clears it (mode inactive or snapshot unavailable).
+    fn sync_scrollback_overlay(&mut self) {
+        let overlay = self.core.scrollback_snapshot().map(overlay_from_json);
+        if let Ok(mut scene) = self.scene.lock() {
+            scene.set_scrollback_overlay(overlay);
+        }
     }
 
     /// Host-initiated copy-success fx — the TS host calls
@@ -416,6 +435,44 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
     pub fn scroll_to_bottom(&mut self) -> Result<(), String> {
         let r = self.core.scroll_to_bottom();
         self.apply(r)
+    }
+
+    // ---- scrollback copy mode (issue #1265) --------------------------------
+
+    /// Whether copy mode is active — the view routes every key to
+    /// [`Self::scrollback_key`] while true (herdr modal contract).
+    pub fn scrollback_active(&self) -> bool {
+        self.core.scrollback_active()
+    }
+
+    /// Enter scrollback copy mode (entry chord is the host's choice).
+    pub fn enter_scrollback_mode(&mut self) -> Result<(), String> {
+        let r = self.core.enter_scrollback_mode();
+        let out = self.apply(r);
+        self.sync_scrollback_overlay();
+        out
+    }
+
+    /// Route one copy-mode key; effects (scroll, yank, exit) are already
+    /// translated by the core — yank surfaces as `HostAction::CopyText`.
+    pub fn scrollback_key(&mut self, key: &CopyKey) -> Result<(), String> {
+        let r = self.core.scrollback_key(key);
+        let out = self.apply(r);
+        self.sync_scrollback_overlay();
+        out
+    }
+
+    /// Leave copy mode without yanking — restores the entry scroll
+    /// offset. The host calls this on sibling surfaces when another
+    /// pane enters copy mode (single-owner handoff).
+    pub fn exit_scrollback_mode(&mut self) -> Result<(), String> {
+        if !self.core.scrollback_active() {
+            return Ok(());
+        }
+        let r = self.core.exit_scrollback_mode();
+        let out = self.apply(r);
+        self.sync_scrollback_overlay();
+        out
     }
 
     /// Interim path: the host's authoritative scroll report (herdr
@@ -873,5 +930,32 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
             guard.shed();
             Ok(())
         }
+    }
+}
+
+/// `ScrollbackSnapshotJson` → render-side overlay — absolute kept rows
+/// pass through; the scene subtracts `viewport_top` itself.
+fn overlay_from_json(j: ScrollbackSnapshotJson) -> ScrollbackOverlay {
+    fn range(r: &terminal_surface::RangeJson) -> terminal_core::ScreenRange {
+        terminal_core::ScreenRange {
+            start: terminal_core::ScreenPoint {
+                x: r.start.x,
+                y: r.start.y,
+            },
+            end: terminal_core::ScreenPoint {
+                x: r.end.x,
+                y: r.end.y,
+            },
+        }
+    }
+    ScrollbackOverlay {
+        cursor: Some((j.cursor_row, j.cursor_col.min(u32::from(u16::MAX)) as u16)),
+        selection: j.selection.as_ref().map(range),
+        matches: j
+            .matches
+            .iter()
+            .map(|m| (range(&m.range), m.current))
+            .collect(),
+        bar: j.bar,
     }
 }

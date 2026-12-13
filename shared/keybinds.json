@@ -335,6 +335,24 @@
       ]
     },
     {
+      "id": "pane.scrollback_mode",
+      "label": "Scrollback copy mode",
+      "group": "panes",
+      "keywords": "scrollback history copy vim mode select search",
+      "context": "pane",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "b", "os": "macos", "mods": { "meta": true, "shift": true, "ctrl": false, "alt": false } },
+            { "key": "b", "os": "other", "mods": { "ctrl": true, "shift": true, "meta": false, "alt": false } }
+          ],
+          "hint": { "mac": "⌘⇧B", "other": "Ctrl+Shift+B" }
+        }
+      ]
+    },
+    {
       "id": "settings.search",
       "label": "Search settings",
       "group": "settings",

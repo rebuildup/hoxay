@@ -966,10 +966,62 @@ mod tests {
             "pane.focus_direction",
             "pane.find",
             "pane.last",
+            "pane.scrollback_mode",
             "settings.search",
         ] {
             assert!(ids.contains(&expected), "missing {expected}");
         }
+    }
+
+    #[test]
+    fn scrollback_mode_chord_is_platform_gated() {
+        // ⌘⇧B on macOS, Ctrl+Shift+B elsewhere (issue #1265).
+        if is_mac() {
+            assert!(matches_action(
+                "pane.scrollback_mode",
+                "b",
+                mods(true, false, false, true),
+                "pane",
+                "electron"
+            ));
+            assert!(!matches_action(
+                "pane.scrollback_mode",
+                "b",
+                mods(false, true, false, true),
+                "pane",
+                "electron"
+            ));
+        } else {
+            assert!(matches_action(
+                "pane.scrollback_mode",
+                "b",
+                mods(false, true, false, true),
+                "pane",
+                "electron"
+            ));
+            assert!(!matches_action(
+                "pane.scrollback_mode",
+                "b",
+                mods(true, false, false, true),
+                "pane",
+                "electron"
+            ));
+        }
+        // Unmodified and alt-held presses never enter the mode.
+        assert!(!matches_action(
+            "pane.scrollback_mode",
+            "b",
+            mods(true, false, false, false),
+            "pane",
+            "electron"
+        ));
+        assert!(!matches_action(
+            "pane.scrollback_mode",
+            "b",
+            mods(true, false, true, true),
+            "pane",
+            "electron"
+        ));
     }
 
     #[test]

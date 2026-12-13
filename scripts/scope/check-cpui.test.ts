@@ -632,5 +632,30 @@ describe("CPUI freeze scope", () => {
         }
       }
     });
+
+    test("reinstalling an identical proposal is idempotent and preserves uses", () => {
+      // Regression for the union-state rebuild hazard (#1071 audit
+      // 2026-12-13): re-presenting a proposal whose records already
+      // exist must not duplicate `uses` bases or drop other
+      // candidates' entries — the resulting state is deep-equal.
+      const s = contract();
+      const b = batch([mkApproval(layoutHunk), mkApproval("@@\n+other\n")]);
+      const first = mergeInstallations(s, b, prov(headA));
+      expect(first.errors).toEqual([]);
+      const second = mergeInstallations(first.state, b, prov(headA));
+      expect(second.errors).toEqual([]);
+      expect(second.state.scopeApprovals).toEqual(first.state.scopeApprovals);
+      for (const rec of second.state.scopeApprovals) {
+        expect(rec.uses?.map((u) => u.head)).toEqual([headA]);
+      }
+      // A redundant proposal re-run after another candidate joined
+      // keeps both usage bases exactly once each.
+      const third = mergeInstallations(second.state, batch([mkApproval(layoutHunk)]), prov(headB));
+      const fourth = mergeInstallations(third.state, batch([mkApproval(layoutHunk)]), prov(headB));
+      expect(fourth.errors).toEqual([]);
+      const shared = fourth.state.scopeApprovals.find((a) => a.hunkSha256 === digest(layoutHunk))!;
+      expect(shared.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+      expect(fourth.state.scopeApprovals).toEqual(third.state.scopeApprovals);
+    });
   });
 });
