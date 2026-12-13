@@ -34,6 +34,11 @@
 //! herdr --session hox938live server &
 //! HERDR_UI_LIVE_SESSION=hox938live cargo test -p ui-cpui --test terminal_live
 //! ```
+//!
+//! For sustained repaint measurements, run the ignored
+//! `live_terminal_repaint_profile` test with the same isolated session
+//! admission and `--release -- --ignored`. Its report describes the
+//! offscreen driver and is separate from native-window measurements.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -43,7 +48,7 @@ use cpui::{Context, Key, KeyCode, Mods, Offscreen, Shortcut};
 use serde_json::{json, Value};
 use ui_cpui::product_app::ProductApp;
 use ui_cpui::story_app::cpui_theme;
-use ui_cpui::terminal_host::MountProbe;
+use ui_cpui::terminal_host::{MountProbe, TerminalHost};
 
 /* ------------------------------ env gate ------------------------------ */
 
@@ -92,13 +97,17 @@ fn live_env() -> Option<LiveEnv> {
 
 /* --------------------------- herdr CLI -------------------------------- */
 
-fn herdr_json(env: &LiveEnv, args: &[&str]) -> Value {
-    let out = Command::new("herdr")
+fn herdr_command(env: &LiveEnv, args: &[&str]) -> std::process::Output {
+    Command::new("herdr")
         .arg("--session")
         .arg(&env.session)
         .args(args)
         .output()
-        .expect("herdr CLI spawn failed");
+        .expect("herdr CLI spawn failed")
+}
+
+fn herdr_json(env: &LiveEnv, args: &[&str]) -> Value {
+    let out = herdr_command(env, args);
     let text = String::from_utf8_lossy(&out.stdout);
     let start = text.find('{').expect("herdr: no JSON in output");
     serde_json::from_str(&text[start..]).expect("herdr: JSON parse failed")
@@ -315,6 +324,135 @@ fn evidence_dir() -> PathBuf {
     }
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../docs/design/evidence/938-live")
+}
+
+/// Run the real product and PTY path without creating a native window.
+#[test]
+#[ignore = "requires an isolated herdr fixture and runs a sustained workload"]
+fn live_terminal_repaint_profile() {
+    let env = live_env().expect("set HERDR_UI_LIVE_SESSION to a running isolated fixture");
+    let created = herdr_json(
+        &env,
+        &["workspace", "create", "--label", "cpui-repaint-profile", "--no-focus"],
+    );
+    let workspace = created["result"]["workspace"]["workspace_id"].as_str().expect("workspace");
+    let root = created["result"]["root_pane"]["pane_id"].as_str().expect("root pane");
+    let mut panes = vec![root.to_owned()];
+    for direction in ["right", "down"] {
+        let split = herdr_json(&env, &["pane", "split", root, "--direction", direction]);
+        let pane = split
+            .pointer("/result/pane/pane_id")
+            .or_else(|| split.pointer("/result/pane_id"))
+            .and_then(Value::as_str)
+            .expect("split pane ID");
+        assert!(!panes.iter().any(|known| known == pane), "duplicate split pane");
+        panes.push(pane.to_owned());
+    }
+
+    let mut rig = Rig::new();
+    rig.app.router_mut().navigate(&ui_cpui::router::Router::workspace_hash("local", workspace));
+    let keys: Vec<_> = panes.iter().map(|pane| TerminalHost::pane_key("local", pane)).collect();
+    assert!(rig.pump_until(20, "all three panes to receive PTY data", |rig| {
+        keys.iter().all(|key| rig.probe(key).is_some_and(|p| !p.data_log.is_empty()))
+    }));
+
+    let idle = repaint_leg(&mut rig, Duration::from_secs(10));
+    // Bounded output in each pane: a numbered 80-byte record plus a line ending every 25 ms.
+    // The warm-up and sample window both fit inside the stream.
+    let command = if cfg!(windows) {
+        "1..800 | ForEach-Object { Write-Output (('HXPERF{0:D4}' -f $_).PadRight(80, 'x')); Start-Sleep -Milliseconds 25 }"
+    } else {
+        "i=1; while [ \"$i\" -le 800 ]; do printf 'HXPERF%04d%70s\\n' \"$i\" x; i=$((i+1)); sleep 0.025; done"
+    };
+    for pane in &panes {
+        let result = herdr_command(&env, &["pane", "run", pane, command]);
+        assert!(result.status.success(), "pane run: {}", String::from_utf8_lossy(&result.stderr));
+    }
+    assert!(rig.pump_until(5, "numbered output in each visible pane", |rig| {
+        keys.iter().all(|key| rig.probe(key).is_some_and(|p| p.visible_text.contains("HXPERF000")))
+    }));
+    let loaded = repaint_leg(&mut rig, Duration::from_secs(10));
+    let report = json!({
+        "schema": "hoxay/cpui-offscreen-repaint-v1",
+        "commit": git_sha(),
+        "platform": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+        "debug_assertions": cfg!(debug_assertions),
+        "viewport": { "width": WIN_W, "height": WIN_H, "scale": SCALE },
+        "pane_count": panes.len(),
+        "workload": { "record_bytes": 80, "sleep_ms": 25, "limit_per_pane": 800 },
+        "legs": { "idle": idle, "loaded": loaded },
+    });
+    let dir = evidence_dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("terminal-repaint-profile.json");
+    std::fs::write(&path, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+    eprintln!("repaint profile: {}", path.display());
+
+    let close = herdr_command(&env, &["workspace", "close", workspace]);
+    assert!(close.status.success(), "workspace close: {}", String::from_utf8_lossy(&close.stderr));
+    assert!(loaded["terminal_bytes"].as_u64().unwrap() > idle["terminal_bytes"].as_u64().unwrap());
+    assert!(loaded["frames_with_terminal_paint"].as_u64().unwrap() > 0);
+}
+
+fn repaint_leg(rig: &mut Rig, duration: Duration) -> Value {
+    use terminal_render::os_mem::{process_cpu_time_ms, process_rss_bytes};
+
+    let period = Duration::from_nanos(1_000_000_000u64.div_ceil(60));
+    let start = Instant::now();
+    let cpu_before = process_cpu_time_ms();
+    let bytes_before = rig.app.forensics().lock().unwrap().perf_snapshot().delivery_bytes_total;
+    let mut rss_peak = process_rss_bytes();
+    let mut next_resource_sample = start + Duration::from_secs(1);
+    let mut next_frame = start;
+    let mut frame_ms = Vec::new();
+    let mut terminal_frame_ms = Vec::new();
+    let mut missed_slots = 0;
+    while next_frame < start + duration {
+        std::thread::sleep(next_frame.saturating_duration_since(Instant::now()));
+        let paints = rig.paint_calls();
+        let frame_start = Instant::now();
+        rig.ctx.frame(&mut rig.off, &mut rig.app);
+        let ms = frame_start.elapsed().as_secs_f64() * 1000.0;
+        frame_ms.push(ms);
+        if rig.paint_calls() > paints {
+            terminal_frame_ms.push(ms);
+        }
+        let now = Instant::now();
+        if now >= next_resource_sample {
+            rss_peak = rss_peak.max(process_rss_bytes());
+            next_resource_sample += Duration::from_secs(1);
+        }
+        next_frame += period;
+        while next_frame < now && next_frame < start + duration {
+            next_frame += period;
+            missed_slots += 1;
+        }
+    }
+    let elapsed = start.elapsed();
+    let cpu_ms = process_cpu_time_ms().zip(cpu_before).map(|(end, start)| end - start);
+    let bytes_after = rig.app.forensics().lock().unwrap().perf_snapshot().delivery_bytes_total;
+    json!({
+        "elapsed_ms": elapsed.as_millis(),
+        "frames": frame_ms.len(),
+        "frames_with_terminal_paint": terminal_frame_ms.len(),
+        "missed_60hz_slots": missed_slots,
+        "frame_ms": repaint_percentiles(&mut frame_ms),
+        "terminal_frame_ms": repaint_percentiles(&mut terminal_frame_ms),
+        "cpu_ms": cpu_ms,
+        "cpu_percent_one_core": cpu_ms.map(|ms| ms as f64 / elapsed.as_secs_f64() / 10.0),
+        "sampled_rss_peak_bytes": rss_peak,
+        "terminal_bytes": bytes_after - bytes_before,
+    })
+}
+
+fn repaint_percentiles(samples: &mut [f64]) -> Value {
+    if samples.is_empty() {
+        return Value::Null;
+    }
+    samples.sort_by(f64::total_cmp);
+    let percentile = |percent: usize| samples[(samples.len() * percent).div_ceil(100) - 1];
+    json!({ "p50": percentile(50), "p95": percentile(95), "p99": percentile(99) })
 }
 
 /* -------------------------------- test --------------------------------- */
@@ -1255,7 +1393,7 @@ fn live_terminal_foundation_acceptance() {
 
 fn git_sha() -> String {
     std::process::Command::new("git")
-        .args(["rev-parse", "--short", "HEAD"])
+        .args(["rev-parse", "HEAD"])
         .output()
         .ok()
         .and_then(|o| String::from_utf8(o.stdout).ok())
