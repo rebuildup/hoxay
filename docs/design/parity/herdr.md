@@ -92,7 +92,7 @@ method の判定をここで確定する。判定は「hoxay が herdr を日常
 | `client.window_title.set` / `client.window_title.clear` | ⏸ | TUI が端末の window title を設定する。hoxay はネイティブ window chrome を持つため対応物を持たない |
 | `client_shell.surface.set` | ❌ | client-shell (TUI) の pane surface 概念。GUI に対応物なし (`popup.close` と同旨) |
 | `workspace.list` / `workspace.get` / `tab.list` / `tab.get` / `pane.list` / `pane.get` / `pane.current` | ⏸ | 個別取得 API。hoxay は `session.snapshot` で一括取得する (snapshot が正本) |
-| `pane.copy_motion` / `pane.copy_search` | ⏸ | TUI の copy mode (scrollback 内検索・yank)。GUI は Ghostty engine の検索 (Cmd+F / Ctrl+Shift+F) と DOM selection で代替 (terminal-io.md §7) |
+| `pane.copy_motion` / `pane.copy_search` | ✅ | #1265: copy mode を全レグに実装 (PR #1349, release `c470cb1f`)。共通モデル `terminal-surface::scrollback_mode` + TS `scrollbackMode.ts`、エンジンは tracked grid refs で行同一性を保持。進入 chord は `pane.scrollback_mode` registry binding。herdr 契約の modal ルーティング・検索・yank fallback を differential harness で TS/Rust byte-identical に検証 (spec: `docs/design/terminal-copy-mode.md`)。native leg の実機 smoke は未実施 |
 | `pane.report_agent` / `pane.report_agent_session` / `pane.report_metadata` / `pane.clear_agent_authority` / `pane.release_agent` | ❌ | herdr 内部のエージェント権限・報告。クライアントが呼べるインターフェースではない (上表の `agent.report_*` と同旨)。**2026-11-29 追記 (#640 実測)**: agent 状態を自前合成したい harness が `pane.report_agent` を直接叩くと、サーバは `ok` を返すのに agent として現れず、さらに session なしの報告は既存の agent を消す。agent を作るなら `herdr agent start` (実プロセス) を使う |
 | `events.wait` | ⏸ | 1 回待ちのイベント取得。hoxay は `events.subscribe` の stream を使う |
 | `pane.send_input` | ✅ | bracketed paste / 生入力の配送経路 (#434/#478)。bridge whitelist に包含済み |
@@ -118,7 +118,7 @@ herdr TUI (`src/client/shell/`) が提供する操作・情報と、hoxay での
 | コンテキストメニュー | pane/tab/workspace の右クリック操作 | 既存 context menu を拡張 (move/swap/rename 等) | 🔶 #111/#113 |
 | 通知 toast (`notifications.rs`) | herdr イベントの toast (位置・遅延・delivery は config) | アプリ内 toast。#428 で T3 `toast.tsx` primitive (Base UI Toast) を port し、位置は Settings → General → Notifications で四隅+辺中央から選択・永続化 (既定 top-right)。内容は snapshot diff 由来の構造化データのみ (status icon、agent/work title、workspace、machine、cache 済み branch、時刻)。blocked/done の attention 通知 | ✅ #113/#428 |
 | リンク hover/click (`link_hover.rs`) | pane 内リンクの検出・open | surface の link detection + `pane.link.*` (#113) | 🔶 #113 |
-| コピーモード | scrollback 内検索・選択・yank | GUI は DOM selection + terminal scrollback で代替。検索は #113 で検討 | ⏸ |
+| コピーモード | scrollback 内検索・選択・yank | #1265 で実装済み (上記 `pane.copy_motion`/`pane.copy_search` 行参照)。vim 式キー面・検索プロンプト・選択コピーを herdr 契約どおり再現 | ✅ #1265 |
 | ワークツリービュー (`worktrees.rs`) | repo の worktree 一覧・open・remove overlay | `WorktreesSurface` (header overflow / palette)。一覧は `worktree.list`、open/create/remove は対応 RPC。branch/path は #109 の `worktree.list` cache が sidebar/header に表示 | ✅ #114 |
 | カスタムコマンド (`custom_commands.rs`) | ユーザー定義コマンドの実行 | `command.invoke` をパレットへ (#113) | 🔶 #113 |
 | 設定 overlay / global menu | TUI 設定画面 | hoxay Settings (T3 構造) で代替。herdr config 自体は編集しない | ✅ 代替済み |

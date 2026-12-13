@@ -113,7 +113,7 @@
   "copy_mode_keymap": {
     "source": "herdr 0.9.5 src/client/shell/copy_mode.rs:104-263; command-char filter src/copy_mode.rs:43-58 (SHIFT-only modifiers, shifted-codepoint resolution)",
     "scope": "vim-style scrollback browse/search/select over ONE pane's scrollback; motions are server-side via pane.copy_motion, search via pane.copy_search RPCs (src/api/schema.rs:176-179)",
-    "hoxay_status": "MISSING — no pane.copy_motion/pane.copy_search callers in either leg; no keyboard selection path. Mouse drag selection + copy-on-select exists. Filed as issue #1265.",
+    "hoxay_status": "IMPLEMENTED (issue #1265, PR #1349 merged release c470cb1f) — copy mode exists on all three legs via shared model terminal-surface::scrollback_mode + TS scrollbackMode.ts; entry chord is the pane.scrollback_mode registry binding. Motions/search run against the local Ghostty grid (tracked grid refs for row identity) rather than herdr pane.copy_motion/pane.copy_search RPCs — an editor-local approximation recorded in docs/design/terminal-copy-mode.md. Modal routing, search prompt, yank fallback and single-owner handoff match the herdr contract; TS/Rust outputs are differential-harness byte-identical. Native leg live smoke NOT_RUN.",
     "sub_states": {
       "browse": "default copy-mode state; cursor motions below",
       "search_prompt": "opened by / or ?; TextEditor-like query (search_prompt.query.handle_key); Esc closes prompt, Enter submits -> request_copy_search; prefix key is swallowed into this sub-state (input.rs:724-732)"
