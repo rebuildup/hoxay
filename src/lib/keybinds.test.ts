@@ -518,6 +518,68 @@ describe("user keybind overrides (#1279)", () => {
     ]);
   });
 
+  /*
+   * #1279 acceptance counterexample — a `bind` on a leg-partial
+   * action must not delete the victim's trigger on legs the target
+   * cannot reach. `app.right_panel` exists only on herdr-ui; stealing
+   * ⌘K/Ctrl+K from all-leg `app.palette` is arbitrated per leg by
+   * dispatch precedence, not by a global structural strip.
+   */
+  test("leg-partial steal keeps the victim's chord on unreachable legs", () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "app.right_panel",
+            op: "bind",
+            trigger: { key: "k", mods: { ctrlOrMeta: true } },
+          },
+        ],
+      }),
+    );
+    const bare = { meta: false, ctrl: false, alt: false, shift: false };
+    // herdr-ui: the user binding wins the chord for right_panel.
+    for (const [os, m] of [
+      ["macos", { ...bare, meta: true }],
+      ["other", { ...bare, ctrl: true }],
+    ] as const) {
+      expect(matchKeybindStroke("k", m, "global", "herdr-ui", os)?.action.id).toBe(
+        "app.right_panel",
+      );
+    }
+    // electron / ui-cpui: palette keeps dispatch AND display.
+    for (const leg of ["electron", "ui-cpui"] as const) {
+      for (const [os, m] of [
+        ["macos", { ...bare, meta: true }],
+        ["other", { ...bare, ctrl: true }],
+      ] as const) {
+        expect(matchKeybindStroke("k", m, "global", leg, os)?.action.id).toBe(
+          "app.palette",
+        );
+      }
+      const palette = keybindActions(leg).find((a) => a.id === "app.palette");
+      const binding = palette?.bindings.find((b) => b.status === "active");
+      expect(keybindChord(palette!, binding!, leg, "macos")).toBe("⌘K");
+      expect(keybindChord(palette!, binding!, leg, "other")).toBe("Ctrl+K");
+      expect(helpRows(leg).some((r) => r.id === "app.right_panel")).toBe(false);
+    }
+    // herdr-ui display: right_panel advertises the chord; palette's
+    // stolen chord resolves to right_panel and is not shown.
+    const rp = keybindActions("herdr-ui").find((a) => a.id === "app.right_panel");
+    const rpBinding = rp?.bindings.find((b) => b.origin === "user");
+    expect(keybindChord(rp!, rpBinding!, "herdr-ui", "macos")).toBe("⌘K");
+    expect(keybindChord(rp!, rpBinding!, "herdr-ui", "other")).toBe("Ctrl+K");
+    const paletteHu = keybindActions("herdr-ui").find((a) => a.id === "app.palette");
+    const paletteHuBinding = paletteHu?.bindings.find((b) => b.status === "active");
+    expect(paletteHuBinding?.triggers.some((t) => t.key === "k")).toBe(true);
+    expect(keybindChord(paletteHu!, paletteHuBinding!, "herdr-ui", "macos")).toBe("");
+    expect(keybindChord(paletteHu!, paletteHuBinding!, "herdr-ui", "other")).toBe("");
+    const rows = helpRows("herdr-ui");
+    expect(rows.some((r) => r.id === "app.right_panel")).toBe(true);
+    expect(rows.find((r) => r.id === "app.palette")?.chord ?? "").not.toContain("K");
+  });
+
   test("merged keyArgs maps are deep copies — reapply and reset stay pure", () => {
     const defaults = keybindActions("electron");
     const snapshot = JSON.stringify(defaults);

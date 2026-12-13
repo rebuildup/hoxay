@@ -356,15 +356,20 @@ function stripTriggerArg(
 }
 
 /**
- * Whether `a` can dispatch the same keystroke as `target` — steal
- * scope for `bind` (#1360 review): only actions sharing the target's
- * dispatch context AND at least one leg can collide; an app/global
- * chord must not strip an independent settings-context binding, and
- * a leg-disjoint action keeps its chord on its own leg.
+ * Whether `a`'s matching trigger may be stripped outright for `bind`
+ * (#1360/#1279): same dispatch context AND every leg `a` serves is
+ * also served by the target — wherever `a` could fire the chord the
+ * target's user binding wins by precedence, so removal loses
+ * nothing. A leg-partial overlap keeps the victim's trigger: the
+ * per-leg resolver arbitrates the shared legs (the user binding
+ * beats the default there) while the victim's own legs retain the
+ * chord — an herdr-ui-only bind must not delete an all-leg action's
+ * trigger on electron/ui-cpui.
  */
-function stealScope(target: KeybindAction) {
+function stealStrips(target: KeybindAction) {
   return (a: KeybindAction): boolean =>
-    a.context === target.context && a.legs.some((l) => target.legs.includes(l));
+    a.context === target.context &&
+    a.legs.every((l) => target.legs.includes(l));
 }
 
 /**
@@ -465,13 +470,15 @@ export function applyKeybindOverrides(
           .find((k) => k.toLowerCase() === argKey) ?? o.trigger.key;
       argBind = { key: canonicalKey, arg: [...args][0]! };
     }
-    // bind: the chord is claimed exclusively inside the steal scope —
-    // strip it from every in-scope action (defaults and earlier user
-    // binds alike), then prepend a fresh binding so the override wins
-    // within the action's own order.
-    const scoped = stealScope(target);
+    // bind: the chord is claimed exclusively where the steal is
+    // total — strip it from every fully-covered in-scope action
+    // (defaults and earlier user binds alike), then prepend a fresh
+    // binding so the override wins within the action's own order.
+    // Leg-partial victims keep their trigger; per-leg dispatch
+    // precedence resolves the shared legs (#1279).
+    const strips = stealStrips(target);
     for (const a of out) {
-      if (!scoped(a)) continue;
+      if (!strips(a)) continue;
       for (const binding of a.bindings) {
         binding.triggers = binding.triggers.flatMap((t) => {
           if (triggerKey(t) === tk) return [];

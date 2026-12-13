@@ -888,13 +888,20 @@ fn strip_trigger_arg(trigger: &Trigger, key_lower: &str, shell: &str) -> Option<
     }
 }
 
-/// Whether `a` can dispatch the same keystroke as `target` — steal
-/// scope for `bind` (#1360 review): only actions sharing the target's
-/// dispatch context AND at least one leg can collide. Mirrors
-/// `stealScope` in `keybinds.ts`.
-fn in_steal_scope(target: &Action, a: &Action) -> bool {
+/// Whether `a`'s matching trigger may be stripped outright for
+/// `bind` (#1360/#1279): same dispatch context AND every leg `a`
+/// serves is also served by the target — wherever `a` could fire the
+/// chord the target's user binding wins by precedence, so removal
+/// loses nothing. A leg-partial overlap keeps the victim's trigger:
+/// the per-leg resolver arbitrates the shared legs (the user binding
+/// beats the default there) while the victim's own legs retain the
+/// chord. Mirrors `stealStrips` in `keybinds.ts`.
+fn steal_strips(target: &Action, a: &Action) -> bool {
     a.context == target.context
-        && a.legs.iter().any(|l| target.legs.iter().any(|t| t == l))
+        && a
+            .legs
+            .iter()
+            .all(|l| target.legs.iter().any(|t| t == l))
 }
 
 /// Apply override ops to a copy of `base`. Bindings left
@@ -995,16 +1002,18 @@ pub fn merge_overrides(base: &RegistryFile, ops: &[OverrideOp]) -> (RegistryFile
                 .unwrap_or_else(|| o.trigger.key.clone());
             arg_bind = Some((canonical, args.iter().next().unwrap().clone()));
         }
-        // bind: the chord is claimed exclusively inside the steal
-        // scope — strip it from every in-scope action (defaults and
-        // earlier user binds alike), then prepend a fresh binding so
-        // the override wins within the action's own order.
+        // bind: the chord is claimed exclusively where the steal is
+        // total — strip it from every fully-covered in-scope action
+        // (defaults and earlier user binds alike), then prepend a
+        // fresh binding so the override wins within the action's own
+        // order. Leg-partial victims keep their trigger; per-leg
+        // dispatch precedence resolves the shared legs (#1279).
         for ai in 0..out.actions.len() {
-            let scoped = {
+            let strips = {
                 let target = &out.actions[idx];
-                in_steal_scope(target, &out.actions[ai])
+                steal_strips(target, &out.actions[ai])
             };
-            if !scoped {
+            if !strips {
                 continue;
             }
             let action = &mut out.actions[ai];
@@ -1893,6 +1902,90 @@ mod tests {
             Some("right")
         );
         assert_eq!(format!("{:?}", base.actions), before);
+    }
+
+    /*
+     * #1279 acceptance counterexample — mirrors the TS test in
+     * src/lib/keybinds.test.ts: a `bind` on a leg-partial action must
+     * not delete the victim's trigger on legs the target cannot
+     * reach. `app.right_panel` exists only on herdr-ui; stealing
+     * ⌘K/Ctrl+K from all-leg `app.palette` is arbitrated per leg by
+     * dispatch precedence, not by a global structural strip.
+     */
+    #[test]
+    fn leg_partial_steal_keeps_victim_chord_on_unreachable_legs() {
+        let (ops, warnings) = parse_overrides(
+            r#"{"version":1,"bindings":[
+                {"action":"app.right_panel","op":"bind","trigger":{"key":"k","mods":{"ctrlOrMeta":true}}}
+            ]}"#,
+        );
+        assert!(warnings.is_empty());
+        let (merged, _) = merge_overrides(&default_registry(), &ops);
+        let bare = KeyMods::default();
+        for os in ["macos", "other"] {
+            let chord_mods = if os == "macos" {
+                KeyMods { meta: true, ..bare }
+            } else {
+                KeyMods { ctrl: true, ..bare }
+            };
+            // herdr-ui: the user binding wins the chord.
+            assert_eq!(
+                match_keybind_os(&merged, "k", chord_mods, "global", "herdr-ui", os)
+                    .map(|m| m.action_id)
+                    .as_deref(),
+                Some("app.right_panel"),
+                "herdr-ui {os}"
+            );
+            // electron / ui-cpui: palette keeps dispatch.
+            for leg in ["electron", "ui-cpui"] {
+                assert_eq!(
+                    match_keybind_os(&merged, "k", chord_mods, "global", leg, os)
+                        .map(|m| m.action_id)
+                        .as_deref(),
+                    Some("app.palette"),
+                    "{leg} {os}"
+                );
+            }
+        }
+        // Display follows dispatch per leg.
+        assert_eq!(
+            action_hint_os(&merged, "app.palette", "electron", "macos").as_deref(),
+            Some("⌘K")
+        );
+        assert_eq!(
+            action_hint_os(&merged, "app.palette", "ui-cpui", "other").as_deref(),
+            Some("Ctrl+K")
+        );
+        assert_eq!(
+            action_hint_os(&merged, "app.palette", "herdr-ui", "macos"),
+            None
+        );
+        assert_eq!(
+            action_hint_os(&merged, "app.right_panel", "herdr-ui", "macos").as_deref(),
+            Some("⌘K")
+        );
+        assert_eq!(
+            action_hint_os(&merged, "app.right_panel", "electron", "macos"),
+            None
+        );
+        // The victim binding keeps its trigger — the steal is resolved
+        // by per-leg precedence, not a global strip.
+        let palette = merged
+            .actions
+            .iter()
+            .find(|a| a.id == "app.palette")
+            .unwrap();
+        assert!(palette
+            .bindings
+            .iter()
+            .any(|b| b.triggers.iter().any(|t| t.key.as_deref() == Some("k"))));
+        // Help rows mirror the same per-leg projection.
+        let herdr_rows = help_rows_with(&merged, "herdr-ui", "");
+        assert!(herdr_rows.iter().any(|r| r.id == "app.right_panel"));
+        assert!(!herdr_rows.iter().any(|r| r.id == "app.palette"));
+        let electron_rows = help_rows_with(&merged, "electron", "");
+        assert!(electron_rows.iter().any(|r| r.id == "app.palette"));
+        assert!(!electron_rows.iter().any(|r| r.id == "app.right_panel"));
     }
 
     // ---- profile config dir (#1279) -------------------------------
