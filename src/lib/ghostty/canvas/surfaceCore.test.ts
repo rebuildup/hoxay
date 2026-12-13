@@ -332,3 +332,132 @@ describe("surface core: commit settle on release during scroll flush (issue #639
     session.dispose();
   });
 });
+
+/* ---------------- issue #1255: keyboard scroll / selection chords ------- */
+
+import type { KeyInput } from "./surfaceCore.ts";
+
+function key(code: string, k: string, mods: Partial<Pick<KeyInput, "shiftKey" | "ctrlKey" | "metaKey">> = {}): KeyInput {
+  return {
+    code,
+    key: k,
+    keyCode: 0,
+    repeat: false,
+    shiftKey: mods.shiftKey ?? false,
+    ctrlKey: mods.ctrlKey ?? false,
+    altKey: false,
+    metaKey: mods.metaKey ?? false,
+    isComposing: false,
+  };
+}
+
+function viewportRequests(effects: SurfaceEffect[]): number[] {
+  return effects.flatMap((e) => (e.type === "scroll_viewport_request" ? [e.rows] : []));
+}
+
+function prevented(effects: SurfaceEffect[]): boolean {
+  return effects.some((e) => e.type === "prevent_default");
+}
+
+describe("surface core: keyboard scroll/selection chords (issue #1255)", () => {
+  it("non-mac Shift+Page/Home/End request host viewport scrolls", async () => {
+    const { core, session } = await makeCore();
+    const up = core.keyDown(key("PageUp", "PageUp", { shiftKey: true }));
+    expect(prevented(up.effects)).toBe(true);
+    // one viewport (6 rows) clamped to the 4 kept scrollback rows
+    expect(viewportRequests(up.effects)).toEqual([4]);
+    // the host moves the viewport and reports back; PageDown targets 0
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    const down = core.keyDown(key("PageDown", "PageDown", { shiftKey: true }));
+    expect(viewportRequests(down.effects)).toEqual([0]);
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    const home = core.keyDown(key("Home", "Home", { shiftKey: true }));
+    expect(viewportRequests(home.effects)).toEqual([4]);
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    const end = core.keyDown(key("End", "End", { shiftKey: true }));
+    expect(viewportRequests(end.effects)).toEqual([0]);
+    session.dispose();
+  });
+
+  it("non-mac Ctrl+Shift+A selects all kept history", async () => {
+    const { core, session } = await makeCore();
+    const r = core.keyDown(key("KeyA", "a", { shiftKey: true, ctrlKey: true }));
+    expect(prevented(r.effects)).toBe(true);
+    expect(changes(r.effects)).toEqual(["l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"]);
+    session.dispose();
+  });
+
+  it("mac super chords scroll and select; unbound super keys stay platform shortcuts", async () => {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+    });
+    core.write("l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    core.measure({ hostWidth: 200, hostHeight: 120, advance: 10, probeLineHeight: 20, dpr: 1 });
+
+    const page = core.keyDown(key("PageUp", "PageUp", { metaKey: true }));
+    expect(prevented(page.effects)).toBe(true);
+    expect(viewportRequests(page.effects)).toEqual([4]);
+    const home = core.keyDown(key("Home", "Home", { metaKey: true }));
+    expect(viewportRequests(home.effects)).toEqual([4]);
+
+    core.keyDown(key("KeyA", "a", { metaKey: true }));
+    const j = core.keyDown(key("KeyJ", "j", { metaKey: true }));
+    expect(prevented(j.effects)).toBe(true);
+
+    // Cmd+Shift+J (write_screen_file) is not in the implemented subset —
+    // it must not be consumed as a pane op
+    const unbound = core.keyDown(key("KeyJ", "j", { metaKey: true, shiftKey: true }));
+    expect(unbound.effects).toEqual([]);
+    session.dispose();
+  });
+
+  it("shift+arrow adjusts the selection head, anchor stays", async () => {
+    const { core, session } = await makeCore();
+    core.selectAll();
+    const adj = core.keyDown(key("ArrowLeft", "ArrowLeft", { shiftKey: true }));
+    expect(prevented(adj.effects)).toBe(true);
+    const range = adj.effects.find(
+      (e): e is Extract<SurfaceEffect, { type: "render_set_selection" }> =>
+        e.type === "render_set_selection",
+    )?.range;
+    expect(range?.end).toEqual({ x: 18, y: 9 });
+    expect(range?.start).toEqual({ x: 0, y: 0 });
+    session.dispose();
+  });
+
+  it("selection-gated chords fall through to the pane without a selection", async () => {
+    const { core, session } = await makeCore();
+    const r = core.keyDown(key("ArrowLeft", "ArrowLeft", { shiftKey: true }));
+    expect(r.effects.some((e) => e.type === "input")).toBe(true);
+    session.dispose();
+  });
+
+  it("read_only gates scroll chords but not selection", async () => {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      readOnly: true,
+    });
+    core.write("l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    core.measure({ hostWidth: 200, hostHeight: 120, advance: 10, probeLineHeight: 20, dpr: 1 });
+    const scroll = core.keyDown(key("PageUp", "PageUp", { shiftKey: true }));
+    expect(viewportRequests(scroll.effects)).toEqual([]);
+    const all = core.selectAll();
+    expect(changes(all.effects)).toEqual(["l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"]);
+    session.dispose();
+  });
+});
