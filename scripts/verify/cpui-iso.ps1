@@ -18,6 +18,7 @@ public static class Iso {
   const uint DESKTOP_ALL_ACCESS = 0x000F01FF;
   const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
   const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
+  const uint CREATE_NO_WINDOW = 0x08000000;
   const int PROC_THREAD_ATTRIBUTE_JOB_LIST = 0x0002000D;
   const uint STARTF_USESHOWWINDOW = 0x00000001;
   const uint STARTF_USESTDHANDLES = 0x00000100;
@@ -183,15 +184,20 @@ public static class Iso {
   public class LaunchResult { public int Pid; public IntPtr Process; public IntPtr Thread; public string Error; }
 
   public static LaunchResult LaunchOnDesktop(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath) {
-    return LaunchOnDesktop(exe, deskName, env, stdoutPath, stderrPath, IntPtr.Zero);
+    return LaunchProcess(exe, deskName, env, stdoutPath, stderrPath, IntPtr.Zero, 0);
   }
 
   public static LaunchResult LaunchOnDesktopInJob(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job) {
     if (job == IntPtr.Zero) throw new ArgumentException("A job is required.", "job");
-    return LaunchOnDesktop(exe, deskName, env, stdoutPath, stderrPath, job);
+    return LaunchProcess(exe, deskName, env, stdoutPath, stderrPath, job, 0);
   }
 
-  static LaunchResult LaunchOnDesktop(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job) {
+  public static LaunchResult LaunchConsoleInJob(string exe, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job) {
+    if (job == IntPtr.Zero) throw new ArgumentException("A job is required.", "job");
+    return LaunchProcess(exe, null, env, stdoutPath, stderrPath, job, CREATE_NO_WINDOW);
+  }
+
+  static LaunchResult LaunchProcess(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job, uint flags) {
     var r = new LaunchResult();
     IntPtr deskStr = IntPtr.Zero, envBlock = IntPtr.Zero, nulH = IntPtr.Zero, outH = IntPtr.Zero, errH = IntPtr.Zero;
     try {
@@ -199,7 +205,7 @@ public static class Iso {
       nulH = OpenDevice("NUL", GENERIC_READ | GENERIC_WRITE);
       outH = OpenLogFile(stdoutPath);
       errH = OpenLogFile(stderrPath);
-      deskStr = Marshal.StringToHGlobalUni("winsta0\\" + deskName);
+      if (deskName != null) deskStr = Marshal.StringToHGlobalUni("winsta0\\" + deskName);
       var si = new STARTUPINFO();
       si.cb = Marshal.SizeOf<STARTUPINFO>();
       si.lpDesktop = deskStr;
@@ -209,7 +215,7 @@ public static class Iso {
       PROCESS_INFORMATION pi;
       string cmd = "\"" + exe + "\"";
       if (job != IntPtr.Zero) {
-        pi = CreateProcessInJob(exe, cmd, envBlock, si, job);
+        pi = CreateProcessInJob(exe, cmd, envBlock, si, job, flags);
       } else {
         bool ok = CreateProcessW(exe, cmd, IntPtr.Zero, IntPtr.Zero, true,
           CREATE_UNICODE_ENVIRONMENT, envBlock, null, ref si, out pi);
@@ -226,7 +232,7 @@ public static class Iso {
   }
 
   // The job list is applied before the first thread executes.
-  static PROCESS_INFORMATION CreateProcessInJob(string exe, string cmd, IntPtr envBlock, STARTUPINFO startup, IntPtr job) {
+  static PROCESS_INFORMATION CreateProcessInJob(string exe, string cmd, IntPtr envBlock, STARTUPINFO startup, IntPtr job, uint flags) {
     IntPtr size = IntPtr.Zero;
     InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
     if (size == IntPtr.Zero) throw new Exception("InitializeProcThreadAttributeList size unavailable");
@@ -246,7 +252,7 @@ public static class Iso {
       var extended = new STARTUPINFOEX { StartupInfo = startup, AttributeList = list };
       PROCESS_INFORMATION process;
       if (!CreateProcessWithJob(exe, new StringBuilder(cmd), IntPtr.Zero, IntPtr.Zero, true,
-          CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT, envBlock, null, ref extended, out process)) {
+          CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT | flags, envBlock, null, ref extended, out process)) {
         throw new Exception("CreateProcessW with job list err " + Marshal.GetLastWin32Error());
       }
       return process;

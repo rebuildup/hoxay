@@ -10,12 +10,27 @@ on:
     paths:
       - "crates/**"
       - "scripts/ghostty-vt/**"
+      - "scripts/verify/cpui-iso.ps1"
+      - "scripts/visual/job.test.ps1"
+      - "scripts/visual/capture-observation*.ps1"
       - ".github/workflows/windows-native.yml"
   push:
     branches: ["744"]
   workflow_dispatch:
 
 jobs:
+  isolated-job-contract:
+    runs-on: windows-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate capture metadata offline
+        shell: powershell
+        run: ./scripts/visual/capture-observation.test.ps1
+      - name: Exercise Job Object containment without a desktop or input
+        shell: powershell
+        run: ./scripts/visual/job.test.ps1
+
   build:
     runs-on: windows-latest
     steps:
