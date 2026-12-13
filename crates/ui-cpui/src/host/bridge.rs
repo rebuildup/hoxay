@@ -997,24 +997,24 @@ impl BridgeHost {
                 let Some(snap_v) = v.get("snapshot") else {
                     return false;
                 };
-                // `detail: "summary"` marks a demand-driven idle session
-                // (issue #585): record it so the view never subscribes
-                // terminals for a machine that delivers no terminal
-                // stream. Full-detail frames clear the mark.
-                if v.get("detail").and_then(Value::as_str) == Some("summary") {
-                    self.summary_machines.insert(machine.clone());
-                } else {
-                    // A `ready` frame means a (re)started session — the
-                    // TS `connected` flip that re-runs PaneTerminal's
-                    // subscribe effect. A summary→full upgrade revives
-                    // `machine_idle` closes the same way (issue #644).
-                    let detail_upgrade = self.summary_machines.remove(&machine);
-                    if ty == "ready" || detail_upgrade {
-                        self.closed_panes.remove(&machine);
-                    }
-                }
                 match protocol_codec::parse_session_snapshot(snap_v) {
                     Ok(snap) => {
+                        // `detail: "summary"` marks a demand-driven idle session
+                        // (issue #585): record it so the view never subscribes
+                        // terminals for a machine that delivers no terminal
+                        // stream. Full-detail frames clear the mark.
+                        if v.get("detail").and_then(Value::as_str) == Some("summary") {
+                            self.summary_machines.insert(machine.clone());
+                        } else {
+                            // A `ready` frame means a (re)started session — the
+                            // TS `connected` flip that re-runs PaneTerminal's
+                            // subscribe effect. A summary→full upgrade revives
+                            // `machine_idle` closes the same way (issue #644).
+                            let detail_upgrade = self.summary_machines.remove(&machine);
+                            if ty == "ready" || detail_upgrade {
+                                self.closed_panes.remove(&machine);
+                            }
+                        }
                         // Issue #1129: the Electron `send()` hook reports
                         // every local ready/snapshot as bridge-status
                         // `ok` with pane/workspace counts.

@@ -567,6 +567,7 @@ pub(crate) struct PaneMenu {
 /// and [`Self::paint`] from `App::paint`.
 pub struct TerminalHost {
     mounts: HashMap<String, Mounted>,
+    last_pruned_snapshot_seq: u64,
     /// pane key → custom tag for this frame's elements.
     tags: HashMap<u32, String>,
     next_tag: u32,
@@ -722,6 +723,7 @@ impl TerminalHost {
         let (ghostty_palette_tx, ghostty_palette_rx) = mpsc::channel();
         Self {
             mounts: HashMap::new(),
+            last_pruned_snapshot_seq: 0,
             tags: HashMap::new(),
             next_tag: 1,
             seen: HashSet::new(),
@@ -1417,6 +1419,11 @@ impl TerminalHost {
             }
         }
         self.seen.clear();
+        let snapshot_seq = bridge.snapshot_seq();
+        if snapshot_seq != self.last_pruned_snapshot_seq {
+            self.last_pruned_snapshot_seq = snapshot_seq;
+            self.prune_removed_panes(bridge);
+        }
 
         // A mount that left the visible set this frame (tab/workspace
         // switch, pane close, route change) keeps no pointer state:
@@ -1993,6 +2000,59 @@ impl TerminalHost {
         })
     }
 
+    /// Hidden panes keep their surface for a tab switch or reconnect. An
+    /// explicit full snapshot can prove that a pane was removed upstream.
+    fn prune_removed_panes(&mut self, bridge: &BridgeHost) {
+        let authoritative: HashMap<_, _> = bridge
+            .snapshots
+            .iter()
+            .filter_map(|(machine, snapshot)| {
+                if bridge.is_summary(machine) {
+                    return None;
+                }
+                let panes = snapshot
+                    .panes
+                    .as_ref()?
+                    .iter()
+                    .map(|pane| pane.pane_id.as_deref())
+                    .collect::<Option<HashSet<_>>>()?;
+                Some((machine.as_str(), panes))
+            })
+            .collect();
+        let removed: Vec<_> = self
+            .mounts
+            .iter()
+            .filter_map(|(key, mount)| {
+                let panes = authoritative.get(mount.machine.as_str())?;
+                (!panes.contains(mount.pane_id.as_str())).then(|| key.clone())
+            })
+            .collect();
+        for key in &removed {
+            let mut mount = self.mounts.remove(key).expect("discovered mount");
+            if mount.attach.is_subscribed() {
+                mount.attach.unsubscribe();
+                if let Some(forensics) = &self.forensics {
+                    forensics.lock().unwrap().note_detach();
+                }
+            }
+            self.tags.remove(&mount.tag);
+            if self.focused.as_deref() == Some(key.as_str()) {
+                self.focused = None;
+            }
+            if self
+                .ctx_menu
+                .as_ref()
+                .is_some_and(|menu| menu.machine == mount.machine && menu.pane == mount.pane_id)
+            {
+                self.ctx_menu = None;
+            }
+        }
+        if !removed.is_empty() {
+            self.link_resolve_pending
+                .retain(|_, (key, _, _)| self.mounts.contains_key(key));
+        }
+    }
+
     /// Pane keys this host currently tracks (mounted or awaiting first
     /// paint) — live-evidence runs (#938) use it to find the mount
     /// before probing.
@@ -2404,6 +2464,37 @@ mod tests {
         assert_eq!(spec.position, "center");
         assert_eq!(spec.fit, "contain");
         assert!(!spec.repeat);
+    }
+
+    #[test]
+    fn prunes_closed_panes_but_preserves_hidden_or_unconfirmed_panes() {
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let mut host = TerminalHost::new(cpui::FontSet::default());
+        for (machine, pane) in [("local", "closed"), ("local", "hidden"), ("remote", "pending")] {
+            host.ensure(&bridge, machine, pane);
+        }
+        let closed = key("local", "closed");
+        let closed_tag = host.mounts[&closed].tag;
+        host.focused = Some(closed.clone());
+        bridge.snapshots.insert("local".into(), protocol_codec::SessionSnapshot {
+            panes: Some(vec![protocol_codec::PaneInfo {
+                pane_id: Some("hidden".into()),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        });
+        bridge.snapshots.insert("remote".into(), protocol_codec::SessionSnapshot {
+            panes: Some(vec![protocol_codec::PaneInfo::default()]),
+            ..Default::default()
+        });
+
+        host.prune_removed_panes(&bridge);
+
+        assert!(!host.mounts.contains_key(&closed));
+        assert!(!host.tags.contains_key(&closed_tag));
+        assert!(host.focused.is_none());
+        assert!(host.mounts.contains_key(&key("local", "hidden")));
+        assert!(host.mounts.contains_key(&key("remote", "pending")));
     }
 
     /// Issue #1265: the single-owner handoff — `exit_scrollback_except`
