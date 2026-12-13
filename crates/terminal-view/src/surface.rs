@@ -507,6 +507,21 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         self.core.viewport_cell_at_client_point(client_x, client_y, rect)
     }
 
+    /// The OSC 8 hyperlink URI under a visible-viewport cell — the
+    /// local engine's own refs; `pane.link.resolve` excludes OSC 8 by
+    /// design (issue #1374). Returns the core's JSON value (string or
+    /// null).
+    pub fn hyperlink_uri_at_viewport(
+        &mut self,
+        col: i64,
+        row: i64,
+    ) -> Result<serde_json::Value, String> {
+        let r = self.core.hyperlink_uri_at_viewport(col, row);
+        let value = r.value.clone();
+        self.apply(r)?;
+        Ok(value)
+    }
+
     /// Install `pane.link.resolve` regions — `[]` clears the hover
     /// affordance (issue #751).
     pub fn set_link_regions(
@@ -521,6 +536,17 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
     /// pointer cursor (the TS `is-link` class).
     pub fn link_hover_active(&self) -> bool {
         self.core.link_hover_active()
+    }
+
+    /// Install the host's OSC 8 hover verdict — the local engine's
+    /// hyperlink refs stand in for `pane.link.resolve` regions, which
+    /// exclude OSC 8 by design (issue #1374). Returns whether the
+    /// flag changed.
+    pub fn set_link_hover_local(&mut self, on: bool) -> Result<bool, String> {
+        let r = self.core.set_link_hover_local(on);
+        let changed = r.value.as_bool().unwrap_or(false);
+        self.apply(r)?;
+        Ok(changed)
     }
 
     /// A link press is mid-gesture — the view routes an

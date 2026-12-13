@@ -288,6 +288,11 @@ export class GhosttySession {
     return this.call(() => this.engine.lineAt(point));
   }
 
+  /** the OSC 8 hyperlink URI under a screen point; null on a plain cell (issue #1374) */
+  hyperlinkUriAt(point: ScreenPoint): string | null {
+    return this.call(() => this.engine.hyperlinkUriAt(point));
+  }
+
   search(needle: string): ScreenRange[] {
     return this.call(() => this.engine.search(needle));
   }

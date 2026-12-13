@@ -48,6 +48,7 @@ export interface GhosttyExports {
   ghostty_tracked_grid_ref_set(ref: number, terminal: number, point: number): number;
   ghostty_tracked_grid_ref_free(ref: number): void;
   ghostty_grid_ref_row(ref: number, outRow: number): number;
+  ghostty_grid_ref_hyperlink_uri(ref: number, buf: number, bufLen: number, outLen: number): number;
   ghostty_grid_ref_cell(ref: number, outCell: number): number;
   ghostty_grid_ref_graphemes(ref: number, buf: number, bufLen: number, outLen: number): number;
   ghostty_cell_get(cell: bigint, data: number, out: number): number;
@@ -114,7 +115,7 @@ export const ENGINE_FUNCTIONS: Record<Exclude<keyof GhosttyExports, "memory" | "
   ghostty_terminal_scroll_viewport: true, ghostty_terminal_grid_ref: true, ghostty_terminal_point_from_grid_ref: true,
   ghostty_terminal_grid_ref_track: true, ghostty_tracked_grid_ref_point: true, ghostty_tracked_grid_ref_has_value: true,
   ghostty_tracked_grid_ref_set: true, ghostty_tracked_grid_ref_free: true,
-  ghostty_grid_ref_row: true, ghostty_grid_ref_cell: true, ghostty_grid_ref_graphemes: true, ghostty_cell_get: true, ghostty_row_get: true,
+  ghostty_grid_ref_row: true, ghostty_grid_ref_cell: true, ghostty_grid_ref_graphemes: true, ghostty_grid_ref_hyperlink_uri: true, ghostty_cell_get: true, ghostty_row_get: true,
   ghostty_terminal_select_word: true, ghostty_terminal_select_line: true, ghostty_terminal_selection_format_alloc: true,
   ghostty_render_state_new: true, ghostty_render_state_free: true,
   ghostty_render_state_update: true, ghostty_render_state_get: true, ghostty_render_state_clean: true,
@@ -1634,6 +1635,29 @@ export class GhosttyEngine {
       if (result === this.e.GhosttyResult.NO_VALUE) return null;
       this.check(result, "select_line");
       return this.rangeOf(selection);
+    });
+  }
+
+  /** the OSC 8 hyperlink URI under a screen point; null on a plain cell (issue #1374) */
+  hyperlinkUriAt(point: ScreenPoint): string | null {
+    return this.guard(() => {
+      const ref = this.scratch + AT.refStart;
+      if (!this.gridRef(point, ref)) return null;
+      const outLen = this.scratch + AT.outLen;
+      const result = this.x.ghostty_grid_ref_hyperlink_uri(ref, 0, 0, outLen);
+      const dv = this.view();
+      const need = dv.getUint32(outLen, true);
+      if (result === 0) return null;
+      if (result !== this.e.GhosttyResult.OUT_OF_SPACE) this.check(result, "grid_ref_hyperlink_uri");
+      if (need === 0) return null;
+      const big = this.allocate(need, "a hyperlink uri");
+      try {
+        this.check(this.x.ghostty_grid_ref_hyperlink_uri(ref, big, need, outLen), "grid_ref_hyperlink_uri");
+        const n = Math.min(this.view().getUint32(outLen, true), need);
+        return textDecoder.decode(new Uint8Array(this.x.memory.buffer, big, n)) || null;
+      } finally {
+        this.x.ghostty_wasm_free(big, need);
+      }
     });
   }
 

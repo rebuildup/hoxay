@@ -1198,6 +1198,26 @@ export class SurfaceCore {
     return nofx({ col, row });
   }
 
+  /**
+   * The OSC 8 hyperlink URI under a visible-viewport cell — the local
+   * engine's own hyperlink refs (issue #1374). `pane.link.resolve`
+   * deliberately excludes OSC 8 regions, so hover/press detection for
+   * them is client-side; activation still goes through
+   * `pane.link.activate` so the server stays the URL authority.
+   */
+  hyperlinkUriAtViewportCell(col: number, row: number): string | null {
+    const m = this.metrics;
+    if (!m || col < 0 || col >= m.cols || row < 0 || row >= m.rows) return null;
+    const effects: SurfaceEffect[] = [];
+    const top = this.effectiveViewportTop(effects);
+    if (top === undefined) return null;
+    return (
+      this.trySession(effects, () =>
+        this.session.hyperlinkUriAt({ x: col, y: Math.max(0, top + row) }),
+      ) ?? null
+    );
+  }
+
   /** screen point (viewportTop + visible row) under a client point */
   private cellAt(
     clientX: number,

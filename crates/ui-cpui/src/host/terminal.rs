@@ -333,11 +333,21 @@ fn parse_link_regions(payload: &Value) -> Vec<LinkRegion> {
         .unwrap_or_default()
 }
 
+/// herdr `app::actions::safe_web_url` parity (issue #1374) — only
+/// http(s) URLs may reach the platform opener; `pane.link.activate`
+/// returns raw OSC 8 URIs without a scheme check.
+fn safe_web_url(url: &str) -> bool {
+    url.starts_with("http://") || url.starts_with("https://")
+}
+
 /// `window.open(url)` / GPUI `App::open_url` parity (issue #751) —
 /// the vendored cpui exposes no URL-open API, so spawn the platform
 /// opener. Fire-and-forget: a failed open leaves the link inert like
 /// the TS `window.open` returning null.
 fn open_url(url: &str) {
+    if !safe_web_url(url) {
+        return;
+    }
     // Test hook (issue #938 live evidence): `HOXAY_CPUI_URL_OPENER`
     // replaces the platform opener so the link-activation chain is
     // observable end-to-end without launching a real browser.
@@ -1457,12 +1467,20 @@ impl TerminalHost {
                     if !self.overlay_open {
                         let cell = m.attach.surface.link_probe_cell(x, y, surface_rect);
                         set_link_probe(&mut m.link_probe, cell);
+                        // OSC 8 hover (issue #1374): the local engine's
+                        // hyperlink refs — `pane.link.resolve` excludes
+                        // OSC 8 regions by design.
+                        let uri = cell.and_then(|(c, r)| {
+                            m.attach.surface.hyperlink_uri_at_viewport(c, r).ok().flatten()
+                        });
+                        let _ = m.attach.surface.set_link_hover_local(uri.is_some());
                     }
                 }
             } else if m.pointer_inside {
                 m.pointer_inside = false;
                 let _ = m.attach.surface.pointer_leave();
                 m.link_probe = None;
+                let _ = m.attach.surface.set_link_hover_local(false);
             }
         }
         // IME lifecycle forensics (#938 device check): `input.preedit`
@@ -1566,6 +1584,7 @@ impl TerminalHost {
         for (pane_key, m) in self.mounts.iter_mut() {
             if !visible.contains(pane_key) {
                 m.link_probe = None;
+                let _ = m.attach.surface.set_link_hover_local(false);
             }
             match m.link_probe {
                 None => {
@@ -1742,7 +1761,7 @@ impl TerminalHost {
         if hovered_key
             .as_deref()
             .and_then(|k| self.mounts.get(k))
-            .is_some_and(|m| m.link_regions_active)
+            .is_some_and(|m| m.attach.surface.link_hover_active())
         {
             ui.set_cursor(cpui::CursorIcon::Pointer);
         }
@@ -2098,6 +2117,24 @@ mod tests {
         assert_ne!(dark.ansi, light.ansi);
         assert_eq!(dark.cursor_text, None);
         assert_eq!(light.cursor_text, None);
+    }
+
+    #[test]
+    fn safe_web_url_allows_only_http_schemes() {
+        // herdr `safe_web_url` parity (issue #1374): `pane.link.activate`
+        // returns raw OSC 8 URIs — non-http(s) must never reach the opener.
+        assert!(safe_web_url("http://example.com"));
+        assert!(safe_web_url("https://example.com/a?b=c"));
+        for url in [
+            "javascript:alert(1)",
+            "file:///etc/passwd",
+            "ftp://example.com",
+            "HTTPS://example.com",
+            " https://example.com",
+            "",
+        ] {
+            assert!(!safe_web_url(url), "{url}");
+        }
     }
 
     #[test]

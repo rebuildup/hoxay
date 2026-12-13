@@ -956,8 +956,28 @@ impl Render for TerminalView {
                 // pane-link hover probe (issue #751): the TS host's
                 // `pointermove` → debounced `pane.link.resolve`. Fires
                 // on every move — the host dedupes cells and debounces.
+                let cell = view.link_probe_cell(x, y);
                 if let Some(cb) = view.handlers.on_link_probe.clone() {
-                    cb(view.link_probe_cell(x, y));
+                    cb(cell);
+                }
+                // OSC 8 hover (issue #1374): `pane.link.resolve`
+                // excludes OSC 8 regions by design, so the local
+                // engine's own hyperlink refs drive the same
+                // pointer-cursor affordance via `link_hover_active`.
+                let uri = cell.and_then(|(c, r)| {
+                    view.surface
+                        .borrow_mut()
+                        .hyperlink_uri_at_viewport(c, r)
+                        .ok()
+                        .and_then(|v| v.as_str().map(str::to_string))
+                });
+                let changed = view
+                    .surface
+                    .borrow_mut()
+                    .set_link_hover_local(uri.is_some())
+                    .unwrap_or(false);
+                if changed {
+                    cx.notify();
                 }
             }))
             // a link press released outside the grid still ends the
@@ -1005,9 +1025,13 @@ impl Render for TerminalView {
         // unavailable; the imperative `Interactivity` hook takes a
         // plain closure — the probe callback is already an `Rc`.
         if let Some(cb) = self.handlers.on_link_probe.clone() {
+            let surface = Rc::clone(&self.surface);
             root.interactivity().on_hover(move |hovered, _window, _cx| {
                 if !*hovered {
                     cb(None);
+                    // OSC 8 hover flag clears with the probe (issue
+                    // #1374) — `link_hover_active` feeds the cursor.
+                    let _ = surface.borrow_mut().set_link_hover_local(false);
                 }
             });
         }

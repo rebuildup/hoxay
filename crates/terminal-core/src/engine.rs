@@ -1831,6 +1831,54 @@ impl GhosttyEngine {
         })
     }
 
+    /// the OSC 8 hyperlink URI under a screen point; null on a plain
+    /// cell — port of `hyperlinkUriAt` (issue #1374).
+    pub fn hyperlink_uri_at(&mut self, point: ScreenPoint) -> Result<Option<String>, String> {
+        self.inner.guard(|this| {
+            if !this.grid_ref(point, at::REF_START)? {
+                return Ok(None);
+            }
+            let mut out_len: usize = 0;
+            let result = unsafe {
+                ffi::ghostty_grid_ref_hyperlink_uri(
+                    this.scratch.at(at::REF_START) as *const c_void,
+                    std::ptr::null_mut(),
+                    0,
+                    &mut out_len,
+                )
+            };
+            if result == 0 {
+                return Ok(None);
+            }
+            if result != this.r.enum_("GhosttyResult", "OUT_OF_SPACE") {
+                this.check(result, "grid_ref_hyperlink_uri")?;
+            }
+            if out_len == 0 {
+                return Ok(None);
+            }
+            let need = out_len;
+            let buf = this.allocate(need, "a hyperlink uri")?;
+            let out = (|| {
+                this.check(
+                    unsafe {
+                        ffi::ghostty_grid_ref_hyperlink_uri(
+                            this.scratch.at(at::REF_START) as *const c_void,
+                            buf,
+                            need,
+                            &mut out_len,
+                        )
+                    },
+                    "grid_ref_hyperlink_uri",
+                )?;
+                let bytes = unsafe { slice(buf, out_len.min(need)) };
+                let text = String::from_utf8_lossy(bytes).into_owned();
+                Ok(if text.is_empty() { None } else { Some(text) })
+            })();
+            unsafe { ffi::ghostty_free(std::ptr::null(), buf, need) };
+            out
+        })
+    }
+
     /// Every match of `needle` in the screen and the history, newest first —
     /// port of `search`.
     pub fn search(&mut self, needle: &str) -> Result<Vec<ScreenRange>, String> {

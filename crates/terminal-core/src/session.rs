@@ -432,6 +432,11 @@ impl GhosttySession {
         self.call(|this| this.engine.line_at(point))
     }
 
+    /// the OSC 8 hyperlink URI under a screen point; null on a plain cell
+    pub fn hyperlink_uri_at(&mut self, point: ScreenPoint) -> Result<Option<String>, String> {
+        self.call(|this| this.engine.hyperlink_uri_at(point))
+    }
+
     /// every match of `needle` in the screen and the history, newest first
     pub fn search(&mut self, needle: &str) -> Result<Vec<ScreenRange>, String> {
         self.call(|this| this.engine.search(needle))
