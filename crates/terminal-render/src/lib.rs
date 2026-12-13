@@ -243,9 +243,8 @@ pub struct GhosttyScene<M: TextMetrics> {
     bg_image: Option<SceneBackgroundImage>,
     bg_opacity: f64,
     disposed: bool,
-    text_box: Option<(String, f64, f64)>,
-    font_strings: HashMap<u16, String>,
-    advance_cache: HashMap<String, f64>,
+    text_box: Option<(f64, f64)>,
+    paint_fonts: HashMap<u16, PaintFont>,
 }
 
 impl<M: TextMetrics> GhosttyScene<M> {
@@ -270,8 +269,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
             bg_opacity: 1.0,
             disposed: false,
             text_box: None,
-            font_strings: HashMap::new(),
-            advance_cache: HashMap::new(),
+            paint_fonts: HashMap::new(),
         }
     }
 
@@ -369,6 +367,8 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// the injected text-metrics provider (a runtime may re-tune it, e.g.
     /// when cell metrics change)
     pub fn text_metrics_mut(&mut self) -> &mut M {
+        self.text_box = None;
+        self.shed_caches();
         &mut self.metrics_provider
     }
 
@@ -379,8 +379,8 @@ impl<M: TextMetrics> GhosttyScene<M> {
         if let Some(s) = font_size {
             self.options.font_size = s;
         }
-        self.font_strings.clear();
-        self.advance_cache.clear();
+        self.text_box = None;
+        self.paint_fonts.clear();
         self.invalidate();
     }
 
@@ -730,68 +730,21 @@ impl<M: TextMetrics> GhosttyScene<M> {
 
     /// ascent/descent of the UI font, measured once per font/size pair
     fn baseline_for(&mut self, row_top: f64, m: &SceneMetrics) -> f64 {
-        let key = format!("{}px {}", self.options.font_size, self.options.font_family);
-        if self.text_box.as_ref().map(|b| &b.0) != Some(&key) {
+        let (ascent, descent) = *self.text_box.get_or_insert_with(|| {
             let (a, d) = self
                 .metrics_provider
                 .font_box(self.options.font_size, &self.options.font_family);
             let ascent = if a == 0.0 || a.is_nan() { self.options.font_size * 0.8 } else { a };
             let descent = if d == 0.0 || d.is_nan() { self.options.font_size * 0.25 } else { d };
-            self.text_box = Some((key, ascent, descent));
-        }
-        let (_, ascent, descent) = self.text_box.as_ref().unwrap();
+            (ascent, descent)
+        });
         row_top + (m.cell_h - (ascent + descent)) / 2.0 + ascent
-    }
-
-    /// the draw font for a run's bold/italic bits; built once per pair (#213)
-    fn font_for(&mut self, flags: u16) -> String {
-        let key = flags & (STYLE_BOLD | STYLE_ITALIC);
-        if let Some(font) = self.font_strings.get(&key) {
-            return font.clone();
-        }
-        let font = format!(
-            "{}{}{}px {}",
-            if flags & STYLE_ITALIC != 0 { "italic " } else { "" },
-            if flags & STYLE_BOLD != 0 { "bold " } else { "" },
-            self.options.font_size,
-            self.options.font_family
-        );
-        self.font_strings.insert(key, font.clone());
-        font
-    }
-
-    /// advance width of one grapheme under `font`, measured once and cached.
-    /// Bounded (issue #499): the key space is every distinct grapheme × font
-    /// a session draws; eviction costs only a re-measure. HashMap order is
-    /// arbitrary, so eviction is effectively random — cheaper than an LRU
-    /// list and equally safe for a pure measurement cache.
-    fn glyph_advance(&mut self, text: &str, font: &str) -> f64 {
-        const ADVANCE_CACHE_MAX: usize = 4096;
-        let key = format!("{font}\n{text}");
-        if let Some(w) = self.advance_cache.get(&key) {
-            return *w;
-        }
-        if self.advance_cache.len() >= ADVANCE_CACHE_MAX {
-            if let Some(oldest) = self.advance_cache.keys().next().cloned() {
-                self.advance_cache.remove(&oldest);
-            }
-        }
-        let w = self.metrics_provider.measure(text, font);
-        self.advance_cache.insert(key, w);
-        w
-    }
-
-    /// a cell joins a batched fillText only when its grapheme's advance is
-    /// its cell width (#213)
-    fn advance_matches(&mut self, text: &str, expected: f64, font: &str) -> bool {
-        let width = self.glyph_advance(text, font);
-        width >= 0.0 && (width - expected).abs() <= 0.02
     }
 
     fn paint_row_text(&mut self, out: &mut Vec<PaintOp>, y: u16, m: &SceneMetrics) {
         let baseline = self.baseline_for(y as f64 * m.cell_h, m);
         let cell_w = m.cell_w;
-        let Some(runs) = self.rows.get(&y).cloned() else {
+        let Some(runs) = self.rows.get(&y) else {
             return;
         };
         for run in runs {
@@ -799,10 +752,12 @@ impl<M: TextMetrics> GhosttyScene<M> {
             if flags & STYLE_INVISIBLE != 0 {
                 continue;
             }
-            let fg = run_color_string(run.fg.as_ref()).unwrap_or_else(|| self.options.foreground.clone());
-            let bg = run_color_string(run.bg.as_ref()).unwrap_or_else(|| self.options.background.clone());
-            let color = if flags & STYLE_INVERSE != 0 { bg } else { fg };
-            let font = self.font_for(flags);
+            let color = if flags & STYLE_INVERSE != 0 {
+                run_color_string(run.bg.as_ref()).unwrap_or_else(|| self.options.background.clone())
+            } else {
+                run_color_string(run.fg.as_ref()).unwrap_or_else(|| self.options.foreground.clone())
+            };
+            let font = PaintFont::for_style(&mut self.paint_fonts, &self.options, flags);
             let alpha = if flags & STYLE_FAINT != 0 { 0.5 } else { 1.0 };
             // Join consecutive cells into one fillText (#213); a grapheme
             // failing the advance check is flushed and drawn alone at its
@@ -817,7 +772,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
                             x: seg_x,
                             y: baseline,
                             text: std::mem::take(&mut text),
-                            font: font.clone(),
+                            font: font.css.clone(),
                             color: color.clone(),
                             alpha,
                         });
@@ -826,7 +781,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
             }
             for cell in &run.cells {
                 let step = (if cell.wide { 2.0 } else { 1.0 }) * cell_w;
-                if self.advance_matches(&cell.text, step, &font) {
+                if font.advance_matches(&self.metrics_provider, &cell.text, step) {
                     if text.is_empty() {
                         seg_x = x;
                     }
@@ -838,7 +793,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
                             x,
                             y: baseline,
                             text: cell.text.clone(),
-                            font: font.clone(),
+                            font: font.css.clone(),
                             color: color.clone(),
                             alpha,
                         });
@@ -1191,7 +1146,9 @@ impl<M: TextMetrics> GhosttyScene<M> {
                 if !covered.is_empty() {
                     let baseline = self.baseline_for(y, m);
                     for (start_col, text, cell_flags) in covered {
-                        let font = self.font_for(cell_flags);
+                        let font = PaintFont::for_style(&mut self.paint_fonts, &self.options, cell_flags)
+                            .css
+                            .clone();
                         out.push(PaintOp::FillText {
                             x: start_col as f64 * m.cell_w,
                             y: baseline,
@@ -1214,7 +1171,9 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// decoded-image cache lives in the host painter, not the scene, so
     /// the host sheds that half itself.
     pub fn shed_caches(&mut self) {
-        self.advance_cache.clear();
+        for font in self.paint_fonts.values_mut() {
+            font.advances.clear();
+        }
     }
 
     pub fn dispose(&mut self) {
@@ -1222,9 +1181,53 @@ impl<M: TextMetrics> GhosttyScene<M> {
         self.rows.clear();
         self.pending.clear();
         self.pending_set.clear();
-        self.font_strings.clear();
-        self.advance_cache.clear();
+        self.paint_fonts.clear();
         self.session.dispose();
+    }
+}
+
+/// A terminal font and its glyph advances. Borrow the grapheme on cache hits;
+/// scrolled and unchanged rows reuse widths without allocating a lookup key.
+struct PaintFont {
+    css: String,
+    advances: HashMap<String, f64>,
+}
+
+impl PaintFont {
+    fn for_style<'a>(
+        fonts: &'a mut HashMap<u16, Self>,
+        options: &GhosttySceneOptions,
+        flags: u16,
+    ) -> &'a mut Self {
+        let style = flags & (STYLE_BOLD | STYLE_ITALIC);
+        fonts.entry(style).or_insert_with(|| Self {
+            css: format!(
+                "{}{}{}px {}",
+                if style & STYLE_ITALIC != 0 { "italic " } else { "" },
+                if style & STYLE_BOLD != 0 { "bold " } else { "" },
+                options.font_size,
+                options.font_family,
+            ),
+            advances: HashMap::new(),
+        })
+    }
+
+    fn advance_matches(&mut self, metrics: &impl TextMetrics, text: &str, expected: f64) -> bool {
+        // The four bold/italic combinations retain at most 4096 widths in total.
+        const MAX_ADVANCES_PER_STYLE: usize = 1024;
+        let width = if let Some(width) = self.advances.get(text) {
+            *width
+        } else {
+            if self.advances.len() >= MAX_ADVANCES_PER_STYLE {
+                if let Some(key) = self.advances.keys().next().cloned() {
+                    self.advances.remove(&key);
+                }
+            }
+            let width = metrics.measure(text, &self.css);
+            self.advances.insert(text.to_owned(), width);
+            width
+        };
+        width >= 0.0 && (width - expected).abs() <= 0.02
     }
 }
 

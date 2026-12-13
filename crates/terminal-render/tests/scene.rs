@@ -319,6 +319,10 @@ fn metrics_change_and_font_change_repaint_everything() {
     assert!(s.collect().unwrap());
     let frame = s.render().unwrap();
     assert_eq!(frame.text.iter().filter(|o| matches!(o, PaintOp::Clear { .. })).count(), 4);
+    assert!(
+        texts(&frame.text).iter().any(|text| text.starts_with("data")),
+        "cell advances must use the new metrics"
+    );
     s.set_font(Some("DejaVu Sans Mono"), Some(15.0));
     assert!(s.collect().unwrap());
     let frame = s.render().unwrap();
