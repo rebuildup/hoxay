@@ -473,17 +473,25 @@ function install(proposalPath: string, statePath: string): void {
       process.exitCode = 1;
       return;
     }
-    // Reviewer-classified `canonical-layout` entries are the reviewer's
-    // responsibility for canonical evidence (#1318/ADR-0043): the
-    // auto-classifier always binds the Pen source, but a hand-filled
-    // REVIEW row can omit it. Warn — never silently rewrite reviewed
-    // content — so the omission is visible in the install log. Records
-    // predating the Pen binding legitimately lack it and must not be
-    // retro-fitted by install (#1144 2026-12-13).
-    for (const a of [...proposal.scopeApprovals, ...proposal.contentApprovals]) {
-      if (a.category === "canonical-layout" && !a.canonical.some((c) => c.path === PEN_CANONICAL)) {
-        console.log(`cpui-approvals: note: ${a.path} canonical-layout approval lacks ${PEN_CANONICAL} binding (reviewer-classified)`);
+    // `canonical-layout` approvals must bind the Pen source (#1318,
+    // ADR-0043, #1071): the auto-classifier always appends it, so a
+    // reviewer-classified REVIEW row that omits it is incomplete
+    // evidence, not an alternative canonical. Enforce at install —
+    // records predating the binding are untouched because this check
+    // only inspects the incoming reviewed batch, and reviewed content
+    // is never silently rewritten. Records stored before the binding
+    // existed keep their old canonical until a candidate naturally
+    // re-installs; nothing is retro-fitted in bulk (#1144).
+    const missingPen = [...proposal.scopeApprovals, ...proposal.contentApprovals]
+      .filter((a) => a.category === "canonical-layout"
+        && PEN_DOCS.some((doc) => !a.canonical.some((c) => c.path === doc)));
+    if (missingPen.length) {
+      for (const a of missingPen) {
+        console.error(`cpui-approvals: ${a.path}: canonical-layout approval lacks the Pen source binding; add ${PEN_DOCS.join(" + ")} (hashes at mergeBase ${proposal.mergeBase}) to canonical`);
       }
+      console.error(`cpui-approvals: FAIL (${missingPen.length} canonical-layout approval(s) missing Pen source binding)`);
+      process.exitCode = 1;
+      return;
     }
     const merged = mergeInstallations(state, {
       scopeApprovals: proposal.scopeApprovals.map((a) => ({

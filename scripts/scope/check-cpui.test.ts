@@ -544,6 +544,30 @@ describe("CPUI freeze scope", () => {
       expect(checkChanges(s, s, [change(layoutHunk)], () => canonical)).toEqual([]);
     });
 
+    test("reinstall under a new head of the same PR reclaims stale bases (#1144)", () => {
+      // A candidate that rebases gets a new head SHA for the same PR.
+      // Its old-head bases are stale: reinstalling must reclaim them so
+      // an abandoned rebase cannot keep a shared record alive forever.
+      const provPr = (head: string, pr: number) => ({ ...prov(head), pr });
+      const headA2 = prov("c").head; // A's post-rebase head, same PR
+      let s = contract();
+      for (const h of [headA, headB]) s = mergeInstallations(s, batch([mkApproval(layoutHunk)]), provPr(h, h === headA ? 1164 : 1300)).state;
+      const shared = s.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      expect(shared.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+      // A rebases to headA2 (still PR 1164) and reinstalls the same key.
+      const r = mergeInstallations(s, batch([mkApproval(layoutHunk)]), provPr(headA2, 1164));
+      expect(r.errors).toEqual([]);
+      const after = r.state.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      // Old headA basis is gone; B's basis and A's new basis remain.
+      expect(after.uses?.map((u) => u.head).sort()).toEqual([headB, headA2].sort());
+      expect(after.uses?.some((u) => u.head === headA)).toBe(false);
+      // And when A's new head does NOT re-present the key, the record
+      // still survives for B alone — the stale A bases are reclaimed.
+      const r2 = mergeInstallations(s, batch([mkApproval("@@\n+other2\n")]), provPr(headA2, 1164));
+      const still = r2.state.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      expect(still.uses?.map((u) => u.head)).toEqual([headB]);
+    });
+
     test("uses bases are shape-validated and kept in sync with provenance", () => {
       const s = contract();
       const good = mkApproval(layoutHunk, prov(headA));
@@ -554,6 +578,7 @@ describe("CPUI freeze scope", () => {
         { ...good, uses: [] },
         { ...good, uses: [prov(headB)] },
         { ...good, uses: [{ ...prov(headA), head: "xyz" }] },
+        { ...good, uses: [prov(headA), prov(headA)] },
         { ...good, uses: undefined, provenance: undefined },
       ]) {
         s.scopeApprovals = [bad as Approval];
