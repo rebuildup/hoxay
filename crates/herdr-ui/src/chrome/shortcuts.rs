@@ -119,7 +119,7 @@ fn action_matches(
     key: &str,
     mods: &Mods,
 ) -> bool {
-    keybinds::matches_action(
+    keybinds::effective_matches_action(
         action_id,
         &registry_key(key),
         registry_mods(mods),
@@ -145,7 +145,7 @@ pub fn help_chord(key: &str, mods: &Mods) -> bool {
 
 /// Display hint for the help chord — `⌘/` on macOS, `Ctrl+/` elsewhere.
 pub fn help_hint() -> Option<String> {
-    keybinds::action_hint("app.help", LEG)
+    keybinds::effective_action_hint("app.help", LEG)
 }
 
 /// `AppShell.tsx` sidebar chord — registry `app.sidebar` (`⌘B`,
@@ -177,7 +177,7 @@ pub fn last_pane_chord(key: &str, mods: &Mods) -> bool {
 /// (`⌘`` on macOS, `Ctrl+`` elsewhere; `lastPaneShortcut` in
 /// `CommandMenu.tsx`).
 pub fn last_pane_hint() -> Option<String> {
-    keybinds::action_hint("pane.last", LEG)
+    keybinds::effective_action_hint("pane.last", LEG)
 }
 
 /// Pane find chord (issue #750) — registry `pane.find`, the
@@ -194,7 +194,7 @@ pub fn find_chord(key: &str, mods: &Mods) -> bool {
 /// elsewhere. Both chords actually work on every platform; the label
 /// just names the platform-primary one.
 pub fn find_hint() -> Option<String> {
-    keybinds::action_hint("pane.find", LEG)
+    keybinds::effective_action_hint("pane.find", LEG)
 }
 
 /// Settings search chord (issue #753) — registry `settings.search`:
@@ -228,14 +228,14 @@ pub fn pane_focus_hint(direction: &str, is_mac: bool) -> String {
 /// Display hint for the sidebar chord — `⌘B` on macOS, none elsewhere
 /// (the binding does not exist off-macOS).
 pub fn sidebar_hint() -> Option<String> {
-    keybinds::action_hint("app.sidebar", LEG)
+    keybinds::effective_action_hint("app.sidebar", LEG)
 }
 
 /// Display hint for the right-panel chord — `⌥⌘B` on macOS,
 /// `Ctrl+Alt+B` elsewhere. Unlike [`sidebar_hint`] the binding exists
 /// on every platform, so this always returns a label.
 pub fn right_panel_hint() -> Option<String> {
-    keybinds::action_hint("app.right_panel", LEG)
+    keybinds::effective_action_hint("app.right_panel", LEG)
 }
 
 #[cfg(test)]
