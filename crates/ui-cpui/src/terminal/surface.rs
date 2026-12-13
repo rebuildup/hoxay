@@ -327,6 +327,47 @@ fn hex_decode(hex: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
+/// Clean rows tolerated inside a damage band before it splits — keeps
+/// scattered single-row edits from fragmenting into many repaint
+/// passes (each pass re-walks the whole element tree, issue #1236).
+const DAMAGE_MERGE_GAP_ROWS: u16 = 8;
+/// Cap on emitted band rects; beyond it the bands collapse to their
+/// bounding span — bounded, and still far smaller than the grid in
+/// the scattered-edit case this exists for.
+const DAMAGE_MAX_RECTS: usize = 4;
+
+/// Merge sorted dirty rows into band rects in surface-local pixels —
+/// the [`TerminalSurface::damage_rects`] implementation.
+pub(crate) fn damage_rects_for(dirty: &[u16], m: SurfaceMetrics) -> Vec<cpui::Rect> {
+    if dirty.is_empty() || m.rows == 0 || m.cols == 0 {
+        return Vec::new();
+    }
+    let last_row = m.rows.saturating_sub(1) as u16;
+    let mut runs: Vec<(u16, u16)> = Vec::new();
+    for &y in dirty {
+        let y = y.min(last_row);
+        match runs.last_mut() {
+            Some(last) if y <= last.1 + 1 + DAMAGE_MERGE_GAP_ROWS => {
+                last.1 = last.1.max(y);
+            }
+            _ => runs.push((y, y)),
+        }
+    }
+    if runs.len() > DAMAGE_MAX_RECTS {
+        runs = vec![(runs[0].0, runs[runs.len() - 1].1)];
+    }
+    // Glyph ink can extend outside its nominal row or the last column. Repaint the
+    // neighboring rows and let CPUI clip the band to the terminal's element bounds.
+    let width = ((f64::from(m.cols) + 1.0) * m.cell_w) as f32;
+    runs.into_iter()
+        .map(|(first, last)| {
+            let top = f64::from(first.saturating_sub(1));
+            let bottom = f64::from(last) + 2.0;
+            cpui::Rect::new(0.0, (top * m.cell_h) as f32, width, ((bottom - top) * m.cell_h) as f32)
+        })
+        .collect()
+}
+
 /// The mounted terminal surface for CPUI: `SurfaceCore` state machine +
 /// shared scene + host queues. Every method mirrors a `SurfaceCore`
 /// op; `Err` only on engine/scene failure.
@@ -335,6 +376,8 @@ pub struct TerminalSurface {
     core: SurfaceCore<SceneSession>,
     /// last `RenderFrame` output — what `paint_frame` draws
     frame: SceneFrame,
+    /// Rows dirtied by any scene render since the last paint.
+    dirty_rows: Vec<u16>,
     pending_actions: Vec<HostAction>,
     pending_requests: Vec<HostRequest>,
     fx_player: FxPlayer,
@@ -395,6 +438,7 @@ impl TerminalSurface {
             scene,
             core,
             frame: SceneFrame::default(),
+            dirty_rows: Vec::new(),
             pending_actions: Vec::new(),
             pending_requests: Vec::new(),
             fx_player: FxPlayer::default(),
@@ -651,7 +695,12 @@ impl TerminalSurface {
                 // the retained `SceneFrame` must be complete — the
                 // delta `render()` the GPUI/TS canvases consume would
                 // leave every non-dirty row black (#938 live evidence).
+                // Damage tracking (#1236) narrows the *repaint* to the
+                // rows `dirty_rows` reports; the ops still cover all.
                 self.frame = scene.render_full()?;
+                self.dirty_rows.extend_from_slice(scene.dirty_rows());
+                self.dirty_rows.sort_unstable();
+                self.dirty_rows.dedup();
             }
             SurfaceEffect::ImeAnchor { rect } => self
                 .pending_requests
@@ -1239,6 +1288,22 @@ impl TerminalSurface {
         self.core.metrics()
     }
 
+    /// Element-local repaint bands for changes accumulated since the last paint.
+    pub fn damage_rects(&self) -> Vec<cpui::Rect> {
+        let Some(m) = self.core.metrics() else {
+            return Vec::new();
+        };
+        damage_rects_for(&self.dirty_rows, m)
+    }
+
+    pub(crate) fn dirty_row_count(&self) -> usize {
+        self.dirty_rows.len()
+    }
+
+    pub(crate) fn acknowledge_paint(&mut self) {
+        self.dirty_rows.clear();
+    }
+
     /// client point → visible-viewport `(col, row)` — the cell space
     /// the `pane.link.*` RPCs address (issue #751). `None` outside the
     /// grid or before the first measure.
@@ -1620,5 +1685,52 @@ mod tests {
                 .any(|a| matches!(a, HostAction::SelectionChange { .. })),
             "drag produced no selection actions: {actions:?}"
         );
+    }
+    fn metrics(cols: u32, rows: u32) -> SurfaceMetrics {
+        SurfaceMetrics {
+            cols,
+            rows,
+            cell_w: 10.0,
+            cell_h: 20.0,
+        }
+    }
+
+    #[test]
+    fn damage_rects_merge_dirty_rows_into_bands() {
+        let m = metrics(80, 24);
+        assert!(damage_rects_for(&[], m).is_empty());
+
+        // consecutive rows merge into one band
+        let r = damage_rects_for(&[3, 4, 5], m);
+        assert_eq!(r.len(), 1);
+        assert_eq!((r[0].x, r[0].y, r[0].w, r[0].h), (0.0, 40.0, 810.0, 100.0));
+
+        // a gap past the merge tolerance splits the band
+        let r = damage_rects_for(&[0, 12], m);
+        assert_eq!(r.len(), 2);
+        assert_eq!((r[0].y, r[0].h), (0.0, 40.0));
+        assert_eq!((r[1].y, r[1].h), (220.0, 60.0));
+
+        // scattered rows collapse to the bounding span past the cap —
+        // five runs on a 100-row grid merge to nothing under the gap
+        // tolerance, then collapse to one span
+        let big = metrics(80, 100);
+        let dirty: Vec<u16> = vec![0, 20, 40, 60, 80];
+        let r = damage_rects_for(&dirty, big);
+        assert_eq!(r.len(), 1);
+        assert_eq!((r[0].y, r[0].h), (0.0, 1640.0));
+
+        // rows beyond the grid clamp to the last row
+        let r = damage_rects_for(&[30], m);
+        assert_eq!(r.len(), 1);
+        assert_eq!((r[0].y, r[0].h), (440.0, 60.0));
+    }
+
+    #[test]
+    fn damage_rects_follow_scene_dirty_rows() {
+        let s = surface();
+        // before the first measure there is no grid — empty means
+        // "fall back to whole-element damage"
+        assert!(s.damage_rects().is_empty());
     }
 }

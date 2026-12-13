@@ -120,6 +120,7 @@ impl<'a> Ui<'a> {
             Content::Custom {
                 key: tag,
                 revision: options.revision,
+                damage: options.damage,
             },
         );
         self.ctx.widgets.push((id, node));
@@ -143,6 +144,30 @@ impl<'a> Ui<'a> {
             self.ctx.ime = Some(ImeTarget { id, node, caret });
         }
         response
+    }
+
+    /// Updates a custom element declared during this pass. Use this after preparing the frame
+    /// content when its exact damage was unknown at the time of [`Self::custom`].
+    /// An empty `damage` list repaints the whole element when `revision` changes.
+    pub fn custom_repaint(&mut self, response: Response, revision: u64, damage: Vec<Rect>) {
+        let Some(&(_, node)) = self
+            .ctx
+            .widgets
+            .iter()
+            .rev()
+            .find(|(id, _)| *id == response.id)
+        else {
+            return;
+        };
+        if let Content::Custom {
+            revision: current,
+            damage: bands,
+            ..
+        } = &mut self.ctx.elements[node as usize]
+        {
+            *current = Some(revision);
+            *bands = damage;
+        }
     }
 }
 

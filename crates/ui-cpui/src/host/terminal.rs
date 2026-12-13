@@ -473,6 +473,10 @@ struct Mounted {
     /// color/background sync). A stable value lets damage tracking
     /// skip the mount on frames where nothing changed (issue #1180).
     paint_rev: u64,
+    /// Changes to host overlays and appearance can affect pixels outside the grid bands.
+    needs_full_repaint: bool,
+    /// Band count from the most recent content update, for diagnostics.
+    damage_bands: usize,
 }
 
 /// Diagnostics view of one mounted pane — see
@@ -504,6 +508,10 @@ pub struct MountProbe {
     /// Cumulative `FillText` ops handed to the cpui painter — nonzero
     /// proves the cell grid emitted glyphs at least once.
     pub text_ops_painted: u64,
+    /// Rows accumulated since the last paint (issue #1236).
+    pub damage_pending_rows: usize,
+    /// Band count from the most recent content update; zero indicates whole-element damage.
+    pub damage_bands: usize,
     /// Scene's rendered screen text (issue #705 accessor) — the
     /// engine-side truth a pixel check is judged against.
     pub visible_text: String,
@@ -888,7 +896,7 @@ impl TerminalHost {
             );
             for m in self.mounts.values_mut() {
                 let _ = m.attach.surface.set_colors(colors.clone());
-                m.paint_rev += 1;
+                m.needs_full_repaint = true;
             }
         }
 
@@ -997,7 +1005,7 @@ impl TerminalHost {
             }
             if ok {
                 m.bg_applied = Some(desired);
-                m.paint_rev += 1;
+                m.needs_full_repaint = true;
             }
         }
     }
@@ -1232,6 +1240,8 @@ impl TerminalHost {
                 link_regions_active: false,
                 bg_applied: None,
                 paint_rev: 0,
+                needs_full_repaint: true,
+                damage_bands: 0,
             },
         );
         self.tags.insert(tag, pane_key);
@@ -1640,7 +1650,7 @@ impl TerminalHost {
                     if m.link_regions_active {
                         m.link_regions_active = false;
                         let _ = m.attach.surface.set_link_regions(Vec::new());
-                        m.paint_rev += 1;
+                        m.needs_full_repaint = true;
                         link_changed = true;
                     }
                 }
@@ -1667,9 +1677,6 @@ impl TerminalHost {
                 m.last_surface_error = Some(e);
             }
             let pump = m.attach.pump();
-            if pump.repaint {
-                m.paint_rev += 1;
-            }
             repaint |= pump.repaint || pump.blink_arm_ms.is_some();
             // BEL → 900 ms dot (PaneTerminal `onBell` parity, #752):
             // each count delta re-arms the window; the dot is static
@@ -1682,7 +1689,7 @@ impl TerminalHost {
             let bell_was = m.bell_on;
             m.bell_on = now_ms < m.bell_until;
             if m.bell_on != bell_was {
-                m.paint_rev += 1;
+                m.needs_full_repaint = true;
                 repaint = true;
             }
             // OSC 52 writes ride the same platform-clipboard drain as
@@ -1721,12 +1728,12 @@ impl TerminalHost {
                             font: font.clone(),
                             color: color.clone(),
                         });
-                        m.paint_rev += 1;
+                        m.needs_full_repaint = true;
                         repaint = true;
                     }
                     HostRequest::ImeViewHide => {
                         m.ime_view = None;
-                        m.paint_rev += 1;
+                        m.needs_full_repaint = true;
                         repaint = true;
                     }
                     HostRequest::ImeAnchor { rect } => {
@@ -1738,7 +1745,7 @@ impl TerminalHost {
                                 r.height as f32,
                             )
                         });
-                        m.paint_rev += 1;
+                        m.needs_full_repaint = true;
                         repaint = true;
                     }
                     _ => {}
@@ -1755,7 +1762,10 @@ impl TerminalHost {
                 && !input.preedit.is_empty()
             {
                 if let Some(iv) = m.ime_view.as_mut() {
-                    iv.text = input.preedit.clone();
+                    if iv.text != input.preedit {
+                        iv.text = input.preedit.clone();
+                        m.needs_full_repaint = true;
+                    }
                 }
             }
         }
@@ -1813,6 +1823,27 @@ impl TerminalHost {
             .is_some_and(|m| m.attach.surface.link_hover_active())
         {
             ui.set_cursor(cpui::CursorIcon::Pointer);
+        }
+
+        // Declare the exact changes to the content prepared in this UI pass. If a renderer
+        // buffer is busy and paint does not run, the mount retains these changes for its retry.
+        for pane_key in &visible {
+            let Some(m) = self.mounts.get_mut(pane_key) else {
+                continue;
+            };
+            if let Some(response) = m.response {
+                let surface = &m.attach.surface;
+                if m.needs_full_repaint || surface.dirty_row_count() > 0 {
+                    let bands = if m.needs_full_repaint {
+                        Vec::new()
+                    } else {
+                        surface.damage_rects()
+                    };
+                    m.paint_rev += 1;
+                    m.damage_bands = bands.len();
+                    ui.custom_repaint(response, m.paint_rev, bands);
+                }
+            }
         }
 
         // 8. terminal diagnostics → forensics (issue #1047) — a ~4 Hz
@@ -1906,7 +1937,7 @@ impl TerminalHost {
             let regions = parse_link_regions(payload);
             m.link_regions_active = !regions.is_empty();
             let _ = m.attach.surface.set_link_regions(regions);
-            m.paint_rev += 1;
+            m.needs_full_repaint = true;
             return true;
         }
         if result.id.starts_with(LINK_ACTIVATE_PREFIX) && result.ok {
@@ -2081,6 +2112,8 @@ impl TerminalHost {
             outbox: m.attach.frames(),
             frame_ops: m.attach.surface.frame_op_counts(),
             text_ops_painted: m.attach.surface.text_ops_painted(),
+            damage_pending_rows: m.attach.surface.dirty_row_count(),
+            damage_bands: m.damage_bands,
             visible_text: m.attach.surface.visible_text(),
             visible_rows: m.attach.surface.visible_rows(),
             surface_error: m.last_surface_error.clone(),
@@ -2118,6 +2151,7 @@ impl TerminalHost {
         };
         // Probes before the mounts borrow — `font_probes` needs &mut self.
         let probes = self.font_probes();
+        let dark = self.resolved_dark();
         let Some(m) = self.mounts.get_mut(&pane_key) else {
             return;
         };
@@ -2191,9 +2225,11 @@ impl TerminalHost {
         // bg-primary` (PaneTerminal), 900 ms per BEL.
         if m.bell_on {
             let dot = Rect::new(rect.x + 8.0, rect.y + 8.0, 8.0, 8.0);
-            let primary = crate::tokens::tokens(self.resolved_dark()).primary;
+            let primary = crate::tokens::tokens(dark).primary;
             frame.rounded(dot, 4.0, primary);
         }
+        m.attach.surface.acknowledge_paint();
+        m.needs_full_repaint = false;
     }
 }
 

@@ -26,7 +26,7 @@ pub mod memory_host;
 pub mod os_mem;
 pub mod viewport;
 use terminal_core::{
-    CursorStyle, GhosttyImage, GhosttyRun, GhosttySession, RunColor, ScreenRange,
+    CursorStyle, EngineCursor, GhosttyImage, GhosttyRun, GhosttySession, RunColor, ScreenRange,
     STYLE_BOLD, STYLE_FAINT, STYLE_INVERSE, STYLE_INVISIBLE, STYLE_ITALIC, STYLE_STRIKE,
     STYLE_UNDERLINE_MASK,
 };
@@ -193,7 +193,7 @@ pub enum PaintOp {
 /// kept-row coordinates; the scene maps them through `viewport_top`
 /// exactly like selection/search washes. Painted in place of the
 /// suppressed engine cursor while the mode is active.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ScrollbackOverlay {
     /// copy cursor cell: (absolute kept row, column)
     pub cursor: Option<(u32, u16)>,
@@ -226,6 +226,18 @@ pub struct GhosttyScene<M: TextMetrics> {
     /// dirty rows in insertion order (the TS Set's iteration order)
     pending: Vec<u16>,
     pending_set: HashSet<u16>,
+    /// Rows whose painted output may differ from the last render —
+    /// content-pending rows plus rows an overlay-only change touched
+    /// (issue #1236). Refreshed by every `render`/`render_full`.
+    dirty_rows: Vec<u16>,
+    /// Overlay-state rows awaiting inclusion in the next `dirty_rows`
+    /// (selection/highlights/fx/cursor marks).
+    overlay_dirty: Vec<u16>,
+    /// An overlay change that can touch any row (selection fx, search,
+    /// selection range moves) — cheaper than enumerating rows.
+    overlay_dirty_all: bool,
+    /// Last cursor position seen at render, for move detection.
+    last_cursor: Option<EngineCursor>,
     images: Vec<GhosttyImage>,
     metrics: Option<SceneMetrics>,
     selection: Option<ScreenRange>,
@@ -257,6 +269,10 @@ impl<M: TextMetrics> GhosttyScene<M> {
             rows: HashMap::new(),
             pending: Vec::new(),
             pending_set: HashSet::new(),
+            dirty_rows: Vec::new(),
+            overlay_dirty: Vec::new(),
+            overlay_dirty_all: false,
+            last_cursor: None,
             images: Vec::new(),
             metrics: None,
             selection: None,
@@ -394,13 +410,19 @@ impl<M: TextMetrics> GhosttyScene<M> {
         self.rows.clear();
         self.pending.clear();
         self.pending_set.clear();
+        self.dirty_rows.clear();
+        self.overlay_dirty.clear();
+        self.overlay_dirty_all = true;
         // a full repaint also ends any transient selection response — its
         // anchors may no longer match what is on screen (issue #441)
         self.selection_fx = None;
     }
 
     pub fn set_selection(&mut self, range: Option<ScreenRange>) {
-        self.selection = range;
+        if self.selection != range {
+            self.selection = range;
+            self.mark_overlay_dirty_all();
+        }
     }
 
     /// Start/replace the transient selection response (issue #441). The
@@ -408,7 +430,10 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// `progress` and clears with `None` on finish — port of the TS
     /// `setSelectionFx`.
     pub fn set_selection_fx(&mut self, fx: Option<SelectionFx>) {
-        self.selection_fx = fx;
+        if self.selection_fx != fx {
+            self.selection_fx = fx;
+            self.mark_overlay_dirty_all();
+        }
     }
 
     /// Overlay ops only (selection/search/cursor) — port of the TS
@@ -428,29 +453,44 @@ impl<M: TextMetrics> GhosttyScene<M> {
     }
 
     pub fn set_highlights(&mut self, ranges: Vec<ScreenRange>) {
-        self.highlights = ranges;
+        if self.highlights != ranges {
+            self.highlights = ranges;
+            self.mark_overlay_dirty_all();
+        }
     }
 
     /// rows the host's authoritative viewport sits above the engine's
     /// bottom-anchored `viewport_top` (server-side scroll, issue #436)
     pub fn set_viewport_shift(&mut self, shift: i64) {
-        self.viewport_shift = shift;
+        if self.viewport_shift != shift {
+            self.viewport_shift = shift;
+            self.mark_overlay_dirty_all();
+        }
     }
 
     pub fn set_cursor_visible(&mut self, visible: bool) {
-        self.cursor_on = visible;
+        if self.cursor_on != visible {
+            self.cursor_on = visible;
+            self.mark_cursor_row_dirty();
+        }
     }
 
     /// Persistently hide the engine cursor — scrollback copy mode draws
     /// its own overlay cursor (issue #1265). Unlike `set_cursor_visible`
     /// this survives blink-phase updates.
     pub fn set_cursor_suppressed(&mut self, suppressed: bool) {
-        self.cursor_suppressed = suppressed;
+        if self.cursor_suppressed != suppressed {
+            self.cursor_suppressed = suppressed;
+            self.mark_cursor_row_dirty();
+        }
     }
 
     /// Install/clear the scrollback copy-mode overlay (issue #1265).
     pub fn set_scrollback_overlay(&mut self, overlay: Option<ScrollbackOverlay>) {
-        self.scrollback = overlay;
+        if self.scrollback != overlay {
+            self.scrollback = overlay;
+            self.mark_overlay_dirty_all();
+        }
     }
 
     pub fn set_colors(
@@ -499,6 +539,21 @@ impl<M: TextMetrics> GhosttyScene<M> {
         }
     }
 
+    /// Any row's overlay output may have changed — the next render
+    /// reports every row dirty (issue #1236).
+    fn mark_overlay_dirty_all(&mut self) {
+        self.overlay_dirty_all = true;
+    }
+
+    /// The cursor's row may repaint — blink toggles and caret moves
+    /// change overlay pixels without touching row content.
+    fn mark_cursor_row_dirty(&mut self) {
+        match self.session.cursor_state() {
+            Ok(c) => self.overlay_dirty.push(c.y),
+            Err(_) => self.overlay_dirty_all = true,
+        }
+    }
+
     /// Pull the engine's changed rows into the cache and mark them for
     /// repaint — port of `collect()`.
     pub fn collect(&mut self) -> Result<bool, String> {
@@ -544,9 +599,19 @@ impl<M: TextMetrics> GhosttyScene<M> {
         self.render_impl(true)
     }
 
+    /// Rows whose painted output may have changed in the last
+    /// `render`/`render_full` — content edits plus overlay-only changes
+    /// (cursor moves/blinks, selection, highlights, fx). Empty means
+    /// nothing on screen differs; a retained-buffer runtime may repaint
+    /// only bands covering these rows (issue #1236).
+    pub fn dirty_rows(&self) -> &[u16] {
+        &self.dirty_rows
+    }
+
     fn render_impl(&mut self, full: bool) -> Result<SceneFrame, String> {
         let mut frame = SceneFrame::default();
         if self.metrics.is_none() || self.disposed {
+            self.dirty_rows.clear();
             return Ok(frame);
         }
         let m = self.metrics.clone().unwrap();
@@ -558,6 +623,32 @@ impl<M: TextMetrics> GhosttyScene<M> {
         } else {
             self.pending.clone()
         };
+        // Rows whose painted pixels may differ from the last frame —
+        // the sub-rect damage hints a retained-buffer runtime uses
+        // (issue #1236). Content-pending rows plus rows an overlay-only
+        // change touched; images force every row like `all` above.
+        if let Ok(c) = self.session.cursor_state() {
+            if self.last_cursor != Some(c) {
+                if let Some(previous) = self.last_cursor {
+                    self.overlay_dirty.push(previous.y);
+                }
+                self.overlay_dirty.push(c.y);
+                self.last_cursor = Some(c);
+            }
+        }
+        self.dirty_rows = if !self.images.is_empty() || self.overlay_dirty_all {
+            // every row is dirty anyway — just drain the pending marks
+            self.overlay_dirty.clear();
+            (0..m.rows as u16).collect()
+        } else {
+            let mut d = std::mem::take(&mut self.pending);
+            d.append(&mut self.overlay_dirty);
+            d.retain(|&y| y < m.rows as u16);
+            d.sort_unstable();
+            d.dedup();
+            d
+        };
+        self.overlay_dirty_all = false;
         for y in all {
             let top = y as f64 * m.cell_h;
             let band = Rect { x: 0.0, y: top, w, h: m.cell_h };

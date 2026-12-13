@@ -345,9 +345,9 @@ pub struct Context {
     chain: Vec<bool>,
     background: Option<Color>,
 
-    /// Paint rect and content hash of each node, compared to find damage.
-    paints: Vec<(Rect, u64)>,
-    painted: Vec<(Rect, u64)>,
+    /// Paint footprints and appearance, compared to find damage.
+    paints: Vec<damage::PaintEntry>,
+    painted: Vec<damage::PaintEntry>,
     /// A change of theme or window size redraws everything.
     painted_with: Option<(Theme, (f32, f32))>,
     /// Window edge insets (such as the iOS safe area), used as root padding.

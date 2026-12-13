@@ -529,3 +529,17 @@ event loop with the owning winit window ID. The existing fullscreen
 handler applies it to that window. The command uses a private ID below
 the reserved system commands, and the other menu commands and terminal
 keyboard events keep their normal routes.
+
+Twenty-ninth addition — custom element sub-rect damage
+(`CustomOptions::damage_rects`, `Content::Custom::damage`,
+`context/damage.rs`, `ui/layout/canvas.rs`, `ui/layout/painter.rs`,
+`render/element.rs`, hoxay #1236): `CustomOptions` gains
+`damage_rects(Vec<Rect>)` — element-local rectangles that repaint when
+the content revision changes. `Ui::custom_repaint` lets the application
+supply this revision and damage after preparing the content in the same UI pass.
+`declare_damage` emits each band separately, intersected with the node's clip
+and window. Nodes that appear, move, close, change identity, or change paint
+style use their full footprint. Empty `damage` is the whole-element default.
+`cpui-render`'s `Frame::damage` exposes the
+active pass rectangle to paint callbacks, which is how consumers skip
+off-band work.

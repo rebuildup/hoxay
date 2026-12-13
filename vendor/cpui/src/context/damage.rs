@@ -12,6 +12,13 @@ use crate::layout::NONE;
 /// Maximum number of base rects.
 const BASE_LIMIT: usize = 256;
 
+#[derive(PartialEq)]
+pub(super) struct PaintEntry {
+    rect: Rect,
+    appearance: u64,
+    custom_content: Option<u64>,
+}
+
 impl Context {
     /// Declares areas needing no background fill: large opaque canvases and base rects.
     pub(super) fn declare_hints(&mut self, renderer: &mut Renderer) {
@@ -54,10 +61,7 @@ impl Context {
             // Overlays draw last and cannot be a base.
             let ok = parent_ok && node.float.is_none() && (style.background.is_none() || plain);
             self.chain.push(ok);
-            let take = ok
-                && plain
-                && i != 0
-                && first_custom.is_none_or(|c| i < c);
+            let take = ok && plain && i != 0 && first_custom.is_none_or(|c| i < c);
             self.based.push(take);
             if take && let Some(color) = style.background {
                 // Only the visible part in scroll areas.
@@ -101,17 +105,37 @@ impl Context {
             return w * h;
         }
         let mut area = 0.0;
+        let window = Rect::new(0.0, 0.0, w, h);
         let n = self.paints.len().max(self.painted.len());
         for i in 0..n {
             let (now, before) = (self.paints.get(i), self.painted.get(i));
-            if let (Some(a), Some(b)) = (now, before)
-                && a.1 == b.1
-            {
+            if now == before {
                 continue;
             }
-            // Count an unmoved rect once.
-            let moved = before.filter(|b| now.is_none_or(|a| a.0 != b.0));
-            for &(rect, _) in now.into_iter().chain(moved) {
+            // A band describes content changes to an existing custom surface.
+            // Replacing, moving, clipping or restyling it needs its full footprint.
+            let moved = before.filter(|b| now.is_none_or(|a| a.rect != b.rect));
+            let same_surface = now
+                .zip(before)
+                .is_some_and(|(a, b)| a.rect == b.rect && a.appearance == b.appearance);
+            let sub = same_surface.then(|| self.custom_damage(i)).flatten();
+            if let Some(rects) = sub {
+                let node = &self.tree.nodes[i];
+                let clip = self.clips[i];
+                for r in rects {
+                    let abs = Rect::new(node.rect.x + r.x, node.rect.y + r.y, r.w, r.h)
+                        .intersect(node.rect)
+                        .intersect(clip)
+                        .intersect(window);
+                    if abs.w > 0.0 && abs.h > 0.0 {
+                        renderer.damage_next_frame(abs);
+                        area += abs.w * abs.h;
+                    }
+                }
+                continue;
+            }
+            for entry in now.into_iter().chain(moved) {
+                let rect = entry.rect;
                 if rect.w > 0.0 && rect.h > 0.0 {
                     renderer.damage_next_frame(rect);
                     area += rect.w * rect.h;
@@ -125,8 +149,17 @@ impl Context {
         area
     }
 
+    /// The element-local repaint sub-rects of node `i`, when it is a
+    /// [`Content::Custom`] that declared any (hoxay patch).
+    fn custom_damage(&self, i: usize) -> Option<&[Rect]> {
+        match self.elements.get(i) {
+            Some(Content::Custom { damage, .. }) if !damage.is_empty() => Some(damage),
+            _ => None,
+        }
+    }
+
     /// Paint rect and content hash of a node.
-    fn paint_entry(&self, i: usize) -> (Rect, u64) {
+    fn paint_entry(&self, i: usize) -> PaintEntry {
         let node = &self.tree.nodes[i];
         let clip = self.clips[i];
         // Shadows and focus rings draw outside; 2 more pixels cover text antialiasing.
@@ -143,6 +176,7 @@ impl Context {
             Rect::new(0.0, 0.0, 0.0, 0.0)
         };
         let mut h = FxHasher(0);
+        let mut custom_content = None;
         let style = &node.style;
         for v in [
             ink.x,
@@ -198,7 +232,8 @@ impl Context {
                 text(t).hash(&mut h);
                 hash_font(*font, &mut h);
                 (ellipsis, *align as u8).hash(&mut h);
-                fade.map(|(start, end)| (start.to_bits(), end.to_bits())).hash(&mut h);
+                fade.map(|(start, end)| (start.to_bits(), end.to_bits()))
+                    .hash(&mut h);
                 line_height.map(f32::to_bits).hash(&mut h);
                 for &(a, b) in &self.lines[lines.start as usize..lines.end as usize] {
                     (a - t.start, b - t.start).hash(&mut h);
@@ -253,13 +288,21 @@ impl Context {
                 }
             }
             Content::Image(bitmap) => (7u8, bitmap.key(), bitmap.size()).hash(&mut h),
-            Content::Custom { key, revision } => {
+            Content::Custom { key, revision, .. } => {
                 (4u8, key).hash(&mut h);
-                revision.unwrap_or(self.frames).hash(&mut h);
+                self.layers[i].hash(&mut h);
+                for v in [clip.x, clip.y, clip.w, clip.h] {
+                    v.to_bits().hash(&mut h);
+                }
                 revision.is_some().hash(&mut h);
+                custom_content = Some(revision.unwrap_or(self.frames));
             }
         }
-        (ink, h.finish())
+        PaintEntry {
+            rect: ink,
+            appearance: h.finish(),
+            custom_content,
+        }
     }
 }
 

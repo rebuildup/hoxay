@@ -115,8 +115,14 @@ struct Rig {
 
 impl Rig {
     fn new() -> Self {
+        Self::with_target(1.0, 1)
+    }
+
+    fn with_target(scale: f32, buffers: usize) -> Self {
         let fonts = cpui::FontSet::default();
-        let off = Offscreen::with_fonts(WIN_W, WIN_H, 1.0, &fonts).expect("offscreen");
+        let off = Offscreen::with_fonts(WIN_W, WIN_H, scale, &fonts)
+            .expect("offscreen")
+            .with_buffers(buffers);
         Rig {
             ctx: Context::new(cpui_theme(true)),
             off,
@@ -471,6 +477,132 @@ fn tab_switch_cancels_in_flight_gesture() {
         i.released = true;
         i.down = false;
     }));
+}
+
+#[test]
+fn terminal_damage_bands_drain_when_the_renderer_paints() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump(4);
+
+    for data in [b"\x1b[30;1Hfirst".as_slice(), b"\x1b[10;1Hsecond"] {
+        rig.app.host.feed_pane_data(PANE_A, data).unwrap();
+        rig.frame(None);
+        let probe = rig.probe(PANE_A);
+        assert_eq!(probe.damage_pending_rows, 0);
+        assert!(probe.damage_bands > 0, "no band rects were declared");
+    }
+
+    rig.pump(3);
+    assert_eq!(rig.probe(PANE_A).damage_pending_rows, 0);
+}
+
+#[test]
+fn terminal_content_repaints_a_newly_dirty_row_in_the_same_frame() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[30;1Htext")
+        .unwrap();
+    rig.pump(5);
+    assert!(rig.probe(PANE_A).damage_bands > 0);
+    let (x, y) = rig.cell_point(PANE_A, 0, 2);
+    let pixel = |rig: &Rig| {
+        let snapshot = rig.off.snapshot();
+        snapshot.pixels[y as usize * snapshot.width as usize + x as usize]
+    };
+    let before = pixel(&rig);
+
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[3;1H\x1b[41m \x1b[0m")
+        .unwrap();
+    rig.frame(None);
+    let incremental = pixel(&rig);
+    rig.off.invalidate();
+    rig.frame(None);
+    let full = pixel(&rig);
+
+    assert_ne!(full, before, "the full repaint must show the red cell");
+    assert_eq!(
+        incremental, full,
+        "partial repaint left the new row unchanged"
+    );
+}
+
+#[test]
+fn terminal_bell_repaints_outside_the_recent_text_band() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[30;1Htext")
+        .unwrap();
+    rig.pump(5);
+    assert!(rig.probe(PANE_A).damage_bands > 0);
+    let rect = rig.probe(PANE_A).rect.expect("mounted pane");
+    let x = rect.x as usize + 12;
+    let y = rect.y as usize + 12;
+    let dot = |rig: &Rig| {
+        let snapshot = rig.off.snapshot();
+        snapshot.pixels[y * snapshot.width as usize + x]
+    };
+    let before = dot(&rig);
+
+    rig.app.host.feed_pane_data(PANE_A, b"\x07").unwrap();
+    rig.pump(5);
+    let incremental = dot(&rig);
+    rig.off.invalidate();
+    rig.frame(None);
+    let full = dot(&rig);
+
+    assert_ne!(full, before, "the full repaint must show the terminal bell");
+    assert_eq!(incremental, full, "partial repaint left the bell unchanged");
+}
+
+#[test]
+fn terminal_bands_match_full_repaint_with_rotating_buffers() {
+    let steps = [
+        (PANE_A, "\x1b[?25l\x1b[30;1H\x1b[3mÅŐg 日本語 👩🏽‍💻\x1b[0m"),
+        (PANE_B, "\x1b[?25l\x1b[10;1H\x1b[44m paint \x1b[0m"),
+        (PANE_A, "\x1b[3;1H\x1b[1;4mwhole row\x1b[0m"),
+        (PANE_A, "\x1b[30;1H\x1b[2K"),
+        (PANE_B, "\x1b[5;40H\x1b[3mƒÁ͑\x1b[0m"),
+        (PANE_A, "\x1b[?25h\x1b[4 q\x1b[9;4H"),
+        (PANE_A, "\x1b[2 q"),
+    ];
+    for scale in [1.0, 1.25, 2.0] {
+        for buffers in [1, 3] {
+            let mut partial = Rig::with_target(scale, buffers);
+            let mut full = Rig::with_target(scale, 1);
+            for rig in [&mut partial, &mut full] {
+                for _ in 0..buffers + 3 {
+                    rig.off.invalidate();
+                    rig.frame(None);
+                }
+            }
+            for (index, (pane, data)) in steps.iter().enumerate() {
+                for rig in [&mut partial, &mut full] {
+                    rig.app.host.feed_pane_data(pane, data.as_bytes()).unwrap();
+                }
+                partial.frame(None);
+                full.off.invalidate();
+                full.frame(None);
+                let actual = &partial.off.snapshot().pixels;
+                let expected = &full.off.snapshot().pixels;
+                let mismatch = actual.iter().zip(expected).filter(|(a, b)| a != b).count();
+                if mismatch > 0 {
+                    let width = full.off.snapshot().width as usize;
+                    let examples: Vec<_> = actual.iter().zip(expected).enumerate()
+                        .filter(|(_, (a, b))| a != b).take(20)
+                        .map(|(i, (a, b))| (i % width, i / width, *a, *b)).collect();
+                    eprintln!("mismatched pixels {examples:?}; pane {:?}", partial.probe(pane).rect);
+                }
+                assert_eq!(mismatch, 0, "scale={scale} buffers={buffers} step={index}");
+            }
+        }
+    }
 }
 
 /// Contract 4: widget-level clicks (the tab strip) keep working while
