@@ -59,19 +59,26 @@
 # Usage:
 #   powershell -NoProfile -STA -ExecutionPolicy Bypass -File cpui-isolated.ps1
 #     [-ExePath <hoxay.exe>] [-OutFile out.json] [-HerdrSession <name>]
-#     [-DeadlineSeconds 300] [-OperableDeadlineSeconds 5] [-ProbeOnly]
+#     [-DeadlineSeconds 300] [-OperableDeadlineSeconds 5] [-ProbeOnly [-CaptureDirectory <path>]]
 param(
   [string]$ExePath = "",
   [string]$OutFile = "",
   [string]$HerdrSession = "",
   [int]$DeadlineSeconds = 300,
   [int]$OperableDeadlineSeconds = 5,
-  [switch]$ProbeOnly
+  [switch]$ProbeOnly,
+  [string]$CaptureDirectory = ""
 )
 
 $ErrorActionPreference = "Continue"
+if ($CaptureDirectory -and (-not $ProbeOnly -or $HerdrSession)) {
+  throw "-CaptureDirectory requires -ProbeOnly and an owned fixture (omit -HerdrSession)."
+}
 if (-not $ExePath) { $ExePath = Join-Path $PSScriptRoot "hoxay-cpui.exe" }
 if (-not $OutFile) { $OutFile = Join-Path $PSScriptRoot "verify-isolated.json" }
+if ($CaptureDirectory) {
+  . (Join-Path $PSScriptRoot "../visual/capture-observation.ps1")
+}
 
 $results = [ordered]@{
   checks = @(); notes = @(); gaps = @()
@@ -148,9 +155,6 @@ function Invoke-EmergencyTeardown {
   # sequential verified teardown below. Every step is guarded; failures
   # are noted (results object may be partially populated).
   if ($null -ne $job) { try { [Iso]::TerminateJob($job) } catch { $script:CleanupNotes += "emergency TerminateJob: $_" } }
-  if ($null -ne $lr -and $lr.Process -ne [IntPtr]::Zero -and -not [Iso]::HasExited($lr.Process)) {
-    try { Stop-Process -Id $lr.Pid -Force -ErrorAction SilentlyContinue } catch {}
-  }
   if ($deskHandle -ne [IntPtr]::Zero) { try { [Iso]::CloseDesktopHandle($deskHandle) | Out-Null } catch { $script:CleanupNotes += "emergency CloseDesktopHandle: $_" } }
   if ($null -ne $profile -and (Test-Path $profile)) { try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch { $script:CleanupNotes += "emergency profile cleanup: $_" } }
   if ($fixtureOwned -and $HerdrSession) {
@@ -219,31 +223,19 @@ $envOverrides = @{
 }
 $exe = (Resolve-Path $ExePath).Path
 $results.exe = $exe
-$lr = [Iso]::LaunchOnDesktop($exe, $deskName, $envOverrides, $outLog, $errLog)
+# The job handle is non-inheritable. Arm the app deadline before creating
+# the process; assign the job at creation instead of racing its first thread.
+$job = [Iso]::CreateKillJob()
+[Iso]::ArmDeadline($job, $DeadlineSeconds)
+$launchUtc = Get-Date
+$lr = [Iso]::LaunchOnDesktopInJob($exe, $deskName, $envOverrides, $outLog, $errLog, $job)
 if ($null -eq $lr -or $lr.Error) {
   Check "launch" $false "$(if ($null -eq $lr) {'Iso type unavailable'} else {$lr.Error})"
-  if ($fixtureOwned -and $HerdrSession) {
-    & herdr --session $HerdrSession server stop 2>$null | Out-Null
-    & herdr session stop $HerdrSession 2>$null | Out-Null
-    & herdr session delete $HerdrSession 2>$null | Out-Null
-  } elseif ($serverStartedByUs -and -not $sessionWasRunning) {
-    & herdr --session $HerdrSession server stop 2>$null | Out-Null
-  }
-  try { Remove-Item -Recurse -Force $profile -ErrorAction SilentlyContinue } catch {}
-  [Iso]::CloseDesktopHandle($deskHandle) | Out-Null
-  $results | ConvertTo-Json -Depth 8 | Set-Content $OutFile; exit 1
+  # The outer finally owns cleanup of the job, desktop, profile and fixture.
+  throw "Contained CPUI launch failed."
 }
 Check "launch" $true "pid=$($lr.Pid) exe=$exe"
-$launchUtc = Get-Date   # spawn reference for the operable SLA below
-
-# containment BEFORE the app can spawn anything: job + deadline.
-# Assignment failure means the deadline kill cannot reach the process —
-# refuse to continue uncontained; the finally reclaims everything (#1308).
-$job = [Iso]::CreateKillJob()
-$assigned = [Iso]::AssignToJob($job, $lr.Process)
-Check "job_containment" $assigned "KILL_ON_JOB_CLOSE; deadline=${DeadlineSeconds}s"
-if (-not $assigned) { throw "AssignToJob failed for pid=$($lr.Pid) — job admission denied, refusing uncontained run" }
-[Iso]::ArmDeadline($job, $DeadlineSeconds)
+Check "job_containment" $true "creation-time job list; KILL_ON_JOB_CLOSE; deadline=${DeadlineSeconds}s"
 
 # wait for window + first frame mark.
 # Two deadlines, kept distinct per #1233 review:
@@ -526,9 +518,11 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
 # skip. PrintWindow itself may still fail on a hidden desktop; that
 # surfaces as ok=false -> iso_op_shot FAIL.
 if ($probe0j.found -and -not [Iso]::DeadlineFired) {
-  $shotDir = Join-Path $env:TEMP ("cpui-iso-shot-" + [guid]::NewGuid().ToString("N"))
-  New-Item -ItemType Directory -Path $shotDir -Force | Out-Null
-  $shot = IsoOpChecked "shot:$shotDir\window.png" $pidStr "shot"
+  $captureRoot = if ($CaptureDirectory) { [IO.Path]::GetFullPath($CaptureDirectory) } else { $env:TEMP }
+  $shotDir = Join-Path $captureRoot ("cpui-iso-shot-" + [guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path $shotDir -Force -ErrorAction Stop | Out-Null
+  $shotOp = if ($CaptureDirectory) { "client-shot" } else { "shot" }
+  $shot = IsoOpChecked "${shotOp}:$shotDir\window.png" $pidStr "shot"
   if ($null -ne $shot -and $shot.ok) {
     Note "screenshot: $($shot | ConvertTo-Json -Compress)"
     # rendering-content evidence (no input needed): a real painted frame
@@ -537,26 +531,40 @@ if ($probe0j.found -and -not [Iso]::DeadlineFired) {
       Add-Type -AssemblyName System.Drawing -ErrorAction SilentlyContinue
       $bmp = [System.Drawing.Bitmap]::FromFile($shot.path)
       $distinct = @{}
-      for ($sx = 0; $sx -lt $bmp.Width; $sx += 16) {
-        for ($sy = 0; $sy -lt $bmp.Height; $sy += 16) { $distinct[$bmp.GetPixel($sx, $sy).ToArgb()] = 1 }
-      }
-      $dc = $distinct.Count; $bmp.Dispose()
+      try {
+        for ($sx = 0; $sx -lt $bmp.Width; $sx += 16) {
+          for ($sy = 0; $sy -lt $bmp.Height; $sy += 16) { $distinct[$bmp.GetPixel($sx, $sy).ToArgb()] = 1 }
+        }
+      } finally { $bmp.Dispose() }
+      $dc = $distinct.Count
       Check "screenshot_rendered" ($dc -gt 30) "distinctColors=$dc size=$($shot.w)x$($shot.h) path=$($shot.path)"
-    } catch { Note "screenshot analysis failed: $_" }
+      if ($CaptureDirectory -and $dc -gt 30) {
+        if ([Iso]::HasExited($lr.Process) -or [Iso]::DeadlineFired) {
+          throw "Owned CPUI process exited or reached its deadline during capture."
+        }
+        $observation = New-CpuiIsolatedCaptureObservation $errLog $shot $lr.Pid ([string]$probe0j.hwnd)
+        $observationPath = "$($shot.path).json"
+        [IO.File]::WriteAllText($observationPath, ($observation | ConvertTo-Json -Depth 4))
+        $results.capture = [ordered]@{ image = $shot.path; observation = $observationPath; present = $false }
+        Check "capture_observation" $true "isolated diagnostic, $observationPath"
+      }
+    } catch {
+      if ($CaptureDirectory) { Check "capture_observation" $false "$_" }
+      else { Note "screenshot analysis failed: $_" }
+    }
   } else { Note "screenshot unavailable (op failure already recorded as iso_op_shot)" }
 }
 
 # ===========================================================================
 # Teardown: job kill -> zero members -> desktop close -> fixture -> profile
 # ===========================================================================
-[Iso]::DisarmDeadline()
 try { [Iso]::TerminateJob($job) } catch { Note "TerminateJob: $_" }
 $kdeadline = (Get-Date).AddSeconds(15)
 do {
   Start-Sleep -Milliseconds 400
   $members = [Iso]::JobMemberCount($job)
-} while ($members -gt 0 -and (Get-Date) -lt $kdeadline)
-Check "job_zero_members" ($members -le 0) "members=$members"
+} while ($members -ne 0 -and (Get-Date) -lt $kdeadline)
+Check "job_zero_members" ($members -eq 0) "members=$members"
 Start-Sleep -Milliseconds 500
 Check "process_exited" ([Iso]::HasExited($lr.Process)) "pid=$($lr.Pid)"
 
@@ -615,6 +623,8 @@ $fgSteal = ($postFg.pid -ne 0 -and [int64]$postFg.pid -eq [int64]$lr.Pid)
 Check "foreground_undisturbed" (-not $fgSteal) "pre=$($preFg.hwnd) post=$($postFg.hwnd) postPid=$($postFg.pid) appPid=$($lr.Pid)"
 if (-not $fgSame) { Note "foreground window changed during run by external actor (pre=$($preFg.hwnd) '$($preFg.title)' -> post=$($postFg.hwnd) '$($postFg.title)' pid=$($postFg.pid)); not attributable to the isolated app" }
 if ($fgSteal) { Gap "foreground window is owned by the launched app pid=$($lr.Pid) — isolated run disturbed the user session" }
+} catch {
+  Check "runner_error" $false "$_"
 } finally {
   # A terminating error anywhere above bypasses the sequential verified
   # teardown — reclaim whatever exists so no desktop/job/profile/session
@@ -625,6 +635,12 @@ if ($fgSteal) { Gap "foreground window is owned by the launched app pid=$($lr.Pi
     Note "emergency teardown ran (sequential teardown bypassed by terminating error)"
     Gap "run terminated early; emergency teardown executed — inspect notes for residue"
   }
+  [Iso]::DisarmDeadline()
+  if ($null -ne $lr) {
+    if ($lr.Thread -ne [IntPtr]::Zero) { [Iso]::CloseNativeHandle($lr.Thread) | Out-Null }
+    if ($lr.Process -ne [IntPtr]::Zero) { [Iso]::CloseNativeHandle($lr.Process) | Out-Null }
+  }
+  if ($null -ne $job -and $job -ne [IntPtr]::Zero) { [Iso]::CloseNativeHandle($job) | Out-Null }
 }
 
 $results.non_interference.deadline_fired = [Iso]::DeadlineFired

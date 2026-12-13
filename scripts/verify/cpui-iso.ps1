@@ -4,7 +4,7 @@
 # Dot-sourced, not executed directly. Defines the [Iso] static class:
 # private desktops, CreateProcess launch with lpDesktop + env overrides,
 # Job Object containment/deadline, and desktop-attached op dispatch
-# (windows/probe/click/drag/key/type/snap/focus/ime-info/setpos/show/shot).
+# (windows/probe/click/drag/key/type/snap/focus/ime-info/setpos/show/shot/client-shot).
 
 Add-Type -TypeDefinition @'
 using System;
@@ -17,6 +17,8 @@ using System.Threading;
 public static class Iso {
   const uint DESKTOP_ALL_ACCESS = 0x000F01FF;
   const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
+  const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
+  const int PROC_THREAD_ATTRIBUTE_JOB_LIST = 0x0002000D;
   const uint STARTF_USESHOWWINDOW = 0x00000001;
   const uint STARTF_USESTDHANDLES = 0x00000100;
   const uint GENERIC_READ = 0x80000000, GENERIC_WRITE = 0x40000000;
@@ -37,6 +39,8 @@ public static class Iso {
     public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
     public short wShowWindow, cbReserved2; public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
   }
+  [StructLayout(LayoutKind.Sequential)]
+  struct STARTUPINFOEX { public STARTUPINFO StartupInfo; public IntPtr AttributeList; }
   [StructLayout(LayoutKind.Sequential)]
   struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId; }
   [StructLayout(LayoutKind.Sequential)]
@@ -98,6 +102,7 @@ public static class Iso {
   [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] i, int cb);
   [DllImport("user32.dll")] static extern bool SetFocus(IntPtr h);
   [DllImport("user32.dll")] static extern bool SetActiveWindow(IntPtr h);
+  [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
   [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
   [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
@@ -111,6 +116,11 @@ public static class Iso {
   [DllImport("kernel32.dll")] static extern bool GlobalUnlock(IntPtr h);
   [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateFileW(string n, uint acc, uint share, ref SECURITY_ATTRIBUTES sa, uint disp, uint attr, IntPtr tmpl);
   [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool CreateProcessW(string app, string cmd, IntPtr pa, IntPtr ta, bool inh, uint flags, IntPtr env, string dir, ref STARTUPINFO si, out PROCESS_INFORMATION pi);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern bool UpdateProcThreadAttribute(IntPtr list, uint flags, IntPtr attribute, IntPtr value, IntPtr size, IntPtr previous, IntPtr returned);
+  [DllImport("kernel32.dll")] static extern void DeleteProcThreadAttributeList(IntPtr list);
+  [DllImport("kernel32.dll", EntryPoint = "CreateProcessW", SetLastError = true, CharSet = CharSet.Unicode)]
+  static extern bool CreateProcessWithJob(string app, StringBuilder cmd, IntPtr pa, IntPtr ta, bool inh, uint flags, IntPtr env, string dir, ref STARTUPINFOEX si, out PROCESS_INFORMATION pi);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
   [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr h, out uint c);
   [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int n);
@@ -130,6 +140,8 @@ public static class Iso {
 
   public static volatile bool DeadlineFired;
   static Timer _deadlineTimer;
+  static readonly object DeadlineLock = new object();
+  static long DeadlineGeneration;
 
   public static IntPtr CreateDesktopNamed(string name) {
     IntPtr d = CreateDesktop(name, IntPtr.Zero, IntPtr.Zero, 0, DESKTOP_ALL_ACCESS, IntPtr.Zero);
@@ -171,6 +183,15 @@ public static class Iso {
   public class LaunchResult { public int Pid; public IntPtr Process; public IntPtr Thread; public string Error; }
 
   public static LaunchResult LaunchOnDesktop(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath) {
+    return LaunchOnDesktop(exe, deskName, env, stdoutPath, stderrPath, IntPtr.Zero);
+  }
+
+  public static LaunchResult LaunchOnDesktopInJob(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job) {
+    if (job == IntPtr.Zero) throw new ArgumentException("A job is required.", "job");
+    return LaunchOnDesktop(exe, deskName, env, stdoutPath, stderrPath, job);
+  }
+
+  static LaunchResult LaunchOnDesktop(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job) {
     var r = new LaunchResult();
     IntPtr deskStr = IntPtr.Zero, envBlock = IntPtr.Zero, nulH = IntPtr.Zero, outH = IntPtr.Zero, errH = IntPtr.Zero;
     try {
@@ -187,9 +208,13 @@ public static class Iso {
       si.hStdInput = nulH; si.hStdOutput = outH; si.hStdError = errH;
       PROCESS_INFORMATION pi;
       string cmd = "\"" + exe + "\"";
-      bool ok = CreateProcessW(exe, cmd, IntPtr.Zero, IntPtr.Zero, true,
-        CREATE_UNICODE_ENVIRONMENT, envBlock, null, ref si, out pi);
-      if (!ok) { r.Error = "CreateProcessW err " + Marshal.GetLastWin32Error(); return r; }
+      if (job != IntPtr.Zero) {
+        pi = CreateProcessInJob(exe, cmd, envBlock, si, job);
+      } else {
+        bool ok = CreateProcessW(exe, cmd, IntPtr.Zero, IntPtr.Zero, true,
+          CREATE_UNICODE_ENVIRONMENT, envBlock, null, ref si, out pi);
+        if (!ok) { r.Error = "CreateProcessW err " + Marshal.GetLastWin32Error(); return r; }
+      }
       r.Pid = pi.dwProcessId; r.Process = pi.hProcess; r.Thread = pi.hThread;
     } catch (Exception e) { r.Error = e.GetType().Name + ": " + e.Message + " | " + (e.StackTrace ?? "").Split('\n')[0]; }
     finally {
@@ -198,6 +223,38 @@ public static class Iso {
       foreach (var h in new[] { nulH, outH, errH }) if (h != IntPtr.Zero) CloseHandle(h);
     }
     return r;
+  }
+
+  // The job list is applied before the first thread executes.
+  static PROCESS_INFORMATION CreateProcessInJob(string exe, string cmd, IntPtr envBlock, STARTUPINFO startup, IntPtr job) {
+    IntPtr size = IntPtr.Zero;
+    InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
+    if (size == IntPtr.Zero) throw new Exception("InitializeProcThreadAttributeList size unavailable");
+    IntPtr list = Marshal.AllocHGlobal(size);
+    IntPtr jobList = IntPtr.Zero;
+    bool initialized = false;
+    try {
+      initialized = InitializeProcThreadAttributeList(list, 1, 0, ref size);
+      if (!initialized) throw new Exception("InitializeProcThreadAttributeList err " + Marshal.GetLastWin32Error());
+      jobList = Marshal.AllocHGlobal(IntPtr.Size);
+      Marshal.WriteIntPtr(jobList, job);
+      if (!UpdateProcThreadAttribute(list, 0, new IntPtr(PROC_THREAD_ATTRIBUTE_JOB_LIST), jobList,
+          new IntPtr(IntPtr.Size), IntPtr.Zero, IntPtr.Zero)) {
+        throw new Exception("UpdateProcThreadAttribute job list err " + Marshal.GetLastWin32Error());
+      }
+      startup.cb = Marshal.SizeOf<STARTUPINFOEX>();
+      var extended = new STARTUPINFOEX { StartupInfo = startup, AttributeList = list };
+      PROCESS_INFORMATION process;
+      if (!CreateProcessWithJob(exe, new StringBuilder(cmd), IntPtr.Zero, IntPtr.Zero, true,
+          CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT, envBlock, null, ref extended, out process)) {
+        throw new Exception("CreateProcessW with job list err " + Marshal.GetLastWin32Error());
+      }
+      return process;
+    } finally {
+      if (initialized) DeleteProcThreadAttributeList(list);
+      if (jobList != IntPtr.Zero) Marshal.FreeHGlobal(jobList);
+      Marshal.FreeHGlobal(list);
+    }
   }
 
   // ---- job object ----
@@ -211,9 +268,14 @@ public static class Iso {
     Marshal.StructureToPtr(info, p, false);
     bool ok = SetInformationJobObject(job, JobObjectExtendedLimitInformation, p, (uint)size);
     Marshal.FreeHGlobal(p);
-    if (!ok) throw new Exception("SetInformationJobObject err " + Marshal.GetLastWin32Error());
+    if (!ok) {
+      int error = Marshal.GetLastWin32Error();
+      CloseHandle(job);
+      throw new Exception("SetInformationJobObject err " + error);
+    }
     return job;
   }
+  public static bool CloseNativeHandle(IntPtr handle) { return CloseHandle(handle); }
   public static bool AssignToJob(IntPtr job, IntPtr proc) { return AssignProcessToJobObject(job, proc); }
   public static void TerminateJob(IntPtr job) { TerminateJobObject(job, 1); }
   public static int JobMemberCount(IntPtr job) {
@@ -233,15 +295,25 @@ public static class Iso {
 
   // ---- independent deadline enforcer ----
   public static void ArmDeadline(IntPtr job, int seconds) {
-    DeadlineFired = false;
-    if (_deadlineTimer != null) { _deadlineTimer.Dispose(); _deadlineTimer = null; }
-    _deadlineTimer = new Timer(_ => {
-      DeadlineFired = true;
-      TerminateJobObject(job, 1);
-    }, null, seconds * 1000, Timeout.Infinite);
+    if (job == IntPtr.Zero || seconds <= 0) throw new ArgumentException("A job and positive deadline are required.");
+    lock (DeadlineLock) {
+      DeadlineFired = false;
+      long generation = ++DeadlineGeneration;
+      if (_deadlineTimer != null) _deadlineTimer.Dispose();
+      _deadlineTimer = new Timer(_ => {
+        lock (DeadlineLock) {
+          if (generation != DeadlineGeneration) return;
+          DeadlineFired = true;
+          TerminateJobObject(job, 1);
+        }
+      }, null, TimeSpan.FromSeconds(seconds), Timeout.InfiniteTimeSpan);
+    }
   }
   public static void DisarmDeadline() {
-    if (_deadlineTimer != null) { _deadlineTimer.Dispose(); _deadlineTimer = null; }
+    lock (DeadlineLock) {
+      ++DeadlineGeneration;
+      if (_deadlineTimer != null) { _deadlineTimer.Dispose(); _deadlineTimer = null; }
+    }
   }
 
   // ---- desktop-attached op runner ----
@@ -291,6 +363,7 @@ public static class Iso {
       case "setpos": return OpSetPos(rest, arg);
       case "show": return OpShow(rest, arg);
       case "shot": return OpShot(uint.Parse(arg), rest);
+      case "client-shot": return OpClientShot(uint.Parse(arg), rest);
       default: return "{\"error\":\"unknown op " + J(name) + "\"}";
     }
   }
@@ -529,22 +602,97 @@ public static class Iso {
       ",\"open\":" + (open ? "true" : "false") + ",\"conv\":" + conv + ",\"sent\":" + sent +
       ",\"kbdLayout\":\"0x" + kl.ToInt64().ToString("X") + "\"}";
   }
+  static System.Drawing.Bitmap PrintBitmap(IntPtr hwnd, int width, int height) {
+    var bitmap = new System.Drawing.Bitmap(width, height);
+    try {
+      using (var graphics = System.Drawing.Graphics.FromImage(bitmap)) {
+        IntPtr hdc = graphics.GetHdc();
+        try {
+          const uint PW_RENDERFULLCONTENT = 2;
+          if (!PrintWindow(hwnd, hdc, PW_RENDERFULLCONTENT)) throw new Exception("PrintWindow failed");
+        } finally { graphics.ReleaseHdc(hdc); }
+      }
+      return bitmap;
+    } catch {
+      bitmap.Dispose();
+      throw;
+    }
+  }
+
   static string OpShot(uint pid, string path) {
     IntPtr h = FindWindowByPid(pid);
     if (h == IntPtr.Zero) return "{\"error\":\"no window\"}";
-    RECT wr; GetWindowRect(h, out wr);
+    RECT wr;
+    if (!GetWindowRect(h, out wr)) return "{\"error\":\"GetWindowRect failed\"}";
     int w = wr.Right - wr.Left, ht = wr.Bottom - wr.Top;
     if (w <= 0 || ht <= 0) return "{\"error\":\"bad rect\"}";
-    var bmp = new System.Drawing.Bitmap(w, ht);
-    using (var g = System.Drawing.Graphics.FromImage(bmp)) {
-      IntPtr hdc = g.GetHdc();
-      bool ok = PrintWindow(h, hdc, 2);
-      g.ReleaseHdc(hdc);
-      if (!ok) { bmp.Dispose(); return "{\"error\":\"PrintWindow failed\"}"; }
-      bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
-      bmp.Dispose();
+    using (var bitmap = PrintBitmap(h, w, ht)) {
+      bitmap.Save(path, System.Drawing.Imaging.ImageFormat.Png);
     }
     return "{\"ok\":true,\"path\":\"" + J(path) + "\",\"w\":" + w + ",\"h\":" + ht + "}";
+  }
+
+  struct ShotBounds {
+    public RECT Window;
+    public POINT ClientOrigin;
+    public int Width, Height;
+    public uint Dpi;
+
+    public static ShotBounds Read(IntPtr hwnd, uint pid) {
+      uint owner;
+      if (GetWindowThreadProcessId(hwnd, out owner) == 0 || owner != pid ||
+          !IsWindowVisible(hwnd) || IsIconic(hwnd)) {
+        throw new Exception("target window is unavailable");
+      }
+      RECT window, client;
+      var origin = new POINT();
+      var dpi = GetDpiForWindow(hwnd);
+      if (dpi == 0 || !GetWindowRect(hwnd, out window) ||
+          !GetClientRect(hwnd, out client) || !ClientToScreen(hwnd, ref origin)) {
+        throw new Exception("could not read physical window bounds");
+      }
+      return new ShotBounds {
+        Window = window, ClientOrigin = origin, Width = client.Right - client.Left,
+        Height = client.Bottom - client.Top, Dpi = dpi
+      };
+    }
+
+    public string Json() {
+      return "{\"window\":" + RectJson(Window) +
+        ",\"clientX\":" + ClientOrigin.X + ",\"clientY\":" + ClientOrigin.Y +
+        ",\"w\":" + Width + ",\"h\":" + Height + ",\"dpi\":" + Dpi + "}";
+    }
+  }
+
+  static string OpClientShot(uint pid, string path) {
+    // PMv2 keeps the window and client coordinates in physical pixels even
+    // when the PowerShell process itself uses a different DPI context.
+    IntPtr previousDpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
+    if (previousDpi == IntPtr.Zero) throw new Exception("could not enter per-monitor DPI context");
+    try {
+      IntPtr hwnd = FindWindowByPid(pid);
+      if (hwnd == IntPtr.Zero) throw new Exception("no window");
+      ShotBounds before = ShotBounds.Read(hwnd, pid);
+      int w = before.Window.Right - before.Window.Left;
+      int h = before.Window.Bottom - before.Window.Top;
+      var client = new System.Drawing.Rectangle(before.ClientOrigin.X - before.Window.Left,
+        before.ClientOrigin.Y - before.Window.Top, before.Width, before.Height);
+      if (w <= 0 || h <= 0 || client.Width <= 0 || client.Height <= 0 ||
+          !new System.Drawing.Rectangle(0, 0, w, h).Contains(client)) {
+        throw new Exception("client bounds do not fit in captured window");
+      }
+      using (var bitmap = PrintBitmap(hwnd, w, h))
+      using (var cropped = bitmap.Clone(client, bitmap.PixelFormat)) {
+        ShotBounds after = ShotBounds.Read(hwnd, pid);
+        if (!before.Equals(after) || FindWindowByPid(pid) != hwnd) {
+          throw new Exception("window identity, bounds, or DPI changed during capture");
+        }
+        cropped.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+        return "{\"ok\":true,\"path\":\"" + J(path) + "\",\"pid\":" + pid +
+          ",\"hwnd\":\"" + hwnd.ToInt64() + "\",\"w\":" + cropped.Width + ",\"h\":" + cropped.Height +
+          ",\"before\":" + before.Json() + ",\"after\":" + after.Json() + "}";
+      }
+    } finally { SetThreadDpiAwarenessContext(previousDpi); }
   }
   static string OpSetPos(string arg, string pidStr) {
     var p = arg.Split(',');

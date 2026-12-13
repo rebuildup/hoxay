@@ -226,6 +226,15 @@ evidence.
    and state; OS chrome regions are excluded/masked (they are
    references, not in-app pixels). Record candidate SHA, fixture
    identity, capture digest.
+
+   The Windows isolated verifier can export a client-area PNG with a
+   `-ProbeOnly -CaptureDirectory <path>` run using its own herdr fixture.
+   The diagnostic sidecar binds the running app's startup commit, PNG
+   digest, client dimensions and DPI. It always records `present: false`
+   because `PrintWindow` on the private desktop is not a presentation
+   observation. The verdict CLI rejects this producer for Pen acceptance
+   even if a sidecar claims presentation. This output does not qualify the
+   Windows desktop route or the input/IME acceptance legs (#1233).
 3. **Evaluation axes, kept separate**:
    - *Visual/structural*: independent review of structure, dimensions,
      tokens, icons and local imagery against the Pen frame — mismatch

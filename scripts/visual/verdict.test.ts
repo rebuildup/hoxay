@@ -15,7 +15,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { observeCapture } from "./capture-observation";
+import { ISOLATED_WINDOWS_CAPTURE_TOOL, observeCapture } from "./capture-observation";
 import { loadVerifiedReference } from "./pen-manifest";
 import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
 
@@ -241,6 +241,17 @@ describe("verifyExportCapture", () => {
     expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, sha: "0" }).verdict).toBe("invalid-state");
     expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, dpr: null }).verdict).toBe("invalid-state");
     expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, present: false }).verdict).toBe("blocked-not-present");
+  });
+
+  test("isolated Windows pixels cannot stand in for a presented window", () => {
+    const i = boundInput();
+    i.candidate.tool = ISOLATED_WINDOWS_CAPTURE_TOOL;
+    // Even a sidecar incorrectly claiming presentation cannot qualify this producer.
+    expect(verifyExportCapture(i, reference, capture, candidateSha, {
+      ...observed,
+      tool: ISOLATED_WINDOWS_CAPTURE_TOOL,
+      present: true,
+    }).verdict).toBe("blocked-not-present");
   });
 
   test("blocks a review recorded on an axis outside the scenario", () => {
