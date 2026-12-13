@@ -159,6 +159,45 @@ pub fn log_record(record: &str) {
     append_log(record);
 }
 
+/// Opt-in theme evidence for the visual capture of this process.
+pub(crate) struct CaptureTheme {
+    id: String,
+    last_dark: Option<bool>,
+}
+
+impl CaptureTheme {
+    pub(crate) fn from_env() -> Option<Self> {
+        let id = std::env::var("HOXAY_CPUI_CAPTURE_ID").ok()?;
+        if id.len() != 32 || !id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return None;
+        }
+        Some(Self {
+            id,
+            last_dark: None,
+        })
+    }
+
+    fn transition(&mut self, dark: bool) -> Option<serde_json::Value> {
+        if self.last_dark == Some(dark) {
+            return None;
+        }
+        self.last_dark = Some(dark);
+        Some(serde_json::json!({
+            "stage": "app.capture_theme",
+            "captureId": self.id,
+            "pid": std::process::id(),
+            "commit": crate::identity::current()["commit"],
+            "theme": if dark { "dark" } else { "light" },
+        }))
+    }
+
+    pub(crate) fn observe(&mut self, dark: bool) {
+        if let Some(record) = self.transition(dark) {
+            log_record(&record.to_string());
+        }
+    }
+}
+
 /// Snapshot of recorded `(stage, ms)` marks in emission order.
 pub fn marks() -> Vec<(String, u128)> {
     marks_slot().lock().unwrap().clone()
@@ -172,6 +211,18 @@ pub fn take_marks() -> Vec<(String, u128)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capture_theme_records_the_first_value_and_each_transition() {
+        let mut observation = CaptureTheme {
+            id: "a".repeat(32),
+            last_dark: None,
+        };
+        assert_eq!(observation.transition(false).unwrap()["theme"], "light");
+        assert!(observation.transition(false).is_none());
+        assert_eq!(observation.transition(true).unwrap()["theme"], "dark");
+        assert_eq!(observation.transition(false).unwrap()["theme"], "light");
+    }
 
     #[test]
     fn format_line_is_compact_json() {

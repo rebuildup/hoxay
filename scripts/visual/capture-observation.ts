@@ -16,12 +16,45 @@ export interface CaptureObservation {
   present: boolean;
   captureSha256: string;
   fixture?: { session: string; sha256: string } | null;
+  theme?: "dark" | "light" | null;
 }
 
 interface FixtureSamples {
   session: string;
   before: string;
   after: string;
+}
+
+interface ThemeSamples {
+  captureId: string;
+  pid: number;
+  before: string;
+  after: string;
+}
+
+function observedTheme(samples: ThemeSamples, commit: string): CaptureObservation["theme"] {
+  const read = (log: string) => {
+    const events: ("dark" | "light")[] = [];
+    for (const line of log.split("\n")) {
+      if (!line.includes(samples.captureId) || !line.includes("app.capture_theme")) continue;
+      try {
+        const event = JSON.parse(line);
+        if (event.captureId !== samples.captureId || event.stage !== "app.capture_theme") continue;
+        if (event.pid !== samples.pid || event.commit !== commit ||
+            (event.theme !== "dark" && event.theme !== "light")) return null;
+        events.push(event.theme);
+      } catch {
+        return null;
+      }
+    }
+    return events;
+  };
+  const before = read(samples.before);
+  const after = read(samples.after);
+  // Comparing the transition histories also catches dark → light → dark.
+  return before?.length && after && before.length === after.length && before.every((theme, index) => theme === after[index])
+    ? before.at(-1)
+    : null;
 }
 
 function canonicalJson(value: unknown): string {
@@ -73,6 +106,7 @@ export function observeCapture(
   { before, after }: { before: WindowSample; after: WindowSample },
   png: Buffer,
   fixtureSamples?: FixtureSamples,
+  themeSamples?: ThemeSamples,
 ): CaptureObservation {
   const signature = Buffer.from("89504e470d0a1a0a", "hex");
   if (png.length < 24 || !png.subarray(0, 8).equals(signature) || png.toString("ascii", 12, 16) !== "IHDR") {
@@ -96,11 +130,12 @@ export function observeCapture(
     fixture: fixtureSamples && fixtureBefore && fixtureBefore === fixtureAfter
       ? { session: fixtureSamples.session, sha256: fixtureBefore }
       : null,
+    theme: themeSamples ? observedTheme(themeSamples, identity.commit) : null,
   };
 }
 
 if (import.meta.main) {
-  const [imagePath, identityPath, samplesPath, session, beforePath, afterPath] = process.argv.slice(2);
+  const [imagePath, identityPath, samplesPath, session, beforePath, afterPath, captureId, pid, themeBefore, themeAfter] = process.argv.slice(2);
   if (imagePath === "fixture") {
     process.stdout.write(readFixtureSnapshot(identityPath, samplesPath, session));
   } else {
@@ -109,6 +144,7 @@ if (import.meta.main) {
       JSON.parse(readFileSync(samplesPath, "utf8")),
       readFileSync(imagePath),
       session ? { session, before: readFileSync(beforePath, "utf8"), after: readFileSync(afterPath, "utf8") } : undefined,
+      captureId ? { captureId, pid: Number(pid), before: readFileSync(themeBefore, "utf8"), after: readFileSync(themeAfter, "utf8") } : undefined,
     );
     writeFileSync(`${imagePath}.json`, JSON.stringify(observation, null, 2) + "\n");
   }

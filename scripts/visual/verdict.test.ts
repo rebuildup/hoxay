@@ -195,6 +195,7 @@ describe("verifyExportCapture", () => {
     present: true,
     captureSha256: createHash("sha256").update(capture).digest("hex"),
     fixture: { session: "ht3cpui", sha256: "7".repeat(64) },
+    theme: "dark" as const,
   };
 
   function boundInput(): VerdictInput {
@@ -256,6 +257,12 @@ describe("verifyExportCapture", () => {
     }
     delete i.expected.fixtureSha256;
     expect(verifyExportCapture(i, reference, capture, candidateSha, observed).verdict).toBe("invalid-spec");
+  });
+
+  test("requires the running product's observed theme to match the reviewed theme", () => {
+    const i = boundInput();
+    expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: null }).verdict).toBe("invalid-missing-evidence");
+    expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: "light" }).verdict).toBe("invalid-state");
   });
 
   test("blocks a review recorded on an axis outside the scenario", () => {
@@ -320,4 +327,23 @@ test("capture retains the reviewed fixture only when both snapshots agree", () =
   expect(observeCapture(identity, window, png, { session: "ht3cpui", before, after: changed }).fixture).toBeNull();
   expect(() => fixtureSnapshotSha256(response({ ...snapshot, panes: null }))).toThrow("expected a successful herdr session snapshot");
   expect(() => fixtureSnapshotSha256('{"id":"cli:api:snapshot","error":{"message":"disconnected"}}')).toThrow("expected a successful herdr session snapshot");
+});
+
+test("capture binds stable theme events to the launched build, PID and capture run", () => {
+  const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000b4000000708", "hex");
+  const sample = { width: 1440, height: 900, onscreen: true };
+  const commit = "a".repeat(40);
+  const captureId = "c".repeat(32);
+  const event = { stage: "app.capture_theme", captureId, pid: 17, commit, theme: "dark" };
+  const log = JSON.stringify(event);
+  const previousRun = JSON.stringify({ ...event, captureId: "f".repeat(32), theme: "light" });
+  const read = (after: string) => observeCapture(
+    { host: "cpui", commit }, { before: sample, after: sample }, png, undefined,
+    { captureId, pid: 17, before: log, after },
+  );
+  expect(read(`${previousRun}\n${log}`).theme).toBe("dark");
+  expect(read(previousRun).theme).toBeNull();
+  expect(read(JSON.stringify({ ...event, pid: 18 })).theme).toBeNull();
+  expect(read(JSON.stringify({ ...event, commit: "b".repeat(40) })).theme).toBeNull();
+  expect(read(`${log}\n${JSON.stringify({ ...event, theme: "light" })}\n${log}`).theme).toBeNull();
 });

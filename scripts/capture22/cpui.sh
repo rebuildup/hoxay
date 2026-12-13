@@ -203,10 +203,14 @@ PY
 fi
 
 "$APP_BIN" --diagnose >"$DIAG_DIR/app-identity.json" 2>>"$DIAG_DIR/identity.log" || fail "could not read CPUI binary identity"
+CAPTURE_ID="$(uuidgen | tr -d '-')" || fail "could not allocate a CPUI capture ID"
+PROFILE_LOG="$ISO_STATE/herdr-t3-config/logs/hoxay-cpui.log"
 
 env HERDR_SOCKET="$SOCK" \
 XDG_STATE_HOME="$ISO_STATE" \
 HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" \
+HERDR_T3_STARTUP_DIAG=1 \
+HOXAY_CPUI_CAPTURE_ID="$CAPTURE_ID" \
 HOXAY_CPUI_READY_FILE="$READY_FILE" \
 HOXAY_CPUI_SURFACE_READY_FILE="$SURFACE_READY_FILE" \
 HOXAY_CPUI_SURFACE_STATE_FILE="$SURFACE_STATE_FILE" \
@@ -317,15 +321,21 @@ shot() {
   local samples="$DIAG_DIR/window-samples.json"
   local fixture_before="$DIAG_DIR/$name.fixture-before.json"
   local fixture_after="$DIAG_DIR/$name.fixture-after.json"
-  local fixture_args=()
+  local fixture_session=""
+  local theme_before="$DIAG_DIR/$name.theme-before.jsonl"
+  local theme_after="$DIAG_DIR/$name.theme-after.jsonl"
   rm -f "$image.json"
   bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_before" || echo "capture-cpui: fixture read failed before $name" >&2
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$theme_before" 2>/dev/null || true
   swift scripts/capture22/window-shot.swift "$APP_PID" "$WIN_ID" "$image" >"$samples" || fail "window capture failed for $name"
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$theme_after" 2>/dev/null || true
   bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_after" || echo "capture-cpui: fixture read failed after $name" >&2
   if [[ -s "$fixture_before" && -s "$fixture_after" ]]; then
-    fixture_args=("$SESSION" "$fixture_before" "$fixture_after")
+    fixture_session="$SESSION"
   fi
-  bun scripts/visual/capture-observation.ts "$image" "$DIAG_DIR/app-identity.json" "$samples" ${fixture_args[@]+"${fixture_args[@]}"} || fail "capture observation failed for $name"
+  bun scripts/visual/capture-observation.ts "$image" "$DIAG_DIR/app-identity.json" "$samples" \
+    "$fixture_session" "$fixture_before" "$fixture_after" "$CAPTURE_ID" "$APP_PID" "$theme_before" "$theme_after" \
+    || fail "capture observation failed for $name"
   echo "captured $OUT/$name.png"
 }
 

@@ -318,6 +318,12 @@ export function verifyExportCapture(
   if (observed.fixture.session !== input.expected.fixture || observed.fixture.sha256 !== input.expected.fixtureSha256) {
     return { verdict: "invalid-state", reasons: ["observed herdr fixture differs from the reviewed scenario"] };
   }
+  if (observed.theme !== "dark" && observed.theme !== "light") {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture has no stable theme observation from the running CPUI process"] };
+  }
+  if (observed.theme !== input.expected.theme) {
+    return { verdict: "invalid-state", reasons: ["observed CPUI theme differs from the reviewed scenario"] };
+  }
   if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
       item.independentReview === true && input.regions.some((region) =>
         region.name === item.region && region.axes.includes(item.axis)))) {
