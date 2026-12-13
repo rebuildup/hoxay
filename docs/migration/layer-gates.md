@@ -55,6 +55,29 @@ issue acceptance, and an old PASS or recorded diff cannot lift a freeze.
 | Port ledger + icon ledger | exists, enforced in CI | `port-ledger.json`, `icon-ledger.json`, `scripts/ledger/check-port.ts` |
 | Evidence corpus | 500+ pairs | `docs/design/evidence/*/summary.json` |
 
+### Pen capture evidence (ADR-0043 / #1309)
+
+Use the [Pen canonical contract](../design/cpui/pen-canonical.md#10-verification-mechanism-new-basis)
+for visual acceptance. The older corpus below remains regression evidence.
+For any of the 18 committed Pen exports, run the verdict against the
+independently reviewed scenario (`expected`, `regions`), the capture
+record (`binding`, `candidate`, `evidence`), and the actual candidate
+image. Take the candidate SHA from the integration or PR ref under review.
+
+```sh
+bun scripts/visual/verdict.ts evidence.json scenario.json capture.png "$candidate_sha" verdict.json
+```
+
+Only `accept` exits successfully. Keep `capture.png.json` beside the
+PNG. The macOS capture harness records the running binary's build
+identity, the same WindowServer window on either side of capture,
+logical size, pixel scale and image digest. The verdict uses this
+observation to reject offscreen or unstable windows and mismatched
+builds or dimensions, even when the submitted review claims a match.
+The reviewer still verifies the fixture, visible product state and
+regional comparisons. Library states outside the 18-export set
+require a verified reference and a scenario of their own.
+
 **Verdict: PARTIAL — mechanisms exist; full #908 acceptance is not issued.**
 The #936 font-metrics cascade is resolved — the
 vendored cpui-render stack (#984) loads the SF Pro variable font with
