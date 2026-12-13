@@ -1063,3 +1063,34 @@ fn scrollback_frame_reconciles_non_key_updates() {
     let _ = c.scrollback_frame();
     assert!(c.scrollback_snapshot().unwrap().selection.is_none());
 }
+
+#[test]
+fn scrollback_entry_clears_live_selection() {
+    // herdr enter_copy_mode drops any live text selection — the copy
+    // selection is the only selection while the mode is active.
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    c.write(b"\x1b[?1000h\x1b[?1002h\x1b[?1006h");
+    for i in 0..40 {
+        c.write(format!("row {i:02}\r\n").as_bytes());
+    }
+    measure(&mut c);
+    let mut p = pointer(0, 2.0, 25.0, 2000.0);
+    p.shift_key = true;
+    c.pointer_down(&p, rect());
+    p.client_x = 10.0;
+    p.client_y = 65.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert!(c.selection_range().is_some(), "precondition: live selection");
+
+    let r = c.enter_scrollback_mode();
+    assert!(c.scrollback_active());
+    assert!(c.selection_range().is_none(), "entry must drop the selection");
+    assert!(r.effects.iter().any(|e| matches!(
+        e,
+        SurfaceEffect::RenderSetSelection { range: None }
+    )));
+}

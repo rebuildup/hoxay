@@ -1097,6 +1097,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
         match self.scrollback.enter(&mut self.provider, dims) {
             Ok(()) => {
                 effects.push(SurfaceEffect::ScrollbackMode { active: true });
+                // herdr enter_copy_mode drops any live text selection —
+                // the copy selection is the only selection in mode.
+                if self.selection.is_some() {
+                    self.selection = None;
+                    effects.push(SurfaceEffect::RenderSetSelection { range: None });
+                    effects.push(SurfaceEffect::SelectionChange { text: None });
+                }
                 self.schedule(&mut effects);
             }
             Err(e) => self.fail(&e, &mut effects),

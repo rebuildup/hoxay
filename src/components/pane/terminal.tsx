@@ -826,6 +826,9 @@ export function PaneTerminal({
           alternateScreen: session.modes().altScreen,
         }),
       };
+      // herdr enter_copy_mode drops any live text selection — the copy
+      // selection is the only selection while the mode is active.
+      surface?.clearSelection();
       surface?.setCursorSuppressed(true);
       syncCopyUi();
     };
