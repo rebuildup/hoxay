@@ -1485,6 +1485,22 @@ impl TerminalHost {
                 // same serialized clipboard drain as commits/OSC 52
                 // (step 6) instead of calling `ui.copy_text` here.
                 let clip = Arc::clone(&self.pending_clipboard);
+                // Single-owner handoff (herdr `enter_copy_mode`):
+                // entering copy mode on the focused mount exits every
+                // other mount's mode first, restoring its entry
+                // offset — one copy mode app-wide at a time.
+                let entry = scrollback_entry_shortcut(input);
+                let focused_active = self
+                    .mounts
+                    .get(&focused)
+                    .is_some_and(|m| m.attach.surface.scrollback_active());
+                if entry.is_some() && !focused_active {
+                    for (tag, other) in self.mounts.iter_mut() {
+                        if *tag != focused {
+                            let _ = other.attach.surface.exit_scrollback_mode();
+                        }
+                    }
+                }
                 if let Some(m) = self.mounts.get_mut(&focused) {
                     // Scrollback copy mode is modal (issue #1265):
                     // once active every key — including the copy/paste
@@ -1494,7 +1510,7 @@ impl TerminalHost {
                     // Copy-mode entry chord: consume it and let the
                     // remaining same-frame keys route through the mode
                     // (`feed_keys` detects the now-active mode).
-                    } else if let Some(entry) = scrollback_entry_shortcut(input) {
+                    } else if let Some(entry) = entry {
                         let _ = m.attach.surface.enter_scrollback_mode();
                         let _ = m.attach.surface.feed_keys(input, &entry);
                     // Explicit copy chord (issue #1181): the engine

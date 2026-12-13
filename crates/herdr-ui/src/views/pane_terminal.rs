@@ -830,6 +830,10 @@ pub struct TerminalViewArgs<'a> {
     pub bells: &'a Arc<AtomicU64>,
     pub scrollback_lines: u32,
     pub cursor_text: Option<&'a str>,
+    /// Shared scrollback copy-mode owner cell (issue #1265) — the
+    /// shell passes one clone to every mounted view so a new entry
+    /// exits the previous owner's mode (single-owner handoff).
+    pub scrollback_owner: Option<terminal_view::ScrollbackOwner>,
 }
 
 /// Create the GPUI [`TerminalView`] entity for a pane. Called from the
@@ -847,6 +851,7 @@ pub fn create_terminal_view<T>(
         bells,
         scrollback_lines,
         cursor_text,
+        scrollback_owner,
     } = args;
     let metrics = GpuiTextMetrics::new(cx.text_system().clone());
     // Every mounted surface is attach-bound: wheel must reach the host
@@ -874,6 +879,7 @@ pub fn create_terminal_view<T>(
                 surface: surface_config,
                 handlers: surface_handlers(io, link),
                 clipboard: true,
+                scrollback_owner,
                 ..TerminalViewConfig::default()
             },
             cx,

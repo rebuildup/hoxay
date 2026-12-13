@@ -1147,6 +1147,18 @@ impl<P: SessionProvider> SurfaceCore<P> {
         void_result(effects)
     }
 
+    /// Leave scrollback copy mode without yanking — the plain `q` path:
+    /// restores `entry_offset_from_bottom` and emits `ScrollbackMode
+    /// { active: false }`. Hosts use this for the single-owner handoff
+    /// (entering on another pane exits this one first, herdr
+    /// `enter_copy_mode` contract).
+    pub fn exit_scrollback_mode(&mut self) -> CoreResult {
+        if !self.scrollback.is_active() {
+            return void_result(Vec::new());
+        }
+        self.scrollback_key(&scrollback_mode::CopyKey::Char('q'))
+    }
+
     /// Per-frame reconcile for non-key updates (attach output, wheel,
     /// resize): refreshes the history fingerprint, invalidates
     /// selection/search on unprovable identity change and re-syncs the

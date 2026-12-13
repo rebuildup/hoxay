@@ -232,6 +232,11 @@ pub struct AppView {
     /// [`AppView::sync_terminals`] each render — panes that leave the
     /// canvas (close, workspace switch, summary downgrade) detach.
     terminals: HashMap<String, PaneTerminal>,
+    /// Shared scrollback copy-mode owner cell (issue #1265): one clone
+    /// goes to every mounted [`TerminalView`] so entering copy mode on
+    /// a new pane exits the previous owner's mode first (herdr
+    /// `enter_copy_mode` — one copy mode app-wide at a time).
+    scrollback_owner: terminal_view::ScrollbackOwner,
     /// Frame ledgers of detached terminals — kept so tests/diagnostics
     /// can still assert the trailing `unsubscribe_terminal` after a
     /// pane leaves the canvas (issue #641).
@@ -1315,6 +1320,7 @@ impl AppView {
             sidebar_scroll: ScrollHandle::new(),
             _appearance_sub: None,
             terminals: HashMap::new(),
+            scrollback_owner: Rc::new(RefCell::new(None)),
             detached_outboxes: HashMap::new(),
             memory_host: MemoryHost::for_platform(),
             last_memory_tick: Instant::now(),
@@ -3852,6 +3858,7 @@ impl AppView {
                 bells: &bells,
                 scrollback_lines,
                 cursor_text: cursor_text.as_deref(),
+                scrollback_owner: Some(Rc::clone(&self.scrollback_owner)),
             },
             cx,
         );

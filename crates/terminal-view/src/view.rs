@@ -110,6 +110,15 @@ pub struct SurfaceHandlers {
     pub on_paste_text: Option<PasteTextHandler>,
 }
 
+/// Shared single-owner cell for scrollback copy mode (issue #1265):
+/// every mounted [`TerminalView`] in one shell holds a clone; the
+/// cell records which view currently owns the mode so a new entry
+/// can exit the previous owner's mode first — the herdr
+/// `enter_copy_mode` contract (one copy mode app-wide at a time).
+/// Stale entries are harmless: `exit_scrollback_mode` is a no-op on
+/// an inactive surface and dead weak refs fail `update` silently.
+pub type ScrollbackOwner = Rc<RefCell<Option<gpui::WeakEntity<TerminalView>>>>;
+
 /// Mount-time configuration.
 pub struct TerminalViewConfig {
     pub surface: SurfaceConfig,
@@ -119,6 +128,9 @@ pub struct TerminalViewConfig {
     /// write committed selections to the GPUI clipboard (TS `copy()`)
     pub clipboard: bool,
     pub handlers: SurfaceHandlers,
+    /// shared scrollback copy-mode owner cell — `None` disables the
+    /// single-owner handoff (standalone/test mounts).
+    pub scrollback_owner: Option<ScrollbackOwner>,
 }
 
 impl Default for TerminalViewConfig {
@@ -128,6 +140,7 @@ impl Default for TerminalViewConfig {
             input_handler: None,
             clipboard: true,
             handlers: SurfaceHandlers::default(),
+            scrollback_owner: None,
         }
     }
 }
@@ -212,6 +225,9 @@ pub struct TerminalView {
     blink_task: Option<gpui::Task<()>>,
     /// Font-probe cache shared with the prepaint closure (issue #741).
     font_probe_cache: Rc<RefCell<FontProbeCache>>,
+    /// Shared scrollback copy-mode owner cell (issue #1265) — see
+    /// [`ScrollbackOwner`].
+    scrollback_owner: Option<ScrollbackOwner>,
 }
 
 impl TerminalView {
@@ -238,6 +254,7 @@ impl TerminalView {
             clipboard: config.clipboard,
             blink_task: None,
             font_probe_cache: Rc::new(RefCell::new(FontProbeCache::default())),
+            scrollback_owner: config.scrollback_owner,
         }
     }
 
@@ -804,8 +821,28 @@ impl Render for TerminalView {
                     }
                     return;
                 }
-                // Entry chord — provisional until the #1278 registry.
+                // Entry chord — the canonical `pane.scrollback_mode`
+                // registry binding (issue #1265). Single-owner
+                // handoff (herdr `enter_copy_mode`): the previous
+                // owner's mode exits first — its entry offset is
+                // restored — before this surface enters.
                 if is_scrollback_entry_chord(&event.keystroke) {
+                    if let Some(cell) = &view.scrollback_owner {
+                        let prev = cell.borrow_mut().take();
+                        if let Some(weak) = prev {
+                            let _ = weak.update(cx, |v, cx| {
+                                v.run_op(
+                                    |s| {
+                                        let _ = s.exit_scrollback_mode();
+                                        Ok(())
+                                    },
+                                    window,
+                                    cx,
+                                );
+                            });
+                        }
+                        *cell.borrow_mut() = Some(cx.entity().downgrade());
+                    }
                     view.run_op(|s| s.enter_scrollback_mode(), window, cx);
                     return;
                 }

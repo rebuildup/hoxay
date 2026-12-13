@@ -1033,6 +1033,19 @@ impl TerminalSurface {
         out
     }
 
+    /// Leave copy mode without yanking — restores the entry scroll
+    /// offset. The host calls this on sibling surfaces when another
+    /// pane enters copy mode (single-owner handoff).
+    pub fn exit_scrollback_mode(&mut self) -> Result<(), String> {
+        if !self.core.scrollback_active() {
+            return Ok(());
+        }
+        let r = self.core.exit_scrollback_mode();
+        let out = self.apply(r);
+        self.sync_scrollback_overlay();
+        out
+    }
+
     pub fn write(&mut self, data: &[u8]) -> Result<(), String> {
         let r = self.core.write(data);
         self.apply(r)

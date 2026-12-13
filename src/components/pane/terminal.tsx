@@ -84,6 +84,15 @@ const PENDING_MAX_BYTES = 8 * 1024 * 1024;
 const PENDING_MAX_FRAMES = 1024;
 
 /**
+ * The pane currently owning scrollback copy mode (issue #1265). Entering
+ * copy mode on another pane exits this one first — herdr's
+ * `enter_copy_mode` contract: one copy mode at a time, and the old mode
+ * restores its entry offset. Module-scoped because PaneTerminal instances
+ * are siblings with no shared parent state.
+ */
+let activeCopyModeExit: (() => void) | null = null;
+
+/**
  * One attached herdr pane as a libghostty-vt terminal (ADR-0007). The attach
  * stream from the bridge is the truth; the engine keeps its own scrollback of
  * what streamed by, so a bridge reconnect loses nothing the user can still see
@@ -716,6 +725,7 @@ export function PaneTerminal({
       copyRowCache.current.clear();
       copyFp.current = null;
       surface?.setCursorSuppressed(false);
+      if (activeCopyModeExit === exitCopyMode) activeCopyModeExit = null;
       // herdr restores the entry scroll offset on exit — NOT scroll-to-bottom.
       if (st) surface?.scrollTo(st.entryOffsetFromBottom);
       syncCopyUi();
@@ -804,6 +814,11 @@ export function PaneTerminal({
         ? { row: h.viewportTop + cur.y, col: cur.x }
         : { row: h.viewportTop + sizeRef.current.rows - 1, col: 0 };
       copyFp.current = copyFingerprint();
+      // One copy mode at a time (herdr enter_copy_mode): the previous
+      // pane's mode exits and restores its entry offset before this one
+      // captures state.
+      activeCopyModeExit?.();
+      activeCopyModeExit = exitCopyMode;
       copyRef.current = {
         state: createCopyMode(env, {
           cursor,
@@ -925,6 +940,7 @@ export function PaneTerminal({
       host.removeEventListener("keydown", onFindKey, true);
       host.removeEventListener("keydown", onCopyModeKey, true);
       host.removeEventListener("keydown", onCopyModeEntry, true);
+      if (activeCopyModeExit === exitCopyMode) activeCopyModeExit = null;
       copyRef.current = null;
       setCopyUi(null);
       host.removeEventListener("pointermove", onLinkPointerMove);
