@@ -432,5 +432,138 @@ describe("CPUI freeze scope", () => {
       expect(none.removed.scopeApprovals).toBe(0);
       expect(none.state.scopeApprovals).toHaveLength(2);
     });
+
+    /* -------- shared exact-key usage bases (#1144 2026-12-13) -------- */
+
+    const sharedKey = () => digest(layoutHunk);
+    const gatePass = (s: LayerState, hunk: string) =>
+      checkChanges(s, s, [change(hunk)], () => canonical);
+
+    test("shared hunk approval keeps both usage bases regardless of install order", () => {
+      for (const order of [[headA, headB], [headB, headA]] as const) {
+        let s = contract();
+        for (const h of order) {
+          const r = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(h));
+          expect(r.errors).toEqual([]);
+          s = r.state;
+        }
+        expect(s.scopeApprovals).toHaveLength(1);
+        const rec = s.scopeApprovals[0]!;
+        expect(rec.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+        expect(rec.provenance).toEqual(rec.uses![0]);
+        expect(validateState(s)).toEqual([]);
+      }
+    });
+
+    test("revoking one shared basis keeps the approval alive for the other candidate", () => {
+      let s = contract();
+      for (const h of [headA, headB]) s = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(h)).state;
+      // A's basis is revoked: the record survives for B and B's diff passes.
+      const afterA = revokeInstallations(s, { head: headA }).state;
+      expect(afterA.scopeApprovals).toHaveLength(1);
+      expect(afterA.scopeApprovals[0]!.uses?.map((u) => u.head)).toEqual([headB]);
+      expect(afterA.scopeApprovals[0]!.provenance?.head).toBe(headB);
+      expect(gatePass(afterA, layoutHunk)).toEqual([]);
+      // B's basis is revoked: the last basis is gone, the record is
+      // reclaimed and the same diff now fails closed.
+      const afterB = revokeInstallations(afterA, { head: headB }).state;
+      expect(afterB.scopeApprovals).toHaveLength(0);
+      expect(gatePass(afterB, layoutHunk).join()).toContain("FROZEN_UNCLASSIFIED");
+    });
+
+    test("reinstall refreshes only the reinstalling candidate's bases", () => {
+      let s = contract();
+      for (const h of [headA, headB]) s = mergeInstallations(s, batch([mkApproval(layoutHunk)]), prov(h)).state;
+      // A reinstalls presenting only a different hunk: its stale basis on
+      // the shared record is reclaimed while B's survives untouched.
+      const r = mergeInstallations(s, batch([mkApproval("@@\n+fresh\n")]), prov(headA));
+      expect(r.errors).toEqual([]);
+      const shared = r.state.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      expect(shared.uses?.map((u) => u.head)).toEqual([headB]);
+      expect(shared.provenance?.head).toBe(headB);
+      // And when A re-presents the shared key, its basis is refreshed —
+      // not duplicated.
+      const r2 = mergeInstallations(r.state, batch([mkApproval(layoutHunk)]), prov(headA));
+      const shared2 = r2.state.scopeApprovals.find((a) => a.hunkSha256 === sharedKey())!;
+      expect(shared2.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+      expect(shared2.uses?.filter((u) => u.head === headA)).toHaveLength(1);
+    });
+
+    test("shared content approvals follow the same last-basis lifecycle", () => {
+      const mkContent = (): ContentApproval => ({
+        path: "assets_cpui_surface-grain.png", baseBlob: null, headBlob: "c".repeat(40),
+        category: "canonical-layout", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+        reason: "reviewed",
+      });
+      const binChange = binaryChange("assets_cpui_surface-grain.png", { productInput: true });
+      let s = contract();
+      s.contentApprovals = [];
+      for (const h of [headA, headB]) {
+        const r = mergeInstallations(s, { scopeApprovals: [], contentApprovals: [mkContent()], productInputs: [] }, prov(h));
+        expect(r.errors).toEqual([]);
+        s = r.state;
+      }
+      expect(s.contentApprovals).toHaveLength(1);
+      expect(s.contentApprovals![0]!.uses?.map((u) => u.head).sort()).toEqual([headA, headB].sort());
+      const afterA = revokeInstallations(s, { head: headA }).state;
+      expect(afterA.contentApprovals).toHaveLength(1);
+      expect(checkChanges(afterA, afterA, [binChange], () => canonical)).toEqual([]);
+      const afterB = revokeInstallations(afterA, { head: headB }).state;
+      expect(afterB.contentApprovals).toHaveLength(0);
+      expect(checkChanges(afterB, afterB, [binChange], () => canonical).join()).toContain("UNCLASSIFIED");
+    });
+
+    test("shared approval lifecycle never touches persistent product inputs", () => {
+      const s = contract();
+      const standing: ProductInput = { path: "scripts/icons/gen-lucide.ts", reason: "gen", canonical: [{ path: canonicalPath, sha256: digest(canonical) }], provenance: prov(headA) };
+      s.productInputs = [standing];
+      let cur = s;
+      for (const h of [headA, headB]) cur = mergeInstallations(cur, batch([mkApproval(layoutHunk)]), prov(h)).state;
+      cur = revokeInstallations(cur, { head: headA }).state;
+      cur = revokeInstallations(cur, { head: headB }).state;
+      expect(cur.productInputs).toEqual([standing]);
+    });
+
+    test("canonical drift between merge-base and trusted base fails closed (#1071)", () => {
+      // Minimal reproduction of the double-rebase root cause: the gate
+      // content-addresses canonical evidence at the merge-base, so an
+      // approval stays valid even when the trusted base's canonical doc
+      // has moved on. `readTrusted` exposes that second content plane;
+      // consulted approvals must match BOTH or fail closed.
+      const s = contract();
+      s.scopeApprovals = [mkApproval(layoutHunk)];
+      const opts = { readTrusted: () => "trusted-canonical-v2" };
+      const drift = checkChanges(s, s, [change(layoutHunk)], () => canonical, opts);
+      expect(drift.join()).toContain("CANONICAL_BASE_DRIFT");
+      // Identical content on both planes passes; absent trusted-side
+      // content fails closed too.
+      expect(checkChanges(s, s, [change(layoutHunk)], () => canonical, { readTrusted: () => canonical })).toEqual([]);
+      expect(checkChanges(s, s, [change(layoutHunk)], () => canonical, { readTrusted: () => { throw new Error("absent"); } }).join()).toContain("CANONICAL_BASE_DRIFT");
+      // Without readTrusted the merge-base-only behavior is unchanged
+      // (callers that cannot serve trusted content keep the old contract).
+      expect(checkChanges(s, s, [change(layoutHunk)], () => canonical)).toEqual([]);
+    });
+
+    test("uses bases are shape-validated and kept in sync with provenance", () => {
+      const s = contract();
+      const good = mkApproval(layoutHunk, prov(headA));
+      good.uses = [prov(headA), prov(headB)];
+      s.scopeApprovals = [good];
+      expect(validateState(s)).toEqual([]);
+      for (const bad of [
+        { ...good, uses: [] },
+        { ...good, uses: [prov(headB)] },
+        { ...good, uses: [{ ...prov(headA), head: "xyz" }] },
+        { ...good, uses: undefined, provenance: undefined },
+      ]) {
+        s.scopeApprovals = [bad as Approval];
+        if (bad.uses === undefined) {
+          // unowned legacy record: valid, always kept
+          expect(validateState(s)).toEqual([]);
+        } else {
+          expect(validateState(s).join()).toContain("invalid uses");
+        }
+      }
+    });
   });
 });

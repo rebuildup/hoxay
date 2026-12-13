@@ -23,9 +23,17 @@
  *      content, verifies complete coverage (no unapproved protected
  *      hunk, no unapproved product input, no stale approval), and only
  *      then merges the batch into the state file (#1144): approvals
- *      are stamped with the candidate provenance and only records owned
- *      by the same candidate head are replaced, so independent
- *      candidates' approvals and product-input registrations survive.
+ *      are stamped with the candidate provenance. An exact approval key
+ *      (path/blob/digest, or path/blob pair for content approvals) that
+ *      two candidates independently approved with identical reviewed
+ *      content is ONE record carrying every reviewed usage basis
+ *      (`uses`): revoking or refreshing one candidate removes only its
+ *      own basis and the record is reclaimed when the last basis is
+ *      gone, so parallel candidates sharing hunks never destroy each
+ *      other's approvals. Differing reviewed content on a shared key
+ *      still fails closed as INSTALL_CONFLICT. Records predating
+ *      `uses` keep their single-`provenance` semantics and migrate by
+ *      re-install, never by invented ownership.
  *      The read-merge-write runs under a lockfile with an atomic
  *      rename so concurrent installs cannot lost-update each other.
  *      The installed state reaches the trusted base exclusively
@@ -465,6 +473,18 @@ function install(proposalPath: string, statePath: string): void {
       process.exitCode = 1;
       return;
     }
+    // Reviewer-classified `canonical-layout` entries are the reviewer's
+    // responsibility for canonical evidence (#1318/ADR-0043): the
+    // auto-classifier always binds the Pen source, but a hand-filled
+    // REVIEW row can omit it. Warn — never silently rewrite reviewed
+    // content — so the omission is visible in the install log. Records
+    // predating the Pen binding legitimately lack it and must not be
+    // retro-fitted by install (#1144 2026-12-13).
+    for (const a of [...proposal.scopeApprovals, ...proposal.contentApprovals]) {
+      if (a.category === "canonical-layout" && !a.canonical.some((c) => c.path === PEN_CANONICAL)) {
+        console.log(`cpui-approvals: note: ${a.path} canonical-layout approval lacks ${PEN_CANONICAL} binding (reviewer-classified)`);
+      }
+    }
     const merged = mergeInstallations(state, {
       scopeApprovals: proposal.scopeApprovals.map((a) => ({
         path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256,
@@ -495,8 +515,11 @@ function install(proposalPath: string, statePath: string): void {
 
 /**
  * Explicit reclamation for consumed/closed/revoked installs (#1144).
- * Removes approval records whose provenance matches --head and/or --pr;
- * product-input registrations additionally require --include-inputs so
+ * Removes the matched usage bases (`--head` and/or `--pr`, ANDed) from
+ * every approval record: a record shared by several candidates loses
+ * only the matched bases and is reclaimed when its last basis is
+ * gone; legacy single-`provenance` records keep their old semantics.
+ * Product-input registrations additionally require --include-inputs so
  * a routine approval revoke never silently drops protection coverage.
  * The change reaches the trusted base only through the normal reviewed
  * PR path, same as install.
@@ -574,6 +597,9 @@ if (cmd === "propose" && args.length >= 3) {
     ``,
     `## review items`,
     ...(proposal.review.length ? proposal.review.map((r) => `- ${r}`) : ["- none"]),
+    ``,
+    `note: reviewer-classified canonical-layout entries must bind the Pen source`,
+    `(${PEN_CANONICAL} + ${PEN_SOURCE} at mergeBase) same as auto-classified ones (#1318/ADR-0043); install warns when absent.`,
     ``,
     `## per-file summary`,
     ...Object.entries(
