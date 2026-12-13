@@ -396,7 +396,7 @@
       "scope": "app",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1278 / PR #1342: registry tab.last binds super+9 (macOS); all three legs dispatch -> tab.focus of the previously focused tab; native chord delivery NOT_RUN"
+        "issue #1278 / PR #1342: registry tab.last binds super+9 (macOS); all three legs dispatch -> tab.focus of tabs.last (last tab in snapshot order — NOT the previously focused tab); native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -433,9 +433,11 @@
         "super+w"
       ],
       "scope": "app",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "super+w (close_surface) intentionally unbound: it collides with pane.close super+w semantics in hoxay; surface close is covered by super+alt+w -> tab.close per issue #1278 / PR #1342"
+        "issue #1278 / PR #1342: super+w IS bound — registry pane.close -> pane.close {pane_id: focused} on all three legs (explicit target, same RPC as the pointer close paths)",
+        "cascade check vs Ghostty close_surface: herdr pane.close on the last pane cascades close_pane -> close_active_tab -> workspace close (src/workspace.rs; session keeps running, workspaces:[] is reachable per state.ts) — the Ghostty surface->tab->window tail bottoms out at workspace close because hoxay is a single-window client (close_window NOT_APPLICABLE); semantic tail difference recorded, not claimed equivalent",
+        "super+alt+w -> tab.close remains the explicit tab-close chord; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -486,7 +488,7 @@
       "scope": "app",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1278 / PR #1342: registry pane.split_right binds super+d and pane.split_down binds super+shift+d (macOS); all three legs dispatch -> pane.split RPC direction Right/Down focus=true; native chord delivery NOT_RUN"
+        "issue #1278 / PR #1342: registry pane.split_right binds super+d and pane.split_down binds super+shift+d (macOS); all three legs dispatch -> pane.split RPC direction Right/Down with explicit target_pane_id = routed focused pane + focus=true (pointer/menu contract); native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -499,10 +501,10 @@
         "super+alt+arrow_*"
       ],
       "scope": "app",
-      "cpui_status": "PARTIAL",
+      "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1278 / PR #1342: super+alt+arrow_* covered via pane.focus_direction macOS meta+alt+Arrow triggers on all legs",
-        "super+[/] split-cycle triggers NOT bound — registry assigns super+shift+[/] to tab.previous/next; Ghostty bracket split-cycle has no hoxay equivalent; native chord delivery NOT_RUN"
+        "issue #1278 / PR #1342: super+[/] split-cycle IS bound — registry pane.cycle keyArgs [ / ] fire UNSHIFTED super+[ / super+] (macOS) -> pane.focus wrap through tabPanes on all three legs (the earlier 'super+shift+[/] assigned to tab.previous/next' claim was wrong: those chords carry shift, pane.cycle does not)",
+        "super+alt+arrow_* covered via pane.focus_direction macOS meta+alt+Arrow triggers — legs: electron + ui-cpui only (keybinds.json legs field; herdr-ui has no pane_focus chord dispatch); native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -545,7 +547,7 @@
       "scope": "app",
       "cpui_status": "FIX_IN_REVIEW",
       "evidence": [
-        "issue #1278 / PR #1342: registry pane.zoom binds super+shift+Enter (macOS); all three legs dispatch -> pane.zoom RPC mode=Toggle; native chord delivery NOT_RUN"
+        "issue #1278 / PR #1342: registry pane.zoom binds super+shift+Enter (macOS); all three legs dispatch -> pane.zoom RPC {pane_id: focused} mode=Toggle (explicit target, same RPC as the pointer Zoom path); native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
