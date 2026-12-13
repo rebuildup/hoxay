@@ -53,6 +53,23 @@ extern "C" {
         tag: u32,
         out: *mut c_void,
     ) -> i32;
+    pub fn ghostty_terminal_grid_ref_track(
+        terminal: Handle,
+        point: Point,
+        out_ref: *mut Handle,
+    ) -> i32;
+    pub fn ghostty_tracked_grid_ref_point(
+        ref_: Handle,
+        tag: u32,
+        out: *mut c_void,
+    ) -> i32;
+    pub fn ghostty_tracked_grid_ref_has_value(ref_: Handle) -> bool;
+    pub fn ghostty_tracked_grid_ref_set(
+        ref_: Handle,
+        terminal: Handle,
+        point: Point,
+    ) -> i32;
+    pub fn ghostty_tracked_grid_ref_free(ref_: Handle);
     pub fn ghostty_grid_ref_row(ref_: *const c_void, out_row: *mut u64) -> i32;
     pub fn ghostty_grid_ref_cell(ref_: *const c_void, out_cell: *mut u64) -> i32;
     pub fn ghostty_grid_ref_graphemes(

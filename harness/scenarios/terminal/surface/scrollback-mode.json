@@ -1638,7 +1638,7 @@
       "input": {
         "text": "\r\nL30 appended while copying"
       },
-      "note": "non-key update: scrollback grows -> fingerprint must invalidate selection/search on next reconcile",
+      "note": "non-key update: scrollback grows — tracked pins keep row identity, selection survives reconcile",
       "expect": {
         "ok": true,
         "value": {
@@ -1654,7 +1654,63 @@
     {
       "op": "surface_scrollback_frame",
       "input": {},
-      "note": "per-frame reconcile: fingerprint mismatch -> invalidate, repaint",
+      "note": "per-frame reconcile: rows unchanged -> no repaint",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "note": "selection still anchored to the same rows after growth",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 28,
+            "cursorCol": 0,
+            "viewportTop": 26,
+            "selection": {
+              "start": {
+                "x": 0,
+                "y": 28
+              },
+              "end": {
+                "x": 19,
+                "y": 29
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001bc"
+      },
+      "note": "RIS reset discards every kept row the pins address",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_frame",
+      "input": {},
+      "note": "reconcile: all pins dead -> selection dropped, cursor clamped, repaint",
       "expect": {
         "ok": true,
         "value": {
@@ -1673,15 +1729,15 @@
     {
       "op": "surface_scrollback_snapshot",
       "input": {},
-      "note": "selection/search dropped; cursor normalized",
+      "note": "selection dropped; cursor clamped into the reset kept range",
       "expect": {
         "ok": true,
         "value": {
           "effects": [],
           "value": {
-            "cursorRow": 28,
+            "cursorRow": 5,
             "cursorCol": 0,
-            "viewportTop": 26
+            "viewportTop": 0
           }
         }
       }

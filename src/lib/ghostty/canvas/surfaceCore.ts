@@ -419,7 +419,7 @@ export class SurfaceCore {
   /** copy mode owns the cursor cell — the live engine cursor stays hidden
    *  until the host releases the overlay (issue #1265) */
   private cursorSuppressed = false;
-  /** vim-style scrollback copy mode state + history fingerprint
+  /** vim-style scrollback copy mode state + tracked-row anchors
    *  (issue #1265) — the shared `CopyModeHost` contract, mirrored by
    *  `scrollback_mode::ScrollbackMode` in terminal-surface */
   private readonly scrollback = new CopyModeHost();
@@ -685,7 +685,7 @@ export class SurfaceCore {
 
   // ---- scrollback copy mode (issue #1265) ---------------------------------
   // Mirrors `SurfaceCore`'s scrollback section in crates/terminal-surface:
-  // the shared `CopyModeHost` owns mode state + history fingerprint; this
+  // the shared `CopyModeHost` owns mode state + tracked-row anchors; this
   // layer maps its events onto scroll/repaint/yank effects.
 
   private copyDims(): CopyModeDims | null {
@@ -701,6 +701,10 @@ export class SurfaceCore {
       modes: () => s.modes(),
       textRows: (a, b) => s.textRows(a, b),
       textOf: (r) => s.textOf(r),
+      trackRow: (y) => s.trackRow(y),
+      trackedRowY: (h) => s.trackedRowY(h),
+      setTrackedRow: (h, y) => s.setTrackedRow(h, y),
+      freeTrackedRow: (h) => s.freeTrackedRow(h),
     };
   }
 
@@ -778,8 +782,8 @@ export class SurfaceCore {
   }
 
   /** Per-frame reconcile for non-key updates (attach output, wheel,
-   *  resize): refreshes the history fingerprint, invalidates
-   *  selection/search on unprovable identity change and re-syncs the
+   *  resize): resolves tracked row pins into deterministic remaps,
+   *  drops components whose rows were discarded, and re-syncs the
    *  viewport offset. Returns effects only when visible state moved. */
   scrollbackFrame(): CoreResult {
     const effects: SurfaceEffect[] = [];

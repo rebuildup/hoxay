@@ -158,7 +158,7 @@
     {
       "id": "terminal.surface-scrollback-mode",
       "path": "scenarios/terminal/surface/scrollback-mode.json",
-      "input_sha256": "4d34f3bb4bafd4c602e602a03c0a4d58803c5ff5792aeeb5b6b42c465cf6719d"
+      "input_sha256": "719f90be3c63a13e3ea43b7487ec5171ac1aec9eb2b05d6276a8ca8d0c138a32"
     },
     {
       "id": "terminal.surface-select-reverse",

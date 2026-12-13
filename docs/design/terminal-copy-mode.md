@@ -15,12 +15,12 @@ ledger.
 - **Electron (TS)**: `src/lib/model/scrollbackMode.ts` — pure model over
   `CopyModeEnv` (`textRows`/`textOf` from `GhosttyEngine`) plus
   `CopyModeHost`, the per-surface controller mirroring Rust
-  `ScrollbackMode` (mode state + history fingerprint + event/snapshot
+  `ScrollbackMode` (mode state + tracked-row anchors + event/snapshot
   types). Host wiring in `src/components/pane/terminal.tsx`; the same
   host drives `SurfaceCore::{enter,exit}_scrollback_mode`,
   `scrollback_key`/`scrollback_frame`/`scrollback_snapshot` for the
   differential harness. Tests: `src/lib/model/scrollbackMode.test.ts`
-  (incl. real libghostty-vt fingerprint regressions).
+  (incl. real libghostty-vt tracked-ref regressions).
 - **Differential coverage**: `harness/scenarios/terminal/surface/scrollback-mode.json`
   drives `surface_scrollback_{enter,key,frame,snapshot,active,exit}`
   through both `SurfaceCore` ports on the real engine — entry/selection
@@ -188,38 +188,45 @@ ledger.
 - Mode returns to Terminal; selection, search state and the operation
   pipeline are reset.
 
-## History identity contract (replaces `content_revision`)
+## History identity contract (tracked grid refs)
 
 herdr keys copy-mode state to the server's `content_revision`, which bumps
 on every history mutation. Local engines expose no generation counter, so
-each leg maintains a **content fingerprint** over the kept history and
-reconciles on every key AND on every non-key output/wheel/resize frame
-*before* the next key is handled:
+each leg pins every row the copy state references — cursor, selection
+anchor, each search-match endpoint — with the engine's **tracked grid
+reference** (`ghostty_terminal_grid_ref_track` /
+`ghostty_tracked_grid_ref_point|set|free`; TS `GhosttyEngine.trackRow`/
+`trackedRowY`/`setTrackedRow`/`freeTrackedRow`, Rust
+`GhosttySession::track_row`/`tracked_row_y`/`set_tracked_row`/
+`free_tracked_row`) and reconciles on every key AND on every non-key
+output/wheel/resize frame *before* the next key is handled:
 
-- Fingerprint inputs: scrollback depth, total kept rows, cols, rows,
-  alt-screen flag — plus canonical `textOf` over the full mutable screen
-  region and sampled scrollback windows (32-row windows strided at
-  `scrollback/8` anchored at the oldest retained row). Scrollback rows
-  are append-only/immutable once written, and
-  every mutation path (new output, top-prune at cap, `\x1b[3J` clear,
-  RIS reset, alt-screen switch, reflow, reconnect) either changes a
-  header field, rewrites the screen region, or lands inside a sampled
-  window — so a mismatch always means absolute row addresses may be stale.
-- On fingerprint mismatch the leg MUST explicitly invalidate selection
-  and search state and clamp the cursor (`invalidateCopyState`) — there
-  is no positional remap. Guessing a remap onto different text is a
-  wrong-copy defect.
+- A tracked ref addresses a physical kept row: it resolves to the row's
+  *current* kept-row y across scrollback growth and top-prune, and
+  reports no value once the row is discarded (scrollback clear, prune
+  past it, reflow, reset, alt-screen swap).
+- On reconcile the leg MUST rewrite each state row through its pin —
+  a deterministic remap, never a guess — and drop exactly the component
+  whose row is gone: cursor row → clamp into the kept range; selection
+  anchor → drop the selection; any search-match endpoint → drop the
+  whole submitted search (n/N and the yank fallback go with it).
+- Coordinate-space changes (cols, rows, alt-screen) are NOT row-identity
+  questions: the leg MUST explicitly invalidate selection and search and
+  clamp the cursor (`invalidateCopyState`) and release all pins.
 - Scroll position (`offset_from_bottom`) and `max_offset` are refreshed
   from the engine on every reconcile; scrolling alone never changes
   identity.
-- A fingerprint collision can only cause a spurious invalidation, never
-  a wrong copy.
+- There is no sampled fingerprint: identity comes from the engine's own
+  row tracking, so "same counts, different text" cases (clear+rewrite,
+  RIS reset+replay) cannot produce a wrong copy — the pins simply report
+  the rows as gone.
 
-Regression evidence: `src/lib/model/scrollbackMode.test.ts` "history
-identity (real engine)" runs the fingerprint against the real
-libghostty-vt wasm for scroll-only stability, scrollback clear+rewrite,
-RIS reset+replay at identical counts, same-geometry rewrite, reflow,
-alt-screen switch and state invalidation.
+Regression evidence: `src/lib/model/scrollbackMode.test.ts` "row
+identity (real engine)" runs tracked refs against the real
+libghostty-vt wasm for growth stability, scrollback-clear discard, RIS
+reset, and `CopyModeHost` remap/drop end-to-end;
+`crates/terminal-surface/src/scrollback_mode.rs` covers the same
+contract with a fake pin table plus a live `GhosttySession` host test.
 
 ## Pane eligibility
 

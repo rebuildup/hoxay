@@ -260,6 +260,26 @@ export class GhosttySession {
     return this.call(() => this.engine.textRows(startY, endY));
   }
 
+  /** pin kept-row `y` — stable row identity across scrollback growth/prune
+   *  for copy mode (#1265); 0 when the row can't be resolved */
+  trackRow(y: number): number {
+    return this.call(() => this.engine.trackRow(y));
+  }
+
+  /** the kept-row y a tracked ref currently addresses, or null once the row is gone */
+  trackedRowY(handle: number): number | null {
+    return this.call(() => this.engine.trackedRowY(handle));
+  }
+
+  /** move a tracked ref onto kept-row `y`; false when unresolvable */
+  setTrackedRow(handle: number, y: number): boolean {
+    return this.call(() => this.engine.setTrackedRow(handle, y));
+  }
+
+  freeTrackedRow(handle: number): void {
+    this.engine.freeTrackedRow(handle);
+  }
+
   wordAt(point: ScreenPoint): ScreenRange | null {
     return this.call(() => this.engine.wordAt(point));
   }

@@ -43,7 +43,7 @@ import {
   copyRange,
   copySelectionRange,
   copyViewportTop,
-  copyHistoryFingerprint,
+  CopyRowAnchors,
   createCopyMode,
   invalidateCopyState,
   type CopyKey,
@@ -200,7 +200,8 @@ export function PaneTerminal({
   // selection, search prompt and active match — repainted on every key.
   const copyRef = useRef<{ state: CopyModeState } | null>(null);
   const copyRowCache = useRef(new Map<number, TextRow | null>());
-  const copyFp = useRef<string | null>(null);
+  const copyAnchors = useRef<CopyRowAnchors | null>(null);
+  const copyGeo = useRef<{ cols: number; rows: number; altScreen: boolean } | null>(null);
   const [copyUi, setCopyUi] = useState<{
     cursor: { row: number; col: number };
     selection: CopySelection | null;
@@ -636,21 +637,9 @@ export function PaneTerminal({
         return clipboard ? clipboard.writeText(text) : Promise.resolve();
       },
     });
-    // Content fingerprint for copy-mode history identity — see
-    // copyHistoryFingerprint in the model for the sampling contract.
-    const copyFingerprint = (): string => {
-      const s = session;
-      if (!s) return "";
-      const h = s.history();
-      return copyHistoryFingerprint({
-        scrollback: h.scrollback,
-        total: h.total,
-        cols: sizeRef.current.cols,
-        rows: sizeRef.current.rows,
-        altScreen: s.modes().altScreen,
-        textOf: (range) => s.textOf(range),
-      });
-    };
+    // Row identity for copy mode is the engine's tracked grid refs —
+    // see CopyRowAnchors in the model. Geometry changes still invalidate
+    // outright because they change the coordinate space itself.
     // Returns true when the visible copy state changed, so per-frame
     // callers can skip a React repaint when nothing moved.
     const reconcileCopyMode = (): boolean => {
@@ -658,22 +647,36 @@ export function PaneTerminal({
       const s = session;
       if (!st || !s) return false;
       let changed = false;
-      const fp = copyFingerprint();
-      if (fp !== copyFp.current) {
-        copyFp.current = fp;
-        copyRowCache.current.clear();
-        // Unprovable identity change (output, prune, reflow, alt-screen,
-        // reconnect): explicitly invalidate rather than remap onto
-        // different text.
-        const env = copyEnv();
+      const env = copyEnv();
+      const geo = copyGeo.current;
+      const dims = { cols: sizeRef.current.cols, rows: sizeRef.current.rows };
+      if (
+        geo &&
+        (geo.cols !== dims.cols || geo.rows !== dims.rows || geo.altScreen !== s.modes().altScreen)
+      ) {
+        copyGeo.current = { ...dims, altScreen: s.modes().altScreen };
         if (env) invalidateCopyState(st, env);
+        // keep the anchors object — re-pin the post-invalidate rows
+        // immediately (mirrors CopyModeHost.reconcile)
+        copyAnchors.current?.clear();
+        copyAnchors.current?.sync(st);
+        copyRowCache.current.clear();
         changed = true;
+      } else {
+        copyGeo.current = { ...dims, altScreen: s.modes().altScreen };
       }
       const h = s.history();
       st.maxOffset = h.scrollback;
       const off = Math.max(0, Math.min(h.scrollback, h.scrollback - h.viewportTop));
       if (st.offsetFromBottom !== off) {
         st.offsetFromBottom = off;
+        changed = true;
+      }
+      // Resolve every tracked row pin — deterministic remap on
+      // growth/prune, component drop when a row was discarded. A moved
+      // row invalidates the text-row cache (it is keyed by kept-row y).
+      if (env && copyAnchors.current?.reconcile(st, env)) {
+        copyRowCache.current.clear();
         changed = true;
       }
       return changed;
@@ -731,7 +734,9 @@ export function PaneTerminal({
       const st = copyRef.current?.state;
       copyRef.current = null;
       copyRowCache.current.clear();
-      copyFp.current = null;
+      copyAnchors.current?.clear();
+      copyAnchors.current = null;
+      copyGeo.current = null;
       surface?.setCursorSuppressed(false);
       if (activeCopyModeExit === exitCopyMode) activeCopyModeExit = null;
       // herdr restores the entry scroll offset on exit — NOT scroll-to-bottom.
@@ -792,16 +797,18 @@ export function PaneTerminal({
       if (!env) return;
       // Reconcile with the engine each key (herdr state.rs copy-mode
       // reconcile): refresh maxOffset, sync the viewport offset to the
-      // engine's actual scroll position, and — when the content
-      // fingerprint proves a non-positional change — explicitly
-      // invalidate selection/search instead of guessing a remap.
+      // engine's actual scroll position, and resolve every tracked row
+      // pin — deterministic remap on growth/prune, component drop when
+      // a row was discarded.
       reconcileCopyMode();
       const key = copyKeyFromEvent(event);
       if (!key) {
         syncCopyUi();
         return;
       }
-      applyCopyEffect(copyModeKey(st, key, env));
+      const effect = copyModeKey(st, key, env);
+      copyAnchors.current?.sync(st);
+      applyCopyEffect(effect);
     };
     const onCopyModeEntry = (event: KeyboardEvent) => {
       if (copyRef.current || event.defaultPrevented) return;
@@ -821,12 +828,16 @@ export function PaneTerminal({
       const cursor = cur.visible
         ? { row: h.viewportTop + cur.y, col: cur.x }
         : { row: h.viewportTop + sizeRef.current.rows - 1, col: 0 };
-      copyFp.current = copyFingerprint();
       // One copy mode at a time (herdr enter_copy_mode): the previous
       // pane's mode exits and restores its entry offset before this one
       // captures state.
       activeCopyModeExit?.();
       activeCopyModeExit = exitCopyMode;
+      copyGeo.current = {
+        cols: sizeRef.current.cols,
+        rows: sizeRef.current.rows,
+        altScreen: session.modes().altScreen,
+      };
       copyRef.current = {
         state: createCopyMode(env, {
           cursor,
@@ -834,6 +845,14 @@ export function PaneTerminal({
           alternateScreen: session.modes().altScreen,
         }),
       };
+      const sess = session;
+      copyAnchors.current = new CopyRowAnchors({
+        track: (y) => sess.trackRow(y),
+        resolve: (h) => sess.trackedRowY(h),
+        set: (h, y) => sess.setTrackedRow(h, y),
+        free: (h) => sess.freeTrackedRow(h),
+      });
+      copyAnchors.current.sync(copyRef.current.state);
       // herdr enter_copy_mode drops any live text selection — the copy
       // selection is the only selection while the mode is active.
       surface?.clearSelection();
@@ -953,6 +972,9 @@ export function PaneTerminal({
       host.removeEventListener("keydown", onCopyModeEntry, true);
       if (activeCopyModeExit === exitCopyMode) activeCopyModeExit = null;
       copyRef.current = null;
+      copyAnchors.current?.clear();
+      copyAnchors.current = null;
+      copyGeo.current = null;
       setCopyUi(null);
       host.removeEventListener("pointermove", onLinkPointerMove);
       host.removeEventListener("pointerleave", onLinkPointerLeave);

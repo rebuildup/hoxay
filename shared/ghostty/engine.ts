@@ -42,6 +42,11 @@ export interface GhosttyExports {
   ghostty_terminal_scroll_viewport(terminal: number, behavior: number): void;
   ghostty_terminal_grid_ref(terminal: number, point: number, outRef: number): number;
   ghostty_terminal_point_from_grid_ref(terminal: number, ref: number, tag: number, outCoordinate: number): number;
+  ghostty_terminal_grid_ref_track(terminal: number, point: number, outRef: number): number;
+  ghostty_tracked_grid_ref_point(ref: number, tag: number, outCoordinate: number): number;
+  ghostty_tracked_grid_ref_has_value(ref: number): number;
+  ghostty_tracked_grid_ref_set(ref: number, terminal: number, point: number): number;
+  ghostty_tracked_grid_ref_free(ref: number): void;
   ghostty_grid_ref_row(ref: number, outRow: number): number;
   ghostty_grid_ref_cell(ref: number, outCell: number): number;
   ghostty_grid_ref_graphemes(ref: number, buf: number, bufLen: number, outLen: number): number;
@@ -107,6 +112,8 @@ export const ENGINE_FUNCTIONS: Record<Exclude<keyof GhosttyExports, "memory" | "
   ghostty_wasm_take_opaque: true, ghostty_free: true, ghostty_terminal_new: true, ghostty_terminal_free: true, ghostty_terminal_reset: true,
   ghostty_terminal_resize: true, ghostty_terminal_set: true, ghostty_terminal_get: true, ghostty_terminal_vt_write: true,
   ghostty_terminal_scroll_viewport: true, ghostty_terminal_grid_ref: true, ghostty_terminal_point_from_grid_ref: true,
+  ghostty_terminal_grid_ref_track: true, ghostty_tracked_grid_ref_point: true, ghostty_tracked_grid_ref_has_value: true,
+  ghostty_tracked_grid_ref_set: true, ghostty_tracked_grid_ref_free: true,
   ghostty_grid_ref_row: true, ghostty_grid_ref_cell: true, ghostty_grid_ref_graphemes: true, ghostty_cell_get: true, ghostty_row_get: true,
   ghostty_terminal_select_word: true, ghostty_terminal_select_line: true, ghostty_terminal_selection_format_alloc: true,
   ghostty_render_state_new: true, ghostty_render_state_free: true,
@@ -571,8 +578,9 @@ const AT = {
   string: 1112, selectionBuffer: 1120, point: 1136, refStart: 1160, refEnd: 1168, coordinate: 1176, selection: 1184,
   selectOptions: 1208, formatOptions: 1232, scrollbar: 1256, handle: 1280, encoded: 1296, keyText: 1424,
   rowHandle: 1536, rowCell: 1544, rowWide: 1552, cpLen: 1556,
+  trackedRef: 1560, trackedPoint: 1568,
 } as const;
-const SCRATCH_BYTES = 1568;
+const SCRATCH_BYTES = 1584;
 const PALETTE_SIZE = 256;
 const ENCODED_CAP = AT.keyText - AT.encoded;
 const KEY_TEXT_CAP = SCRATCH_BYTES - AT.keyText;
@@ -1511,6 +1519,59 @@ export class GhosttyEngine {
       }
       return rows;
     });
+  }
+
+  /** write a SCREEN-tag point for kept-row `y` into the scratch point slot */
+  private screenPointAt(y: number): number {
+    const dv = this.view();
+    const at = this.scratch + AT.point, p = this.f.GhosttyPoint, coordinate = this.f.GhosttyPointCoordinate;
+    dv.setUint32(at + p.tag, this.e.GhosttyPointTag.SCREEN, true);
+    dv.setUint16(at + p.value + coordinate.x, 0, true);
+    dv.setUint32(at + p.value + coordinate.y, y, true);
+    return at;
+  }
+
+  /**
+   * Pin kept-row `y` with a tracked grid reference — the engine's stable
+   * row identity for copy mode (#1265). The handle resolves to the row's
+   * current kept-row y across scrollback growth/prune; it reports no value
+   * once the row is discarded (prune, reflow, reset, screen swap). Returns
+   * 0 on failure. Pair with {@link trackedRowY}/{@link setTrackedRow}/
+   * {@link freeTrackedRow}.
+   */
+  trackRow(y: number): number {
+    return this.guard(() => {
+      this.view().setUint32(this.scratch + AT.trackedRef, 0, true);
+      const rc = this.x.ghostty_terminal_grid_ref_track(this.terminal, this.screenPointAt(y), this.scratch + AT.trackedRef);
+      if (rc !== 0) return 0;
+      // the call may have grown memory — re-acquire the view before reading
+      return this.view().getUint32(this.scratch + AT.trackedRef, true);
+    });
+  }
+
+  /** the kept-row y a tracked ref currently addresses, or null when the row is gone */
+  trackedRowY(handle: number): number | null {
+    return this.guard(() => {
+      if (handle === 0) return null;
+      if (this.x.ghostty_tracked_grid_ref_has_value(handle) === 0) return null;
+      const out = this.scratch + AT.trackedPoint, coordinate = this.f.GhosttyPointCoordinate;
+      const rc = this.x.ghostty_tracked_grid_ref_point(handle, this.e.GhosttyPointTag.SCREEN, out);
+      if (rc !== 0) return null;
+      const dv = this.view();
+      return dv.getUint32(out + coordinate.y, true);
+    });
+  }
+
+  /** move a tracked ref onto kept-row `y`; false when the row is unresolvable */
+  setTrackedRow(handle: number, y: number): boolean {
+    return this.guard(() => {
+      if (handle === 0) return false;
+      return this.x.ghostty_tracked_grid_ref_set(handle, this.terminal, this.screenPointAt(y)) === 0;
+    });
+  }
+
+  freeTrackedRow(handle: number): void {
+    if (handle !== 0) this.x.ghostty_tracked_grid_ref_free(handle);
   }
 
   /** the text of a range, a soft-wrapped line joined, each row's trailing blanks dropped, rows ended by "\n" */

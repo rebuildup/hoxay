@@ -818,48 +818,10 @@ export function normalizeCopyCursor(st: CopyModeState, env: CopyModeEnv): void {
   st.cursor = clampCursor(env, st.cursor);
 }
 
-/** Everything the host's history-identity fingerprint samples from the
- *  engine. Kept-row coordinates: y 0 = oldest retained row. */
-export interface CopyHistoryProbe {
-  scrollback: number;
-  total: number;
-  cols: number;
-  rows: number;
-  altScreen: boolean;
-  /** canonical textOf over absolute kept rows */
-  textOf(range: { start: { x: number; y: number }; end: { x: number; y: number } }): string;
-}
-
-/**
- * Content fingerprint proving whether absolute kept-row addresses still
- * identify the same text. Canonical `textOf` covers the mutable screen
- * region in full; scrollback rows are immutable once written, so sampled
- * edge + stride windows bound the proof at O(screen + scrollback/8).
- * Any mismatch means selection/search MUST be invalidated — never
- * guess-remapped onto different text (issue #1265 review). A hash
- * collision only costs a spurious invalidation, never a wrong copy.
- */
-export function copyHistoryFingerprint(p: CopyHistoryProbe): string {
-  const parts = [`${p.scrollback}|${p.total}|${p.cols}|${p.rows}|${p.altScreen ? 1 : 0}`];
-  const ranges: [number, number][] = [];
-  if (p.scrollback < p.total) ranges.push([p.scrollback, p.total]);
-  const stride = Math.max(1, Math.floor(p.scrollback / 8));
-  for (let y = 0; y < p.scrollback; y += stride) ranges.push([y, Math.min(y + 32, p.scrollback)]);
-  for (const [a, b] of ranges) {
-    parts.push(p.textOf({ start: { x: 0, y: a }, end: { x: p.cols - 1, y: b - 1 } }));
-  }
-  const joined = parts.join("");
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < joined.length; i++) {
-    hash ^= joined.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return `${hash}|${joined.length}`;
-}
-
-/** Unprovable identity change: drop selection and search, normalize the
- *  cursor into the current kept range. The only sanctioned response to a
- *  fingerprint mismatch — there is no positional remap. */
+/** Unprovable geometry change (cols/rows/alt-screen): drop selection and
+ *  search, normalize the cursor into the current kept range. Row identity
+ *  itself is tracked by {@link CopyRowAnchors} — this only fires when the
+ *  coordinate space itself changed. */
 export function invalidateCopyState(st: CopyModeState, env: CopyModeEnv): void {
   st.selection = null;
   st.search = null;
@@ -867,10 +829,203 @@ export function invalidateCopyState(st: CopyModeState, env: CopyModeEnv): void {
 }
 
 // ---------------------------------------------------------------------------
+// Row identity — engine tracked grid refs (issue #1265)
+//
+// Every row a copy-mode state references (cursor, selection anchor, each
+// search match endpoint) is pinned with the engine's tracked grid
+// reference. A pin resolves to the row's *current* kept-row y across
+// scrollback growth and top-prune, and reports no value once the row is
+// discarded (prune past it, reflow, reset, screen swap). Reconcile
+// rewrites state rows through the pins — a deterministic remap, never a
+// guess — and drops exactly the components whose rows are gone. There is
+// no sampled fingerprint: identity comes from the engine's own row
+// tracking, so TS/Rust parity here is semantic parity with herdr's
+// `content_revision` remap, not a heuristic.
+// ---------------------------------------------------------------------------
+
+/** The four engine calls the anchor table needs — `GhosttySession`
+ *  satisfies this structurally. */
+export interface CopyRowTrack {
+  /** pin kept-row `y`; returns an opaque handle, 0 on failure */
+  track(y: number): number;
+  /** the kept-row y the handle currently addresses, or null once gone */
+  resolve(handle: number): number | null;
+  /** move a handle onto kept-row `y`; false when unresolvable */
+  set(handle: number, y: number): boolean;
+  /** release a handle */
+  free(handle: number): void;
+}
+
+type AnchorSlot =
+  | { kind: "cursor" }
+  | { kind: "selAnchor" }
+  | { kind: "matchStart"; index: number }
+  | { kind: "matchEnd"; index: number };
+
+interface AnchorPin {
+  slot: AnchorSlot;
+  handle: number;
+  /** the kept-row y the handle was last told to track */
+  y: number;
+}
+
+/**
+ * Pin table mirroring the row references inside a {@link CopyModeState}.
+ * `sync` runs after every state mutation (user key, remap) and re-points
+ * slots whose row changed; `reconcile` runs before keys and on every
+ * non-key frame, resolving pins into deterministic row remaps.
+ */
+export class CopyRowAnchors {
+  private pins = new Map<string, AnchorPin>();
+
+  constructor(private readonly track: CopyRowTrack) {}
+
+  private slotKey(slot: AnchorSlot): string {
+    switch (slot.kind) {
+      case "cursor": return "cursor";
+      case "selAnchor": return "sel";
+      case "matchStart": return `ms${slot.index}`;
+      case "matchEnd": return `me${slot.index}`;
+    }
+  }
+
+  /** desired (slot → kept-row y) for the state's current row references */
+  private desired(st: CopyModeState): Map<string, { slot: AnchorSlot; y: number }> {
+    const out = new Map<string, { slot: AnchorSlot; y: number }>();
+    const put = (slot: AnchorSlot, y: number) => out.set(this.slotKey(slot), { slot, y });
+    put({ kind: "cursor" }, st.cursor.row);
+    const sel = st.selection;
+    if (sel) {
+      put({ kind: "selAnchor" }, sel.kind === "char" ? sel.anchor.row : sel.anchorRow);
+    }
+    const matches = st.search?.matches ?? [];
+    for (let i = 0; i < matches.length; i++) {
+      put({ kind: "matchStart", index: i }, matches[i]!.start.row);
+      put({ kind: "matchEnd", index: i }, matches[i]!.end.row);
+    }
+    return out;
+  }
+
+  /** Re-point pins after the state mutated. Cheap: only slots whose
+   *  desired row differs from the pin's tracked row are touched. */
+  sync(st: CopyModeState): void {
+    const want = this.desired(st);
+    for (const [key, pin] of this.pins) {
+      const d = want.get(key);
+      if (!d) {
+        this.track.free(pin.handle);
+        this.pins.delete(key);
+      } else if (d.y !== pin.y) {
+        if (this.track.set(pin.handle, d.y)) pin.y = d.y;
+        else {
+          this.track.free(pin.handle);
+          pin.handle = this.track.track(d.y);
+          pin.y = d.y;
+        }
+      }
+    }
+    for (const [key, d] of want) {
+      if (!this.pins.has(key)) {
+        const handle = this.track.track(d.y);
+        if (handle !== 0) this.pins.set(key, { slot: d.slot, handle, y: d.y });
+      }
+    }
+  }
+
+  /** Resolve every pin into the state's current row references.
+   *  Returns whether any row moved or a component was dropped. */
+  reconcile(st: CopyModeState, env: CopyModeEnv): boolean {
+    let changed = false;
+    for (const pin of this.pins.values()) {
+      const resolved = this.track.resolve(pin.handle);
+      if (resolved === null) {
+        // the pinned row was discarded — drop the pin (the next sync
+        // re-pins the clamped/moved row) and invalidate exactly its
+        // component, never guess a position
+        this.track.free(pin.handle);
+        this.pins.delete(this.slotKey(pin.slot));
+        changed = this.dropComponent(st, pin.slot, env) || changed;
+        continue;
+      }
+      if (resolved === pin.y) continue;
+      pin.y = resolved;
+      this.applyRow(st, pin.slot, resolved);
+      changed = true;
+    }
+    // pins whose component vanished since the last sync are dropped by
+    // the next sync(); resolve() on them is harmless but wasted — prune
+    // eagerly so dead handles never accumulate
+    const want = this.desired(st);
+    for (const [key, pin] of this.pins) {
+      if (!want.has(key)) {
+        this.track.free(pin.handle);
+        this.pins.delete(key);
+      }
+    }
+    return changed;
+  }
+
+  private applyRow(st: CopyModeState, slot: AnchorSlot, y: number): void {
+    switch (slot.kind) {
+      case "cursor":
+        st.cursor = { ...st.cursor, row: y };
+        break;
+      case "selAnchor":
+        if (st.selection?.kind === "char") st.selection = { ...st.selection, anchor: { ...st.selection.anchor, row: y } };
+        else if (st.selection?.kind === "line") st.selection = { kind: "line", anchorRow: y };
+        break;
+      case "matchStart":
+        if (st.search?.matches[slot.index]) {
+          const m = st.search.matches[slot.index]!;
+          st.search.matches[slot.index] = { ...m, start: { ...m.start, row: y } };
+        }
+        break;
+      case "matchEnd":
+        if (st.search?.matches[slot.index]) {
+          const m = st.search.matches[slot.index]!;
+          st.search.matches[slot.index] = { ...m, end: { ...m.end, row: y } };
+        }
+        break;
+    }
+  }
+
+  private dropComponent(st: CopyModeState, slot: AnchorSlot, env: CopyModeEnv): boolean {
+    switch (slot.kind) {
+      case "cursor":
+        // cursor row pruned — clamp into the kept range; position only,
+        // never a wrong-copy risk
+        st.cursor = clampCursor(env, st.cursor);
+        return true;
+      case "selAnchor":
+        if (st.selection) {
+          st.selection = null;
+          return true;
+        }
+        return false;
+      case "matchStart":
+      case "matchEnd":
+        // any match endpoint pruned → the window no longer describes the
+        // buffer; drop the whole submitted search (n/N + yank fallback)
+        if (st.search) {
+          st.search = null;
+          return true;
+        }
+        return false;
+    }
+  }
+
+  /** Drop every pin (geometry change / mode exit). */
+  clear(): void {
+    for (const pin of this.pins.values()) this.track.free(pin.handle);
+    this.pins.clear();
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Host controller — mirrors `ScrollbackMode` in
 // crates/terminal-surface/src/scrollback_mode.rs. Owns the mode state and
-// the history fingerprint per surface; legs wire the events to their own
-// scroll/repaint/clipboard plumbing.
+// the tracked-row anchor table per surface; legs wire the events to their
+// own scroll/repaint/clipboard plumbing.
 // ---------------------------------------------------------------------------
 
 /** The session surface the controller needs — `GhosttySession`
@@ -881,6 +1036,21 @@ export interface CopyHostSession {
   modes(): { altScreen: boolean };
   textRows(startY: number, endY: number): (TextRow | null)[];
   textOf(range: ScreenRange): string;
+  /** tracked grid refs — row identity for copy mode (#1265) */
+  trackRow(y: number): number;
+  trackedRowY(handle: number): number | null;
+  setTrackedRow(handle: number, y: number): boolean;
+  freeTrackedRow(handle: number): void;
+}
+
+/** `CopyRowTrack` bound to a session — one per active mode. */
+function copyRowTrack(session: CopyHostSession): CopyRowTrack {
+  return {
+    track: (y) => session.trackRow(y),
+    resolve: (h) => session.trackedRowY(h),
+    set: (h, y) => session.setTrackedRow(h, y),
+    free: (h) => session.freeTrackedRow(h),
+  };
 }
 
 export interface CopyModeDims {
@@ -980,7 +1150,10 @@ export function copySnapshotJson(v: CopySnapshotView): CopySnapshotJson {
 
 export class CopyModeHost {
   private mode: CopyModeState | null = null;
-  private fingerprint: string | null = null;
+  private anchors: CopyRowAnchors | null = null;
+  /** geometry the mode was entered under — any change invalidates the
+   *  coordinate space itself (cols/rows/alt-screen) */
+  private geometry: { cols: number; rows: number; altScreen: boolean } | null = null;
 
   isActive(): boolean {
     return this.mode !== null;
@@ -1002,38 +1175,39 @@ export class CopyModeHost {
     };
   }
 
-  private fingerprintOf(session: CopyHostSession, dims: CopyModeDims): string {
-    const h = session.history();
-    return copyHistoryFingerprint({
-      scrollback: h.scrollback,
-      total: h.total,
-      cols: dims.cols,
-      rows: dims.rows,
-      altScreen: session.modes().altScreen,
-      textOf: (r) => session.textOf(r),
-    });
-  }
-
   /** Mirror of the leg glue `reconcileCopyMode`: refresh `maxOffset` and
-   *  sync `offsetFromBottom` to the engine's actual viewport, and on
-   *  fingerprint mismatch explicitly invalidate selection/search —
-   *  never guess-remap. Returns whether visible state changed. */
+   *  sync `offsetFromBottom` to the engine's actual viewport, and resolve
+   *  every tracked row pin into the state's current coordinates —
+   *  deterministic remap on growth/prune, component drop on discard.
+   *  Geometry change invalidates outright. Returns whether visible state
+   *  changed. */
   reconcile(session: CopyHostSession, dims: CopyModeDims): boolean {
     const st = this.mode;
     if (!st) return false;
-    const fp = this.fingerprintOf(session, dims);
     const h = session.history();
+    const altScreen = session.modes().altScreen;
     let changed = false;
-    const fpChanged = this.fingerprint !== fp;
-    this.fingerprint = fp;
-    if (fpChanged) {
+    const geoChanged =
+      this.geometry !== null &&
+      (this.geometry.cols !== dims.cols ||
+        this.geometry.rows !== dims.rows ||
+        this.geometry.altScreen !== altScreen);
+    if (geoChanged) {
       invalidateCopyState(st, this.env(session, dims));
+      this.anchors?.clear();
+      // re-pin the post-invalidate rows immediately so the cursor is
+      // tracked even before the next key-driven sync
+      this.anchors?.sync(st);
       changed = true;
     }
+    this.geometry = { cols: dims.cols, rows: dims.rows, altScreen };
     st.maxOffset = h.scrollback;
     const off = Math.max(0, Math.min(h.scrollback, h.scrollback - h.viewportTop));
     if (st.offsetFromBottom !== off) {
       st.offsetFromBottom = off;
+      changed = true;
+    }
+    if (this.anchors && this.anchors.reconcile(st, this.env(session, dims))) {
       changed = true;
     }
     return changed;
@@ -1050,12 +1224,14 @@ export class CopyModeHost {
     const cursor: CopyCursor = cur.visible
       ? { row: vtop + cur.y, col: cur.x }
       : { row: vtop + Math.max(0, dims.rows - 1), col: 0 };
-    this.fingerprint = this.fingerprintOf(session, dims);
+    this.geometry = { cols: dims.cols, rows: dims.rows, altScreen: session.modes().altScreen };
     this.mode = createCopyMode(this.env(session, dims), {
       cursor,
       offsetFromBottom,
       alternateScreen: session.modes().altScreen,
     });
+    this.anchors = new CopyRowAnchors(copyRowTrack(session));
+    this.anchors.sync(this.mode);
   }
 
   /** Route one key through the model. The caller has already decided
@@ -1072,14 +1248,19 @@ export class CopyModeHost {
       const yank = effect.copy ? copyRange(st, env) : null;
       const restore = st.entryOffsetFromBottom;
       this.mode = null;
-      this.fingerprint = null;
+      this.anchors?.clear();
+      this.anchors = null;
+      this.geometry = null;
       events.push({ type: "scroll", rowsAboveBottom: restore });
       events.push({ type: "exit", yank });
-    } else if (effect.type === "scroll") {
-      events.push({ type: "scroll", rowsAboveBottom: effect.offsetFromBottom });
-      events.push({ type: "repaint" });
-    } else if (effect.type === "repaint") {
-      events.push({ type: "repaint" });
+    } else {
+      this.anchors?.sync(st);
+      if (effect.type === "scroll") {
+        events.push({ type: "scroll", rowsAboveBottom: effect.offsetFromBottom });
+        events.push({ type: "repaint" });
+      } else {
+        events.push({ type: "repaint" });
+      }
     }
     return events;
   }

@@ -791,7 +791,7 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     /// suppressed `pointer_down` and its `pointer_up` (release on the
     /// same cell emits `LinkActivate`).
     link_gesture: Option<(i64, i64)>,
-    /// vim-style scrollback copy mode state + history fingerprint
+    /// vim-style scrollback copy mode state + tracked-row anchors
     /// (issue #1265) — see `scrollback_mode` for the shared contract.
     scrollback: scrollback_mode::ScrollbackMode,
 }
@@ -1227,8 +1227,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
     }
 
     /// Per-frame reconcile for non-key updates (attach output, wheel,
-    /// resize): refreshes the history fingerprint, invalidates
-    /// selection/search on unprovable identity change and re-syncs the
+    /// resize): resolves tracked row pins into deterministic remaps,
+    /// drops components whose rows were discarded and re-syncs the
     /// viewport offset. Returns effects only when visible state moved.
     pub fn scrollback_frame(&mut self) -> CoreResult {
         let mut effects = Vec::new();

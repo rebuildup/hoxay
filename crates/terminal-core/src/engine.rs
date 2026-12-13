@@ -131,8 +131,10 @@ mod at {
     pub const IMAGE_OUT: usize = 2688; // kitty image_get out slot
     pub const ENCODED: usize = 2816; // ENCODED_CAP bytes
     pub const KEY_TEXT: usize = 2944; // KEY_TEXT_CAP bytes
+    pub const TRACKED_REF: usize = 3056; // GhosttyTrackedGridRef handle
+    pub const TRACKED_POINT: usize = 3064; // GhosttyPointCoordinate
 }
-const SCRATCH_BYTES: usize = at::KEY_TEXT + KEY_TEXT_CAP_TOTAL;
+const SCRATCH_BYTES: usize = at::TRACKED_POINT + 32;
 const KEY_TEXT_CAP_TOTAL: usize = 112;
 const ENCODED_CAP: usize = 128;
 const KEY_TEXT_CAP: usize = KEY_TEXT_CAP_TOTAL;
@@ -1705,6 +1707,29 @@ impl GhosttyEngine {
         })
     }
 
+    /// pin kept-row `y` — stable row identity for copy mode (#1265);
+    /// `None` when the row can't be resolved. Port of `trackRow`.
+    pub fn track_row(&mut self, y: u32) -> Result<Option<Handle>, String> {
+        self.inner.guard(|this| this.track_row(y))
+    }
+
+    /// the kept-row y a tracked ref currently addresses, or `None` once the
+    /// row is gone. Port of `trackedRowY`.
+    pub fn tracked_row_y(&mut self, handle: Handle) -> Result<Option<u32>, String> {
+        self.inner.guard(|this| this.tracked_row_y(handle))
+    }
+
+    /// move a tracked ref onto kept-row `y`; false when unresolvable.
+    /// Port of `setTrackedRow`.
+    pub fn set_tracked_row(&mut self, handle: Handle, y: u32) -> Result<bool, String> {
+        self.inner.guard(|this| this.set_tracked_row(handle, y))
+    }
+
+    /// release a tracked ref. Port of `freeTrackedRow`.
+    pub fn free_tracked_row(&mut self, handle: Handle) {
+        self.inner.free_tracked_row(handle);
+    }
+
     /// the text of a range, a soft-wrapped line joined — port of `textOf`.
     pub fn text_of(&mut self, range: ScreenRange) -> Result<String, String> {
         self.inner.guard(|this| {
@@ -2414,14 +2439,12 @@ impl EngineInner {
         Ok(if text.is_empty() { " ".into() } else { text })
     }
 
-    /// the grid reference of a screen point at `out`; false when the point is
-    /// outside the kept rows — port of `gridRef`.
-    fn grid_ref(&mut self, point: ScreenPoint, out: usize) -> Result<bool, String> {
+    /// a `GhosttyPoint` (SCREEN tag) for a kept-row coordinate, built through
+    /// a byte view of the repr(C) struct at runtime-resolved offsets.
+    fn screen_point_struct(&mut self, point: ScreenPoint) -> ffi::Point {
         let p = |ty: &str, name: &str| self.r.field(ty, name);
         let (ptag, pval) = (p("GhosttyPoint", "tag"), p("GhosttyPoint", "value"));
         let (cx, cy) = (p("GhosttyPointCoordinate", "x"), p("GhosttyPointCoordinate", "y"));
-        // GhosttyPoint { tag: i32, pad, value: [u64;2] } — write through a
-        // byte view of the repr(C) struct at resolved offsets.
         let mut point_struct = ffi::Point { tag: 0, _pad: 0, value: [0; 2] };
         let bytes = unsafe {
             std::slice::from_raw_parts_mut(&mut point_struct as *mut ffi::Point as *mut u8, 24)
@@ -2429,10 +2452,77 @@ impl EngineInner {
         bytes[ptag..ptag + 4].copy_from_slice(&(self.r.enum_("GhosttyPointTag", "SCREEN")).to_le_bytes());
         bytes[pval + cx..pval + cx + 2].copy_from_slice(&point.x.to_le_bytes());
         bytes[pval + cy..pval + cy + 4].copy_from_slice(&point.y.to_le_bytes());
+        point_struct
+    }
+
+    /// the grid reference of a screen point at `out`; false when the point is
+    /// outside the kept rows — port of `gridRef`.
+    fn grid_ref(&mut self, point: ScreenPoint, out: usize) -> Result<bool, String> {
+        let point_struct = self.screen_point_struct(point);
         let result = unsafe {
             ffi::ghostty_terminal_grid_ref(self.terminal, point_struct, self.scratch.at(out) as *mut c_void)
         };
         Ok(result == 0)
+    }
+
+    /// pin kept-row `y` — stable row identity for copy mode (#1265). The
+    /// handle resolves to the row's current kept-row y across scrollback
+    /// growth/prune and reports no value once the row is discarded (prune,
+    /// reflow, reset, screen swap). Returns `None` on failure. Port of the
+    /// TS engine's `trackRow`.
+    pub fn track_row(&mut self, y: u32) -> Result<Option<Handle>, String> {
+        self.scratch.w64(at::TRACKED_REF, 0);
+        let point = self.screen_point_struct(ScreenPoint { x: 0, y });
+        let rc = unsafe {
+            ffi::ghostty_terminal_grid_ref_track(
+                self.terminal,
+                point,
+                self.scratch.at(at::TRACKED_REF) as *mut Handle,
+            )
+        };
+        if rc != 0 {
+            return Ok(None);
+        }
+        let handle = self.scratch.r64(at::TRACKED_REF) as Handle;
+        Ok((!handle.is_null()).then_some(handle))
+    }
+
+    /// the kept-row y a tracked ref currently addresses, or `None` once the
+    /// row is gone — port of the TS engine's `trackedRowY`.
+    pub fn tracked_row_y(&mut self, handle: Handle) -> Result<Option<u32>, String> {
+        if handle.is_null() || !unsafe { ffi::ghostty_tracked_grid_ref_has_value(handle) } {
+            return Ok(None);
+        }
+        let rc = unsafe {
+            ffi::ghostty_tracked_grid_ref_point(
+                handle,
+                self.r.enum_("GhosttyPointTag", "SCREEN") as u32,
+                self.scratch.at(at::TRACKED_POINT) as *mut c_void,
+            )
+        };
+        if rc != 0 {
+            return Ok(None);
+        }
+        let cy = self.r.field("GhosttyPointCoordinate", "y");
+        Ok(Some(self.scratch.r32(at::TRACKED_POINT + cy)))
+    }
+
+    /// move a tracked ref onto kept-row `y`; false when unresolvable —
+    /// port of the TS engine's `setTrackedRow`.
+    pub fn set_tracked_row(&mut self, handle: Handle, y: u32) -> Result<bool, String> {
+        if handle.is_null() {
+            return Ok(false);
+        }
+        let point = self.screen_point_struct(ScreenPoint { x: 0, y });
+        let rc = unsafe { ffi::ghostty_tracked_grid_ref_set(handle, self.terminal, point) };
+        Ok(rc == 0)
+    }
+
+    /// release a tracked ref — port of the TS engine's `freeTrackedRow`.
+    pub fn free_tracked_row(&mut self, handle: Handle) {
+        if !handle.is_null() {
+            unsafe { ffi::ghostty_tracked_grid_ref_free(handle) };
+        }
     }
 
     fn screen_point(&mut self, grid_ref_off: usize) -> Result<ScreenPoint, String> {
@@ -2831,6 +2921,10 @@ mod scratch_layout_tests {
         (at::SELECT_OPTIONS, at::FORMAT_OPTIONS, "GhosttyTerminalSelectLineOptions"),
         (at::FORMAT_OPTIONS, at::SCROLLBAR, "GhosttyTerminalSelectionFormatOptions"),
         (at::SCROLLBAR, at::IMAGE_OUT, "GhosttyTerminalScrollbar"),
+        // GhosttyTrackedGridRef is an opaque pointer-sized handle (8B
+        // region, asserted by the byte-cap check below); TRACKED_POINT
+        // mirrors the COORDINATE region sizing for GhosttyPointCoordinate.
+        (at::TRACKED_POINT, super::SCRATCH_BYTES, "GhosttyPointCoordinate"),
     ];
 
     #[test]
@@ -2847,6 +2941,6 @@ mod scratch_layout_tests {
         assert_eq!(type_size("GhosttyColorRgb") * 256, at::GRAPHEME_OUT - at::PALETTE);
         // Byte-capped regions must match their documented caps exactly.
         assert_eq!(super::ENCODED_CAP, at::KEY_TEXT - at::ENCODED);
-        assert_eq!(super::KEY_TEXT_CAP_TOTAL, super::SCRATCH_BYTES - at::KEY_TEXT);
+        assert_eq!(super::KEY_TEXT_CAP_TOTAL, at::TRACKED_REF - at::KEY_TEXT);
     }
 }

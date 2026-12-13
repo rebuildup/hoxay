@@ -1063,13 +1063,20 @@ fn scrollback_frame_reconciles_non_key_updates() {
         c.write(format!("stable {i:02}\r\n").as_bytes());
     }
     c.enter_scrollback_mode();
-    // a selection exists, then new output rewrites the screen — the
-    // fingerprint must invalidate it on the next frame reconcile
+    // a selection anchored in scrollback survives growth (tracked pins
+    // remap deterministically) but drops when its row is discarded
+    for _ in 0..6 {
+        c.scrollback_key(&CopyKey::Char('k'));
+    }
     c.scrollback_key(&CopyKey::Char('v'));
     assert!(c.scrollback_snapshot().unwrap().selection.is_some());
     for _ in 0..30 {
-        c.write(b"new content row\r\n");
+        c.write(b"growth row\r\n");
     }
+    let _ = c.scrollback_frame();
+    assert!(c.scrollback_snapshot().unwrap().selection.is_some());
+    // ED 3 discards the scrollback pages the anchor points into
+    c.write(b"\x1b[3J");
     let _ = c.scrollback_frame();
     assert!(c.scrollback_snapshot().unwrap().selection.is_none());
 }

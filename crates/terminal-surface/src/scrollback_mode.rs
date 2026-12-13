@@ -1279,68 +1279,278 @@ pub fn normalize_copy_cursor(env: &dyn CopyModeEnv, st: &mut CopyModeState) {
     st.cursor = clamp_cursor(env, st.cursor);
 }
 
-/// Everything the host's history-identity fingerprint samples from the
-/// engine. Kept-row coordinates: y 0 = oldest retained row.
-pub struct CopyHistoryProbe<'a> {
-    pub scrollback: u32,
-    pub total: u64,
-    pub cols: u32,
-    pub rows: u32,
-    pub alt_screen: bool,
-    /// canonical textOf over absolute kept rows
-    pub text_of: &'a mut dyn FnMut(ScreenRange) -> Result<String, String>,
-}
-
-///
-/// Content fingerprint proving whether absolute kept-row addresses still
-/// identify the same text. Canonical `text_of` covers the mutable screen
-/// region in full; scrollback rows are immutable once written, so sampled
-/// edge + stride windows bound the proof at O(screen + scrollback/8).
-/// Any mismatch means selection/search MUST be invalidated — never
-/// guess-remapped onto different text (issue #1265 review). A hash
-/// collision only costs a spurious invalidation, never a wrong copy.
-pub fn copy_history_fingerprint(probe: &mut CopyHistoryProbe<'_>) -> Result<String, String> {
-    let mut parts: Vec<String> = vec![format!(
-        "{}|{}|{}|{}|{}",
-        probe.scrollback, probe.total, probe.cols, probe.rows, probe.alt_screen as u8
-    )];
-    let mut ranges: Vec<(u32, u32)> = Vec::new();
-    if probe.scrollback < probe.total as u32 {
-        ranges.push((probe.scrollback, probe.total as u32));
-    }
-    let stride = (probe.scrollback / 8).max(1);
-    let mut y = 0u32;
-    while y < probe.scrollback {
-        ranges.push((y, (y + 32).min(probe.scrollback)));
-        y += stride;
-    }
-    for (a, b) in ranges {
-        let text = (probe.text_of)(ScreenRange {
-            start: ScreenPoint { x: 0, y: a },
-            end: ScreenPoint {
-                x: probe.cols.saturating_sub(1) as u16,
-                y: b.saturating_sub(1),
-            },
-        })?;
-        parts.push(text);
-    }
-    let joined = parts.concat();
-    // FNV-1a over the joined sample
-    let mut hash: u32 = 0x811c9dc5;
-    for b in joined.bytes() {
-        hash ^= b as u32;
-        hash = hash.wrapping_mul(0x01000193);
-    }
-    Ok(format!("{}|{}", hash, joined.len()))
-}
-
-/// Unprovable identity change: drop selection and search, normalize the
-/// cursor into the current kept range. The only sanctioned response to a
-/// fingerprint mismatch — there is no positional remap.
+/// Unprovable coordinate-space change (cols/rows/alt-screen): drop
+/// selection and search, normalize the cursor into the current kept
+/// range. Row identity itself is tracked by [`CopyRowAnchors`] — this
+/// only fires when the coordinate space itself changed.
 pub fn invalidate_copy_state(env: &dyn CopyModeEnv, st: &mut CopyModeState) {
     st.selection = None;
     st.search = None;
     normalize_copy_cursor(env, st);
+}
+
+// ---------------------------------------------------------------------------
+// Row identity — engine tracked grid refs (issue #1265)
+//
+// Every row a copy-mode state references (cursor, selection anchor, each
+// search match endpoint) is pinned with the engine's tracked grid
+// reference (`ghostty_terminal_grid_ref_track`). A pin resolves to the
+// row's *current* kept-row y across scrollback growth and top-prune, and
+// reports no value once the row is discarded (prune past it, reflow,
+// reset, screen swap). Reconcile rewrites state rows through the pins —
+// a deterministic remap, never a guess — and drops exactly the components
+// whose rows are gone. There is no sampled fingerprint: identity comes
+// from the engine's own row tracking. Port of `CopyRowAnchors` in
+// src/lib/model/scrollbackMode.ts — keep the two in lockstep.
+// ---------------------------------------------------------------------------
+
+/// Which state field a pin guards. Mirrors the TS `AnchorSlot`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum AnchorSlot {
+    Cursor,
+    SelAnchor,
+    MatchStart(usize),
+    MatchEnd(usize),
+}
+
+struct AnchorPin {
+    /// engine tracked-ref handle, stored as usize so `ScrollbackMode`
+    /// stays `Send` (the FFI handle is an opaque pointer)
+    handle: usize,
+    /// the kept-row y the handle was last told to track
+    y: u32,
+}
+
+/// The four engine calls the anchor table needs — implemented by
+/// [`ProviderEnv`] over any [`SessionProvider`]; unit tests fake it.
+/// Handles are `usize` (the FFI handle is an opaque pointer).
+pub trait CopyRowTrack {
+    /// pin kept-row `y`; `None` when the row can't be resolved
+    fn track_row(&mut self, y: u32) -> Result<Option<usize>, String>;
+    /// the kept-row y the handle currently addresses, `None` once gone
+    fn tracked_row_y(&mut self, handle: usize) -> Result<Option<u32>, String>;
+    /// move a handle onto kept-row `y`; false when unresolvable
+    fn set_tracked_row(&mut self, handle: usize, y: u32) -> Result<bool, String>;
+    /// release a handle
+    fn free_tracked_row(&mut self, handle: usize);
+}
+
+/// Pin table mirroring the row references inside a [`CopyModeState`].
+/// `sync` runs after every state mutation (user key, remap) and re-points
+/// slots whose row changed; `reconcile` runs before keys and on every
+/// non-key frame, resolving pins into deterministic row remaps.
+pub struct CopyRowAnchors {
+    pins: std::collections::HashMap<AnchorSlot, AnchorPin>,
+}
+
+impl Default for CopyRowAnchors {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl CopyRowAnchors {
+    pub fn new() -> Self {
+        Self {
+            pins: std::collections::HashMap::new(),
+        }
+    }
+
+    /// desired (slot → kept-row y) for the state's current row references
+    fn desired(st: &CopyModeState) -> Vec<(AnchorSlot, u32)> {
+        let mut out = vec![(AnchorSlot::Cursor, st.cursor.row)];
+        match &st.selection {
+            Some(CopySelection::Char { anchor }) => out.push((AnchorSlot::SelAnchor, anchor.row)),
+            Some(CopySelection::Line { anchor_row }) => {
+                out.push((AnchorSlot::SelAnchor, *anchor_row))
+            }
+            None => {}
+        }
+        if let Some(search) = &st.search {
+            for (i, m) in search.matches.iter().enumerate() {
+                out.push((AnchorSlot::MatchStart(i), m.start.row));
+                out.push((AnchorSlot::MatchEnd(i), m.end.row));
+            }
+        }
+        out
+    }
+
+    /// Re-point pins after the state mutated. Cheap: only slots whose
+    /// desired row differs from the pin's tracked row are touched.
+    pub fn sync<T: CopyRowTrack>(&mut self, track: &mut T, st: &CopyModeState) -> Result<(), String> {
+        let want: std::collections::HashMap<AnchorSlot, u32> =
+            Self::desired(st).into_iter().collect();
+        let dead: Vec<AnchorSlot> = self
+            .pins
+            .keys()
+            .filter(|slot| !want.contains_key(*slot))
+            .copied()
+            .collect();
+        for slot in dead {
+            if let Some(pin) = self.pins.remove(&slot) {
+                track.free_tracked_row(pin.handle);
+            }
+        }
+        for (slot, y) in want {
+            // decide first — the pin borrow must end before the map mutates
+            enum Act {
+                None,
+                SetY,
+                Repoint { handle: usize },
+                Track,
+            }
+            let act = match self.pins.get(&slot) {
+                Some(pin) if pin.y == y => Act::None,
+                Some(pin) => {
+                    if track.set_tracked_row(pin.handle, y)? {
+                        Act::SetY
+                    } else {
+                        Act::Repoint {
+                            handle: pin.handle,
+                        }
+                    }
+                }
+                None => Act::Track,
+            };
+            match act {
+                Act::None => {}
+                Act::SetY => {
+                    if let Some(pin) = self.pins.get_mut(&slot) {
+                        pin.y = y;
+                    }
+                }
+                Act::Repoint { handle } => {
+                    track.free_tracked_row(handle);
+                    self.pins.remove(&slot);
+                    if let Some(h) = track.track_row(y)? {
+                        self.pins.insert(slot, AnchorPin { handle: h, y });
+                    }
+                }
+                Act::Track => {
+                    if let Some(h) = track.track_row(y)? {
+                        self.pins.insert(slot, AnchorPin { handle: h, y });
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolve every pin into the state's current row references.
+    /// Returns whether any row moved or a component was dropped.
+    /// `sess` supplies both the track calls and the env needed to clamp
+    /// a discarded cursor row.
+    pub fn reconcile<T>(&mut self, sess: &mut T, st: &mut CopyModeState) -> Result<bool, String>
+    where
+        T: CopyRowTrack + CopyModeEnv,
+    {
+        let mut changed = false;
+        let slots: Vec<AnchorSlot> = self.pins.keys().copied().collect();
+        for slot in slots {
+            let Some(pin) = self.pins.get(&slot) else { continue };
+            let handle = pin.handle;
+            let pin_y = pin.y;
+            let resolved = sess.tracked_row_y(handle)?;
+            match resolved {
+                // the pinned row was discarded — invalidate exactly its
+                // component, never guess a position
+                None => {
+                    self.pins.remove(&slot);
+                    sess.free_tracked_row(handle);
+                    changed |= Self::drop_component(sess, st, slot)?;
+                }
+                Some(y) if y == pin_y => {}
+                Some(y) => {
+                    if let Some(pin) = self.pins.get_mut(&slot) {
+                        pin.y = y;
+                    }
+                    Self::apply_row(st, slot, y);
+                    changed = true;
+                }
+            }
+        }
+        // prune pins whose component vanished since the last sync so dead
+        // handles never accumulate
+        let want: std::collections::HashSet<AnchorSlot> =
+            Self::desired(st).into_iter().map(|(s, _)| s).collect();
+        let dead: Vec<AnchorSlot> = self
+            .pins
+            .keys()
+            .filter(|slot| !want.contains(*slot))
+            .copied()
+            .collect();
+        for slot in dead {
+            if let Some(pin) = self.pins.remove(&slot) {
+                sess.free_tracked_row(pin.handle);
+            }
+        }
+        Ok(changed)
+    }
+
+    fn apply_row(st: &mut CopyModeState, slot: AnchorSlot, y: u32) {
+        match slot {
+            AnchorSlot::Cursor => st.cursor.row = y,
+            AnchorSlot::SelAnchor => match &mut st.selection {
+                Some(CopySelection::Char { anchor }) => anchor.row = y,
+                Some(CopySelection::Line { anchor_row }) => *anchor_row = y,
+                None => {}
+            },
+            AnchorSlot::MatchStart(i) => {
+                if let Some(m) = st.search.as_mut().and_then(|s| s.matches.get_mut(i)) {
+                    m.start.row = y;
+                }
+            }
+            AnchorSlot::MatchEnd(i) => {
+                if let Some(m) = st.search.as_mut().and_then(|s| s.matches.get_mut(i)) {
+                    m.end.row = y;
+                }
+            }
+        }
+    }
+
+    /// Returns whether the drop changed visible state.
+    fn drop_component<T: CopyModeEnv>(
+        sess: &T,
+        st: &mut CopyModeState,
+        slot: AnchorSlot,
+    ) -> Result<bool, String> {
+        match slot {
+            AnchorSlot::Cursor => {
+                // cursor row pruned — clamp into the kept range;
+                // position only, never a wrong-copy risk
+                st.cursor = clamp_cursor(sess, st.cursor);
+                Ok(true)
+            }
+            AnchorSlot::SelAnchor => {
+                if st.selection.is_some() {
+                    st.selection = None;
+                    Ok(true)
+                } else {
+                    Ok(false)
+                }
+            }
+            AnchorSlot::MatchStart(_) | AnchorSlot::MatchEnd(_) => {
+                // any match endpoint pruned → the window no longer
+                // describes the buffer; drop the whole submitted search
+                // (n/N + yank fallback)
+                if st.search.is_some() {
+                    st.search = None;
+                    Ok(true)
+                } else {
+                    Ok(false)
+                }
+            }
+        }
+    }
+
+    /// Drop every pin (geometry change / mode exit).
+    pub fn clear<T: CopyRowTrack>(&mut self, track: &mut T) {
+        let handles: Vec<usize> = self.pins.values().map(|p| p.handle).collect();
+        self.pins.clear();
+        for handle in handles {
+            track.free_tracked_row(handle);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1845,36 +2055,6 @@ mod tests {
     }
 
     #[test]
-    fn history_fingerprint_detects_text_change_and_survives_scroll() {
-        // FakeEnv::text_of dumps all row cells — fingerprint changes iff data changes.
-        let data_a: Vec<_> = (0..12)
-            .map(|i| Some(row_of(&format!("aaa{i}"), false, false)))
-            .collect();
-        let data_b: Vec<_> = (0..12)
-            .map(|i| Some(row_of(&format!("bbb{i}"), false, false)))
-            .collect();
-        let fp = |data: &Vec<Option<TextRow>>| -> String {
-            let mut env = FakeEnv::new(data.clone());
-            let mut probe = CopyHistoryProbe {
-                scrollback: env.max_offset(),
-                total: 12,
-                cols: COLS,
-                rows: ROWS,
-                alt_screen: false,
-                text_of: &mut |r: ScreenRange| env.text_of(r),
-            };
-            copy_history_fingerprint(&mut probe).unwrap()
-        };
-        let fpa = fp(&data_a);
-        assert_eq!(fpa, fp(&data_a), "same content → same fingerprint");
-        assert_ne!(
-            fpa,
-            fp(&data_b),
-            "rewritten content → different fingerprint"
-        );
-    }
-
-    #[test]
     fn invalidate_copy_state_drops_selection_search_and_normalizes() {
         let data: Vec<_> = (0..12)
             .map(|i| Some(row_of(&format!("r{i}"), false, false)))
@@ -1887,10 +2067,200 @@ mod tests {
         assert!(st.search.is_none());
         expect_cursor(&st, 11, COLS - 1);
     }
+
+    /// Fake tracked-grid-ref engine for [`CopyRowAnchors`]: kept rows carry
+    /// stable ids; `prune` removes the oldest ids (every y shifts),
+    /// `push` appends new rows, `clear_ids` discards everything — the same
+    /// lifecycle the real `ghostty_tracked_grid_ref_*` ABI exposes.
+    struct AnchorFake {
+        inner: FakeEnv,
+        ids: Vec<usize>,
+        pins: std::collections::HashMap<usize, usize>,
+        next_handle: usize,
+        next_id: usize,
+    }
+
+    impl AnchorFake {
+        fn new(rows: u32) -> Self {
+            let data: Vec<Option<TextRow>> = (0..rows + ROWS)
+                .map(|_| Some(row_of("x", false, false)))
+                .collect();
+            Self {
+                inner: FakeEnv::new(data),
+                ids: (0..(rows + ROWS) as usize).collect(),
+                pins: std::collections::HashMap::new(),
+                next_handle: 1,
+                next_id: rows as usize + ROWS as usize,
+            }
+        }
+        fn push(&mut self, n: usize) {
+            for _ in 0..n {
+                self.ids.push(self.next_id);
+                self.next_id += 1;
+                self.inner.data.push(Some(row_of("x", false, false)));
+            }
+            self.inner.max_offset = self.ids.len() as u32 - ROWS;
+        }
+        fn prune(&mut self, n: usize) {
+            self.ids.drain(0..n.min(self.ids.len()));
+            self.inner.data.drain(0..n.min(self.inner.data.len()));
+            self.inner.max_offset = self.ids.len() as u32 - ROWS;
+        }
+        fn clear_ids(&mut self) {
+            self.ids.clear();
+            self.inner.data.clear();
+            self.inner.max_offset = 0;
+        }
+    }
+
+    impl CopyModeEnv for AnchorFake {
+        fn cols(&self) -> u32 { self.inner.cols() }
+        fn rows(&self) -> u32 { self.inner.rows() }
+        fn max_offset(&self) -> u32 { self.inner.max_offset() }
+        fn text_rows(&mut self, s: u32, e: u32) -> Result<Vec<Option<TextRow>>, String> {
+            self.inner.text_rows(s, e)
+        }
+        fn text_of(&mut self, r: ScreenRange) -> Result<String, String> {
+            self.inner.text_of(r)
+        }
+    }
+
+    impl CopyRowTrack for AnchorFake {
+        fn track_row(&mut self, y: u32) -> Result<Option<usize>, String> {
+            match self.ids.get(y as usize) {
+                Some(&id) => {
+                    let h = self.next_handle;
+                    self.next_handle += 1;
+                    self.pins.insert(h, id);
+                    Ok(Some(h))
+                }
+                None => Ok(None),
+            }
+        }
+        fn tracked_row_y(&mut self, handle: usize) -> Result<Option<u32>, String> {
+            let Some(&id) = self.pins.get(&handle) else { return Ok(None) };
+            Ok(self.ids.iter().position(|&i| i == id).map(|p| p as u32))
+        }
+        fn set_tracked_row(&mut self, handle: usize, y: u32) -> Result<bool, String> {
+            match (self.pins.get(&handle).copied(), self.ids.get(y as usize).copied()) {
+                (Some(_), Some(id)) => {
+                    self.pins.insert(handle, id);
+                    Ok(true)
+                }
+                _ => Ok(false),
+            }
+        }
+        fn free_tracked_row(&mut self, handle: usize) {
+            self.pins.remove(&handle);
+        }
+    }
+
+    fn anchor_state(fake: &AnchorFake, cursor: CopyCursor) -> CopyModeState {
+        create_copy_mode(
+            fake,
+            CopyModeEntry {
+                cursor,
+                offset_from_bottom: 0,
+                alternate_screen: false,
+            },
+        )
+    }
+
+    #[test]
+    fn anchors_remap_rows_on_prune_and_keep_components_alive() {
+        let mut fake = AnchorFake::new(12);
+        let mut st = anchor_state(&fake, CopyCursor { row: 8, col: 2 });
+        let mut anchors = CopyRowAnchors::new();
+        anchors.sync(&mut fake, &st).unwrap();
+        // selection anchor at row 4
+        st.selection = Some(CopySelection::Char {
+            anchor: CopyCursor { row: 4, col: 1 },
+        });
+        anchors.sync(&mut fake, &st).unwrap();
+        // prune 3 oldest rows — every kept y shifts down by 3
+        fake.prune(3);
+        let changed = anchors.reconcile(&mut fake, &mut st).unwrap();
+        assert!(changed);
+        assert_eq!(st.cursor.row, 5);
+        assert_eq!(
+            st.selection,
+            Some(CopySelection::Char {
+                anchor: CopyCursor { row: 1, col: 1 }
+            })
+        );
+        // growth does not move surviving rows
+        fake.push(4);
+        let changed = anchors.reconcile(&mut fake, &mut st).unwrap();
+        assert!(!changed);
+        assert_eq!(st.cursor.row, 5);
+    }
+
+    #[test]
+    fn anchors_drop_only_the_component_whose_row_was_discarded() {
+        let mut fake = AnchorFake::new(12);
+        let mut st = anchor_state(&fake, CopyCursor { row: 8, col: 0 });
+        let mut anchors = CopyRowAnchors::new();
+        anchors.sync(&mut fake, &st).unwrap();
+        // selection anchored on the OLDEST row (y=0); cursor stays at 8
+        st.selection = Some(CopySelection::Char {
+            anchor: CopyCursor { row: 0, col: 0 },
+        });
+        anchors.sync(&mut fake, &st).unwrap();
+        fake.prune(1); // row 0 discarded; rows 1.. shift down
+        let changed = anchors.reconcile(&mut fake, &mut st).unwrap();
+        assert!(changed);
+        assert!(st.selection.is_none(), "discarded anchor must drop selection");
+        assert_eq!(st.cursor.row, 7, "cursor row survives the prune");
+    }
+
+    #[test]
+    fn anchors_drop_whole_search_when_a_match_endpoint_is_discarded() {
+        let mut fake = AnchorFake::new(12);
+        let mut st = anchor_state(&fake, CopyCursor { row: 8, col: 0 });
+        let mut anchors = CopyRowAnchors::new();
+        anchors.sync(&mut fake, &st).unwrap();
+        st.search = Some(CopySearchState {
+            query: "x".into(),
+            direction: CopyDirection::Forward,
+            matches: vec![
+                CopySearchMatch {
+                    start: CopyCursor { row: 0, col: 0 },
+                    end: CopyCursor { row: 0, col: 3 },
+                },
+                CopySearchMatch {
+                    start: CopyCursor { row: 6, col: 0 },
+                    end: CopyCursor { row: 6, col: 3 },
+                },
+            ],
+            current: 1,
+            current_global: 1,
+            total: 2,
+        });
+        anchors.sync(&mut fake, &st).unwrap();
+        fake.prune(1); // match 0's rows discarded
+        let changed = anchors.reconcile(&mut fake, &mut st).unwrap();
+        assert!(changed);
+        assert!(st.search.is_none(), "any dead endpoint drops the search window");
+        assert_eq!(st.cursor.row, 7);
+    }
+
+    #[test]
+    fn anchors_repoint_cursor_when_state_row_moves() {
+        let mut fake = AnchorFake::new(12);
+        let mut st = anchor_state(&fake, CopyCursor { row: 8, col: 0 });
+        let mut anchors = CopyRowAnchors::new();
+        anchors.sync(&mut fake, &st).unwrap();
+        st.cursor.row = 3; // user moved the cursor — pin must follow
+        anchors.sync(&mut fake, &st).unwrap();
+        fake.prune(1);
+        anchors.reconcile(&mut fake, &mut st).unwrap();
+        assert_eq!(st.cursor.row, 2);
+    }
+
 }
 
 // ---------------------------------------------------------------------------
-// Host controller — owns the mode state + history fingerprint for one
+// Host controller — owns the mode state + tracked-row anchors for one
 // mounted surface and translates model effects into host actions. Shared
 // by every leg (ui-cpui, herdr-ui); the host still owns key capture,
 // overlay painting, cursor suppression and the clipboard write.
@@ -2001,11 +2371,45 @@ impl<P: SessionProvider> CopyModeEnv for ProviderEnv<'_, P> {
     }
 }
 
+impl<P: SessionProvider> CopyRowTrack for ProviderEnv<'_, P> {
+    fn track_row(&mut self, y: u32) -> Result<Option<usize>, String> {
+        self.provider
+            .with_session(|s| s.track_row(y).map(|o| o.map(|h| h as usize)))
+    }
+    fn tracked_row_y(&mut self, handle: usize) -> Result<Option<u32>, String> {
+        self.provider.with_session(|s| {
+            s.tracked_row_y(handle as terminal_core::ffi::Handle)
+        })
+    }
+    fn set_tracked_row(&mut self, handle: usize, y: u32) -> Result<bool, String> {
+        self.provider.with_session(|s| {
+            s.set_tracked_row(handle as terminal_core::ffi::Handle, y)
+        })
+    }
+    fn free_tracked_row(&mut self, handle: usize) {
+        self.provider
+            .with_session(|s| s.free_tracked_row(handle as terminal_core::ffi::Handle));
+    }
+}
+
 /// Per-surface copy-mode controller. Not `Send`-bound beyond the
 /// provider it borrows per call — state itself is plain data.
 pub struct ScrollbackMode {
     state: Option<CopyModeState>,
-    fingerprint: Option<String>,
+    /// tracked grid refs pinning every row the state references —
+    /// deterministic remap on scrollback growth/prune, component drop
+    /// on discard (issue #1265; replaces the sampled fingerprint)
+    anchors: CopyRowAnchors,
+    /// geometry the mode was entered under — any change invalidates the
+    /// coordinate space itself (cols/rows/alt-screen)
+    geometry: Option<ScrollbackGeometry>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ScrollbackGeometry {
+    cols: u32,
+    rows: u32,
+    alt_screen: bool,
 }
 
 impl Default for ScrollbackMode {
@@ -2018,7 +2422,8 @@ impl ScrollbackMode {
     pub fn new() -> Self {
         Self {
             state: None,
-            fingerprint: None,
+            anchors: CopyRowAnchors::new(),
+            geometry: None,
         }
     }
 
@@ -2040,27 +2445,12 @@ impl ScrollbackMode {
         })
     }
 
-    fn fingerprint<P: SessionProvider>(
-        provider: &mut P,
-        dims: ScrollbackDims,
-    ) -> Result<String, String> {
-        let (scrollback, total, _vtop, alt) = Self::history(provider)?;
-        let mut text_of = |r: ScreenRange| provider.with_session(|s| s.text_of(r));
-        let mut probe = CopyHistoryProbe {
-            scrollback,
-            total,
-            cols: dims.cols,
-            rows: dims.rows,
-            alt_screen: alt,
-            text_of: &mut text_of,
-        };
-        copy_history_fingerprint(&mut probe)
-    }
-
-    /// Mirror of the TS `reconcileCopyMode`: refresh `max_offset` and
-    /// sync `offset_from_bottom` to the engine's actual viewport, and on
-    /// fingerprint mismatch explicitly invalidate selection/search —
-    /// never guess-remap. Returns whether visible state changed.
+    /// Mirror of the TS `CopyModeHost::reconcile`: refresh `max_offset`
+    /// and sync `offset_from_bottom` to the engine's actual viewport,
+    /// resolve every tracked row pin into the state's current
+    /// coordinates — deterministic remap on growth/prune, component drop
+    /// on discard. Geometry change invalidates outright. Returns whether
+    /// visible state changed.
     pub fn reconcile<P: SessionProvider>(
         &mut self,
         provider: &mut P,
@@ -2069,21 +2459,31 @@ impl ScrollbackMode {
         if self.state.is_none() {
             return Ok(false);
         }
-        let fp = Self::fingerprint(provider, dims)?;
-        let (scrollback, _total, viewport_top, _alt) = Self::history(provider)?;
+        let (scrollback, _total, viewport_top, alt) = Self::history(provider)?;
         let mut changed = false;
-        let fp_changed = self.fingerprint.as_deref() != Some(fp.as_str());
-        self.fingerprint = Some(fp);
         let st = self.state.as_mut().expect("checked above");
-        if fp_changed {
-            let env = ProviderEnv::new(&mut *provider, dims);
+        let mut env = ProviderEnv::new(&mut *provider, dims);
+        let geo = ScrollbackGeometry {
+            cols: dims.cols,
+            rows: dims.rows,
+            alt_screen: alt,
+        };
+        if self.geometry.is_some_and(|g| g != geo) {
             invalidate_copy_state(&env, st);
+            self.anchors.clear(&mut env);
+            // re-pin the post-invalidate rows immediately so the cursor
+            // is tracked even before the next key-driven sync
+            self.anchors.sync(&mut env, st)?;
             changed = true;
         }
+        self.geometry = Some(geo);
         st.max_offset = scrollback;
         let off = scrollback.saturating_sub(viewport_top.min(u64::from(scrollback)) as u32);
         if st.offset_from_bottom != off {
             st.offset_from_bottom = off;
+            changed = true;
+        }
+        if self.anchors.reconcile(&mut env, st)? {
             changed = true;
         }
         Ok(changed)
@@ -2114,8 +2514,12 @@ impl ScrollbackMode {
                 })
             }
         })?;
-        self.fingerprint = Some(Self::fingerprint(provider, dims)?);
-        let env = ProviderEnv::new(&mut *provider, dims);
+        self.geometry = Some(ScrollbackGeometry {
+            cols: dims.cols,
+            rows: dims.rows,
+            alt_screen: alt,
+        });
+        let mut env = ProviderEnv::new(&mut *provider, dims);
         self.state = Some(create_copy_mode(
             &env,
             CopyModeEntry {
@@ -2124,6 +2528,9 @@ impl ScrollbackMode {
                 alternate_screen: alt,
             },
         ));
+        if let Some(st) = self.state.as_ref() {
+            self.anchors.sync(&mut env, st)?;
+        }
         Ok(())
     }
 
@@ -2145,12 +2552,14 @@ impl ScrollbackMode {
         };
         let mut env = ProviderEnv::new(&mut *provider, dims);
         let effect = copy_mode_key(st, key, &mut env)?;
+        self.anchors.sync(&mut env, st)?;
         match effect {
             CopyEffect::Exit { copy } => {
                 let yank = if copy { copy_range(st, &env) } else { None };
                 let restore = st.entry_offset_from_bottom;
                 self.state = None;
-                self.fingerprint = None;
+                self.anchors.clear(&mut env);
+                self.geometry = None;
                 events.push(ScrollbackEvent::Scroll {
                     rows_above_bottom: i64::from(restore),
                 });
@@ -2329,7 +2738,7 @@ mod host_tests {
     }
 
     #[test]
-    fn reconcile_invalidates_on_content_change() {
+    fn reconcile_remaps_on_growth_and_drops_on_discard() {
         let mut s = session(20, 6);
         let mut sb = ScrollbackMode::new();
         let d = dims(20, 6);
@@ -2337,16 +2746,27 @@ mod host_tests {
             s.write(format!("stable {i:02}\r\n").as_bytes()).unwrap();
         }
         sb.enter(&mut s, d).unwrap();
-        // make a selection so invalidation is observable
-        sb.key(&mut s, d, &CopyKey::Char('v')).unwrap();
-        assert!(sb.state().unwrap().selection.is_some());
-        // rewrite the screen — fingerprint must change → selection drops
-        s.write(b"\x1b[2J\x1b[Hrewritten\r\n".as_ref()).unwrap();
-        for _ in 0..20 {
-            s.write(b"new content row\r\n".as_ref()).unwrap();
+        // move into scrollback and make a selection
+        for _ in 0..4 {
+            sb.key(&mut s, d, &CopyKey::Char('k')).unwrap();
         }
-        let changed = sb.reconcile_frame(&mut s, d).unwrap();
-        assert!(changed || !sb.state().unwrap().selection.is_some());
+        sb.key(&mut s, d, &CopyKey::Char('v')).unwrap();
+        let cursor_before = sb.state().unwrap().cursor.row;
+        assert!(sb.state().unwrap().selection.is_some());
+        // scrollback growth: tracked pins resolve to the same rows —
+        // selection survives, coordinates may shift
+        for i in 0..20 {
+            s.write(format!("growth {i:02}\r\n").as_bytes()).unwrap();
+        }
+        sb.reconcile_frame(&mut s, d).unwrap();
+        assert!(sb.state().unwrap().selection.is_some());
+        // scrollback clear discards the pinned pages → selection drops,
+        // never remapped onto different text
+        s.write(b"\x1b[3J".as_ref()).unwrap();
+        sb.reconcile_frame(&mut s, d).unwrap();
         assert!(sb.state().unwrap().selection.is_none());
+        // cursor was clamped into the kept range, not left dangling
+        assert!(sb.state().unwrap().cursor.row < 6 + s.history().unwrap().scrollback);
+        let _ = cursor_before;
     }
 }
