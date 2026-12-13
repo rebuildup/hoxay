@@ -262,13 +262,11 @@ fn stored_bool(rig: &ShellRig, key: &str) -> Option<bool> {
 }
 
 /// Panel-open pixel landmark: the tab bar's bottom rule
-/// (`border.alpha(0.6)`, 1px at y=52) spans `[panel_left, win_w)`
-/// only while the docked panel renders — the canvas header paints
-/// nothing on that row, so any lit pixel at y=52 right of x=400 is
-/// panel chrome. Returns the lit run's left edge.
+/// The docked tab bar's bottom rule spans `[panel_left, win_w)`
+/// on the first row below the header. Returns the lit run's left edge.
 fn panel_separator_left(rig: &ShellRig) -> Option<usize> {
     (400..(WIN_W as usize)).find(|x| {
-        let (r, g, b) = rig.rgb(*x, 52);
+        let (r, g, b) = rig.rgb(*x, ui_cpui::window_state::PRODUCT_TOPBAR_HEIGHT as usize);
         r as u32 + g as u32 + b as u32 > 8
     })
 }
@@ -306,10 +304,14 @@ fn panel_dock_open_hide_reopen() {
         "panel separator starts at x={sep}, expected ~660"
     );
 
-    // "Hide panel" — 24px button, rect ≈ x1170..1194 y14..38. The
-    // centered icon glyph is a hit-blocking leaf, so click the top
-    // padding ring.
-    rig.click(WIN_W - 18.0, 16.0);
+    let hide = rig
+        .ctx
+        .accessibility()
+        .nodes
+        .into_iter()
+        .find_map(|(_, node)| (node.label() == Some("Hide panel")).then(|| node.bounds()).flatten())
+        .expect("docked hide button");
+    rig.click(((hide.x0 + hide.x1) / 2.0) as f32, hide.y0 as f32 + 2.0);
     assert!(!panel_is_open(&rig), "Hide panel click did not close");
     assert!(
         panel_separator_left(&rig).is_none(),
@@ -678,6 +680,43 @@ fn fullscreen_sidebar_header_reveals_at_the_top_and_restores_after_exit() {
     rig.ctx.set_window_fullscreen(false);
     rig.pump(3);
     assert!(has_trigger(&rig));
+}
+
+#[cfg(windows)]
+#[test]
+fn caption_follows_the_rightmost_top_row_and_reveals_in_fullscreen() {
+    let mut rig = ShellRig::new();
+    let caption = |rig: &ShellRig| {
+        let controls: Vec<_> = rig
+            .ctx
+            .accessibility()
+            .nodes
+            .into_iter()
+            .filter_map(|(_, node)| (node.label() == Some("Close")).then(|| node.bounds()).flatten())
+            .collect();
+        assert!(controls.len() <= 1, "duplicate caption controls");
+        controls.into_iter().next()
+    };
+    rig.pump(4);
+    let windowed = caption(&rig).expect("workspace caption");
+    assert_eq!(windowed.x1, WIN_W as f64);
+
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
+    rig.pump(4);
+    assert!(panel_is_open(&rig));
+    assert_eq!(caption(&rig).expect("docked caption"), windowed);
+
+    rig.ctx.set_window_fullscreen(true);
+    rig.pump(3);
+    assert!(caption(&rig).is_none());
+
+    rig.frame(Some(&|input| input.pointer = Some((WIN_W - 30.0, 2.0))));
+    rig.pump(3);
+    assert_eq!(caption(&rig).expect("fullscreen hover caption"), windowed);
+    rig.frame(Some(&|input| input.pointer = Some((WIN_W - 30.0, 60.0))));
+    rig.pump(3);
+    assert!(caption(&rig).is_none());
 }
 
 #[test]

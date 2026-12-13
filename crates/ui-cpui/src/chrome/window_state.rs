@@ -31,6 +31,13 @@ pub const TOPBAR_HEIGHT: f32 = 52.0;
 /// `.wco` variant floor: `max(40px, env(titlebar-area-height, 52px))`.
 pub const WCO_TOPBAR_HEIGHT_MIN: f32 = 40.0;
 
+/// Pen's native shell top row follows the 40 px overlay on Windows.
+pub const PRODUCT_TOPBAR_HEIGHT: f32 = if cfg!(windows) {
+    WCO_TOPBAR_HEIGHT_MIN
+} else {
+    TOPBAR_HEIGHT
+};
+
 /// `--workspace-titlebar-control-size` (1.75rem).
 pub const TITLEBAR_CONTROL_SIZE: f32 = 28.0;
 

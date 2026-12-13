@@ -83,7 +83,7 @@ fn aria_row(ui: &mut Ui<'_>, label: &str, build: impl FnOnce(&mut Ui<'_>)) {
 const CONTENT_INSET: f32 = 8.0;
 const ROW_INSET: f32 = 10.0;
 const CONTROL_RADIUS: f32 = 8.0;
-pub(crate) const TOPBAR_H: f32 = 52.0;
+const TOPBAR_H: f32 = crate::window_state::PRODUCT_TOPBAR_HEIGHT;
 const TITLEBAR_CONTROL_SIZE: f32 = 28.0;
 const TITLEBAR_CONTROL_GAP: f32 = 12.0;
 // Pen WSxli: 16px content and 6px of padding on each side.
@@ -335,9 +335,14 @@ impl SidebarView {
                 );
             }
             ui.column().w_fill().h_fill().children(|ui| {
+                let header_height = if header_toggle.is_some() {
+                    TOPBAR_H
+                } else {
+                    0.0
+                };
                 if let Some(toggle) = header_toggle {
-                    if cfg!(target_os = "macos") {
-                        macos_chrome_header(ui, router, toggle);
+                    if cfg!(any(target_os = "macos", windows)) {
+                        native_chrome_header(ui, router, toggle);
                     } else {
                         chrome_header(ui, self, bridge, router, active);
                     }
@@ -351,6 +356,7 @@ impl SidebarView {
                     machine,
                     active,
                     worktrees,
+                    header_height,
                     rendered.as_deref_mut(),
                 );
                 footer(ui, self, bridge, router);
@@ -520,10 +526,13 @@ fn chrome_header(
         });
 }
 
-/// Pen ESIWs: compose the same controls for the two visible macOS modes.
-fn macos_chrome_header(ui: &mut Ui<'_>, router: &mut Router, toggle: &mut bool) {
+/// Pen ESIWs sidebar wordmark, toggle and navigation for native windows.
+fn native_chrome_header(ui: &mut Ui<'_>, router: &mut Router, toggle: &mut bool) {
     let t = tokens(ui.theme().is_dark());
     let fullscreen = ui.is_fullscreen();
+    let has_traffic_lights = cfg!(target_os = "macos");
+    let capsule_height = if has_traffic_lights { 32.0 } else { 28.0 };
+    let control_size = if has_traffic_lights { 28.0 } else { 24.0 };
     #[cfg(target_os = "macos")]
     if fullscreen {
         ui.show_fullscreen_window_buttons(16.0, 19.0, 20.0);
@@ -537,18 +546,20 @@ fn macos_chrome_header(ui: &mut Ui<'_>, router: &mut Router, toggle: &mut bool) 
         .when(!fullscreen, |row| row.window_drag())
         .children(|ui| {
             ui.row()
-                .h(32.0)
-                .pl(8.0)
+                .h(capsule_height)
+                .pl(if has_traffic_lights { 8.0 } else { 12.0 })
                 .pr(12.0)
                 .gap(10.0)
                 .items_center()
-                .rounded(16.0)
+                .rounded(capsule_height / 2.0)
                 .bg_vertical(t.raised_top, t.raised_bottom)
                 .border(1.0, t.raised_border)
                 .shadow(16.0, 6.0, t.raised_shadow)
                 .children(|ui| {
                     // The native traffic-light group occupies this 52 px slot.
-                    ui.column().w(52.0).h(12.0).children(|_| {});
+                    if has_traffic_lights {
+                        ui.column().w(52.0).h(12.0).children(|_| {});
+                    }
                     let (_, brand) = aria_el(ui, Role::Button, "hoxay home")
                         .h(28.0)
                         .items_center()
@@ -565,7 +576,7 @@ fn macos_chrome_header(ui: &mut Ui<'_>, router: &mut Router, toggle: &mut bool) 
                         router.navigate("#/");
                     }
                 });
-            if macos_header_button(ui, "Toggle sidebar", Icon::PanelLeft, true) {
+            if native_header_button(ui, "Toggle sidebar", Icon::PanelLeft, true, control_size) {
                 *toggle = true;
             }
             for (back, label, glyph) in [
@@ -577,14 +588,26 @@ fn macos_chrome_header(ui: &mut Ui<'_>, router: &mut Router, toggle: &mut bool) 
                 } else {
                     HistoryDirection::Forward
                 };
-                if macos_header_button(ui, label, glyph, router.can_navigate_history(direction)) {
+                if native_header_button(
+                    ui,
+                    label,
+                    glyph,
+                    router.can_navigate_history(direction),
+                    control_size,
+                ) {
                     router.navigate_history(direction);
                 }
             }
         });
 }
 
-fn macos_header_button(ui: &mut Ui<'_>, label: &str, glyph: Icon, enabled: bool) -> bool {
+fn native_header_button(
+    ui: &mut Ui<'_>,
+    label: &str,
+    glyph: Icon,
+    enabled: bool,
+    size: f32,
+) -> bool {
     let t = tokens(ui.theme().is_dark());
     let color = if enabled {
         t.sidebar_foreground
@@ -592,11 +615,11 @@ fn macos_header_button(ui: &mut Ui<'_>, label: &str, glyph: Icon, enabled: bool)
         t.sidebar_muted_foreground.alpha(0.5)
     };
     let (_, response) = aria_el(ui, Role::Button, label)
-        .w(28.0)
-        .h(28.0)
+        .w(size)
+        .h(size)
         .items_center()
         .justify_center()
-        .rounded(14.0)
+        .rounded(size / 2.0)
         .bg_vertical(t.raised_top, t.raised_bottom)
         .border(1.0, t.raised_border)
         .shadow(16.0, 6.0, t.raised_shadow)
@@ -749,6 +772,7 @@ fn body(
     machine: &str,
     active: Option<(&str, &str)>,
     worktrees: &WorktreeIndex,
+    header_height: f32,
     mut rendered: Option<&mut CaptureShell>,
 ) {
     let machines = machine_list(bridge);
@@ -802,9 +826,8 @@ fn body(
 
     let model = agent_model(&machines, bridge, worktrees, active);
     let tokens = view.cx.tokens;
-    let (win_w, win_h) = ui.window_size();
-    let _ = win_w;
-    let body_h = (win_h - TOPBAR_H - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
+    let (_, win_h) = ui.window_size();
+    let body_h = (win_h - header_height - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
     let shelves = dock_shelves(&model, view);
     let dock_h = agents_dock_height(&shelves, body_h);
     let list_h = (body_h - dock_h).max(0.0);
