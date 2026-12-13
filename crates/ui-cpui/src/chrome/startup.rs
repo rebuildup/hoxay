@@ -208,6 +208,29 @@ pub(crate) struct CaptureOverlay {
     pub device_items: Option<[CaptureDeviceMenuItem; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workspace_items: Option<[CaptureWorkspaceMenuItem; 5]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pane_items: Option<[CapturePaneMenuItem; 9]>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum PaneMenuAction {
+    Focus,
+    SplitRight,
+    SplitDown,
+    Zoom,
+    Unzoom,
+    Details,
+    CopyOutput,
+    EditScrollback,
+    Clear,
+    Close,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub(crate) struct CapturePaneMenuItem {
+    pub action: PaneMenuAction,
+    pub highlighted: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -271,6 +294,7 @@ impl CaptureShell {
             tab_items: Vec::new(),
             device_items: None,
             workspace_items: None,
+            pane_items: None,
         });
     }
 
@@ -282,6 +306,7 @@ impl CaptureShell {
             tab_items: items,
             device_items: None,
             workspace_items: None,
+            pane_items: None,
         });
     }
 
@@ -298,6 +323,19 @@ impl CaptureShell {
             tab_items: Vec::new(),
             device_items: None,
             workspace_items: Some(items),
+            pane_items: None,
+        });
+    }
+
+    pub(crate) fn pane_menu(&mut self, machine: &str, pane: &str, items: [CapturePaneMenuItem; 9]) {
+        self.overlays.push(CaptureOverlay {
+            kind: CaptureOverlayKind::PaneMenu,
+            machine_id: Some(machine.to_owned()),
+            target_id: Some(pane.to_owned()),
+            tab_items: Vec::new(),
+            device_items: None,
+            workspace_items: None,
+            pane_items: Some(items),
         });
     }
 
@@ -309,6 +347,7 @@ impl CaptureShell {
             tab_items: Vec::new(),
             device_items: Some(items),
             workspace_items: None,
+            pane_items: None,
         });
     }
 }

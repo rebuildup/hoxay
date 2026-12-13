@@ -33,10 +33,11 @@ use crate::mount::{MountCx, TabMenu};
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
 use crate::router::{Router, ShellRoute};
 use crate::startup::{
-    CaptureFrame, CaptureOverlayKind, CaptureShell, CaptureTabMenuItem, TabMenuAction,
+    CaptureFrame, CaptureOverlayKind, CapturePaneMenuItem, CaptureShell, CaptureTabMenuItem,
+    PaneMenuAction, TabMenuAction,
 };
 use crate::surface_data::{SessionsTarget, SurfaceDataHost};
-use crate::terminal_host::TerminalHost;
+use crate::terminal_host::{PaneMenu, TerminalHost};
 use crate::tokens::tokens;
 use crate::worktrees::WorktreeIndex;
 
@@ -804,7 +805,7 @@ impl ShellView {
         // pane context menu on a right-press) does not swallow the
         // gesture that opened it.
         let rename_open_at_start = bridge.rename.borrow().is_some();
-        let overlay_open_at_start = host.ctx_menu.borrow().is_some()
+        let overlay_open_at_start = host.ctx_menu.is_some()
             || rename_open_at_start
             || bridge.message.borrow().is_some()
             || bridge.tab_rename.borrow().is_some()
@@ -987,32 +988,23 @@ impl ShellView {
         if let Some(surface) = pending_surface {
             panel.store.open_surface(&scope, surface);
         }
-        // Pane context menu — `TerminalHost::ctx_menu` set by a cell's
-        // secondary click; drained with the Focus item's activate. The
-        // `RefCell` borrows are taken into locals first so `host`'s
-        // mutable borrow stays sequential for `host.activate` below.
-        let ctx_menu_state = host.ctx_menu.borrow().clone();
-        if let Some((anchor, pane_id)) = ctx_menu_state {
-            if let Some(shell) = &mut rendered {
-                shell.overlay(CaptureOverlayKind::PaneMenu, Some(&machine), Some(&pane_id));
+        let pane_menu_opened_with_keyboard = host.ctx_menu.is_some()
+            && !overlay_open_at_start
+            && (ui.input().keys.contains(&Key::ContextMenu)
+                || (ui.input().shift && ui.input().keys.contains(&Key::F10)));
+        if let Some(menu) = host.ctx_menu.take() {
+            let view = derive_workspace(snapshot, route_workspace.as_deref());
+            let zoomed = view.layout.and_then(|layout| layout.zoomed) == Some(true);
+            let target_visible = if zoomed {
+                view.focused_pane.and_then(|pane| pane.pane_id.as_deref()) == Some(&menu.pane)
+            } else {
+                view.tab_panes.iter().any(|pane| pane.pane_id.as_deref() == Some(&menu.pane))
+            };
+            if !is_settings && menu.machine == machine && target_visible
+                && pane_context_menu(ui, bridge, &menu, host, zoomed, rendered.as_mut())
+            {
+                host.ctx_menu = Some(menu);
             }
-            pane_context_menu(
-                ui,
-                bridge,
-                WorkspaceCtx {
-                    machine: &machine,
-                    snapshot,
-                    workspace_id: route_workspace.as_deref(),
-                },
-                anchor,
-                &pane_id,
-                host.ctx_menu.clone(),
-                host.pending_activate.clone(),
-            );
-        }
-        let pending_act = host.pending_activate.borrow_mut().take();
-        if let Some((pm, pid)) = pending_act {
-            host.activate(bridge, &pm, &pid);
         }
         // Rename dialog — `RenameDialog` port; `bridge.rename` set by a
         // menu's Rename… item, cleared on submit/cancel.
@@ -1151,7 +1143,7 @@ impl ShellView {
                 .map(|m| crate::settings::parse_terminal_settings(&m).copy_on_select)
                 .unwrap_or(false),
         );
-        host.overlay_open = overlay_open_at_start;
+        host.overlay_open = overlay_open_at_start || pane_menu_opened_with_keyboard;
         host.frame(ui, bridge, link_results);
 
         // Toast overlay last — window-absolute `Place::At` positions
@@ -2155,181 +2147,97 @@ fn tab_context_menu(
     }
 }
 
-/// Pane `ContextMenu` — right-click on a `WorkspaceCanvas` pane cell
-/// (issue #113 parity). Items: Focus, Split right/down, Zoom/Unzoom,
-/// Details…, Copy output…, Close pane (destructive). Anchored below
-/// the cell, `align=Start`, light-dismiss overlay.
+/// Pen ijNkL pane menu with the existing scrollback and clear actions.
 fn pane_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    ctx: WorkspaceCtx<'_>,
-    anchor: cpui::Rect,
-    pane_id: &str,
-    ctx_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
-    pending_activate: Rc<RefCell<Option<(String, String)>>>,
-) {
-    let WorkspaceCtx {
-        machine,
-        snapshot,
-        workspace_id,
-    } = ctx;
-    let view = derive_workspace(snapshot, workspace_id);
-    let zoomed = view.layout.and_then(|l| l.zoomed) == Some(true);
-    let t = crate::tokens::tokens(ui.theme().is_dark());
-    let m = machine.to_string();
-    let pid = pane_id.to_string();
+    menu: &PaneMenu,
+    host: &mut TerminalHost,
+    zoomed: bool,
+    rendered: Option<&mut CaptureShell>,
+) -> bool {
+    use PaneMenuAction as Action;
 
-    let cm = ctx_menu.clone();
+    let t = tokens(ui.theme().is_dark());
+    let zoom = if zoomed {
+        (Action::Unzoom, "Unzoom", Icon::Minimize2)
+    } else {
+        (Action::Zoom, "Zoom", Icon::Maximize2)
+    };
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *cm.borrow_mut() = None;
-        }
+        ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
-        ui.container(context_menu_style(t))
-            .children(|ui| {
-                let cm2 = ctx_menu.clone();
-                let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<Icon>,
-                            label: &str,
-                            destructive: bool,
-                            on_click: Option<Box<dyn FnOnce()>>| {
-                    let fg = if destructive {
-                        t.destructive
-                    } else {
-                        t.foreground
-                    };
-                    let has_icon = icon_name.is_some();
-                    let icon_color =
-                        (if destructive { t.destructive } else { t.muted_foreground })
-                            .alpha(0.8);
-                    let (_, r) = aria_row(ui, Role::MenuItem, label)
-                        .min_h(28.0)
-                        .w_fill()
-                        .items_center()
-                        .rounded(4.0)
-                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                        .when(!has_icon, |x| x.px(8.0))
-                        .hover(|s| s.bg(t.accent))
-                        .children_with_response(|ui| {
-                            if let Some(name) = icon_name {
-                                icon(ui, name, 16.0, icon_color);
-                            }
-                            ui.text(label.to_string())
-                                .text_size(14.0)
-                                .text_color(fg);
-                        });
-                    if r.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if r.clicked() {
-                        if let Some(f) = on_click {
-                            f();
-                        }
-                        *cm2.borrow_mut() = None;
-                    }
-                };
-                let rpc = |method: &str, params: serde_json::Value| {
-                    let (m, method, params) = (m.clone(), method.to_string(), params);
-                    Box::new(move || {
-                        let _ = bridge.rpc(&m, &method, params);
-                    }) as Box<dyn FnOnce()>
-                };
-
-                // Focus — deferred activate drained by the shell.
-                item(ui, Some(Icon::MousePointerClick), "Focus", false, {
-                    let (m2, p2) = (m.clone(), pid.clone());
-                    let pa = pending_activate.clone();
-                    Some(Box::new(move || {
-                        *pa.borrow_mut() = Some((m2, p2));
-                    }))
-                });
-                item(ui, Some(Icon::Columns2), "Split right", false, {
-                    let p =
-                        serde_json::json!({"direction":"right","target_pane_id":pid,"focus":true});
-                    Some(rpc("pane.split", p))
-                });
-                item(ui, Some(Icon::Rows2), "Split down", false, {
-                    let p =
-                        serde_json::json!({"direction":"down","target_pane_id":pid,"focus":true});
-                    Some(rpc("pane.split", p))
-                });
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
-                item(
-                    ui,
-                    Some(Icon::Maximize2),
-                    if zoomed { "Unzoom" } else { "Zoom" },
-                    false,
-                    {
-                        let p = serde_json::json!({"pane_id":pid});
-                        Some(rpc("pane.zoom", p))
-                    },
-                );
-                // Details… — opens the docked `agent-details` surface in
-                // the right panel (issue #922), not a dialog. The open
-                // is recorded on `bridge.open_surface` and drained by
-                // the shell into the scope's `RightPanelStore`.
-                item(ui, Some(Icon::Info), "Details…", false, {
-                    let surf = bridge.open_surface.clone();
-                    let p2 = pid.clone();
-                    Some(Box::new(move || {
-                        *surf.borrow_mut() = Some(RightPanelSurface::agent_details(&p2));
-                    }))
-                });
-                // Copy output… — opens `PaneCopyDialog` (range-candidate
-                // copy of the pane's transcript/scrollback).
-                item(ui, Some(Icon::Copy), "Copy output…", false, {
-                    let cp = bridge.copy_pane.clone();
-                    let (m2, p2) = (m.clone(), pid.clone());
-                    Some(Box::new(move || {
-                        *cp.borrow_mut() = Some((m2, p2));
-                    }))
-                });
-                // Edit scrollback (issue #1280) — the server only opens
-                // the editor for the workspace's focused pane
-                // (`stale_pane_target` otherwise), and this menu acts on
-                // the clicked pane, so focus it first. Bridge frames go
-                // out in order, matching the TS leg's focus-then-edit
-                // chain.
-                item(ui, Some(Icon::ScrollText), "Edit scrollback", false, {
-                    let (m2, p2) = (m.clone(), pid.clone());
-                    Some(Box::new(move || {
-                        let _ = bridge.rpc(
-                            &m2,
-                            "pane.focus",
-                            serde_json::json!({"pane_id": p2}),
-                        );
-                        let _ = bridge.rpc(
-                            &m2,
-                            "pane.edit_scrollback",
-                            serde_json::json!({"pane_id": p2}),
-                        );
-                    }))
-                });
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
-                item(ui, Some(Icon::Eraser), "Clear pane", true, {
-                    let p = serde_json::json!({"pane_id":pid});
-                    Some(rpc("pane.clear", p))
-                });
-                item(ui, Some(Icon::X), "Close pane", true, {
-                    let p = serde_json::json!({"pane_id":pid});
-                    Some(rpc("pane.close", p))
-                });
-            });
+    let popup = ui.context_menu_content(menu.place, context_menu_style(t), &menu.trigger, |ui| {
+        let mut selected = None;
+        let items = [
+            (Action::Focus, "Focus", Icon::MousePointerClick),
+            (Action::SplitRight, "Split right", Icon::Columns2),
+            (Action::SplitDown, "Split down", Icon::Rows2),
+            zoom,
+            (Action::Details, "Details…", Icon::Info),
+            (Action::CopyOutput, "Copy output…", Icon::Copy),
+            (Action::EditScrollback, "Edit scrollback", Icon::ScrollText),
+            (Action::Clear, "Clear pane", Icon::Eraser),
+            (Action::Close, "Close pane", Icon::X),
+        ]
+        .map(|(action, label, icon)| {
+            if matches!(action, Action::Zoom | Action::Unzoom | Action::Clear) {
+                ui.menu_separator();
+            }
+            let destructive = matches!(action, Action::Clear | Action::Close);
+            let (response, highlighted) = context_action(ui, t, label, icon, true, destructive);
+            if response.clicked() {
+                selected = Some(action);
+            }
+            CapturePaneMenuItem {
+                action,
+                highlighted,
+            }
         });
+        (selected, items)
     });
+    let Some(((selected, items), closed)) = popup else {
+        return false;
+    };
+    let machine = &menu.machine;
+    let pane = &menu.pane;
+    if let Some(shell) = rendered {
+        shell.pane_menu(machine, pane, items);
+    }
+    let target = || serde_json::json!({"pane_id": pane});
+    let rpc = |method| {
+        let _ = bridge.rpc(machine, method, target());
+    };
+    match selected {
+        Some(Action::Focus) => host.activate(bridge, machine, pane),
+        Some(Action::SplitRight | Action::SplitDown) => {
+            let direction = if selected == Some(Action::SplitRight) {
+                "right"
+            } else {
+                "down"
+            };
+            let _ = bridge.rpc(
+                machine,
+                "pane.split",
+                serde_json::json!({"direction": direction, "target_pane_id": pane, "focus": true}),
+            );
+        }
+        Some(Action::Zoom | Action::Unzoom) => rpc("pane.zoom"),
+        Some(Action::Details) => {
+            *bridge.open_surface.borrow_mut() = Some(RightPanelSurface::agent_details(pane));
+        }
+        Some(Action::CopyOutput) => {
+            *bridge.copy_pane.borrow_mut() = Some((machine.clone(), pane.clone()));
+        }
+        Some(Action::EditScrollback) => {
+            rpc("pane.focus");
+            rpc("pane.edit_scrollback");
+        }
+        Some(Action::Clear) => rpc("pane.clear"),
+        Some(Action::Close) => rpc("pane.close"),
+        None => {}
+    }
+    !closed
 }
 
 /// `RenameDialog` — centered modal for workspace/tab/pane rename
@@ -3844,20 +3752,29 @@ fn pane_frame(
                         if hit.clicked() && !drag_active {
                             host.activate(bridge, machine, pane_id);
                         }
-                        if hit.secondary_clicked() {
-                            *host.ctx_menu.borrow_mut() = Some((hit.rect(), pane_id.to_string()));
+                        if let Some(place) = context_menu_place(ui, &hit) {
+                            host.ctx_menu = Some(PaneMenu {
+                                machine: machine.to_owned(),
+                                pane: pane_id.to_owned(),
+                                place,
+                                trigger: hit,
+                            });
                         }
                     });
                 });
             if (header.iter().any(cpui::Response::clicked) || body.clicked()) && !drag_active {
                 host.activate(bridge, machine, pane_id);
             }
-            if let Some(hit) = header
-                .iter()
-                .chain([&body])
-                .find(|hit| hit.secondary_clicked())
-            {
-                *host.ctx_menu.borrow_mut() = Some((hit.rect(), pane_id.to_string()));
+            for hit in header.iter().chain([&body]) {
+                if let Some(place) = context_menu_place(ui, hit) {
+                    host.ctx_menu = Some(PaneMenu {
+                        machine: machine.to_owned(),
+                        pane: pane_id.to_owned(),
+                        place,
+                        trigger: *hit,
+                    });
+                    break;
+                }
             }
             // Use the title bar as the drag handle so terminal selection and
             // pointer reporting in the body keep their existing input stream.
@@ -5723,16 +5640,89 @@ mod tests {
         assert!(!observation.sidebar_open);
         assert!(observation.overlays.is_empty());
 
-        *app.terminal.ctx_menu.borrow_mut() = Some((cpui::Rect::new(300.0, 200.0, 30.0, 20.0), "p2".into()));
-        context.frame(&mut offscreen, &mut app);
-        let observation = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
-        assert_eq!(observation.overlays.len(), 1);
-        assert_eq!(observation.overlays[0].kind, CaptureOverlayKind::PaneMenu);
-        assert_eq!(observation.overlays[0].target_id.as_deref(), Some("p2"));
+        use cpui::accesskit::Role;
 
-        *app.terminal.ctx_menu.borrow_mut() = None;
+        let (trigger, node) = context
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, node)| node.role() == Role::Button && node.label() == Some("p2 pane"))
+            .expect("focused terminal cell");
+        let bounds = node.bounds().unwrap();
+        let pointer = (bounds.x0 as f32 + 10.0, bounds.y0 as f32 + 10.0);
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
         context.frame(&mut offscreen, &mut app);
-        assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+        let menu_node = context
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, node)| node.role() == Role::Menu)
+            .expect("pane menu")
+            .1;
+        let bounds = menu_node.bounds().unwrap();
+        assert_eq!((bounds.x0 as f32, bounds.y0 as f32), pointer);
+
+        let pane_menu = |app: &FixtureApp| {
+            app.shell
+                .capture
+                .as_ref()
+                .unwrap()
+                .last_shell()
+                .unwrap()
+                .overlays
+                .iter()
+                .find(|overlay| overlay.kind == CaptureOverlayKind::PaneMenu)
+                .cloned()
+        };
+        let recorded = pane_menu(&app).expect("recorded pane menu");
+        assert_eq!(recorded.machine_id.as_deref(), Some("local"));
+        assert_eq!(recorded.target_id.as_deref(), Some("p2"));
+        assert_eq!(
+            recorded.pane_items.unwrap().map(|item| item.action),
+            [
+                PaneMenuAction::Focus,
+                PaneMenuAction::SplitRight,
+                PaneMenuAction::SplitDown,
+                PaneMenuAction::Unzoom,
+                PaneMenuAction::Details,
+                PaneMenuAction::CopyOutput,
+                PaneMenuAction::EditScrollback,
+                PaneMenuAction::Clear,
+                PaneMenuAction::Close,
+            ]
+        );
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut offscreen, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut offscreen, &mut app);
+        assert!(pane_menu(&app).unwrap().pane_items.unwrap()[1].highlighted);
+
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut offscreen, &mut app);
+        assert!(pane_menu(&app).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+        context.inject_input(|input| {
+            input.shift = true;
+            input.keys.push(Key::F10);
+        });
+        context.frame(&mut offscreen, &mut app);
+        assert_eq!(pane_menu(&app).unwrap().target_id.as_deref(), Some("p2"));
+        assert!(app.terminal.overlay_open);
+        context.inject_input(|input| {
+            input.shift = false;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut offscreen, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut offscreen, &mut app);
+        assert!(app.terminal.ctx_menu.is_none());
+        assert_eq!(context.accessibility().focus, trigger);
     }
 
     #[test]

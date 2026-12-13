@@ -43,7 +43,7 @@
 //! token/fallback ramp, the honest equivalent of
 //! `getTerminalSurfaceColors` without sync.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
@@ -555,6 +555,13 @@ pub struct PaneDragState {
     pub drop: Option<String>,
 }
 
+pub(crate) struct PaneMenu {
+    pub machine: String,
+    pub pane: String,
+    pub place: cpui::Place,
+    pub trigger: cpui::Response,
+}
+
 /// The product terminal registry. Single-owner state like the rest of
 /// the shell: `ProductApp` calls [`Self::frame`] once per `ui()` pass
 /// and [`Self::paint`] from `App::paint`.
@@ -583,15 +590,7 @@ pub struct TerminalHost {
     /// Host-side focused pane (click-to-focus); `None` = no terminal
     /// owns keys this frame.
     focused: Option<String>,
-    /// Pane context-menu anchor + `pane_id` while open — the
-    /// `WorkspaceCanvas` `ContextMenu` port (issue #113 parity, #1015).
-    /// `Rc<RefCell>` so the cell trigger, dismiss overlay and item
-    /// closures share open-state without `&mut` borrow chains.
-    pub ctx_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
-    /// `(machine, pane_id)` a context-menu Focus item asked to activate —
-    /// drained by the shell each frame so `&mut TerminalHost` stays out
-    /// of the `FnOnce` item closures.
-    pub pending_activate: Rc<RefCell<Option<(String, String)>>>,
+    pub(crate) ctx_menu: Option<PaneMenu>,
     /// Pane drag-swap state (issue #111 parity, #1015) — press on a
     /// pane frame arms, 4px movement activates, the drop target is the
     /// other pane under the pointer, release commits `pane.swap`.
@@ -731,8 +730,7 @@ impl TerminalHost {
             copy_on_select: Rc::new(Cell::new(false)),
             overlay_open: false,
             focused: None,
-            ctx_menu: Rc::new(RefCell::new(None)),
-            pending_activate: Rc::new(RefCell::new(None)),
+            ctx_menu: None,
             pane_drag: None,
             hovered_pane_frame: None,
             suppress_input: false,

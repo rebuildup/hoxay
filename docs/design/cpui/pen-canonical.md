@@ -251,7 +251,10 @@ evidence.
    binds the device, the Connect or Disconnect action and both items'
    rendered highlights. For the workspace context menu `nhwoS`, the
    recording binds the machine, workspace, five actions in Pen order and
-   each rendered highlight. Other menus' item states and surface-specific
+   each rendered highlight. For the pane context menu `CyyNH`, it binds
+   the targeted pane, Zoom or Unzoom, action order and rendered highlights.
+   Edit scrollback and Clear pane retain their product operations, which
+   extend the states shown in the Pen menu. Other menus' item states and surface-specific
    state still require observation through the applicable review.
 3. **Evaluation axes, kept separate**:
    - *Visual/structural*: independent review of structure, dimensions,

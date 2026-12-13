@@ -20,6 +20,18 @@ import { loadVerifiedReference } from "./pen-manifest";
 import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
 
 const PEN = { commit: "c".repeat(40), blob: "b".repeat(40) };
+const PANE_ITEMS = [
+  { action: "focus", highlighted: false },
+  { action: "split-right", highlighted: true },
+  { action: "split-down", highlighted: false },
+  { action: "zoom", highlighted: false },
+  { action: "details", highlighted: false },
+  { action: "copy-output", highlighted: false },
+  { action: "edit-scrollback", highlighted: false },
+  { action: "clear", highlighted: false },
+  { action: "close", highlighted: false },
+] satisfies NonNullable<CaptureShell["overlays"][number]["paneItems"]>;
+
 const SHELL: CaptureShell = {
   machine: "local", canvas: "live", workspaceId: "w1", tabId: "t1",
   focusedPaneId: "p1", visiblePaneIds: ["p1", "p2"], zoomed: false,
@@ -291,7 +303,7 @@ describe("verifyExportCapture", () => {
 
   test("compares rendered overlay kind, target and stacking order", () => {
     const i = boundInput();
-    const paneMenu = { kind: "pane-menu" as const, machineId: "local", targetId: "p2" };
+    const paneMenu = { kind: "pane-menu" as const, machineId: "local", targetId: "p2", paneItems: PANE_ITEMS };
     const palette = { kind: "command-palette" as const, machineId: null, targetId: null };
     i.expected.shell = { ...SHELL, overlays: [paneMenu, palette] };
     expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: i.expected.shell }).verdict).toBe("accept");
@@ -352,6 +364,23 @@ describe("verifyExportCapture", () => {
     expect(observe({
       ...menu, workspaceItems: workspaceItems.map((item) => ({ ...item, highlighted: false })),
     })).toBe("invalid-state");
+  });
+
+  test("binds the pane menu zoom action and the highlighted item", () => {
+    const i = boundInput();
+    const menu: CaptureShell["overlays"][number] = {
+      kind: "pane-menu", machineId: "local", targetId: "p2", paneItems: PANE_ITEMS,
+    };
+    i.expected.shell = { ...SHELL, overlays: [menu] };
+    const observe = (paneItems: typeof menu.paneItems) => verifyExportCapture(
+      i, reference, capture, candidateSha,
+      { ...observed, shell: { ...SHELL, overlays: [{ ...menu, paneItems }] } },
+    ).verdict;
+    expect(observe(PANE_ITEMS)).toBe("accept");
+    expect(observe(undefined)).toBe("invalid-missing-evidence");
+    expect(observe(PANE_ITEMS.toReversed())).toBe("invalid-missing-evidence");
+    expect(observe(PANE_ITEMS.map((item) => item.action === "zoom" ? { ...item, action: "unzoom" } : item))).toBe("invalid-state");
+    expect(observe(PANE_ITEMS.map((item) => ({ ...item, highlighted: false })))).toBe("invalid-state");
   });
 
   test("requires the reviewed tab menu's disabled and highlighted variants", () => {
@@ -460,7 +489,7 @@ test("capture binds stable frame events to the launched build, PID and capture r
   const otherTab = JSON.stringify({ ...event, shell: { ...SHELL, tabId: "t2" } });
   expect(read(`${log}\n${otherTab}\n${log}`).shell).toBeNull();
   expect(read(JSON.stringify({ ...event, shell: { ...SHELL, focusedPaneId: "hidden" } })).shell).toBeNull();
-  const paneMenu = { kind: "pane-menu" as const, machineId: "local", targetId: "p2" };
+  const paneMenu = { kind: "pane-menu" as const, machineId: "local", targetId: "p2", paneItems: PANE_ITEMS };
   const open = JSON.stringify({ ...event, shell: { ...SHELL, overlays: [paneMenu] } });
   const observeOverlay = (after: string) => observeCapture(
     { host: "cpui", commit }, { before: sample, after: sample }, png, undefined,
