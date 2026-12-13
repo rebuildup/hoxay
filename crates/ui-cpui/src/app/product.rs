@@ -385,9 +385,15 @@ impl App for ProductApp {
                 app_chord = true;
             }
         }
+        // Suppression uses the overlay state at frame start: a key that
+        // closes help/palette inside `handle_input` (Escape) must not
+        // leak into the focused terminal on the same frame — the same
+        // frame-start rule `overlay_open` applies to the pointer.
+        let overlay_open = self.palette.open || self.help.open;
         self.palette.handle_input(&keys, &text);
         self.help.handle_input(&keys, &text);
-        self.terminals.suppress_input = self.palette.open || self.help.open || app_chord;
+        self.terminals.suppress_input =
+            overlay_open || self.palette.open || self.help.open || app_chord;
 
         let theme = ui.theme();
         self.scrim_color = theme.background.alpha(0.60);
