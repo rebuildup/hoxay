@@ -6,7 +6,8 @@ dist/
 .env.*
 !.env.example
 .t3/
-.mise/
+.mise/*
+!.mise/locks/
 .DS_Store
 desktop/main.cjs
 release.noindex/
