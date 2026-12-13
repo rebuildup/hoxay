@@ -337,6 +337,44 @@ mod tests {
     }
 
     #[test]
+    fn scrollback_entry_chord_matches_registry() {
+        // `pane.scrollback_mode` (shared/keybinds.json): ⌘⇧B on macOS,
+        // Ctrl+Shift+B elsewhere — os-gated triggers, so the off-platform
+        // chord must NOT match on this build.
+        let chord = |control, alt, shift, platform| Keystroke {
+            modifiers: Modifiers {
+                control,
+                alt,
+                shift,
+                platform,
+                function: false,
+            },
+            key: "b".to_string(),
+            key_char: None,
+        };
+        if cfg!(target_os = "macos") {
+            assert!(is_scrollback_entry_chord(&chord(false, false, true, true)));
+            assert!(!is_scrollback_entry_chord(&chord(false, false, false, true)));
+            assert!(!is_scrollback_entry_chord(&chord(true, false, true, false)));
+            assert!(!is_scrollback_entry_chord(&chord(false, true, true, true)));
+        } else {
+            assert!(is_scrollback_entry_chord(&chord(true, false, true, false)));
+            assert!(!is_scrollback_entry_chord(&chord(false, false, true, true)));
+            assert!(!is_scrollback_entry_chord(&chord(true, false, false, false)));
+        }
+        // wrong key never enters
+        assert!(!is_scrollback_entry_chord(&Keystroke {
+            modifiers: Modifiers {
+                platform: true,
+                shift: true,
+                ..Modifiers::default()
+            },
+            key: "f".to_string(),
+            key_char: None,
+        }));
+    }
+
+    #[test]
     fn modifiers_map_platform_to_meta() {
         let m = Modifiers {
             control: true,
