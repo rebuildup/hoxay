@@ -482,3 +482,7 @@ styling. The window adapter also maps the dedicated context menu key.
 border and fill. CPUI registers the clipped blur area with the renderer
 so the underlying paint is available when the frame draws only damaged
 regions.
+
+For an opaque solid fill, the flat box painter composites translucent
+borders over the fill before drawing the rounded edge. This matches
+the Pen pane stroke and keeps the fill visible through the stroke.

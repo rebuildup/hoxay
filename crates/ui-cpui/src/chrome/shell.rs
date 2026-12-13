@@ -6158,6 +6158,49 @@ mod tests {
     }
 
     #[test]
+    fn pen_pane_strokes_composite_over_the_card_fill() {
+        struct PaneStroke {
+            dark: bool,
+        }
+
+        impl cpui::App for PaneStroke {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let tokens = crate::tokens::tokens(self.dark);
+                ui.row().p(8.0).gap(8.0).children(|ui| {
+                    for border in [tokens.pane_border_focused, tokens.raised_border] {
+                        ui.column()
+                            .w(32.0)
+                            .h(40.0)
+                            .bg(tokens.card)
+                            .border(1.0, border)
+                            .rounded(12.0)
+                            .children(|_| {});
+                    }
+                });
+            }
+        }
+
+        for (dark, focused, unfocused, card) in [
+            (true, 0x535353, 0x2f2f2f, 0x0d0d0d),
+            (false, 0xdddddd, 0xe3e3e3, 0xffffff),
+        ] {
+            for scale in [1usize, 2] {
+                let fonts = cpui::FontSet::default();
+                let mut target =
+                    cpui::Offscreen::with_fonts(96.0, 56.0, scale as f32, &fonts).unwrap();
+                let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                ctx.frame(&mut target, &mut PaneStroke { dark });
+
+                let snapshot = target.snapshot();
+                let rgb = |x| snapshot.pixels[(28 * scale) * (96 * scale) + x * scale] & 0x00ff_ffff;
+                assert_eq!(rgb(8), focused, "focused edge at {scale}×, dark={dark}");
+                assert_eq!(rgb(48), unfocused, "unfocused edge at {scale}×, dark={dark}");
+                assert_eq!(rgb(24), card, "card fill at {scale}×, dark={dark}");
+            }
+        }
+    }
+
+    #[test]
     fn pen_menu_backdrop_blur_preserves_corners_and_matches_full_redraw() {
         use cpui::{Color, Place, Style};
 

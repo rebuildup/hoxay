@@ -329,9 +329,10 @@ fn decorate(frame: &mut Frame<'_>, style: &Style, rect: Rect, clip: Rect) {
         return;
     }
     match (style.border, style.background) {
-        // Opaque: fill with the border color, then inside, so the inner edge antialiases into it.
+        // The inside antialiases into the edge, which includes the fill under the border.
         (Some((w, border)), Some(bg)) if opaque => {
-            frame.rect_clipped(rect, radius, border, clip);
+            let edge = bg.mix(border.alpha(1.0), border.a);
+            frame.rect_clipped(rect, radius, edge, clip);
             frame.rect_clipped(rect.inset(w, w), (radius - w).max(0.0), bg, clip);
         }
         (Some((w, border)), bg) => {
