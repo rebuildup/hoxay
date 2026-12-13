@@ -20054,6 +20054,105 @@
           "pr": 1377
         }
       ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b708f42cfbef68731d6993116a4a9d3d1b54e86d",
+      "hunkSha256": "468b90e79466b0864d140f3d63a06c5bb2d2e2a350875462686b93c4f656de66",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "4231194479dde2ad91073481b0281816a49d149be97ff81db4495ca83a9ba752"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1279 acceptance residual: leg-partial bind steal — strip victim trigger only when victim legs are a subset of target legs; per-leg resolver precedence arbitrates shared legs (foundation, no UI surface)",
+      "provenance": {
+        "base": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+        "head": "51b22932a392d37ea504584259cfe2d85453dca4",
+        "mergeBase": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+        "pr": 1379,
+        "review": "#1279 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+          "head": "51b22932a392d37ea504584259cfe2d85453dca4",
+          "mergeBase": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+          "pr": 1379,
+          "review": "#1279 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b708f42cfbef68731d6993116a4a9d3d1b54e86d",
+      "hunkSha256": "b0c7e22733d314f786d2f15603d57a5b5bfa698c286a53d0943c9a9e78ad3717",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "4231194479dde2ad91073481b0281816a49d149be97ff81db4495ca83a9ba752"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1279 acceptance residual: leg-partial bind steal — strip victim trigger only when victim legs are a subset of target legs; per-leg resolver precedence arbitrates shared legs (foundation, no UI surface)",
+      "provenance": {
+        "base": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+        "head": "51b22932a392d37ea504584259cfe2d85453dca4",
+        "mergeBase": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+        "pr": 1379,
+        "review": "#1279 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+          "head": "51b22932a392d37ea504584259cfe2d85453dca4",
+          "mergeBase": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+          "pr": 1379,
+          "review": "#1279 2026-12-13"
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "b708f42cfbef68731d6993116a4a9d3d1b54e86d",
+      "hunkSha256": "a1f1a55eb15f9b7466fb7443ddb60abef87abef5b1b1019261ca25c72a8cb56d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "4231194479dde2ad91073481b0281816a49d149be97ff81db4495ca83a9ba752"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1279 acceptance residual: leg-partial bind steal — strip victim trigger only when victim legs are a subset of target legs; per-leg resolver precedence arbitrates shared legs (foundation, no UI surface)",
+      "provenance": {
+        "base": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+        "head": "51b22932a392d37ea504584259cfe2d85453dca4",
+        "mergeBase": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+        "pr": 1379,
+        "review": "#1279 2026-12-13"
+      },
+      "uses": [
+        {
+          "base": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+          "head": "51b22932a392d37ea504584259cfe2d85453dca4",
+          "mergeBase": "7d57b96704416fdc99366c02e6df1732b4ee7983",
+          "pr": 1379,
+          "review": "#1279 2026-12-13"
+        }
+      ]
     }
   ],
   "quarantine": {
