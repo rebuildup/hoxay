@@ -153,6 +153,12 @@ const SURFACE_OPS = new Set([
   "surface_paste",
   "surface_get_selection_text",
   "surface_clear_selection",
+  "surface_scrollback_enter",
+  "surface_scrollback_key",
+  "surface_scrollback_frame",
+  "surface_scrollback_snapshot",
+  "surface_scrollback_active",
+  "surface_scrollback_exit",
   "surface_dispose",
 ]);
 

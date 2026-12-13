@@ -38,6 +38,14 @@ import type {
   ScreenPoint,
   ScreenRange,
 } from "../../../../shared/ghostty/engine.ts";
+import {
+  CopyModeHost,
+  copySnapshotJson,
+  type CopyHostSession,
+  type CopyKey,
+  type CopyModeDims,
+  type CopySnapshotJson,
+} from "../../model/scrollbackMode.ts";
 
 /** The cell grid the host measured for the surface. */
 export interface SurfaceMetrics {
@@ -139,6 +147,12 @@ export type SurfaceEffect =
   | { type: "render_set_viewport_shift"; shift: number }
   /** renderer: cursor visibility for the current blink phase */
   | { type: "render_set_cursor_visible"; visible: boolean }
+  /** vim-style scrollback copy mode entered/exited (issue #1265) —
+   *  mirrors `SurfaceEffect::ScrollbackMode` in terminal-surface */
+  | { type: "scrollback_mode"; active: boolean }
+  /** scrollback-mode yank: canonical selection text the host writes to
+   *  the clipboard (issue #1265) */
+  | { type: "scrollback_yank"; text: string }
   /** renderer: repaint everything (resize/theme/scroll jump) */
   | { type: "render_invalidate" }
   /** renderer + painter: new cell metrics */
@@ -362,6 +376,10 @@ export class SurfaceCore {
   /** copy mode owns the cursor cell — the live engine cursor stays hidden
    *  until the host releases the overlay (issue #1265) */
   private cursorSuppressed = false;
+  /** vim-style scrollback copy mode state + history fingerprint
+   *  (issue #1265) — the shared `CopyModeHost` contract, mirrored by
+   *  `scrollback_mode::ScrollbackMode` in terminal-surface */
+  private readonly scrollback = new CopyModeHost();
   /**
    * The host's authoritative viewport offset (herdr `pane.scroll_changed`,
    * issue #436): `shift` is how many rows the displayed viewport sits above
@@ -611,6 +629,135 @@ export class SurfaceCore {
 
   scrollToBottom(): CoreResult {
     return this.scrollTo(0);
+  }
+
+  // ---- scrollback copy mode (issue #1265) ---------------------------------
+  // Mirrors `SurfaceCore`'s scrollback section in crates/terminal-surface:
+  // the shared `CopyModeHost` owns mode state + history fingerprint; this
+  // layer maps its events onto scroll/repaint/yank effects.
+
+  private copyDims(): CopyModeDims | null {
+    const m = this.metrics;
+    return m ? { cols: m.cols, rows: m.rows } : null;
+  }
+
+  private copySession(): CopyHostSession {
+    const s = this.session;
+    return {
+      history: () => s.history(),
+      cursorState: () => s.cursorState(),
+      modes: () => s.modes(),
+      textRows: (a, b) => s.textRows(a, b),
+      textOf: (r) => s.textOf(r),
+    };
+  }
+
+  /** Whether the surface is currently in scrollback copy mode — hosts
+   *  route every key to {@link scrollbackKey} while true. */
+  scrollbackActive(): boolean {
+    return this.scrollback.isActive();
+  }
+
+  /** Enter copy mode (herdr `enter_copy_mode`). Requires `measure` to
+   *  have run — the cursor/viewport anchor needs real cell dims. */
+  enterScrollbackMode(): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    const dims = this.copyDims();
+    if (!dims) return ok(effects, undefined);
+    try {
+      this.scrollback.enter(this.copySession(), dims);
+    } catch (error) {
+      this.fail(error, effects);
+      return ok(effects, undefined);
+    }
+    effects.push({ type: "scrollback_mode", active: true });
+    // herdr enter_copy_mode drops any live text selection — the copy
+    // selection is the only selection in mode.
+    if (this.selection) {
+      this.selection = null;
+      effects.push({ type: "render_set_selection", range: null });
+      effects.push({ type: "selection_change", text: null });
+    }
+    this.schedule(effects);
+    return ok(effects, undefined);
+  }
+
+  /** Route one copy-mode key. The caller has already confirmed
+   *  {@link scrollbackActive}; every key is swallowed by the model
+   *  (herdr modal contract). `key` uses the shared `CopyKey`
+   *  vocabulary. */
+  scrollbackKey(key: CopyKey): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    const dims = this.copyDims();
+    if (!dims) return ok(effects, undefined);
+    let events;
+    try {
+      events = this.scrollback.key(this.copySession(), dims, key);
+    } catch (error) {
+      this.fail(error, effects);
+      return ok(effects, undefined);
+    }
+    for (const ev of events) {
+      if (ev.type === "scroll") {
+        effects.push(...this.scrollTo(ev.rowsAboveBottom).effects);
+      } else if (ev.type === "repaint") {
+        effects.push({ type: "render_invalidate" });
+      } else {
+        effects.push({ type: "scrollback_mode", active: false });
+        if (ev.yank) {
+          const text = this.trySession(effects, () => this.copySession().textOf(ev.yank!));
+          if (text) effects.push({ type: "scrollback_yank", text });
+        }
+      }
+    }
+    this.schedule(effects);
+    return ok(effects, undefined);
+  }
+
+  /** Leave scrollback copy mode without yanking — the plain `q` path:
+   *  restores `entryOffsetFromBottom` and emits `scrollback_mode
+   *  { active: false }`. Hosts use this for the single-owner handoff
+   *  (entering on another pane exits this one first, herdr
+   *  `enter_copy_mode` contract). */
+  exitScrollbackMode(): CoreResult {
+    if (!this.scrollback.isActive()) return ok([], undefined);
+    return this.scrollbackKey({ kind: "char", ch: "q" });
+  }
+
+  /** Per-frame reconcile for non-key updates (attach output, wheel,
+   *  resize): refreshes the history fingerprint, invalidates
+   *  selection/search on unprovable identity change and re-syncs the
+   *  viewport offset. Returns effects only when visible state moved. */
+  scrollbackFrame(): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    const dims = this.copyDims();
+    if (!dims) return ok(effects, undefined);
+    let changed: boolean;
+    try {
+      changed = this.scrollback.frame(this.copySession(), dims);
+    } catch (error) {
+      this.fail(error, effects);
+      return ok(effects, undefined);
+    }
+    if (changed) {
+      effects.push({ type: "render_invalidate" });
+      this.schedule(effects);
+    }
+    return ok(effects, undefined);
+  }
+
+  /** Overlay data for the current frame — `null` when inactive. Rows
+   *  are absolute kept rows; the renderer maps them through the engine
+   *  viewport exactly like selection/search washes. */
+  scrollbackSnapshot(): CopySnapshotJson | null {
+    const dims = this.copyDims();
+    if (!dims) return null;
+    try {
+      const view = this.scrollback.snapshot(this.copySession(), dims);
+      return view ? copySnapshotJson(view) : null;
+    } catch {
+      return null;
+    }
   }
 
   /**

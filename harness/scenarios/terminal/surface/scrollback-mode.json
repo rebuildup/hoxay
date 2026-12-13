@@ -1,0 +1,1760 @@
+{
+  "format": "herdr-t3/diff-scenario",
+  "version": 1,
+  "id": "terminal.surface-scrollback-mode",
+  "capability": "terminal.surface",
+  "contract": "terminal-surface@1",
+  "oracle": "differential",
+  "adapters": [
+    "ts",
+    "rust"
+  ],
+  "steps": [
+    {
+      "op": "surface_new",
+      "input": {
+        "cols": 20,
+        "rows": 6,
+        "cell_w": 10,
+        "cell_h": 20,
+        "scrollback_lines": 50,
+        "colors": {
+          "foreground": "#eeeeee",
+          "background": "#101010",
+          "cursor": "#ffcc00",
+          "ansi": []
+        },
+        "font_family": "monospace",
+        "font_size": 10,
+        "has_on_mouse": false,
+        "has_on_wheel": false
+      },
+      "note": "issue #1265: 20x6 pane, 50 lines scrollback — copy mode runs on the shared CopyModeHost/ScrollbackMode contract over the real engine",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_measure",
+      "input": {
+        "host_width": 200,
+        "host_height": 120,
+        "advance": 10,
+        "probe_line_height": 20,
+        "dpr": 1
+      },
+      "note": "20x6 grid",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_metrics",
+              "metrics": {
+                "cols": 20,
+                "rows": 6,
+                "cellW": 10,
+                "cellH": 20,
+                "dpr": 1
+              }
+            },
+            {
+              "type": "resize",
+              "cols": 20,
+              "rows": 6
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "L00 aa bb cc\r\nL01 dd ee ff\r\nL02 gg hh ii\r\n\r\nL04 jj kk ll\r\nL05 mm nn oo\r\nneedle one two\r\nL07 pp qq rr\r\nL08 ss tt uu\r\nL09 vv ww xx\r\nneedle four five\r\nL11 yy zz 00\r\nL12 11 22 33\r\n\r\nL14 44 55 66\r\nL15 77 88 99\r\nL16 aa1 bb2 cc3\r\nL17 dd4 ee5 ff6\r\nL18 gg7 hh8 ii9\r\nL19 jj0 kk1 ll2\r\nL20 mm3 nn4 oo5\r\nL21 pp6 qq7 rr8\r\nL22 ss9 tt0 uu1\r\nL23 vv2 ww3 xx4\r\nL24 yy5 zz6 07\r\nL25 88 99 aa\r\nL26 bb cc dd\r\nL27 ee ff gg\r\nL28 hh ii jj\r\nL29 kk ll mm"
+      },
+      "note": "30 lines -> ~24 kept rows above the 6-row screen; 'needle' x2 for search, blank rows for {} paragraph motion",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_down",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 10,
+        "client_y": 10,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 1000
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "focus"
+            },
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "pointer_capture"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_move",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 60,
+        "client_y": 30,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 1100
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 1,
+                  "y": 24
+                },
+                "end": {
+                  "x": 6,
+                  "y": 25
+                }
+              }
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "enter"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_up",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 60,
+        "client_y": 30,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 1200
+      },
+      "note": "live selection exists; herdr enter_copy_mode must drop it",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "selection_change",
+              "text": "24 yy5 zz6 07\nL25 88"
+            },
+            {
+              "type": "selection_commit",
+              "text": "24 yy5 zz6 07\nL25 88"
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "commit"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_enter",
+      "input": {},
+      "note": "enter: drops live selection, anchors cursor at the visible engine cursor",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "scrollback_mode",
+              "active": true
+            },
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "selection_change",
+              "text": null
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_active",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "note": "entry snapshot: cursor = engine cursor kept row, viewportTop = engine viewportTop",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 29,
+            "cursorCol": 0,
+            "viewportTop": 24
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "G"
+      },
+      "note": "bottom of kept history, no reveal",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 29,
+            "cursorCol": 0,
+            "viewportTop": 24
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "g"
+      },
+      "note": "top of kept history",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 24
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 0,
+            "cursorCol": 0,
+            "viewportTop": 0
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "j"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "l"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "w"
+      },
+      "note": "atom-class word motion forward across the soft-wrap-free rows",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 1,
+            "cursorCol": 4,
+            "viewportTop": 0
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "b"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "e"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "W"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "B"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "E"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "0"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "$"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "^"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "Left"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "Right"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "Down"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "Up"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "Home"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "End"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "PageUp"
+      },
+      "note": "page moves cursor AND offset directly — no reveal",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 0,
+            "cursorCol": 11,
+            "viewportTop": 0
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "PageDown"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 20
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "ctrl",
+        "ch": "u"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 23
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "ctrl",
+        "ch": "d"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 20
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "ctrl",
+        "ch": "b"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 24
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "ctrl",
+        "ch": "f"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 20
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "{"
+      },
+      "note": "paragraph back to the blank row above L05",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 21
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 3,
+            "cursorCol": 0,
+            "viewportTop": 3
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "}"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 16
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "/"
+      },
+      "note": "open forward search prompt",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "n"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "e"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "e"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "d"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "l"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "e"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "Enter"
+      },
+      "note": "submit: cursor jumps to first match after origin, bar shows n/total",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 18
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "note": "search snapshot: matches + current + bar",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 6,
+            "cursorCol": 0,
+            "viewportTop": 6,
+            "matches": [
+              {
+                "range": {
+                  "start": {
+                    "x": 0,
+                    "y": 6
+                  },
+                  "end": {
+                    "x": 5,
+                    "y": 6
+                  }
+                },
+                "current": true
+              },
+              {
+                "range": {
+                  "start": {
+                    "x": 0,
+                    "y": 10
+                  },
+                  "end": {
+                    "x": 5,
+                    "y": 10
+                  }
+                },
+                "current": false
+              }
+            ],
+            "bar": "needle 1/2"
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "n"
+      },
+      "note": "repeat forward — submitted direction pinned",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "N"
+      },
+      "note": "reverse of submitted direction once",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "N"
+      },
+      "note": "second N keeps walking backward (no flip-flop)",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 10,
+            "cursorCol": 0,
+            "viewportTop": 6,
+            "matches": [
+              {
+                "range": {
+                  "start": {
+                    "x": 0,
+                    "y": 6
+                  },
+                  "end": {
+                    "x": 5,
+                    "y": 6
+                  }
+                },
+                "current": false
+              },
+              {
+                "range": {
+                  "start": {
+                    "x": 0,
+                    "y": 10
+                  },
+                  "end": {
+                    "x": 5,
+                    "y": 10
+                  }
+                },
+                "current": true
+              }
+            ],
+            "bar": "needle 2/2"
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "named",
+        "name": "Escape"
+      },
+      "note": "dirty (search live) -> clears selection/search, stays in mode",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 10,
+            "cursorCol": 0,
+            "viewportTop": 6
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "v"
+      },
+      "note": "charwise selection anchor",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "l"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "l"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "e"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "note": "selection range derived lazily",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 10,
+            "cursorCol": 5,
+            "viewportTop": 6,
+            "selection": {
+              "start": {
+                "x": 0,
+                "y": 10
+              },
+              "end": {
+                "x": 5,
+                "y": 10
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "y"
+      },
+      "note": "exit with yank: selection text -> scrollback_yank effect",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "scroll",
+              "rows": 0
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "scrollback_mode",
+              "active": false
+            },
+            {
+              "type": "scrollback_yank",
+              "text": "needle"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_active",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "note": "inactive -> null",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_enter",
+      "input": {},
+      "note": "re-enter for linewise + write-invalidation coverage",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "scrollback_mode",
+              "active": true
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "V"
+      },
+      "note": "linewise selection",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "j"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "k"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 28,
+            "cursorCol": 0,
+            "viewportTop": 24,
+            "selection": {
+              "start": {
+                "x": 0,
+                "y": 28
+              },
+              "end": {
+                "x": 19,
+                "y": 29
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\r\nL30 appended while copying"
+      },
+      "note": "non-key update: scrollback grows -> fingerprint must invalidate selection/search on next reconcile",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_frame",
+      "input": {},
+      "note": "per-frame reconcile: fingerprint mismatch -> invalidate, repaint",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_snapshot",
+      "input": {},
+      "note": "selection/search dropped; cursor normalized",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": {
+            "cursorRow": 28,
+            "cursorCol": 0,
+            "viewportTop": 26
+          }
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_exit",
+      "input": {},
+      "note": "q-without-yank path restores entry offset",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "scrollback_mode",
+              "active": false
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_active",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "op": "surface_scrollback_exit",
+      "input": {},
+      "note": "inactive -> no-op",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_scrollback_key",
+      "input": {
+        "kind": "char",
+        "ch": "q"
+      },
+      "note": "key while inactive -> modal contract still swallows (schedule only)",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_dispose",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    }
+  ]
+}

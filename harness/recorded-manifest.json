@@ -156,6 +156,11 @@
       "input_sha256": "c6fc3f3bd0b31b10efb41bca2eb56c864afef53a46f97d15cb933b7813e7f244"
     },
     {
+      "id": "terminal.surface-scrollback-mode",
+      "path": "scenarios/terminal/surface/scrollback-mode.json",
+      "input_sha256": "4d34f3bb4bafd4c602e602a03c0a4d58803c5ff5792aeeb5b6b42c465cf6719d"
+    },
+    {
       "id": "terminal.surface-select-reverse",
       "path": "scenarios/terminal/surface-select-reverse.json",
       "input_sha256": "d7b70c150a71a94a267bdf763e384f6b2c58299911d841ce361bf22d2204fe5e"

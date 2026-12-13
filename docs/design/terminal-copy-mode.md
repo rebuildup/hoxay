@@ -13,10 +13,20 @@ ledger.
 ## Implementations
 
 - **Electron (TS)**: `src/lib/model/scrollbackMode.ts` — pure model over
-  `CopyModeEnv` (`textRows`/`textOf` from `GhosttyEngine`); host wiring in
-  `src/components/pane/terminal.tsx`. Tests:
-  `src/lib/model/scrollbackMode.test.ts` (incl. real libghostty-vt
-  fingerprint regressions).
+  `CopyModeEnv` (`textRows`/`textOf` from `GhosttyEngine`) plus
+  `CopyModeHost`, the per-surface controller mirroring Rust
+  `ScrollbackMode` (mode state + history fingerprint + event/snapshot
+  types). Host wiring in `src/components/pane/terminal.tsx`; the same
+  host drives `SurfaceCore::{enter,exit}_scrollback_mode`,
+  `scrollback_key`/`scrollback_frame`/`scrollback_snapshot` for the
+  differential harness. Tests: `src/lib/model/scrollbackMode.test.ts`
+  (incl. real libghostty-vt fingerprint regressions).
+- **Differential coverage**: `harness/scenarios/terminal/surface/scrollback-mode.json`
+  drives `surface_scrollback_{enter,key,frame,snapshot,active,exit}`
+  through both `SurfaceCore` ports on the real engine — entry/selection
+  clearing, all motion families, search + `n`/`N` direction pinning,
+  charwise/linewise yank text, write-invalidation via `scrollback_frame`,
+  and exit offset restore are asserted byte-identical across legs.
 - **Rust legs (ui-cpui, herdr-ui)**: `crates/terminal-surface/src/scrollback_mode.rs`
   — the same state machine ported over `CopyModeEnv` backed by
   `terminal-core::GhosttySession::text_rows`/`text_of` (absolute kept-row

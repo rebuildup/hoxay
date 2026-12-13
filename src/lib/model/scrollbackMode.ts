@@ -865,3 +865,258 @@ export function invalidateCopyState(st: CopyModeState, env: CopyModeEnv): void {
   st.search = null;
   normalizeCopyCursor(st, env);
 }
+
+// ---------------------------------------------------------------------------
+// Host controller — mirrors `ScrollbackMode` in
+// crates/terminal-surface/src/scrollback_mode.rs. Owns the mode state and
+// the history fingerprint per surface; legs wire the events to their own
+// scroll/repaint/clipboard plumbing.
+// ---------------------------------------------------------------------------
+
+/** The session surface the controller needs — `GhosttySession`
+ *  satisfies this structurally. */
+export interface CopyHostSession {
+  history(): { scrollback: number; total: number; viewportTop: number };
+  cursorState(): { visible: boolean; x: number; y: number };
+  modes(): { altScreen: boolean };
+  textRows(startY: number, endY: number): (TextRow | null)[];
+  textOf(range: ScreenRange): string;
+}
+
+export interface CopyModeDims {
+  cols: number;
+  rows: number;
+}
+
+/** What the host must do after a controller call — mirrors Rust
+ *  `ScrollbackEvent`. `exit.yank` is the absolute kept-row range whose
+ *  canonical `text_of` the host copies (selection wins, else current
+ *  search match — herdr `exit_copy_mode`). */
+export type CopyScrollbackEvent =
+  | { type: "scroll"; rowsAboveBottom: number }
+  | { type: "repaint" }
+  | { type: "exit"; yank: ScreenRange | null };
+
+export interface CopySnapshotSearchMatch {
+  start: CopyCursor;
+  end: CopyCursor;
+  current: boolean;
+}
+
+export interface CopySnapshotSearch {
+  query: string;
+  direction: "forward" | "backward";
+  matches: CopySnapshotSearchMatch[];
+  current: number;
+  currentGlobal: number;
+  total: number;
+}
+
+export interface CopySnapshotPrompt {
+  text: string;
+  cursor: number;
+  direction: "forward" | "backward";
+}
+
+/** Overlay data for one frame — absolute kept-row coordinates; the
+ *  renderer maps them through the engine `viewport_top` exactly like
+ *  selection/search washes. Mirrors Rust `ScrollbackSnapshot`. */
+export interface CopySnapshotView {
+  cursor: CopyCursor;
+  viewportTop: number;
+  selection: ScreenRange | null;
+  search: CopySnapshotSearch | null;
+  prompt: CopySnapshotPrompt | null;
+}
+
+/** Wire shape shared with `ScrollbackSnapshotJson` (camelCase, absent
+ *  optionals omitted) so differential scenarios compare both legs. */
+export interface CopySnapshotJson {
+  cursorRow: number;
+  cursorCol: number;
+  viewportTop: number;
+  selection?: { start: { x: number; y: number }; end: { x: number; y: number } };
+  matches?: { range: { start: { x: number; y: number }; end: { x: number; y: number } }; current: boolean }[];
+  prompt?: { text: string; cursor: number; backward: boolean };
+  bar?: string;
+}
+
+const pointJson = (p: CopyCursor) => ({ x: p.col, y: p.row });
+const rangeJson = (r: ScreenRange) => ({
+  start: { x: r.start.x, y: r.start.y },
+  end: { x: r.end.x, y: r.end.y },
+});
+
+/** `From<ScrollbackSnapshot> for ScrollbackSnapshotJson` — keep the bar
+ *  text and match enumeration identical across legs. */
+export function copySnapshotJson(v: CopySnapshotView): CopySnapshotJson {
+  const out: CopySnapshotJson = {
+    cursorRow: v.cursor.row,
+    cursorCol: v.cursor.col,
+    viewportTop: v.viewportTop,
+  };
+  if (v.selection) out.selection = rangeJson(v.selection);
+  if (v.search) {
+    out.matches = v.search.matches.map((m) => ({
+      range: { start: pointJson(m.start), end: pointJson(m.end) },
+      current: m.current,
+    }));
+  }
+  if (v.prompt) {
+    out.prompt = {
+      text: v.prompt.text,
+      cursor: v.prompt.cursor,
+      backward: v.prompt.direction === "backward",
+    };
+  }
+  const bar = v.prompt
+    ? `${v.prompt.direction === "backward" ? "?" : "/"}${v.prompt.text}`
+    : v.search && v.search.total > 0 && v.search.currentGlobal >= 0
+      ? `${v.search.query} ${v.search.currentGlobal + 1}/${v.search.total}`
+      : undefined;
+  if (bar !== undefined) out.bar = bar;
+  return out;
+}
+
+export class CopyModeHost {
+  private mode: CopyModeState | null = null;
+  private fingerprint: string | null = null;
+
+  isActive(): boolean {
+    return this.mode !== null;
+  }
+
+  /** Current state for hosts that need cursor/search detail beyond the
+   *  snapshot (tests, diagnostics). */
+  state(): CopyModeState | null {
+    return this.mode;
+  }
+
+  private env(session: CopyHostSession, dims: CopyModeDims): CopyModeEnv {
+    return {
+      cols: dims.cols,
+      rows: dims.rows,
+      maxOffset: session.history().scrollback,
+      textRows: (a, b) => session.textRows(a, b),
+      textOf: (r) => session.textOf(r),
+    };
+  }
+
+  private fingerprintOf(session: CopyHostSession, dims: CopyModeDims): string {
+    const h = session.history();
+    return copyHistoryFingerprint({
+      scrollback: h.scrollback,
+      total: h.total,
+      cols: dims.cols,
+      rows: dims.rows,
+      altScreen: session.modes().altScreen,
+      textOf: (r) => session.textOf(r),
+    });
+  }
+
+  /** Mirror of the leg glue `reconcileCopyMode`: refresh `maxOffset` and
+   *  sync `offsetFromBottom` to the engine's actual viewport, and on
+   *  fingerprint mismatch explicitly invalidate selection/search —
+   *  never guess-remap. Returns whether visible state changed. */
+  reconcile(session: CopyHostSession, dims: CopyModeDims): boolean {
+    const st = this.mode;
+    if (!st) return false;
+    const fp = this.fingerprintOf(session, dims);
+    const h = session.history();
+    let changed = false;
+    const fpChanged = this.fingerprint !== fp;
+    this.fingerprint = fp;
+    if (fpChanged) {
+      invalidateCopyState(st, this.env(session, dims));
+      changed = true;
+    }
+    st.maxOffset = h.scrollback;
+    const off = Math.max(0, Math.min(h.scrollback, h.scrollback - h.viewportTop));
+    if (st.offsetFromBottom !== off) {
+      st.offsetFromBottom = off;
+      changed = true;
+    }
+    return changed;
+  }
+
+  /** herdr `enter_copy_mode`: entry cursor is the visible engine
+   *  cursor's kept row, else the viewport's bottom row at col 0;
+   *  `offsetFromBottom` mirrors the engine viewport exactly. */
+  enter(session: CopyHostSession, dims: CopyModeDims): void {
+    const h = session.history();
+    const vtop = Math.min(h.viewportTop, h.scrollback);
+    const offsetFromBottom = Math.max(0, h.scrollback - vtop);
+    const cur = session.cursorState();
+    const cursor: CopyCursor = cur.visible
+      ? { row: vtop + cur.y, col: cur.x }
+      : { row: vtop + Math.max(0, dims.rows - 1), col: 0 };
+    this.fingerprint = this.fingerprintOf(session, dims);
+    this.mode = createCopyMode(this.env(session, dims), {
+      cursor,
+      offsetFromBottom,
+      alternateScreen: session.modes().altScreen,
+    });
+  }
+
+  /** Route one key through the model. The caller has already decided
+   *  the pane is in copy mode; every key is swallowed (modal contract)
+   *  — unrecognized ones return only a possible `repaint`. */
+  key(session: CopyHostSession, dims: CopyModeDims, key: CopyKey): CopyScrollbackEvent[] {
+    const events: CopyScrollbackEvent[] = [];
+    if (this.reconcile(session, dims)) events.push({ type: "repaint" });
+    const st = this.mode;
+    if (!st) return events;
+    const env = this.env(session, dims);
+    const effect = copyModeKey(st, key, env);
+    if (effect.type === "exit") {
+      const yank = effect.copy ? copyRange(st, env) : null;
+      const restore = st.entryOffsetFromBottom;
+      this.mode = null;
+      this.fingerprint = null;
+      events.push({ type: "scroll", rowsAboveBottom: restore });
+      events.push({ type: "exit", yank });
+    } else if (effect.type === "scroll") {
+      events.push({ type: "scroll", rowsAboveBottom: effect.offsetFromBottom });
+      events.push({ type: "repaint" });
+    } else if (effect.type === "repaint") {
+      events.push({ type: "repaint" });
+    }
+    return events;
+  }
+
+  /** Non-key update path (attach output, wheel, resize): reconcile and
+   *  report whether the overlay must repaint. */
+  frame(session: CopyHostSession, dims: CopyModeDims): boolean {
+    return this.reconcile(session, dims);
+  }
+
+  /** Overlay snapshot for the current frame, `null` when inactive. */
+  snapshot(session: CopyHostSession, dims: CopyModeDims): CopySnapshotView | null {
+    const st = this.mode;
+    if (!st) return null;
+    const env = this.env(session, dims);
+    const s = st.search;
+    return {
+      cursor: { ...st.cursor },
+      viewportTop: copyViewportTop(st),
+      selection: copySelectionRange(st, env),
+      search: s
+        ? {
+            query: s.query,
+            direction: s.direction,
+            matches: s.matches.map((m, i) => ({
+              start: { ...m.start },
+              end: { ...m.end },
+              current: s.current >= 0 && i === s.current,
+            })),
+            current: s.current,
+            currentGlobal: s.currentGlobal,
+            total: s.total,
+          }
+        : null,
+      prompt: st.searchPrompt
+        ? { ...st.searchPrompt }
+        : null,
+    };
+  }
+}

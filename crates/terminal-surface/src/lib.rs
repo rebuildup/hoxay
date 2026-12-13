@@ -2721,6 +2721,36 @@ fn req_key(input: &JsonMap<String, Value>) -> Result<KeyInput, String> {
     })
 }
 
+/// `surface_scrollback_key` input → shared `CopyKey` vocabulary
+/// (`{kind:"char",ch}` / `{kind:"named",name}` / `{kind:"ctrl",ch}`).
+/// `Named` borrows `'static`; the adapter process is short-lived, so the
+/// parsed name is leaked rather than threading a lifetime through the op.
+fn parse_copy_key(input: &JsonMap<String, Value>) -> Result<scrollback_mode::CopyKey, String> {
+    let kind = req_string(input, "kind")?;
+    let single_char = |key: &str| -> Result<char, String> {
+        let s = req_string(input, key)?;
+        let mut it = s.chars();
+        match (it.next(), it.next()) {
+            (Some(c), None) => Ok(c),
+            _ => Err(format!("field {key} must be a single character")),
+        }
+    };
+    match kind.as_str() {
+        "char" => Ok(scrollback_mode::CopyKey::Char(single_char("ch")?)),
+        "ctrl" => Ok(scrollback_mode::CopyKey::Ctrl(single_char("ch")?)),
+        "named" => {
+            let name = req_string(input, "name")?;
+            if name.is_empty() {
+                return Err("field name must be non-empty".to_string());
+            }
+            Ok(scrollback_mode::CopyKey::Named(Box::leak(
+                name.into_boxed_str(),
+            )))
+        }
+        other => Err(format!("unknown copy key kind {other}")),
+    }
+}
+
 fn parse_colors(input: &JsonMap<String, Value>) -> Result<SurfaceColors, String> {
     let colors = req(input, "colors")?;
     let obj = colors.as_object().ok_or("colors must be an object")?;
@@ -2871,6 +2901,14 @@ pub fn run_op(
         "surface_paste" => core.paste(&req_string(input, "text")?),
         "surface_get_selection_text" => core.get_selection_text(),
         "surface_clear_selection" => core.clear_selection(),
+        "surface_scrollback_enter" => core.enter_scrollback_mode(),
+        "surface_scrollback_key" => core.scrollback_key(&parse_copy_key(input)?),
+        "surface_scrollback_frame" => core.scrollback_frame(),
+        "surface_scrollback_exit" => core.exit_scrollback_mode(),
+        "surface_scrollback_snapshot" => {
+            return Ok(json!({"effects": [], "value": core.scrollback_snapshot()}))
+        }
+        "surface_scrollback_active" => return Ok(json!(core.scrollback_active())),
         "surface_dispose" => core.dispose(),
         other => return Err(format!("unknown op: {other}")),
     };
