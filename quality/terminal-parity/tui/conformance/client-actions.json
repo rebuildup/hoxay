@@ -418,9 +418,9 @@
       "variant": "CopyMode",
       "cpui_status": "MISSING_TRACKED",
       "electron_status": "MISSING_TRACKED",
-      "chord": "none",
+      "chord": "cmd+shift+b (macOS) / ctrl+shift+b",
       "evidence": [
-        "fix in review PR #1349 — vim-style copy mode on all legs: Electron src/lib/model/scrollbackMode.ts + Rust shared crates/terminal-surface/src/scrollback_mode.rs (ScrollbackMode host controller, fingerprint history contract, real-engine host tests); terminal-render ScrollbackOverlay paint + cursor suppression; terminal-view(GPUI) copy_key/entry-chord routing + cx.write_to_clipboard yank; ui-cpui feed_input/feed_keys modal routing + HostAction::CopyText; entry chord provisional (Cmd/Ctrl+Shift+B) pending the #1278 keybind registry"
+        "fix in review PR #1349 — vim-style copy mode on all legs: Electron src/lib/model/scrollbackMode.ts + Rust shared crates/terminal-surface/src/scrollback_mode.rs (ScrollbackMode host controller, fingerprint history contract, real-engine host tests); terminal-render ScrollbackOverlay paint + cursor suppression; terminal-view(GPUI) copy_key/entry-chord routing + cx.write_to_clipboard yank; ui-cpui feed_input/feed_keys modal routing + HostAction::CopyText; entry chord is canonical registry action pane.scrollback_mode (shared/keybinds.json, #1287) resolved on every leg"
       ],
       "native_verdict": "NOT_RUN"
     },
