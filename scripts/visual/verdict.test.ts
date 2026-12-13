@@ -23,7 +23,7 @@ const PEN = { commit: "c".repeat(40), blob: "b".repeat(40) };
 const SHELL: CaptureShell = {
   machine: "local", canvas: "live", workspaceId: "w1", tabId: "t1",
   focusedPaneId: "p1", visiblePaneIds: ["p1", "p2"], zoomed: false,
-  sidebarOpen: true, rightPanel: "closed",
+  sidebarOpen: true, rightPanel: "closed", overlays: [],
 };
 
 function input(overrides: Partial<VerdictInput> = {}): VerdictInput {
@@ -289,6 +289,19 @@ describe("verifyExportCapture", () => {
     expect(verifyExportCapture(i, reference, capture, candidateSha, observed).verdict).toBe("invalid-spec");
   });
 
+  test("compares rendered overlay kind, target and stacking order", () => {
+    const i = boundInput();
+    const paneMenu = { kind: "pane-menu" as const, machineId: "local", targetId: "p2" };
+    const palette = { kind: "command-palette" as const, machineId: null, targetId: null };
+    i.expected.shell = { ...SHELL, overlays: [paneMenu, palette] };
+    expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: i.expected.shell }).verdict).toBe("accept");
+    for (const overlays of [[paneMenu], [palette, paneMenu], [{ ...paneMenu, targetId: "p1" }, palette]]) {
+      expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: { ...SHELL, overlays } }).verdict).toBe("invalid-state");
+    }
+    const malformed = { ...SHELL, overlays: [null] } as unknown as CaptureShell;
+    expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: malformed }).verdict).toBe("invalid-missing-evidence");
+  });
+
   test("blocks a review recorded on an axis outside the scenario", () => {
     const i = boundInput();
     i.evidence.at(-1)!.independentReview = false;
@@ -374,4 +387,12 @@ test("capture binds stable frame events to the launched build, PID and capture r
   const otherTab = JSON.stringify({ ...event, shell: { ...SHELL, tabId: "t2" } });
   expect(read(`${log}\n${otherTab}\n${log}`).shell).toBeNull();
   expect(read(JSON.stringify({ ...event, shell: { ...SHELL, focusedPaneId: "hidden" } })).shell).toBeNull();
+  const paneMenu = { kind: "pane-menu" as const, machineId: "local", targetId: "p2" };
+  const open = JSON.stringify({ ...event, shell: { ...SHELL, overlays: [paneMenu] } });
+  const observeOverlay = (after: string) => observeCapture(
+    { host: "cpui", commit }, { before: sample, after: sample }, png, undefined,
+    { captureId, pid: 17, before: open, after },
+  );
+  expect(observeOverlay(open).shell?.overlays).toEqual([paneMenu]);
+  expect(observeOverlay(`${open}\n${log}\n${open}`).shell).toBeNull();
 });

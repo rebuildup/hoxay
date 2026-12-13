@@ -172,6 +172,50 @@ pub(crate) struct CaptureShell {
     pub zoomed: bool,
     pub sidebar_open: bool,
     pub right_panel: &'static str,
+    pub overlays: Vec<CaptureOverlay>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum CaptureOverlayKind {
+    WorkspaceMenu,
+    DeviceMenu,
+    AgentMenu,
+    AgentHoverCard,
+    CloseWorkspace,
+    PaneActions,
+    TabMenu,
+    AddPanelSurface,
+    PaneMenu,
+    Rename,
+    PaneMessage,
+    PaneCopy,
+    CommandPalette,
+    KeyboardHelp,
+}
+
+/// Store identities and stack order, without labels, content or commands.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CaptureOverlay {
+    pub kind: CaptureOverlayKind,
+    pub machine_id: Option<String>,
+    pub target_id: Option<String>,
+}
+
+impl CaptureShell {
+    pub(crate) fn overlay(
+        &mut self,
+        kind: CaptureOverlayKind,
+        machine_id: Option<&str>,
+        target_id: Option<&str>,
+    ) {
+        self.overlays.push(CaptureOverlay {
+            kind,
+            machine_id: machine_id.filter(|id| !id.is_empty()).map(str::to_owned),
+            target_id: target_id.filter(|id| !id.is_empty()).map(str::to_owned),
+        });
+    }
 }
 
 /// Opt-in frame evidence for the visual capture of this process.
@@ -254,6 +298,7 @@ mod tests {
             zoomed: false,
             sidebar_open: true,
             right_panel: "closed",
+            overlays: Vec::new(),
         };
         assert_eq!(observation.transition(false, shell.clone()).unwrap()["theme"], "light");
         assert!(observation.transition(false, shell.clone()).is_none());

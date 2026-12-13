@@ -31,7 +31,7 @@ use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManage
 use crate::mount::MountCx;
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
 use crate::router::{Router, ShellRoute};
-use crate::startup::{CaptureFrame, CaptureShell};
+use crate::startup::{CaptureFrame, CaptureOverlayKind, CaptureShell};
 use crate::surface_data::{SessionsTarget, SurfaceDataHost};
 use crate::terminal_host::TerminalHost;
 use crate::tokens::tokens;
@@ -637,6 +637,23 @@ impl ShellView {
         router: &mut Router,
         host: &mut TerminalHost,
     ) {
+        let rendered = self.render(ui, bridge, router, host);
+        self.finish_capture(ui.theme().is_dark(), rendered);
+    }
+
+    pub(crate) fn finish_capture(&mut self, dark: bool, rendered: Option<CaptureShell>) {
+        if let (Some(capture), Some(rendered)) = (&mut self.capture, rendered) {
+            capture.observe(dark, rendered);
+        }
+    }
+
+    pub(crate) fn render(
+        &mut self,
+        ui: &mut Ui<'_>,
+        bridge: &mut BridgeHost,
+        router: &mut Router,
+        host: &mut TerminalHost,
+    ) -> Option<CaptureShell> {
         let (route_machine, route_workspace, is_settings) = match router.route() {
             ShellRoute::Workspace {
                 machine,
@@ -809,6 +826,7 @@ impl ShellView {
             zoomed: false,
             sidebar_open: *sidebar_open,
             right_panel: "closed",
+            overlays: Vec::new(),
         });
         // Route-selected `(machine, workspace)` for sidebar row/shelf
         // active state. Canonical `WorkspaceSidebar` reads the same
@@ -847,6 +865,7 @@ impl ShellView {
                             active_route,
                             &self.worktrees,
                             confirm_close_ws,
+                            rendered.as_mut(),
                         );
                     });
                 sidebar_resize_rail(
@@ -901,9 +920,6 @@ impl ShellView {
                 );
             }
         });
-        if let (Some(capture), Some(rendered)) = (capture, rendered) {
-            capture.observe(dark, rendered);
-        }
         // `⋯` pane-actions dropdown — anchored below the trigger's rect
         // (`align="end"`). Reads the transient `MountCx::pane_menu` the
         // trigger set on click. Rendered before the `self.panel`/`bridge`
@@ -911,6 +927,9 @@ impl ShellView {
         // sequential (NLL).
         let pane_menu_anchor = *panel.cx.pane_menu.borrow();
         if let Some(anchor) = pane_menu_anchor {
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::PaneActions, Some(&machine), None);
+            }
             pane_actions_menu(
                 ui,
                 bridge,
@@ -924,6 +943,9 @@ impl ShellView {
         // Tab context menu — same transient-state channel, anchored at
         // the right-clicked pill.
         if let Some((anchor, tab_id)) = panel.cx.tab_menu.clone() {
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::TabMenu, Some(&machine), Some(&tab_id));
+            }
             tab_context_menu(
                 ui,
                 bridge,
@@ -946,6 +968,9 @@ impl ShellView {
             // `snapshot.focused_pane_id` fallback.
             let focused = panel_focused_pane(snapshot, route_workspace.as_deref())
                 .and_then(|p| p.pane_id.clone());
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::AddPanelSurface, Some(&machine), focused.as_deref());
+            }
             panel_add_menu(ui, panel, &scope, focused.as_deref(), anchor);
         }
         // Pending surface opens recorded by menu items (⋯ surface list,
@@ -961,6 +986,9 @@ impl ShellView {
         // mutable borrow stays sequential for `host.activate` below.
         let ctx_menu_state = host.ctx_menu.borrow().clone();
         if let Some((anchor, pane_id)) = ctx_menu_state {
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::PaneMenu, Some(&machine), Some(&pane_id));
+            }
             pane_context_menu(
                 ui,
                 bridge,
@@ -983,12 +1011,18 @@ impl ShellView {
         // menu's Rename… item, cleared on submit/cancel.
         let rename_target = bridge.rename.borrow().clone();
         if let Some((kind, id, label, machine)) = rename_target {
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::Rename, Some(&machine), Some(&id));
+            }
             rename_dialog(ui, bridge, &kind, &id, &label, &machine);
         }
         // Pane-message dialog — `PaneMessageDialog` port; `bridge.message`
         // set by the ⋯ menu's Prompt agent…/Send text to pane… item.
         let message_target = bridge.message.borrow().clone();
         if let Some((pane_id, is_agent, agent, machine)) = message_target {
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::PaneMessage, Some(&machine), Some(&pane_id));
+            }
             pane_message_dialog(ui, bridge, &pane_id, is_agent, &agent, &machine);
         }
         // PaneCopyDialog — `bridge.copy_pane` request (context-menu
@@ -1019,7 +1053,14 @@ impl ShellView {
                 crate::pane_copy::persist_patterns(panel.store.storage_mut(), &mut session.dialog);
             }
         }
-        if bridge.copy_session.borrow().is_some() {
+        let copy_open = {
+            let session = bridge.copy_session.borrow();
+            if let (Some(shell), Some(session)) = (&mut rendered, session.as_ref()) {
+                shell.overlay(CaptureOverlayKind::PaneCopy, Some(&session.dialog.machine), Some(&session.dialog.pane_id));
+            }
+            session.is_some()
+        };
+        if copy_open {
             crate::pane_copy::render_overlay(ui, &bridge.copy_session);
         }
         // `SidebarControl` — floating ghost trigger at
@@ -1123,6 +1164,7 @@ impl ShellView {
                 position: toast_position,
             },
         );
+        rendered
     }
 
     /// Effective machine: route machine → sidebar pick → first registry
@@ -5728,6 +5770,18 @@ mod tests {
         assert_eq!(observation.visible_pane_ids, ["p2"]);
         assert!(observation.zoomed);
         assert!(!observation.sidebar_open);
+        assert!(observation.overlays.is_empty());
+
+        *app.terminal.ctx_menu.borrow_mut() = Some((cpui::Rect::new(300.0, 200.0, 30.0, 20.0), "p2".into()));
+        context.frame(&mut offscreen, &mut app);
+        let observation = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+        assert_eq!(observation.overlays.len(), 1);
+        assert_eq!(observation.overlays[0].kind, CaptureOverlayKind::PaneMenu);
+        assert_eq!(observation.overlays[0].target_id.as_deref(), Some("p2"));
+
+        *app.terminal.ctx_menu.borrow_mut() = None;
+        context.frame(&mut offscreen, &mut app);
+        assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
     }
 
     /// `toast_position` — absent/malformed keys fall back to the

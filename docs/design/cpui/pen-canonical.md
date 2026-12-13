@@ -236,8 +236,11 @@ evidence.
    during capture invalidates frame evidence. The same observation binds
    the canvas state, machine, workspace, active tab, visible pane IDs,
    focused pane, zoom, sidebar visibility and right-panel placement to
-   the reviewed contract (`shell`). Menu, modal and surface-specific
-   state still require observation through the applicable review.
+   the reviewed contract (`shell`). It also binds the rendered shell's
+   menus, dialogs, agent hover cards and command palette in composition
+   order, with the targeted machine or item where available. Delayed
+   engine tooltips, item hover/focus and surface-specific state still
+   require observation through the applicable review.
 3. **Evaluation axes, kept separate**:
    - *Visual/structural*: independent review of structure, dimensions,
      tokens, icons and local imagery against the Pen frame — mismatch

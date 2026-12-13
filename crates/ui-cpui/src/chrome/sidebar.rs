@@ -34,6 +34,7 @@ use crate::components::shell_rows;
 use crate::local_storage::LocalStorage;
 use crate::mount::MountCx;
 use crate::router::{HistoryDirection, Router};
+use crate::startup::{CaptureOverlayKind, CaptureShell};
 use crate::tokens::tokens;
 use crate::worktrees::WorktreeIndex;
 use std::cell::RefCell;
@@ -241,7 +242,7 @@ pub struct SidebarView {
     /// reset each frame before the shelves render and re-set by the
     /// hovered `agent_row` (`AgentRow`'s `Tooltip`/`AgentHoverCard`,
     /// #1015; shows immediately, no canonical open delay).
-    hover_card: Option<(cpui::Rect, Value)>,
+    hover_card: Option<(cpui::Rect, Value, String, String)>,
     /// Hash a context-menu item asked to navigate to — drained by
     /// `render` after the menu so the `&mut Router` stays out of the
     /// `FnOnce` item closures. `Rc<RefCell>` lets the item closures
@@ -299,7 +300,7 @@ impl SidebarView {
     /// shell drains [`Self::take_shelf_writes`] through the single store
     /// owner (`PanelState.store`) after the frame.
     #[allow(clippy::too_many_arguments)]
-    pub fn render(
+    pub(crate) fn render(
         &mut self,
         ui: &mut Ui<'_>,
         bridge: &BridgeHost,
@@ -308,6 +309,7 @@ impl SidebarView {
         active: Option<(&str, &str)>,
         worktrees: &WorktreeIndex,
         confirm_close_ws: bool,
+        mut rendered: Option<&mut CaptureShell>,
     ) {
         let dark = ui.theme().is_dark();
         self.ensure_cx(dark);
@@ -340,6 +342,9 @@ impl SidebarView {
         // handlers would panic (#1199).
         let ws_menu_open = self.ws_menu.borrow().clone();
         if let Some((anchor, mid, wsid)) = ws_menu_open {
+            if let Some(shell) = rendered.as_deref_mut() {
+                shell.overlay(CaptureOverlayKind::WorkspaceMenu, Some(&mid), Some(&wsid));
+            }
             workspace_context_menu(
                 ui,
                 bridge,
@@ -360,6 +365,9 @@ impl SidebarView {
         }
         let folder_menu_open = self.folder_menu.borrow().clone();
         if let Some((anchor, mid)) = folder_menu_open {
+            if let Some(shell) = rendered.as_deref_mut() {
+                shell.overlay(CaptureOverlayKind::DeviceMenu, Some(&mid), None);
+            }
             folder_context_menu(
                 ui,
                 bridge,
@@ -372,6 +380,9 @@ impl SidebarView {
         }
         let agent_menu_open = self.agent_menu.borrow().clone();
         if let Some((anchor, m, wsid, pid)) = agent_menu_open {
+            if let Some(shell) = rendered.as_deref_mut() {
+                shell.overlay(CaptureOverlayKind::AgentMenu, Some(&m), Some(&pid));
+            }
             agent_context_menu(
                 ui,
                 bridge,
@@ -389,11 +400,17 @@ impl SidebarView {
                 },
             );
         }
-        if let Some((anchor, props)) = self.hover_card.clone() {
+        if let Some((anchor, props, machine, pane)) = self.hover_card.clone() {
+            if let Some(shell) = rendered.as_deref_mut() {
+                shell.overlay(CaptureOverlayKind::AgentHoverCard, Some(&machine), Some(&pane));
+            }
             agent_hover_card(ui, anchor, &props, &mut self.cx);
         }
         let confirm_close_open = self.confirm_close.borrow().clone();
         if let Some((m, wsid)) = confirm_close_open {
+            if let Some(shell) = rendered {
+                shell.overlay(CaptureOverlayKind::CloseWorkspace, Some(&m), Some(&wsid));
+            }
             confirm_close_dialog(
                 ui,
                 bridge,
@@ -2072,6 +2089,8 @@ fn agent_row(
                     "pane": entry.pane,
                     "multiMachine": multi,
                 }),
+                m.clone(),
+                pane_id.clone(),
             ));
         }
     });

@@ -279,9 +279,10 @@ pub fn run_action(action: &PaletteAction, bridge: &mut crate::bridge_host::Bridg
 /// the body — scrim first (click-to-close), then the centered card.
 /// Enter is resolved here against the filtered list; picks land in
 /// [`PaletteState::take_pending`] for the app to execute.
-pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[PaletteAction]) {
+/// Returns whether the overlay card was rendered on this pass.
+pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[PaletteAction]) -> bool {
     if !palette.open {
-        return;
+        return false;
     }
     let theme = ui.theme();
     let filtered = palette.filtered(actions);
@@ -292,7 +293,7 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
         if let Some(action) = filtered.get(palette.index()) {
             palette.pick((*action).clone());
         }
-        return;
+        return false;
     }
 
     // Scrim — full-window translucent layer; a click outside the card
@@ -307,7 +308,7 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
     if scrim.clicked() {
         palette.open = false;
         palette.reset();
-        return;
+        return false;
     }
 
     // Centered card — fixed width, content height capped by the list.
@@ -419,6 +420,7 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
             });
             });
         });
+    true
 }
 
 #[cfg(test)]

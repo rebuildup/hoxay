@@ -108,9 +108,10 @@ impl HelpState {
 
 /// Render the help overlay — scrim (click-to-close) + centered card,
 /// the `HelpOverlay.tsx` `CommandDialog` analogue.
-pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) {
+/// Returns whether the overlay card was rendered on this pass.
+pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) -> bool {
     if !help.open {
-        return;
+        return false;
     }
     let theme = ui.theme();
     let groups = help.groups();
@@ -127,7 +128,7 @@ pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) {
     if scrim.clicked() {
         help.open = false;
         help.query.clear();
-        return;
+        return false;
     }
 
     let row_h = 33.0_f32;
@@ -227,6 +228,7 @@ pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) {
             });
             });
         });
+    true
 }
 
 #[cfg(test)]

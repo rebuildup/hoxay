@@ -22,6 +22,17 @@ export interface CaptureObservation {
 
 const CANVAS_STATES = ["live", "settings", "stale", "down", "disabled", "error", "connecting", "loading", "empty-workspace", "empty-pane"] as const;
 const RIGHT_PANEL_STATES = ["closed", "docked", "sheet"] as const;
+const OVERLAY_KINDS = [
+  "workspace-menu", "device-menu", "agent-menu", "agent-hover-card", "close-workspace",
+  "pane-actions", "tab-menu", "add-panel-surface", "pane-menu", "rename", "pane-message",
+  "pane-copy", "command-palette", "keyboard-help",
+] as const;
+
+interface CaptureOverlay {
+  kind: (typeof OVERLAY_KINDS)[number];
+  machineId: string | null;
+  targetId: string | null;
+}
 
 export interface CaptureShell {
   machine: string;
@@ -33,6 +44,17 @@ export interface CaptureShell {
   zoomed: boolean;
   sidebarOpen: boolean;
   rightPanel: (typeof RIGHT_PANEL_STATES)[number];
+  overlays: CaptureOverlay[];
+}
+
+function isOptionalId(id: unknown): boolean {
+  return id === null || (typeof id === "string" && id.length > 0);
+}
+
+function isCaptureOverlay(value: unknown): value is CaptureOverlay {
+  if (!value || typeof value !== "object") return false;
+  const overlay = value as CaptureOverlay;
+  return OVERLAY_KINDS.includes(overlay.kind) && [overlay.machineId, overlay.targetId].every(isOptionalId);
 }
 
 export function isCaptureShell(value: unknown): value is CaptureShell {
@@ -40,11 +62,12 @@ export function isCaptureShell(value: unknown): value is CaptureShell {
   const shell = value as CaptureShell;
   return typeof shell.machine === "string" && shell.machine.length > 0 &&
     CANVAS_STATES.includes(shell.canvas) && RIGHT_PANEL_STATES.includes(shell.rightPanel) &&
-    [shell.workspaceId, shell.tabId, shell.focusedPaneId].every((id) => id === null || (typeof id === "string" && id.length > 0)) &&
+    [shell.workspaceId, shell.tabId, shell.focusedPaneId].every(isOptionalId) &&
     Array.isArray(shell.visiblePaneIds) && shell.visiblePaneIds.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(shell.visiblePaneIds).size === shell.visiblePaneIds.length &&
     (shell.focusedPaneId === null || shell.visiblePaneIds.includes(shell.focusedPaneId)) &&
-    typeof shell.zoomed === "boolean" && typeof shell.sidebarOpen === "boolean";
+    typeof shell.zoomed === "boolean" && typeof shell.sidebarOpen === "boolean" &&
+    Array.isArray(shell.overlays) && shell.overlays.every(isCaptureOverlay);
 }
 
 interface FixtureSamples {

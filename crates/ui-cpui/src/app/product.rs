@@ -572,6 +572,7 @@ impl App for ProductApp {
         let theme = ui.theme();
         self.scrim_color = theme.background.alpha(0.60);
         let mut bridge = self.bridge.as_mut();
+        let mut rendered = None;
 
         // Root stack: body first, palette overlay last so it paints
         // and hit-tests on top. No full-width topbar — the contract's
@@ -603,7 +604,7 @@ impl App for ProductApp {
                     // up; honest empty states before the first snapshot.
                     match bridge.as_mut() {
                         Some(bridge) => {
-                            self.shell.ui(
+                            rendered = self.shell.render(
                                 ui,
                                 bridge,
                                 &mut self.router,
@@ -629,16 +630,21 @@ impl App for ProductApp {
                     let snapshot = bridge.snapshots.get(&machine);
                     let actions =
                         crate::palette::PaletteState::actions(&machine, snapshot);
-                    crate::palette::palette_overlay(ui, &mut self.palette, &actions);
+                    let shown = crate::palette::palette_overlay(ui, &mut self.palette, &actions);
+                    if let (true, Some(shell)) = (shown, &mut rendered) {
+                        shell.overlay(crate::startup::CaptureOverlayKind::CommandPalette, None, None);
+                    }
                 }
             }
 
             // Keyboard-shortcut help overlay (issue #1287) — same
             // scrim+card mechanism, painted after the palette.
-            if self.help.open {
-                crate::help::help_overlay(ui, &mut self.help);
+            let shown = crate::help::help_overlay(ui, &mut self.help);
+            if let (true, Some(shell)) = (shown, &mut rendered) {
+                shell.overlay(crate::startup::CaptureOverlayKind::KeyboardHelp, None, None);
             }
         });
+        self.shell.finish_capture(theme.is_dark(), rendered);
 
         // Declare this frame's effective machine — after `shell.ui`
         // resolved it (route → sidebar pick → registry → `"local"`).
