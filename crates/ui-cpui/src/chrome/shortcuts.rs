@@ -191,6 +191,23 @@ pub fn app_chord(key: KeyCode, mods: &Mods) -> Option<keybinds::KeybindMatch> {
     keybinds::match_keybind(&key, registry_mods(mods), "global", LEG)
 }
 
+/// `WorkspaceCanvas.tsx` last-pane chord (issue #1286) — registry
+/// `pane.last` (`mod`+Backquote; `mod` resolves Meta on macOS, Ctrl
+/// elsewhere, shift/alt unconstrained exactly like the DOM spec).
+/// Returns true only for the chord; callers still owe the
+/// editable-target and overlay guards before dispatching, and the
+/// no-op fall-through when no previous pane exists.
+pub fn last_pane_chord(key: KeyCode, mods: &Mods) -> bool {
+    action_matches("pane.last", "canvas", key, mods)
+}
+
+/// Display hint for the last-pane chord — registry `pane.last`
+/// (`⌘`` on macOS, `Ctrl+`` elsewhere; `lastPaneShortcut` in
+/// `CommandMenu.tsx`).
+pub fn last_pane_hint() -> Option<String> {
+    keybinds::action_hint("pane.last", LEG)
+}
+
 /// `PaneTerminal.tsx` find chord — registry `pane.find` (`⌘F` /
 /// `Ctrl+Shift+F`). Fires only for the focused pane's surface; the
 /// terminal view claims it before the pane sees it.

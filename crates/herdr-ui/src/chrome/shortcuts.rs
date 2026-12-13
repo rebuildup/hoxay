@@ -164,6 +164,22 @@ pub fn right_panel_chord(key: &str, mods: &Mods) -> bool {
     action_matches("app.right_panel", "global", key, mods)
 }
 
+/// Last-pane jump chord (issue #1286) — registry `pane.last`
+/// (`mod`+Backquote: Meta on macOS, Ctrl elsewhere via the registry's
+/// platform-resolved `mod`; shift/alt unconstrained exactly like the
+/// DOM spec). The jump itself no-ops when no previous pane exists,
+/// matching herdr `LastPane`.
+pub fn last_pane_chord(key: &str, mods: &Mods) -> bool {
+    action_matches("pane.last", "canvas", key, mods)
+}
+
+/// Display hint for the last-pane chord — registry `pane.last`
+/// (`⌘`` on macOS, `Ctrl+`` elsewhere; `lastPaneShortcut` in
+/// `CommandMenu.tsx`).
+pub fn last_pane_hint() -> Option<String> {
+    keybinds::action_hint("pane.last", LEG)
+}
+
 /// Pane find chord (issue #750) — registry `pane.find`, the
 /// `PaneTerminal.tsx` `onFindKey` predicate ported platform-
 /// agnostic. The terminal view swallows the keystroke
