@@ -28,10 +28,12 @@ use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{aria_row, surface as aria_surface};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
-use crate::mount::MountCx;
+use crate::mount::{MountCx, TabMenu};
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
 use crate::router::{Router, ShellRoute};
-use crate::startup::{CaptureFrame, CaptureOverlayKind, CaptureShell};
+use crate::startup::{
+    CaptureFrame, CaptureOverlayKind, CaptureShell, CaptureTabMenuItem, TabMenuAction,
+};
 use crate::surface_data::{SessionsTarget, SurfaceDataHost};
 use crate::terminal_host::TerminalHost;
 use crate::tokens::tokens;
@@ -797,8 +799,9 @@ impl ShellView {
         // edges, so an overlay that *opens* during this pass (e.g. the
         // pane context menu on a right-press) does not swallow the
         // gesture that opened it.
+        let rename_open_at_start = bridge.rename.borrow().is_some();
         let overlay_open_at_start = host.ctx_menu.borrow().is_some()
-            || bridge.rename.borrow().is_some()
+            || rename_open_at_start
             || bridge.message.borrow().is_some()
             || bridge.tab_rename.borrow().is_some()
             || bridge.copy_session.borrow().is_some()
@@ -940,12 +943,11 @@ impl ShellView {
                 &mut panel.cx,
             );
         }
-        // Tab context menu — same transient-state channel, anchored at
-        // the right-clicked pill.
-        if let Some((anchor, tab_id)) = panel.cx.tab_menu.clone() {
-            if let Some(shell) = &mut rendered {
-                shell.overlay(CaptureOverlayKind::TabMenu, Some(&machine), Some(&tab_id));
-            }
+        // The tab strip owns the menu, including its trigger for focus restore.
+        if is_settings {
+            panel.cx.tab_menu = None;
+        }
+        if let Some(menu) = panel.cx.tab_menu.clone() {
             tab_context_menu(
                 ui,
                 bridge,
@@ -954,9 +956,9 @@ impl ShellView {
                     snapshot,
                     workspace_id: route_workspace.as_deref(),
                 },
-                anchor,
-                &tab_id,
+                &menu,
                 &mut panel.cx,
+                rendered.as_mut(),
             );
         }
         // Right-panel "+" add-surface menu — anchored below the trigger
@@ -1014,7 +1016,7 @@ impl ShellView {
             if let Some(shell) = &mut rendered {
                 shell.overlay(CaptureOverlayKind::Rename, Some(&machine), Some(&id));
             }
-            rename_dialog(ui, bridge, &kind, &id, &label, &machine);
+            rename_dialog(ui, bridge, &kind, &id, &label, &machine, rename_open_at_start);
         }
         // Pane-message dialog — `PaneMessageDialog` port; `bridge.message`
         // set by the ⋯ menu's Prompt agent…/Send text to pane… item.
@@ -2058,153 +2060,137 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
     });
 }
 
-/// Tab `ContextMenu` — right-click on a `TabStrip` pill (issue #152
-/// parity). Items: Focus tab, Rename…, Move left/right, Close tab
-/// (destructive). Anchored below the pill, `align=Start` like a
-/// context menu.
+fn tab_menu_place(ui: &Ui<'_>, trigger: &cpui::Response) -> Option<cpui::Place> {
+    if trigger.secondary_clicked() {
+        return ui.input().pointer.map(|(x, y)| cpui::Place::At(x, y));
+    }
+    let keyboard = ui.key_pressed_on(trigger, Key::ContextMenu)
+        || (ui.input().shift && ui.key_pressed_on(trigger, Key::F10));
+    keyboard.then(|| cpui::Place::Below(trigger.rect()))
+}
+
+/// Pen tab context menu mN2PG. Mouse and keyboard share the same action list.
 fn tab_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
     ctx: WorkspaceCtx<'_>,
-    anchor: cpui::Rect,
-    tab_id: &str,
+    menu: &TabMenu,
     cx: &mut MountCx,
+    rendered: Option<&mut CaptureShell>,
 ) {
-    let WorkspaceCtx {
-        machine,
-        snapshot,
-        workspace_id,
-    } = ctx;
-    let view = derive_workspace(snapshot, workspace_id);
-    let active_tab_id = view
-        .active_tab
-        .and_then(|t| t.tab_id.as_deref())
-        .unwrap_or("");
-    let index = view
+    let view = derive_workspace(ctx.snapshot, ctx.workspace_id);
+    let Some(index) = view
         .tabs
         .iter()
-        .position(|t| t.tab_id.as_deref() == Some(tab_id));
-    let last = index.map(|i| i + 1 >= view.tabs.len()).unwrap_or(false);
-    let selected = tab_id == active_tab_id;
-    let m = machine.to_string();
-    let tid = tab_id.to_string();
+        .position(|tab| tab.tab_id.as_deref() == Some(menu.tab.as_str()))
+        .filter(|_| menu.machine == ctx.machine)
+    else {
+        cx.tab_menu = None;
+        return;
+    };
+    let selected = view.active_tab.and_then(|tab| tab.tab_id.as_deref()) == Some(menu.tab.as_str());
     let t = cx.tokens;
-
-    // Light-dismiss layer under the menu (same as pane_actions_menu).
+    let style = cpui::Style::column()
+        .w(216.0)
+        .rounded(8.0)
+        .border(1.0, t.overlay_border)
+        .bg(t.dropdown_glass)
+        .shadow(24.0, 8.0, t.overlay_shadow)
+        .p(4.0);
+    // Outside presses dismiss the menu without reaching a pane.
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            cx.tab_menu = None;
-        }
+        ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        // Canonical `ContextMenuContent` — `w-max min-w-40`: content
-        // width with a 160px floor.
-        aria_surface(ui, Role::Menu, "Tab actions", true, false, |ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                let mut item =
-                    |ui: &mut Ui<'_>,
-                     icon_name: Option<Icon>,
-                     label: &str,
-                     enabled: bool,
-                     destructive: bool,
-                     on_click: Option<Box<dyn FnOnce()>>| {
-                        let fg = if destructive {
-                            t.destructive
-                        } else {
-                            t.foreground
-                        };
-                        let has_icon = icon_name.is_some();
-                        let icon_color =
-                            (if destructive { t.destructive } else { t.muted_foreground })
-                                .alpha(0.8);
-                        let (_, r) = aria_row(ui, Role::MenuItem, label)
-                            .min_h(28.0)
-                            .w_fill()
-                            .items_center()
-                            .rounded(4.0)
-                            .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                            .when(!has_icon, |x| x.px(8.0))
-                            .when(enabled, |x| x.hover(|s| s.bg(t.accent)))
-                            .when(!enabled, |x| x.opacity(0.5))
-                            .disabled(!enabled)
-                            .children_with_response(|ui| {
-                                if let Some(name) = icon_name {
-                                    icon(ui, name, 16.0, icon_color);
-                                }
-                                ui.text(label.to_string()).text_size(14.0).text_color(fg);
-                            });
-                        if enabled && r.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        if enabled && r.clicked() {
-                            if let Some(f) = on_click {
-                                f();
-                            }
-                            cx.tab_menu = None;
-                        }
+    let actions = [
+        (TabMenuAction::Focus, "Focus tab", Icon::MousePointerClick, !selected),
+        (TabMenuAction::Rename, "Rename…", Icon::Pencil, true),
+        (TabMenuAction::MoveLeft, "Move left", Icon::ChevronLeft, index > 0),
+        (TabMenuAction::MoveRight, "Move right", Icon::ChevronRight, index + 1 < view.tabs.len()),
+        (TabMenuAction::Close, "Close tab", Icon::X, true),
+    ];
+    let mut items = Vec::new();
+    let popup = ui.context_menu_content(menu.place, style, &menu.trigger, |ui| {
+        let mut chosen = None;
+        for (action, label, glyph, enabled) in actions {
+            let destructive = action == TabMenuAction::Close;
+            if destructive {
+                ui.column().h(9.0).w_fill().justify_center().children(|ui| {
+                    ui.column().h(1.0).w_fill().bg(t.overlay_border);
+                });
+            }
+            let (response, highlighted) = ui.menu_item_content(
+                label,
+                enabled,
+                |highlighted| {
+                    cpui::Style::row()
+                        .w_fill()
+                        .min_h(28.0)
+                        .px(8.0)
+                        .gap(8.0)
+                        .items_center()
+                        .rounded(4.0)
+                        .opacity(if enabled { 1.0 } else { 0.64 })
+                        .bg(if highlighted { t.accent } else { t.accent.alpha(0.0) })
+                },
+                |ui, highlighted| {
+                    let (ink, icon_ink) = if destructive {
+                        (t.destructive, t.destructive)
+                    } else if highlighted {
+                        (t.accent_foreground, t.accent_foreground)
+                    } else {
+                        (t.foreground, t.muted_foreground)
                     };
-                let rpc = |method: &str, params: serde_json::Value| {
-                    let (m, method, params) = (m.clone(), method.to_string(), params);
-                    Box::new(move || {
-                        let _ = bridge.rpc(&m, &method, params);
-                    }) as Box<dyn FnOnce()>
-                };
-
-                // Focus tab — disabled on the already-selected tab.
-                item(ui, Some(Icon::MousePointerClick), "Focus tab", !selected, false, {
-                    let (m2, tid2) = (m.clone(), tid.clone());
-                    Some(Box::new(move || {
-                        bridge.focus_tab(&m2, &tid2);
-                    }))
-                });
-                // Rename… — opens the shared `RenameDialog` via
-                // `bridge.rename` (label from the tab's own info).
-                item(ui, Some(Icon::Pencil), "Rename…", true, false, {
-                    let tab_label = view
-                        .tabs
-                        .iter()
-                        .find(|t| t.tab_id.as_deref() == Some(tab_id))
-                        .and_then(|t| t.label.clone())
-                        .unwrap_or_default();
-                    let rn = bridge.rename.clone();
-                    let (m3, t3, l3) = (m.clone(), tid.clone(), tab_label);
-                    Some(Box::new(move || {
-                        *rn.borrow_mut() = Some(("tab".to_string(), t3, l3, m3));
-                    }))
-                });
-                // Move left/right — `tab.move` pre-removal insert_index.
-                let idx = index.unwrap_or(0);
-                item(ui, Some(Icon::ChevronLeft), "Move left", idx > 0, false, {
-                    let p = serde_json::json!({"tab_id":tid,"insert_index":idx.saturating_sub(1)});
-                    Some(rpc("tab.move", p))
-                });
-                item(ui, Some(Icon::ChevronRight), "Move right", index.is_some() && !last, false, {
-                    let p = serde_json::json!({"tab_id":tid,"insert_index":idx + 2});
-                    Some(rpc("tab.move", p))
-                });
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
-                item(ui, Some(Icon::X), "Close tab", true, true, {
-                    let p = serde_json::json!({"tab_id":tid});
-                    Some(rpc("tab.close", p))
-                });
-            });
-        });
+                    icon(ui, glyph, 16.0, icon_ink);
+                    ui.text(label).text_size(14.0).text_color(ink);
+                },
+            );
+            if enabled && response.hovered() {
+                ui.set_cursor(CursorIcon::Pointer);
+            }
+            if response.clicked() {
+                chosen = Some(action);
+            }
+            if rendered.is_some() {
+                items.push(CaptureTabMenuItem { action, enabled, highlighted });
+            }
+        }
+        chosen
     });
+    let Some((chosen, closed)) = popup else {
+        cx.tab_menu = None;
+        return;
+    };
+    if let Some(shell) = rendered {
+        shell.tab_menu(&menu.machine, &menu.tab, items);
+    }
+    let tab = &menu.tab;
+    let machine = &menu.machine;
+    match chosen {
+        Some(TabMenuAction::Focus) => bridge.focus_tab(machine, tab),
+        Some(TabMenuAction::Rename) => {
+            let label = view.tabs[index].label.clone().unwrap_or_default();
+            *bridge.rename.borrow_mut() = Some(("tab".into(), tab.clone(), label, machine.clone()));
+        }
+        Some(TabMenuAction::MoveLeft | TabMenuAction::MoveRight) => {
+            let insert_index = if chosen == Some(TabMenuAction::MoveLeft) {
+                index - 1
+            } else {
+                index + 2
+            };
+            let _ = bridge.rpc(
+                machine,
+                "tab.move",
+                serde_json::json!({ "tab_id": tab, "insert_index": insert_index }),
+            );
+        }
+        Some(TabMenuAction::Close) => {
+            let _ = bridge.rpc(machine, "tab.close", serde_json::json!({ "tab_id": tab }));
+        }
+        None => {}
+    }
+    if closed {
+        cx.tab_menu = None;
+    }
 }
 
 /// Pane `ContextMenu` — right-click on a `WorkspaceCanvas` pane cell
@@ -2402,6 +2388,7 @@ fn rename_dialog(
     id: &str,
     label: &str,
     machine: &str,
+    open_at_start: bool,
 ) {
     let t = crate::tokens::tokens(ui.theme().is_dark());
     let (win_w, win_h) = ui.window_size();
@@ -2467,13 +2454,10 @@ fn rename_dialog(
                             || false,
                             |v| *v = true,
                         );
-                        // Enter submits, Escape cancels.
-                        let pressed = ui.input().keys.clone();
-                        if pressed.contains(&Key::Enter) {
-                            submitted = true;
-                        }
-                        if pressed.contains(&Key::Escape) {
-                            cancelled = true;
+                        // Do not submit on the Enter that opened this dialog.
+                        if open_at_start {
+                            submitted = ui.input().keys.contains(&Key::Enter);
+                            cancelled = ui.input().keys.contains(&Key::Escape);
                         }
                         ui.row().justify_end().gap(8.0).children(|ui| {
                             let mut btn = |ui: &mut Ui<'_>,
@@ -2973,7 +2957,7 @@ fn tab_strip(
                             .when(!selected, |r| r.hover(|s| s.bg(theme.muted)))
                             .when(is_dragged, |r| r.opacity(0.5));
                         let mut pill_hovered = false;
-                        let (_, pill_hit) = pill.children_with_response(|ui| {
+                        let (pill_response, pill_hit) = pill.children_with_response(|ui| {
                         let (_, pill_response) = aria_row(ui, Role::Button, &pill_label)
                             .items_center()
                             .gap(6.0)
@@ -3120,8 +3104,13 @@ fn tab_strip(
                         // tab context menu anchored at the pill (issue
                         // #152 parity). `tab_id` rides along for the
                         // items' RPC dispatch.
-                        if pill_response.secondary_clicked() {
-                            cx.tab_menu = Some((pill_response.rect(), tab_id.clone()));
+                        if let Some(place) = tab_menu_place(ui, &pill_response) {
+                            cx.tab_menu = Some(TabMenu {
+                                machine: machine.to_owned(),
+                                tab: tab_id.clone(),
+                                place,
+                                trigger: pill_response,
+                            });
                         }
                         // `onDoubleClick` → inline rename: seed the draft
                         // from the current label and mark this tab.
@@ -3130,6 +3119,7 @@ fn tab_strip(
                             *bridge.tab_rename.borrow_mut() = Some(tab_id.clone());
                         }
                         pill_hovered = pill_response.hovered();
+                        pill_response
                         });
                         // `pill_hit` covers the pill's padding and the
                         // close slot; `pill_response` the label region.
@@ -3159,8 +3149,13 @@ fn tab_strip(
                         if pill_hit.clicked() && !tab_dragging {
                             bridge.focus_tab(machine, &tab_id);
                         }
-                        if pill_hit.secondary_clicked() {
-                            cx.tab_menu = Some((pill_hit.rect(), tab_id.clone()));
+                        if let Some(place) = tab_menu_place(ui, &pill_hit) {
+                            cx.tab_menu = Some(TabMenu {
+                                machine: machine.to_owned(),
+                                tab: tab_id.clone(),
+                                place,
+                                trigger: pill_response,
+                            });
                         }
                         if pill_hit.double_clicked() {
                             *bridge.tab_rename_draft.borrow_mut() = label.clone();
@@ -5855,6 +5850,104 @@ mod tests {
         });
         context.frame(&mut target, &mut app);
         assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+    }
+
+    #[test]
+    fn capture_binds_the_tab_menu_variants_through_pointer_and_keyboard() {
+        use cpui::accesskit::{Action, ActionRequest, Role, TreeId};
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "active_tab_id": "t1" }],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1", "label": "First fixture tab" },
+                { "workspace_id": "w1", "tab_id": "t2", "label": "Second fixture tab" }
+            ],
+            "panes": [{ "pane_id": "p1", "tab_id": "t1", "focused": true }]
+        })).unwrap();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let mut router = Router::new_default();
+        router.navigate(&Router::workspace_hash("local", "w1"));
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+        context.frame(&mut target, &mut app);
+
+        let (tab, node) = context.accessibility().nodes.into_iter().find(|(_, node)| {
+            node.role() == Role::Button && node.label() == Some("First fixture tab")
+        }).expect("tab button");
+        let rect = node.bounds().unwrap();
+        let pointer = (rect.x0 as f32 + 4.0, rect.y0 as f32 + 4.0);
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+
+        let menu = context.accessibility().nodes.into_iter()
+            .find(|(_, node)| node.role() == Role::Menu).expect("tab menu").1;
+        let bounds = menu.bounds().unwrap();
+        assert_eq!((bounds.x0 as f32, bounds.y0 as f32), pointer);
+        assert_eq!(bounds.x1 - bounds.x0, 216.0);
+        let recorded = |app: &FixtureApp| {
+            let overlays = &app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays;
+            overlays.iter().find(|overlay| overlay.kind == CaptureOverlayKind::TabMenu).cloned()
+        };
+        let initial = recorded(&app).expect("recorded tab menu");
+        assert_eq!(initial.target_id.as_deref(), Some("t1"));
+        assert_eq!(
+            initial.tab_items.iter().map(|item| item.enabled).collect::<Vec<_>>(),
+            [false, true, false, true, true]
+        );
+
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut target, &mut app);
+        let focused = recorded(&app).unwrap();
+        assert_eq!(
+            focused.tab_items.iter().filter(|item| item.highlighted).map(|item| item.action).collect::<Vec<_>>(),
+            [TabMenuAction::Rename]
+        );
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        assert!(recorded(&app).is_none());
+        assert_eq!(context.accessibility().focus, tab);
+
+        assert!(context.accessibility_action(ActionRequest {
+            action: Action::Focus, target_tree: TreeId::ROOT, target_node: tab, data: None,
+        }));
+        context.inject_input(|input| input.keys.push(Key::ContextMenu));
+        context.frame(&mut target, &mut app);
+        assert_eq!(recorded(&app).unwrap().target_id.as_deref(), Some("t1"));
+        context.inject_input(|input| {
+            input.pointer = Some((900.0, 640.0));
+            input.pressed = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(recorded(&app).is_none());
+        assert!(context.accessibility_action(ActionRequest {
+            action: Action::Focus, target_tree: TreeId::ROOT, target_node: tab, data: None,
+        }));
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.shift = true;
+            input.keys.push(Key::F10);
+        });
+        context.frame(&mut target, &mut app);
+        assert_eq!(recorded(&app).unwrap().target_id.as_deref(), Some("t1"));
+        context.inject_input(|input| input.shift = false);
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        assert!(recorded(&app).is_none());
+        assert_eq!(app.bridge.rename.borrow().as_ref().map(|rename| rename.1.as_str()), Some("t1"));
     }
 
     /// `toast_position` — absent/malformed keys fall back to the

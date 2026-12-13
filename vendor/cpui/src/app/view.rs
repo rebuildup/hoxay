@@ -903,6 +903,7 @@ fn named_key(key: NamedKey) -> Option<Key> {
         NamedKey::Tab => Key::Tab,
         NamedKey::Space => Key::Space,
         NamedKey::Escape => Key::Escape,
+        NamedKey::ContextMenu => Key::ContextMenu,
         NamedKey::PageUp => Key::PageUp,
         NamedKey::PageDown => Key::PageDown,
         NamedKey::F1 => Key::F1,

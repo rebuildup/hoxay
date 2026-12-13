@@ -27,11 +27,19 @@ const OVERLAY_KINDS = [
   "pane-actions", "tab-menu", "add-panel-surface", "pane-menu", "rename", "pane-message",
   "pane-copy", "command-palette", "keyboard-help",
 ] as const;
+const TAB_MENU_ACTIONS = ["focus", "rename", "move-left", "move-right", "close"] as const;
+
+interface CaptureTabMenuItem {
+  action: (typeof TAB_MENU_ACTIONS)[number];
+  enabled: boolean;
+  highlighted: boolean;
+}
 
 interface CaptureOverlay {
   kind: (typeof OVERLAY_KINDS)[number];
   machineId: string | null;
   targetId: string | null;
+  tabItems?: CaptureTabMenuItem[];
 }
 
 export interface CaptureShell {
@@ -54,7 +62,13 @@ function isOptionalId(id: unknown): boolean {
 function isCaptureOverlay(value: unknown): value is CaptureOverlay {
   if (!value || typeof value !== "object") return false;
   const overlay = value as CaptureOverlay;
-  return OVERLAY_KINDS.includes(overlay.kind) && [overlay.machineId, overlay.targetId].every(isOptionalId);
+  if (!OVERLAY_KINDS.includes(overlay.kind) || ![overlay.machineId, overlay.targetId].every(isOptionalId)) return false;
+  if (overlay.kind !== "tab-menu") return overlay.tabItems === undefined;
+  return overlay.machineId !== null && overlay.targetId !== null &&
+    Array.isArray(overlay.tabItems) && overlay.tabItems.length === TAB_MENU_ACTIONS.length &&
+    overlay.tabItems.every((item, index) => item && item.action === TAB_MENU_ACTIONS[index] &&
+      typeof item.enabled === "boolean" && typeof item.highlighted === "boolean" &&
+      (item.enabled || !item.highlighted));
 }
 
 export function isCaptureShell(value: unknown): value is CaptureShell {

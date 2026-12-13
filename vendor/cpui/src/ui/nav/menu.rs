@@ -87,6 +87,64 @@ impl<'a> Ui<'a> {
         Element::new(self, MenuItem { row })
     }
 
+    /// A menu item with application-defined appearance and content. The style
+    /// and content receive the same highlight state for hover and keyboard focus.
+    pub fn menu_item_content(
+        &mut self,
+        label: &str,
+        enabled: bool,
+        style: impl FnOnce(bool) -> Style,
+        content: impl FnOnce(&mut Ui<'a>, bool),
+    ) -> (Response, bool) {
+        let enabled = enabled && !self.disabled;
+        let id = self.next_id(Kind::Button);
+        let mut response = self.respond(id);
+        let focused = enabled && response.focused();
+        if focused {
+            self.ctx.claim_keys(KeySet::ACTIVATE);
+        }
+        response.clicked = enabled && (response.clicked || self.activated(focused));
+        let highlighted = enabled && (response.hovered() || focused);
+        let node = self.open(style(highlighted), Content::Box);
+        if enabled {
+            self.ctx.widgets.push((id, node));
+            self.ctx.menu_items.push((id, node));
+        }
+        self.nested(id, |ui| content(ui, highlighted));
+        self.ctx.tree.close();
+        let label = self.push_text(label);
+        let access = self.describe(id, node, accesskit::Role::MenuItem);
+        access.label = label;
+        access.disabled = !enabled;
+        self.chosen |= response.clicked;
+        (response, highlighted)
+    }
+
+    /// Draws an open application-owned context menu. Returns `None` after
+    /// Escape or a press outside, or the content result and activation flag.
+    pub fn context_menu_content<R>(
+        &mut self,
+        place: Place,
+        style: Style,
+        trigger: &Response,
+        content: impl FnOnce(&mut Ui<'a>) -> R,
+    ) -> Option<(R, bool)> {
+        let panel = self.peek_id(Kind::Overlay);
+        self.ctx.claim_keys(KeySet::of(&[crate::Key::Up, crate::Key::Down]));
+        if self.dismissed(panel, cpui_render::Rect::default()) {
+            if !self.ctx.input.pressed {
+                self.focus(trigger);
+            }
+            self.request_repaint();
+            return None;
+        }
+        let result = self.menu_panel(place, |_| style, accesskit::Role::Menu, content);
+        if result.1 {
+            self.focus(trigger);
+        }
+        Some(result)
+    }
+
     /// A line between groups of menu items.
     ///
     /// # Examples

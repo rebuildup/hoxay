@@ -313,6 +313,27 @@ describe("verifyExportCapture", () => {
     }
   });
 
+  test("requires the reviewed tab menu's disabled and highlighted variants", () => {
+    const i = boundInput();
+    const tabItems = [
+      { action: "focus", enabled: false, highlighted: false },
+      { action: "rename", enabled: true, highlighted: true },
+      { action: "move-left", enabled: false, highlighted: false },
+      { action: "move-right", enabled: true, highlighted: false },
+      { action: "close", enabled: true, highlighted: false },
+    ] as const;
+    const menu = { kind: "tab-menu" as const, machineId: "local", targetId: "t1", tabItems: [...tabItems] };
+    i.expected.shell = { ...SHELL, overlays: [menu] };
+    const observe = (changed: CaptureShell["overlays"][number]) => verifyExportCapture(
+      i, reference, capture, candidateSha, { ...observed, shell: { ...SHELL, overlays: [changed] } },
+    ).verdict;
+    expect(observe(menu)).toBe("accept");
+    expect(observe({ ...menu, tabItems: undefined })).toBe("invalid-missing-evidence");
+    expect(observe({ ...menu, tabItems: [{ ...tabItems[0], enabled: true }, ...tabItems.slice(1)] })).toBe("invalid-state");
+    expect(observe({ ...menu, tabItems: [tabItems[0], { ...tabItems[1], highlighted: false }, ...tabItems.slice(2)] })).toBe("invalid-state");
+    expect(observe({ ...menu, tabItems: [{ ...tabItems[0], highlighted: true }, ...tabItems.slice(1)] })).toBe("invalid-missing-evidence");
+  });
+
   test("blocks a review recorded on an axis outside the scenario", () => {
     const i = boundInput();
     i.evidence.at(-1)!.independentReview = false;

@@ -1187,7 +1187,7 @@ fn folder_header(
                     let tooltip = cpui::Style::row()
                         .padding(cpui::Edges::xy(8.0, 4.0))
                         .bg(t.dropdown_glass)
-                        .border(1.0, t.tooltip_border)
+                        .border(1.0, t.overlay_border)
                         .rounded(6.0);
                     tooltip_shown = ui.tooltip_content(&plus, tooltip, |ui| {
                         ui.text(plus_label).text_size(12.0).text_color(t.foreground);

@@ -240,8 +240,10 @@ evidence.
    menus, dialogs, agent hover cards, command palette and the device-add
    tooltip in composition order, with the targeted machine or item where
    available. The device-add tooltip is recorded when the engine builds
-   it after hover. Item hover/focus and surface-specific state still
-   require observation through the applicable review.
+   it after hover. For the tab context menu `d8olD`, the recorded action
+   order, enabled state and rendered highlight bind the reviewed
+   `NVin4` variants. Other menus' item states and surface-specific state
+   still require observation through the applicable review.
 3. **Evaluation axes, kept separate**:
    - *Visual/structural*: independent review of structure, dimensions,
      tokens, icons and local imagery against the Pen frame — mismatch

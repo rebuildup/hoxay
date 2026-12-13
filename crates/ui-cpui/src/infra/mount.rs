@@ -31,6 +31,14 @@ pub struct TabDragState {
     pub drop: Option<usize>,
 }
 
+#[derive(Clone)]
+pub(crate) struct TabMenu {
+    pub machine: String,
+    pub tab: String,
+    pub place: cpui::Place,
+    pub trigger: cpui::Response,
+}
+
 /// Per-run mount state shared through the recursive render.
 pub struct MountCx {
     pub tokens: Tokens,
@@ -153,7 +161,7 @@ pub struct MountCx {
     /// Tab context-menu anchor + `tab_id` while open — the `TabStrip`
     /// `ContextMenu` port (issue #152 parity, #1015). Set by a pill's
     /// secondary click; cleared on item activation or outside press.
-    pub tab_menu: Option<(cpui::Rect, String)>,
+    pub(crate) tab_menu: Option<TabMenu>,
     /// `tab_id` of the pill under the pointer last frame — drives the
     /// canonical hover-reveal × close on inactive tabs (issue #1015).
     /// Plain field (not `Rc`): `tab_strip` holds `&mut MountCx`.

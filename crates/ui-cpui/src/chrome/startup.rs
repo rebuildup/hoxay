@@ -202,6 +202,25 @@ pub(crate) struct CaptureOverlay {
     pub kind: CaptureOverlayKind,
     pub machine_id: Option<String>,
     pub target_id: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tab_items: Vec<CaptureTabMenuItem>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum TabMenuAction {
+    Focus,
+    Rename,
+    MoveLeft,
+    MoveRight,
+    Close,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub(crate) struct CaptureTabMenuItem {
+    pub action: TabMenuAction,
+    pub enabled: bool,
+    pub highlighted: bool,
 }
 
 impl CaptureShell {
@@ -215,6 +234,16 @@ impl CaptureShell {
             kind,
             machine_id: machine_id.filter(|id| !id.is_empty()).map(str::to_owned),
             target_id: target_id.filter(|id| !id.is_empty()).map(str::to_owned),
+            tab_items: Vec::new(),
+        });
+    }
+
+    pub(crate) fn tab_menu(&mut self, machine: &str, tab: &str, items: Vec<CaptureTabMenuItem>) {
+        self.overlays.push(CaptureOverlay {
+            kind: CaptureOverlayKind::TabMenu,
+            machine_id: Some(machine.to_owned()),
+            target_id: Some(tab.to_owned()),
+            tab_items: items,
         });
     }
 }
