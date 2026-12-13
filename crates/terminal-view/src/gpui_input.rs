@@ -69,6 +69,45 @@ pub fn code_for_key(key: &str) -> String {
     key.to_string()
 }
 
+/// GPUI key name → DOM `event.key` for named keys. `dom_key`'s contract
+/// is DOM-shaped data and the canonical registry's trigger keys and
+/// `keyArgs` are DOM names (`"ArrowLeft"`, `"PageUp"`, `"F6"`) — GPUI's
+/// lowercase spellings (`"left"`, `"pageup"`, `"f6"`) must not leak
+/// into `KeyInput.key` or keyArgs lookups miss every direction.
+fn dom_key_name(key: &str) -> String {
+    match key {
+        "enter" => return "Enter".into(),
+        "escape" => return "Escape".into(),
+        "backspace" => return "Backspace".into(),
+        "tab" => return "Tab".into(),
+        "delete" => return "Delete".into(),
+        "insert" => return "Insert".into(),
+        "home" => return "Home".into(),
+        "end" => return "End".into(),
+        "pageup" => return "PageUp".into(),
+        "pagedown" => return "PageDown".into(),
+        "up" => return "ArrowUp".into(),
+        "down" => return "ArrowDown".into(),
+        "left" => return "ArrowLeft".into(),
+        "right" => return "ArrowRight".into(),
+        "space" => return " ".into(),
+        "shift" => return "Shift".into(),
+        "control" => return "Control".into(),
+        "alt" => return "Alt".into(),
+        "platform" => return "Meta".into(),
+        _ => {}
+    }
+    let lower = key.to_ascii_lowercase();
+    if lower == key && lower.len() >= 2 && lower.starts_with('f') {
+        if let Ok(n) = lower[1..].parse::<u32>() {
+            if (1..=24).contains(&n) {
+                return format!("F{n}");
+            }
+        }
+    }
+    key.to_string()
+}
+
 /// The DOM `event.key` a keystroke carries. GPUI's `key_char` is the
 /// text the key would *insert* — for named keys that is a control
 /// character (`"\n"` for enter, `"\t"` for tab on macOS), which must not
@@ -82,7 +121,7 @@ fn dom_key(keystroke: &Keystroke) -> String {
     let named = keystroke.key.chars().count() != 1;
     match &keystroke.key_char {
         Some(c) if !(named && c.chars().all(|ch| ch.is_control())) => c.clone(),
-        _ => keystroke.key.clone(),
+        _ => dom_key_name(&keystroke.key),
     }
 }
 
@@ -212,7 +251,7 @@ mod tests {
         let k = ks("a", Some("A"));
         assert_eq!(key_input(&k, false, false).key, "A");
         let k = ks("enter", None);
-        assert_eq!(key_input(&k, false, false).key, "enter");
+        assert_eq!(key_input(&k, false, false).key, "Enter");
     }
 
     #[test]
@@ -223,11 +262,11 @@ mod tests {
         // pane as a raw LF via insertText instead of the encoder's CR.
         let k = ks("enter", Some("\n"));
         let input = key_input(&k, false, false);
-        assert_eq!(input.key, "enter");
+        assert_eq!(input.key, "Enter");
         assert_eq!(input.code, "Enter");
         let k = ks("tab", Some("\t"));
         let input = key_input(&k, false, false);
-        assert_eq!(input.key, "tab");
+        assert_eq!(input.key, "Tab");
         assert_eq!(input.code, "Tab");
         // space's key_char " " is printable — DOM event.key is " " too,
         // so the bypass/text path must be preserved.

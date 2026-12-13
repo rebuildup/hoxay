@@ -392,6 +392,13 @@ pub struct SurfaceParams {
     /// the ctrl/shift table (issue #1255); wasm legs must pass the
     /// *host* platform, not the wasm target
     pub is_mac: bool,
+    /// Dispatch leg for the effective keybind registry (`"electron"`,
+    /// `"herdr-ui"`, `"ui-cpui"`) — terminal chords resolve through
+    /// `keybinds` like every other context (issue #1360).
+    pub keybinds_leg: &'static str,
+    /// The effective registry (defaults ⊕ user overrides) this core
+    /// dispatches terminal chords against.
+    pub keybinds: keybinds::RegistryFile,
 }
 
 // ---- constants ------------------------------------------------------------------
@@ -637,6 +644,8 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     /// host OS is macOS — the Ghostty chord table's `super` variant
     /// (issue #1255)
     is_mac: bool,
+    keybinds_leg: &'static str,
+    keybinds: keybinds::RegistryFile,
 
     metrics: Option<SurfaceMetrics>,
     scroll_offset: i64,
@@ -693,6 +702,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
             has_on_mouse,
             has_on_wheel,
             is_mac,
+            keybinds_leg,
+            keybinds,
         } = params;
         let mut core = Self {
             provider,
@@ -704,6 +715,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
             has_on_mouse,
             has_on_wheel,
             is_mac,
+            keybinds_leg,
+            keybinds,
             metrics: None,
             scroll_offset: 0,
             selection: None,
@@ -2187,78 +2200,59 @@ impl<P: SessionProvider> SurfaceCore<P> {
         }
     }
 
-    /// Ghostty's default keybind table, scroll/selection subset
-    /// (issue #1255) — `super` chords on macOS, the ctrl/shift table
-    /// elsewhere, matching `Config.zig`'s per-platform defaults.
-    /// Selection-gated ops ([`SurfaceChord::ScrollToSelection`],
-    /// [`SurfaceChord::AdjustSelection`]) mirror Ghostty's `performable`
-    /// bindings: they only consume the key when they can run, otherwise
-    /// the keystroke encodes to the pane exactly like Ghostty's
-    /// `return false` fall-through.
-    fn surface_chord(&self, input: &KeyInput) -> Option<SurfaceChord> {
-        let meta = input.meta_key;
-        let ctrl = input.ctrl_key;
-        let alt = input.alt_key;
-        let shift = input.shift_key;
-        let code = input.code.as_str();
-        // exact-modifier helpers: a chord fires only when no extra
-        // modifier is held, like Ghostty's trigger matching
-        let only = |m: bool, c: bool, a: bool, s: bool| {
-            meta == m && ctrl == c && alt == a && shift == s
+    /// Resolve a registry match (`context: "terminal"`, issue #1360)
+    /// to the internal chord the effects below execute. The effective
+    /// registry — defaults ⊕ `<config>/keybinds.json` — is the single
+    /// binding source; the old hardcoded `surface_chord` table is
+    /// gone. Selection-gated ops ([`SurfaceChord::ScrollToSelection`],
+    /// [`SurfaceChord::AdjustSelection`]) mirror Ghostty's
+    /// `performable` bindings: they only consume the key when they can
+    /// run, otherwise the keystroke encodes to the pane exactly like
+    /// Ghostty's `return false` fall-through.
+    fn chord_for_match(
+        &self,
+        action_id: &str,
+        arg: Option<&str>,
+    ) -> Option<SurfaceChord> {
+        let direction = |d: &str| match d {
+            "left" => Some(SelectionAdjust::Left),
+            "right" => Some(SelectionAdjust::Right),
+            "up" => Some(SelectionAdjust::Up),
+            "down" => Some(SelectionAdjust::Down),
+            "page_up" => Some(SelectionAdjust::PageUp),
+            "page_down" => Some(SelectionAdjust::PageDown),
+            "home" => Some(SelectionAdjust::Home),
+            "end" => Some(SelectionAdjust::End),
+            _ => None,
         };
-        if self.is_mac {
-            // `super` = Cmd: page/home/end scroll, `j` scrolls to the
-            // selection, `a` selects all — all without shift (⌘⇧J is
-            // `write_screen_file`, unimplemented)
-            if only(true, false, false, false) {
-                match code {
-                    "PageUp" => return Some(SurfaceChord::ScrollPage { up: true }),
-                    "PageDown" => return Some(SurfaceChord::ScrollPage { up: false }),
-                    "Home" => return Some(SurfaceChord::ScrollViewportTop),
-                    "End" => return Some(SurfaceChord::ScrollViewportBottom),
-                    "KeyJ" => return Some(SurfaceChord::ScrollToSelection),
-                    "KeyA" => return Some(SurfaceChord::SelectAll),
-                    _ => {}
-                }
-            }
-            // shift+arrows/page/home/end adjust the selection — shared
-            // with the non-mac table below
-        } else {
-            // non-mac Ghostty defaults: Shift+Page/Home/End scroll the
-            // viewport (they overwrite the earlier adjust_selection
-            // bindings for the same triggers), Ctrl+Shift+A selects all
-            if only(false, false, false, true) {
-                match code {
-                    "PageUp" => return Some(SurfaceChord::ScrollPage { up: true }),
-                    "PageDown" => return Some(SurfaceChord::ScrollPage { up: false }),
-                    "Home" => return Some(SurfaceChord::ScrollViewportTop),
-                    "End" => return Some(SurfaceChord::ScrollViewportBottom),
-                    _ => {}
-                }
-            }
-            if only(false, true, false, true) && code == "KeyA" {
-                return Some(SurfaceChord::SelectAll);
-            }
+        match action_id {
+            "terminal.scroll_page_up" => Some(SurfaceChord::ScrollPage { up: true }),
+            "terminal.scroll_page_down" => Some(SurfaceChord::ScrollPage { up: false }),
+            "terminal.scroll_to_top" => Some(SurfaceChord::ScrollViewportTop),
+            "terminal.scroll_to_bottom" => Some(SurfaceChord::ScrollViewportBottom),
+            "terminal.scroll_to_selection" => Some(SurfaceChord::ScrollToSelection),
+            "terminal.select_all" => Some(SurfaceChord::SelectAll),
+            "terminal.adjust_selection" => direction(arg?).map(SurfaceChord::AdjustSelection),
+            _ => None,
         }
-        // `adjust_selection` — shift + navigation key, no other modifier,
-        // both platforms (arrows only off-mac: page/home/end triggers are
-        // shadowed by the scroll bindings there, like Ghostty's `put`
-        // overwrite order)
-        if only(false, false, false, true) {
-            let dir = match (code, self.is_mac) {
-                ("ArrowLeft", _) => SelectionAdjust::Left,
-                ("ArrowRight", _) => SelectionAdjust::Right,
-                ("ArrowUp", _) => SelectionAdjust::Up,
-                ("ArrowDown", _) => SelectionAdjust::Down,
-                ("PageUp", true) => SelectionAdjust::PageUp,
-                ("PageDown", true) => SelectionAdjust::PageDown,
-                ("Home", true) => SelectionAdjust::Home,
-                ("End", true) => SelectionAdjust::End,
-                _ => return None,
-            };
-            return Some(SurfaceChord::AdjustSelection(dir));
-        }
-        None
+    }
+
+    /// The effective-registry match for one key press — `context:
+    /// "terminal"` on this core's leg and host platform.
+    fn terminal_match(&self, input: &KeyInput) -> Option<keybinds::KeybindMatch> {
+        keybinds::match_keybind_os(
+            &self.keybinds,
+            &input.key,
+            keybinds::KeyMods {
+                meta: input.meta_key,
+                ctrl: input.ctrl_key,
+                alt: input.alt_key,
+                shift: input.shift_key,
+            },
+            "terminal",
+            self.keybinds_leg,
+            if self.is_mac { "macos" } else { "other" },
+        )
     }
 
     pub fn key_down(&mut self, input: &KeyInput) -> CoreResult {
@@ -2266,51 +2260,61 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if self.composition.active() {
             return void_result(effects);
         }
-        // Ghostty default scroll/selection chords (issue #1255) — checked
-        // before the meta early-return: `super` chords are pane
-        // operations, not platform shortcuts. Scroll ops respect
-        // `read_only` like the wheel path; selection ops are view state
-        // like pointer selection, which is not gated.
-        if let Some(chord) = self.surface_chord(input) {
-            let scroll_op = matches!(
-                chord,
-                SurfaceChord::ScrollPage { .. }
-                    | SurfaceChord::ScrollViewportTop
-                    | SurfaceChord::ScrollViewportBottom
-                    | SurfaceChord::ScrollToSelection
-            );
-            if !(scroll_op && self.read_only) {
-                let mut consumed = true;
-                match chord {
-                    SurfaceChord::ScrollPage { up } => {
-                        effects.extend(self.scroll_page(up).effects);
+        // Terminal scroll/selection/send chords resolve through the
+        // canonical effective registry (`context: "terminal"`, issue
+        // #1360) — checked before the meta early-return: `super`
+        // chords are pane operations, not platform shortcuts. Scroll
+        // ops respect `read_only` like the wheel path; selection ops
+        // are view state like pointer selection, which is not gated.
+        // `send_text` bindings deliver their payload through the same
+        // `emit` path as encoded keys — exactly once.
+        if let Some(m) = self.terminal_match(input) {
+            if let Some(text) = m.send_text {
+                self.emit(text.as_bytes(), &mut effects);
+                effects.push(SurfaceEffect::PreventDefault);
+                return void_result(effects);
+            }
+            if let Some(chord) = self.chord_for_match(&m.action_id, m.arg.as_deref()) {
+                let scroll_op = matches!(
+                    chord,
+                    SurfaceChord::ScrollPage { .. }
+                        | SurfaceChord::ScrollViewportTop
+                        | SurfaceChord::ScrollViewportBottom
+                        | SurfaceChord::ScrollToSelection
+                );
+                if !(scroll_op && self.read_only) {
+                    let mut consumed = true;
+                    match chord {
+                        SurfaceChord::ScrollPage { up } => {
+                            effects.extend(self.scroll_page(up).effects);
+                        }
+                        SurfaceChord::ScrollViewportTop => {
+                            effects.extend(self.scroll_viewport_top().effects);
+                        }
+                        SurfaceChord::ScrollViewportBottom => {
+                            effects.extend(self.scroll_viewport_bottom().effects);
+                        }
+                        SurfaceChord::SelectAll => {
+                            effects.extend(self.select_all().effects);
+                        }
+                        SurfaceChord::ScrollToSelection => {
+                            let r = self.scroll_to_selection();
+                            consumed = r.value == Value::Bool(true);
+                            effects.extend(r.effects);
+                        }
+                        SurfaceChord::AdjustSelection(dir) => {
+                            let r = self.adjust_selection(dir);
+                            consumed = r.value == Value::Bool(true);
+                            effects.extend(r.effects);
+                        }
                     }
-                    SurfaceChord::ScrollViewportTop => {
-                        effects.extend(self.scroll_viewport_top().effects);
+                    if consumed {
+                        effects.push(SurfaceEffect::PreventDefault);
+                        return void_result(effects);
                     }
-                    SurfaceChord::ScrollViewportBottom => {
-                        effects.extend(self.scroll_viewport_bottom().effects);
-                    }
-                    SurfaceChord::SelectAll => {
-                        effects.extend(self.select_all().effects);
-                    }
-                    SurfaceChord::ScrollToSelection => {
-                        let r = self.scroll_to_selection();
-                        consumed = r.value == Value::Bool(true);
-                        effects.extend(r.effects);
-                    }
-                    SurfaceChord::AdjustSelection(dir) => {
-                        let r = self.adjust_selection(dir);
-                        consumed = r.value == Value::Bool(true);
-                        effects.extend(r.effects);
-                    }
+                    // gated chord could not run — Ghostty `performable`
+                    // fall-through: encode the key to the pane normally
                 }
-                if consumed {
-                    effects.push(SurfaceEffect::PreventDefault);
-                    return void_result(effects);
-                }
-                // gated chord could not run — Ghostty `performable`
-                // fall-through: encode the key to the pane normally
             }
         }
         // the platform's own shortcuts are not the pane's
@@ -3242,6 +3246,12 @@ pub fn run_bootstrap(
         has_on_mouse: opt_bool(input, "has_on_mouse").unwrap_or(false),
         has_on_wheel: opt_bool(input, "has_on_wheel").unwrap_or(false),
         is_mac: opt_bool(input, "is_mac").unwrap_or(false),
+        keybinds_leg: match opt_string(input, "keybinds_leg").as_deref() {
+            Some("herdr-ui") => "herdr-ui",
+            Some("ui-cpui") => "ui-cpui",
+            _ => "electron",
+        },
+        keybinds: keybinds::effective().clone(),
     };
     let core = SurfaceCore::<GhosttySession>::with_session(options, params)?;
     state.core = Some(core);

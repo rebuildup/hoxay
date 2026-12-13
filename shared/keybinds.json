@@ -1,11 +1,12 @@
 {
   "version": 1,
-  "comment": "Canonical effective app-keybinding registry (#1287/#1278/#1279). Single source for dispatch predicates, help-overlay rows and palette hints on every leg (Electron src/, herdr-ui GPUI, ui-cpui). Terminal-encoder chords live in the surface core (surfaceChord), not here. `legs` records where dispatch actually exists today — an action must never be advertised on a leg that cannot reach it. Modifier semantics: absent key = unconstrained; `mod` = platform-resolved (meta on macOS, ctrl elsewhere); `ctrlOrMeta` = ctrl OR meta (the palette exception); `os` gates a trigger to macos|other. `keyArgs` maps a trigger key to the handler argument (e.g. arrow -> direction). `status` reserves unbound/disabled/conflicting for #1279 user bindings.",
+  "comment": "Canonical effective keybinding registry (#1287/#1278/#1279/#1360). Single source for dispatch predicates, help-overlay rows and palette hints on every leg (Electron src/, herdr-ui GPUI, ui-cpui) — including the terminal surface's scroll/selection/send-text chords (`context: \"terminal\"`, resolved inside the surface core). `legs` records where dispatch actually exists today — an action must never be advertised on a leg that cannot reach it. Modifier semantics: absent key = unconstrained; `mod` = platform-resolved (meta on macOS, ctrl elsewhere); `ctrlOrMeta` = ctrl OR meta (the palette exception); `os` gates a trigger to macos|other. `keyArgs` maps a trigger key to the handler argument (e.g. arrow -> direction). `status` reserves unbound/disabled/conflicting for #1279 user bindings. Action order is dispatch precedence within a context — `terminal.adjust_selection` must stay last so the scroll chords shadow its page/home/end keys off-macOS (Ghostty `put` overwrite order).",
   "groups": [
     { "id": "general", "label": "General" },
     { "id": "navigation", "label": "Navigation" },
     { "id": "panes", "label": "Panes" },
     { "id": "tabs", "label": "Tabs" },
+    { "id": "terminal", "label": "Terminal" },
     { "id": "settings", "label": "Settings" }
   ],
   "actions": [
@@ -349,6 +350,149 @@
           "hint": { "mac": "/", "other": "/" }
         }
       ]
+    },
+    {
+      "id": "terminal.scroll_page_up",
+      "label": "Scroll terminal page up",
+      "group": "terminal",
+      "keywords": "terminal scroll page up history",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "PageUp", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } },
+            { "key": "PageUp", "os": "other", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⌘PageUp", "other": "Shift+PageUp" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.scroll_page_down",
+      "label": "Scroll terminal page down",
+      "group": "terminal",
+      "keywords": "terminal scroll page down",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "PageDown", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } },
+            { "key": "PageDown", "os": "other", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⌘PageDown", "other": "Shift+PageDown" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.scroll_to_top",
+      "label": "Scroll terminal to top",
+      "group": "terminal",
+      "keywords": "terminal scroll top oldest history",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "Home", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } },
+            { "key": "Home", "os": "other", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⌘Home", "other": "Shift+Home" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.scroll_to_bottom",
+      "label": "Scroll terminal to bottom",
+      "group": "terminal",
+      "keywords": "terminal scroll bottom live prompt",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "End", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } },
+            { "key": "End", "os": "other", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⌘End", "other": "Shift+End" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.scroll_to_selection",
+      "label": "Scroll terminal to selection",
+      "group": "terminal",
+      "keywords": "terminal scroll selection",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "j", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘J", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.select_all",
+      "label": "Select all terminal text",
+      "group": "terminal",
+      "keywords": "terminal select all copy",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "a", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } },
+            { "key": "a", "os": "other", "mods": { "meta": false, "ctrl": true, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⌘A", "other": "Ctrl+Shift+A" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.adjust_selection",
+      "label": "Adjust terminal selection",
+      "group": "terminal",
+      "keywords": "terminal selection extend arrow shift",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "keyArgs": {
+            "ArrowLeft": "left",
+            "ArrowRight": "right",
+            "ArrowUp": "up",
+            "ArrowDown": "down",
+            "PageUp": "page_up",
+            "PageDown": "page_down",
+            "Home": "home",
+            "End": "end"
+          },
+          "triggers": [
+            { "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⇧← ⇧→ ⇧↑ ⇧↓ ⇧PageUp ⇧PageDown ⇧Home ⇧End", "other": "Shift+← Shift+→ Shift+↑ Shift+↓" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.send_text",
+      "label": "Send text to terminal",
+      "group": "terminal",
+      "keywords": "terminal send text bytes escape",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": []
     }
   ]
 }
