@@ -15,11 +15,16 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { fixtureSnapshotSha256, observeCapture } from "./capture-observation";
+import { fixtureSnapshotSha256, observeCapture, type CaptureShell } from "./capture-observation";
 import { loadVerifiedReference } from "./pen-manifest";
 import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
 
 const PEN = { commit: "c".repeat(40), blob: "b".repeat(40) };
+const SHELL: CaptureShell = {
+  machine: "local", canvas: "live", workspaceId: "w1", tabId: "t1",
+  focusedPaneId: "p1", visiblePaneIds: ["p1", "p2"], zoomed: false,
+  sidebarOpen: true, rightPanel: "closed",
+};
 
 function input(overrides: Partial<VerdictInput> = {}): VerdictInput {
   return {
@@ -46,6 +51,7 @@ function input(overrides: Partial<VerdictInput> = {}): VerdictInput {
       fixture: "ht3cpui",
       fixtureSha256: "7".repeat(64),
       state: "workspace-view",
+      shell: { ...SHELL },
       penCommit: PEN.commit,
       penBlob: PEN.blob,
       frameNodeId: "rQn7x",
@@ -196,6 +202,7 @@ describe("verifyExportCapture", () => {
     captureSha256: createHash("sha256").update(capture).digest("hex"),
     fixture: { session: "ht3cpui", sha256: "7".repeat(64) },
     theme: "dark" as const,
+    shell: SHELL,
   };
 
   function boundInput(): VerdictInput {
@@ -265,6 +272,23 @@ describe("verifyExportCapture", () => {
     expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: "light" }).verdict).toBe("invalid-state");
   });
 
+  test("the same fixture and scenario label cannot hide a different rendered shell state", () => {
+    const i = boundInput();
+    expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: null }).verdict).toBe("invalid-missing-evidence");
+    for (const shell of [
+      { ...SHELL, workspaceId: "w2" },
+      { ...SHELL, tabId: "t2" },
+      { ...SHELL, visiblePaneIds: ["p1"], zoomed: true },
+      { ...SHELL, focusedPaneId: "p2" },
+      { ...SHELL, sidebarOpen: false },
+      { ...SHELL, rightPanel: "docked" as const },
+    ]) {
+      expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell }).verdict).toBe("invalid-state");
+    }
+    delete i.expected.shell;
+    expect(verifyExportCapture(i, reference, capture, candidateSha, observed).verdict).toBe("invalid-spec");
+  });
+
   test("blocks a review recorded on an axis outside the scenario", () => {
     const i = boundInput();
     i.evidence.at(-1)!.independentReview = false;
@@ -329,12 +353,12 @@ test("capture retains the reviewed fixture only when both snapshots agree", () =
   expect(() => fixtureSnapshotSha256('{"id":"cli:api:snapshot","error":{"message":"disconnected"}}')).toThrow("expected a successful herdr session snapshot");
 });
 
-test("capture binds stable theme events to the launched build, PID and capture run", () => {
+test("capture binds stable frame events to the launched build, PID and capture run", () => {
   const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000b4000000708", "hex");
   const sample = { width: 1440, height: 900, onscreen: true };
   const commit = "a".repeat(40);
   const captureId = "c".repeat(32);
-  const event = { stage: "app.capture_theme", captureId, pid: 17, commit, theme: "dark" };
+  const event = { stage: "app.capture_frame", captureId, pid: 17, commit, theme: "dark", shell: SHELL };
   const log = JSON.stringify(event);
   const previousRun = JSON.stringify({ ...event, captureId: "f".repeat(32), theme: "light" });
   const read = (after: string) => observeCapture(
@@ -342,8 +366,12 @@ test("capture binds stable theme events to the launched build, PID and capture r
     { captureId, pid: 17, before: log, after },
   );
   expect(read(`${previousRun}\n${log}`).theme).toBe("dark");
+  expect(read(log).shell).toEqual(SHELL);
   expect(read(previousRun).theme).toBeNull();
   expect(read(JSON.stringify({ ...event, pid: 18 })).theme).toBeNull();
   expect(read(JSON.stringify({ ...event, commit: "b".repeat(40) })).theme).toBeNull();
   expect(read(`${log}\n${JSON.stringify({ ...event, theme: "light" })}\n${log}`).theme).toBeNull();
+  const otherTab = JSON.stringify({ ...event, shell: { ...SHELL, tabId: "t2" } });
+  expect(read(`${log}\n${otherTab}\n${log}`).shell).toBeNull();
+  expect(read(JSON.stringify({ ...event, shell: { ...SHELL, focusedPaneId: "hidden" } })).shell).toBeNull();
 });

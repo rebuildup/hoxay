@@ -82,7 +82,6 @@ pub struct ProductApp {
     /// chord guard.
     focus_in_popup: bool,
     first_frame: bool,
-    capture_theme: Option<crate::startup::CaptureTheme>,
     /// Stop flag for the UI-tick waker thread; `Some` once the first
     /// `ui()` pass captured the waker.
     ticker: Option<Arc<AtomicBool>>,
@@ -127,7 +126,6 @@ impl ProductApp {
             focus_target: crate::shortcuts::FocusTarget::Other,
             focus_in_popup: false,
             first_frame: false,
-            capture_theme: crate::startup::CaptureTheme::from_env(),
             ticker: None,
             last_heartbeat: Instant::now(),
             scrim_color: cpui::Color::hex(0x000000).alpha(0.60),
@@ -572,9 +570,6 @@ impl App for ProductApp {
 
         self.terminals.apply_window_appearance(ui, self.shell.appearance_mode());
         let theme = ui.theme();
-        if let Some(observation) = &mut self.capture_theme {
-            observation.observe(theme.is_dark());
-        }
         self.scrim_color = theme.background.alpha(0.60);
         let mut bridge = self.bridge.as_mut();
 

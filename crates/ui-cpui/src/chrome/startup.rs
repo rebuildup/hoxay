@@ -159,13 +159,38 @@ pub fn log_record(record: &str) {
     append_log(record);
 }
 
-/// Opt-in theme evidence for the visual capture of this process.
-pub(crate) struct CaptureTheme {
-    id: String,
-    last_dark: Option<bool>,
+/// The workspace and pane selection used by one shell render pass.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CaptureShell {
+    pub machine: String,
+    pub canvas: &'static str,
+    pub workspace_id: Option<String>,
+    pub tab_id: Option<String>,
+    pub focused_pane_id: Option<String>,
+    pub visible_pane_ids: Vec<String>,
+    pub zoomed: bool,
+    pub sidebar_open: bool,
+    pub right_panel: &'static str,
 }
 
-impl CaptureTheme {
+/// Opt-in frame evidence for the visual capture of this process.
+pub(crate) struct CaptureFrame {
+    id: String,
+    last: Option<(bool, CaptureShell)>,
+}
+
+impl CaptureFrame {
+    #[cfg(test)]
+    pub(crate) fn for_test() -> Self {
+        Self { id: "a".repeat(32), last: None }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn last_shell(&self) -> Option<&CaptureShell> {
+        self.last.as_ref().map(|(_, shell)| shell)
+    }
+
     pub(crate) fn from_env() -> Option<Self> {
         let id = std::env::var("HOXAY_CPUI_CAPTURE_ID").ok()?;
         if id.len() != 32 || !id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
@@ -173,26 +198,30 @@ impl CaptureTheme {
         }
         Some(Self {
             id,
-            last_dark: None,
+            last: None,
         })
     }
 
-    fn transition(&mut self, dark: bool) -> Option<serde_json::Value> {
-        if self.last_dark == Some(dark) {
+    fn transition(&mut self, dark: bool, shell: CaptureShell) -> Option<serde_json::Value> {
+        if self.last.as_ref().is_some_and(|(last_dark, last_shell)| {
+            *last_dark == dark && *last_shell == shell
+        }) {
             return None;
         }
-        self.last_dark = Some(dark);
-        Some(serde_json::json!({
-            "stage": "app.capture_theme",
+        let record = serde_json::json!({
+            "stage": "app.capture_frame",
             "captureId": self.id,
             "pid": std::process::id(),
             "commit": crate::identity::current()["commit"],
             "theme": if dark { "dark" } else { "light" },
-        }))
+            "shell": shell,
+        });
+        self.last = Some((dark, shell));
+        Some(record)
     }
 
-    pub(crate) fn observe(&mut self, dark: bool) {
-        if let Some(record) = self.transition(dark) {
+    pub(crate) fn observe(&mut self, dark: bool, shell: CaptureShell) {
+        if let Some(record) = self.transition(dark, shell) {
             log_record(&record.to_string());
         }
     }
@@ -213,15 +242,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn capture_theme_records_the_first_value_and_each_transition() {
-        let mut observation = CaptureTheme {
-            id: "a".repeat(32),
-            last_dark: None,
+    fn capture_frame_records_theme_and_shell_transitions() {
+        let mut observation = CaptureFrame::for_test();
+        let mut shell = CaptureShell {
+            machine: "local".into(),
+            canvas: "live",
+            workspace_id: Some("w1".into()),
+            tab_id: Some("t1".into()),
+            focused_pane_id: Some("p1".into()),
+            visible_pane_ids: vec!["p1".into()],
+            zoomed: false,
+            sidebar_open: true,
+            right_panel: "closed",
         };
-        assert_eq!(observation.transition(false).unwrap()["theme"], "light");
-        assert!(observation.transition(false).is_none());
-        assert_eq!(observation.transition(true).unwrap()["theme"], "dark");
-        assert_eq!(observation.transition(false).unwrap()["theme"], "light");
+        assert_eq!(observation.transition(false, shell.clone()).unwrap()["theme"], "light");
+        assert!(observation.transition(false, shell.clone()).is_none());
+        assert_eq!(observation.transition(true, shell.clone()).unwrap()["theme"], "dark");
+        shell.right_panel = "docked";
+        assert_eq!(observation.transition(true, shell).unwrap()["shell"]["rightPanel"], "docked");
     }
 
     #[test]

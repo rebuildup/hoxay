@@ -17,6 +17,34 @@ export interface CaptureObservation {
   captureSha256: string;
   fixture?: { session: string; sha256: string } | null;
   theme?: "dark" | "light" | null;
+  shell?: CaptureShell | null;
+}
+
+const CANVAS_STATES = ["live", "settings", "stale", "down", "disabled", "error", "connecting", "loading", "empty-workspace", "empty-pane"] as const;
+const RIGHT_PANEL_STATES = ["closed", "docked", "sheet"] as const;
+
+export interface CaptureShell {
+  machine: string;
+  canvas: (typeof CANVAS_STATES)[number];
+  workspaceId: string | null;
+  tabId: string | null;
+  focusedPaneId: string | null;
+  visiblePaneIds: string[];
+  zoomed: boolean;
+  sidebarOpen: boolean;
+  rightPanel: (typeof RIGHT_PANEL_STATES)[number];
+}
+
+export function isCaptureShell(value: unknown): value is CaptureShell {
+  if (!value || typeof value !== "object") return false;
+  const shell = value as CaptureShell;
+  return typeof shell.machine === "string" && shell.machine.length > 0 &&
+    CANVAS_STATES.includes(shell.canvas) && RIGHT_PANEL_STATES.includes(shell.rightPanel) &&
+    [shell.workspaceId, shell.tabId, shell.focusedPaneId].every((id) => id === null || (typeof id === "string" && id.length > 0)) &&
+    Array.isArray(shell.visiblePaneIds) && shell.visiblePaneIds.every((id) => typeof id === "string" && id.length > 0) &&
+    new Set(shell.visiblePaneIds).size === shell.visiblePaneIds.length &&
+    (shell.focusedPaneId === null || shell.visiblePaneIds.includes(shell.focusedPaneId)) &&
+    typeof shell.zoomed === "boolean" && typeof shell.sidebarOpen === "boolean";
 }
 
 interface FixtureSamples {
@@ -25,24 +53,24 @@ interface FixtureSamples {
   after: string;
 }
 
-interface ThemeSamples {
+interface FrameSamples {
   captureId: string;
   pid: number;
   before: string;
   after: string;
 }
 
-function observedTheme(samples: ThemeSamples, commit: string): CaptureObservation["theme"] {
+function observedFrame(samples: FrameSamples, commit: string) {
   const read = (log: string) => {
-    const events: ("dark" | "light")[] = [];
+    const events: { theme: "dark" | "light"; shell: CaptureShell }[] = [];
     for (const line of log.split("\n")) {
-      if (!line.includes(samples.captureId) || !line.includes("app.capture_theme")) continue;
+      if (!line.includes(samples.captureId) || !line.includes("app.capture_frame")) continue;
       try {
         const event = JSON.parse(line);
-        if (event.captureId !== samples.captureId || event.stage !== "app.capture_theme") continue;
+        if (event.captureId !== samples.captureId || event.stage !== "app.capture_frame") continue;
         if (event.pid !== samples.pid || event.commit !== commit ||
-            (event.theme !== "dark" && event.theme !== "light")) return null;
-        events.push(event.theme);
+            (event.theme !== "dark" && event.theme !== "light") || !isCaptureShell(event.shell)) return null;
+        events.push({ theme: event.theme, shell: event.shell });
       } catch {
         return null;
       }
@@ -51,13 +79,13 @@ function observedTheme(samples: ThemeSamples, commit: string): CaptureObservatio
   };
   const before = read(samples.before);
   const after = read(samples.after);
-  // Comparing the transition histories also catches dark → light → dark.
-  return before?.length && after && before.length === after.length && before.every((theme, index) => theme === after[index])
+  // The complete history detects a change even when the final state returns to its initial value.
+  return before?.length && after && canonicalJson(before) === canonicalJson(after)
     ? before.at(-1)
     : null;
 }
 
-function canonicalJson(value: unknown): string {
+export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
@@ -106,7 +134,7 @@ export function observeCapture(
   { before, after }: { before: WindowSample; after: WindowSample },
   png: Buffer,
   fixtureSamples?: FixtureSamples,
-  themeSamples?: ThemeSamples,
+  frameSamples?: FrameSamples,
 ): CaptureObservation {
   const signature = Buffer.from("89504e470d0a1a0a", "hex");
   if (png.length < 24 || !png.subarray(0, 8).equals(signature) || png.toString("ascii", 12, 16) !== "IHDR") {
@@ -120,6 +148,7 @@ export function observeCapture(
   const dpr = stable && Number.isFinite(scaleX) && scaleX > 0 && scaleX === scaleY ? scaleX : null;
   const fixtureBefore = fixtureSamples && fixtureSnapshotSha256(fixtureSamples.before);
   const fixtureAfter = fixtureSamples && fixtureSnapshotSha256(fixtureSamples.after);
+  const frame = frameSamples && observedFrame(frameSamples, identity.commit);
   return {
     tool: "scripts/capture22/cpui.sh",
     sha: identity.commit,
@@ -130,12 +159,13 @@ export function observeCapture(
     fixture: fixtureSamples && fixtureBefore && fixtureBefore === fixtureAfter
       ? { session: fixtureSamples.session, sha256: fixtureBefore }
       : null,
-    theme: themeSamples ? observedTheme(themeSamples, identity.commit) : null,
+    theme: frame?.theme ?? null,
+    shell: frame?.shell ?? null,
   };
 }
 
 if (import.meta.main) {
-  const [imagePath, identityPath, samplesPath, session, beforePath, afterPath, captureId, pid, themeBefore, themeAfter] = process.argv.slice(2);
+  const [imagePath, identityPath, samplesPath, session, beforePath, afterPath, captureId, pid, frameBefore, frameAfter] = process.argv.slice(2);
   if (imagePath === "fixture") {
     process.stdout.write(readFixtureSnapshot(identityPath, samplesPath, session));
   } else {
@@ -144,7 +174,7 @@ if (import.meta.main) {
       JSON.parse(readFileSync(samplesPath, "utf8")),
       readFileSync(imagePath),
       session ? { session, before: readFileSync(beforePath, "utf8"), after: readFileSync(afterPath, "utf8") } : undefined,
-      captureId ? { captureId, pid: Number(pid), before: readFileSync(themeBefore, "utf8"), after: readFileSync(themeAfter, "utf8") } : undefined,
+      captureId ? { captureId, pid: Number(pid), before: readFileSync(frameBefore, "utf8"), after: readFileSync(frameAfter, "utf8") } : undefined,
     );
     writeFileSync(`${imagePath}.json`, JSON.stringify(observation, null, 2) + "\n");
   }

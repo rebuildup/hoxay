@@ -233,8 +233,11 @@ evidence.
    The snapshot covers herdr state. The capture also compares the
    running product's resolved theme before and after the image, tied to
    the capture run, window owner's PID and build commit. A theme change
-   during capture invalidates theme evidence. CPUI-only presentation
-   state still requires observation through the applicable review.
+   during capture invalidates frame evidence. The same observation binds
+   the canvas state, machine, workspace, active tab, visible pane IDs,
+   focused pane, zoom, sidebar visibility and right-panel placement to
+   the reviewed contract (`shell`). Menu, modal and surface-specific
+   state still require observation through the applicable review.
 3. **Evaluation axes, kept separate**:
    - *Visual/structural*: independent review of structure, dimensions,
      tokens, icons and local imagery against the Pen frame — mismatch

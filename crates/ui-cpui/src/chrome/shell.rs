@@ -31,6 +31,7 @@ use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManage
 use crate::mount::MountCx;
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
 use crate::router::{Router, ShellRoute};
+use crate::startup::{CaptureFrame, CaptureShell};
 use crate::surface_data::{SessionsTarget, SurfaceDataHost};
 use crate::terminal_host::TerminalHost;
 use crate::tokens::tokens;
@@ -146,6 +147,7 @@ pub struct ShellView {
     /// for the workspace `ContextCardTrigger`/card, persisted under
     /// `herdr-t3:context-card:v1`.
     context_cards: crate::context_card::ContextCardStore,
+    capture: Option<CaptureFrame>,
 }
 
 /// Right-panel composition state — the Electron `RightPanel` docked
@@ -579,6 +581,7 @@ impl ShellView {
             worktrees: WorktreeIndex::new(),
             sidebar_view,
             context_cards: crate::context_card::ContextCardStore::load(cards_storage),
+            capture: CaptureFrame::from_env(),
         }
     }
 
@@ -793,8 +796,20 @@ impl ShellView {
             sidebar_rail_hover,
             panel,
             context_cards,
+            capture,
             ..
         } = self;
+        let mut rendered = capture.as_ref().map(|_| CaptureShell {
+            machine: machine.clone(),
+            canvas: if is_settings { "settings" } else { "loading" },
+            workspace_id: None,
+            tab_id: None,
+            focused_pane_id: None,
+            visible_pane_ids: Vec::new(),
+            zoomed: false,
+            sidebar_open: *sidebar_open,
+            right_panel: "closed",
+        });
         // Route-selected `(machine, workspace)` for sidebar row/shelf
         // active state. Canonical `WorkspaceSidebar` reads the same
         // `deriveWorkspace` fallback the header/canvas use, so the
@@ -861,6 +876,7 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    rendered.as_mut(),
                 );
             } else {
                 content_region(
@@ -881,9 +897,13 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    rendered.as_mut(),
                 );
             }
         });
+        if let (Some(capture), Some(rendered)) = (capture, rendered) {
+            capture.observe(dark, rendered);
+        }
         // `⋯` pane-actions dropdown — anchored below the trigger's rect
         // (`align="end"`). Reads the transient `MountCx::pane_menu` the
         // trigger set on click. Rendered before the `self.panel`/`bridge`
@@ -1291,6 +1311,7 @@ fn content_region(
     router: &mut Router,
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
+    mut rendered: Option<&mut CaptureShell>,
 ) {
     ui.row().w_fill().h_fill().children(|ui| {
         ui.column().w_fill().h_fill().children(|ui| {
@@ -1322,6 +1343,7 @@ fn content_region(
                     (frame_area_w, frame_area_h),
                     router,
                     &panel.cx,
+                    rendered.as_deref_mut(),
                 );
             }
         });
@@ -1331,6 +1353,9 @@ fn content_region(
         // Canonical: render whenever `is_open` — an empty surface list
         // shows the "Open a surface" launcher (RightPanelEmptyState).
         if state.is_open {
+            if let Some(shell) = rendered {
+                shell.right_panel = if narrow_panel { "sheet" } else { "docked" };
+            }
             if narrow_panel {
                 narrow_panel_sheet(
                     ui,
@@ -3459,6 +3484,7 @@ fn canvas_empty(
 /// Session-state branches follow `resolveCanvasSession`
 /// (`canvasState.ts`): distinct presentations per state, never one
 /// catch-all.
+#[allow(clippy::too_many_arguments)]
 fn pane_grid(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
@@ -3467,6 +3493,7 @@ fn pane_grid(
     (frame_area_w, frame_area_h): (f32, f32),
     router: &mut Router,
     cx: &MountCx,
+    mut rendered: Option<&mut CaptureShell>,
 ) {
     let WorkspaceCtx {
         machine,
@@ -3492,6 +3519,17 @@ fn pane_grid(
         .and_then(|m| m.detail.clone());
 
     let session = resolve_canvas_session(bridge, machine, snapshot);
+    if let Some(shell) = rendered.as_deref_mut() {
+        shell.canvas = match &session {
+            CanvasSession::Stale => "stale",
+            CanvasSession::Down => "down",
+            CanvasSession::Disabled => "disabled",
+            CanvasSession::Error(_) => "error",
+            CanvasSession::Connecting => "connecting",
+            CanvasSession::Loading => "loading",
+            CanvasSession::Live => "live",
+        };
+    }
     let action = match &session {
         CanvasSession::Connecting | CanvasSession::Loading => {
             let text = if matches!(session, CanvasSession::Connecting) {
@@ -3555,11 +3593,18 @@ fn pane_grid(
     }
     let Some(snapshot) = snapshot else { return };
     let view = derive_workspace(Some(snapshot), workspace_id);
+    if let Some(shell) = rendered.as_deref_mut() {
+        shell.workspace_id = view.workspace.and_then(|ws| ws.workspace_id.clone());
+        shell.tab_id = view.active_tab.and_then(|tab| tab.tab_id.clone());
+    }
 
     // Live session, resolved workspace — `!workspace` is a genuine
     // herdr state (session survives its last workspace) with a
     // recovery action.
     if view.workspace.is_none() {
+        if let Some(shell) = rendered {
+            shell.canvas = "empty-workspace";
+        }
         if canvas_empty(
             ui,
             "No workspaces".into(),
@@ -3579,12 +3624,18 @@ fn pane_grid(
     // herdr never persists a pane-less tab or tab-less workspace —
     // anomalous/mid-transition snapshot: report plainly.
     if view.active_tab.is_none() || view.tab_panes.is_empty() {
+        if let Some(shell) = rendered {
+            shell.canvas = "empty-pane";
+        }
         canvas_status(ui, "No panes in this tab.".into());
         return;
     }
 
     let canvas = pane_canvas_view(&view);
     if canvas.panes.is_empty() {
+        if let Some(shell) = rendered {
+            shell.canvas = "empty-pane";
+        }
         canvas_status(ui, "No panes in this tab.".into());
         return;
     }
@@ -3614,10 +3665,19 @@ fn pane_grid(
                     ui, bridge, machine, pane_view, x, y, w, h, host, can_drag, canvas.zoomed, cx,
                 );
                 if !pid.is_empty() {
+                    if pane_view.focused {
+                        if let Some(shell) = rendered.as_deref_mut() {
+                            shell.focused_pane_id = Some(pid.clone());
+                        }
+                    }
                     pane_entries.push((pid, rect));
                 }
             }
         });
+    if let Some(shell) = rendered {
+        shell.zoomed = canvas.zoomed;
+        shell.visible_pane_ids = pane_entries.iter().map(|(id, _)| id.clone()).collect();
+    }
     let hovered_frame = ui.input().pointer.and_then(|(x, y)| {
         pane_entries.iter().find(|(_, rect)| {
             x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h
@@ -5616,6 +5676,59 @@ mod tests {
     use crate::local_storage::LocalStorage;
     use crate::settings::NotificationPosition;
     use serde_json::json;
+
+    #[test]
+    fn capture_reports_the_route_workspace_and_only_the_rendered_zoomed_pane() {
+        struct FixtureApp {
+            shell: ShellView,
+            bridge: BridgeHost,
+            router: Router,
+            terminal: TerminalHost,
+        }
+        impl cpui::App for FixtureApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                self.shell.ui(ui, &mut self.bridge, &mut self.router, &mut self.terminal);
+            }
+        }
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1" },
+                { "workspace_id": "w2", "active_tab_id": "t2" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1" },
+                { "workspace_id": "w2", "tab_id": "t2" }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t2" },
+                { "pane_id": "p2", "tab_id": "t2", "focused": true }
+            ],
+            "layouts": [{ "workspace_id": "w2", "tab_id": "t2", "zoomed": true, "focused_pane_id": "p2" }]
+        })).unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        shell.toggle_sidebar();
+        let mut router = Router::new_default();
+        router.navigate(&Router::workspace_hash("local", "w2"));
+        let fonts = cpui::FontSet::default();
+        let mut offscreen = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+        context.frame(&mut offscreen, &mut app);
+
+        let observation = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+        assert_eq!(observation.canvas, "live");
+        assert_eq!(observation.workspace_id.as_deref(), Some("w2"));
+        assert_eq!(observation.tab_id.as_deref(), Some("t2"));
+        assert_eq!(observation.focused_pane_id.as_deref(), Some("p2"));
+        assert_eq!(observation.visible_pane_ids, ["p2"]);
+        assert!(observation.zoomed);
+        assert!(!observation.sidebar_open);
+    }
 
     /// `toast_position` — absent/malformed keys fall back to the
     /// `parseNotificationsSettings` default; a persisted position wins.

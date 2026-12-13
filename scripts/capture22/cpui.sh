@@ -323,19 +323,19 @@ shot() {
   local fixture_before="$DIAG_DIR/$name.fixture-before.json"
   local fixture_after="$DIAG_DIR/$name.fixture-after.json"
   local fixture_session=""
-  local theme_before="$DIAG_DIR/$name.theme-before.jsonl"
-  local theme_after="$DIAG_DIR/$name.theme-after.jsonl"
+  local frame_before="$DIAG_DIR/$name.frame-before.jsonl"
+  local frame_after="$DIAG_DIR/$name.frame-after.jsonl"
   rm -f "$image.json"
   bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_before" || echo "capture-cpui: fixture read failed before $name" >&2
-  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$theme_before" 2>/dev/null || true
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_before" 2>/dev/null || true
   swift scripts/capture22/window-shot.swift "$APP_PID" "$WIN_ID" "$image" >"$samples" || fail "window capture failed for $name"
-  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$theme_after" 2>/dev/null || true
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_after" 2>/dev/null || true
   bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_after" || echo "capture-cpui: fixture read failed after $name" >&2
   if [[ -s "$fixture_before" && -s "$fixture_after" ]]; then
     fixture_session="$SESSION"
   fi
   bun scripts/visual/capture-observation.ts "$image" "$DIAG_DIR/app-identity.json" "$samples" \
-    "$fixture_session" "$fixture_before" "$fixture_after" "$CAPTURE_ID" "$APP_PID" "$theme_before" "$theme_after" \
+    "$fixture_session" "$fixture_before" "$fixture_after" "$CAPTURE_ID" "$APP_PID" "$frame_before" "$frame_after" \
     || fail "capture observation failed for $name"
   echo "captured $OUT/$name.png"
 }

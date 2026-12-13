@@ -26,7 +26,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import type { CaptureObservation } from "./capture-observation";
+import { canonicalJson, isCaptureShell, type CaptureObservation, type CaptureShell } from "./capture-observation";
 import { loadVerifiedReference, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review";
@@ -93,6 +93,8 @@ export interface ExpectedContract {
   /** Digest of the independently reviewed herdr session snapshot. */
   fixtureSha256?: string;
   state: string;
+  /** Shell state independently agreed for this scenario. */
+  shell?: CaptureShell;
   /** Accepted Pen revision this evidence must bind to. */
   penCommit: string;
   penBlob: string;
@@ -323,6 +325,15 @@ export function verifyExportCapture(
   }
   if (observed.theme !== input.expected.theme) {
     return { verdict: "invalid-state", reasons: ["observed CPUI theme differs from the reviewed scenario"] };
+  }
+  if (!isCaptureShell(input.expected.shell)) {
+    return { verdict: "invalid-spec", reasons: ["reviewed scenario has no valid CPUI shell state"] };
+  }
+  if (!isCaptureShell(observed.shell)) {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture has no stable shell observation from the running CPUI process"] };
+  }
+  if (canonicalJson(observed.shell) !== canonicalJson(input.expected.shell)) {
+    return { verdict: "invalid-state", reasons: ["observed CPUI shell state differs from the reviewed scenario"] };
   }
   if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
       item.independentReview === true && input.regions.some((region) =>
