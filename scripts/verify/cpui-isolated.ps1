@@ -484,17 +484,30 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
   Gap "W3 skipped (-ProbeOnly)"
 }
 
-# screenshot evidence — the shot op result is verified via IsoOpChecked
-# (#1308): an op-level failure is a recorded check failure, not a silent
-# skip. PrintWindow itself may still fail on a hidden desktop; that
-# surfaces as ok=false -> iso_op_shot FAIL.
+# PrintWindow can block inside the target window's paint path. Keep it in
+# a contained worker so the controller can abort and reconcile the run.
 if ($probe0j.found -and -not [Iso]::DeadlineFired) {
   $captureRoot = if ($CaptureDirectory) { [IO.Path]::GetFullPath($CaptureDirectory) } else { $env:TEMP }
-  $shotDir = Join-Path $captureRoot ("cpui-iso-shot-" + [guid]::NewGuid().ToString("N"))
-  New-Item -ItemType Directory -Path $shotDir -Force -ErrorAction Stop | Out-Null
+  $stagedImage = Join-Path $profile 'capture-worker.png'
   $shotOp = if ($CaptureDirectory) { "client-shot" } else { "shot" }
-  $shot = IsoOpChecked "${shotOp}:$shotDir\window.png" $pidStr "shot"
-  if ($null -ne $shot -and $shot.ok) {
+  try {
+    $worker = Join-Path $PSScriptRoot '../visual/capture-worker.ps1'
+    $shot = Invoke-IsoWorker -ScriptPath $worker -Arguments @('-Desktop', $deskName, '-Operation', $shotOp, '-AppPid', $pidStr, '-Image', $stagedImage) -Profile $profile -Job $job | ConvertFrom-Json -ErrorAction Stop
+    if ($shot.ok -ne $true -or $shot.path -cne $stagedImage -or -not (Test-Path -LiteralPath $stagedImage -PathType Leaf) -or [Iso]::DeadlineFired) {
+      throw 'Capture worker returned no current staged image.'
+    }
+  } catch [TimeoutException] {
+    Check 'capture_timeout' $false 'The capture worker exceeded 15 seconds; verifying Job teardown.'
+    throw
+  } catch {
+    Check 'iso_op_shot' $false "$_"
+    $shot = $null
+  }
+  if ($null -ne $shot) {
+    $shotDir = Join-Path $captureRoot ("cpui-iso-shot-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $shotDir -ErrorAction Stop | Out-Null
+    $shot.path = Join-Path $shotDir 'window.png'
+    Move-Item -LiteralPath $stagedImage -Destination $shot.path -ErrorAction Stop
     Note "screenshot: $($shot | ConvertTo-Json -Compress)"
     # rendering-content evidence (no input needed): a real painted frame
     # has many distinct colors; a blank/failed surface would not.

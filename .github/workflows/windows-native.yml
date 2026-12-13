@@ -15,6 +15,7 @@ on:
       - "scripts/visual/fixture.test.ps1"
       - "scripts/visual/job.test.ps1"
       - "scripts/visual/capture-observation*.ps1"
+      - "scripts/visual/capture-worker*.ps1"
       - ".github/workflows/windows-native.yml"
   push:
     branches: ["744"]
@@ -32,6 +33,9 @@ jobs:
       - name: Exercise Job Object containment without a desktop or input
         shell: powershell
         run: ./scripts/visual/job.test.ps1
+      - name: Exercise stalled capture worker termination without a desktop
+        shell: powershell
+        run: ./scripts/visual/capture-worker.test.ps1
       - name: Exercise owned herdr fixture startup, restart and deadline
         shell: powershell
         run: |

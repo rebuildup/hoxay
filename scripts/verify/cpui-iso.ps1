@@ -789,3 +789,38 @@ function Invoke-IsoChecked {
   if ($j.PSObject.Properties.Name -contains 'ok' -and $j.ok -eq $false) { throw "Iso op '$Op' returned ok=false" }
   return $j
 }
+
+function Invoke-IsoWorker {
+  param(
+    [Parameter(Mandatory=$true)][string]$ScriptPath,
+    [Parameter(Mandatory=$true)][string[]]$Arguments,
+    [Parameter(Mandatory=$true)][string]$Profile,
+    [Parameter(Mandatory=$true)][IntPtr]$Job,
+    [uint32]$TimeoutMilliseconds = 15000
+  )
+  if ([Iso]::DeadlineFired) { throw 'The verification Job reached its deadline before worker launch.' }
+  $stdout = Join-Path $Profile 'capture-worker.out'
+  $stderr = Join-Path $Profile 'capture-worker.err'
+  $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
+  $command = [string[]](@('-NoLogo', '-NoProfile', '-NonInteractive', '-File', $ScriptPath) + $Arguments)
+  $worker = [Iso]::LaunchConsoleInJob($powershell, $command, @{}, $stdout, $stderr, $Job)
+  if (-not $worker -or $worker.Error) { throw "Contained capture worker launch failed: $($worker.Error)" }
+  try {
+    try {
+      $code = [Iso]::WaitForExitCode($worker.Process, $TimeoutMilliseconds)
+    } catch [TimeoutException] {
+      # A blocked native call belongs to the worker. Abort the run so the
+      # controller can verify that the Job, including the worker, is empty.
+      [Iso]::TerminateJob($Job)
+      throw
+    }
+    if ($code -ne 0) {
+      $detail = Get-Content -LiteralPath $stderr -Raw -ErrorAction Stop
+      throw "Contained capture worker exited with ${code}: $detail"
+    }
+    Get-Content -LiteralPath $stdout -Raw -Encoding UTF8 -ErrorAction Stop
+  } finally {
+    [Iso]::CloseNativeHandle($worker.Thread) | Out-Null
+    [Iso]::CloseNativeHandle($worker.Process) | Out-Null
+  }
+}
