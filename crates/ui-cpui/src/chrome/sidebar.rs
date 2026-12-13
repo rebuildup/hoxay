@@ -212,6 +212,7 @@ struct DeviceMenu {
 
 pub struct SidebarView {
     query: String,
+    search_focus_requested: bool,
     collapsed: HashMap<String, bool>,
     shelves: HashMap<String, bool>,
     shelf_limits: HashMap<String, usize>,
@@ -265,6 +266,7 @@ impl SidebarView {
         }
         SidebarView {
             query: String::new(),
+            search_focus_requested: false,
             collapsed: HashMap::new(),
             shelves,
             shelf_limits,
@@ -289,6 +291,10 @@ impl SidebarView {
     pub(crate) fn close_context_menus(&mut self) {
         self.folder_menu = None;
         self.ws_menu = None;
+    }
+
+    pub(crate) fn request_search_focus(&mut self) {
+        self.search_focus_requested = true;
     }
 
     fn ensure_cx(&mut self, dark: bool) {
@@ -706,7 +712,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
             .w_fill()
             .h(32.0)
             .items_center()
-            .gap(4.0)
+            .gap(6.0)
             .children(|ui| {
                 ui.row()
                     .w_fill()
@@ -714,19 +720,40 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .items_center()
                     .gap(8.0)
                     .px(8.0)
-                    .py(6.0)
-                    .rounded(6.0)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .rounded(16.0)
+                    .bg_vertical(t.raised_top, t.raised_bottom)
+                    .border(1.0, t.raised_border)
+                    .shadow(16.0, 6.0, t.raised_shadow)
+                    .focus_within(|style| style.border(1.0, t.focus_ring).shadow(6.0, 0.0, t.focus_halo))
                     .children(|ui| {
                         icon(ui, Icon::Search, 16.0, t.sidebar_muted_foreground);
-                        let _ = ui
+                        let response = ui
                             .text_input(&mut view.query)
+                            .w_fill()
+                            .text_size(13.0)
                             .unstyled()
                             .placeholder("Search")
                             .clearable()
-                            // Canonical `onSearchKeyDown`: Escape clears
-                            // the query and keeps focus.
-                            .escape_clears();
+                            .escape_clears()
+                            .response();
+                        if std::mem::take(&mut view.search_focus_requested) {
+                            ui.focus(&response);
+                        }
+                        if view.query.is_empty() {
+                            if let Some(hint) = crate::shortcuts::sidebar_search_hint() {
+                                ui.row()
+                                    .w(18.0)
+                                    .h(18.0)
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(5.0)
+                                    .bg(t.kbd_bg)
+                                    .border(1.0, t.raised_border)
+                                    .children(|ui| {
+                                        ui.text(hint).text_size(11.0).text_color(t.sidebar_muted_foreground);
+                                    });
+                            }
+                        }
                     });
                 // `SidebarHeaderIconButton` "New workspace" — target =
                 // first online machine, else local, else first.
@@ -737,20 +764,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .or_else(|| machines.iter().find(|m| mid(m) == "local"))
                     .or_else(|| machines.first())
                     .map(|m| mid(m).to_string());
-                let (_, btn) = aria_el(ui, Role::Button, "New workspace")
-                    .w(28.0)
-                    .h(28.0)
-                    .items_center()
-                    .justify_center()
-                    .rounded(CONTROL_RADIUS)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
-                    .children_with_response(|ui| {
-                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
-                    });
-                if btn.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if btn.clicked() {
+                if native_header_button(ui, "New workspace", Icon::SquarePen, target.is_some(), 28.0) {
                     if let Some(m) = target {
                         new_workspace(bridge, &m);
                         *view.pending_nav.borrow_mut() = Some("#/".to_string());

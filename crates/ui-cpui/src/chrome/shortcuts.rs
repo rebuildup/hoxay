@@ -157,6 +157,10 @@ pub fn sidebar_hint() -> Option<String> {
     keybinds::effective_action_hint("app.sidebar", LEG)
 }
 
+pub fn sidebar_search_hint() -> Option<String> {
+    keybinds::effective_action_hint("sidebar.search", LEG)
+}
+
 /// `WorkspaceCanvas.tsx` pane-focus chord — registry
 /// `pane.focus_direction` (`keyArgs` maps the arrow keys to the
 /// `direction` argument). Returns the direction for arrow keys,
@@ -386,6 +390,16 @@ mod tests {
         assert_eq!(registry_key(KeyCode::Named(Key::Left)).as_deref(), Some("ArrowLeft"));
         assert_eq!(registry_key(KeyCode::Named(Key::Enter)).as_deref(), Some("Enter"));
         assert_eq!(registry_key(KeyCode::Named(Key::WordLeft)), None);
+    }
+
+    #[test]
+    fn sidebar_search_does_not_claim_slash_outside_the_sidebar_context() {
+        let slash = KeyCode::Char('/');
+        let plain = Mods::default();
+        assert!(action_matches("sidebar.search", "sidebar", slash, &plain));
+        assert!(app_chord(slash, &plain).is_none());
+        assert!(!action_matches("sidebar.search", "sidebar", slash, &cpui_mods(false, true, false, false)));
+        assert_eq!(sidebar_search_hint().as_deref(), Some("/"));
     }
 
     #[test]

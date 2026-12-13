@@ -652,6 +652,60 @@ fn light_sidebar_keeps_its_surface_color() {
     assert_eq!(color, (250, 250, 250), "light sidebar surface");
 }
 
+#[test]
+fn sidebar_search_keeps_focus_through_filtering_and_escape_clear() {
+    let mut rig = ShellRig::new();
+    let evidence_dir = std::env::var_os("HOXAY_CPUI_SIDEBAR_SEARCH_EVIDENCE_DIR");
+    let capture = |rig: &ShellRig, name: &str| {
+        if let Some(dir) = &evidence_dir {
+            let (w, h, pixels) = rig.pixels();
+            let rgb: Vec<_> = pixels.iter().flat_map(|px| {
+                [(px >> 16) as u8, (px >> 8) as u8, *px as u8]
+            }).collect();
+            image::save_buffer(std::path::Path::new(dir).join(name), &rgb, w, h, image::ColorType::Rgb8)
+                .expect("write sidebar search evidence PNG");
+        }
+    };
+    let has_workspace = |tree: &cpui::accesskit::TreeUpdate| {
+        tree.nodes.iter().any(|(_, node)| {
+            node.role() == cpui::accesskit::Role::ListItem
+                && node.label().is_some_and(|label| label.starts_with("ui-a — "))
+        })
+    };
+    rig.pump(4);
+    assert!(has_workspace(&rig.ctx.accessibility()));
+    capture(&rig, "dark-empty.png");
+    let search = rig.ctx.accessibility().nodes.iter().find_map(|(id, node)| {
+        (node.role() == cpui::accesskit::Role::TextInput && node.placeholder() == Some("Search"))
+            .then_some(*id)
+    }).expect("sidebar search field");
+    assert!(rig.app.shell.request_sidebar_search_focus());
+    rig.pump(2);
+    assert_eq!(rig.ctx.accessibility().focus, search);
+
+    rig.frame(Some(&|input| input.text = "unmatched".into()));
+    rig.pump(2);
+    let filtered = rig.ctx.accessibility();
+    assert!(!has_workspace(&filtered));
+    assert!(filtered.nodes.iter().any(|(id, node)| *id == search && node.value() == Some("unmatched")));
+    capture(&rig, "dark-focused.png");
+
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+    rig.pump(2);
+    let cleared = rig.ctx.accessibility();
+    assert_eq!(cleared.focus, search);
+    assert!(cleared.nodes.iter().any(|(id, node)| *id == search && node.placeholder() == Some("Search")));
+    assert!(has_workspace(&cleared));
+
+    rig.app.shell.toggle_sidebar();
+    assert!(!rig.app.shell.request_sidebar_search_focus());
+
+    let mut light = ShellRig::new();
+    light.ctx.set_theme(cpui_theme(false));
+    light.pump(4);
+    capture(&light, "light-empty.png");
+}
+
 #[cfg(target_os = "macos")]
 #[test]
 fn fullscreen_sidebar_header_reveals_at_the_top_and_restores_after_exit() {

@@ -53,6 +53,7 @@ pub struct TextInput<'v> {
     /// (hoxay #1015 patch — canonical search `onSearchKeyDown`).
     escape_clears: bool,
     size: Size,
+    text_size: Option<f32>,
 }
 
 impl<'a> Ui<'a> {
@@ -107,6 +108,7 @@ impl<'a> Ui<'a> {
             clearable: false,
             escape_clears: false,
             size: Size::Medium,
+            text_size: None,
         };
         Element::new(self, input)
     }
@@ -172,6 +174,11 @@ impl Element<'_, '_, TextInput<'_>> {
     /// ```
     pub fn small(self) -> Self {
         self.with(|i| i.size = Size::Small)
+    }
+
+    /// Overrides the input's font size, keeping its control size.
+    pub fn text_size(self, size: f32) -> Self {
+        self.with(|i| i.text_size = Some(size))
     }
 
     /// The theme's large control height.
@@ -410,6 +417,7 @@ impl Widget for TextInput<'_> {
             clearable,
             escape_clears,
             size: control,
+            text_size,
         } = self;
         let rows = if password { None } else { rows };
         let id = ui.next_id(Kind::Input);
@@ -419,7 +427,7 @@ impl Widget for TextInput<'_> {
         }
         let mut response = ui.respond(id);
         let theme = ui.ctx.theme;
-        let size = control.font(&theme);
+        let size = text_size.unwrap_or_else(|| control.font(&theme));
         let line = ui.line_height(size);
         let pad = (
             control.padding(&theme) * 10.0 / 14.0,
@@ -601,7 +609,13 @@ impl Widget for TextInput<'_> {
         let muted = theme.muted_foreground;
         let glyph = size + 2.0;
         if grouped {
-            let outer = ui.open(framed(Style::row().gap(theme.spacing * 0.75)), Content::Box);
+            let row = Style::row().gap(theme.spacing * 0.75);
+            let row = if bare || unstyled {
+                row.w(width).h(height)
+            } else {
+                framed(row)
+            };
+            let outer = ui.open(row, Content::Box);
             if !disabled {
                 ui.ctx.widgets.push((group, outer));
             }

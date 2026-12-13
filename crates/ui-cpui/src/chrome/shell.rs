@@ -602,6 +602,14 @@ impl ShellView {
             .set_json(SIDEBAR_OPEN_KEY, serde_json::Value::Bool(self.sidebar_open));
     }
 
+    pub fn request_sidebar_search_focus(&mut self) -> bool {
+        if !self.sidebar_open || self.sidebar_view.owns_menu_input() {
+            return false;
+        }
+        self.sidebar_view.request_search_focus();
+        true
+    }
+
     /// Persist the settled sidebar width — called when no pointer
     /// button is held so drags write once on release (TS `onResize`
     /// commits on pointer-up).

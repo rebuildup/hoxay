@@ -461,6 +461,15 @@ impl App for ProductApp {
         };
         let mut app_chord = false;
         for s in &shortcuts {
+            if crate::shortcuts::action_matches("sidebar.search", "sidebar", s.key, &s.mods) {
+                if !self.palette.open && !self.help.open && !self.focus_in_popup
+                    && self.focus_target == crate::shortcuts::FocusTarget::Other
+                    && preedit.is_empty()
+                {
+                    app_chord |= self.shell.request_sidebar_search_focus();
+                }
+                continue;
+            }
             if crate::shortcuts::palette_chord(s.key, &s.mods) {
                 // ⌘K swaps overlays — two modals never stack (the
                 // goto/palette rule extended to help, issue #1287).
