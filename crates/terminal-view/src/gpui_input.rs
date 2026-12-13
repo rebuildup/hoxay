@@ -167,6 +167,69 @@ pub fn is_find_chord(keystroke: &Keystroke) -> bool {
     )
 }
 
+/// Keystroke → scrollback copy-mode key (issue #1265) — port of the
+/// Electron `copyKeyFromEvent`: bare ctrl+char → [`CopyKey::Ctrl`],
+/// named keys, else the single shift-resolved char. Modified combos the
+/// model must not see (meta, alt, ctrl+named) return `None` — the mode
+/// still swallows the event.
+pub fn copy_key(keystroke: &Keystroke) -> Option<terminal_surface::scrollback_mode::CopyKey> {
+    use terminal_surface::scrollback_mode::CopyKey;
+    let m = &keystroke.modifiers;
+    let key = dom_key(keystroke);
+    if m.control && !m.platform && !m.alt && key.chars().count() == 1 {
+        return key
+            .chars()
+            .next()
+            .map(|c| CopyKey::Ctrl(c.to_ascii_lowercase()));
+    }
+    if m.platform || m.control || m.alt {
+        return None;
+    }
+    let named = match key.as_str() {
+        "escape" => Some("Escape"),
+        "enter" => Some("Enter"),
+        "backspace" => Some("Backspace"),
+        "delete" => Some("Delete"),
+        "left" => Some("Left"),
+        "right" => Some("Right"),
+        "up" => Some("Up"),
+        "down" => Some("Down"),
+        "home" => Some("Home"),
+        "end" => Some("End"),
+        "pageup" => Some("PageUp"),
+        "pagedown" => Some("PageDown"),
+        _ => None,
+    };
+    if let Some(n) = named {
+        return Some(CopyKey::Named(n));
+    }
+    if key.chars().count() == 1 {
+        return key.chars().next().map(CopyKey::Char);
+    }
+    None
+}
+
+/// Scrollback copy-mode entry chord (issue #1265) — resolved through
+/// the canonical `shared/keybinds.json` registry
+/// (`pane.scrollback_mode`, leg `herdr-ui`) so dispatch and the help
+/// overlay can never diverge. The view swallows the chord so it never
+/// reaches the pty.
+pub fn is_scrollback_entry_chord(keystroke: &Keystroke) -> bool {
+    let m = &keystroke.modifiers;
+    keybinds::matches_action(
+        "pane.scrollback_mode",
+        &dom_key(keystroke),
+        keybinds::KeyMods {
+            meta: m.platform,
+            ctrl: m.control,
+            alt: m.alt,
+            shift: m.shift,
+        },
+        "pane",
+        "herdr-ui",
+    )
+}
+
 /// GPUI mouse button → DOM `event.button` numbering (0 left, 1 middle,
 /// 2 right, 3/4 navigate back/forward).
 pub fn dom_button(button: MouseButton) -> i64 {
@@ -308,6 +371,44 @@ mod tests {
                 ..Modifiers::default()
             },
             key: "g".to_string(),
+            key_char: None,
+        }));
+    }
+
+    #[test]
+    fn scrollback_entry_chord_matches_registry() {
+        // `pane.scrollback_mode` (shared/keybinds.json): ⌘⇧B on macOS,
+        // Ctrl+Shift+B elsewhere — os-gated triggers, so the off-platform
+        // chord must NOT match on this build.
+        let chord = |control, alt, shift, platform| Keystroke {
+            modifiers: Modifiers {
+                control,
+                alt,
+                shift,
+                platform,
+                function: false,
+            },
+            key: "b".to_string(),
+            key_char: None,
+        };
+        if cfg!(target_os = "macos") {
+            assert!(is_scrollback_entry_chord(&chord(false, false, true, true)));
+            assert!(!is_scrollback_entry_chord(&chord(false, false, false, true)));
+            assert!(!is_scrollback_entry_chord(&chord(true, false, true, false)));
+            assert!(!is_scrollback_entry_chord(&chord(false, true, true, true)));
+        } else {
+            assert!(is_scrollback_entry_chord(&chord(true, false, true, false)));
+            assert!(!is_scrollback_entry_chord(&chord(false, false, true, true)));
+            assert!(!is_scrollback_entry_chord(&chord(true, false, false, false)));
+        }
+        // wrong key never enters
+        assert!(!is_scrollback_entry_chord(&Keystroke {
+            modifiers: Modifiers {
+                platform: true,
+                shift: true,
+                ..Modifiers::default()
+            },
+            key: "f".to_string(),
             key_char: None,
         }));
     }

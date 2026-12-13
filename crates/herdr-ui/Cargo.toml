@@ -19,6 +19,7 @@ terminal-render = { path = "../terminal-render" }
 terminal-surface = { path = "../terminal-surface" }
 terminal-view = { path = "../terminal-view" }
 ui-kit = { path = "../ui-kit" }
+unicode-segmentation = "1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2"

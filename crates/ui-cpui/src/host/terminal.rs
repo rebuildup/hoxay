@@ -677,6 +677,18 @@ fn copy_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
     })
 }
 
+/// Scrollback copy-mode entry chord (issue #1265) — resolved through
+/// the canonical `shared/keybinds.json` registry
+/// (`pane.scrollback_mode`, leg `ui-cpui`, #1287): ⌘⇧B on macOS,
+/// Ctrl+Shift+B elsewhere. Returns the matching [`cpui::Shortcut`] so
+/// the host can drop its key event — the chord itself must never
+/// reach the mode machine.
+fn scrollback_entry_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
+    input.shortcuts.iter().copied().find(|s| {
+        crate::shortcuts::action_matches("pane.scrollback_mode", "pane", s.key, &s.mods)
+    })
+}
+
 impl TerminalHost {
     pub fn new(fonts: FontSet) -> Self {
         let (bg_image_tx, bg_image_rx) = mpsc::channel();
@@ -1171,6 +1183,18 @@ impl TerminalHost {
         self.tags.insert(tag, pane_key);
     }
 
+    /// Single-owner handoff (herdr `enter_copy_mode`, issue #1265):
+    /// leave scrollback copy mode on every mount except `focused`,
+    /// restoring each entry offset. Invoked when the registry entry
+    /// chord fires on the focused mount — one copy mode app-wide.
+    fn exit_scrollback_except(&mut self, focused: &str) {
+        for (tag, m) in self.mounts.iter_mut() {
+            if tag != focused {
+                let _ = m.attach.surface.exit_scrollback_mode();
+            }
+        }
+    }
+
     /// Opaque mount bounds in window logical px, inset past the pane
     /// chrome so rounded corners/translucent edges stay outside —
     /// `surface-grain` uses them to skip tiles that can never be seen
@@ -1473,13 +1497,36 @@ impl TerminalHost {
                 // same serialized clipboard drain as commits/OSC 52
                 // (step 6) instead of calling `ui.copy_text` here.
                 let clip = Arc::clone(&self.pending_clipboard);
+                // Single-owner handoff (herdr `enter_copy_mode`):
+                // entering copy mode on the focused mount exits every
+                // other mount's mode first, restoring its entry
+                // offset — one copy mode app-wide at a time.
+                let entry = scrollback_entry_shortcut(input);
+                let focused_active = self
+                    .mounts
+                    .get(&focused)
+                    .is_some_and(|m| m.attach.surface.scrollback_active());
+                if entry.is_some() && !focused_active {
+                    self.exit_scrollback_except(&focused);
+                }
                 if let Some(m) = self.mounts.get_mut(&focused) {
+                    // Scrollback copy mode is modal (issue #1265):
+                    // once active every key — including the copy/paste
+                    // chords — belongs to the mode machine.
+                    if m.attach.surface.scrollback_active() {
+                        let _ = m.attach.surface.feed_input(input);
+                    // Copy-mode entry chord: consume it and let the
+                    // remaining same-frame keys route through the mode
+                    // (`feed_keys` detects the now-active mode).
+                    } else if let Some(entry) = entry {
+                        let _ = m.attach.surface.enter_scrollback_mode();
+                        let _ = m.attach.surface.feed_keys(input, &entry);
                     // Explicit copy chord (issue #1181): the engine
                     // selection's committed text goes to the OS
                     // clipboard once — `copy` event parity. With no
                     // selection the chord falls through to the pane
                     // like the DOM path (Ctrl+C stays the interrupt).
-                    if let Some(copy) = copy_shortcut(input) {
+                    } else if let Some(copy) = copy_shortcut(input) {
                         let mut copied = false;
                         if let Ok(text) = m.attach.surface.get_selection_text() {
                             if !text.is_empty() {
@@ -2246,5 +2293,67 @@ mod tests {
         assert_eq!(spec.position, "center");
         assert_eq!(spec.fit, "contain");
         assert!(!spec.repeat);
+    }
+
+    /// Issue #1265: the single-owner handoff — `exit_scrollback_except`
+    /// leaves copy mode on every mount but the focused one, restoring
+    /// entry offsets (herdr `enter_copy_mode` contract).
+    #[test]
+    fn exit_scrollback_except_leaves_only_focused_mount() {
+        let bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let mut host = TerminalHost::new(cpui::FontSet::default());
+        host.ensure(&bridge, "local", "p1");
+        host.ensure(&bridge, "local", "p2");
+        let k1 = key("local", "p1");
+        let k2 = key("local", "p2");
+        assert!(host.mounts.contains_key(&k1) && host.mounts.contains_key(&k2));
+
+        // Measure + seed scrollback, then enter copy mode on p1 —
+        // the state a live attach + entry chord leaves behind.
+        for k in [&k1, &k2] {
+            let m = host.mounts.get_mut(k).unwrap();
+            m.attach
+                .surface
+                .measure_host(MeasureInput {
+                    host_width: 800.0,
+                    host_height: 480.0,
+                    advance: 7.2,
+                    probe_line_height: 14.4,
+                    dpr: 1.0,
+                })
+                .expect("measure");
+            let mut text = String::new();
+            for i in 0..60 {
+                text.push_str(&format!("scrollback line {i:02}\r\n"));
+            }
+            m.attach.surface.write(text.as_bytes()).expect("attach write");
+        }
+        host.mounts
+            .get_mut(&k1)
+            .unwrap()
+            .attach
+            .surface
+            .enter_scrollback_mode()
+            .expect("enter p1");
+        assert!(host.mounts[&k1].attach.surface.scrollback_active());
+
+        // Handoff onto p2: p1 exits, p2 untouched (still inactive).
+        host.exit_scrollback_except(&k2);
+        assert!(!host.mounts[&k1].attach.surface.scrollback_active());
+        assert!(!host.mounts[&k2].attach.surface.scrollback_active());
+
+        // Both active → except(k1) exits only p2.
+        for k in [&k1, &k2] {
+            host.mounts
+                .get_mut(k)
+                .unwrap()
+                .attach
+                .surface
+                .enter_scrollback_mode()
+                .expect("re-enter");
+        }
+        host.exit_scrollback_except(&k1);
+        assert!(host.mounts[&k1].attach.surface.scrollback_active());
+        assert!(!host.mounts[&k2].attach.surface.scrollback_active());
     }
 }

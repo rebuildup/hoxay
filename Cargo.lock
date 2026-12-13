@@ -2831,6 +2831,7 @@ dependencies = [
  "terminal-surface",
  "terminal-view",
  "ui-kit",
+ "unicode-segmentation",
  "windows-sys 0.60.2",
 ]
 
@@ -6403,6 +6404,7 @@ name = "terminal-surface"
 version = "0.1.0"
 dependencies = [
  "keybinds",
+ "regex",
  "serde",
  "serde_json",
  "terminal-core",

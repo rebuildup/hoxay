@@ -89,6 +89,17 @@ describe("matchKeybind — macOS", () => {
     expect(matchKeybind(keyEvent("f", { alt: true, meta: true }), "pane")).toBeNull();
   });
 
+  test("pane scrollback mode resolves the registry chord per platform", () => {
+    setPlatform("MacIntel");
+    expect(matchKeybind(keyEvent("b", { meta: true, shift: true }), "pane")?.action.id).toBe("pane.scrollback_mode");
+    expect(matchKeybind(keyEvent("b", { meta: true }), "pane")).toBeNull();
+    expect(matchKeybind(keyEvent("b", { ctrl: true, shift: true }), "pane")).toBeNull();
+    setPlatform("Win32");
+    expect(matchKeybind(keyEvent("b", { ctrl: true, shift: true }), "pane")?.action.id).toBe("pane.scrollback_mode");
+    expect(matchKeybind(keyEvent("b", { meta: true, shift: true }), "pane")).toBeNull();
+    expect(matchKeybind(keyEvent("b", { ctrl: true }), "pane")).toBeNull();
+  });
+
   test("pane last is mod+backquote with unconstrained alt", () => {
     setPlatform("MacIntel");
     expect(matchKeybind(keyEvent("`", { meta: true }), "canvas")?.action.id).toBe("pane.last");

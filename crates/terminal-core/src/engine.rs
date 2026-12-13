@@ -131,8 +131,10 @@ mod at {
     pub const IMAGE_OUT: usize = 2688; // kitty image_get out slot
     pub const ENCODED: usize = 2816; // ENCODED_CAP bytes
     pub const KEY_TEXT: usize = 2944; // KEY_TEXT_CAP bytes
+    pub const TRACKED_REF: usize = 3056; // GhosttyTrackedGridRef handle
+    pub const TRACKED_POINT: usize = 3064; // GhosttyPointCoordinate
 }
-const SCRATCH_BYTES: usize = at::KEY_TEXT + KEY_TEXT_CAP_TOTAL;
+const SCRATCH_BYTES: usize = at::TRACKED_POINT + 32;
 const KEY_TEXT_CAP_TOTAL: usize = 112;
 const ENCODED_CAP: usize = 128;
 const KEY_TEXT_CAP: usize = KEY_TEXT_CAP_TOTAL;
@@ -439,6 +441,35 @@ pub struct EngineHistory {
     pub scrollback: u32,
     pub total: u64,
     pub viewport_top: u64,
+}
+
+/// Cell width class of a kept cell — mirrors libghostty-vt's
+/// `GhosttyCellWide` (issue #1265 copy-mode text buffers).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CellWide {
+    Narrow,
+    Wide,
+    SpacerTail,
+    SpacerHead,
+}
+
+/// One cell of a kept row: the grapheme cluster it displays (" " for an
+/// empty cell or a Kitty placeholder) and its width class.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextRowCell {
+    pub text: String,
+    pub wide: CellWide,
+}
+
+/// One kept row's cells plus its soft-wrap flags — the per-row unit
+/// copy-mode text buffers consume (`text_rows`, issue #1265).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextRow {
+    pub cells: Vec<TextRowCell>,
+    /// this row ends mid-logical-line (the next kept row continues it)
+    pub soft_wrapped: bool,
+    /// this row continues the logical line started above
+    pub wrap_continuation: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1522,6 +1553,183 @@ impl GhosttyEngine {
         })
     }
 
+    /// The cells of kept rows `[start_y, end_y)` (absolute kept-row
+    /// coordinates, y 0 = oldest retained row) for copy-mode text buffers
+    /// (issue #1265) — port of `GhosttyEngine.textRows` in
+    /// shared/ghostty/engine.ts. Each row has one entry per column;
+    /// `None` marks a row the kept range no longer resolves (pruned
+    /// mid-read).
+    pub fn text_rows(&mut self, start_y: u32, end_y: u32) -> Result<Vec<Option<TextRow>>, String> {
+        self.inner.guard(|this| {
+            let (grid_cols, _) = this.grid();
+            let cols = grid_cols as usize;
+            let ref_x = this.r.field("GhosttyGridRef", "x");
+            let wide_key = this.r.enum_("GhosttyCellData", "WIDE") as u32;
+            let wrap_key = this.r.enum_("GhosttyRowData", "WRAP") as u32;
+            let cont_key = this.r.enum_("GhosttyRowData", "WRAP_CONTINUATION") as u32;
+            // aux block: row handle | cell | wide i32 | len usize
+            let aux = this.allocate(64, "copy-mode row cells")?;
+            let row_slot = aux as *mut u64;
+            let cell_slot = unsafe { aux.add(8) as *mut u64 };
+            let wide_slot = unsafe { aux.add(16) as *mut i32 };
+            let len_slot = unsafe { aux.add(24) as *mut usize };
+            let mut cp_cap = 0usize;
+            let mut cp_buf: *mut u32 = std::ptr::null_mut();
+            let mut rows_out: Vec<Option<TextRow>> = Vec::new();
+            let mut pending: Result<(), String> = Ok(());
+            'outer: for y in start_y..end_y {
+                match this.grid_ref(ScreenPoint { x: 0, y }, at::REF_START) {
+                    Ok(true) => {}
+                    Ok(false) => {
+                        rows_out.push(None);
+                        continue;
+                    }
+                    Err(e) => {
+                        pending = Err(e);
+                        break 'outer;
+                    }
+                }
+                // row flags once per row (x does not affect the row handle)
+                if let Err(e) = this.check(
+                    unsafe { ffi::ghostty_grid_ref_row(this.scratch.at(at::REF_START) as *const c_void, row_slot) },
+                    "grid_ref_row",
+                ) {
+                    pending = Err(e);
+                    break 'outer;
+                }
+                let row = unsafe { *row_slot };
+                let row_flag = |this: &mut EngineInner, key: u32| -> Result<bool, String> {
+                    this.check(
+                        unsafe { ffi::ghostty_row_get(row, key, this.scratch.at(0) as *mut c_void) },
+                        "row_get",
+                    )?;
+                    Ok(this.scratch.r8(0) != 0)
+                };
+                let soft_wrapped = match row_flag(this, wrap_key) {
+                    Ok(v) => v,
+                    Err(e) => { pending = Err(e); break 'outer; }
+                };
+                let wrap_continuation = match row_flag(this, cont_key) {
+                    Ok(v) => v,
+                    Err(e) => { pending = Err(e); break 'outer; }
+                };
+                let mut cells: Vec<TextRowCell> = Vec::with_capacity(cols);
+                for cx in 0..cols {
+                    // point the ref at this column
+                    this.scratch.w16(at::REF_START + ref_x, cx as u16);
+                    // grapheme cluster -> text (" " for empty / Kitty placeholder)
+                    unsafe {
+                        ffi::ghostty_grid_ref_graphemes(
+                            this.scratch.at(at::REF_START) as *const c_void,
+                            std::ptr::null_mut(),
+                            0,
+                            len_slot,
+                        );
+                    }
+                    let needed = unsafe { *len_slot };
+                    let mut text = " ".to_string();
+                    if needed > 0 {
+                        if needed > cp_cap {
+                            if !cp_buf.is_null() {
+                                unsafe { ffi::ghostty_free(std::ptr::null(), cp_buf as *mut u8, cp_cap * 4) };
+                            }
+                            cp_cap = needed.max(64);
+                            match this.allocate(cp_cap * 4, "copy-mode graphemes") {
+                                Ok(p) => cp_buf = p as *mut u32,
+                                Err(e) => { pending = Err(e); break 'outer; }
+                            }
+                        }
+                        if let Err(e) = this.check(
+                            unsafe {
+                                ffi::ghostty_grid_ref_graphemes(
+                                    this.scratch.at(at::REF_START) as *const c_void,
+                                    cp_buf,
+                                    cp_cap,
+                                    len_slot,
+                                )
+                            },
+                            "grid_ref_graphemes",
+                        ) {
+                            pending = Err(e);
+                            break 'outer;
+                        }
+                        let n = unsafe { (*len_slot).min(cp_cap) };
+                        let cps = unsafe { std::slice::from_raw_parts(cp_buf, n) };
+                        text = if cps.first() == Some(&0x10eeee) {
+                            " ".into()
+                        } else {
+                            cps.iter()
+                                .map(|&cp| char::from_u32(cp).unwrap_or('\u{fffd}'))
+                                .collect()
+                        };
+                    }
+                    // cell width class
+                    if let Err(e) = this.check(
+                        unsafe {
+                            ffi::ghostty_grid_ref_cell(
+                                this.scratch.at(at::REF_START) as *const c_void,
+                                cell_slot,
+                            )
+                        },
+                        "grid_ref_cell",
+                    ) {
+                        pending = Err(e);
+                        break 'outer;
+                    }
+                    let cell = unsafe { *cell_slot };
+                    if let Err(e) = this.check(
+                        unsafe { ffi::ghostty_cell_get(cell, wide_key, wide_slot as *mut c_void) },
+                        "cell_get",
+                    ) {
+                        pending = Err(e);
+                        break 'outer;
+                    }
+                    let wide_idx = unsafe { *wide_slot };
+                    let wide = if wide_idx == this.r.enum_("GhosttyCellWide", "WIDE") {
+                        CellWide::Wide
+                    } else if wide_idx == this.r.enum_("GhosttyCellWide", "SPACER_TAIL") {
+                        CellWide::SpacerTail
+                    } else if wide_idx == this.r.enum_("GhosttyCellWide", "SPACER_HEAD") {
+                        CellWide::SpacerHead
+                    } else {
+                        CellWide::Narrow
+                    };
+                    cells.push(TextRowCell { text, wide });
+                }
+                rows_out.push(Some(TextRow { cells, soft_wrapped, wrap_continuation }));
+            }
+            if !cp_buf.is_null() {
+                unsafe { ffi::ghostty_free(std::ptr::null(), cp_buf as *mut u8, cp_cap * 4) };
+            }
+            unsafe { ffi::ghostty_free(std::ptr::null(), aux, 64) };
+            pending?;
+            Ok(rows_out)
+        })
+    }
+
+    /// pin kept-row `y` — stable row identity for copy mode (#1265);
+    /// `None` when the row can't be resolved. Port of `trackRow`.
+    pub fn track_row(&mut self, y: u32) -> Result<Option<Handle>, String> {
+        self.inner.guard(|this| this.track_row(y))
+    }
+
+    /// the kept-row y a tracked ref currently addresses, or `None` once the
+    /// row is gone. Port of `trackedRowY`.
+    pub fn tracked_row_y(&mut self, handle: Handle) -> Result<Option<u32>, String> {
+        self.inner.guard(|this| this.tracked_row_y(handle))
+    }
+
+    /// move a tracked ref onto kept-row `y`; false when unresolvable.
+    /// Port of `setTrackedRow`.
+    pub fn set_tracked_row(&mut self, handle: Handle, y: u32) -> Result<bool, String> {
+        self.inner.guard(|this| this.set_tracked_row(handle, y))
+    }
+
+    /// release a tracked ref. Port of `freeTrackedRow`.
+    pub fn free_tracked_row(&mut self, handle: Handle) {
+        self.inner.free_tracked_row(handle);
+    }
+
     /// the text of a range, a soft-wrapped line joined — port of `textOf`.
     pub fn text_of(&mut self, range: ScreenRange) -> Result<String, String> {
         self.inner.guard(|this| {
@@ -2231,14 +2439,12 @@ impl EngineInner {
         Ok(if text.is_empty() { " ".into() } else { text })
     }
 
-    /// the grid reference of a screen point at `out`; false when the point is
-    /// outside the kept rows — port of `gridRef`.
-    fn grid_ref(&mut self, point: ScreenPoint, out: usize) -> Result<bool, String> {
+    /// a `GhosttyPoint` (SCREEN tag) for a kept-row coordinate, built through
+    /// a byte view of the repr(C) struct at runtime-resolved offsets.
+    fn screen_point_struct(&mut self, point: ScreenPoint) -> ffi::Point {
         let p = |ty: &str, name: &str| self.r.field(ty, name);
         let (ptag, pval) = (p("GhosttyPoint", "tag"), p("GhosttyPoint", "value"));
         let (cx, cy) = (p("GhosttyPointCoordinate", "x"), p("GhosttyPointCoordinate", "y"));
-        // GhosttyPoint { tag: i32, pad, value: [u64;2] } — write through a
-        // byte view of the repr(C) struct at resolved offsets.
         let mut point_struct = ffi::Point { tag: 0, _pad: 0, value: [0; 2] };
         let bytes = unsafe {
             std::slice::from_raw_parts_mut(&mut point_struct as *mut ffi::Point as *mut u8, 24)
@@ -2246,10 +2452,77 @@ impl EngineInner {
         bytes[ptag..ptag + 4].copy_from_slice(&(self.r.enum_("GhosttyPointTag", "SCREEN")).to_le_bytes());
         bytes[pval + cx..pval + cx + 2].copy_from_slice(&point.x.to_le_bytes());
         bytes[pval + cy..pval + cy + 4].copy_from_slice(&point.y.to_le_bytes());
+        point_struct
+    }
+
+    /// the grid reference of a screen point at `out`; false when the point is
+    /// outside the kept rows — port of `gridRef`.
+    fn grid_ref(&mut self, point: ScreenPoint, out: usize) -> Result<bool, String> {
+        let point_struct = self.screen_point_struct(point);
         let result = unsafe {
             ffi::ghostty_terminal_grid_ref(self.terminal, point_struct, self.scratch.at(out) as *mut c_void)
         };
         Ok(result == 0)
+    }
+
+    /// pin kept-row `y` — stable row identity for copy mode (#1265). The
+    /// handle resolves to the row's current kept-row y across scrollback
+    /// growth/prune and reports no value once the row is discarded (prune,
+    /// reflow, reset, screen swap). Returns `None` on failure. Port of the
+    /// TS engine's `trackRow`.
+    pub fn track_row(&mut self, y: u32) -> Result<Option<Handle>, String> {
+        self.scratch.w64(at::TRACKED_REF, 0);
+        let point = self.screen_point_struct(ScreenPoint { x: 0, y });
+        let rc = unsafe {
+            ffi::ghostty_terminal_grid_ref_track(
+                self.terminal,
+                point,
+                self.scratch.at(at::TRACKED_REF) as *mut Handle,
+            )
+        };
+        if rc != 0 {
+            return Ok(None);
+        }
+        let handle = self.scratch.r64(at::TRACKED_REF) as Handle;
+        Ok((!handle.is_null()).then_some(handle))
+    }
+
+    /// the kept-row y a tracked ref currently addresses, or `None` once the
+    /// row is gone — port of the TS engine's `trackedRowY`.
+    pub fn tracked_row_y(&mut self, handle: Handle) -> Result<Option<u32>, String> {
+        if handle.is_null() || !unsafe { ffi::ghostty_tracked_grid_ref_has_value(handle) } {
+            return Ok(None);
+        }
+        let rc = unsafe {
+            ffi::ghostty_tracked_grid_ref_point(
+                handle,
+                self.r.enum_("GhosttyPointTag", "SCREEN") as u32,
+                self.scratch.at(at::TRACKED_POINT) as *mut c_void,
+            )
+        };
+        if rc != 0 {
+            return Ok(None);
+        }
+        let cy = self.r.field("GhosttyPointCoordinate", "y");
+        Ok(Some(self.scratch.r32(at::TRACKED_POINT + cy)))
+    }
+
+    /// move a tracked ref onto kept-row `y`; false when unresolvable —
+    /// port of the TS engine's `setTrackedRow`.
+    pub fn set_tracked_row(&mut self, handle: Handle, y: u32) -> Result<bool, String> {
+        if handle.is_null() {
+            return Ok(false);
+        }
+        let point = self.screen_point_struct(ScreenPoint { x: 0, y });
+        let rc = unsafe { ffi::ghostty_tracked_grid_ref_set(handle, self.terminal, point) };
+        Ok(rc == 0)
+    }
+
+    /// release a tracked ref — port of the TS engine's `freeTrackedRow`.
+    pub fn free_tracked_row(&mut self, handle: Handle) {
+        if !handle.is_null() {
+            unsafe { ffi::ghostty_tracked_grid_ref_free(handle) };
+        }
     }
 
     fn screen_point(&mut self, grid_ref_off: usize) -> Result<ScreenPoint, String> {
@@ -2648,6 +2921,10 @@ mod scratch_layout_tests {
         (at::SELECT_OPTIONS, at::FORMAT_OPTIONS, "GhosttyTerminalSelectLineOptions"),
         (at::FORMAT_OPTIONS, at::SCROLLBAR, "GhosttyTerminalSelectionFormatOptions"),
         (at::SCROLLBAR, at::IMAGE_OUT, "GhosttyTerminalScrollbar"),
+        // GhosttyTrackedGridRef is an opaque pointer-sized handle (8B
+        // region, asserted by the byte-cap check below); TRACKED_POINT
+        // mirrors the COORDINATE region sizing for GhosttyPointCoordinate.
+        (at::TRACKED_POINT, super::SCRATCH_BYTES, "GhosttyPointCoordinate"),
     ];
 
     #[test]
@@ -2664,6 +2941,6 @@ mod scratch_layout_tests {
         assert_eq!(type_size("GhosttyColorRgb") * 256, at::GRAPHEME_OUT - at::PALETTE);
         // Byte-capped regions must match their documented caps exactly.
         assert_eq!(super::ENCODED_CAP, at::KEY_TEXT - at::ENCODED);
-        assert_eq!(super::KEY_TEXT_CAP_TOTAL, super::SCRATCH_BYTES - at::KEY_TEXT);
+        assert_eq!(super::KEY_TEXT_CAP_TOTAL, at::TRACKED_REF - at::KEY_TEXT);
     }
 }

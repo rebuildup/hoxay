@@ -238,6 +238,17 @@ pub fn right_panel_hint() -> Option<String> {
     keybinds::effective_action_hint("app.right_panel", LEG)
 }
 
+/// Registry `global`-context chord lookup for the tab/pane workspace
+/// actions (issue #1278 — Ghostty-parity `new_tab`/`close_tab`/
+/// `next_tab`/`goto_tab`/`new_split`/`close_surface`/`goto_split`/
+/// `toggle_split_zoom`). Returns the first registry match; the shell
+/// handler switches on `action_id` and ignores ids owned by the
+/// dedicated predicates above. `keyArgs` actions (`tab.goto`,
+/// `pane.cycle`) carry their argument in [`keybinds::KeybindMatch::arg`].
+pub fn app_chord(key: &str, mods: &Mods) -> Option<keybinds::KeybindMatch> {
+    keybinds::match_keybind(&registry_key(key), registry_mods(mods), "global", LEG)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -375,5 +386,33 @@ mod tests {
         assert_eq!(registry_key("down"), "ArrowDown");
         assert_eq!(registry_key("k"), "k");
         assert_eq!(registry_key("/"), "/");
+    }
+
+    #[test]
+    fn app_chord_resolves_registry_tab_pane_actions() {
+        // The `os: "macos"` triggers only resolve on macOS; ⌃⇥ is the
+        // all-OS `tab.next` binding.
+        let m = app_chord("tab", &mods(true, false, false, false))
+            .expect("ctrl+Tab -> tab.next");
+        assert_eq!(m.action_id, "tab.next");
+        if !is_mac() {
+            return;
+        }
+        let meta = mods(false, false, false, true);
+        let m = app_chord("d", &meta).expect("meta+d -> pane.split_right");
+        assert_eq!(m.action_id, "pane.split_right");
+        let m = app_chord("w", &meta).expect("meta+w -> pane.close");
+        assert_eq!(m.action_id, "pane.close");
+        // ⌘[/⌘] are UNSHIFTED — pane.cycle keyArgs, distinct from the
+        // shifted ⌘⇧[/] tab.previous/next bindings.
+        let m = app_chord("[", &meta).expect("meta+[ -> pane.cycle");
+        assert_eq!(m.action_id, "pane.cycle");
+        assert_eq!(m.arg.as_deref(), Some("previous"));
+        let m = app_chord("]", &meta).expect("meta+] -> pane.cycle");
+        assert_eq!(m.action_id, "pane.cycle");
+        assert_eq!(m.arg.as_deref(), Some("next"));
+        let m = app_chord("enter", &mods(false, false, true, true))
+            .expect("meta+shift+enter -> pane.zoom");
+        assert_eq!(m.action_id, "pane.zoom");
     }
 }
