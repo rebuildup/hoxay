@@ -38,6 +38,21 @@ import { isMacPlatform } from "../../lib/prefs/shortcuts.ts";
 import { deliverPanePaste } from "../../lib/clipboard/paste.ts";
 import { GhosttySurface } from "../../lib/ghostty/canvas/surface.ts";
 import { registerMemoryProbe, registerMemoryShedder } from "../../lib/memory/budget.ts";
+import {
+  copyModeKey,
+  copyRange,
+  copySelectionRange,
+  copyViewportTop,
+  CopyRowAnchors,
+  createCopyMode,
+  invalidateCopyState,
+  type CopyKey,
+  type CopyModeEnv,
+  type CopyModeState,
+  type CopySearchState,
+  type CopySelection,
+} from "../../lib/model/scrollbackMode.ts";
+import type { ScreenRange, TextRow } from "../../../shared/ghostty/engine.ts";
 
 /** the configured font family, or the --font-mono stack when unset */
 function terminalFontFamily(): string {
@@ -68,6 +83,15 @@ function decodeBase64(data: string): Uint8Array {
  */
 const PENDING_MAX_BYTES = 8 * 1024 * 1024;
 const PENDING_MAX_FRAMES = 1024;
+
+/**
+ * The pane currently owning scrollback copy mode (issue #1265). Entering
+ * copy mode on another pane exits this one first — herdr's
+ * `enter_copy_mode` contract: one copy mode at a time, and the old mode
+ * restores its entry offset. Module-scoped because PaneTerminal instances
+ * are siblings with no shared parent state.
+ */
+let activeCopyModeExit: (() => void) | null = null;
 
 /**
  * One attached herdr pane as a libghostty-vt terminal (ADR-0007). The attach
@@ -171,6 +195,22 @@ export function PaneTerminal({
   // one (issue #651): quoted verbatim in the badge so the user sees exactly
   // what the program is asking for.
   const [awaitingPrompt, setAwaitingPrompt] = useState<string | null>(null);
+  // Vim-style copy mode (issue #1265): the model state lives in a ref (it
+  // mutates per keystroke); `copyUi` is the render snapshot — cursor,
+  // selection, search prompt and active match — repainted on every key.
+  const copyRef = useRef<{ state: CopyModeState } | null>(null);
+  const copyRowCache = useRef(new Map<number, TextRow | null>());
+  const copyAnchors = useRef<CopyRowAnchors | null>(null);
+  const copyGeo = useRef<{ cols: number; rows: number; altScreen: boolean } | null>(null);
+  const [copyUi, setCopyUi] = useState<{
+    cursor: { row: number; col: number };
+    selection: CopySelection | null;
+    searchPrompt: { text: string; cursor: number; direction: "forward" | "backward" } | null;
+    search: CopySearchState | null;
+    viewportTop: number;
+    range: ScreenRange | null;
+    metrics: { cols: number; rows: number; cellW: number; cellH: number } | null;
+  } | null>(null);
 
   // The session and surface live for the pane's lifetime on screen: a bridge
   // reconnect re-subscribes the same engine instead of rebuilding it.
@@ -216,6 +256,11 @@ export function PaneTerminal({
     const refreshAwaiting = () => {
       const s = session;
       if (!s) return;
+      // New stream bytes can prune scrollback rows, shifting the absolute
+      // row indices copy mode addresses — drop the row-text cache so the
+      // next motion reads fresh text (issue #1265).
+      copyRowCache.current.clear();
+      if (reconcileCopyMode()) syncCopyUi();
       try {
         setAwaitingPrompt(awaitingInput(s, sizeRef.current.cols));
       } catch {
@@ -564,6 +609,7 @@ export function PaneTerminal({
     // Cmd+F (and Ctrl+Shift+F) opens the pane's find bar; Cmd chords never
     // reach the pane anyway, and plain Ctrl+F stays the shell's forward-char.
     const onFindKey = (event: KeyboardEvent) => {
+      if (copyRef.current) return; // copy mode owns every key (issue #1265)
       // `pane.find` resolves through the canonical registry
       // (shared/keybinds.json, #1287) — ⌘F / Ctrl+Shift+F.
       if (matchKeybind(event, "pane")?.action.id !== "pane.find") return;
@@ -572,6 +618,249 @@ export function PaneTerminal({
       setSearchOpen(true);
     };
     host.addEventListener("keydown", onFindKey, true);
+
+    // ---- copy mode (issue #1265) ---------------------------------------
+    // Vim-style scrollback review ported from herdr's copy_mode.rs onto
+    // the local engine's kept history: motions, search and selection run
+    // client-side because every leg's engine already holds the same text
+    // (design note on #1265 — no pane.copy_motion/pane.copy_search RPCs).
+    // Entry chord resolves through the canonical keybind registry
+    // (`pane.scrollback_mode`, shared/keybinds.json — #1287). Observe
+    // panes expose the same engine scrollback and copy mode never
+    // sends input, so both pane kinds are eligible.
+    // Copy-mode yank goes through the same serialized clipboard writer as
+    // copy-on-select — failures are never reported as success.
+    const yankSelection = createSelectionCopy({
+      enabled: () => true,
+      writeText: (text) => {
+        const clipboard = navigator.clipboard;
+        return clipboard ? clipboard.writeText(text) : Promise.resolve();
+      },
+    });
+    // Row identity for copy mode is the engine's tracked grid refs —
+    // see CopyRowAnchors in the model. Geometry changes still invalidate
+    // outright because they change the coordinate space itself.
+    // Returns true when the visible copy state changed, so per-frame
+    // callers can skip a React repaint when nothing moved.
+    const reconcileCopyMode = (): boolean => {
+      const st = copyRef.current?.state;
+      const s = session;
+      if (!st || !s) return false;
+      let changed = false;
+      const env = copyEnv();
+      const geo = copyGeo.current;
+      const dims = { cols: sizeRef.current.cols, rows: sizeRef.current.rows };
+      if (
+        geo &&
+        (geo.cols !== dims.cols || geo.rows !== dims.rows || geo.altScreen !== s.modes().altScreen)
+      ) {
+        copyGeo.current = { ...dims, altScreen: s.modes().altScreen };
+        if (env) invalidateCopyState(st, env);
+        // keep the anchors object — re-pin the post-invalidate rows
+        // immediately (mirrors CopyModeHost.reconcile)
+        copyAnchors.current?.clear();
+        copyAnchors.current?.sync(st);
+        copyRowCache.current.clear();
+        changed = true;
+      } else {
+        copyGeo.current = { ...dims, altScreen: s.modes().altScreen };
+      }
+      const h = s.history();
+      st.maxOffset = h.scrollback;
+      const off = Math.max(0, Math.min(h.scrollback, h.scrollback - h.viewportTop));
+      if (st.offsetFromBottom !== off) {
+        st.offsetFromBottom = off;
+        changed = true;
+      }
+      // Resolve every tracked row pin — deterministic remap on
+      // growth/prune, component drop when a row was discarded. A moved
+      // row invalidates the text-row cache (it is keyed by kept-row y).
+      if (env && copyAnchors.current?.reconcile(st, env)) {
+        copyRowCache.current.clear();
+        changed = true;
+      }
+      return changed;
+    };
+    const copyEnv = (): CopyModeEnv | null => {
+      const s = session;
+      if (!s) return null;
+      const h = s.history();
+      const cache = copyRowCache.current;
+      return {
+        cols: sizeRef.current.cols,
+        rows: sizeRef.current.rows,
+        maxOffset: h.scrollback,
+        textRows: (startY, endY) => {
+          const out: (TextRow | null | undefined)[] = new Array(endY - startY).fill(undefined);
+          let lo = -1;
+          let hi = -1;
+          for (let y = startY; y < endY; y++) {
+            if (cache.has(y)) out[y - startY] = cache.get(y) ?? null;
+            else {
+              if (lo < 0) lo = y;
+              hi = y;
+            }
+          }
+          if (lo >= 0) {
+            const rows = s.textRows(lo, hi + 1);
+            for (let i = 0; i < rows.length; i++) cache.set(lo + i, rows[i] ?? null);
+            for (let y = lo; y <= hi; y++) {
+              if (out[y - startY] === undefined) out[y - startY] = cache.get(y) ?? null;
+            }
+          }
+          return out as (TextRow | null)[];
+        },
+        textOf: (range) => s.textOf(range),
+      };
+    };
+    const syncCopyUi = () => {
+      const st = copyRef.current?.state;
+      if (!st) {
+        setCopyUi(null);
+        return;
+      }
+      const env = copyEnv();
+      setCopyUi({
+        cursor: { ...st.cursor },
+        selection: st.selection ? { ...st.selection } : null,
+        searchPrompt: st.searchPrompt ? { ...st.searchPrompt } : null,
+        search: st.search,
+        viewportTop: copyViewportTop(st),
+        range: env ? copySelectionRange(st, env) : null,
+        metrics: surface?.cellMetrics() ?? null,
+      });
+    };
+    const exitCopyMode = () => {
+      const st = copyRef.current?.state;
+      copyRef.current = null;
+      copyRowCache.current.clear();
+      copyAnchors.current?.clear();
+      copyAnchors.current = null;
+      copyGeo.current = null;
+      surface?.setCursorSuppressed(false);
+      if (activeCopyModeExit === exitCopyMode) activeCopyModeExit = null;
+      // herdr restores the entry scroll offset on exit — NOT scroll-to-bottom.
+      if (st) surface?.scrollTo(st.entryOffsetFromBottom);
+      syncCopyUi();
+    };
+    const applyCopyEffect = (effect: ReturnType<typeof copyModeKey>) => {
+      const st = copyRef.current?.state;
+      if (!st) return;
+      if (effect.type === "exit") {
+        if (effect.copy) {
+          const env = copyEnv();
+          const range = env ? copyRange(st, env) : null;
+          const text = env && range ? env.textOf(range) : null;
+          if (text) yankSelection(text);
+        }
+        exitCopyMode();
+        return;
+      }
+      if (effect.type === "scroll") {
+        // scrollTo takes rows-above-bottom = offset_from_bottom directly.
+        surface?.scrollTo(effect.offsetFromBottom);
+      }
+      syncCopyUi();
+    };
+    const copyKeyFromEvent = (event: KeyboardEvent): CopyKey | null => {
+      const named: Record<string, string> = {
+        Escape: "Escape",
+        Enter: "Enter",
+        Backspace: "Backspace",
+        Delete: "Delete",
+        ArrowLeft: "Left",
+        ArrowRight: "Right",
+        ArrowUp: "Up",
+        ArrowDown: "Down",
+        Home: "Home",
+        End: "End",
+        PageUp: "PageUp",
+        PageDown: "PageDown",
+      };
+      if (event.ctrlKey && !event.metaKey && !event.altKey && event.key.length === 1) {
+        return { kind: "ctrl", ch: event.key.toLowerCase() };
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return null;
+      const name = named[event.key];
+      if (name) return { kind: "named", name };
+      if (event.key.length === 1) return { kind: "char", ch: event.key };
+      return null;
+    };
+    const onCopyModeKey = (event: KeyboardEvent) => {
+      const st = copyRef.current?.state;
+      if (!st) return;
+      // Copy mode swallows every key — unrecognized ones are ignored,
+      // matching herdr's modal contract.
+      event.preventDefault();
+      event.stopPropagation();
+      const env = copyEnv();
+      if (!env) return;
+      // Reconcile with the engine each key (herdr state.rs copy-mode
+      // reconcile): refresh maxOffset, sync the viewport offset to the
+      // engine's actual scroll position, and resolve every tracked row
+      // pin — deterministic remap on growth/prune, component drop when
+      // a row was discarded.
+      reconcileCopyMode();
+      const key = copyKeyFromEvent(event);
+      if (!key) {
+        syncCopyUi();
+        return;
+      }
+      const effect = copyModeKey(st, key, env);
+      copyAnchors.current?.sync(st);
+      applyCopyEffect(effect);
+    };
+    const onCopyModeEntry = (event: KeyboardEvent) => {
+      if (copyRef.current || event.defaultPrevented) return;
+      // `pane.scrollback_mode` resolves through the canonical registry
+      // (shared/keybinds.json, #1287) — ⌘⇧B / Ctrl+Shift+B.
+      if (matchKeybind(event, "pane")?.action.id !== "pane.scrollback_mode") return;
+      const env = copyEnv();
+      if (!env) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const h = session?.history();
+      if (!h || !session) return;
+      const offsetFromBottom = Math.max(0, Math.min(h.scrollback, h.scrollback - h.viewportTop));
+      // herdr enter_copy_mode: visible terminal cursor -> its kept row,
+      // else bottom row of the *viewport* at column 0.
+      const cur = session.cursorState();
+      const cursor = cur.visible
+        ? { row: h.viewportTop + cur.y, col: cur.x }
+        : { row: h.viewportTop + sizeRef.current.rows - 1, col: 0 };
+      // One copy mode at a time (herdr enter_copy_mode): the previous
+      // pane's mode exits and restores its entry offset before this one
+      // captures state.
+      activeCopyModeExit?.();
+      activeCopyModeExit = exitCopyMode;
+      copyGeo.current = {
+        cols: sizeRef.current.cols,
+        rows: sizeRef.current.rows,
+        altScreen: session.modes().altScreen,
+      };
+      copyRef.current = {
+        state: createCopyMode(env, {
+          cursor,
+          offsetFromBottom,
+          alternateScreen: session.modes().altScreen,
+        }),
+      };
+      const sess = session;
+      copyAnchors.current = new CopyRowAnchors({
+        track: (y) => sess.trackRow(y),
+        resolve: (h) => sess.trackedRowY(h),
+        set: (h, y) => sess.setTrackedRow(h, y),
+        free: (h) => sess.freeTrackedRow(h),
+      });
+      copyAnchors.current.sync(copyRef.current.state);
+      // herdr enter_copy_mode drops any live text selection — the copy
+      // selection is the only selection while the mode is active.
+      surface?.clearSelection();
+      surface?.setCursorSuppressed(true);
+      syncCopyUi();
+    };
+    host.addEventListener("keydown", onCopyModeKey, true);
+    host.addEventListener("keydown", onCopyModeEntry, true);
 
     // ---- pane links (issue #113, docs/design/parity/herdr.md) -----------
     // herdr resolves links server-side from its own terminal state; this
@@ -679,6 +968,14 @@ export function PaneTerminal({
       themeOff();
       settingsOff();
       host.removeEventListener("keydown", onFindKey, true);
+      host.removeEventListener("keydown", onCopyModeKey, true);
+      host.removeEventListener("keydown", onCopyModeEntry, true);
+      if (activeCopyModeExit === exitCopyMode) activeCopyModeExit = null;
+      copyRef.current = null;
+      copyAnchors.current?.clear();
+      copyAnchors.current = null;
+      copyGeo.current = null;
+      setCopyUi(null);
       host.removeEventListener("pointermove", onLinkPointerMove);
       host.removeEventListener("pointerleave", onLinkPointerLeave);
       host.removeEventListener("pointerdown", onLinkPointerDown, true);
@@ -818,6 +1115,102 @@ export function PaneTerminal({
           </div>
         </div>
       )}
+      {copyUi !== null && (() => {
+        // Copy-mode overlay (issue #1265): cursor block, selection wash and
+        // the `/`/`?` prompt, positioned in cell units over the canvas.
+        const metrics = copyUi.metrics;
+        if (!metrics) return null;
+        const { cellW, cellH } = metrics;
+        const segments: { top: number; left: number; width: number; height: number }[] = [];
+        if (copyUi.range) {
+          const { start, end } = copyUi.range;
+          for (let y = start.y; y <= end.y; y++) {
+            const vrow = y - copyUi.viewportTop;
+            if (vrow < 0 || vrow >= metrics.rows) continue;
+            const x0 = y === start.y ? start.x : 0;
+            const x1 = y === end.y ? Math.min(end.x, metrics.cols - 1) : metrics.cols - 1;
+            segments.push({
+              top: vrow * cellH,
+              left: x0 * cellW,
+              width: (x1 - x0 + 1) * cellW,
+              height: cellH,
+            });
+          }
+        }
+        const cursorRow = copyUi.cursor.row - copyUi.viewportTop;
+        const showCursor = cursorRow >= 0 && cursorRow < metrics.rows;
+        return (
+          <div className="pointer-events-none absolute inset-0 z-10">
+            {segments.map((seg) => (
+              <div
+                key={`${seg.top}:${seg.left}`}
+                className="absolute bg-primary/25"
+                style={{ top: seg.top, left: seg.left, width: seg.width, height: seg.height }}
+              />
+            ))}
+            {(() => {
+              // Search highlights (herdr renders every window match dim +
+              // the current match bright).
+              const search = copyUi.search;
+              if (!search || search.matches.length === 0) return null;
+              const rects = [];
+              for (let i = 0; i < search.matches.length; i++) {
+                const m = search.matches[i]!;
+                const current = i === search.current;
+                for (let y = m.start.row; y <= m.end.row; y++) {
+                  const vrow = y - copyUi.viewportTop;
+                  if (vrow < 0 || vrow >= metrics.rows) continue;
+                  const x0 = y === m.start.row ? m.start.col : 0;
+                  const x1 = y === m.end.row ? Math.min(m.end.col, metrics.cols - 1) : metrics.cols - 1;
+                  rects.push(
+                    <div
+                      key={`m${i}:${y}`}
+                      className={current ? "absolute bg-primary/20" : "absolute bg-primary/10"}
+                      style={{
+                        top: vrow * cellH,
+                        left: x0 * cellW,
+                        width: (x1 - x0 + 1) * cellW,
+                        height: cellH,
+                      }}
+                    />,
+                  );
+                }
+              }
+              return rects;
+            })()}
+            {showCursor && (
+              <div
+                className="absolute border border-primary/80 bg-primary/30"
+                style={{
+                  top: cursorRow * cellH,
+                  left: copyUi.cursor.col * cellW,
+                  width: cellW,
+                  height: cellH,
+                }}
+              />
+            )}
+            <div className="absolute left-2 top-2 flex items-center gap-2 rounded-md border border-border bg-popover/95 px-2 py-1 text-2xs text-muted-foreground shadow-sm">
+              <span className="font-medium text-foreground">COPY</span>
+              <span>v select · V lines · y copy · q quit</span>
+            </div>
+            {(copyUi.searchPrompt !== null || copyUi.search !== null) && (
+              <div className="absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-1.5 rounded-md border border-border bg-popover px-2 py-1 text-2xs shadow-sm">
+                <span className="text-muted-foreground">
+                  {copyUi.searchPrompt?.direction === "backward" ? "?" : "/"}
+                </span>
+                <span className="font-mono text-foreground">
+                  {copyUi.searchPrompt?.text ?? copyUi.search?.query ?? ""}
+                </span>
+                {copyUi.search !== null && copyUi.search.total > 0 && (
+                  <span className="text-muted-foreground">
+                    {copyUi.search.currentGlobal + 1}/{copyUi.search.total}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
       {(closedReason !== null || engineError !== null) && (
         <div className="absolute inset-x-3 top-2 flex flex-col items-center gap-1.5">
           <span className="max-w-full truncate rounded-md border border-error/40 bg-popover/95 px-2.5 py-1 text-2xs text-error-foreground shadow-sm">

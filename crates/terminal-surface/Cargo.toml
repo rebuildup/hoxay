@@ -7,6 +7,7 @@ edition = "2021"
 terminal-core = { path = "../terminal-core" }
 terminal-input = { path = "../terminal-input" }
 keybinds = { path = "../keybinds" }
+regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

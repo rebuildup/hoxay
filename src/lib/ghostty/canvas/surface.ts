@@ -256,6 +256,11 @@ export class GhosttySurface {
     this.apply(this.core.scrollTo(rowsAboveBottom));
   }
 
+  /** the measured cell grid for overlay placement (copy mode cursor/selection) */
+  cellMetrics(): { cols: number; rows: number; cellW: number; cellH: number } | null {
+    return this.core.cellMetrics();
+  }
+
   /**
    * The viewport cell under a client point, in ghostty viewport coordinates
    * (col 0..cols-1, row 0..rows-1 of the *visible* viewport — the same space
@@ -279,6 +284,12 @@ export class GhosttySurface {
   /** keep the input's accessible name in sync with the pane's current title */
   setAriaLabel(label: string): void {
     this.input.setAttribute("aria-label", label);
+  }
+
+  /** suppress the live engine cursor while an overlay owns the cursor
+   *  cell (copy mode, issue #1265) */
+  setCursorSuppressed(suppressed: boolean): void {
+    this.apply(this.core.setCursorSuppressed(suppressed));
   }
 
   scrollBy(lines: number): void {

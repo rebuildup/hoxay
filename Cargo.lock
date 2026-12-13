@@ -6403,6 +6403,7 @@ name = "terminal-surface"
 version = "0.1.0"
 dependencies = [
  "keybinds",
+ "regex",
  "serde",
  "serde_json",
  "terminal-core",

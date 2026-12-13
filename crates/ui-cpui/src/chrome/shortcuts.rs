@@ -117,7 +117,7 @@ fn registry_key(key: KeyCode) -> Option<String> {
 }
 
 /// `matchShortcut`-style lookup for one action in a dispatch context.
-fn action_matches(action_id: &str, context: &str, key: KeyCode, mods: &Mods) -> bool {
+pub(crate) fn action_matches(action_id: &str, context: &str, key: KeyCode, mods: &Mods) -> bool {
     registry_key(key).is_some_and(|key| {
         keybinds::effective_matches_action(action_id, &key, registry_mods(mods), context, LEG)
     })
@@ -365,5 +365,25 @@ mod tests {
         assert_eq!(registry_key(KeyCode::Named(Key::Left)).as_deref(), Some("ArrowLeft"));
         assert_eq!(registry_key(KeyCode::Named(Key::Enter)).as_deref(), Some("Enter"));
         assert_eq!(registry_key(KeyCode::Named(Key::WordLeft)), None);
+    }
+
+    #[test]
+    fn scrollback_entry_chord_matches_platform_rule() {
+        // `pane.scrollback_mode` — ⌘⇧B macOS / Ctrl+Shift+B elsewhere,
+        // os-gated triggers: the off-platform chord never matches.
+        let b = KeyCode::Char('b');
+        if is_mac() {
+            assert!(action_matches("pane.scrollback_mode", "pane", b, &cpui_mods(true, false, false, true)));
+            assert!(!action_matches("pane.scrollback_mode", "pane", b, &cpui_mods(false, true, false, true)));
+            assert!(!action_matches("pane.scrollback_mode", "pane", b, &cpui_mods(true, false, false, false)));
+            assert!(!action_matches("pane.scrollback_mode", "pane", b, &cpui_mods(true, false, true, true)));
+        } else {
+            assert!(action_matches("pane.scrollback_mode", "pane", b, &cpui_mods(false, true, false, true)));
+            assert!(!action_matches("pane.scrollback_mode", "pane", b, &cpui_mods(true, false, false, true)));
+            assert!(!action_matches("pane.scrollback_mode", "pane", b, &cpui_mods(false, true, false, false)));
+        }
+        // wrong key and wrong context never enter the mode
+        assert!(!action_matches("pane.scrollback_mode", "pane", KeyCode::Char('f'), &cpui_mods(true, false, false, true)));
+        assert!(!action_matches("pane.scrollback_mode", "global", b, &cpui_mods(true, false, false, true)));
     }
 }

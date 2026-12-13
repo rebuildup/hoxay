@@ -29,6 +29,7 @@ import {
   type GhosttyRun,
   type ScreenPoint,
   type ScreenRange,
+  type TextRow,
   type WrittenColor,
 } from "../../../shared/ghostty/engine.ts";
 
@@ -46,6 +47,7 @@ export type {
   Rgb,
   ScreenPoint,
   ScreenRange,
+  TextRow,
   WrittenColor,
 } from "../../../shared/ghostty/engine.ts";
 export {
@@ -252,6 +254,30 @@ export class GhosttySession {
 
   rowContinues(y: number): boolean | null {
     return this.call(() => this.engine.rowContinues(y));
+  }
+
+  textRows(startY: number, endY: number): (TextRow | null)[] {
+    return this.call(() => this.engine.textRows(startY, endY));
+  }
+
+  /** pin kept-row `y` — stable row identity across scrollback growth/prune
+   *  for copy mode (#1265); 0 when the row can't be resolved */
+  trackRow(y: number): number {
+    return this.call(() => this.engine.trackRow(y));
+  }
+
+  /** the kept-row y a tracked ref currently addresses, or null once the row is gone */
+  trackedRowY(handle: number): number | null {
+    return this.call(() => this.engine.trackedRowY(handle));
+  }
+
+  /** move a tracked ref onto kept-row `y`; false when unresolvable */
+  setTrackedRow(handle: number, y: number): boolean {
+    return this.call(() => this.engine.setTrackedRow(handle, y));
+  }
+
+  freeTrackedRow(handle: number): void {
+    this.engine.freeTrackedRow(handle);
   }
 
   wordAt(point: ScreenPoint): ScreenRange | null {

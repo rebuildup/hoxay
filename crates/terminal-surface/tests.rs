@@ -202,7 +202,7 @@ fn mouse_press_report_carries_attach_cell_and_modifiers() {
     assert!(report.2 >= 0.0 && report.2 < 20.0);
     assert!(report.3 >= 0.0 && report.3 < 6.0);
     assert_eq!(report.4, 4); // ctrl
-    // the structured path never double-sends engine-encoded bytes
+                             // the structured path never double-sends engine-encoded bytes
     assert!(!has_input(&down.effects));
 }
 
@@ -651,7 +651,7 @@ fn wheel_with_on_wheel_reports_to_host_instead_of_local_scroll() {
         .expect("wheel host report");
     assert_eq!(report.0, "up");
     assert_eq!(report.1, 3); // 120px / 40px-per-line
-    // the local engine viewport must not have moved
+                             // the local engine viewport must not have moved
     assert!(!t
         .effects
         .iter()
@@ -677,9 +677,9 @@ fn wheel_events_coalesce_to_one_report_with_net_lines() {
         .effects
         .iter()
         .filter_map(|e| match e {
-            SurfaceEffect::Wheel { direction, lines, .. } => {
-                Some((direction.to_string(), *lines))
-            }
+            SurfaceEffect::Wheel {
+                direction, lines, ..
+            } => Some((direction.to_string(), *lines)),
             _ => None,
         })
         .collect();
@@ -874,7 +874,11 @@ fn commit_settles_after_release_during_scroll_flush() {
     let final_text = c.get_selection_text();
     assert_eq!(
         committed,
-        final_text.value.as_str().expect("selection text").to_string()
+        final_text
+            .value
+            .as_str()
+            .expect("selection text")
+            .to_string()
     );
     assert_ne!(
         committed,
@@ -934,10 +938,10 @@ fn link_press_suppresses_gesture_and_release_activates() {
 
     // cell (3,1) → client (35,30)
     let down = c.pointer_down(&pointer(0, 35.0, 30.0, 1000.0), rect());
-    assert!(down.effects.iter().any(|e| matches!(
-        e,
-        SurfaceEffect::LinkPress { col: 3, row: 1 }
-    )));
+    assert!(down
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::LinkPress { col: 3, row: 1 })));
     assert!(!down
         .effects
         .iter()
@@ -965,15 +969,15 @@ fn link_press_suppresses_gesture_and_release_activates() {
 
     // press + release on the same cell activates
     let down2 = c.pointer_down(&pointer(0, 35.0, 30.0, 2000.0), rect());
-    assert!(down2.effects.iter().any(|e| matches!(
-        e,
-        SurfaceEffect::LinkPress { col: 3, row: 1 }
-    )));
+    assert!(down2
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::LinkPress { col: 3, row: 1 })));
     let up = c.pointer_up(&pointer(0, 35.0, 30.0, 2100.0), rect());
-    assert!(up.effects.iter().any(|e| matches!(
-        e,
-        SurfaceEffect::LinkActivate { col: 3, row: 1 }
-    )));
+    assert!(up
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::LinkActivate { col: 3, row: 1 })));
     assert!(!c.link_gesture_pending());
 }
 
@@ -999,6 +1003,115 @@ fn link_press_outside_region_selects_normally() {
         .iter()
         .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
     assert!(!c.link_gesture_pending());
+}
+
+// ---- scrollback copy mode (issue #1265) -------------------------------------
+
+use terminal_surface::scrollback_mode::CopyKey;
+
+#[test]
+fn scrollback_copy_mode_roundtrip_through_core() {
+    let mut c = core(false, true, true);
+    measure(&mut c);
+    for i in 0..40 {
+        c.write(format!("row {i:02}\r\n").as_bytes());
+    }
+    assert!(!c.scrollback_active());
+
+    // entry emits the mode effect and activates
+    let r = c.enter_scrollback_mode();
+    assert!(r.effects.iter().any(|e| matches!(
+        e,
+        SurfaceEffect::ScrollbackMode { active: true }
+    )));
+    assert!(c.scrollback_active());
+    let snap = c.scrollback_snapshot().expect("active snapshot");
+    assert!(snap.viewport_top <= snap.cursor_row);
+
+    // motion produces scroll/invalidate effects, snapshot tracks the cursor
+    let before = c.scrollback_snapshot().unwrap().cursor_row;
+    let r = c.scrollback_key(&CopyKey::Char('k'));
+    assert!(!r.effects.is_empty());
+    let after = c.scrollback_snapshot().unwrap().cursor_row;
+    assert!(after < before, "cursor {before} -> {after}");
+
+    // /row 07 Enter — unique logical-line match; y yanks it and exits
+    c.scrollback_key(&CopyKey::Char('/'));
+    for ch in "row 07".chars() {
+        c.scrollback_key(&CopyKey::Char(ch));
+    }
+    c.scrollback_key(&CopyKey::Named("Enter"));
+    let snap = c.scrollback_snapshot().unwrap();
+    assert!(snap.bar.is_some(), "search status bar expected");
+    assert!(!snap.matches.is_empty(), "search matches expected");
+
+    let mut yanked = None;
+    for e in c.scrollback_key(&CopyKey::Char('y')).effects {
+        if let SurfaceEffect::ScrollbackYank { text } = e {
+            yanked = Some(text);
+        }
+    }
+    let text = yanked.expect("yank effect");
+    assert!(text.contains("row 07"), "yank text was {text:?}");
+    assert!(!c.scrollback_active());
+    assert!(c.scrollback_snapshot().is_none());
+}
+
+#[test]
+fn scrollback_frame_reconciles_non_key_updates() {
+    let mut c = core(false, true, true);
+    measure(&mut c);
+    for i in 0..40 {
+        c.write(format!("stable {i:02}\r\n").as_bytes());
+    }
+    c.enter_scrollback_mode();
+    // a selection anchored in scrollback survives growth (tracked pins
+    // remap deterministically) but drops when its row is discarded
+    for _ in 0..6 {
+        c.scrollback_key(&CopyKey::Char('k'));
+    }
+    c.scrollback_key(&CopyKey::Char('v'));
+    assert!(c.scrollback_snapshot().unwrap().selection.is_some());
+    for _ in 0..30 {
+        c.write(b"growth row\r\n");
+    }
+    let _ = c.scrollback_frame();
+    assert!(c.scrollback_snapshot().unwrap().selection.is_some());
+    // ED 3 discards the scrollback pages the anchor points into
+    c.write(b"\x1b[3J");
+    let _ = c.scrollback_frame();
+    assert!(c.scrollback_snapshot().unwrap().selection.is_none());
+}
+
+#[test]
+fn scrollback_entry_clears_live_selection() {
+    // herdr enter_copy_mode drops any live text selection — the copy
+    // selection is the only selection while the mode is active.
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    c.write(b"\x1b[?1000h\x1b[?1002h\x1b[?1006h");
+    for i in 0..40 {
+        c.write(format!("row {i:02}\r\n").as_bytes());
+    }
+    measure(&mut c);
+    let mut p = pointer(0, 2.0, 25.0, 2000.0);
+    p.shift_key = true;
+    c.pointer_down(&p, rect());
+    p.client_x = 10.0;
+    p.client_y = 65.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert!(c.selection_range().is_some(), "precondition: live selection");
+
+    let r = c.enter_scrollback_mode();
+    assert!(c.scrollback_active());
+    assert!(c.selection_range().is_none(), "entry must drop the selection");
+    assert!(r.effects.iter().any(|e| matches!(
+        e,
+        SurfaceEffect::RenderSetSelection { range: None }
+    )));
 }
 
 /* ---------------- issue #1255: keyboard scroll / selection chords ------- */

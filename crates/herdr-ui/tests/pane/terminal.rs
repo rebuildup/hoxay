@@ -1209,3 +1209,136 @@ fn single_line_insert_text_stays_on_input_path() {
         }));
     });
 }
+
+/// Issue #1265: scrollback copy mode is single-owner across mounted
+/// panes — herdr `enter_copy_mode` exits the previous pane's mode
+/// (restoring its entry offset) before the new one enters. Driven
+/// through the real `pane.scrollback_mode` registry chord and the
+/// shared `ScrollbackOwner` cell every `TerminalView` receives.
+#[test]
+fn scrollback_mode_single_owner_handoff() {
+    // Two panes in the same tab mount side-by-side (equal-stack
+    // fallback frames) — both `TerminalView`s share one owner cell.
+    let mut panes = vec![
+        pane_json("w1:p1", "w1:t1", "w1", Some("term-1")),
+        pane_json("w1:p2", "w1:t1", "w1", Some("term-2")),
+    ];
+    panes[1]["focused"] = json!(false);
+    let snap_v = json!({
+        "version": "22", "protocol": 22,
+        "focused_workspace_id": "w1", "focused_tab_id": "w1:t1", "focused_pane_id": "w1:p1",
+        "workspaces": [
+            {"workspace_id": "w1", "label": "ui-a", "number": 1,
+             "agent_status": "working", "focused": true,
+             "pane_count": 2, "tab_count": 1, "active_tab_id": "w1:t1",
+             "worktree": null}
+        ],
+        "tabs": [
+            {"tab_id": "w1:t1", "workspace_id": "w1", "label": "", "number": 1,
+             "agent_status": "working", "focused": true, "pane_count": 2}
+        ],
+        "panes": panes,
+        "agents": [],
+        "layouts": []
+    });
+    let snap = parse_session_snapshot(&snap_v).unwrap();
+    let mut snapshots = HashMap::new();
+    snapshots.insert("local".to_string(), snap);
+    let mut machines = Vec::new();
+    machines.push(
+        serde_json::from_value(json!({
+            "id": "local", "label": "Local", "kind": "local",
+            "enabled": true, "status": "online"
+        }))
+        .unwrap(),
+    );
+    let mut caps = HashMap::new();
+    caps.insert("local".to_string(), Vec::<String>::new());
+    let fixture = FixtureData {
+        machines,
+        snapshots,
+        capabilities: caps,
+        machine_errors: HashMap::new(),
+        closed_panes: HashMap::new(),
+        persist_dir: None,
+        plugin_requests: Vec::new(),
+        rpc_requests: Vec::new(),
+        client_frames: Vec::new(),
+    };
+
+    let mut cx = TestAppContext::single();
+    let (view, vcx) = cx.add_window_view(|window, cx| AppView::with_model(window, cx, fixture));
+    redraw(vcx);
+
+    fn scrollback_active(
+        view: &gpui::Entity<AppView>,
+        vcx: &gpui::VisualTestContext,
+        pane: &str,
+    ) -> bool {
+        view.read_with(&vcx.cx, |v, _| {
+            v.terminal_entity("local", pane)
+                .expect("mounted terminal")
+                .read_with(&vcx.cx, |tv, _| tv.surface().borrow().scrollback_active())
+        })
+    }
+    fn seed_and_focus(
+        view: &gpui::Entity<AppView>,
+        vcx: &mut gpui::VisualTestContext,
+        pane: &str,
+    ) {
+        let entity = view.read_with(&vcx.cx, |v, _| {
+            v.terminal_entity("local", pane).expect("mounted terminal")
+        });
+        entity.read_with(&vcx.cx, |tv, _| {
+            let mut text = String::new();
+            for i in 0..60 {
+                text.push_str(&format!("scrollback line {i:02}\r\n"));
+            }
+            tv.surface().borrow_mut().write(text.as_bytes()).expect("attach write");
+        });
+        let bounds = vcx
+            .debug_bounds(Box::leak(format!("terminal.surface.{pane}").into_boxed_str()))
+            .expect("terminal surface bounds");
+        let center = bounds.center();
+        vcx.simulate_click(
+            Point { x: center.x, y: center.y },
+            Modifiers::none(),
+        );
+        vcx.run_until_parked();
+        // Fixture snapshots never answer `pane.focus`, so the deferred
+        // refocus pass cannot move keyboard focus — focus the mounted
+        // view's handle directly, the same target
+        // `maybe_refocus_pane_terminal` resolves to.
+        let handle = entity.read_with(&vcx.cx, |tv, _| tv.focus_handle());
+        vcx.update(|window, _| window.focus(&handle));
+        vcx.run_until_parked();
+    }
+    let entry_chord = if cfg!(target_os = "macos") {
+        "cmd-shift-b"
+    } else {
+        "ctrl-shift-b"
+    };
+
+    // Enter on p1 — its mode activates.
+    seed_and_focus(&view, vcx, "w1:p1");
+    vcx.simulate_keystrokes(entry_chord);
+    redraw(vcx);
+    assert!(scrollback_active(&view, vcx, "w1:p1"), "p1 copy mode active after entry chord");
+    assert!(!scrollback_active(&view, vcx, "w1:p2"));
+
+    // Enter on p2 — the single-owner handoff exits p1's mode first.
+    seed_and_focus(&view, vcx, "w1:p2");
+    vcx.simulate_keystrokes(entry_chord);
+    redraw(vcx);
+    assert!(scrollback_active(&view, vcx, "w1:p2"), "p2 copy mode active after entry chord");
+    assert!(
+        !scrollback_active(&view, vcx, "w1:p1"),
+        "p1 copy mode exited by the single-owner handoff"
+    );
+
+    // 'q' exits without yank — both panes back to normal.
+    vcx.simulate_keystrokes("q");
+    redraw(vcx);
+    assert!(!scrollback_active(&view, vcx, "w1:p2"));
+    assert!(!scrollback_active(&view, vcx, "w1:p1"));
+}
