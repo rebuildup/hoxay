@@ -486,3 +486,16 @@ regions.
 For an opaque solid fill, the flat box painter composites translucent
 borders over the fill before drawing the rounded edge. This matches
 the Pen pane stroke and keeps the fill visible through the stroke.
+
+## Fullscreen sidebar chrome (#1014, #1381)
+
+Expose winit's fullscreen state to application layout on each frame. An
+application can observe a hover region without creating a pointer target, so
+crossing a titlebar reveal boundary redraws the frame while clicks and
+focus continue to route through the actual widgets.
+
+On macOS, the window layer can host AppKit standard buttons over fullscreen
+content at positions supplied by the application. The green button uses
+AppKit's native fullscreen action. The content buttons are hidden with
+the application header and removed when leaving fullscreen. AppKit owns
+the system titlebar and its standard controls.

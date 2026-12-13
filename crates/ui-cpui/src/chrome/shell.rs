@@ -845,6 +845,19 @@ impl ShellView {
             .workspace
             .and_then(|ws| ws.workspace_id.as_deref());
         let active_route = active_workspace.map(|ws| (machine.as_str(), ws));
+        let mut header_toggle = false;
+        let macos_fullscreen = cfg!(target_os = "macos") && ui.is_fullscreen();
+        let sidebar_header_visible = if macos_fullscreen {
+            let width = if *sidebar_open {
+                sidebar_shown
+            } else {
+                SIDEBAR_MIN_WIDTH
+            };
+            ui.window_active()
+                && ui.pointer_in_region(cpui::Rect::new(0.0, 0.0, width, crate::sidebar::TOPBAR_H))
+        } else {
+            true
+        };
         ui.row().w_fill().h_fill().children(|ui| {
             if *sidebar_open {
                 // Settings → General "Confirm before closing workspace"
@@ -874,6 +887,7 @@ impl ShellView {
                             active_route,
                             &self.worktrees,
                             confirm_close_ws,
+                            sidebar_header_visible.then_some(&mut header_toggle),
                             rendered.as_mut(),
                         );
                     });
@@ -1069,7 +1083,7 @@ impl ShellView {
         // while open, `PanelLeft` while closed. Rendered as an overlay
         // so it floats over sidebar/content; chrome geometry stays the
         // recorded macOS approximation until WindowChrome is wired.
-        {
+        if sidebar_header_visible && (!cfg!(target_os = "macos") || !self.sidebar_open) {
             let pending = self.sidebar_toggle_pending.clone();
             let sidebar_open = self.sidebar_open;
             let hover_bg = ui.theme().muted;
@@ -1108,7 +1122,7 @@ impl ShellView {
             });
         }
         // Drain the SidebarControl toggle request into `toggle_sidebar`.
-        if *self.sidebar_toggle_pending.borrow() {
+        if header_toggle || *self.sidebar_toggle_pending.borrow() {
             *self.sidebar_toggle_pending.borrow_mut() = false;
             self.toggle_sidebar();
         }

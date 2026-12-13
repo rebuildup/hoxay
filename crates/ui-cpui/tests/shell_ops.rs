@@ -439,27 +439,39 @@ fn panel_resize_drag_clamps() {
     );
 }
 
-/// The SidebarControl toggles the sidebar column; the rail drag resizes it. The
-/// persisted `herdr-t3:sidebar-open` flag is the contract; the
-/// topbar control's glyph patch (`PanelLeftClose` ↔ `PanelLeft`)
-/// proves the chrome state flipped in the painted frame.
+/// The sidebar trigger is keyboard/AX-visible and clickable in both layouts,
+/// and its rail resizes the persisted width.
 #[test]
 fn sidebar_toggle_and_rail_resize() {
     let mut rig = ShellRig::new();
     rig.pump(8);
 
-    // This rig mounts ShellView, so use its actual trigger. ProductApp
-    // owns keyboard dispatch outside this fixture.
-    let control_left = if cfg!(target_os = "macos") { 91 } else { 13 };
+    let bounds = |rig: &ShellRig| {
+        rig.ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.label() == Some("Toggle sidebar"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+            .expect("visible sidebar trigger")
+    };
     let toggle = |rig: &mut ShellRig| {
-        rig.click(control_left as f32 + 14.0, 26.0);
+        let rect = bounds(rig);
+        rig.click(
+            ((rect.x0 + rect.x1) / 2.0) as f32,
+            ((rect.y0 + rect.y1) / 2.0) as f32,
+        );
         rig.frame(Some(&|input| input.pointer = Some((450.0, 200.0))));
         rig.pump(4);
     };
     let control_patch = |rig: &ShellRig| -> u64 {
+        let rect = bounds(rig);
         let mut n = 0u64;
-        for y in 10..42usize {
-            for x in (control_left - 3)..(control_left + 31) {
+        for y in (rect.y0 as usize)..(rect.y1 as usize) {
+            for x in (rect.x0 as usize)..(rect.x1 as usize) {
                 let c = rig.rgb(x, y);
                 if c.0 as u32 + c.1 as u32 + c.2 as u32 > 60 {
                     n += 1;
@@ -636,6 +648,69 @@ fn light_sidebar_keeps_its_surface_color() {
     rig.pump(8);
     let color = rig.rgb(40, 400);
     assert_eq!(color, (250, 250, 250), "light sidebar surface");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn fullscreen_sidebar_header_reveals_at_the_top_and_restores_after_exit() {
+    let mut rig = ShellRig::new();
+    let has_trigger = |rig: &ShellRig| {
+        rig.ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .any(|(_, node)| node.label() == Some("Toggle sidebar"))
+    };
+    rig.pump(4);
+    assert!(has_trigger(&rig));
+    rig.ctx.set_window_fullscreen(true);
+    rig.pump(3);
+    assert!(!has_trigger(&rig));
+
+    rig.frame(Some(&|input| input.pointer = Some((20.0, 30.0))));
+    rig.pump(2);
+    assert!(has_trigger(&rig));
+
+    rig.frame(Some(&|input| input.pointer = Some((20.0, 60.0))));
+    rig.pump(2);
+    assert!(!has_trigger(&rig));
+
+    rig.ctx.set_window_fullscreen(false);
+    rig.pump(3);
+    assert!(has_trigger(&rig));
+}
+
+#[test]
+fn pointer_region_redraws_only_when_hover_crosses_its_boundary() {
+    #[derive(Default)]
+    struct Region {
+        hovered: bool,
+    }
+    impl App for Region {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            self.hovered = ui.pointer_in_region(Rect::new(0.0, 0.0, 160.0, 52.0));
+        }
+    }
+
+    let mut ctx = Context::new(cpui_theme(true));
+    let mut off = Offscreen::with_fonts(200.0, 100.0, 1.0, &cpui::FontSet::default()).unwrap();
+    let mut app = Region::default();
+    ctx.frame(&mut off, &mut app);
+    assert!(!app.hovered);
+
+    ctx.inject_input(|input| input.pointer = Some((20.0, 51.0)));
+    assert!(ctx.hover_changed());
+    ctx.frame(&mut off, &mut app);
+    assert!(app.hovered);
+
+    ctx.inject_input(|input| input.pointer = Some((40.0, 40.0)));
+    assert!(!ctx.hover_changed());
+
+    ctx.inject_input(|input| input.pointer = None);
+    assert!(ctx.hover_changed());
+    ctx.frame(&mut off, &mut app);
+    assert!(!app.hovered);
+    assert!(!ctx.hover_changed());
 }
 
 #[test]
