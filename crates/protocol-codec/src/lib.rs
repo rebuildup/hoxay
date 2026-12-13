@@ -27,7 +27,7 @@ use serde_json::{Map, Number, Value};
 
 /// Mirror of `RPC_METHODS` in shared/protocol.ts — order and membership
 /// are part of the contract.
-pub const RPC_METHODS: [&str; 42] = [
+pub const RPC_METHODS: [&str; 43] = [
     "session.snapshot",
     "workspace.create",
     "workspace.focus",
@@ -70,6 +70,7 @@ pub const RPC_METHODS: [&str; 42] = [
     "integration.list",
     "integration.install",
     "integration.uninstall",
+    "server.reload_config",
 ];
 
 pub fn is_rpc_method(method: &str) -> bool {
