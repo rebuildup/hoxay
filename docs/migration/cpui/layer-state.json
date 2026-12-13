@@ -18620,6 +18620,204 @@
           "mergeBase": "5351b72f655848f2fdefb4691ba8cca4687c8ad9"
         }
       ]
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "c9cb882ea67d29406d7faab16a459a8faaf8e3bb",
+      "hunkSha256": "71eedd808f692b31752b840d40e2e404ca3a396a759424f5d583d2ccb3025091",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+        "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+        "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+      },
+      "uses": [
+        {
+          "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+          "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+          "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-ui/Cargo.toml",
+      "baseBlob": "eb2a8a85b5530d88119e675b67bf72c779817dbc",
+      "hunkSha256": "9448819d16507922ffaaf1b96f8ae49e14c5af08a4082c75a6e984b1289f5238",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "herdr-ui manifest dep (unicode-segmentation) for grapheme-aware caret movement in the help-overlay text field (#1287)",
+      "provenance": {
+        "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+        "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+        "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+      },
+      "uses": [
+        {
+          "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+          "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+          "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/help.rs",
+      "baseBlob": "7357ca0947fb0747407952ae3fa04e630ff9afe7",
+      "hunkSha256": "c12f6a8e05be7df757dd79349d8b6b70b6900c549a796611a518d04277d80237",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Help-overlay query field becomes a real ui.text_input editor (IME/selection/paste/focus); behavior must stay Pen/Electron HelpOverlay parity (#1287)",
+      "provenance": {
+        "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+        "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+        "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+      },
+      "uses": [
+        {
+          "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+          "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+          "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/help.rs",
+      "baseBlob": "7357ca0947fb0747407952ae3fa04e630ff9afe7",
+      "hunkSha256": "5bcd0035a429a83acf8f41e435979d8f260b992e55f817bab93e4e8489a5f22b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Help-overlay query field becomes a real ui.text_input editor (IME/selection/paste/focus); behavior must stay Pen/Electron HelpOverlay parity (#1287)",
+      "provenance": {
+        "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+        "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+        "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+      },
+      "uses": [
+        {
+          "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+          "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+          "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/help.rs",
+      "baseBlob": "7357ca0947fb0747407952ae3fa04e630ff9afe7",
+      "hunkSha256": "a6b5e2f1375f031b6262909d697b61ed72e47a1d82953d0772a2ca07fd400413",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Help-overlay query field becomes a real ui.text_input editor (IME/selection/paste/focus); behavior must stay Pen/Electron HelpOverlay parity (#1287)",
+      "provenance": {
+        "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+        "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+        "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+      },
+      "uses": [
+        {
+          "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+          "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+          "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/help.rs",
+      "baseBlob": "7357ca0947fb0747407952ae3fa04e630ff9afe7",
+      "hunkSha256": "a3a2095cfc37ef55b79538621bcefaeba1f315e87996bd613285fac21b20e2ba",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Help-overlay query field becomes a real ui.text_input editor (IME/selection/paste/focus); behavior must stay Pen/Electron HelpOverlay parity (#1287)",
+      "provenance": {
+        "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+        "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+        "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+      },
+      "uses": [
+        {
+          "base": "54cb705fc29a96565e14a9cdcdcab69e0b11666c",
+          "head": "6ef730940945c09fb12de78dda4c0be2fc10de68",
+          "mergeBase": "54cb705fc29a96565e14a9cdcdcab69e0b11666c"
+        }
+      ]
     }
   ],
   "quarantine": {
