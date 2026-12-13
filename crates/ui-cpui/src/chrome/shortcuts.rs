@@ -178,6 +178,19 @@ pub fn pane_focus_chord(key: KeyCode, mods: &Mods) -> Option<&'static str> {
     }
 }
 
+/// Registry `global`-context chord lookup for the tab/pane workspace
+/// actions (issue #1278 — Ghostty-parity `new_tab`/`close_tab`/
+/// `next_tab`/`goto_tab`/`new_split`/`close_surface`/`goto_split`/
+/// `toggle_split_zoom`). Returns the first registry match; the app
+/// dispatch in `product.rs` switches on `action_id` and ignores ids
+/// owned by the dedicated predicates above. `keyArgs` actions
+/// (`tab.goto`, `pane.cycle`) carry their argument in
+/// [`keybinds::KeybindMatch::arg`].
+pub fn app_chord(key: KeyCode, mods: &Mods) -> Option<keybinds::KeybindMatch> {
+    let key = registry_key(key)?;
+    keybinds::match_keybind(&key, registry_mods(mods), "global", LEG)
+}
+
 /// `WorkspaceCanvas.tsx` last-pane chord (issue #1286) — registry
 /// `pane.last` (`mod`+Backquote; `mod` resolves Meta on macOS, Ctrl
 /// elsewhere, shift/alt unconstrained exactly like the DOM spec).
@@ -300,13 +313,19 @@ mod tests {
                 pane_focus_chord(left, &cpui_mods(true, false, false, false)),
                 Some("left")
             );
-            // ctrl or alt held vetoes on macOS.
+            // ⌘⌥+Arrow is the registry's second macOS trigger
+            // (`goto_split` parity, issue #1278) — it resolves too.
+            assert_eq!(
+                pane_focus_chord(left, &cpui_mods(true, false, true, false)),
+                Some("left")
+            );
+            // ctrl still vetoes both macOS triggers.
             assert_eq!(
                 pane_focus_chord(left, &cpui_mods(true, true, false, false)),
                 None
             );
             assert_eq!(
-                pane_focus_chord(left, &cpui_mods(true, false, true, false)),
+                pane_focus_chord(left, &cpui_mods(true, true, true, false)),
                 None
             );
         } else {
@@ -365,6 +384,37 @@ mod tests {
         assert_eq!(registry_key(KeyCode::Named(Key::Left)).as_deref(), Some("ArrowLeft"));
         assert_eq!(registry_key(KeyCode::Named(Key::Enter)).as_deref(), Some("Enter"));
         assert_eq!(registry_key(KeyCode::Named(Key::WordLeft)), None);
+    }
+
+    #[test]
+    fn app_chord_resolves_registry_tab_pane_actions() {
+        // ⌃⇥ is the all-OS `tab.next` binding; the `os: "macos"`
+        // triggers only resolve on macOS.
+        let m = app_chord(KeyCode::Named(Key::Tab), &cpui_mods(false, true, false, false))
+            .expect("ctrl+Tab -> tab.next");
+        assert_eq!(m.action_id, "tab.next");
+        if !is_mac() {
+            return;
+        }
+        let meta = cpui_mods(true, false, false, false);
+        let m = app_chord(KeyCode::Char('d'), &meta).expect("cmd+d -> pane.split_right");
+        assert_eq!(m.action_id, "pane.split_right");
+        let m = app_chord(KeyCode::Char('w'), &meta).expect("cmd+w -> pane.close");
+        assert_eq!(m.action_id, "pane.close");
+        // ⌘[/⌘] are UNSHIFTED — pane.cycle keyArgs, distinct from the
+        // shifted ⌘⇧[/] tab.previous/next bindings.
+        let m = app_chord(KeyCode::Char('['), &meta).expect("cmd+[ -> pane.cycle");
+        assert_eq!(m.action_id, "pane.cycle");
+        assert_eq!(m.arg.as_deref(), Some("previous"));
+        let m = app_chord(KeyCode::Char(']'), &meta).expect("cmd+] -> pane.cycle");
+        assert_eq!(m.action_id, "pane.cycle");
+        assert_eq!(m.arg.as_deref(), Some("next"));
+        let m = app_chord(
+            KeyCode::Named(Key::Enter),
+            &cpui_mods(true, false, false, true),
+        )
+        .expect("cmd+shift+enter -> pane.zoom");
+        assert_eq!(m.action_id, "pane.zoom");
     }
 
     #[test]
