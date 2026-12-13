@@ -17,9 +17,12 @@ herdr/Ghostty の keybind カスタマイズ面に相当する、ユーザー定
 - `src/lib/keybinds.ts` — Electron レグの同等 resolver。
 - profile config dir — 全レグが同一の解決規則を持つ:
   `HERDR_T3_CONFIG_DIR` → macOS `~/Library/Application Support/herdr-t3` /
-  Windows `%APPDATA%` 相当(ui-cpui `infra/local_storage.rs`、
-  herdr-ui `persist::config_dir`、Electron `desktop/main.ts` も同じ
-  userData 配下)。
+  Windows `%APPDATA%` → `%LOCALAPPDATA%` → `~/AppData/Roaming` 相当 /
+  その他 `$XDG_CONFIG_HOME` → `~/.config`、いずれも `herdr-t3` 配下。
+  Rust レグは `keybinds::config_dir` 単一実装に集約し(persist /
+  ui-cpui startup / local_storage は委譲)、Electron は
+  `desktop/configDir.ts` が同じ規則をミラーする。userData(`hoxay`)
+  はこの解決には使わない。
 
 ## 2. 確定した fact
 

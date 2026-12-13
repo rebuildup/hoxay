@@ -27,6 +27,7 @@ import { herdrSocketPath, socketAddress, HerdrError } from "../server/herdr/clie
 import { metricsSnapshot } from "../server/bridge/metrics.ts";
 import { diag, diagAttachApp, diagAttachWebContents, diagInit } from "./diagnostics.ts";
 import { adoptLegacyProfileDir } from "./profileMigration.ts";
+import { profileConfigDir } from "./configDir.ts";
 import pkg from "../package.json";
 
 const DEV_URL = process.env["HERDR_T3_DEV_URL"]; // e.g. http://localhost:5737
@@ -751,9 +752,12 @@ app.whenReady().then(() => {
   // User keybind overrides (#1279): `<config>/keybinds.json` resolved
   // once at startup, matching the Rust legs' `keybinds::effective()`.
   // `HERDR_T3_CONFIG_DIR` wins so every leg shares one override file;
-  // otherwise the Electron profile dir (userData). The renderer pulls
-  // the raw JSON synchronously before the first keydown.
-  const keybindsDir = process.env["HERDR_T3_CONFIG_DIR"]?.trim() || app.getPath("userData");
+  // otherwise the shared platform `herdr-t3` profile dir — NOT
+  // userData, which is the `hoxay` product dir and would hide the
+  // file from the Rust legs (desktop/configDir.ts mirrors
+  // `keybinds::config_dir`). The renderer pulls the raw JSON
+  // synchronously before the first keydown.
+  const keybindsDir = profileConfigDir() ?? app.getPath("userData");
   let keybindsJson: string | null = null;
   try {
     keybindsJson = readFileSync(join(keybindsDir, "keybinds.json"), "utf8");
