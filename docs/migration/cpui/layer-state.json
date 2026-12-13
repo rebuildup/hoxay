@@ -19938,6 +19938,122 @@
           "mergeBase": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d"
         }
       ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "98c322e6dffe3b9887a75c8e4242632b79c88eb9",
+      "hunkSha256": "1ed01c1411adff12f3716ebc0a15ab406cdf9571a0259ee41a2cef78f6dd5e94",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "25692d2f7ca0822fa38de500c8940d7a5fbaa72f920b2a84a54269fe7937bbca"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1279 review residual: consolidate the duplicated profile config-dir rule into keybinds::config_dir (foundation, no UI surface)",
+      "provenance": {
+        "base": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+        "head": "eb4ea1acae56088aac15054db5c856f3bdb38d37",
+        "mergeBase": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+        "pr": 1377
+      },
+      "uses": [
+        {
+          "base": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+          "head": "eb4ea1acae56088aac15054db5c856f3bdb38d37",
+          "mergeBase": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+          "pr": 1377
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "98c322e6dffe3b9887a75c8e4242632b79c88eb9",
+      "hunkSha256": "deece2fec057977ebb53344504006506fafb36b07df8a56040256d520d4b0b3f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "25692d2f7ca0822fa38de500c8940d7a5fbaa72f920b2a84a54269fe7937bbca"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "#1279 review residual: consolidate the duplicated profile config-dir rule into keybinds::config_dir (foundation, no UI surface)",
+      "provenance": {
+        "base": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+        "head": "eb4ea1acae56088aac15054db5c856f3bdb38d37",
+        "mergeBase": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+        "pr": 1377
+      },
+      "uses": [
+        {
+          "base": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+          "head": "eb4ea1acae56088aac15054db5c856f3bdb38d37",
+          "mergeBase": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+          "pr": 1377
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/startup.rs",
+      "baseBlob": "61d7b18dcf62add59185dd0ce1b6a7fed29fff21",
+      "hunkSha256": "efcc5a101547ddf1e2ab6d1ebd977eeb8c61819ab59a7a1004ca9ed963fde982",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "25692d2f7ca0822fa38de500c8940d7a5fbaa72f920b2a84a54269fe7937bbca"
+        }
+      ],
+      "reason": "#1279 review residual: consolidate the duplicated profile config-dir rule into keybinds::config_dir (foundation, no UI surface)",
+      "provenance": {
+        "base": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+        "head": "eb4ea1acae56088aac15054db5c856f3bdb38d37",
+        "mergeBase": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+        "pr": 1377
+      },
+      "uses": [
+        {
+          "base": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+          "head": "eb4ea1acae56088aac15054db5c856f3bdb38d37",
+          "mergeBase": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+          "pr": 1377
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/local_storage.rs",
+      "baseBlob": "ba3854ce2d5ff92746d6e67cc7d724a49dc54fce",
+      "hunkSha256": "d835a6b1e2519084db4d5ac6f94498d5528743a752339cdf5fa43fd3411d39fb",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "25692d2f7ca0822fa38de500c8940d7a5fbaa72f920b2a84a54269fe7937bbca"
+        }
+      ],
+      "reason": "#1279 review residual: consolidate the duplicated profile config-dir rule into keybinds::config_dir (foundation, no UI surface)",
+      "provenance": {
+        "base": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+        "head": "eb4ea1acae56088aac15054db5c856f3bdb38d37",
+        "mergeBase": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+        "pr": 1377
+      },
+      "uses": [
+        {
+          "base": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+          "head": "eb4ea1acae56088aac15054db5c856f3bdb38d37",
+          "mergeBase": "c01ab6cb9861ceaa9dd3a49eab7210439fd90a5d",
+          "pr": 1377
+        }
+      ]
     }
   ],
   "quarantine": {
