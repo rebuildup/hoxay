@@ -464,3 +464,7 @@ its geometry and color in the damage key.
 
 `Ui::system_dark` exposes the platform theme hint independently of the selected
 window appearance, so Ghostty can resolve its own light and dark palettes.
+
+`Text::fade_out` draws a clipped, unwrapped label with an alpha ramp across its
+natural text width. The renderer applies the same physical-pixel mask to
+monochrome and color glyphs, without painting over the underlying surface.

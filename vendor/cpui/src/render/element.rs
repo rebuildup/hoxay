@@ -21,6 +21,8 @@ pub(crate) enum Content {
         lines: Range<u32>,
         /// Truncated with a trailing ellipsis.
         ellipsis: bool,
+        /// Horizontal alpha ramp as fractions of the natural line width.
+        fade: Option<(f32, f32)>,
         align: Align,
         /// Selected bytes of `text`; empty without a selection.
         selection: Range<u32>,

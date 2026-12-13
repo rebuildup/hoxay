@@ -96,7 +96,7 @@ const SHELF_HEADER_H: f32 = 32.0;
 const DOCK_SHELF_GAP: f32 = 2.0;
 const SHOW_MORE_H: f32 = 36.0;
 const SEARCH_BLOCK_H: f32 = 50.0; // p-2 group (32+16) + hairline
-const FOOTER_H: f32 = 46.0;
+const FOOTER_H: f32 = 40.0;
 const DOCK_MAX_FRAC: f32 = 0.45;
 const SHELF_KEY_PREFIX: &str = "herdr-t3:sidebar:agents:";
 
@@ -2029,7 +2029,7 @@ fn agent_row(
                 if let Some(detail) = detail {
                     ui.text(detail)
                         .w_fill()
-                        .truncate()
+                        .fade_out(0.58, 0.77)
                         .text_size(12.0)
                         .line_height(16.0)
                         .text_color(t.sidebar_muted_foreground);
@@ -2244,8 +2244,7 @@ fn agent_context_menu(
 
 /* -------------------------------- footer ------------------------------- */
 
-/// `SidebarChromeFooter` — attention aggregate (blocked count → first
-/// blocked workspace) + Settings utility.
+/// Pen r7BCX settings control and the existing blocked-workspace shortcut.
 fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut Router) {
     let t = view.cx.tokens;
     // Attention aggregate — workspaces with agent_status "blocked" on
@@ -2266,49 +2265,41 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
             }
         }
     }
-    ui.column().w_fill().children(|ui| {
-        ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
-        ui.row()
-            .w_fill()
-            .h(FOOTER_H - 1.0)
-            .px(CONTENT_INSET)
-            .items_center()
-            .gap(4.0)
-            .children(|ui| {
-                if let Some((bm, bw)) = blocked.first() {
-                    let (bm, bw) = (bm.clone(), bw.clone());
-                    let count = blocked.len();
-                    let attention_label = format!("Blocked workspaces, {count}");
-                    let (_, attention) = aria_el(ui, Role::Button, &attention_label)
-                        .w(28.0)
-                        .h(28.0)
-                        .items_center()
-                        .justify_center()
-                        .rounded(CONTROL_RADIUS)
-                        .hover(|s| s.bg(t.sidebar_row_hover))
-                        .children_with_response(|ui| {
-                            icon(ui, Icon::CircleX, 16.0, t.warning);
-                            if count > 1 {
-                                ui.text(count.to_string())
-                                    .text_size(10.0)
-                                    .text_color(t.warning_foreground);
-                            }
-                        });
-                    if attention.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if attention.clicked() {
-                        let cur = bridge
-                            .machines
-                            .first()
-                            .map(mid)
-                            .unwrap_or("local")
-                            .to_string();
-                        bridge.select_workspace(&bm, &bw, &cur);
-                        router.navigate(&Router::workspace_hash(&bm, &bw));
-                    }
-                }
-                let (_, settings) = aria_el(ui, Role::Button, "Settings")
+    ui.row()
+        .w_fill()
+        .h(FOOTER_H)
+        .px(CONTENT_INSET)
+        .pt(4.0)
+        .pb(CONTENT_INSET)
+        .items_center()
+        .gap(4.0)
+        .children(|ui| {
+            let (_, settings) = aria_el(ui, Role::Button, "Settings")
+                .w(28.0)
+                .h(28.0)
+                .items_center()
+                .justify_center()
+                .rounded(14.0)
+                .bg_vertical(t.raised_top, t.raised_bottom)
+                .border(1.0, t.raised_border)
+                .shadow(16.0, 6.0, t.raised_shadow)
+                .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
+                .children_with_response(|ui| {
+                    icon(ui, Icon::Settings, 14.0, t.sidebar_foreground);
+                });
+            if settings.hovered() {
+                ui.set_cursor(CursorIcon::Pointer);
+            }
+            ui.tooltip(&settings, "Settings");
+            if settings.clicked() {
+                router.navigate(&Router::settings_hash(None));
+            }
+            ui.spacer();
+            if let Some((bm, bw)) = blocked.first() {
+                let (bm, bw) = (bm.clone(), bw.clone());
+                let count = blocked.len();
+                let attention_label = format!("Blocked workspaces, {count}");
+                let (_, attention) = aria_el(ui, Role::Button, &attention_label)
                     .w(28.0)
                     .h(28.0)
                     .items_center()
@@ -2316,16 +2307,29 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                     .rounded(CONTROL_RADIUS)
                     .hover(|s| s.bg(t.sidebar_row_hover))
                     .children_with_response(|ui| {
-                        icon(ui, Icon::Settings, 16.0, t.sidebar_muted_foreground);
+                        icon(ui, Icon::CircleX, 16.0, t.warning);
+                        if count > 1 {
+                            ui.text(count.to_string())
+                                .text_size(10.0)
+                                .text_color(t.warning_foreground);
+                        }
                     });
-                if settings.hovered() {
+                if attention.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);
                 }
-                if settings.clicked() {
-                    router.navigate(&Router::settings_hash(None));
+                ui.tooltip(&attention, &attention_label);
+                if attention.clicked() {
+                    let cur = bridge
+                        .machines
+                        .first()
+                        .map(mid)
+                        .unwrap_or("local")
+                        .to_string();
+                    bridge.select_workspace(&bm, &bw, &cur);
+                    router.navigate(&Router::workspace_hash(&bm, &bw));
                 }
-            });
-    });
+            }
+        });
 }
 
 /// Workspace close confirmation — `WorkspaceSidebar.tsx` `confirmClose`

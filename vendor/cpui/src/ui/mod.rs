@@ -220,6 +220,7 @@ pub(crate) struct TextSpec {
     wrap: bool,
     /// Unwrapped text may shrink and be truncated.
     shrink: bool,
+    fade: Option<(f32, f32)>,
     align: Align,
     width: Sizing,
     /// Explicit line box height in logical pixels; `None` resolves
@@ -1365,6 +1366,7 @@ impl<'a> Ui<'a> {
             color,
             wrap: false,
             shrink: false,
+            fade: None,
             align: Align::Start,
             width: Sizing::Fit,
             line_height: None,
@@ -1393,7 +1395,7 @@ impl<'a> Ui<'a> {
         } else {
             (
                 width(s).ceil(),
-                shrink.then(|| width(crate::wrap::ELLIPSIS)),
+                shrink.then(|| spec.fade.map_or_else(|| width(crate::wrap::ELLIPSIS), |_| 0.0)),
             )
         };
         let style = Style::default().w(spec.width);
@@ -1410,6 +1412,7 @@ impl<'a> Ui<'a> {
             wrap,
             lines: 0..0,
             ellipsis: false,
+            fade: spec.fade,
             align: spec.align,
             selection: 0..0,
             line_height: leading,

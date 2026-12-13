@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use crate::cache::StrokeCache;
 use crate::draw::canvas::{
-    BLEND_COST, Canvas, Covered, IRect, Scratch, Stroke, Tinted, Wall, stroke_area,
+    BLEND_COST, Canvas, Covered, IRect, Scratch, Stroke, TextFade, Tinted, Wall, stroke_area,
 };
 use crate::geometry::pixel;
 use crate::parallel;
@@ -33,6 +33,7 @@ pub(crate) struct GlyphOp {
     /// `0xAARRGGBB` for monochrome glyphs, opacity (0–255) for color glyphs.
     color: u32,
     rgba: bool,
+    fade: Option<TextFade>,
 }
 
 /// Glyphs queued for parallel blending; blend them before drawing anything that overlaps.
@@ -84,6 +85,7 @@ pub struct Frame<'a> {
     pub(crate) pending: Option<&'a mut Pending>,
     /// Backdrop colors move toward and the share of the own color kept; see [`Frame::with_fade`].
     pub(crate) toward: Option<(Color, f32)>,
+    pub(crate) text_fade: Option<TextFade>,
     /// The background image layer, if any.
     pub(crate) wall: Option<Wall<'a>>,
 }
@@ -112,11 +114,7 @@ impl Frame<'_> {
         parallel::bands(lines, stride, threads, work, |first, band| {
             let mut band = Canvas::band(band, bounds.y0 as usize + first, shape);
             for op in ops {
-                if op.rgba {
-                    band.rgba(op.area, &op.data, op.color, op.clip);
-                } else {
-                    band.coverage(op.area, &op.data, op.color, op.clip);
-                }
+                band.glyph(op.area, &op.data, op.color, op.clip, op.rgba, op.fade);
             }
         });
         pending.ops.clear();
@@ -191,6 +189,26 @@ impl Frame<'_> {
         self.opacity = outer * opacity.clamp(0.0, 1.0);
         let result = paint(self);
         self.opacity = outer;
+        result
+    }
+
+    /// Applies a horizontal text opacity ramp between two logical x coordinates.
+    /// The mask preserves text opacity before `start` and reaches zero at `end`.
+    pub fn with_text_fade<R>(
+        &mut self,
+        start: f32,
+        end: f32,
+        paint: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        if !(start.is_finite() && end.is_finite() && end > start) {
+            return paint(self);
+        }
+        let outer = self.text_fade.replace(TextFade {
+            start: start * self.scale,
+            end: end * self.scale,
+        });
+        let result = paint(self);
+        self.text_fade = outer;
         result
     }
 
@@ -1204,11 +1222,7 @@ impl Frame<'_> {
             (false, color.argb())
         };
         let Some(pending) = self.pending.as_deref_mut() else {
-            if rgba {
-                self.canvas.rgba(area, &glyph.data, color, clip);
-            } else {
-                self.canvas.coverage(area, &glyph.data, color, clip);
-            }
+            self.canvas.glyph(area, &glyph.data, color, clip, rgba, self.text_fade);
             return;
         };
         let seen = area.intersect(clip).intersect(self.canvas.region);
@@ -1223,6 +1237,7 @@ impl Frame<'_> {
             clip,
             color,
             rgba,
+            fade: self.text_fade,
         });
         if pending.ops.len() >= PENDING_LIMIT {
             self.flush();

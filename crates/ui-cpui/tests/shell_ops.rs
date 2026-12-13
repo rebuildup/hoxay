@@ -638,6 +638,46 @@ fn light_sidebar_keeps_its_surface_color() {
     assert_eq!(color, (250, 250, 250), "light sidebar surface");
 }
 
+#[test]
+fn faded_text_repaints_when_only_the_stops_change() {
+    struct FadeApp {
+        end: f32,
+    }
+    impl App for FadeApp {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.text("MMMMMMMMMMMM")
+                .mono()
+                .text_size(18.0)
+                .text_color(cpui::Color::hex(0xffffff))
+                .w(160.0)
+                .fade_out(0.2, self.end);
+        }
+    }
+
+    let mut theme = cpui_theme(true);
+    theme.background = cpui::Color::hex(0x000000);
+    let mut ctx = Context::new(theme);
+    let mut off = Offscreen::with_fonts(180.0, 48.0, 1.0, &cpui::FontSet::default()).unwrap();
+    let mut app = FadeApp { end: 0.4 };
+    let count_ink = |off: &Offscreen, x0: usize, x1: usize| {
+        off.snapshot()
+            .pixels
+            .as_chunks::<180>()
+            .0
+            .iter()
+            .flat_map(|row| &row[x0..x1])
+            .filter(|&&pixel| pixel & 0x00ff_ffff != 0)
+            .count()
+    };
+
+    ctx.frame(&mut off, &mut app);
+    assert!(count_ink(&off, 0, 24) > 0);
+    assert_eq!(count_ink(&off, 75, 105), 0);
+    app.end = 1.0;
+    ctx.frame(&mut off, &mut app);
+    assert!(count_ink(&off, 75, 105) > 0);
+}
+
 /// The three-pane Pen layout leaves logical gaps between all terminal bodies,
 /// including the T junction where the vertical split meets the left pane.
 #[test]

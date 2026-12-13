@@ -179,6 +179,7 @@ impl Context {
                 color,
                 lines,
                 ellipsis,
+                fade,
                 align,
                 selection,
                 line_height,
@@ -189,6 +190,7 @@ impl Context {
                 text(t).hash(&mut h);
                 hash_font(*font, &mut h);
                 (ellipsis, *align as u8).hash(&mut h);
+                fade.map(|(start, end)| (start.to_bits(), end.to_bits())).hash(&mut h);
                 line_height.map(f32::to_bits).hash(&mut h);
                 for &(a, b) in &self.lines[lines.start as usize..lines.end as usize] {
                     (a - t.start, b - t.start).hash(&mut h);

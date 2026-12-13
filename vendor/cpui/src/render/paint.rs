@@ -76,6 +76,7 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
             color,
             lines,
             ellipsis,
+            fade,
             align,
             selection,
             line_height,
@@ -127,7 +128,14 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
                     0.0
                 };
                 highlight(frame, (a, s), dir, x + lead, top);
-                let end = frame.text_line(face, (x + lead, baseline), s, dir, *color, clip);
+                let end = if let Some((start, end)) = fade {
+                    let width = frame.measure(face, s);
+                    frame.with_text_fade(x + start * width, x + end * width, |frame| {
+                        frame.text_line(face, (x, baseline), s, dir, *color, clip.intersect(inner))
+                    })
+                } else {
+                    frame.text_line(face, (x + lead, baseline), s, dir, *color, clip)
+                };
                 if *ellipsis && !dir.is_rtl() {
                     frame.text(face, (end, baseline), ell, *color, clip);
                 }

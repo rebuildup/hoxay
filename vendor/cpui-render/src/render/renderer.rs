@@ -879,6 +879,7 @@ impl Renderer {
                         background,
                         based,
                         toward: None,
+                        text_fade: None,
                         wall,
                     };
                     user(&mut frame);
@@ -922,6 +923,7 @@ impl Renderer {
                 background,
                 based,
                 toward: None,
+                text_fade: None,
                 wall,
             };
             user(&mut frame);
@@ -1010,6 +1012,7 @@ impl Renderer {
                 based: &[],
                 pending: None,
                 toward: None,
+                text_fade: None,
                 wall: None,
             };
             paint(&mut frame);

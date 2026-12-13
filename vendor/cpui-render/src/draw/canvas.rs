@@ -15,6 +15,20 @@ mod wide;
 
 pub(crate) use wall::{Tinted, Wall};
 
+/// A left-to-right text opacity ramp in physical pixels.
+#[derive(Clone, Copy)]
+pub(crate) struct TextFade {
+    pub(crate) start: f32,
+    pub(crate) end: f32,
+}
+
+impl TextFade {
+    fn coverage_at(self, x: i32) -> u32 {
+        let remaining = (self.end - (x as f32 + 0.5)) / (self.end - self.start);
+        (remaining.clamp(0.0, 1.0) * 255.0).round() as u32
+    }
+}
+
 /// A rectangle in physical pixels, half-open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct IRect {
@@ -921,6 +935,52 @@ impl Canvas<'_> {
             } else {
                 for (p, &m) in pixels {
                     *p = mix(*p, color, div255(alpha * u32::from(m)));
+                }
+            }
+        }
+    }
+
+    /// Draws a monochrome or color glyph with optional horizontal alpha.
+    pub(crate) fn glyph(
+        &mut self,
+        area: IRect,
+        data: &[u8],
+        color: u32,
+        clip: IRect,
+        rgba: bool,
+        fade: Option<TextFade>,
+    ) {
+        let Some(fade) = fade.filter(|fade| area.x1 as f32 > fade.start) else {
+            if rgba {
+                self.rgba(area, data, color, clip);
+            } else {
+                self.coverage(area, data, color, clip);
+            }
+            return;
+        };
+        if area.x0 as f32 >= fade.end {
+            return;
+        }
+        let Some(v) = self.visible(area, clip) else {
+            return;
+        };
+        let width = area.width();
+        let columns = v.width();
+        for y in v.y0..v.y1 {
+            let src = (y - area.y0) as usize * width + (v.x0 - area.x0) as usize;
+            let row = self.row(y, v);
+            if rgba {
+                let samples = data[src * 4..(src + columns) * 4].as_chunks::<4>().0;
+                for (index, (dst, sample)) in row.iter_mut().zip(samples).enumerate() {
+                    let [r, g, b, a] = sample.map(u32::from);
+                    let alpha = div255(color * fade.coverage_at(v.x0 + index as i32));
+                    *dst = blend(*dst, (a << 24) | (r << 16) | (g << 8) | b, alpha);
+                }
+            } else {
+                let alpha = color >> 24;
+                for (index, (dst, &sample)) in row.iter_mut().zip(&data[src..src + columns]).enumerate() {
+                    let coverage = div255(u32::from(sample) * fade.coverage_at(v.x0 + index as i32));
+                    *dst = mix(*dst, color, div255(alpha * coverage));
                 }
             }
         }
