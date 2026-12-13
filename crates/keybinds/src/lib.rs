@@ -1093,43 +1093,60 @@ fn effective_inner() -> &'static (RegistryFile, Vec<String>) {
     })
 }
 
-/// Profile config dir — same resolution as `herdr-ui`'s
-/// `persist::config_dir` / `ui-cpui`'s `chrome::startup::config_dir`:
+/// Profile config dir — the single resolver every Rust leg shares
+/// (#1279 review: the rule was previously copied into `persist`,
+/// `ui-cpui`'s `startup` and `local_storage`, and the copies had
+/// drifted — the ui-cpui ones ignored `XDG_CONFIG_HOME`).
 /// `HERDR_T3_CONFIG_DIR` (non-empty) wins, else the platform
 /// `herdr-t3` dir.
-fn config_dir() -> Option<std::path::PathBuf> {
-    if let Ok(dir) = std::env::var("HERDR_T3_CONFIG_DIR") {
-        let trimmed = dir.trim();
-        if !trimmed.is_empty() {
-            return Some(std::path::PathBuf::from(trimmed));
-        }
+pub fn config_dir() -> Option<std::path::PathBuf> {
+    let platform = if cfg!(target_os = "macos") {
+        "macos"
+    } else if cfg!(target_os = "windows") {
+        "windows"
+    } else {
+        "other"
+    };
+    resolve_config_dir(platform, |key| std::env::var_os(key))
+}
+
+/// Pure form of [`config_dir`] — `platform` is `"macos"`,
+/// `"windows"` or `"other"` (the registry's `os` vocabulary) so every
+/// branch is testable on any host; `env` supplies raw variable values.
+fn resolve_config_dir(
+    platform: &str,
+    env: impl Fn(&str) -> Option<std::ffi::OsString>,
+) -> Option<std::path::PathBuf> {
+    if let Some(dir) = env("HERDR_T3_CONFIG_DIR")
+        .and_then(|v| v.into_string().ok())
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+    {
+        return Some(std::path::PathBuf::from(dir));
     }
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
+    let home = env("HOME")
+        .or_else(|| env("USERPROFILE"))
         .map(std::path::PathBuf::from)?;
-    #[cfg(target_os = "macos")]
-    {
-        Some(home.join("Library").join("Application Support").join("herdr-t3"))
-    }
-    #[cfg(target_os = "windows")]
-    {
-        if let Some(appdata) = std::env::var_os("APPDATA") {
-            return Some(std::path::PathBuf::from(appdata).join("herdr-t3"));
-        }
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            return Some(std::path::PathBuf::from(local).join("herdr-t3"));
-        }
-        Some(home.join("AppData").join("Roaming").join("herdr-t3"))
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
-            let xdg = std::path::PathBuf::from(xdg);
-            if !xdg.as_os_str().is_empty() {
-                return Some(xdg.join("herdr-t3"));
+    match platform {
+        "macos" => Some(home.join("Library").join("Application Support").join("herdr-t3")),
+        "windows" => {
+            if let Some(appdata) = env("APPDATA") {
+                return Some(std::path::PathBuf::from(appdata).join("herdr-t3"));
             }
+            if let Some(local) = env("LOCALAPPDATA") {
+                return Some(std::path::PathBuf::from(local).join("herdr-t3"));
+            }
+            Some(home.join("AppData").join("Roaming").join("herdr-t3"))
         }
-        Some(home.join(".config").join("herdr-t3"))
+        _ => {
+            if let Some(xdg) = env("XDG_CONFIG_HOME") {
+                let xdg = std::path::PathBuf::from(xdg);
+                if !xdg.as_os_str().is_empty() {
+                    return Some(xdg.join("herdr-t3"));
+                }
+            }
+            Some(home.join(".config").join("herdr-t3"))
+        }
     }
 }
 
@@ -1876,5 +1893,106 @@ mod tests {
             Some("right")
         );
         assert_eq!(format!("{:?}", base.actions), before);
+    }
+
+    // ---- profile config dir (#1279) -------------------------------
+
+    /// `resolve_config_dir` is the single resolver every Rust leg
+    /// delegates to; `desktop/configDir.test.ts` pins the same cases
+    /// for the Electron leg — keep the two matrices in sync.
+    fn env_of(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<std::ffi::OsString> {
+        let map: std::collections::HashMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        move |key| map.get(key).map(std::ffi::OsString::from)
+    }
+
+    #[test]
+    fn config_dir_env_override_wins_on_every_platform() {
+        for platform in ["macos", "windows", "other"] {
+            assert_eq!(
+                resolve_config_dir(platform, env_of(&[("HERDR_T3_CONFIG_DIR", "/tmp/cfg")])),
+                Some(std::path::PathBuf::from("/tmp/cfg")),
+                "platform {platform}"
+            );
+        }
+    }
+
+    #[test]
+    fn config_dir_blank_override_falls_through() {
+        assert_eq!(
+            resolve_config_dir(
+                "macos",
+                env_of(&[
+                    ("HERDR_T3_CONFIG_DIR", "   "),
+                    ("HOME", "/home/u"),
+                ]),
+            ),
+            Some(std::path::PathBuf::from(
+                "/home/u/Library/Application Support/herdr-t3"
+            )),
+        );
+    }
+
+    #[test]
+    fn config_dir_platform_fallbacks() {
+        let home = env_of(&[("HOME", "/home/u")]);
+        assert_eq!(
+            resolve_config_dir("macos", &home),
+            Some(std::path::PathBuf::from(
+                "/home/u/Library/Application Support/herdr-t3"
+            )),
+        );
+        assert_eq!(
+            resolve_config_dir("windows", &home),
+            Some(std::path::PathBuf::from("/home/u/AppData/Roaming/herdr-t3")),
+        );
+        assert_eq!(
+            resolve_config_dir("other", &home),
+            Some(std::path::PathBuf::from("/home/u/.config/herdr-t3")),
+        );
+        // APPDATA beats LOCALAPPDATA beats ~/AppData/Roaming.
+        let appdata = env_of(&[
+            ("HOME", "/home/u"),
+            ("APPDATA", "C:/AppData/Roaming"),
+            ("LOCALAPPDATA", "C:/AppData/Local"),
+        ]);
+        assert_eq!(
+            resolve_config_dir("windows", &appdata),
+            Some(std::path::PathBuf::from("C:/AppData/Roaming/herdr-t3")),
+        );
+        let local = env_of(&[
+            ("HOME", "/home/u"),
+            ("LOCALAPPDATA", "C:/AppData/Local"),
+        ]);
+        assert_eq!(
+            resolve_config_dir("windows", &local),
+            Some(std::path::PathBuf::from("C:/AppData/Local/herdr-t3")),
+        );
+        // XDG_CONFIG_HOME wins on "other"; empty falls through.
+        let xdg = env_of(&[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "/xdg")]);
+        assert_eq!(
+            resolve_config_dir("other", &xdg),
+            Some(std::path::PathBuf::from("/xdg/herdr-t3")),
+        );
+        let xdg_empty = env_of(&[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "")]);
+        assert_eq!(
+            resolve_config_dir("other", &xdg_empty),
+            Some(std::path::PathBuf::from("/home/u/.config/herdr-t3")),
+        );
+    }
+
+    #[test]
+    fn config_dir_no_home_is_none() {
+        assert_eq!(resolve_config_dir("macos", env_of(&[])), None);
+        // USERPROFILE alone satisfies the home lookup.
+        let profile = env_of(&[("USERPROFILE", "C:/Users/u")]);
+        assert_eq!(
+            resolve_config_dir("windows", &profile),
+            Some(std::path::PathBuf::from(
+                "C:/Users/u/AppData/Roaming/herdr-t3"
+            )),
+        );
     }
 }
