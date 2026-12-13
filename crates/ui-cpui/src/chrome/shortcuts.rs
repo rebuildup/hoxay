@@ -366,9 +366,11 @@ mod tests {
 
     #[test]
     fn find_hint_matches_platform() {
+        // Derived hint joins every reachable trigger — both chords
+        // dispatch on every OS (#1360), so both are advertised.
         assert_eq!(
             find_hint().as_deref(),
-            Some(if is_mac() { "⌘F" } else { "Ctrl+Shift+F" })
+            Some(if is_mac() { "⌘F ⌃⇧F" } else { "Meta+F Ctrl+Shift+F" })
         );
     }
 
