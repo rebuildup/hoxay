@@ -286,10 +286,12 @@ pub struct AppView {
     palette_query: String,
     palette_index: usize,
     /// Keyboard-shortcut help overlay state (issue #1287 — the
-    /// `HelpOverlay.tsx` port): open flag + live filter query,
+    /// `HelpOverlay.tsx` port): open flag + the filter query living in
+    /// a real `TextField` entity (editor/IME/selection/paste/focus/
+    /// viewport come from `EntityInputHandler`, never key_char pushes),
     /// reset on every open like the TS overlay.
     help_open: bool,
-    help_query: String,
+    help_query_field: Entity<crate::text_field::TextField>,
     help_index: usize,
     help_focus: FocusHandle,
     /// Go-to picker state (`GotoDialog.tsx`): query persists across
@@ -1352,7 +1354,9 @@ impl AppView {
             palette_query: String::new(),
             palette_index: 0,
             help_open: false,
-            help_query: String::new(),
+            help_query_field: cx.new(|cx| {
+                crate::text_field::TextField::new("Search shortcuts", cx)
+            }),
             help_index: 0,
             help_focus: cx.focus_handle(),
             goto_open: false,
@@ -1461,6 +1465,18 @@ impl AppView {
             context_card_busy_automation: None,
             context_card_items_open: false,
         };
+        // Help-search edits re-filter the row list and reset the row
+        // selection — the rule the removed push_str/pop arms applied
+        // inline, now driven by the field entity's own notifies.
+        cx.observe(&view.help_query_field, |this, _, cx| {
+            this.help_index = 0;
+            cx.notify();
+        })
+        .detach();
+        // `help_focus` now aliases the field entity's handle so
+        // `refocus_top` (no `cx`) and the panel's `track_focus` probe
+        // keep working unchanged.
+        view.help_focus = view.help_query_field.read(cx).focus_handle();
         // B7: restore persisted appearance + settings before the first
         // model build so the initial palette/keys honor the saved mode.
         // Only the live product path resolves the platform config dir;
@@ -1742,14 +1758,22 @@ impl AppView {
     }
 
     /// Current help-overlay filter query (tests/diagnostics).
-    pub fn help_query(&self) -> &str {
-        &self.help_query
+    pub fn help_query(&self, cx: &App) -> String {
+        self.help_query_field.read(cx).content().to_string()
     }
 
     /// Flat list of help rows visible under the current query —
     /// tests assert the registry content without a window.
-    pub fn help_rows(&self) -> Vec<HelpEntry> {
-        self.help_filtered()
+    pub fn help_rows(&self, cx: &App) -> Vec<HelpEntry> {
+        self.help_filtered(cx)
+    }
+
+    /// The help-search field entity — tests drive its
+    /// `EntityInputHandler` methods (IME marked text, UTF-16 ranges,
+    /// selection) through the same calls the platform input handler
+    /// makes, and read `content()`/`focus_handle()` for assertions.
+    pub fn help_query_field(&self) -> Entity<crate::text_field::TextField> {
+        self.help_query_field.clone()
     }
 
     /// Whether the settings modal is open (issue #657).
@@ -7395,7 +7419,7 @@ impl AppView {
     fn set_help_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.help_open = open;
         if open {
-            self.help_query.clear();
+            self.help_query_field.update(cx, |field, cx| field.reset(cx));
             self.help_index = 0;
             self.palette_open = false;
             let fh = self.help_focus.clone();
@@ -7408,8 +7432,9 @@ impl AppView {
 
     /// Flat filtered help rows for the current query — group order is
     /// preserved so `help_index` maps onto render order.
-    fn help_filtered(&self) -> Vec<HelpEntry> {
-        help::help_groups(&self.help_query)
+    fn help_filtered(&self, cx: &App) -> Vec<HelpEntry> {
+        let query = self.help_query_field.read(cx).content().to_string();
+        help::help_groups(&query)
             .into_iter()
             .flat_map(|(_, items)| items)
             .collect()
@@ -7443,7 +7468,7 @@ impl AppView {
             cx.notify();
             return;
         }
-        let len = self.help_filtered().len();
+        let len = self.help_filtered(cx).len();
         match ks.key.as_str() {
             "escape" => self.set_help_open(false, window, cx),
             "up" => {
@@ -7452,19 +7477,12 @@ impl AppView {
             "down" => {
                 self.help_index = (self.help_index + 1).min(len.saturating_sub(1));
             }
-            "enter" => {}
-            "backspace" => {
-                self.help_query.pop();
-                self.help_index = 0;
-            }
-            _ => {
-                if let Some(c) = &ks.key_char {
-                    if !ks.modifiers.control && !ks.modifiers.platform {
-                        self.help_query.push_str(c);
-                        self.help_index = 0;
-                    }
-                }
-            }
+            // Enter is a no-op (rows carry no action). Printable
+            // chars, backspace, selection and IME never reach this
+            // handler — the focused `help_query_field` claims them via
+            // `EntityInputHandler` and the edit re-filters through the
+            // field's notify -> `help_index` reset observe.
+            _ => {}
         }
         cx.notify();
     }
@@ -27561,7 +27579,8 @@ impl AppView {
     /// centered panel vocabulary as the palette, but rows are the
     /// static chord registry (`help::help_entries`) with no action.
     fn render_help_overlay(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
-        let groups = help::help_groups(&self.help_query);
+        let query = self.help_query_field.read(cx).content().to_string();
+        let groups = help::help_groups(&query);
         let flat_len: usize = groups.iter().map(|(_, items)| items.len()).sum();
         let selected = self.help_index.min(flat_len.saturating_sub(1));
 
@@ -27656,23 +27675,10 @@ impl AppView {
                         p.icon_muted,
                         16.0,
                     ))
-                    .child(
-                        div()
-                            .flex_1()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
-                            .text_size(px(13.0))
-                            .text_color(if self.help_query.is_empty() {
-                                p.placeholder
-                            } else {
-                                p.foreground
-                            })
-                            .child(if self.help_query.is_empty() {
-                                "Search shortcuts".to_string()
-                            } else {
-                                self.help_query.clone()
-                            }),
-                    ),
+                    // The real editor — IME/selection/paste/focus all
+                    // come from its `EntityInputHandler`; the panel's
+                    // `on_key_down` still sees Esc/arrows/row chords.
+                    .child(self.help_query_field.clone()),
             )
             .child(div().h(px(340.0)).flex().flex_col().child(list))
             // Footer advertises only Esc — rows carry no action, so

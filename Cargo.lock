@@ -2831,6 +2831,7 @@ dependencies = [
  "terminal-surface",
  "terminal-view",
  "ui-kit",
+ "unicode-segmentation",
  "windows-sys 0.60.2",
 ]
 

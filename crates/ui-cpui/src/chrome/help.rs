@@ -76,33 +76,32 @@ impl HelpState {
         &self.query
     }
 
+    /// Mutable access for the `ui.text_input` widget — caret,
+    /// selection, IME and clipboard live inside the widget; this
+    /// `String` is only the committed value it edits in place.
+    pub fn query_mut(&mut self) -> &mut String {
+        &mut self.query
+    }
+
     /// Filtered groups under the current query.
     pub fn groups(&self) -> Vec<(String, Vec<HelpEntry>)> {
         help_groups(&self.query)
     }
 
-    /// Per-frame keyboard handling while open — same vocabulary as
-    /// [`crate::palette::PaletteState::handle_input`] minus Enter/nav
-    /// (rows are informational).
-    pub fn handle_input(&mut self, keys: &[Key], text: &str) {
+    /// Per-frame keyboard handling while open. Editing keys never
+    /// reach here — the focused `ui.text_input` claims them through
+    /// `ctx.editables`/`KeySet::EDITING`, so appending `text` here
+    /// would double-insert. Only the overlay-owned chord remains.
+    pub fn handle_input(&mut self, keys: &[Key], _text: &str) {
         if !self.open {
             return;
         }
         for key in keys {
-            match key {
-                Key::Escape => {
-                    self.open = false;
-                    self.query.clear();
-                    return;
-                }
-                Key::Backspace => {
-                    self.query.pop();
-                }
-                _ => {}
+            if matches!(key, Key::Escape) {
+                self.open = false;
+                self.query.clear();
+                return;
             }
-        }
-        if !text.is_empty() {
-            self.query.push_str(text);
         }
     }
 }
@@ -142,7 +141,10 @@ pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) {
         .children(|ui| {
             aria_surface(ui, Role::Dialog, "Keyboard shortcuts", true, false, |ui| {
             ui.column().w_fill().children(|ui| {
-            // Query row.
+            // Query row — a real `ui.text_input` editor (IME,
+            // selection, paste, focus and viewport come from the
+            // widget, never manual `text` pushes). It mounts on drop
+            // like every `ui.text_input` call site.
             ui.column().w_fill().children(|ui| {
                 ui.row()
                     .w_fill()
@@ -151,18 +153,12 @@ pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) {
                     .gap(8.0)
                     .items_center()
                     .children(|ui| {
-                        ui.text("Search shortcuts")
-                            .text_sm()
-                            .text_color(theme.muted_foreground);
-                        ui.text(if help.query().is_empty() {
-                            "Type to filter…".to_string()
-                        } else {
-                            help.query().to_string()
-                        })
-                        .text_sm()
-                        .when(!help.query().is_empty(), |t| {
-                            t.text_color(theme.foreground)
-                        });
+                        let el = ui
+                            .text_input(help.query_mut())
+                            .placeholder("Search shortcuts")
+                            .autofocus()
+                            .small();
+                        drop(el);
                     });
                 ui.column().w_fill().h(1.0).bg(theme.border);
             });
@@ -314,7 +310,14 @@ mod tests {
         let mut h = HelpState::new();
         h.toggle();
         assert!(h.open);
-        h.handle_input(&[], "pane");
+        // Editing goes through `query_mut` (the `ui.text_input`
+        // widget's committed value) — `handle_input` no longer sees
+        // text, so this simulates a widget edit, not a keystroke.
+        h.query_mut().push_str("pane");
+        assert_eq!(h.query(), "pane");
+        // Stray frame text must not leak into the query — the widget
+        // owns editing keys.
+        h.handle_input(&[], "leak");
         assert_eq!(h.query(), "pane");
         h.toggle();
         assert!(!h.open);

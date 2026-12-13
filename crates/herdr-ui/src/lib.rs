@@ -113,6 +113,8 @@ pub mod shortcuts;
 pub mod startup;
 #[path = "plugins/platform/textgen.rs"]
 pub mod textgen;
+#[path = "views/text_field.rs"]
+pub mod text_field;
 #[path = "core/ui_rpc.rs"]
 pub mod ui_rpc;
 #[path = "plugins/platform/usage.rs"]
