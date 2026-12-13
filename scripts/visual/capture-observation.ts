@@ -245,9 +245,24 @@ export function capturePixelSize(png: Buffer): { width: number; height: number }
       png.readUInt32BE(8) !== 13 || png.toString("ascii", 12, 16) !== "IHDR") return null;
   const width = png.readUInt32BE(16);
   const height = png.readUInt32BE(20);
-  return width > 0 && width <= 0x7fffffff && height > 0 && height <= 0x7fffffff
-    ? { width, height }
-    : null;
+  if (!width || width > 0x7fffffff || !height || height > 0x7fffffff) return null;
+
+  let hasImageData = false;
+  for (let offset = 8; offset + 12 <= png.length;) {
+    const length = png.readUInt32BE(offset);
+    const chunkType = png.toString("latin1", offset + 4, offset + 8);
+    const crcOffset = offset + 8 + length;
+    if (length > 0x7fffffff || crcOffset + 4 > png.length ||
+        Bun.hash.crc32(png.subarray(offset + 4, crcOffset)) !== png.readUInt32BE(crcOffset)) return null;
+
+    if (chunkType === "IHDR" && offset !== 8) return null;
+    if (chunkType === "IDAT" && length > 0) hasImageData = true;
+    offset = crcOffset + 4;
+    if (chunkType === "IEND") {
+      return hasImageData && length === 0 && offset === png.length ? { width, height } : null;
+    }
+  }
+  return null;
 }
 
 export function observeCapture(
@@ -258,7 +273,7 @@ export function observeCapture(
   frameSamples?: FrameSamples,
 ): CaptureObservation {
   const pixels = capturePixelSize(png);
-  if (!pixels) throw new Error("expected a PNG capture with an IHDR header");
+  if (!pixels) throw new Error("expected a complete PNG capture with valid chunk checksums");
   if (identity.host !== "cpui") throw new Error("capture binary must identify as CPUI");
   const { width, height } = after;
   const scaleX = pixels.width / width;
