@@ -124,6 +124,7 @@ public static class Iso {
   static extern bool CreateProcessWithJob(string app, StringBuilder cmd, IntPtr pa, IntPtr ta, bool inh, uint flags, IntPtr env, string dir, ref STARTUPINFOEX si, out PROCESS_INFORMATION pi);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
   [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr h, out uint c);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
   [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int n);
   [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr h);
   [DllImport("imm32.dll")] static extern IntPtr ImmGetDefaultIMEWnd(IntPtr h);
@@ -185,20 +186,38 @@ public static class Iso {
   public class LaunchResult { public int Pid; public IntPtr Process; public IntPtr Thread; public string Error; }
 
   public static LaunchResult LaunchOnDesktop(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath) {
-    return LaunchProcess(exe, deskName, env, stdoutPath, stderrPath, IntPtr.Zero, 0);
+    return LaunchProcess(exe, new string[0], deskName, env, stdoutPath, stderrPath, IntPtr.Zero, 0);
   }
 
   public static LaunchResult LaunchOnDesktopInJob(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job) {
     if (job == IntPtr.Zero) throw new ArgumentException("A job is required.", "job");
-    return LaunchProcess(exe, deskName, env, stdoutPath, stderrPath, job, 0);
+    return LaunchProcess(exe, new string[0], deskName, env, stdoutPath, stderrPath, job, 0);
   }
 
   public static LaunchResult LaunchConsoleInJob(string exe, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job) {
-    if (job == IntPtr.Zero) throw new ArgumentException("A job is required.", "job");
-    return LaunchProcess(exe, null, env, stdoutPath, stderrPath, job, CREATE_NO_WINDOW);
+    return LaunchConsoleInJob(exe, new string[0], env, stdoutPath, stderrPath, job);
   }
 
-  static LaunchResult LaunchProcess(string exe, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job, uint flags) {
+  public static LaunchResult LaunchConsoleInJob(string exe, string[] args, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job) {
+    if (job == IntPtr.Zero) throw new ArgumentException("A job is required.", "job");
+    return LaunchProcess(exe, args, null, env, stdoutPath, stderrPath, job, CREATE_NO_WINDOW);
+  }
+
+  static string QuoteArgument(string arg) {
+    if (arg.IndexOf('\0') >= 0) throw new ArgumentException("An argument contains a NUL character.");
+    // Within quotes, double backslashes that precede a literal or closing quote.
+    var quoted = new StringBuilder("\"");
+    int slashes = 0;
+    foreach (char ch in arg) {
+      if (ch == '\\') { slashes++; continue; }
+      quoted.Append('\\', ch == '"' ? 2 * slashes + 1 : slashes);
+      quoted.Append(ch);
+      slashes = 0;
+    }
+    return quoted.Append('\\', 2 * slashes).Append('"').ToString();
+  }
+
+  static LaunchResult LaunchProcess(string exe, string[] args, string deskName, System.Collections.IDictionary env, string stdoutPath, string stderrPath, IntPtr job, uint flags) {
     var r = new LaunchResult();
     IntPtr deskStr = IntPtr.Zero, envBlock = IntPtr.Zero, nulH = IntPtr.Zero, outH = IntPtr.Zero, errH = IntPtr.Zero;
     try {
@@ -214,7 +233,7 @@ public static class Iso {
       si.wShowWindow = 1;
       si.hStdInput = nulH; si.hStdOutput = outH; si.hStdError = errH;
       PROCESS_INFORMATION pi;
-      string cmd = "\"" + exe + "\"";
+      string cmd = QuoteArgument(exe) + " " + string.Join(" ", Array.ConvertAll(args, QuoteArgument));
       if (job != IntPtr.Zero) {
         pi = CreateProcessInJob(exe, cmd, envBlock, si, job, flags);
       } else {
@@ -303,6 +322,14 @@ public static class Iso {
   }
   public static bool HasExited(IntPtr proc) {
     uint c; return GetExitCodeProcess(proc, out c) && c != STILL_ACTIVE;
+  }
+  public static uint WaitForExitCode(IntPtr proc, uint milliseconds) {
+    uint wait = WaitForSingleObject(proc, milliseconds);
+    if (wait == 258) throw new TimeoutException("Contained process did not exit before its wait deadline.");
+    if (wait != 0) throw new Exception("WaitForSingleObject err " + Marshal.GetLastWin32Error());
+    uint exitCode;
+    if (!GetExitCodeProcess(proc, out exitCode)) throw new Exception("GetExitCodeProcess failed.");
+    return exitCode;
   }
 
   // ---- independent deadline enforcer ----

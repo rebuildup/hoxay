@@ -10,7 +10,9 @@ on:
     paths:
       - "crates/**"
       - "scripts/ghostty-vt/**"
-      - "scripts/verify/cpui-iso.ps1"
+      - "scripts/verify/cpui-iso*.ps1"
+      - "scripts/verify/cpui-fixture.ps1"
+      - "scripts/visual/fixture.test.ps1"
       - "scripts/visual/job.test.ps1"
       - "scripts/visual/capture-observation*.ps1"
       - ".github/workflows/windows-native.yml"
@@ -30,6 +32,21 @@ jobs:
       - name: Exercise Job Object containment without a desktop or input
         shell: powershell
         run: ./scripts/visual/job.test.ps1
+      - name: Exercise owned herdr fixture startup, restart and deadline
+        shell: powershell
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP herdr-fixture.zip
+          $source = 'https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-windows-x86_64.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $archive -TimeoutSec 30
+          if ((Get-FileHash -Algorithm SHA256 $archive).Hash -ne 'd2c6c9c971c43a0bfdde8c692a9a1a7a45c3e4807cd01ae45662b4734fac1cbf') {
+            throw 'herdr fixture archive checksum mismatch.'
+          }
+          $bin = Join-Path $env:RUNNER_TEMP herdr-fixture
+          Expand-Archive -LiteralPath $archive -DestinationPath $bin
+          $exe = Get-ChildItem -LiteralPath $bin -Filter herdr.exe -File -Recurse | Select-Object -First 1
+          if (-not $exe) { throw 'herdr.exe missing from fixture archive.' }
+          $env:PATH = $exe.DirectoryName + ';' + $env:PATH
+          ./scripts/visual/fixture.test.ps1
 
   build:
     runs-on: windows-latest
