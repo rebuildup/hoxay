@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import { fixtureSnapshotSha256, fixtureSocketPath, observeCapture, type CaptureShell } from "./capture-observation";
 import { buildReference, diffReference, loadVerifiedReference } from "./pen-manifest";
 import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
+const PNG_HEADER_2X = Buffer.from("89504e470d0a1a0a0000000d4948445200000b4000000708080200000000000000", "hex");
 
 const PEN = { commit: "c".repeat(40), blob: "b".repeat(40) };
 const PANE_ITEMS = [
@@ -202,7 +203,7 @@ describe("classifyVerdict", () => {
 // These are artifact-binding tests. The sample bytes carry no product verdict.
 describe("verifyExportCapture", () => {
   const reference = loadVerifiedReference();
-  const capture = Buffer.from("synthetic capture bytes");
+  const capture = PNG_HEADER_2X;
   const candidateSha = "a".repeat(40);
 
   const observed = {
@@ -242,6 +243,19 @@ describe("verifyExportCapture", () => {
       i.candidate.viewport = viewport;
       expect(verifyExportCapture(i, reference, capture, candidateSha, { ...observed, viewport }))
         .toEqual({ verdict: "invalid-spec", reasons: ["reviewed viewport differs from the Pen Window frame"] });
+    }
+  });
+
+  test("requires the capture's PNG dimensions to match the scenario despite matching sidecar metadata", () => {
+    for (const [bytes, verdict] of [
+      [Buffer.from("not a PNG"), "invalid-missing-evidence"],
+      [Buffer.concat([capture.subarray(0, 19), Buffer.of(0x41), capture.subarray(20)]), "invalid-state"],
+    ] as const) {
+      const i = boundInput();
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      i.candidate.captureSha256 = digest;
+      expect(verifyExportCapture(i, reference, bytes, candidateSha, { ...observed, captureSha256: digest }).verdict)
+        .toBe(verdict);
     }
   });
 
@@ -506,7 +520,7 @@ describe("verifyExportCapture", () => {
   });
 });
 test("capture observation derives DPR from pixels and clears presentation on resize or an offscreen window", () => {
-  const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000b4000000708", "hex");
+  const png = PNG_HEADER_2X;
   const sample = { width: 1440, height: 900, onscreen: true };
   const identity = { host: "cpui", commit: "a".repeat(40) };
   expect(observeCapture(identity, { before: sample, after: sample }, png)).toMatchObject({ dpr: 2, present: true });
@@ -535,7 +549,7 @@ test("Windows fixture snapshots require a named pipe marker and explicit fixture
 });
 
 test("capture retains the reviewed fixture only when both snapshots agree", () => {
-  const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000b4000000708", "hex");
+  const png = PNG_HEADER_2X;
   const sample = { width: 1440, height: 900, onscreen: true };
   const window = { before: sample, after: sample };
   const identity = { host: "cpui", commit: "a".repeat(40) };
@@ -555,7 +569,7 @@ test("capture retains the reviewed fixture only when both snapshots agree", () =
 });
 
 test("capture binds stable frame events to the launched build, PID and capture run", () => {
-  const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000b4000000708", "hex");
+  const png = PNG_HEADER_2X;
   const sample = { width: 1440, height: 900, onscreen: true };
   const commit = "a".repeat(40);
   const captureId = "c".repeat(32);

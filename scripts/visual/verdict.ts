@@ -26,7 +26,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { canonicalJson, isCaptureShell, isCaptureWindow, type CaptureObservation, type CaptureShell, type CaptureWindow } from "./capture-observation";
+import { canonicalJson, capturePixelSize, isCaptureShell, isCaptureWindow, type CaptureObservation, type CaptureShell, type CaptureWindow } from "./capture-observation";
 import { loadVerifiedReference, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review";
@@ -314,6 +314,14 @@ export function verifyExportCapture(
   }
   if (!observed || observed.captureSha256 !== digest) {
     return { verdict: "invalid-missing-evidence", reasons: ["missing observation for these capture bytes"] };
+  }
+  const pixels = capturePixelSize(capture);
+  if (!pixels) {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture has no valid PNG dimensions"] };
+  }
+  const { width, height } = input.expected.viewport;
+  if (pixels.width !== width * input.expected.dpr || pixels.height !== height * input.expected.dpr) {
+    return { verdict: "invalid-state", reasons: ["capture pixel dimensions differ from the reviewed viewport and DPR"] };
   }
   if (observed.sha !== candidateSha || observed.tool !== input.candidate.tool ||
       observed.viewport?.width !== input.expected.viewport.width ||

@@ -236,6 +236,8 @@ evidence.
    even when the outer export also includes a system menu bar, taskbar,
    or window margins. A standalone panel export uses the independently
    reviewed host window viewport.
+   The verdict also reads the PNG dimensions and compares them with the
+   reviewed viewport at the reviewed DPR.
    The macOS capture reads the named fixture's `herdr api snapshot` from
    the same isolated socket before and after the image. The observation
    carries a fixture digest only when the snapshots match. The reviewed
