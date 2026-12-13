@@ -18,7 +18,7 @@
 | L2 | frozen | #908 / #931 / #935 / #954、L1 受入後に primitives を再受入 | `components/actions`、`fields`、`feedback`、`layout`、`overlays`。既存 story を活用し実製品で hover・focus・disabled・destructive と明暗を測定。 |
 | L3 | frozen | #908 / #937、L2 後に composites を再受入 | `components/nav`、`overlays` と製品の `chrome`。実データ、行選択、キーボード、スクロール、重なり順を照合。 |
 | L4 | frozen | #939 / #1084、L3 後に surfaces を再受入 | `components/surfaces` と下記パネル。L4 の fixture を実データ・正常/空/異常/復旧へ接続して検証。 |
-| L5 | frozen | #940 / #1006 / #1007 / #1081 / #1202 / #790、L1–L4 後に application integration | 同一候補の両 OS 配布物を照合。Windows の通常スクリプトによる隔離管理導入、macOS の隔離配置とロールバックを確認。対象候補の通常更新、実ウィンドウの提示、解禁後の plugin・永続化・製品操作が残る。 |
+| L5 | frozen | #940 / #1006 / #1007 / #1081 / #1202 / #790、L1–L4 後に application integration | 同一候補の両 OS 配布物を照合。Windows の隔離管理導入・候補への更新・失敗時の維持・ロールバック、macOS の隔離配置・更新失敗時の維持・ロールバックを確認。macOS の正常更新、両 OS の実ウィンドウ提示、解禁後の plugin・永続化・製品操作が残る。 |
 
 ## 18 の参照フレーム
 
@@ -270,4 +270,4 @@ Pen の reusable 定義100件の索引。variant 行には実際に定義され�
 | #640/#1250 の実作業 | [製品検証シナリオ](../../design/conformance/verification.md)、[#1250](https://github.com/rebuildup/hoxay/issues/1250) | windowed/maximized/fullscreen、明暗、狭幅、scroll、drag、reorder、hover/focus、keyboard、OS クリップボード、通常のデータ・空・異常・リカバリを合意した適用範囲で両 OS 実測。 |
 | herdr、PTY、plugin、設定の契約 | [契約一覧](../contracts/migration.status.json)、#938/#1006 | 実 PTY attach/mirror/input/IME/resize、RPC、失敗後の再試行、plugin capability/read/mutation、設定・ウィンドウ状態の再起動後復元。herdr の生存と入力非干渉、後片付け。 |
 | 性能・回収・復旧 | [公開候補 R5](https://github.com/rebuildup/hoxay/issues/1081)、[Windows W5](https://github.com/rebuildup/hoxay/issues/1202)、#938 | 同一候補のオフスクリーン実 PTY 3ペイン負荷で全フレーム P95 は macOS 8.18 ms、Windows 11.99 ms。強制終了後も両 OS で PTY と履歴を復旧し、隔離 fixture を回収。管理導入版の spawn→operable 5秒、提示中の操作応答・フレーム、CPU・メモリと複数負荷を同一 SHA で計測する。 |
-| 管理導入と更新 | [distribution 契約](../contracts/distribution.md)、#1007/#1081/#1202 | Windows の隔離管理導入、macOS の隔離配置・署名・ロールバック、両 OS 配布物の候補 SHA を確認。候補を用いた通常更新と提示中のウィンドウ起動、macOS Launch Services 登録の証跡が残る。release→main は明示承認を要する。 |
+| 管理導入と更新 | [distribution 契約](../contracts/distribution.md)、#1007/#1081/#1202 | Windows は pc-setup の通常スクリプトを隔離領域で実行し、`b5b53231` から `c4e03845` への更新、選択先とショートカットの照合、不正 ref の拒否、設定目印の維持、旧 EXE・DLL の同一ハッシュへの復帰を確認。macOS は署名・隔離配置・更新失敗時の維持・ロールバックを確認。macOS の正常更新と Launch Services 登録、両 OS の提示中ウィンドウ起動の証跡が残る。release→main は明示承認を要する。 |
