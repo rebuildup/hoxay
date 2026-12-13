@@ -677,22 +677,15 @@ fn copy_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
     })
 }
 
-/// The scrollback copy-mode entry chord (issue #1265) — provisional
-/// binding pending the #1278 keybind registry: ⌘⇧B on macOS,
-/// Ctrl+Shift+B elsewhere (TS `onCopyModeEntry` parity). Returns the
-/// matching [`cpui::Shortcut`] so the host can drop its key event —
-/// the chord itself must never reach the mode machine.
+/// Scrollback copy-mode entry chord (issue #1265) — resolved through
+/// the canonical `shared/keybinds.json` registry
+/// (`pane.scrollback_mode`, leg `ui-cpui`, #1287): ⌘⇧B on macOS,
+/// Ctrl+Shift+B elsewhere. Returns the matching [`cpui::Shortcut`] so
+/// the host can drop its key event — the chord itself must never
+/// reach the mode machine.
 fn scrollback_entry_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
-    let apple = cfg!(any(target_os = "macos", target_os = "ios"));
     input.shortcuts.iter().copied().find(|s| {
-        matches!(s.key, cpui::KeyCode::Char(c) if c.eq_ignore_ascii_case(&'b'))
-            && s.mods.shift
-            && !s.mods.alt
-            && if apple {
-                s.mods.cmd && !s.mods.ctrl
-            } else {
-                s.mods.ctrl && !s.mods.cmd
-            }
+        crate::shortcuts::action_matches("pane.scrollback_mode", "pane", s.key, &s.mods)
     })
 }
 

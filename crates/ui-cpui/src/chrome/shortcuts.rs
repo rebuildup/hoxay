@@ -117,7 +117,7 @@ fn registry_key(key: KeyCode) -> Option<String> {
 }
 
 /// `matchShortcut`-style lookup for one action in a dispatch context.
-fn action_matches(action_id: &str, context: &str, key: KeyCode, mods: &Mods) -> bool {
+pub(crate) fn action_matches(action_id: &str, context: &str, key: KeyCode, mods: &Mods) -> bool {
     registry_key(key).is_some_and(|key| {
         keybinds::matches_action(action_id, &key, registry_mods(mods), context, LEG)
     })

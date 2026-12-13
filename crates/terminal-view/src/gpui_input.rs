@@ -170,20 +170,25 @@ pub fn copy_key(keystroke: &Keystroke) -> Option<terminal_surface::scrollback_mo
     None
 }
 
-/// Provisional scrollback copy-mode entry chord (issue #1265) —
-/// ⌘⇧B on macOS, Ctrl+Shift+B elsewhere, identical to the Electron
-/// leg's placeholder until the #1278 keybind registry lands and both
-/// move to `keybinds.json`.
+/// Scrollback copy-mode entry chord (issue #1265) — resolved through
+/// the canonical `shared/keybinds.json` registry
+/// (`pane.scrollback_mode`, leg `herdr-ui`) so dispatch and the help
+/// overlay can never diverge. The view swallows the chord so it never
+/// reaches the pty.
 pub fn is_scrollback_entry_chord(keystroke: &Keystroke) -> bool {
-    if !keystroke.key.eq_ignore_ascii_case("b") {
-        return false;
-    }
     let m = &keystroke.modifiers;
-    if cfg!(target_os = "macos") {
-        m.platform && m.shift && !m.control && !m.alt
-    } else {
-        m.control && m.shift && !m.platform && !m.alt
-    }
+    keybinds::matches_action(
+        "pane.scrollback_mode",
+        &dom_key(keystroke),
+        keybinds::KeyMods {
+            meta: m.platform,
+            ctrl: m.control,
+            alt: m.alt,
+            shift: m.shift,
+        },
+        "pane",
+        "herdr-ui",
+    )
 }
 
 /// GPUI mouse button → DOM `event.button` numbering (0 left, 1 middle,

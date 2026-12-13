@@ -52,7 +52,6 @@ import {
   type CopySelection,
 } from "../../lib/model/scrollbackMode.ts";
 import type { ScreenRange, TextRow } from "../../../shared/ghostty/engine.ts";
-import { isMacPlatform } from "../../lib/prefs/shared.ts";
 
 /** the configured font family, or the --font-mono stack when unset */
 function terminalFontFamily(): string {
@@ -607,10 +606,10 @@ export function PaneTerminal({
     // the local engine's kept history: motions, search and selection run
     // client-side because every leg's engine already holds the same text
     // (design note on #1265 — no pane.copy_motion/pane.copy_search RPCs).
-    // Entry chord is provisional ⌘⇧B / Ctrl+Shift+B until the canonical
-    // keybind registry (#1278) lands. Observe panes expose the same
-    // engine scrollback and copy mode never sends input, so both pane
-    // kinds are eligible.
+    // Entry chord resolves through the canonical keybind registry
+    // (`pane.scrollback_mode`, shared/keybinds.json — #1287). Observe
+    // panes expose the same engine scrollback and copy mode never
+    // sends input, so both pane kinds are eligible.
     // Copy-mode yank goes through the same serialized clipboard writer as
     // copy-on-select — failures are never reported as success.
     const yankSelection = createSelectionCopy({
@@ -788,11 +787,9 @@ export function PaneTerminal({
     };
     const onCopyModeEntry = (event: KeyboardEvent) => {
       if (copyRef.current || event.defaultPrevented) return;
-      const mac = isMacPlatform(navigator.platform);
-      const chord = mac
-        ? event.metaKey && event.shiftKey && !event.ctrlKey && !event.altKey
-        : event.ctrlKey && event.shiftKey && !event.metaKey && !event.altKey;
-      if (!chord || event.key.toLowerCase() !== "b") return;
+      // `pane.scrollback_mode` resolves through the canonical registry
+      // (shared/keybinds.json, #1287) — ⌘⇧B / Ctrl+Shift+B.
+      if (matchKeybind(event, "pane")?.action.id !== "pane.scrollback_mode") return;
       const env = copyEnv();
       if (!env) return;
       event.preventDefault();
