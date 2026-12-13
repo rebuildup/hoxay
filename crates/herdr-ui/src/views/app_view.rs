@@ -103,6 +103,7 @@ use crate::model::{
     PaneTerminalState, ShellModel, ShellModelInput, StatusTone,
 };
 use crate::ghostty_theme::{self, GhosttyPalette};
+use crate::help::{self, HelpEntry};
 use crate::notices::{AttentionTracker, Notice, NoticeKind, NoticeStore};
 use crate::palette::{self, AppearanceMode, PaletteAction, PaletteCommand};
 use crate::pane_terminal::{
@@ -279,6 +280,13 @@ pub struct AppView {
     palette_open: bool,
     palette_query: String,
     palette_index: usize,
+    /// Keyboard-shortcut help overlay state (issue #1287 — the
+    /// `HelpOverlay.tsx` port): open flag + live filter query,
+    /// reset on every open like the TS overlay.
+    help_open: bool,
+    help_query: String,
+    help_index: usize,
+    help_focus: FocusHandle,
     /// Go-to picker state (`GotoDialog.tsx`): query persists across
     /// close/reopen exactly like the always-mounted TS dialog.
     goto_open: bool,
@@ -1272,6 +1280,10 @@ impl AppView {
             palette_open: false,
             palette_query: String::new(),
             palette_index: 0,
+            help_open: false,
+            help_query: String::new(),
+            help_index: 0,
+            help_focus: cx.focus_handle(),
             goto_open: false,
             goto_query: String::new(),
             goto_index: 0,
@@ -1639,6 +1651,22 @@ impl AppView {
         self.goto_open
     }
 
+    /// Whether the keyboard-shortcut help overlay is open (issue #1287).
+    pub fn help_open(&self) -> bool {
+        self.help_open
+    }
+
+    /// Current help-overlay filter query (tests/diagnostics).
+    pub fn help_query(&self) -> &str {
+        &self.help_query
+    }
+
+    /// Flat list of help rows visible under the current query —
+    /// tests assert the registry content without a window.
+    pub fn help_rows(&self) -> Vec<HelpEntry> {
+        self.help_filtered()
+    }
+
     /// Whether the settings modal is open (issue #657).
     pub fn settings_open(&self) -> bool {
         self.settings_open
@@ -1683,6 +1711,7 @@ impl AppView {
                 serde_json::json!(self.settings_section.label().to_lowercase())
             }
             "state.palette_open" => serde_json::json!(self.palette_open),
+            "state.help_open" => serde_json::json!(self.help_open),
             "state.goto_open" => serde_json::json!(self.goto_open),
             "state.focused_pane" => serde_json::json!(model
                 .content
@@ -7132,6 +7161,88 @@ impl AppView {
         cx.notify();
     }
 
+    /* ------------------- help overlay (issue #1287) -------------------- */
+
+    /// `setHelpOpen` — the mod+/ chord and the palette's
+    /// "Keyboard shortcuts" row share this path. The palette cannot
+    /// coexist (same single-overlay-slot rule as goto).
+    fn set_help_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.help_open = open;
+        if open {
+            self.help_query.clear();
+            self.help_index = 0;
+            self.palette_open = false;
+            let fh = self.help_focus.clone();
+            window.focus(&fh);
+        } else {
+            self.refocus_top(window);
+        }
+        cx.notify();
+    }
+
+    /// Flat filtered help rows for the current query — group order is
+    /// preserved so `help_index` maps onto render order.
+    fn help_filtered(&self) -> Vec<HelpEntry> {
+        help::help_groups(&self.help_query)
+            .into_iter()
+            .flat_map(|(_, items)| items)
+            .collect()
+    }
+
+    /// Help-overlay keys — same vocabulary as the palette (Esc closes,
+    /// arrows move, Enter is a no-op since rows carry no action, type
+    /// to filter). The help chord toggles closed like the palette
+    /// chord does in `handle_palette_key`.
+    fn handle_help_key(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let ks = &event.keystroke;
+        let mods = Mods::from_gpui(&ks.modifiers);
+        if shortcuts::help_chord(&ks.key, &mods) {
+            self.set_help_open(false, window, cx);
+            return;
+        }
+        // ⌘K swaps overlays like the goto picker does — two modals
+        // never stack.
+        if shortcuts::palette_chord(&ks.key, &mods) {
+            self.help_open = false;
+            self.palette_open = true;
+            self.palette_query.clear();
+            self.palette_index = 0;
+            let fh = self.palette_focus.clone();
+            window.focus(&fh);
+            cx.notify();
+            return;
+        }
+        let len = self.help_filtered().len();
+        match ks.key.as_str() {
+            "escape" => self.set_help_open(false, window, cx),
+            "up" => {
+                self.help_index = self.help_index.saturating_sub(1);
+            }
+            "down" => {
+                self.help_index = (self.help_index + 1).min(len.saturating_sub(1));
+            }
+            "enter" => {}
+            "backspace" => {
+                self.help_query.pop();
+                self.help_index = 0;
+            }
+            _ => {
+                if let Some(c) = &ks.key_char {
+                    if !ks.modifiers.control && !ks.modifiers.platform {
+                        self.help_query.push_str(c);
+                        self.help_index = 0;
+                    }
+                }
+            }
+        }
+        cx.notify();
+    }
+
     /// `jumpTo` in GotoDialog.tsx: selectWorkspace always; tab ->
     /// `tab.focus`, pane -> `pane.focus` (the `refocusPane` DOM step has
     /// no GPUI analogue until the terminal surface owns focus — #641).
@@ -7393,6 +7504,7 @@ impl AppView {
                 self.toggle_sidebar(window, cx);
             }
             PaletteCommand::OpenGoto => self.open_goto(window, cx),
+            PaletteCommand::OpenHelp => self.set_help_open(true, window, cx),
             PaletteCommand::OpenSettings => self.open_settings(window, cx),
             PaletteCommand::SetAppearance { mode } => {
                 self.set_appearance(*mode);
@@ -8343,6 +8455,7 @@ impl AppView {
         if self.palette_open
             || self.goto_open
             || self.settings_open
+            || self.help_open
             || self.dialog.is_some()
             || self.context_menu.is_some()
         {
@@ -8382,17 +8495,22 @@ impl AppView {
             self.toggle_palette(window, cx);
             return;
         }
+        // mod+/ — the `help` keybind equivalent (issue #1287).
+        if shortcuts::help_chord(&ks.key, &mods) {
+            self.set_help_open(true, window, cx);
+            return;
+        }
         // T3 `rightPanel.toggle` (`mod+alt+b`, issue #636) — flips the
         // docked right panel's visibility like T3's `isOpen` toggle;
         // the GPUI host's right panel is the Plugins panel.
-        if shortcuts::matches(&shortcuts::SHORTCUT_RIGHT_PANEL, &ks.key, &mods) {
+        if shortcuts::right_panel_chord(&ks.key, &mods) {
             self.toggle_plugins(cx);
             return;
         }
-        // TS registers ⌘B unconditionally but `metaKey` only exists on
-        // macOS in practice; the palette hint is macOS-gated the same
-        // way (`isMacPlatform()`).
-        if shortcuts::is_mac() && shortcuts::matches(&shortcuts::SHORTCUT_SIDEBAR, &ks.key, &mods) {
+        // Registry `app.sidebar` — the trigger's `os` gate already
+        // limits it to macOS, matching the palette hint's
+        // `isMacPlatform()` gate.
+        if shortcuts::sidebar_chord(&ks.key, &mods) {
             self.toggle_sidebar(window, cx);
             return;
         }
@@ -8682,6 +8800,12 @@ impl AppView {
             cx.notify();
             return;
         }
+        // mod+/ swaps to the help overlay — same no-stacking rule.
+        if shortcuts::help_chord(&ks.key, &mods) {
+            self.palette_open = false;
+            self.set_help_open(true, window, cx);
+            return;
+        }
         let filtered = self.palette_filtered();
         let len = filtered.len();
         match ks.key.as_str() {
@@ -8739,6 +8863,11 @@ impl AppView {
             let fh = self.palette_focus.clone();
             window.focus(&fh);
             cx.notify();
+            return;
+        }
+        if shortcuts::help_chord(&ks.key, &Mods::from_gpui(&ks.modifiers)) {
+            self.goto_open = false;
+            self.set_help_open(true, window, cx);
             return;
         }
         let rows = self.goto_rows();
@@ -8833,6 +8962,8 @@ impl AppView {
             self.dialog_focus.clone()
         } else if self.palette_open {
             self.palette_focus.clone()
+        } else if self.help_open {
+            self.help_focus.clone()
         } else if self.settings_open {
             self.settings_focus.clone()
         } else if self.goto_open {
@@ -22182,12 +22313,9 @@ impl AppView {
         }
         // `/` focuses the settings search (TS global keydown →
         // `searchRef.current?.focus()` with preventDefault, so the
-        // slash itself is not inserted — issue #753).
-        if ks.key == "/"
-            && !ks.modifiers.control
-            && !ks.modifiers.platform
-            && !ks.modifiers.alt
-        {
+        // slash itself is not inserted — issue #753). Registry
+        // `settings.search`.
+        if shortcuts::settings_search_chord(&ks.key, &mods) {
             self.settings_search_active = true;
         }
         cx.notify();
@@ -23170,6 +23298,9 @@ impl Render for AppView {
         if self.palette_open {
             root = root.child(self.render_palette_overlay(&p, cx));
         }
+        if self.help_open {
+            root = root.child(self.render_help_overlay(&p, cx));
+        }
         if self.dialog.is_some() {
             root = root.child(self.render_dialog_overlay(&p, cx));
         }
@@ -23266,6 +23397,7 @@ impl AppView {
         if self.palette_open
             || self.goto_open
             || self.settings_open
+            || self.help_open
             || self.dialog.is_some()
             || self.context_menu.is_some()
         {
@@ -26793,6 +26925,141 @@ impl AppView {
         row.on_click(cx.listener(move |view, _ev, window, cx| {
             view.run_palette_action(&action, window, cx);
         }))
+    }
+
+    /// Help overlay (issue #1287) — `HelpOverlay.tsx`: same scrim +
+    /// centered panel vocabulary as the palette, but rows are the
+    /// static chord registry (`help::help_entries`) with no action.
+    fn render_help_overlay(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
+        let groups = help::help_groups(&self.help_query);
+        let flat_len: usize = groups.iter().map(|(_, items)| items.len()).sum();
+        let selected = self.help_index.min(flat_len.saturating_sub(1));
+
+        let mut list = div()
+            .id("help.list")
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
+            .px(px(4.0))
+            .pb(px(4.0));
+
+        let mut index = 0usize;
+        for (group, items) in &groups {
+            list = list.child(
+                div()
+                    .px(px(12.0))
+                    .pt(px(8.0))
+                    .pb(px(2.0))
+                    .text_size(px(11.0))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .text_color(p.muted_foreground)
+                    .child(group.clone()),
+            );
+            for item in items {
+                let row_index = index;
+                index += 1;
+                let is_selected = row_index == selected;
+                list = list.child(
+                    div()
+                        .id(SharedString::from(format!("help.row.{}", item.id)))
+                        .debug_selector({
+                            let id = item.id.clone();
+                            move || format!("help.row.{id}")
+                        })
+                        .mx(px(4.0))
+                        .h(px(30.0))
+                        .px(px(8.0))
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .rounded(px(6.0))
+                        .text_size(px(13.0))
+                        .when(is_selected, |el| el.bg(p.accent))
+                        .child(
+                            div()
+                                .flex_1()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .child(item.label.clone()),
+                        )
+                        .child(Kbd::new(
+                            SharedString::from(format!("help.kbd.{}", item.id)),
+                            item.chord.clone(),
+                        ).render(p)),
+                );
+            }
+        }
+        if flat_len == 0 {
+            list = list.child(
+                div()
+                    .py(px(24.0))
+                    .text_size(px(12.0))
+                    .text_color(p.muted_foreground)
+                    .child("No shortcuts match."),
+            );
+        }
+
+        let panel = div()
+            .id("help.dialog")
+            .debug_selector(|| "help.dialog".to_string())
+            .track_focus(&self.help_focus)
+            .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
+                view.handle_help_key(event, window, cx);
+            }))
+            .w(px(560.0))
+            .flex()
+            .flex_col()
+            .rounded(px(8.0))
+            .border_1()
+            .border_color(p.border)
+            .bg(p.popover)
+            .child(
+                div()
+                    .h(px(44.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .px(px(12.0))
+                    .debug_selector(|| "help.input".to_string())
+                    .child(crate::icons::svg_icon(
+                        crate::icons::UiIcon::Search,
+                        p.icon_muted,
+                        16.0,
+                    ))
+                    .child(
+                        div()
+                            .flex_1()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_size(px(13.0))
+                            .text_color(if self.help_query.is_empty() {
+                                p.placeholder
+                            } else {
+                                p.foreground
+                            })
+                            .child(if self.help_query.is_empty() {
+                                "Search shortcuts".to_string()
+                            } else {
+                                self.help_query.clone()
+                            }),
+                    ),
+            )
+            .child(div().h(px(340.0)).flex().flex_col().child(list))
+            // Footer advertises only Esc — rows carry no action, so
+            // there is no Select hint (HelpOverlay.tsx parity).
+            .child(self.render_overlay_footer(p, false, "help.hint", "Select"));
+
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .flex()
+            .justify_center()
+            .pt(px(120.0))
+            .bg(p.overlay_scrim)
+            .occlude()
+            .child(panel)
     }
 
     /// Footer key hints shared by both overlays — `CommandFooter` in

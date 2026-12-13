@@ -348,6 +348,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
         "toggle-sidebar" => PanelLeft,
         "settings" => Settings,
         "goto" => SquareTerminal,
+        "keyboard-shortcuts" => KeyRound,
         "toggle-plugins-panel" => PanelRight,
         "panel-plugins" => Plug,
         "new-tab" => SquarePlus,

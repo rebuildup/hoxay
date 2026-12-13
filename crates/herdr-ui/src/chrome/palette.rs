@@ -17,7 +17,7 @@
 use state_projections::{GotoKind, GotoRow};
 
 use crate::model::ShellModel;
-use crate::shortcuts::{self, is_mac};
+use crate::shortcuts;
 
 /* ------------------------------ palette ------------------------------- */
 
@@ -139,6 +139,9 @@ pub enum PaletteCommand {
     ToggleSidebar,
     /// Open the go-to picker (`setGotoOpen(true)`).
     OpenGoto,
+    /// Open the keyboard-shortcut help overlay (`setHelpOpen(true)`,
+    /// issue #1287).
+    OpenHelp,
     /// "Open settings" — `navigate(settingsHash(null))` opens the
     /// settings modal on its default section (issue #657).
     OpenSettings,
@@ -384,7 +387,7 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 "sidebar",
                 PaletteCommand::ToggleSidebar,
             );
-            a.shortcut = shortcuts::sidebar_hint().map(str::to_string);
+            a.shortcut = shortcuts::sidebar_hint();
             a
         },
         {
@@ -397,7 +400,7 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 "panel plugins right hide show toggle",
                 PaletteCommand::TogglePluginsPanel,
             );
-            a.shortcut = Some(shortcuts::right_panel_hint().to_string());
+            a.shortcut = shortcuts::right_panel_hint();
             a
         },
         {
@@ -419,6 +422,19 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 PaletteCommand::OpenGoto,
             );
             a.drill_in = true;
+            a
+        },
+        {
+            // "Keyboard shortcuts" — the Electron `onOpenHelp` palette
+            // row (issue #1287); opens the same overlay mod+/ toggles.
+            let mut a = action(
+                "keyboard-shortcuts",
+                "Keyboard shortcuts",
+                PaletteGroup::Actions,
+                "help keys shortcuts overlay bindings",
+                PaletteCommand::OpenHelp,
+            );
+            a.shortcut = shortcuts::help_hint();
             a
         },
     ];
@@ -655,7 +671,6 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                             direction,
                         },
                     );
-                    focus.shortcut = Some(shortcuts::pane_focus_hint(direction.as_str(), is_mac()));
                     focus.refocus_pane = true;
                     list.push(focus);
                 }

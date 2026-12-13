@@ -18,6 +18,7 @@ import type {
   PaneLinkResolveResult,
 } from "../../../shared/protocol.ts";
 import { cn } from "../../lib/prefs/shared.ts";
+import { matchKeybind } from "../../lib/keybinds.ts";
 import { Button } from "../ui/actions/button.tsx";
 import { Input } from "../ui/fields/input.tsx";
 import {
@@ -555,9 +556,9 @@ export function PaneTerminal({
     // Cmd+F (and Ctrl+Shift+F) opens the pane's find bar; Cmd chords never
     // reach the pane anyway, and plain Ctrl+F stays the shell's forward-char.
     const onFindKey = (event: KeyboardEvent) => {
-      const find = (event.metaKey && !event.ctrlKey && !event.altKey && event.key.toLowerCase() === "f")
-        || (event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "f");
-      if (!find) return;
+      // `pane.find` resolves through the canonical registry
+      // (shared/keybinds.json, #1287) — ⌘F / Ctrl+Shift+F.
+      if (matchKeybind(event, "pane")?.action.id !== "pane.find") return;
       event.preventDefault();
       event.stopPropagation();
       setSearchOpen(true);
