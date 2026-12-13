@@ -10007,52 +10007,6 @@
       }
     },
     {
-      "path": "crates/protocol-codec/src/lib.rs",
-      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
-      "hunkSha256": "0052462878218d0776cea291ab1305f987d70e4eeff1f712df63512beacfe530",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
-        }
-      ],
-      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for workspace.move_block (#1283)",
-      "provenance": {
-        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
-        "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
-        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
-        "pr": 1300
-      }
-    },
-    {
-      "path": "crates/protocol-codec/tests.rs",
-      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
-      "hunkSha256": "542dd36870c0b7d0f99931c8e16da845bda3d6f13767354fa3863fb3a50411b8",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
-        }
-      ],
-      "reason": "RPC allow-list parity coverage for workspace.move_block (#1283)",
-      "provenance": {
-        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
-        "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
-        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
-        "pr": 1300
-      },
-      "uses": [
-        {
-          "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
-          "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
-          "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
-          "pr": 1300
-        }
-      ]
-    },
-    {
       "path": "crates/terminal-surface/src/lib.rs",
       "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
       "hunkSha256": "2d14255743e17217cc70bcff27ce11d08cfd8a382186572b1431ab49edc79857",
@@ -13725,6 +13679,60 @@
           "head": "5961787d365b71569af068d968b5170acf1a6d85",
           "mergeBase": "4be4d9ef7e8c9ccb59fbb2d49b33fb0954055520",
           "pr": 1304
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "12e00d59ef20b4857c12f347ba93c3c7a2310e69",
+      "hunkSha256": "48fa13ab76fe0bb50a8ee79ca8330272c7962d500f8049798c16771af91c7e6d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for workspace.move_block (#1283)",
+      "provenance": {
+        "base": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+        "head": "7a4dd2e1b98d75c75307bdb9017209e9db6e5695",
+        "mergeBase": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+        "pr": 1300
+      },
+      "uses": [
+        {
+          "base": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+          "head": "7a4dd2e1b98d75c75307bdb9017209e9db6e5695",
+          "mergeBase": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+          "pr": 1300
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "a15ad759976e3aa4a63e0c2690101187b93221c0",
+      "hunkSha256": "59ce74512f485d87ce1a3161fd88562ad0da8652e9d2fea372adcd13b543cdfa",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for workspace.move_block (#1283)",
+      "provenance": {
+        "base": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+        "head": "7a4dd2e1b98d75c75307bdb9017209e9db6e5695",
+        "mergeBase": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+        "pr": 1300
+      },
+      "uses": [
+        {
+          "base": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+          "head": "7a4dd2e1b98d75c75307bdb9017209e9db6e5695",
+          "mergeBase": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+          "pr": 1300
         }
       ]
     }
