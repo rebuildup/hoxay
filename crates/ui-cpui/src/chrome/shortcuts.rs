@@ -119,7 +119,7 @@ fn registry_key(key: KeyCode) -> Option<String> {
 /// `matchShortcut`-style lookup for one action in a dispatch context.
 fn action_matches(action_id: &str, context: &str, key: KeyCode, mods: &Mods) -> bool {
     registry_key(key).is_some_and(|key| {
-        keybinds::matches_action(action_id, &key, registry_mods(mods), context, LEG)
+        keybinds::effective_matches_action(action_id, &key, registry_mods(mods), context, LEG)
     })
 }
 
@@ -141,7 +141,7 @@ pub fn help_chord(key: KeyCode, mods: &Mods) -> bool {
 
 /// Display hint for the help chord — `⌘/` on macOS, `Ctrl+/` elsewhere.
 pub fn help_hint() -> Option<String> {
-    keybinds::action_hint("app.help", LEG)
+    keybinds::effective_action_hint("app.help", LEG)
 }
 
 /// `AppShell.tsx` sidebar chord — registry `app.sidebar` (`⌘B`,
@@ -154,7 +154,7 @@ pub fn sidebar_chord(key: KeyCode, mods: &Mods) -> bool {
 /// Display hint for the sidebar chord — `⌘B` on macOS, none elsewhere
 /// (the binding does not exist off-macOS).
 pub fn sidebar_hint() -> Option<String> {
-    keybinds::action_hint("app.sidebar", LEG)
+    keybinds::effective_action_hint("app.sidebar", LEG)
 }
 
 /// `WorkspaceCanvas.tsx` pane-focus chord — registry
@@ -165,7 +165,7 @@ pub fn sidebar_hint() -> Option<String> {
 /// checks) before dispatching.
 pub fn pane_focus_chord(key: KeyCode, mods: &Mods) -> Option<&'static str> {
     let key = registry_key(key)?;
-    let m = keybinds::match_keybind(&key, registry_mods(mods), "canvas", LEG)?;
+    let m = keybinds::effective_match_keybind(&key, registry_mods(mods), "canvas", LEG)?;
     if m.action_id != "pane.focus_direction" {
         return None;
     }
@@ -205,7 +205,7 @@ pub fn last_pane_chord(key: KeyCode, mods: &Mods) -> bool {
 /// (`⌘`` on macOS, `Ctrl+`` elsewhere; `lastPaneShortcut` in
 /// `CommandMenu.tsx`).
 pub fn last_pane_hint() -> Option<String> {
-    keybinds::action_hint("pane.last", LEG)
+    keybinds::effective_action_hint("pane.last", LEG)
 }
 
 /// `PaneTerminal.tsx` find chord — registry `pane.find` (`⌘F` /
@@ -219,7 +219,7 @@ pub fn find_chord(key: KeyCode, mods: &Mods) -> bool {
 /// elsewhere (the `find_hint()` port; both chords work on every
 /// platform, the label names the platform-primary one).
 pub fn find_hint() -> Option<String> {
-    keybinds::action_hint("pane.find", LEG)
+    keybinds::effective_action_hint("pane.find", LEG)
 }
 
 /// Right-aligned palette hint for a pane-focus direction

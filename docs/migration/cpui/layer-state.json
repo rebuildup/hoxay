@@ -10007,52 +10007,6 @@
       }
     },
     {
-      "path": "crates/protocol-codec/src/lib.rs",
-      "baseBlob": "c6e23894c7bc3a81ffa400a81af974d4009206df",
-      "hunkSha256": "0052462878218d0776cea291ab1305f987d70e4eeff1f712df63512beacfe530",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
-        }
-      ],
-      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for workspace.move_block (#1283)",
-      "provenance": {
-        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
-        "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
-        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
-        "pr": 1300
-      }
-    },
-    {
-      "path": "crates/protocol-codec/tests.rs",
-      "baseBlob": "5c191e53a720379992c1cd9f43af2badf6435fd1",
-      "hunkSha256": "542dd36870c0b7d0f99931c8e16da845bda3d6f13767354fa3863fb3a50411b8",
-      "category": "foundation",
-      "canonical": [
-        {
-          "path": "docs/design/parity/herdr.md",
-          "sha256": "6020d67ae8742b7cf58214c320419919aea9faf9410b32fd5ce509e2296016ac"
-        }
-      ],
-      "reason": "RPC allow-list parity coverage for workspace.move_block (#1283)",
-      "provenance": {
-        "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
-        "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
-        "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
-        "pr": 1300
-      },
-      "uses": [
-        {
-          "base": "8accea33dd2841e3d798bc01721620b5e02e1538",
-          "head": "784ba078c581eca704ef495e7ca99d4f5cbbcf66",
-          "mergeBase": "8accea33dd2841e3d798bc01721620b5e02e1538",
-          "pr": 1300
-        }
-      ]
-    },
-    {
       "path": "crates/terminal-surface/src/lib.rs",
       "baseBlob": "4a81b967da76f8c79340ea12b84a78043a7e3dff",
       "hunkSha256": "2d14255743e17217cc70bcff27ce11d08cfd8a382186572b1431ab49edc79857",
@@ -13727,6 +13681,1748 @@
           "pr": 1304
         }
       ]
+    },
+    {
+      "path": "crates/protocol-codec/src/lib.rs",
+      "baseBlob": "12e00d59ef20b4857c12f347ba93c3c7a2310e69",
+      "hunkSha256": "48fa13ab76fe0bb50a8ee79ca8330272c7962d500f8049798c16771af91c7e6d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        }
+      ],
+      "reason": "Wire codec foundation: RPC allow-list parity with shared/protocol.ts for workspace.move_block (#1283)",
+      "provenance": {
+        "base": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+        "head": "7a4dd2e1b98d75c75307bdb9017209e9db6e5695",
+        "mergeBase": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+        "pr": 1300
+      },
+      "uses": [
+        {
+          "base": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+          "head": "7a4dd2e1b98d75c75307bdb9017209e9db6e5695",
+          "mergeBase": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+          "pr": 1300
+        }
+      ]
+    },
+    {
+      "path": "crates/protocol-codec/tests.rs",
+      "baseBlob": "a15ad759976e3aa4a63e0c2690101187b93221c0",
+      "hunkSha256": "59ce74512f485d87ce1a3161fd88562ad0da8652e9d2fea372adcd13b543cdfa",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        }
+      ],
+      "reason": "RPC allow-list parity coverage for workspace.move_block (#1283)",
+      "provenance": {
+        "base": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+        "head": "7a4dd2e1b98d75c75307bdb9017209e9db6e5695",
+        "mergeBase": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+        "pr": 1300
+      },
+      "uses": [
+        {
+          "base": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+          "head": "7a4dd2e1b98d75c75307bdb9017209e9db6e5695",
+          "mergeBase": "b2df55eb0659d4a188f1e16978288edbbe7d5f46",
+          "pr": 1300
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "0a02541d61798f9837e9b487be8d88ff39d6a1e5df301f04ca5495574d7865ed",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "a587ccd80751107160d3628d1bc25e3af1a78b51c0eb2e67e555b55cda3a5d52",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "418be3eae02dc93d648be06a61488ca4f30f5eb0d39923fee2a211302283d128",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "fac0d5a05575c0f3804a35b167168ba68876159d74000de590bb0c866295cf69",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "038fcc787f49f85067c8b426e66128c773e72fa06aa69382f71e6be040def5c0",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "ad6283f96f2134128a5bc6179edd255dd7a4a281773483dd841b689592d4759c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "28f6b42d763378752bec727197754bef6eb1193c0b038cfbaa6b35be165b5dc1",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "d25f6679aec4335476b5afa0b0e2e449f989632d5e407de65a9b36330d6cc166",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "ee9646b214283df35b576867204a44ae69535d76fb5bc8b22253bc27dda9c325",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "bbe031810b9f294f7f4eb08d4fa949897d0284e5f854149dae1767589f78d296",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "cefcf7d6e0e4b0f92c40700643e59d729701f4aa",
+      "hunkSha256": "25a6f3a89c7cf71bb53099f6655e63d75081637ba1b9a78f467bcef35ff08e03",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge/load over the shared registry; semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts chord contract (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/gpui_input.rs",
+      "baseBlob": "fac260c04f29dc348533a87f14b061b15f656120",
+      "hunkSha256": "013daece324f6fe7605933ff3bf098fecbd331cdb093971b4dc51e756e191c5b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/help.rs",
+      "baseBlob": "d433b979f76efc29ca9b16856f5b60d501e2395c",
+      "hunkSha256": "5b9db4b38fa4f2c9b391feea8463f32e0185ae7a6544fec0997f06232c9d58fd",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical keyboard-shortcut help overlay rows now resolve the effective (override-applied) registry; Electron overlay + prefs contract, Pen-bound visuals (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "712fadf1497ad73949b9aaba88c9ba362915d7d2",
+      "hunkSha256": "d4be0e6e44ebfd708516b863c7f4f8fdf9ff68d196541ed7881c037f0e10241f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "de8eb940161b951baea8b1204f0d5854d7ad02a9852965c82346011c2548690d"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "6ce96d5503dab1934892b34995aefb79e1cb9d9338c51e596e0d2a4be4ddfbe9"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "8c74c0508cf31f0696e50be40cbc6606f408324e75fc28eb7f18c31ae5563549"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut dispatch/hints resolve the effective (override-applied) registry; Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "712fadf1497ad73949b9aaba88c9ba362915d7d2",
+      "hunkSha256": "4c176746a63dc345a6af904409e593b9efe6ec7c6654cc4cb3b34736152f6402",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "de8eb940161b951baea8b1204f0d5854d7ad02a9852965c82346011c2548690d"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "6ce96d5503dab1934892b34995aefb79e1cb9d9338c51e596e0d2a4be4ddfbe9"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "8c74c0508cf31f0696e50be40cbc6606f408324e75fc28eb7f18c31ae5563549"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut dispatch/hints resolve the effective (override-applied) registry; Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "712fadf1497ad73949b9aaba88c9ba362915d7d2",
+      "hunkSha256": "cf75a4d05c6861f1644c998e20c781eece3a0349134b93c4b58619dcdf65f668",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "de8eb940161b951baea8b1204f0d5854d7ad02a9852965c82346011c2548690d"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "6ce96d5503dab1934892b34995aefb79e1cb9d9338c51e596e0d2a4be4ddfbe9"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "8c74c0508cf31f0696e50be40cbc6606f408324e75fc28eb7f18c31ae5563549"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut dispatch/hints resolve the effective (override-applied) registry; Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "712fadf1497ad73949b9aaba88c9ba362915d7d2",
+      "hunkSha256": "91f0e90e2c88d7fe10d4dd2b872ae0289303c6ba6873b3811ef4e5c14c117bca",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "de8eb940161b951baea8b1204f0d5854d7ad02a9852965c82346011c2548690d"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "6ce96d5503dab1934892b34995aefb79e1cb9d9338c51e596e0d2a4be4ddfbe9"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "8c74c0508cf31f0696e50be40cbc6606f408324e75fc28eb7f18c31ae5563549"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut dispatch/hints resolve the effective (override-applied) registry; Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "712fadf1497ad73949b9aaba88c9ba362915d7d2",
+      "hunkSha256": "7297a83ea8981208f1e9488e5f6b03e76b900325cd7f13e5103d2afaa4f69d2f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "de8eb940161b951baea8b1204f0d5854d7ad02a9852965c82346011c2548690d"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "6ce96d5503dab1934892b34995aefb79e1cb9d9338c51e596e0d2a4be4ddfbe9"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "8c74c0508cf31f0696e50be40cbc6606f408324e75fc28eb7f18c31ae5563549"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut dispatch/hints resolve the effective (override-applied) registry; Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "712fadf1497ad73949b9aaba88c9ba362915d7d2",
+      "hunkSha256": "cb7d6f35e9786e80c3f86ce3b9bcbbbd44531e1567bca5f1214f39815e2db229",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "de8eb940161b951baea8b1204f0d5854d7ad02a9852965c82346011c2548690d"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "6ce96d5503dab1934892b34995aefb79e1cb9d9338c51e596e0d2a4be4ddfbe9"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "8c74c0508cf31f0696e50be40cbc6606f408324e75fc28eb7f18c31ae5563549"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "bc5289ebd416b5f566748776bfa342b2d5e8361fe6b95500e0afbebb4eaa5d9a"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut dispatch/hints resolve the effective (override-applied) registry; Electron shortcut surfaces + prefs contract, Pen-bound visuals (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/startup.rs",
+      "baseBlob": "092c9fa584d34b0c114fc38ada7ee80d2429fcbc",
+      "hunkSha256": "c637dd0e94aa7e4f6b95da970a1ca6699a4891a417e6ea3dcca2e9e5e76066b5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/client/diagProbe.ts",
+          "sha256": "58e39be559d04801235874f0899c167f6c2b830b6ed88827e00e237590d765de"
+        }
+      ],
+      "reason": "Startup surfaces keybind override warnings via the same bounded-diagnostics channel as canonical diagProbe (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "970433a67fbb770863ebc37ef1a0a7bab7099019",
+      "hunkSha256": "28d8eedd375331c47a9aae019ad839d621f400aaf1ca930e067138a9c882c536",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "6b67dfb16ac2f9b3d184f903c95bc08f4df13dc71e2878c31719c83009e1bc94"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "34e9d6a81c82f58fff68f3e8396cec7cf6261917b35d253d35ff286cbf24541b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "8464b9117708445a24c5191ae9afd4515fc8f9fc1e0473bb462b4b7b8d48f109",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "383d8ada88bcb7f5517f89feda5b69693e931dbe9e79bb681ff8ac76c6673d9f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "5278860a2579983a0239e76e729fad8483cc5785feb8d922e0e36986c0dcf9b3",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "799468fef43c26b462ed2459f2cd0696fd46070458fae79a5333f930558df49d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "47ce1c8ead3a9b8eb7d5697ad7d8d0b981c6484b07f91b1685557ac2031a3a06",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "d001023618bde71969a7a311dc7b15afcc474862df92db547c21ec20e344924f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "17f89c97c3eda06d6946fc588d4a0d769878c7f84ebcf44d07a2e1c1dc48e9c2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "2dad3ada4e0f8993f05e0c76c45bd0fe20f5d6d645759b3ca5259d4143dbce00",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "5d434d2275c3c7ce8842a32763a6bc7ebe9e0b942d3e343cf7c48aad784eaba6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "95915c3d29ad0fcae2e9d73b5768a0a810c7b5d50e561fb0dc9de52b85bc92c6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "8e851ee3a2ab25d1353408b75bfee329b50f78bd49308c6da3cf0cbc56ae8b7d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "124f148ac24ecb1c1b199ce33003331a31109ebc590273d76a2c5bde6a9757dd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "f423f153c26a3fb753dcbb2080a6ff529ad307cf337dca703c0b28d54d7b190f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "c50d6d3cc725912a8b1ebebd139d9d0c241b31f3",
+      "hunkSha256": "2e9993deecba309a2907383557123aa2545b14f204072ab78906cf547031d6c2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "User keybind override merge semantics extended for #1360 (send/origin/seq, hint derivation, directional unbind, user-priority dispatch, explicit-OS match); semantic canonical is docs/design/keybind-overrides.md + the prefs/shortcuts contract",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/Cargo.toml",
+      "baseBlob": "364596a2db3c4330793c0c2d6c87781f30ea4a53",
+      "hunkSha256": "545ec43073a582f2db9d9cf2eb30f829de3f30534bf76f7aef1fe86172a721a2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "17b20004598740899e0d47faee7cbd386d2291ed",
+      "hunkSha256": "f26fb8ec707fc2a95c0d13540784da996c0a6ec26e170f9451cbd71ca01f60b4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "17b20004598740899e0d47faee7cbd386d2291ed",
+      "hunkSha256": "acde4bce0e1572368aad62355d1346de95d3e24a410bd91d23c558ac2f1dc689",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "17b20004598740899e0d47faee7cbd386d2291ed",
+      "hunkSha256": "37b65d1fa82c3832fe8a445e5f8e46c6be2a528ba21ae5ff7ee4468a37422d17",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "17b20004598740899e0d47faee7cbd386d2291ed",
+      "hunkSha256": "25811f33d8f77f5f0e24383fa8f393d3161ecd27e6412e3904e1f95a4951dfba",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "17b20004598740899e0d47faee7cbd386d2291ed",
+      "hunkSha256": "b1a438f2559343aab4a91e72102f49fb50d68328f75049ad568aed695b92e970",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "17b20004598740899e0d47faee7cbd386d2291ed",
+      "hunkSha256": "930c07bda6b8e56f5551e651353ea0f6de4f8729279512c58442a601bb57f3aa",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "17b20004598740899e0d47faee7cbd386d2291ed",
+      "hunkSha256": "54255d34b75b88bf302e91dad59ae84758b87d285d50806ee5f1f10256a589f4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/tests.rs",
+      "baseBlob": "aae6f4c39b5594e5eec7c5a880e279d493c46bb1",
+      "hunkSha256": "66b29aad08070476853b3a4a82258d3acf2c1cafde04ee7d4ca5a8c962550ff0",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/tests.rs",
+      "baseBlob": "aae6f4c39b5594e5eec7c5a880e279d493c46bb1",
+      "hunkSha256": "2ab0434719542c095a139763e1e08289146bbebec382ed0ff1f53e0cfb7cf536",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/gpui_input.rs",
+      "baseBlob": "d0575d5f250952d3d061d5c947870182f638be5e",
+      "hunkSha256": "996fe732ee4979c8b80f461f3b32b4a7b1fa1f7d45674dc8fdd7bf6798a15886",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/gpui_input.rs",
+      "baseBlob": "d0575d5f250952d3d061d5c947870182f638be5e",
+      "hunkSha256": "33c5bd5a28ad53627dbc3a429912ae10e33d9ba30558ce679156890993b7098b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/gpui_input.rs",
+      "baseBlob": "d0575d5f250952d3d061d5c947870182f638be5e",
+      "hunkSha256": "991ee209a55ab4f8dc175d018ecc2184d94835eac76d87422a8e84320bf3a64c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/gpui_input.rs",
+      "baseBlob": "d0575d5f250952d3d061d5c947870182f638be5e",
+      "hunkSha256": "42d2856bb3c678a868ab163e40574cf4b51a979037bd6a5d0e5bfdf626c994d2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/surface.rs",
+      "baseBlob": "1d20a5c5459085f9882e63c9b5fb92edef9be658",
+      "hunkSha256": "d5ce06590b8ed74e3ba5f71e960fedd398a4c041ff60b2b10ac802d0c9c0e60c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "40be610047770281eb76d7a363762a9d7bb16c6c",
+      "hunkSha256": "8eca36eb007b1476e0fcbdf260ae850df4c867431184d17c491f9d176c544f4a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
     }
   ],
   "quarantine": {
@@ -13795,6 +15491,87 @@
           "head": "da774133e2e23c1cb2f231b34339c6bc5838e9b3",
           "mergeBase": "5a1ea1cd98bdf8bcc744f4c7f156329944d36325",
           "pr": 1297
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds-overrides.fixture.json",
+      "baseBlob": null,
+      "headBlob": "088588d0c43556dcb500e50ff61fe7077f5f4cd2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        }
+      ],
+      "reason": "Differential fixture pinning TS/Rust override merge semantics; contract is docs/design/keybind-overrides.md (#1279)",
+      "provenance": {
+        "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+        "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+        "pr": 1358
+      },
+      "uses": [
+        {
+          "base": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "head": "58660a3a5b6e7c70a440c59581a43fea66bdd3bf",
+          "mergeBase": "bc87473883c2d5fcdeaeaea0e3d01c8accf975e5",
+          "pr": 1358
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds-overrides.fixture.json",
+      "baseBlob": "088588d0c43556dcb500e50ff61fe7077f5f4cd2",
+      "headBlob": "3ba5f6017decef14c03c4c20cb5b7cf80bec62ff",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "5c0e66a6d5f5e1e69dacf4271cf3821b7aef52cded9adf20027696d037b7bea7"
+        }
+      ],
+      "reason": "Differential fixture pinning TS/Rust override merge + terminal-surface dispatch semantics; contract is docs/design/keybind-overrides.md",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": "821a54d760b41f3abc89bfa2b403e59f201e9e36",
+      "headBlob": "e42422393a70823d2db958acefe4f26b7208ae05",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shared keybinds registry data consumed by Electron/GPUI/CPUI legs; semantic canonical is the existing src/lib/prefs/shortcuts.ts contract (#1287), extended with the terminal context for #1360",
+      "provenance": {
+        "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+        "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+        "pr": 1361
+      },
+      "uses": [
+        {
+          "base": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "head": "0a9f15505d0fbcf4a1feb225fd8315364e0e9117",
+          "mergeBase": "fc7a16d952a29d7b189b8203fb5951f8304f8e65",
+          "pr": 1361
         }
       ]
     }

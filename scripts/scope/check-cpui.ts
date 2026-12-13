@@ -397,6 +397,15 @@ export function mergeInstallations(
         errors.push(`INSTALL_CONFLICT: duplicate ${label} ${key} with differing content`);
         continue;
       }
+      // Unowned legacy approvals carry an independent review basis that
+      // no candidate revoke may consume (#1144 2026-12-13 review): when
+      // either duplicate is unowned the merged record stays unowned —
+      // stamping uses/provenance onto it would let the last tracked
+      // basis' revoke delete an approval the legacy review still
+      // justifies. Owned duplicates' bases are redundant once the
+      // unowned record survives every revoke.
+      if (a.uses === undefined && a.provenance === undefined) { byKey.set(key, a); continue; }
+      if (prev.uses === undefined && prev.provenance === undefined) continue;
       // Duplicate kept keys with identical content union their bases.
       const uses = [...effectiveUses(prev)];
       for (const u of effectiveUses(a)) if (!uses.some((x) => x.head === u.head)) uses.push(u);
@@ -414,6 +423,12 @@ export function mergeInstallations(
         errors.push(`INSTALL_CONFLICT: ${label} ${key} approved with differing content`);
         continue;
       }
+      // Identical reviewed content on an unowned legacy record: the
+      // approval is already justified by the legacy review, so this
+      // install must not convert it into candidate-owned state — a
+      // later revoke of this candidate would otherwise delete an
+      // approval it does not solely own (#1144 2026-12-13 review).
+      if (prev.uses === undefined && prev.provenance === undefined) continue;
       // Identical reviewed content: union the usage bases — the shared
       // exact key now belongs to every candidate that independently
       // approved it, and survives until the last basis is revoked.

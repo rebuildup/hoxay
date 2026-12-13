@@ -278,6 +278,15 @@ pub fn apply_effects<M: TextMetrics>(
                     lines: *lines,
                 })
             }
+            // keyboard scroll chord (issue #1255): the request's
+            // rows-above-bottom target rides the C4 `ScrollViewport`
+            // host action — the host forwards it as `pane.scroll`,
+            // the same authority observe-mode wheel targets use
+            SurfaceEffect::ScrollViewportRequest { rows } => {
+                out.push(HostAction::ScrollViewport {
+                    offset_from_bottom: (*rows).max(0) as u64,
+                })
+            }
             SurfaceEffect::SelectionChange { text } => {
                 out.push(HostAction::SelectionChange { text: text.clone() })
             }
