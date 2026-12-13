@@ -10,9 +10,8 @@
 //!   `package.json` `version` field (same source the Electron plist and
 //!   bundle report), else the crate version.
 //!
-//! Read-only metadata only — no secrets, no paths beyond the manifest
-//! dir, and a missing git checkout degrades to `"unknown"`, never a
-//! build failure.
+//! Reads workspace metadata. A missing git checkout degrades to
+//! `"unknown"` without failing the build.
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -22,17 +21,35 @@ fn non_empty(var: &str) -> Option<String> {
     env::var(var).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
-fn git_head(manifest_dir: &Path) -> String {
+fn git_value(manifest_dir: &Path, args: &[&str]) -> Option<String> {
     Command::new("git")
-        .args(["rev-parse", "HEAD"])
+        .args(args)
         .current_dir(manifest_dir)
         .output()
         .ok()
-        .filter(|o| o.status.success())
-        .and_then(|o| String::from_utf8(o.stdout).ok())
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "unknown".to_string())
+        .filter(|output| output.status.success())
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn watch_git_path(manifest_dir: &Path, name: &str) {
+    if let Some(path) = git_value(manifest_dir, &["rev-parse", "--git-path", name]) {
+        println!("cargo:rerun-if-changed={}", manifest_dir.join(path).display());
+    }
+}
+
+fn git_head(manifest_dir: &Path) -> String {
+    let Some(head) = git_value(manifest_dir, &["rev-parse", "HEAD"]) else {
+        return "unknown".to_string();
+    };
+    watch_git_path(manifest_dir, "HEAD");
+    if let Some(reference) = git_value(manifest_dir, &["symbolic-ref", "--quiet", "HEAD"]) {
+        // Watch the loose ref even when the branch is packed. The next
+        // commit can write a loose ref without touching packed-refs or HEAD.
+        watch_git_path(manifest_dir, &reference);
+    }
+    head
 }
 
 /// First `"version": "x.y.z"` pair in package.json text — the
