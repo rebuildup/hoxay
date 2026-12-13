@@ -269,5 +269,5 @@ Pen の reusable 定義100件の索引。variant 行には実際に定義され�
 | --- | --- | --- |
 | #640/#1250 の実作業 | [製品検証シナリオ](../../design/conformance/verification.md)、[#1250](https://github.com/rebuildup/hoxay/issues/1250) | windowed/maximized/fullscreen、明暗、狭幅、scroll、drag、reorder、hover/focus、keyboard、OS クリップボード、通常のデータ・空・異常・リカバリを合意した適用範囲で両 OS 実測。 |
 | herdr、PTY、plugin、設定の契約 | [契約一覧](../contracts/migration.status.json)、#938/#1006 | 実 PTY attach/mirror/input/IME/resize、RPC、失敗後の再試行、plugin capability/read/mutation、設定・ウィンドウ状態の再起動後復元。herdr の生存と入力非干渉、後片付け。 |
-| 性能・回収・復旧 | [性能契約](../../design/cpui/rendering-input.md)、#938/#1081/#1202 | 同一候補のオフスクリーン実 PTY 3ペイン負荷で全フレーム P95 は macOS 8.18 ms、Windows 11.99 ms。強制終了後も両 OS で PTY と履歴を復旧し、隔離 fixture を回収。管理導入版で起動、提示中フレーム、リソースと複数負荷を同一 SHA で計測する。 |
+| 性能・回収・復旧 | [公開候補 R5](https://github.com/rebuildup/hoxay/issues/1081)、[Windows W5](https://github.com/rebuildup/hoxay/issues/1202)、#938 | 同一候補のオフスクリーン実 PTY 3ペイン負荷で全フレーム P95 は macOS 8.18 ms、Windows 11.99 ms。強制終了後も両 OS で PTY と履歴を復旧し、隔離 fixture を回収。管理導入版の spawn→operable 5秒、提示中の操作応答・フレーム、CPU・メモリと複数負荷を同一 SHA で計測する。 |
 | 管理導入と更新 | [distribution 契約](../contracts/distribution.md)、#1007/#1081/#1202 | Windows の隔離管理導入、macOS の隔離配置・署名・ロールバック、両 OS 配布物の候補 SHA を確認。候補を用いた通常更新と提示中のウィンドウ起動、macOS Launch Services 登録の証跡が残る。release→main は明示承認を要する。 |

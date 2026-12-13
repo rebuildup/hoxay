@@ -29,8 +29,7 @@
 # Startup timing: the operable SLA (spawn->operable, ~5s per W5
 # measurements) is enforced fail-fast — if view_firstFrame has not been
 # logged within -OperableDeadlineSeconds the startup wait stops and the
-# check fails. The 90s figure is only the absolute diagnostic poll cap,
-# not the operable contract.
+# check fails and verified teardown starts before any window probes.
 #
 # Input-route environment survey (this host, medium IL, no elevation):
 #   * private desktop on winsta0 ......... input dropped (this route)
@@ -219,6 +218,7 @@ $envOverrides = @{
 }
 $exe = (Resolve-Path $ExePath).Path
 $results.exe = $exe
+$launchClock = [Diagnostics.Stopwatch]::StartNew()
 $lr = [Iso]::LaunchOnDesktop($exe, $deskName, $envOverrides, $outLog, $errLog)
 if ($null -eq $lr -or $lr.Error) {
   Check "launch" $false "$(if ($null -eq $lr) {'Iso type unavailable'} else {$lr.Error})"
@@ -234,7 +234,6 @@ if ($null -eq $lr -or $lr.Error) {
   $results | ConvertTo-Json -Depth 8 | Set-Content $OutFile; exit 1
 }
 Check "launch" $true "pid=$($lr.Pid) exe=$exe"
-$launchUtc = Get-Date   # spawn reference for the operable SLA below
 
 # containment BEFORE the app can spawn anything: job + deadline.
 # Assignment failure means the deadline kill cannot reach the process —
@@ -245,34 +244,33 @@ Check "job_containment" $assigned "KILL_ON_JOB_CLOSE; deadline=${DeadlineSeconds
 if (-not $assigned) { throw "AssignToJob failed for pid=$($lr.Pid) — job admission denied, refusing uncontained run" }
 [Iso]::ArmDeadline($job, $DeadlineSeconds)
 
-# wait for window + first frame mark.
-# Two deadlines, kept distinct per #1233 review:
-#   * operable SLA: spawn->view_firstFrame must land within
-#     $OperableDeadlineSeconds (W5 measured 57-92ms typical, 245ms cold;
-#     5s is the documented bound). Breach => fail-fast, no point polling.
-#   * 90s: absolute diagnostic cap only, for collecting partial marks on
-#     a badly broken build.
+# Observe the first-frame marker within the startup budget. Use a
+# monotonic clock started before spawning, including process creation.
+:window_checks do {
 $marks = @()
-$firstFrameAt = $null
-$wdeadline = $launchUtc.AddSeconds(90)
-$operableDeadline = $launchUtc.AddSeconds($OperableDeadlineSeconds)
-while ((Get-Date) -lt $wdeadline) {
+$operableMs = $null
+$budgetMs = $OperableDeadlineSeconds * 1000L
+while ($launchClock.ElapsedMilliseconds -le $budgetMs) {
   if (Test-Path $errLog) {
     $rawErr = Get-Content $errLog -Raw -ErrorAction SilentlyContinue
     if ($rawErr) {
       $marks = [regex]::Matches($rawErr, '"stage":"startup\.([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
     }
-    if ($marks -contains "view_firstFrame") { $firstFrameAt = Get-Date; break }
+    if ($marks -contains "view_firstFrame") { $operableMs = $launchClock.ElapsedMilliseconds; break }
   }
-  if ([Iso]::HasExited($lr.Process)) { break }
-  if ([Iso]::DeadlineFired) { break }
-  if ((Get-Date) -gt $operableDeadline) { break }  # operable SLA blown: fail fast
-  Start-Sleep -Milliseconds 250
+  if ([Iso]::HasExited($lr.Process) -or [Iso]::DeadlineFired) { break }
+  $remainingMs = $budgetMs - $launchClock.ElapsedMilliseconds
+  if ($remainingMs -le 0) { break }
+  Start-Sleep -Milliseconds ([Math]::Min(250, $remainingMs))
 }
 $startupOk = (($marks -contains "app_init") -and ($marks -contains "window_open") -and ($marks -contains "view_firstFrame"))
 Check "startup_marks" $startupOk "marks=[$($marks -join ',')] deadlineFired=$([Iso]::DeadlineFired)"
-$operableMs = if ($null -ne $firstFrameAt) { [int](($firstFrameAt - $launchUtc).TotalMilliseconds) } else { -1 }
-Check "startup_operable" (($null -ne $firstFrameAt) -and ($operableMs -le ($OperableDeadlineSeconds * 1000))) "firstFrame_ms=$operableMs sla_ms=$($OperableDeadlineSeconds * 1000) hard_cap_s=90"
+$operable = ($null -ne $operableMs -and $operableMs -le $budgetMs)
+Check "startup_operable" $operable "firstFrame_ms=$operableMs elapsed_ms=$($launchClock.ElapsedMilliseconds) sla_ms=$budgetMs"
+if (-not $startupOk -or -not $operable -or [Iso]::HasExited($lr.Process) -or [Iso]::DeadlineFired) {
+  Check "startup_probe_admitted" $false "startup failed before window probes"
+  break window_checks
+}
 
 Start-Sleep -Seconds 2
 $probeRaw = IsoOp "probe:$($lr.Pid)" ""
@@ -545,6 +543,8 @@ if ($probe0j.found -and -not [Iso]::DeadlineFired) {
     } catch { Note "screenshot analysis failed: $_" }
   } else { Note "screenshot unavailable (op failure already recorded as iso_op_shot)" }
 }
+
+} while ($false)
 
 # ===========================================================================
 # Teardown: job kill -> zero members -> desktop close -> fixture -> profile
