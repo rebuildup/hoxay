@@ -11,11 +11,11 @@
  *   - arbitrary region masks are rejected at spec validation
  */
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { fixtureSnapshotSha256, observeCapture, type CaptureShell } from "./capture-observation";
+import { fixtureSnapshotSha256, fixtureSocketPath, observeCapture, type CaptureShell } from "./capture-observation";
 import { loadVerifiedReference } from "./pen-manifest";
 import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
 
@@ -484,6 +484,26 @@ test("capture observation derives DPR from pixels and clears presentation on res
   expect(observeCapture(identity, { before: sample, after: sample }, png)).toMatchObject({ dpr: 2, present: true });
   expect(observeCapture(identity, { before: sample, after: { ...sample, width: 1400 } }, png)).toMatchObject({ dpr: null, present: false });
   expect(observeCapture(identity, { before: sample, after: { ...sample, onscreen: false } }, png)).toMatchObject({ dpr: 2, present: false });
+});
+
+test("Windows fixture snapshots require a named pipe marker and explicit fixture ownership", () => {
+  const dir = mkdtempSync(join(tmpdir(), "hoxay-pen-fixture-"));
+  try {
+    const session = "pen-fixture";
+    const sessionDir = join(dir, "sessions", session);
+    mkdirSync(sessionDir, { recursive: true });
+    const socket = join(sessionDir, "herdr.sock");
+    const marker = join(sessionDir, ".hoxay-live-fixture");
+    writeFileSync(socket, "");
+    expect(() => fixtureSocketPath(socket, session, "win32")).toThrow("isolated named fixture");
+    writeFileSync(marker, "");
+    expect(fixtureSocketPath(socket, session, "win32")).toBe(join(realpathSync(sessionDir), "herdr.sock"));
+    expect(() => fixtureSocketPath(socket, "another-session", "win32")).toThrow("isolated named fixture");
+    expect(() => fixtureSocketPath(socket, "DEFAULT", "win32")).toThrow("isolated named fixture");
+    expect(() => fixtureSocketPath(socket, session, "darwin")).toThrow("isolated named fixture");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("capture retains the reviewed fixture only when both snapshots agree", () => {

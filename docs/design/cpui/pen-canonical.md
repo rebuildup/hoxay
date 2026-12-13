@@ -235,6 +235,10 @@ evidence.
    the same isolated socket before and after the image. The observation
    carries a fixture digest only when the snapshots match. The reviewed
    contract must bind that session name and digest (`fixtureSha256`).
+   On Windows the same snapshot sampler accepts herdr's named-pipe
+   marker file in a named session with a `.hoxay-live-fixture` marker.
+   The sampler pins the requested endpoint even when another herdr
+   socket is configured in the calling environment.
    The snapshot covers herdr state. The capture also compares the
    running product's resolved theme before and after the image, tied to
    the capture run, window owner's PID and build commit. A theme change

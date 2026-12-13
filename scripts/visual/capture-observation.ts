@@ -198,16 +198,32 @@ export function fixtureSnapshotSha256(response: string): string {
   return createHash("sha256").update(canonicalJson(snapshot)).digest("hex");
 }
 
-function readFixtureSnapshot(socket: string, session: string, herdr: string): string {
+export function fixtureSocketPath(socket: string, session: string, platform = process.platform): string {
+  const windows = platform === "win32";
+  const invalid = () => new Error("Pen capture requires the isolated named fixture's herdr socket");
+  if (!/^[\w.-]+$/.test(session) || (windows ? session.toLowerCase() : session) === "default" ||
+      basename(socket) !== "herdr.sock") throw invalid();
+
   const sessionDir = realpathSync(dirname(socket));
   const path = join(sessionDir, basename(socket));
-  if (!session || session === "default" || !/^[\w.-]+$/.test(session) ||
-      basename(path) !== "herdr.sock" || basename(sessionDir) !== session ||
-      basename(dirname(sessionDir)) !== "sessions" || !lstatSync(path).isSocket()) {
-    throw new Error("Pen capture requires the isolated named fixture's herdr socket");
-  }
+  if (basename(sessionDir) !== session || basename(dirname(sessionDir)) !== "sessions") throw invalid();
+  const endpoint = lstatSync(path, { throwIfNoEntry: false });
+  // Windows uses a marker file with the same path as the named pipe suffix.
+  // Require the ownership marker before treating an ordinary file as a test endpoint.
+  const fixtureMarker = join(sessionDir, ".hoxay-live-fixture");
+  const fixtureEndpoint = windows
+    ? endpoint?.isFile() && lstatSync(fixtureMarker, { throwIfNoEntry: false })?.isFile()
+    : endpoint?.isSocket();
+  if (!fixtureEndpoint) throw invalid();
+  return path;
+}
+
+function readFixtureSnapshot(socket: string, session: string, herdr: string): string {
+  const path = fixtureSocketPath(socket, session);
   const env: NodeJS.ProcessEnv = { ...process.env, HERDR_SOCKET_PATH: path };
   delete env.HERDR_SESSION;
+  delete env.HERDR_SOCKET;
+  delete env.HERDR_CLIENT_SOCKET_PATH;
   const result = Bun.spawnSync([herdr, "api", "snapshot"], {
     env,
     timeout: 3000,
