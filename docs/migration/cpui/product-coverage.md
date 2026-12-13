@@ -20,6 +20,12 @@
 | L4 | frozen | #939 / #1084、L3 後に surfaces を再受入 | `components/surfaces` と下記パネル。L4 の fixture を実データ・正常/空/異常/復旧へ接続して検証。 |
 | L5 | frozen | #940 / #1006 / #1007 / #1081 / #1202 / #790、L1–L4 後に application integration | 同一候補の両 OS 配布物を照合。両 OS の隔離管理領域で候補への更新・失敗時の維持・ロールバックを確認。macOS の Launch Services 登録、両 OS の実ウィンドウ提示、解禁後の plugin・永続化・製品操作が残る。 |
 
+## 独立スコープレビュー
+
+release `6cc835f7` のゲートで、両 OS の配布候補 `c4e03845`、端末回収の修正を含むローカル head `0f38387e`、#1214 `b5b53231`、#1390 `04fd564b` を再検査した。すべて FAIL。配布候補と #1214 のテキスト差分のうち、パス・基準 blob・ハンク SHA-256 が一致するものは228件。#1390 の15件は配布候補とローカル head の両方で一致した。レビュー資料を照合できる範囲を示す。配布候補はこれに加え、#1214 にないハンク110件と、差分全体の内容承認が必要なフォント3件・`shared/keybinds.json` がある。[#1214](https://github.com/rebuildup/hoxay/pull/1214)・[#1390](https://github.com/rebuildup/hoxay/pull/1390)
+
+配布候補・ローカル head・#1214 に共通する `vendor/cpui/src/ui/layout/resizable.rs` の5ハンクには既存承認があるが、根拠の `docs/design/cpui/rendering-input.md` は Pen 正本採用前のハッシュを参照している。正本採用コミット `4812f1fc` の前後で一致するハッシュを照合した。現行の一括処理も同じキーの旧記録を保持し、メモリ上で新しい根拠への差し替えを試すと5件の衝突を報告する。この5件は現行の根拠での独立レビューと、trusted base の記録更新を要する。スコープ検査55テストは PASS。対象 SHA、各ハンク、失効した記録と検査ログを含むマニフェスト SHA-256 は `7fb1a0d314b82f6a7e57cd574076cfa20eac1027f5625061f032209fa222f93a`。
+
 ## 18 の参照フレーム
 
 実装経路は `crates/ui-cpui/src/` からの相対表記。OS 指定のあるフレームは対象 OS で比較する。共通シェルと操作は macOS / Windows 11 で確認する。
