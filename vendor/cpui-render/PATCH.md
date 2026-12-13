@@ -140,3 +140,12 @@ font ascent/descent; without it every terminal baseline sat ~1.2px low
 at 13px Menlo. Styles share the upright face's box, matching a browser
 font string measured without a weight; `(0, 0)` when the face or
 glyphs have no outlines.
+
+## hoxay patch — rounded backdrop blur for Pen context menus (#1381)
+
+`Frame::rounded_backdrop_blur` applies the existing Gaussian approximation
+within the rounded shape. `Renderer::backdrop_blur_next_frame` registers
+the sampling region for damage, including when presentation switches
+buffers. Redraws that touch the sampling region repaint it together,
+so the filter samples the current backdrop instead of the previous
+frame's glass or text.

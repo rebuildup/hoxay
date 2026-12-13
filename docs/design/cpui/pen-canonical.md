@@ -149,6 +149,11 @@ Pen fixes the *visual* result. #1217's pointer-press anchor and
 viewport-bounded scroll work is `reuse` — semantics unchanged, visuals
 re-based to `NVin4`/menu masters.
 
+The live device, workspace, tab and pane menus share the Pen glass panel
+style, including the rounded 16 px backdrop blur. An offscreen regression
+test compares partial and full redraws at 1× and 2× and checks that the
+rounded corners and closing frame preserve the backdrop.
+
 ## 8. Panels & states — `Panels` page, `Panel Library` (`T7isPL`)
 
 | Band | Panel rows (node names) | Surface/owner | Layer | Acceptance |

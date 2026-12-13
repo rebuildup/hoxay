@@ -15,6 +15,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::components::menu::context_menu_style;
 use crate::lucide::Icon;
 use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use protocol_codec::{MachineInfo, WorkspaceInfo};
@@ -1260,12 +1261,7 @@ fn folder_context_menu(
         gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
+        ui.container(context_menu_style(t))
             .aria_role(Role::Menu)
             .aria_label("Folder menu")
             .children(|ui| {
@@ -1501,12 +1497,7 @@ fn workspace_context_menu(
         gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
+        ui.container(context_menu_style(t))
             .aria_role(Role::Menu)
             .aria_label("Workspace menu")
             .children(|ui| {

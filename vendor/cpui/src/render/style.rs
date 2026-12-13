@@ -320,6 +320,8 @@ pub struct Style {
     pub background: Option<Color>,
     /// Bottom color of a vertical background gradient; `background` holds the top color.
     pub background_end: Option<Color>,
+    /// Gaussian backdrop blur radius in logical pixels.
+    pub backdrop_blur: f32,
     /// Corner radius.
     pub radius: f32,
     /// Border width and color.
@@ -374,6 +376,7 @@ impl Default for Style {
             cross: Align::Start,
             background: None,
             background_end: None,
+            backdrop_blur: 0.0,
             radius: 0.0,
             border: None,
             clip: false,
@@ -396,6 +399,12 @@ impl Default for Style {
 }
 
 impl Style {
+    /// Blurs the backdrop inside the box's outline before painting its fill.
+    pub fn backdrop_blur(mut self, radius: f32) -> Style {
+        self.backdrop_blur = radius.max(0.0);
+        self
+    }
+
     /// Returns a row, its children centered vertically.
     ///
     /// # Examples

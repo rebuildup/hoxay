@@ -274,6 +274,11 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
 
 fn decorate(frame: &mut Frame<'_>, style: &Style, rect: Rect, clip: Rect) {
     let radius = style.radius;
+    if style.backdrop_blur > 0.0 {
+        frame.within(clip, |frame| {
+            frame.rounded_backdrop_blur(rect, radius, style.backdrop_blur);
+        });
+    }
     let opaque = style.background.is_some_and(|c| c.a >= 1.0)
         && style.background_end.is_none_or(|c| c.a >= 1.0);
     if let Some(s) = style.shadow {

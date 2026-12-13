@@ -20,12 +20,13 @@
 //! already-rendered children — recorded diffs.
 
 use cpui::accesskit::Role;
-use cpui::{Place, Rect, Sizing, Ui};
+use cpui::{Place, Rect, Sizing, Style, Ui};
 use crate::lucide::Icon;
 use serde_json::Value;
 
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
+use crate::tokens::Tokens;
 
 pub use super::dialog::render_passthrough;
 use super::overlay::{child_text, label_of, prop_bool, prop_str, surface};
@@ -36,6 +37,18 @@ pub use render_passthrough as render_sub;
 pub use render_passthrough as render_search_input;
 pub use render_passthrough as render_context_root;
 pub use render_passthrough as render_context_sub;
+
+/// Glass panel shared by the Pen device, workspace, tab and pane context-menu masters.
+pub(crate) fn context_menu_style(tokens: Tokens) -> Style {
+    Style::column()
+        .w(216.0)
+        .rounded(8.0)
+        .border(1.0, tokens.overlay_border)
+        .bg(tokens.dropdown_glass)
+        .backdrop_blur(16.0)
+        .shadow(24.0, 8.0, tokens.overlay_shadow)
+        .p(4.0)
+}
 
 /// Shared popup surface for `MenuPopup`, `MenuSubPopup` and the
 /// context-menu contents: `dropdown-glass rounded-lg` + `p-1` inner,

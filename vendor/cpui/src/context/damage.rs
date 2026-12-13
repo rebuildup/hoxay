@@ -37,8 +37,15 @@ impl Context {
         for i in 0..n {
             let node = &self.tree.nodes[i];
             let style = &node.style;
+            if style.backdrop_blur > 0.0 && self.opacities[i] > 0.0 {
+                renderer.backdrop_blur_next_frame(
+                    node.rect.intersect(self.clips[i]).intersect(window),
+                    style.backdrop_blur,
+                );
+            }
             let plain = style.background.is_some_and(|c| c.a >= 1.0)
                 && style.background_end.is_none()
+                && style.backdrop_blur == 0.0
                 && style.radius == 0.0
                 && style.border.is_none()
                 && style.outset() == 0.0
@@ -147,6 +154,7 @@ impl Context {
             node.rect.w,
             node.rect.h,
             style.radius,
+            style.backdrop_blur,
         ] {
             v.to_bits().hash(&mut h);
         }

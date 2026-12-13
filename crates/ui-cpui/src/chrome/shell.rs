@@ -25,6 +25,7 @@ use state_projections::{
 };
 
 use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
+use crate::components::menu::context_menu_style;
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{aria_row, surface as aria_surface};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
@@ -2090,13 +2091,7 @@ fn tab_context_menu(
     };
     let selected = view.active_tab.and_then(|tab| tab.tab_id.as_deref()) == Some(menu.tab.as_str());
     let t = cx.tokens;
-    let style = cpui::Style::column()
-        .w(216.0)
-        .rounded(8.0)
-        .border(1.0, t.overlay_border)
-        .bg(t.dropdown_glass)
-        .shadow(24.0, 8.0, t.overlay_shadow)
-        .p(4.0);
+    let style = context_menu_style(t);
     // Outside presses dismiss the menu without reaching a pane.
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
@@ -2231,15 +2226,8 @@ fn pane_context_menu(
         gap: cpui::FLOAT_GAP,
     })
     .children(|ui| {
-        // Canonical `ContextMenuContent` — `w-max min-w-40`: content
-        // width with a 160px floor.
         aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
+        ui.container(context_menu_style(t))
             .children(|ui| {
                 let cm2 = ctx_menu.clone();
                 let item = |ui: &mut Ui<'_>,
@@ -5948,6 +5936,68 @@ mod tests {
         context.frame(&mut target, &mut app);
         assert!(recorded(&app).is_none());
         assert_eq!(app.bridge.rename.borrow().as_ref().map(|rename| rename.1.as_str()), Some("t1"));
+    }
+
+    #[test]
+    fn pen_menu_backdrop_blur_preserves_corners_and_matches_full_redraw() {
+        use cpui::{Color, Place, Style};
+
+        struct BackdropFixture {
+            stripe: Color,
+            open: bool,
+        }
+        impl cpui::App for BackdropFixture {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.row().w_fill().h_fill().children(|ui| {
+                    ui.column().w(54.0).h_fill().bg(self.stripe);
+                    ui.column().w_fill().h_fill().bg(Color::hex(0x0000ff));
+                });
+                if self.open {
+                    let style = Style::column()
+                        .w(96.0)
+                        .h(56.0)
+                        .rounded(8.0)
+                        .bg(Color::hex(0x0d0d0d).alpha(0.4))
+                        .backdrop_blur(16.0);
+                    ui.overlay(Place::At(64.0, 40.0)).style(style).children(|_| {});
+                }
+            }
+        }
+        for scale in [1usize, 2] {
+            let fonts = cpui::FontSet::default();
+            let mut target = cpui::Offscreen::with_fonts(480.0, 240.0, scale as f32, &fonts).unwrap();
+            let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(true));
+            let mut app = BackdropFixture { stripe: Color::hex(0xff0000), open: false };
+            let x = |x, y| (y * scale) * (480 * scale) + (x * scale);
+            ctx.frame(&mut target, &mut app);
+            let corner = target.snapshot().pixels[x(64, 40)];
+            let outside = target.snapshot().pixels[x(63, 64)];
+
+            app.open = true;
+            ctx.frame(&mut target, &mut app);
+            assert_eq!(target.snapshot().pixels[x(64, 40)], corner);
+            assert_eq!(target.snapshot().pixels[x(63, 64)], outside);
+            let sample = x(65, 64);
+            let blurred = target.snapshot().pixels[sample];
+            assert!(blurred & 0x00ff_0000 > 13 << 16, "red backdrop edge must reach the glass");
+
+            // The changed stripe never crosses into the overlay's bounds.
+            app.stripe = Color::hex(0x00ff00);
+            ctx.frame(&mut target, &mut app);
+            let partial = target.snapshot().pixels.clone();
+            assert_ne!(partial[sample], blurred);
+            target.invalidate();
+            ctx.frame(&mut target, &mut app);
+            assert_eq!(target.snapshot().pixels, partial);
+
+            app.open = false;
+            ctx.frame(&mut target, &mut app);
+            let closed = target.snapshot().pixels.clone();
+            target.invalidate();
+            ctx.frame(&mut target, &mut app);
+            assert_eq!(target.snapshot().pixels, closed);
+            assert_eq!(closed[sample] & 0x00ff_ffff, 0x0000ff);
+        }
     }
 
     /// `toast_position` — absent/malformed keys fall back to the

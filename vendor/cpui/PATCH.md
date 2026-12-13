@@ -477,3 +477,8 @@ Application-owned context menus can use `Ui::context_menu_content` and
 `Ui::menu_item_content` for the native menu focus order, keyboard
 activation, dismissal, scroll bounds and accessibility roles with Pen
 styling. The window adapter also maps the dedicated context menu key.
+
+`Style::backdrop_blur` paints through the rounded box before its shadow,
+border and fill. CPUI registers the clipped blur area with the renderer
+so the underlying paint is available when the frame draws only damaged
+regions.
