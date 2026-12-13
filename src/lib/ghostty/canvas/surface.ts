@@ -276,6 +276,12 @@ export class GhosttySurface {
     this.input.setAttribute("aria-label", label);
   }
 
+  /** suppress the live engine cursor while an overlay owns the cursor
+   *  cell (copy mode, issue #1265) */
+  setCursorSuppressed(suppressed: boolean): void {
+    this.apply(this.core.setCursorSuppressed(suppressed));
+  }
+
   scrollBy(lines: number): void {
     this.apply(this.core.scrollBy(lines));
   }

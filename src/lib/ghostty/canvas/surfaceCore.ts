@@ -359,6 +359,9 @@ export class SurfaceCore {
   private pressed = new Set<string>();
   private lastClick = { at: 0, count: 0 };
   private cursorPhase = true;
+  /** copy mode owns the cursor cell — the live engine cursor stays hidden
+   *  until the host releases the overlay (issue #1265) */
+  private cursorSuppressed = false;
   /**
    * The host's authoritative viewport offset (herdr `pane.scroll_changed`,
    * issue #436): `shift` is how many rows the displayed viewport sits above
@@ -587,6 +590,17 @@ export class SurfaceCore {
     if (scrolled === undefined && this.dead) return ok(effects, undefined);
     effects.push({ type: "render_invalidate" });
     effects.push({ type: "scroll", rows: next });
+    this.schedule(effects);
+    return ok(effects, undefined);
+  }
+
+  /** hide/show the live engine cursor while a host overlay owns the
+   *  cursor cell (copy mode); the next tick re-asserts the flag */
+  setCursorSuppressed(suppressed: boolean): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    if (this.cursorSuppressed === suppressed) return ok(effects, undefined);
+    this.cursorSuppressed = suppressed;
+    if (suppressed) effects.push({ type: "render_set_cursor_visible", visible: false });
     this.schedule(effects);
     return ok(effects, undefined);
   }
@@ -900,7 +914,7 @@ export class SurfaceCore {
       const blinking = cursor?.visible === true && cursor.blinking;
       effects.push({
         type: "render_set_cursor_visible",
-        visible: !blinking || this.cursorPhase,
+        visible: !this.cursorSuppressed && (!blinking || this.cursorPhase),
       });
       effects.push({ type: "render_collect" });
       effects.push({ type: "render_frame" });

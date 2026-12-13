@@ -1,10 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import type { TextRow } from "../../../shared/ghostty/engine.ts";
+import { join } from "node:path";
 import {
+  GhosttyEngine,
+  GhosttyModule,
+  type TextRow,
+} from "../../../shared/ghostty/engine.ts";
+import {
+  copyHistoryFingerprint,
   copyModeKey,
   copyRange,
   copyViewportTop,
   createCopyMode,
+  invalidateCopyState,
   type CopyCursor,
   type CopyKey,
   type CopyModeEnv,
@@ -302,5 +309,147 @@ describe("exit contract", () => {
     const { env, st } = entry(rows, { row: 5, col: 0 });
     expect(copyModeKey(st, key("z"), env)).toEqual({ type: "none" });
     expect(st.cursor).toEqual({ row: 5, col: 0 });
+  });
+});
+
+/*
+ * History-identity regression tests against the REAL ghostty-vt wasm —
+ * the fingerprint is the only thing standing between copy mode and a
+ * wrong-text copy when scrollback mutates mid-mode (issue #1265 review).
+ */
+const realWasmPath = join(import.meta.dir, "../../../shared/ghostty/libghostty-vt.wasm");
+const realModule = new GhosttyModule(
+  new WebAssembly.Instance(await WebAssembly.compile(await Bun.file(realWasmPath).arrayBuffer()), {}),
+);
+
+describe("history identity (real engine)", () => {
+
+  function realEngine(cols = 20, rows = 5) {
+    const engine = new GhosttyEngine(realModule, cols, rows, {
+      widths: "core",
+      images: false,
+      events: {},
+    });
+    // mirrors the host's sizeRef — the probe reports the size the host
+    // believes the grid has, which is what the fingerprint keys on
+    const size = { cols, rows };
+    const fp = () => {
+      const h = engine.history();
+      return copyHistoryFingerprint({
+        scrollback: h.scrollback,
+        total: h.total,
+        cols: size.cols,
+        rows: size.rows,
+        altScreen: engine.modes().altScreen,
+        textOf: (range) => engine.textOf(range),
+      });
+    };
+    const resize = (c: number, r: number) => {
+      engine.resize(c, r, 8, 16);
+      size.cols = c;
+      size.rows = r;
+    };
+    return { engine, fp, resize };
+  }
+
+  const feed = (engine: GhosttyEngine, text: string) =>
+    engine.write(new TextEncoder().encode(text));
+
+  test("scroll position alone does not change identity", () => {
+    const { engine, fp } = realEngine();
+    try {
+      feed(engine, Array.from({ length: 20 }, (_, i) => `line${String(i).padStart(2, "0")}\r\n`).join(""));
+      const before = fp();
+      engine.scrollFromBottom(3);
+      expect(fp()).toBe(before);
+      engine.dispose();
+    } catch (e) {
+      engine.dispose();
+      throw e;
+    }
+  });
+
+  test("scrollback clear + rewrite changes identity", () => {
+    const { engine, fp } = realEngine();
+    try {
+      feed(engine, Array.from({ length: 30 }, (_, i) => `old${String(i).padStart(2, "0")}xxxxxxxx\r\n`).join(""));
+      const before = fp();
+      // ED 3 clears scrollback; the rewrite lands on different absolute
+      // rows — a count-based remap cannot detect this.
+      feed(engine, "\x1b[3J");
+      feed(engine, Array.from({ length: 30 }, (_, i) => `new${String(i).padStart(2, "0")}xxxxxxxx\r\n`).join(""));
+      expect(fp()).not.toBe(before);
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  test("full reset + replay at identical counts changes identity", () => {
+    const { engine, fp } = realEngine();
+    try {
+      const lines = (tag: string) =>
+        Array.from({ length: 30 }, (_, i) => `${tag}${String(i).padStart(2, "0")}xxxxxxxx\r\n`).join("");
+      feed(engine, lines("old"));
+      const h1 = engine.history();
+      const before = fp();
+      // RIS returns the engine to its initial state, so replaying the
+      // same-shaped output reproduces identical counts over new text.
+      engine.reset();
+      feed(engine, lines("new"));
+      const h2 = engine.history();
+      expect(h2.scrollback).toBe(h1.scrollback);
+      expect(h2.total).toBe(h1.total);
+      expect(fp()).not.toBe(before);
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  test("same-geometry rewrite changes identity", () => {
+    const { engine, fp } = realEngine();
+    try {
+      feed(engine, "AAAAAAAAAAAAAAAAAAAA\r\nBBBBBBBBBBBBBBBBBBBB\r\n");
+      const before = fp();
+      feed(engine, "\x1b[2J\x1b[H");
+      feed(engine, "CCCCCCCCCCCCCCCCCCCC\r\nDDDDDDDDDDDDDDDDDDDD\r\n");
+      expect(fp()).not.toBe(before);
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  test("reflow and alt-screen changes invalidate identity", () => {
+    const { engine, fp, resize } = realEngine();
+    try {
+      feed(engine, "stable text\r\n");
+      const before = fp();
+      resize(40, 5);
+      expect(fp()).not.toBe(before);
+      const reflowed = fp();
+      feed(engine, "\x1b[?1049h");
+      expect(engine.modes().altScreen).toBe(true);
+      expect(fp()).not.toBe(reflowed);
+      const inAlt = fp();
+      feed(engine, "\x1b[?1049l");
+      expect(engine.modes().altScreen).toBe(false);
+      expect(fp()).not.toBe(inAlt);
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  test("invalidateCopyState drops selection/search and normalizes cursor", () => {
+    const rows = Array.from({ length: 10 }, () => row("x"));
+    const { env, st } = entry(rows, { row: 50, col: 50 });
+    copyModeKey(st, key("v"), env);
+    copyModeKey(st, key("/"), env);
+    copyModeKey(st, key("q"), env); // submits? no — 'q' inside prompt is a char
+    expect(st.searchPrompt).not.toBeNull();
+    st.cursor = { row: 50, col: 50 };
+    invalidateCopyState(st, env);
+    expect(st.selection).toBeNull();
+    expect(st.search).toBeNull();
+    expect(st.cursor.row).toBeLessThanOrEqual(9);
+    expect(st.cursor.col).toBeLessThanOrEqual(COLS - 1);
   });
 });

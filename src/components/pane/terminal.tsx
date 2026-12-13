@@ -41,8 +41,9 @@ import {
   copyRange,
   copySelectionRange,
   copyViewportTop,
+  copyHistoryFingerprint,
   createCopyMode,
-  remapCopyState,
+  invalidateCopyState,
   type CopyKey,
   type CopyModeEnv,
   type CopyModeState,
@@ -189,11 +190,11 @@ export function PaneTerminal({
   // selection, search prompt and active match — repainted on every key.
   const copyRef = useRef<{ state: CopyModeState } | null>(null);
   const copyRowCache = useRef(new Map<number, TextRow | null>());
-  const copyGen = useRef<{ scrollback: number; total: number; cols: number; rows: number } | null>(null);
+  const copyFp = useRef<string | null>(null);
   const [copyUi, setCopyUi] = useState<{
     cursor: { row: number; col: number };
     selection: CopySelection | null;
-    searchPrompt: { text: string; direction: "forward" | "backward" } | null;
+    searchPrompt: { text: string; cursor: number; direction: "forward" | "backward" } | null;
     search: CopySearchState | null;
     viewportTop: number;
     range: ScreenRange | null;
@@ -248,6 +249,7 @@ export function PaneTerminal({
       // row indices copy mode addresses — drop the row-text cache so the
       // next motion reads fresh text (issue #1265).
       copyRowCache.current.clear();
+      if (reconcileCopyMode()) syncCopyUi();
       try {
         setAwaitingPrompt(awaitingInput(s, sizeRef.current.cols));
       } catch {
@@ -605,8 +607,60 @@ export function PaneTerminal({
     // client-side because every leg's engine already holds the same text
     // (design note on #1265 — no pane.copy_motion/pane.copy_search RPCs).
     // Entry chord is provisional ⌘⇧B / Ctrl+Shift+B until the canonical
-    // keybind registry (#1278) lands; writable panes only — an observe
-    // pane's engine scrollback is not the authoritative viewport.
+    // keybind registry (#1278) lands. Observe panes expose the same
+    // engine scrollback and copy mode never sends input, so both pane
+    // kinds are eligible.
+    // Copy-mode yank goes through the same serialized clipboard writer as
+    // copy-on-select — failures are never reported as success.
+    const yankSelection = createSelectionCopy({
+      enabled: () => true,
+      writeText: (text) => {
+        const clipboard = navigator.clipboard;
+        return clipboard ? clipboard.writeText(text) : Promise.resolve();
+      },
+    });
+    // Content fingerprint for copy-mode history identity — see
+    // copyHistoryFingerprint in the model for the sampling contract.
+    const copyFingerprint = (): string => {
+      const s = session;
+      if (!s) return "";
+      const h = s.history();
+      return copyHistoryFingerprint({
+        scrollback: h.scrollback,
+        total: h.total,
+        cols: sizeRef.current.cols,
+        rows: sizeRef.current.rows,
+        altScreen: s.modes().altScreen,
+        textOf: (range) => s.textOf(range),
+      });
+    };
+    // Returns true when the visible copy state changed, so per-frame
+    // callers can skip a React repaint when nothing moved.
+    const reconcileCopyMode = (): boolean => {
+      const st = copyRef.current?.state;
+      const s = session;
+      if (!st || !s) return false;
+      let changed = false;
+      const fp = copyFingerprint();
+      if (fp !== copyFp.current) {
+        copyFp.current = fp;
+        copyRowCache.current.clear();
+        // Unprovable identity change (output, prune, reflow, alt-screen,
+        // reconnect): explicitly invalidate rather than remap onto
+        // different text.
+        const env = copyEnv();
+        if (env) invalidateCopyState(st, env);
+        changed = true;
+      }
+      const h = s.history();
+      st.maxOffset = h.scrollback;
+      const off = Math.max(0, Math.min(h.scrollback, h.scrollback - h.viewportTop));
+      if (st.offsetFromBottom !== off) {
+        st.offsetFromBottom = off;
+        changed = true;
+      }
+      return changed;
+    };
     const copyEnv = (): CopyModeEnv | null => {
       const s = session;
       if (!s) return null;
@@ -660,7 +714,8 @@ export function PaneTerminal({
       const st = copyRef.current?.state;
       copyRef.current = null;
       copyRowCache.current.clear();
-      copyGen.current = null;
+      copyFp.current = null;
+      surface?.setCursorSuppressed(false);
       // herdr restores the entry scroll offset on exit — NOT scroll-to-bottom.
       if (st) surface?.scrollTo(st.entryOffsetFromBottom);
       syncCopyUi();
@@ -673,7 +728,7 @@ export function PaneTerminal({
           const env = copyEnv();
           const range = env ? copyRange(st, env) : null;
           const text = env && range ? env.textOf(range) : null;
-          if (text) void navigator.clipboard?.writeText(text).catch(() => {});
+          if (text) yankSelection(text);
         }
         exitCopyMode();
         return;
@@ -689,7 +744,7 @@ export function PaneTerminal({
         Escape: "Escape",
         Enter: "Enter",
         Backspace: "Backspace",
-        Delete: "Backspace",
+        Delete: "Delete",
         ArrowLeft: "Left",
         ArrowRight: "Right",
         ArrowUp: "Up",
@@ -711,12 +766,6 @@ export function PaneTerminal({
     const onCopyModeKey = (event: KeyboardEvent) => {
       const st = copyRef.current?.state;
       if (!st) return;
-      if (!writableRef.current) {
-        // The pane lost the writable attach mid-mode — copy mode cannot
-        // keep addressing the authoritative viewport, so leave it.
-        exitCopyMode();
-        return;
-      }
       // Copy mode swallows every key — unrecognized ones are ignored,
       // matching herdr's modal contract.
       event.preventDefault();
@@ -725,29 +774,10 @@ export function PaneTerminal({
       if (!env) return;
       // Reconcile with the engine each key (herdr state.rs copy-mode
       // reconcile): refresh maxOffset, sync the viewport offset to the
-      // engine's actual scroll position, and remap absolute rows across
-      // scrollback prune/growth — the local content_revision equivalent.
-      const h = session?.history();
-      if (h && session) {
-        const gen = copyGen.current;
-        const cols = sizeRef.current.cols;
-        const rows = sizeRef.current.rows;
-        if (gen && (gen.cols !== cols || gen.rows !== rows)) {
-          // reflow: absolute cell coordinates are meaningless — drop
-          // selection and search rather than copy stale text.
-          st.selection = null;
-          st.search = null;
-          copyRowCache.current.clear();
-        } else if (gen && (gen.scrollback !== h.scrollback || gen.total !== h.total)) {
-          const pruned = Math.max(0, gen.total - h.total);
-          const inserted = Math.max(0, h.total - gen.total);
-          remapCopyState(st, env, { pruned, inserted, boundary: gen.scrollback });
-          copyRowCache.current.clear();
-        }
-        copyGen.current = { scrollback: h.scrollback, total: h.total, cols, rows };
-        st.maxOffset = h.scrollback;
-        st.offsetFromBottom = Math.max(0, Math.min(h.scrollback, h.scrollback - h.viewportTop));
-      }
+      // engine's actual scroll position, and — when the content
+      // fingerprint proves a non-positional change — explicitly
+      // invalidate selection/search instead of guessing a remap.
+      reconcileCopyMode();
       const key = copyKeyFromEvent(event);
       if (!key) {
         syncCopyUi();
@@ -756,7 +786,7 @@ export function PaneTerminal({
       applyCopyEffect(copyModeKey(st, key, env));
     };
     const onCopyModeEntry = (event: KeyboardEvent) => {
-      if (copyRef.current || !writableRef.current || event.defaultPrevented) return;
+      if (copyRef.current || event.defaultPrevented) return;
       const mac = isMacPlatform(navigator.platform);
       const chord = mac
         ? event.metaKey && event.shiftKey && !event.ctrlKey && !event.altKey
@@ -775,12 +805,7 @@ export function PaneTerminal({
       const cursor = cur.visible
         ? { row: h.viewportTop + cur.y, col: cur.x }
         : { row: h.viewportTop + sizeRef.current.rows - 1, col: 0 };
-      copyGen.current = {
-        scrollback: h.scrollback,
-        total: h.total,
-        cols: sizeRef.current.cols,
-        rows: sizeRef.current.rows,
-      };
+      copyFp.current = copyFingerprint();
       copyRef.current = {
         state: createCopyMode(env, {
           cursor,
@@ -788,6 +813,7 @@ export function PaneTerminal({
           alternateScreen: session.modes().altScreen,
         }),
       };
+      surface?.setCursorSuppressed(true);
       syncCopyUi();
     };
     host.addEventListener("keydown", onCopyModeKey, true);
@@ -1076,30 +1102,34 @@ export function PaneTerminal({
               />
             ))}
             {(() => {
-              // current search match highlight (herdr renders the window's
-              // matches dim + current bright; v1 highlights the current hit)
-              const m = copyUi.search?.matches[copyUi.search.current];
-              if (!m) return null;
-              const out = [];
-              for (let y = m.start.row; y <= m.end.row; y++) {
-                const vrow = y - copyUi.viewportTop;
-                if (vrow < 0 || vrow >= metrics.rows) continue;
-                const x0 = y === m.start.row ? m.start.col : 0;
-                const x1 = y === m.end.row ? Math.min(m.end.col, metrics.cols - 1) : metrics.cols - 1;
-                out.push(
-                  <div
-                    key={`m${y}`}
-                    className="absolute bg-primary/20"
-                    style={{
-                      top: vrow * cellH,
-                      left: x0 * cellW,
-                      width: (x1 - x0 + 1) * cellW,
-                      height: cellH,
-                    }}
-                  />,
-                );
+              // Search highlights (herdr renders every window match dim +
+              // the current match bright).
+              const search = copyUi.search;
+              if (!search || search.matches.length === 0) return null;
+              const rects = [];
+              for (let i = 0; i < search.matches.length; i++) {
+                const m = search.matches[i]!;
+                const current = i === search.current;
+                for (let y = m.start.row; y <= m.end.row; y++) {
+                  const vrow = y - copyUi.viewportTop;
+                  if (vrow < 0 || vrow >= metrics.rows) continue;
+                  const x0 = y === m.start.row ? m.start.col : 0;
+                  const x1 = y === m.end.row ? Math.min(m.end.col, metrics.cols - 1) : metrics.cols - 1;
+                  rects.push(
+                    <div
+                      key={`m${i}:${y}`}
+                      className={current ? "absolute bg-primary/20" : "absolute bg-primary/10"}
+                      style={{
+                        top: vrow * cellH,
+                        left: x0 * cellW,
+                        width: (x1 - x0 + 1) * cellW,
+                        height: cellH,
+                      }}
+                    />,
+                  );
+                }
               }
-              return out;
+              return rects;
             })()}
             {showCursor && (
               <div

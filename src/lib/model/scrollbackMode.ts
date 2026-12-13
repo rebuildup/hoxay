@@ -51,8 +51,8 @@ export interface CopyModeState {
   entryOffsetFromBottom: number;
   alternateScreen: boolean;
   selection: CopySelection | null;
-  /** open search prompt (query editor state) */
-  searchPrompt: { text: string; direction: "forward" | "backward" } | null;
+  /** open search prompt (query editor state — cursor is a UTF-16 index) */
+  searchPrompt: { text: string; cursor: number; direction: "forward" | "backward" } | null;
   /** submitted search driving n/N and the yank fallback */
   search: CopySearchState | null;
 }
@@ -411,15 +411,24 @@ function smartCase(query: string): boolean {
   return false;
 }
 
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Case-insensitive matching must keep ORIGINAL string indices — lowercasing
+ *  the haystack can change lengths (e.g. U+0130), breaking span mapping.
+ *  A `iu` regex reports indices into the source text directly. */
 function allMatches(line: LogicalLine, query: string, sensitive: boolean): { s: number; e: number }[] {
-  const hay = sensitive ? line.text : line.text.toLowerCase();
-  const needle = sensitive ? query : query.toLowerCase();
   const out: { s: number; e: number }[] = [];
-  if (needle === "") return out;
-  let i = hay.indexOf(needle);
-  while (i >= 0) {
-    out.push({ s: i, e: i + needle.length });
-    i = hay.indexOf(needle, i + needle.length);
+  if (query === "") return out;
+  let re: RegExp;
+  try {
+    re = new RegExp(escapeRegExp(query), sensitive ? "gu" : "giu");
+  } catch {
+    return out;
+  }
+  for (const m of line.text.matchAll(re)) {
+    out.push({ s: m.index, e: m.index + m[0].length });
   }
   return out;
 }
@@ -680,18 +689,44 @@ export function copyModeKey(st: CopyModeState, key: CopyKey, env: CopyModeEnv): 
     if (key.kind === "named" && key.name === "Enter") {
       return submitSearch(st, env);
     }
-    if (key.kind === "named" && key.name === "Backspace") {
-      p.text = p.text.slice(0, -1);
-      return { type: "repaint" };
+    // TextEditor-lite: grapheme-exact editing is approximated by UTF-16
+    // indices — combining sequences may split, matching v1 scope.
+    if (key.kind === "named") {
+      const at = Math.min(p.cursor, p.text.length);
+      switch (key.name) {
+        case "Backspace":
+          if (at > 0) {
+            p.text = p.text.slice(0, at - 1) + p.text.slice(at);
+            p.cursor = at - 1;
+          }
+          return { type: "repaint" };
+        case "Delete":
+          if (at < p.text.length) p.text = p.text.slice(0, at) + p.text.slice(at + 1);
+          return { type: "repaint" };
+        case "Left":
+          p.cursor = Math.max(0, at - 1);
+          return { type: "repaint" };
+        case "Right":
+          p.cursor = Math.min(p.text.length, at + 1);
+          return { type: "repaint" };
+        case "Home":
+          p.cursor = 0;
+          return { type: "repaint" };
+        case "End":
+          p.cursor = p.text.length;
+          return { type: "repaint" };
+        default:
+          return { type: "none" };
+      }
     }
     if (key.kind === "char" && key.ch.length === 1) {
       // TextEditor.insert semantics: control chars normalize to space;
       // our CopyKey only carries printable chars anyway.
-      p.text += key.ch;
+      const at = Math.min(p.cursor, p.text.length);
+      p.text = p.text.slice(0, at) + key.ch + p.text.slice(at);
+      p.cursor = at + key.ch.length;
       return { type: "repaint" };
     }
-    // named cursor keys edit the prompt in herdr's TextEditor; the v1 port
-    // keeps insert/backspace only and ignores the rest.
     return { type: "none" };
   }
 
@@ -753,8 +788,8 @@ export function copyModeKey(st: CopyModeState, key: CopyKey, env: CopyModeEnv): 
     case "0": st.cursor.col = 0; syncSelection(st); return { type: "repaint" };
     case "$": st.cursor.col = lastCharacterCol(env, st.cursor.row); return finish();
     case "^": st.cursor.col = firstNonBlankCol(env, st.cursor.row); return finish();
-    case "/": st.searchPrompt = { text: "", direction: "forward" }; return { type: "repaint" };
-    case "?": st.searchPrompt = { text: "", direction: "backward" }; return { type: "repaint" };
+    case "/": st.searchPrompt = { text: "", cursor: 0, direction: "forward" }; return { type: "repaint" };
+    case "?": st.searchPrompt = { text: "", cursor: 0, direction: "backward" }; return { type: "repaint" };
     case "n": return repeatSearch(st, env, false);
     case "N": return repeatSearch(st, env, true);
     case "w": applyMotion(st, env, wordMotionTarget(env, st.cursor.row, st.cursor.col, "nextStart")); break;
@@ -773,34 +808,57 @@ export function copyModeKey(st: CopyModeState, key: CopyKey, env: CopyModeEnv): 
   return { type: "scroll", offsetFromBottom: st.offsetFromBottom };
 }
 
-/** Top-prune / growth remap (the local `content_revision` equivalent):
- *  `delta` > 0 means `delta` oldest rows were pruned (all absolute rows
- *  shift down); `delta` < 0 means `-delta` rows were inserted at the
- *  scrollback/screen boundary (rows at/after `boundary` shift up).
- *  Returns false when the text identity changed incompatibly (reflow) —
- *  the host must then drop selection and search. */
-export function remapCopyState(
-  st: CopyModeState,
-  env: CopyModeEnv,
-  opts: { pruned: number; inserted: number; boundary: number },
-): boolean {
-  const shift = (row: number): number => {
-    let r = row - opts.pruned;
-    if (opts.inserted > 0 && row >= opts.boundary) r += opts.inserted;
-    return r;
-  };
-  st.cursor.row = clamp(shift(st.cursor.row), 0, lastRow(env));
-  st.maxOffset = env.maxOffset;
-  st.offsetFromBottom = clamp(st.offsetFromBottom, 0, env.maxOffset);
-  if (st.selection?.kind === "char") st.selection.anchor.row = clamp(shift(st.selection.anchor.row), 0, lastRow(env));
-  if (st.selection?.kind === "line") {
-    st.selection.anchorRow = clamp(shift(st.selection.anchorRow), 0, lastRow(env));
+/** Clamp the cursor into the current kept range — used by the host when a
+ *  geometry change is detected (reflow) so the cursor never addresses a
+ *  stale cell. */
+export function normalizeCopyCursor(st: CopyModeState, env: CopyModeEnv): void {
+  st.cursor = clampCursor(env, st.cursor);
+}
+
+/** Everything the host's history-identity fingerprint samples from the
+ *  engine. Kept-row coordinates: y 0 = oldest retained row. */
+export interface CopyHistoryProbe {
+  scrollback: number;
+  total: number;
+  cols: number;
+  rows: number;
+  altScreen: boolean;
+  /** canonical textOf over absolute kept rows */
+  textOf(range: { start: { x: number; y: number }; end: { x: number; y: number } }): string;
+}
+
+/**
+ * Content fingerprint proving whether absolute kept-row addresses still
+ * identify the same text. Canonical `textOf` covers the mutable screen
+ * region in full; scrollback rows are immutable once written, so sampled
+ * edge + stride windows bound the proof at O(screen + scrollback/8).
+ * Any mismatch means selection/search MUST be invalidated — never
+ * guess-remapped onto different text (issue #1265 review). A hash
+ * collision only costs a spurious invalidation, never a wrong copy.
+ */
+export function copyHistoryFingerprint(p: CopyHistoryProbe): string {
+  const parts = [`${p.scrollback}|${p.total}|${p.cols}|${p.rows}|${p.altScreen ? 1 : 0}`];
+  const ranges: [number, number][] = [];
+  if (p.scrollback < p.total) ranges.push([p.scrollback, p.total]);
+  const stride = Math.max(1, Math.floor(p.scrollback / 8));
+  for (let y = 0; y < p.scrollback; y += stride) ranges.push([y, Math.min(y + 32, p.scrollback)]);
+  for (const [a, b] of ranges) {
+    parts.push(p.textOf({ start: { x: 0, y: a }, end: { x: p.cols - 1, y: b - 1 } }));
   }
-  if (st.search) {
-    st.search.matches = st.search.matches.map((m) => ({
-      start: { row: clamp(shift(m.start.row), 0, lastRow(env)), col: m.start.col },
-      end: { row: clamp(shift(m.end.row), 0, lastRow(env)), col: m.end.col },
-    }));
+  const joined = parts.join("");
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < joined.length; i++) {
+    hash ^= joined.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
   }
-  return true;
+  return `${hash}|${joined.length}`;
+}
+
+/** Unprovable identity change: drop selection and search, normalize the
+ *  cursor into the current kept range. The only sanctioned response to a
+ *  fingerprint mismatch — there is no positional remap. */
+export function invalidateCopyState(st: CopyModeState, env: CopyModeEnv): void {
+  st.selection = null;
+  st.search = null;
+  normalizeCopyCursor(st, env);
 }

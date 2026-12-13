@@ -3,7 +3,9 @@
 Canonical reference: herdr `src/client/shell/copy_mode.rs` +
 `src/copy_mode.rs` + `src/pane/terminal.rs` (`RetainedTextBuffer`,
 `word_motion_target`, `paragraph_motion_target`, `search_text_window`,
-`extract_selection`) at the pinned audit revision. This document is the
+`extract_selection`) at herdrdev/herdr `e8d7d9705a7a2c89cef4dd42079379f05685af87`
+(local checkout `/Users/rebui/work/herdr`, used for the #1265 semantic
+port and its independent reviews). This document is the
 single semantic spec every leg (Electron TS, ui-cpui, herdr-ui) ports;
 legs must not diverge silently — differences are recorded in the parity
 ledger.
@@ -41,11 +43,12 @@ ledger.
 ## Key routing
 
 - Search prompt captures every key before mode commands: `Esc` closes
-  the prompt only, `Enter` submits, everything else goes to the prompt
-  editor (`TextEditor`: grapheme cursor, ←/→/ctrl-b/f, Home/End/ctrl-a/e,
-  alt-b/f word motion, Backspace/Delete/ctrl-d/u/k/w/y kill-ring,
-  printable insert; `insert(text)` is the IME/paste path and normalizes
-  control chars to spaces).
+  the prompt only, `Enter` submits. Electron implements a bounded
+  TextEditor subset — char insert at cursor, ←/→/Home/End cursor motion,
+  Backspace/Delete — over UTF-16 indices; ctrl chords, kill-ring, word
+  motion, and `insert(text)` (IME/paste) remain leg-level gaps recorded
+  here rather than silently diverging. Rust legs should reuse their
+  existing line-editor primitive where one exists.
 - `Esc`: if selection or any search state is dirty → clear it
   (selection, query, direction, matches, `search_generation++`,
   `copy_after_search=false`); else exit without copy.
@@ -137,15 +140,64 @@ ledger.
 - Mode returns to Terminal; selection, search state and the operation
   pipeline are reset.
 
-## Local-generation contract (replaces `content_revision`)
+## History identity contract (replaces `content_revision`)
 
-- Each leg engine exposes a text identity: kept-row count, scrollback
-  depth, cols, rows, plus a prune delta.
-- Top-prune (scrollback shrinks, geometry unchanged): remap cursor,
-  selection anchors, search matches and viewport by the pruned delta —
-  the same text stays addressable.
-- Reflow (cols/rows change) or un-mappable identity change: explicitly
-  invalidate selection and search matches (never copy stale text);
-  cursor clamps into range.
-- `alternate_screen_active` is captured for parity bookkeeping; motion
-  and search semantics are unchanged.
+herdr keys copy-mode state to the server's `content_revision`, which bumps
+on every history mutation. Local engines expose no generation counter, so
+each leg maintains a **content fingerprint** over the kept history and
+reconciles on every key AND on every non-key output/wheel/resize frame
+*before* the next key is handled:
+
+- Fingerprint inputs: scrollback depth, total kept rows, cols, rows,
+  alt-screen flag — plus canonical `textOf` over the full mutable screen
+  region and sampled scrollback windows (first/last rows + stride
+  windows). Scrollback rows are append-only/immutable once written, and
+  every mutation path (new output, top-prune at cap, `\x1b[3J` clear,
+  RIS reset, alt-screen switch, reflow, reconnect) either changes a
+  header field, rewrites the screen region, or lands inside a sampled
+  window — so a mismatch always means absolute row addresses may be stale.
+- On fingerprint mismatch the leg MUST explicitly invalidate selection
+  and search state and clamp the cursor (`invalidateCopyState`) — there
+  is no positional remap. Guessing a remap onto different text is a
+  wrong-copy defect.
+- Scroll position (`offset_from_bottom`) and `max_offset` are refreshed
+  from the engine on every reconcile; scrolling alone never changes
+  identity.
+- A fingerprint collision can only cause a spurious invalidation, never
+  a wrong copy.
+
+Regression evidence: `src/lib/model/scrollbackMode.test.ts` "history
+identity (real engine)" runs the fingerprint against the real
+libghostty-vt wasm for scroll-only stability, scrollback clear+rewrite,
+RIS reset+replay at identical counts, same-geometry rewrite, reflow,
+alt-screen switch and state invalidation.
+
+## Pane eligibility
+
+Copy mode is client-local and never sends input, so it is available on
+both writable and observe panes. UI focus and server operator/attach
+ownership are separate axes: an observe pane's local engine still holds
+its own kept scrollback for read, while `pane.scroll` remains an
+observe-safe RPC for viewport moves outside copy mode. The practical
+history bound is whatever the leg engine retains (`scrollbackLines` /
+byte caps), identical for both pane kinds — observe is not a reduced
+scope.
+
+## Display contract
+
+- The copy cursor is an overlay cell; while copy mode is active the live
+  engine cursor is suppressed (`setCursorSuppressed`) so exactly one
+  cursor is visible — the copy cursor.
+- Search results render every window match dimmed with the current match
+  highlighted, and the prompt shows `current+1/total` when a submitted
+  search has matches.
+- Non-key updates (attach output, wheel, resize) reconcile copy state
+  and repaint the overlay before the next key — the overlay never shows
+  a stale cursor/selection/search state.
+
+## Clipboard contract
+
+Yank writes through the same serialized clipboard path as copy-on-select
+(`createSelectionCopy` with the setting bypassed): writes are ordered,
+failures are never reported as success, and an empty selection writes
+nothing.
