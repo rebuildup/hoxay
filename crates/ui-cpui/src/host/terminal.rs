@@ -677,6 +677,25 @@ fn copy_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
     })
 }
 
+/// The scrollback copy-mode entry chord (issue #1265) — provisional
+/// binding pending the #1278 keybind registry: ⌘⇧B on macOS,
+/// Ctrl+Shift+B elsewhere (TS `onCopyModeEntry` parity). Returns the
+/// matching [`cpui::Shortcut`] so the host can drop its key event —
+/// the chord itself must never reach the mode machine.
+fn scrollback_entry_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
+    let apple = cfg!(any(target_os = "macos", target_os = "ios"));
+    input.shortcuts.iter().copied().find(|s| {
+        matches!(s.key, cpui::KeyCode::Char(c) if c.eq_ignore_ascii_case(&'b'))
+            && s.mods.shift
+            && !s.mods.alt
+            && if apple {
+                s.mods.cmd && !s.mods.ctrl
+            } else {
+                s.mods.ctrl && !s.mods.cmd
+            }
+    })
+}
+
 impl TerminalHost {
     pub fn new(fonts: FontSet) -> Self {
         let (bg_image_tx, bg_image_rx) = mpsc::channel();
@@ -1474,12 +1493,23 @@ impl TerminalHost {
                 // (step 6) instead of calling `ui.copy_text` here.
                 let clip = Arc::clone(&self.pending_clipboard);
                 if let Some(m) = self.mounts.get_mut(&focused) {
+                    // Scrollback copy mode is modal (issue #1265):
+                    // once active every key — including the copy/paste
+                    // chords — belongs to the mode machine.
+                    if m.attach.surface.scrollback_active() {
+                        let _ = m.attach.surface.feed_input(input);
+                    // Copy-mode entry chord: consume it and let the
+                    // remaining same-frame keys route through the mode
+                    // (`feed_keys` detects the now-active mode).
+                    } else if let Some(entry) = scrollback_entry_shortcut(input) {
+                        let _ = m.attach.surface.enter_scrollback_mode();
+                        let _ = m.attach.surface.feed_keys(input, &entry);
                     // Explicit copy chord (issue #1181): the engine
                     // selection's committed text goes to the OS
                     // clipboard once — `copy` event parity. With no
                     // selection the chord falls through to the pane
                     // like the DOM path (Ctrl+C stays the interrupt).
-                    if let Some(copy) = copy_shortcut(input) {
+                    } else if let Some(copy) = copy_shortcut(input) {
                         let mut copied = false;
                         if let Ok(text) = m.attach.surface.get_selection_text() {
                             if !text.is_empty() {

@@ -123,6 +123,64 @@ pub fn is_find_chord(keystroke: &Keystroke) -> bool {
     (m.platform && !m.control) || (m.control && m.shift && !m.platform)
 }
 
+/// Keystroke → scrollback copy-mode key (issue #1265) — port of the
+/// Electron `copyKeyFromEvent`: bare ctrl+char → [`CopyKey::Ctrl`],
+/// named keys, else the single shift-resolved char. Modified combos the
+/// model must not see (meta, alt, ctrl+named) return `None` — the mode
+/// still swallows the event.
+pub fn copy_key(keystroke: &Keystroke) -> Option<terminal_surface::scrollback_mode::CopyKey> {
+    use terminal_surface::scrollback_mode::CopyKey;
+    let m = &keystroke.modifiers;
+    let key = dom_key(keystroke);
+    if m.control && !m.platform && !m.alt && key.chars().count() == 1 {
+        return key
+            .chars()
+            .next()
+            .map(|c| CopyKey::Ctrl(c.to_ascii_lowercase()));
+    }
+    if m.platform || m.control || m.alt {
+        return None;
+    }
+    let named = match key.as_str() {
+        "escape" => Some("Escape"),
+        "enter" => Some("Enter"),
+        "backspace" => Some("Backspace"),
+        "delete" => Some("Delete"),
+        "left" => Some("Left"),
+        "right" => Some("Right"),
+        "up" => Some("Up"),
+        "down" => Some("Down"),
+        "home" => Some("Home"),
+        "end" => Some("End"),
+        "pageup" => Some("PageUp"),
+        "pagedown" => Some("PageDown"),
+        _ => None,
+    };
+    if let Some(n) = named {
+        return Some(CopyKey::Named(n));
+    }
+    if key.chars().count() == 1 {
+        return key.chars().next().map(CopyKey::Char);
+    }
+    None
+}
+
+/// Provisional scrollback copy-mode entry chord (issue #1265) —
+/// ⌘⇧B on macOS, Ctrl+Shift+B elsewhere, identical to the Electron
+/// leg's placeholder until the #1278 keybind registry lands and both
+/// move to `keybinds.json`.
+pub fn is_scrollback_entry_chord(keystroke: &Keystroke) -> bool {
+    if !keystroke.key.eq_ignore_ascii_case("b") {
+        return false;
+    }
+    let m = &keystroke.modifiers;
+    if cfg!(target_os = "macos") {
+        m.platform && m.shift && !m.control && !m.alt
+    } else {
+        m.control && m.shift && !m.platform && !m.alt
+    }
+}
+
 /// GPUI mouse button → DOM `event.button` numbering (0 left, 1 middle,
 /// 2 right, 3/4 navigate back/forward).
 pub fn dom_button(button: MouseButton) -> i64 {

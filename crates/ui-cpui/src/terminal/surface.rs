@@ -27,12 +27,14 @@ use std::sync::OnceLock;
 use cpui::{FontKind, FontSet, Frame};
 use terminal_core::{GhosttySession, ScreenPoint, ScreenRange, SessionOptions};
 use terminal_render::{
-    GhosttyScene, GhosttySceneOptions, SceneBackgroundImage, SceneFrame, SceneMetrics, SelectionFx,
+    GhosttyScene, GhosttySceneOptions, SceneBackgroundImage, SceneFrame, SceneMetrics,
+    ScrollbackOverlay, SelectionFx,
 };
+use terminal_surface::scrollback_mode::CopyKey;
 use terminal_surface::{
     CoreResult, HostScrollInfo, LinkRegion, MeasureInput, MetricsJson, PointerInput, RangeJson,
-    RectJson, SessionProvider, SurfaceColors, SurfaceCore, SurfaceEffect, SurfaceMetrics,
-    SurfaceRect, WheelInput,
+    RectJson, ScrollbackSnapshotJson, SessionProvider, SurfaceColors, SurfaceCore, SurfaceEffect,
+    SurfaceMetrics, SurfaceRect, WheelInput,
 };
 
 use super::input;
@@ -143,6 +145,10 @@ pub enum HostAction {
     LinkPress { col: i64, row: i64 },
     /// link press released on the same cell (issue #751)
     LinkActivate { col: i64, row: i64 },
+    /// scrollback copy-mode yank (issue #1265) — canonical selection
+    /// text for the OS clipboard; bypasses `copy_on_select` like the
+    /// TS `yankSelection` path
+    CopyText { text: String },
 }
 
 /// Effects the view must act on directly (focus, pointer capture, IME
@@ -574,6 +580,17 @@ impl TerminalSurface {
             SurfaceEffect::RenderSetCursorVisible { visible } => {
                 scene.set_cursor_visible(*visible);
             }
+            SurfaceEffect::ScrollbackMode { active } => {
+                // copy mode owns the cursor while active (issue #1265)
+                scene.set_cursor_suppressed(*active);
+                if !*active {
+                    scene.set_scrollback_overlay(None);
+                }
+            }
+            SurfaceEffect::ScrollbackYank { text } => {
+                self.pending_actions
+                    .push(HostAction::CopyText { text: text.clone() });
+            }
             SurfaceEffect::RenderInvalidate => scene.invalidate(),
             SurfaceEffect::RenderSetMetrics { metrics } => {
                 let MetricsJson {
@@ -669,7 +686,23 @@ impl TerminalSurface {
             self.scene.borrow_mut().set_selection_fx(fx);
         }
         let result = self.core.tick();
-        self.apply(result)
+        self.apply(result)?;
+        if self.core.scrollback_active() {
+            // per-frame reconcile — non-key updates (attach output,
+            // wheel, resize) can invalidate selection/search (issue
+            // #1265 history-identity contract)
+            let r = self.core.scrollback_frame();
+            self.apply(r)?;
+        }
+        self.sync_scrollback_overlay();
+        Ok(())
+    }
+
+    /// Push the core's scrollback snapshot into the scene overlay —
+    /// `None` clears it (mode inactive or snapshot unavailable).
+    fn sync_scrollback_overlay(&mut self) {
+        let overlay = self.core.scrollback_snapshot().map(overlay_from_json);
+        self.scene.borrow_mut().set_scrollback_overlay(overlay);
     }
 
     /// Diagnostic: op counts of the last `RenderFrame` output —
@@ -755,6 +788,12 @@ impl TerminalSurface {
     /// `ImeView.text` stays empty, same as the DOM `.ghostty-composition`
     /// div whose textContent the composition events own).
     pub fn feed_input(&mut self, input: &cpui::Input) -> Result<(), String> {
+        // Scrollback copy mode is modal (issue #1265, herdr contract):
+        // while active every key is consumed by the mode machine and
+        // the committed-text channel stays untouched.
+        if self.core.scrollback_active() {
+            return self.feed_scrollback_keys(input, None);
+        }
         let composing = !input.preedit.is_empty();
         // Committed text belonging to key events the encoder consumed
         // (`PreventDefault`) is suppressed from the text channel — the
@@ -816,6 +855,11 @@ impl TerminalSurface {
         input: &cpui::Input,
         skip: &cpui::Shortcut,
     ) -> Result<(), String> {
+        // Same-frame keys after a copy-mode entry chord route through
+        // the mode machine (issue #1265).
+        if self.core.scrollback_active() {
+            return self.feed_scrollback_keys(input, Some(skip));
+        }
         for (i, shortcut) in input.shortcuts.iter().enumerate() {
             if shortcut == skip {
                 continue;
@@ -824,6 +868,30 @@ impl TerminalSurface {
             if let Some(key) = input::key_input(shortcut, committed) {
                 let result = self.core.key_down(&key);
                 self.apply(result)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Copy-mode key routing: every shortcut except `skip` becomes a
+    /// [`CopyKey`] for [`SurfaceCore::scrollback_key`]. Unrecognized
+    /// chords are swallowed, matching herdr's modal contract and the
+    /// TS `copyKeyFromEvent` (meta/ctrl/alt chords other than
+    /// ctrl+char produce `None`).
+    fn feed_scrollback_keys(
+        &mut self,
+        input: &cpui::Input,
+        skip: Option<&cpui::Shortcut>,
+    ) -> Result<(), String> {
+        for (i, shortcut) in input.shortcuts.iter().enumerate() {
+            if skip == Some(shortcut) {
+                continue;
+            }
+            let committed = input.key_text.get(i).map(String::as_str).unwrap_or("");
+            if let Some(key) = copy_key(shortcut, committed) {
+                let result = self.core.scrollback_key(&key);
+                self.apply(result)?;
+                self.sync_scrollback_overlay();
             }
         }
         Ok(())
@@ -937,6 +1005,33 @@ impl TerminalSurface {
     }
 
     // ---- core op wrappers -------------------------------------------------
+
+    // ---- scrollback copy mode (issue #1265) --------------------------------
+
+    /// Whether copy mode is active — the host routes every key to
+    /// [`Self::scrollback_key`] (via `feed_input`/`feed_keys`) while
+    /// true (herdr modal contract).
+    pub fn scrollback_active(&self) -> bool {
+        self.core.scrollback_active()
+    }
+
+    /// Enter scrollback copy mode (entry chord is the host's choice).
+    pub fn enter_scrollback_mode(&mut self) -> Result<(), String> {
+        let r = self.core.enter_scrollback_mode();
+        let out = self.apply(r);
+        self.sync_scrollback_overlay();
+        out
+    }
+
+    /// Route one copy-mode key; effects (scroll, yank, exit) are
+    /// already translated by the core — yank surfaces as
+    /// `HostAction::CopyText`.
+    pub fn scrollback_key(&mut self, key: &CopyKey) -> Result<(), String> {
+        let r = self.core.scrollback_key(key);
+        let out = self.apply(r);
+        self.sync_scrollback_overlay();
+        out
+    }
 
     pub fn write(&mut self, data: &[u8]) -> Result<(), String> {
         let r = self.core.write(data);
@@ -1134,6 +1229,82 @@ impl TerminalSurface {
     pub fn set_link_regions(&mut self, regions: Vec<LinkRegion>) -> Result<(), String> {
         let r = self.core.set_link_regions(regions);
         self.apply(r)
+    }
+}
+
+/// `ScrollbackSnapshotJson` → render-side overlay — absolute kept rows
+/// pass through; the scene subtracts `viewport_top` itself.
+fn overlay_from_json(j: ScrollbackSnapshotJson) -> ScrollbackOverlay {
+    fn range(r: &RangeJson) -> terminal_core::ScreenRange {
+        terminal_core::ScreenRange {
+            start: terminal_core::ScreenPoint {
+                x: r.start.x,
+                y: r.start.y,
+            },
+            end: terminal_core::ScreenPoint {
+                x: r.end.x,
+                y: r.end.y,
+            },
+        }
+    }
+    ScrollbackOverlay {
+        cursor: Some((j.cursor_row, j.cursor_col.min(u32::from(u16::MAX)) as u16)),
+        selection: j.selection.as_ref().map(range),
+        matches: j
+            .matches
+            .iter()
+            .map(|m| (range(&m.range), m.current))
+            .collect(),
+        bar: j.bar,
+    }
+}
+
+/// `cpui::Shortcut` → [`CopyKey`] — port of the TS `copyKeyFromEvent`:
+/// ctrl+char becomes `Ctrl(lowercased)`, meta/ctrl/alt chords
+/// otherwise produce `None` (swallowed by the modal contract), named
+/// keys map to the herdr names, and a lone printable char is `Char`.
+/// `committed` is the key event's committed text — it recovers shifted
+/// symbols that `KeyCode::Char`'s unshifted char cannot express.
+fn copy_key(shortcut: &cpui::Shortcut, committed: &str) -> Option<CopyKey> {
+    use cpui::{Key, KeyCode};
+    let mods = shortcut.mods;
+    match shortcut.key {
+        KeyCode::Char(c) => {
+            if mods.ctrl && !mods.cmd && !mods.alt {
+                return Some(CopyKey::Ctrl(c.to_ascii_lowercase()));
+            }
+            if mods.cmd || mods.ctrl || mods.alt {
+                return None;
+            }
+            let mut it = committed.chars();
+            let ch = match (it.next(), it.next()) {
+                (Some(ch), None) if !ch.is_control() => ch,
+                _ => c,
+            };
+            Some(CopyKey::Char(ch))
+        }
+        KeyCode::Named(named) => {
+            if mods.cmd || mods.ctrl || mods.alt {
+                return None;
+            }
+            let name = match named {
+                Key::Escape => "Escape",
+                Key::Enter => "Enter",
+                Key::Backspace => "Backspace",
+                Key::Delete => "Delete",
+                Key::Left => "Left",
+                Key::Right => "Right",
+                Key::Up => "Up",
+                Key::Down => "Down",
+                Key::Home => "Home",
+                Key::End => "End",
+                Key::PageUp => "PageUp",
+                Key::PageDown => "PageDown",
+                Key::Space => return Some(CopyKey::Char(' ')),
+                _ => return None,
+            };
+            Some(CopyKey::Named(name))
+        }
     }
 }
 

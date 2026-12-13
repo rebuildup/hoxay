@@ -661,6 +661,15 @@ impl TerminalAttach {
             HostAction::LinkActivate { col, row } => {
                 self.channel.link_activate(col, row);
             }
+            HostAction::CopyText { text } => {
+                // Scrollback copy-mode yank (issue #1265): an explicit
+                // user copy — bypasses `copy_on_select` like the TS
+                // `yankSelection` path.
+                if let Some(write) = &self.write_clipboard {
+                    write(text);
+                    self.surface.play_copy_fx();
+                }
+            }
         }
     }
 

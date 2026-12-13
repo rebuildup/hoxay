@@ -29,7 +29,10 @@ use terminal_render::data_plane::HistoryFetch;
 use terminal_surface::SurfaceRect;
 
 use crate::effects::{HostAction, HostRequest};
-use crate::gpui_input::{dom_button, is_find_chord, key_input, pointer_input, wheel_input};
+use crate::gpui_input::{
+    copy_key, dom_button, is_find_chord, is_scrollback_entry_chord, key_input, pointer_input,
+    wheel_input,
+};
 use crate::painter::paint_ops;
 use crate::surface::{SurfaceConfig, TerminalSurface};
 use crate::text_metrics::GpuiTextMetrics;
@@ -413,6 +416,12 @@ impl TerminalView {
                     }
                     self.emit(SurfaceEvent::Action(action));
                 }
+                // scrollback yank is an explicit user copy — bypasses
+                // the copy-on-select gate like the TS `yankSelection`
+                HostAction::CopyText { ref text } => {
+                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                    self.emit(SurfaceEvent::Action(action));
+                }
                 other => self.emit(SurfaceEvent::Action(other)),
             }
         }
@@ -784,6 +793,20 @@ impl Render for TerminalView {
                 // the pty. It still bubbles to the shell's key handler,
                 // which opens the bar for this focused surface.
                 if is_find_chord(&event.keystroke) {
+                    return;
+                }
+                // Scrollback copy mode (issue #1265): while active every
+                // key routes to the mode — unrecognized ones are
+                // swallowed, matching herdr's modal contract.
+                if view.surface.borrow().scrollback_active() {
+                    if let Some(ck) = copy_key(&event.keystroke) {
+                        view.run_op(|s| s.scrollback_key(&ck), window, cx);
+                    }
+                    return;
+                }
+                // Entry chord — provisional until the #1278 registry.
+                if is_scrollback_entry_chord(&event.keystroke) {
+                    view.run_op(|s| s.enter_scrollback_mode(), window, cx);
                     return;
                 }
                 let is_composing = view.surface.borrow().composition_active();

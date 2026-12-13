@@ -190,6 +190,9 @@ pub enum HostAction {
     /// `pane.link.activate` and opens the returned URL (TS
     /// `onLinkPointerUp` → `window.open`)
     LinkActivate { col: i64, row: i64 },
+    /// scrollback copy-mode yank (issue #1265) — canonical selection
+    /// text the host writes to the clipboard
+    CopyText { text: String },
 }
 
 fn hex_decode(hex: &str) -> Option<Vec<u8>> {
@@ -315,6 +318,17 @@ pub fn apply_effects<M: TextMetrics>(
             }
             SurfaceEffect::RenderSetCursorVisible { visible } => {
                 scene.set_cursor_visible(*visible);
+            }
+            SurfaceEffect::ScrollbackMode { active } => {
+                // copy mode owns the cursor while active — the overlay
+                // cursor replaces the engine one (issue #1265)
+                scene.set_cursor_suppressed(*active);
+                if !*active {
+                    scene.set_scrollback_overlay(None);
+                }
+            }
+            SurfaceEffect::ScrollbackYank { text } => {
+                out.push(HostAction::CopyText { text: text.clone() });
             }
             SurfaceEffect::RenderInvalidate => scene.invalidate(),
             SurfaceEffect::RenderSetMetrics { metrics } => {

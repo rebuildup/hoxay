@@ -189,6 +189,22 @@ pub enum PaintOp {
     },
 }
 
+/// Vim-style scrollback copy-mode overlay (issue #1265) — absolute
+/// kept-row coordinates; the scene maps them through `viewport_top`
+/// exactly like selection/search washes. Painted in place of the
+/// suppressed engine cursor while the mode is active.
+#[derive(Debug, Clone, Default)]
+pub struct ScrollbackOverlay {
+    /// copy cursor cell: (absolute kept row, column)
+    pub cursor: Option<(u32, u16)>,
+    /// char/line selection range (absolute kept rows)
+    pub selection: Option<ScreenRange>,
+    /// search matches; the flag marks the current (bright) one
+    pub matches: Vec<(ScreenRange, bool)>,
+    /// mode-bar text (prompt or match status), bottom row
+    pub bar: Option<String>,
+}
+
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct SceneFrame {
     pub text: Vec<PaintOp>,
@@ -218,6 +234,11 @@ pub struct GhosttyScene<M: TextMetrics> {
     /// rows the host viewport sits above the engine's bottom-anchored
     /// viewport_top (server-side scroll, issue #436)
     viewport_shift: i64,
+    /// persistent engine-cursor suppression (scrollback copy mode,
+    /// issue #1265) — wins over blink-phase `cursor_on`
+    cursor_suppressed: bool,
+    /// scrollback copy-mode overlay, when the mode is active
+    scrollback: Option<ScrollbackOverlay>,
     cursor_on: bool,
     bg_image: Option<SceneBackgroundImage>,
     bg_opacity: f64,
@@ -242,6 +263,8 @@ impl<M: TextMetrics> GhosttyScene<M> {
             selection_fx: None,
             highlights: Vec::new(),
             viewport_shift: 0,
+            cursor_suppressed: false,
+            scrollback: None,
             cursor_on: true,
             bg_image: None,
             bg_opacity: 1.0,
@@ -416,6 +439,18 @@ impl<M: TextMetrics> GhosttyScene<M> {
 
     pub fn set_cursor_visible(&mut self, visible: bool) {
         self.cursor_on = visible;
+    }
+
+    /// Persistently hide the engine cursor — scrollback copy mode draws
+    /// its own overlay cursor (issue #1265). Unlike `set_cursor_visible`
+    /// this survives blink-phase updates.
+    pub fn set_cursor_suppressed(&mut self, suppressed: bool) {
+        self.cursor_suppressed = suppressed;
+    }
+
+    /// Install/clear the scrollback copy-mode overlay (issue #1265).
+    pub fn set_scrollback_overlay(&mut self, overlay: Option<ScrollbackOverlay>) {
+        self.scrollback = overlay;
     }
 
     pub fn set_colors(
@@ -878,11 +913,91 @@ impl<M: TextMetrics> GhosttyScene<M> {
         for range in highlights {
             self.wash(out, range, &search_color, 1.0, viewport_top, m);
         }
-        if self.cursor_on {
+        if let Some(ov) = &self.scrollback {
+            self.paint_scrollback_overlay(
+                out,
+                ov,
+                &selection_color,
+                &search_color,
+                viewport_top,
+                m,
+            );
+        }
+        if self.cursor_on && !self.cursor_suppressed {
             self.paint_cursor(out, m)?;
         }
         Ok(())
     }
+
+    /// Scrollback copy-mode overlay (issue #1265): dim wash on every
+    /// search match with the current one bright, the selection wash,
+    /// the block copy cursor and the mode bar — all in absolute
+    /// kept-row coordinates mapped through `viewport_top`.
+    fn paint_scrollback_overlay(
+        &self,
+        out: &mut Vec<PaintOp>,
+        ov: &ScrollbackOverlay,
+        selection_color: &str,
+        search_color: &str,
+        viewport_top: i64,
+        m: &SceneMetrics,
+    ) {
+        for (range, current) in &ov.matches {
+            self.wash(
+                out,
+                *range,
+                search_color,
+                if *current { 0.30 } else { 0.10 },
+                viewport_top,
+                m,
+            );
+        }
+        if let Some(range) = ov.selection {
+            self.wash(out, range, selection_color, 1.0, viewport_top, m);
+        }
+        if let Some((row, col)) = ov.cursor {
+            let vy = i64::from(row) - viewport_top;
+            if vy >= 0 && vy < m.rows as i64 {
+                let color = self.options.cursor.clone();
+                let x = f64::from(col) * m.cell_w;
+                let y = vy as f64 * m.cell_h;
+                // cell wash + bottom bar — reads as a block cursor without
+                // depending on the engine cursor path
+                out.push(PaintOp::FillRect {
+                    rect: Rect {
+                        x,
+                        y,
+                        w: m.cell_w,
+                        h: m.cell_h,
+                    },
+                    color: color.clone(),
+                    alpha: 0.30,
+                });
+                out.push(PaintOp::FillRect {
+                    rect: Rect {
+                        x,
+                        y: y + m.cell_h - (m.cell_h * 0.18).max(1.0),
+                        w: m.cell_w,
+                        h: (m.cell_h * 0.18).max(1.0),
+                    },
+                    color,
+                    alpha: 1.0,
+                });
+            }
+        }
+        if let Some(bar) = &ov.bar {
+            let font = format!("{}px {}", self.options.font_size, self.options.font_family);
+            out.push(PaintOp::FillText {
+                x: 4.0,
+                y: (m.rows.saturating_sub(1)) as f64 * m.cell_h + m.cell_h * 0.72,
+                text: bar.clone(),
+                font,
+                color: self.options.foreground.clone(),
+                alpha: 0.9,
+            });
+        }
+    }
+
 
     /// The copy-success tick (issue #441): a thin accent strip along the
     /// bottom edge of every selected row segment, in the theme's cursor

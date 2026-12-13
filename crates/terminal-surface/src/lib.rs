@@ -113,6 +113,14 @@ pub enum SurfaceEffect {
     RenderSetViewportShift { shift: i64 },
     /// renderer: cursor visibility for the blink phase
     RenderSetCursorVisible { visible: bool },
+    /// vim-style scrollback copy mode entered/exited (issue #1265) —
+    /// the renderer suppresses the engine cursor and clears the
+    /// scrollback overlay while active; per-frame overlay data comes
+    /// from [`SurfaceCore::scrollback_snapshot`], not this effect.
+    ScrollbackMode { active: bool },
+    /// scrollback-mode yank: canonical selection text the host writes
+    /// to the clipboard (issue #1265)
+    ScrollbackYank { text: String },
     /// renderer: repaint everything
     RenderInvalidate,
     /// renderer + painter: new cell metrics
@@ -231,6 +239,104 @@ fn range_value(r: &ScreenRange) -> Value {
         "start": {"x": r.start.x, "y": r.start.y},
         "end": {"x": r.end.x, "y": r.end.y},
     })
+}
+
+// ---- scrollback copy-mode snapshot (issue #1265) -------------------------
+
+/// One search match for the overlay: absolute kept-row range plus
+/// whether it is the current (bright) match.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScrollbackMatchJson {
+    pub range: RangeJson,
+    pub current: bool,
+}
+
+/// Open search prompt — `cursor` is a char index into `text`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScrollbackPromptJson {
+    pub text: String,
+    pub cursor: usize,
+    pub backward: bool,
+}
+
+/// Per-frame overlay payload for scrollback copy mode. Rows are absolute
+/// kept rows (0 = oldest retained); the renderer subtracts the engine
+/// `viewport_top` exactly like selection/search washes.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScrollbackSnapshotJson {
+    pub cursor_row: u32,
+    pub cursor_col: u32,
+    pub viewport_top: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selection: Option<RangeJson>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub matches: Vec<ScrollbackMatchJson>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<ScrollbackPromptJson>,
+    /// mode-bar text the host renders verbatim (prompt or `n/total`
+    /// status), `None` for the plain "-- COPY --" state
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar: Option<String>,
+}
+
+impl From<scrollback_mode::ScrollbackSnapshot> for ScrollbackSnapshotJson {
+    fn from(s: scrollback_mode::ScrollbackSnapshot) -> Self {
+        use scrollback_mode::CopyDirection;
+        let bar = if let Some(p) = &s.prompt {
+            Some(format!(
+                "{}{}",
+                if p.direction == CopyDirection::Backward {
+                    "?"
+                } else {
+                    "/"
+                },
+                p.text
+            ))
+        } else {
+            s.search.as_ref().and_then(|se| {
+                (se.total > 0).then(|| format!("{} {}/{}", se.query, se.current + 1, se.total))
+            })
+        };
+        Self {
+            cursor_row: s.cursor.row,
+            cursor_col: s.cursor.col,
+            viewport_top: s.viewport_top,
+            selection: s.selection.map(range_json),
+            matches: s
+                .search
+                .map(|se| {
+                    se.matches
+                        .into_iter()
+                        .map(|(m, current)| {
+                            let r = ScreenRange {
+                                start: ScreenPoint {
+                                    x: m.start.col as u16,
+                                    y: m.start.row,
+                                },
+                                end: ScreenPoint {
+                                    x: m.end.col as u16,
+                                    y: m.end.row,
+                                },
+                            };
+                            ScrollbackMatchJson {
+                                range: range_json(r),
+                                current,
+                            }
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            prompt: s.prompt.map(|p| ScrollbackPromptJson {
+                text: p.text,
+                cursor: p.cursor,
+                backward: p.direction == CopyDirection::Backward,
+            }),
+            bar,
+        }
+    }
 }
 
 // ---- plain-data inputs --------------------------------------------------------
@@ -630,6 +736,9 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     /// suppressed `pointer_down` and its `pointer_up` (release on the
     /// same cell emits `LinkActivate`).
     link_gesture: Option<(i64, i64)>,
+    /// vim-style scrollback copy mode state + history fingerprint
+    /// (issue #1265) — see `scrollback_mode` for the shared contract.
+    scrollback: scrollback_mode::ScrollbackMode,
 }
 
 impl<P: SessionProvider> SurfaceCore<P> {
@@ -679,6 +788,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             blink_timer_armed: false,
             link_regions: Vec::new(),
             link_gesture: None,
+            scrollback: scrollback_mode::ScrollbackMode::new(),
         };
         let ec = engine_colors(&core.colors);
         if let Err(e) = core.provider.with_session(|s| s.set_colors(&ec)) {
@@ -959,6 +1069,114 @@ impl<P: SessionProvider> SurfaceCore<P> {
 
     pub fn scroll_to_bottom(&mut self) -> CoreResult {
         self.scroll_to(0)
+    }
+
+    // ---- scrollback copy mode (issue #1265) --------------------------------
+
+    fn scrollback_dims(&self) -> Option<scrollback_mode::ScrollbackDims> {
+        self.metrics.map(|m| scrollback_mode::ScrollbackDims {
+            cols: m.cols,
+            rows: m.rows,
+        })
+    }
+
+    /// Whether the surface is currently in scrollback copy mode —
+    /// hosts route every key to [`Self::scrollback_key`] while true.
+    pub fn scrollback_active(&self) -> bool {
+        self.scrollback.is_active()
+    }
+
+    /// Enter copy mode (herdr `enter_copy_mode`). Requires `measure` to
+    /// have run — the cursor/viewport anchor needs real cell dims.
+    pub fn enter_scrollback_mode(&mut self) -> CoreResult {
+        let mut effects = Vec::new();
+        let Some(dims) = self.scrollback_dims() else {
+            return void_result(effects);
+        };
+        match self.scrollback.enter(&mut self.provider, dims) {
+            Ok(()) => {
+                effects.push(SurfaceEffect::ScrollbackMode { active: true });
+                self.schedule(&mut effects);
+            }
+            Err(e) => self.fail(&e, &mut effects),
+        }
+        void_result(effects)
+    }
+
+    /// Route one copy-mode key. The caller has already confirmed
+    /// [`Self::scrollback_active`]; every key is swallowed by the model
+    /// (herdr modal contract). `key` uses the shared
+    /// [`scrollback_mode::CopyKey`] vocabulary.
+    pub fn scrollback_key(&mut self, key: &scrollback_mode::CopyKey) -> CoreResult {
+        let mut effects = Vec::new();
+        let Some(dims) = self.scrollback_dims() else {
+            return void_result(effects);
+        };
+        let events = match self.scrollback.key(&mut self.provider, dims, key) {
+            Ok(ev) => ev,
+            Err(e) => {
+                self.fail(&e, &mut effects);
+                return void_result(effects);
+            }
+        };
+        for ev in events {
+            match ev {
+                scrollback_mode::ScrollbackEvent::Scroll { rows_above_bottom } => {
+                    // scroll_to emits its own Scroll + RenderInvalidate
+                    let r = self.scroll_to(rows_above_bottom);
+                    effects.extend(r.effects);
+                }
+                scrollback_mode::ScrollbackEvent::Repaint => {
+                    effects.push(SurfaceEffect::RenderInvalidate);
+                }
+                scrollback_mode::ScrollbackEvent::Exit { yank } => {
+                    effects.push(SurfaceEffect::ScrollbackMode { active: false });
+                    if let Some(range) = yank {
+                        match self.provider.with_session(|s| s.text_of(range)) {
+                            Ok(text) if !text.is_empty() => {
+                                effects.push(SurfaceEffect::ScrollbackYank { text });
+                            }
+                            Ok(_) => {}
+                            Err(e) => self.fail(&e, &mut effects),
+                        }
+                    }
+                }
+            }
+        }
+        self.schedule(&mut effects);
+        void_result(effects)
+    }
+
+    /// Per-frame reconcile for non-key updates (attach output, wheel,
+    /// resize): refreshes the history fingerprint, invalidates
+    /// selection/search on unprovable identity change and re-syncs the
+    /// viewport offset. Returns effects only when visible state moved.
+    pub fn scrollback_frame(&mut self) -> CoreResult {
+        let mut effects = Vec::new();
+        let Some(dims) = self.scrollback_dims() else {
+            return void_result(effects);
+        };
+        if !self.scrollback.is_active() {
+            return void_result(effects);
+        }
+        match self.scrollback.reconcile_frame(&mut self.provider, dims) {
+            Ok(true) => {
+                effects.push(SurfaceEffect::RenderInvalidate);
+                self.schedule(&mut effects);
+            }
+            Ok(false) => {}
+            Err(e) => self.fail(&e, &mut effects),
+        }
+        void_result(effects)
+    }
+
+    /// Overlay data for the current frame — `None` when inactive. The
+    /// renderer maps absolute kept rows through the engine viewport
+    /// exactly like selection/search washes.
+    pub fn scrollback_snapshot(&mut self) -> Option<ScrollbackSnapshotJson> {
+        let dims = self.scrollback_dims()?;
+        let snap = self.scrollback.snapshot(&mut self.provider, dims).ok()??;
+        Some(ScrollbackSnapshotJson::from(snap))
     }
 
     /// The host's authoritative scroll offset moved (herdr

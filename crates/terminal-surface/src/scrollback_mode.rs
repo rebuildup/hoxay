@@ -1859,3 +1859,460 @@ mod tests {
         expect_cursor(&st, 11, COLS - 1);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Host controller — owns the mode state + history fingerprint for one
+// mounted surface and translates model effects into host actions. Shared
+// by every leg (ui-cpui, herdr-ui); the host still owns key capture,
+// overlay painting, cursor suppression and the clipboard write.
+// ---------------------------------------------------------------------------
+
+use crate::SessionProvider;
+
+/// Terminal cell dimensions the host measured for this frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScrollbackDims {
+    pub cols: u32,
+    pub rows: u32,
+}
+
+/// What the host must do after a controller call.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ScrollbackEvent {
+    /// apply `SurfaceCore::scroll_to(rows_above_bottom)` — the model's
+    /// `offset_from_bottom` maps 1:1 onto rows-above-bottom.
+    Scroll { rows_above_bottom: i64 },
+    /// overlay/state changed — repaint
+    Repaint,
+    /// mode exited. `yank` is the absolute kept-row range whose canonical
+    /// `text_of` the host copies (selection wins, else current search
+    /// match — herdr `exit_copy_mode`); `None` for a plain exit.
+    Exit { yank: Option<ScreenRange> },
+}
+
+/// Overlay data for one frame — absolute kept-row coordinates; the
+/// renderer maps them through the engine `viewport_top` exactly like
+/// selection/search washes (issue #436 shift already handled there).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScrollbackSnapshot {
+    /// copy cursor cell (absolute kept row)
+    pub cursor: CopyCursor,
+    /// first visible absolute kept row
+    pub viewport_top: u32,
+    /// char/line selection range, when active
+    pub selection: Option<ScreenRange>,
+    /// search state for dim/all-match + current-match rendering
+    pub search: Option<ScrollbackSearchView>,
+    /// open search prompt (text + char-index cursor + direction)
+    pub prompt: Option<ScrollbackPromptView>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScrollbackSearchView {
+    pub query: String,
+    pub direction: CopyDirection,
+    /// every window match; `current` marks the bright one
+    pub matches: Vec<(CopySearchMatch, bool)>,
+    pub current: i64,
+    pub total: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScrollbackPromptView {
+    pub text: String,
+    pub cursor: usize,
+    pub direction: CopyDirection,
+}
+
+/// `CopyModeEnv` over a [`SessionProvider`] — the engine adapter every
+/// leg shares. `text_rows` is uncached: the model's windowed scans are
+/// already bounded (≤1024 rows for search, ≤64-row doubling for word
+/// motions) and the engine answers them directly.
+struct ProviderEnv<'a, P: SessionProvider> {
+    provider: &'a mut P,
+    dims: ScrollbackDims,
+    /// cached at construction — `with_session` needs `&mut`, which a
+    /// `&self` env method cannot vend; scrollback cannot change while a
+    /// single model call runs.
+    max_offset: u32,
+}
+
+impl<'a, P: SessionProvider> ProviderEnv<'a, P> {
+    fn new(provider: &'a mut P, dims: ScrollbackDims) -> Self {
+        let max_offset = provider
+            .with_session(|s| s.history().map(|h| h.scrollback))
+            .unwrap_or(0);
+        Self {
+            provider,
+            dims,
+            max_offset,
+        }
+    }
+}
+
+impl<P: SessionProvider> CopyModeEnv for ProviderEnv<'_, P> {
+    fn cols(&self) -> u32 {
+        self.dims.cols
+    }
+    fn rows(&self) -> u32 {
+        self.dims.rows
+    }
+    fn max_offset(&self) -> u32 {
+        self.max_offset
+    }
+    fn text_rows(&mut self, start_y: u32, end_y: u32) -> Result<Vec<Option<TextRow>>, String> {
+        self.provider.with_session(|s| s.text_rows(start_y, end_y))
+    }
+    fn text_of(&mut self, range: ScreenRange) -> Result<String, String> {
+        self.provider.with_session(|s| s.text_of(range))
+    }
+}
+
+/// Per-surface copy-mode controller. Not `Send`-bound beyond the
+/// provider it borrows per call — state itself is plain data.
+pub struct ScrollbackMode {
+    state: Option<CopyModeState>,
+    fingerprint: Option<String>,
+}
+
+impl Default for ScrollbackMode {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ScrollbackMode {
+    pub fn new() -> Self {
+        Self {
+            state: None,
+            fingerprint: None,
+        }
+    }
+
+    pub fn is_active(&self) -> bool {
+        self.state.is_some()
+    }
+
+    /// Current state for hosts that need cursor/search detail beyond
+    /// the snapshot (tests, diagnostics).
+    pub fn state(&self) -> Option<&CopyModeState> {
+        self.state.as_ref()
+    }
+
+    fn history<P: SessionProvider>(provider: &mut P) -> Result<(u32, u64, u64, bool), String> {
+        provider.with_session(|s| {
+            let h = s.history()?;
+            let alt = s.modes()?.alt_screen;
+            Ok((h.scrollback, h.total, h.viewport_top, alt))
+        })
+    }
+
+    fn fingerprint<P: SessionProvider>(
+        provider: &mut P,
+        dims: ScrollbackDims,
+    ) -> Result<String, String> {
+        let (scrollback, total, _vtop, alt) = Self::history(provider)?;
+        let mut text_of = |r: ScreenRange| provider.with_session(|s| s.text_of(r));
+        let mut probe = CopyHistoryProbe {
+            scrollback,
+            total,
+            cols: dims.cols,
+            rows: dims.rows,
+            alt_screen: alt,
+            text_of: &mut text_of,
+        };
+        copy_history_fingerprint(&mut probe)
+    }
+
+    /// Mirror of the TS `reconcileCopyMode`: refresh `max_offset` and
+    /// sync `offset_from_bottom` to the engine's actual viewport, and on
+    /// fingerprint mismatch explicitly invalidate selection/search —
+    /// never guess-remap. Returns whether visible state changed.
+    pub fn reconcile<P: SessionProvider>(
+        &mut self,
+        provider: &mut P,
+        dims: ScrollbackDims,
+    ) -> Result<bool, String> {
+        if self.state.is_none() {
+            return Ok(false);
+        }
+        let fp = Self::fingerprint(provider, dims)?;
+        let (scrollback, _total, viewport_top, _alt) = Self::history(provider)?;
+        let mut changed = false;
+        let fp_changed = self.fingerprint.as_deref() != Some(fp.as_str());
+        self.fingerprint = Some(fp);
+        let st = self.state.as_mut().expect("checked above");
+        if fp_changed {
+            let env = ProviderEnv::new(&mut *provider, dims);
+            invalidate_copy_state(&env, st);
+            changed = true;
+        }
+        st.max_offset = scrollback;
+        let off = scrollback.saturating_sub(viewport_top.min(u64::from(scrollback)) as u32);
+        if st.offset_from_bottom != off {
+            st.offset_from_bottom = off;
+            changed = true;
+        }
+        Ok(changed)
+    }
+
+    /// herdr `enter_copy_mode`: entry cursor is the visible engine
+    /// cursor's kept row, else the viewport's bottom row at col 0;
+    /// `offset_from_bottom` mirrors the engine viewport exactly.
+    pub fn enter<P: SessionProvider>(
+        &mut self,
+        provider: &mut P,
+        dims: ScrollbackDims,
+    ) -> Result<(), String> {
+        let (scrollback, _total, viewport_top, alt) = Self::history(provider)?;
+        let vtop = viewport_top.min(u64::from(scrollback)) as u32;
+        let offset_from_bottom = scrollback.saturating_sub(vtop);
+        let cursor = provider.with_session(|s| -> Result<CopyCursor, String> {
+            let cur = s.cursor_state()?;
+            if cur.visible {
+                Ok(CopyCursor {
+                    row: vtop + u32::from(cur.y),
+                    col: u32::from(cur.x),
+                })
+            } else {
+                Ok(CopyCursor {
+                    row: vtop + dims.rows.saturating_sub(1),
+                    col: 0,
+                })
+            }
+        })?;
+        self.fingerprint = Some(Self::fingerprint(provider, dims)?);
+        let env = ProviderEnv::new(&mut *provider, dims);
+        self.state = Some(create_copy_mode(
+            &env,
+            CopyModeEntry {
+                cursor,
+                offset_from_bottom,
+                alternate_screen: alt,
+            },
+        ));
+        Ok(())
+    }
+
+    /// Route one key through the model. The caller has already decided
+    /// the pane is in copy mode; every key is swallowed (modal contract)
+    /// — unrecognized ones return only a possible `Repaint`.
+    pub fn key<P: SessionProvider>(
+        &mut self,
+        provider: &mut P,
+        dims: ScrollbackDims,
+        key: &CopyKey,
+    ) -> Result<Vec<ScrollbackEvent>, String> {
+        let mut events = Vec::new();
+        if self.reconcile(provider, dims)? {
+            events.push(ScrollbackEvent::Repaint);
+        }
+        let Some(st) = self.state.as_mut() else {
+            return Ok(events);
+        };
+        let mut env = ProviderEnv::new(&mut *provider, dims);
+        let effect = copy_mode_key(st, key, &mut env)?;
+        match effect {
+            CopyEffect::Exit { copy } => {
+                let yank = if copy { copy_range(st, &env) } else { None };
+                let restore = st.entry_offset_from_bottom;
+                self.state = None;
+                self.fingerprint = None;
+                events.push(ScrollbackEvent::Scroll {
+                    rows_above_bottom: i64::from(restore),
+                });
+                events.push(ScrollbackEvent::Exit { yank });
+            }
+            CopyEffect::Scroll { offset_from_bottom } => {
+                events.push(ScrollbackEvent::Scroll {
+                    rows_above_bottom: i64::from(offset_from_bottom),
+                });
+                events.push(ScrollbackEvent::Repaint);
+            }
+            CopyEffect::Repaint => events.push(ScrollbackEvent::Repaint),
+            CopyEffect::None => {}
+        }
+        Ok(events)
+    }
+
+    /// Non-key update path (attach output, wheel, resize): reconcile and
+    /// report whether the overlay must repaint. The host calls this once
+    /// per frame while the mode is active.
+    pub fn reconcile_frame<P: SessionProvider>(
+        &mut self,
+        provider: &mut P,
+        dims: ScrollbackDims,
+    ) -> Result<bool, String> {
+        self.reconcile(provider, dims)
+    }
+
+    /// Overlay snapshot for the current frame, `None` when inactive.
+    pub fn snapshot<P: SessionProvider>(
+        &mut self,
+        provider: &mut P,
+        dims: ScrollbackDims,
+    ) -> Result<Option<ScrollbackSnapshot>, String> {
+        let Some(st) = self.state.as_ref() else {
+            return Ok(None);
+        };
+        let env = ProviderEnv::new(&mut *provider, dims);
+        let selection = copy_selection_range(st, &env);
+        let search = st.search.as_ref().map(|s| ScrollbackSearchView {
+            query: s.query.clone(),
+            direction: s.direction,
+            matches: s
+                .matches
+                .iter()
+                .enumerate()
+                .map(|(i, m)| (*m, s.current >= 0 && i == s.current as usize))
+                .collect(),
+            current: s.current,
+            total: s.total,
+        });
+        let prompt = st.search_prompt.as_ref().map(|p| ScrollbackPromptView {
+            text: p.text.clone(),
+            cursor: p.cursor,
+            direction: p.direction,
+        });
+        Ok(Some(ScrollbackSnapshot {
+            cursor: st.cursor,
+            viewport_top: copy_viewport_top(st),
+            selection,
+            search,
+            prompt,
+        }))
+    }
+
+    /// Resolve a yank range to canonical selection text — the host's
+    /// clipboard write consumes this (never fabricates text).
+    pub fn yank_text<P: SessionProvider>(
+        &mut self,
+        provider: &mut P,
+        range: ScreenRange,
+    ) -> Result<String, String> {
+        provider.with_session(|s| s.text_of(range))
+    }
+}
+
+#[cfg(test)]
+mod host_tests {
+    use super::*;
+    use terminal_core::{GhosttySession, SessionOptions};
+
+    fn session(cols: u16, rows: u16) -> GhosttySession {
+        GhosttySession::new(SessionOptions {
+            cols,
+            rows,
+            ..Default::default()
+        })
+        .unwrap()
+    }
+
+    fn dims(cols: u32, rows: u32) -> ScrollbackDims {
+        ScrollbackDims { cols, rows }
+    }
+
+    #[test]
+    fn enter_key_exit_roundtrip_on_real_engine() {
+        let mut s = session(20, 6);
+        let mut sb = ScrollbackMode::new();
+        let d = dims(20, 6);
+        // fill scrollback
+        for i in 0..40 {
+            s.write(format!("line {i:02} payload\r\n").as_bytes())
+                .unwrap();
+        }
+        let h = s.history().unwrap();
+        assert!(h.scrollback > 0, "expected kept scrollback, got {h:?}");
+
+        sb.enter(&mut s, d).unwrap();
+        assert!(sb.is_active());
+        let snap = sb.snapshot(&mut s, d).unwrap().unwrap();
+        assert!(snap.viewport_top <= snap.cursor.row);
+        assert!(snap.cursor.row < h.scrollback + 6);
+
+        // move up a few rows — events must include a Scroll
+        let ev = sb.key(&mut s, d, &CopyKey::Char('k')).unwrap();
+        assert!(ev
+            .iter()
+            .any(|e| matches!(e, ScrollbackEvent::Scroll { .. })));
+        let snap2 = sb.snapshot(&mut s, d).unwrap().unwrap();
+        assert!(snap2.cursor.row < snap.cursor.row || snap2.viewport_top < snap.viewport_top);
+
+        // plain exit restores entry offset and reports no yank
+        let mut saw_exit = false;
+        for _ in 0..50 {
+            let evs = sb.key(&mut s, d, &CopyKey::Char('q')).unwrap();
+            for e in evs {
+                if let ScrollbackEvent::Exit { yank } = e {
+                    assert!(yank.is_none());
+                    saw_exit = true;
+                }
+            }
+            if saw_exit {
+                break;
+            }
+        }
+        assert!(saw_exit);
+        assert!(!sb.is_active());
+    }
+
+    #[test]
+    fn search_and_yank_fallback_on_real_engine() {
+        let mut s = session(20, 6);
+        let mut sb = ScrollbackMode::new();
+        let d = dims(20, 6);
+        for i in 0..40 {
+            s.write(format!("alpha {i:02}\r\nbeta line\r\n").as_bytes())
+                .unwrap();
+        }
+        sb.enter(&mut s, d).unwrap();
+        // /beta Enter — every "beta line" row matches
+        sb.key(&mut s, d, &CopyKey::Char('/')).unwrap();
+        for c in "beta".chars() {
+            sb.key(&mut s, d, &CopyKey::Char(c)).unwrap();
+        }
+        let evs = sb.key(&mut s, d, &CopyKey::Named("Enter")).unwrap();
+        assert!(evs
+            .iter()
+            .all(|e| !matches!(e, ScrollbackEvent::Exit { .. })));
+        let snap = sb.snapshot(&mut s, d).unwrap().unwrap();
+        let search = snap.search.expect("search state");
+        assert!(search.total > 0);
+        assert!(search.matches.iter().any(|(_, cur)| *cur));
+
+        // y exits with the current search match as yank range
+        let mut yank = None;
+        for e in sb.key(&mut s, d, &CopyKey::Char('y')).unwrap() {
+            if let ScrollbackEvent::Exit { yank: y } = e {
+                yank = y;
+            }
+        }
+        let range = yank.expect("yank range");
+        let text = sb.yank_text(&mut s, range).unwrap();
+        assert!(text.contains("beta"), "yank text was {text:?}");
+        assert!(!sb.is_active());
+    }
+
+    #[test]
+    fn reconcile_invalidates_on_content_change() {
+        let mut s = session(20, 6);
+        let mut sb = ScrollbackMode::new();
+        let d = dims(20, 6);
+        for i in 0..40 {
+            s.write(format!("stable {i:02}\r\n").as_bytes()).unwrap();
+        }
+        sb.enter(&mut s, d).unwrap();
+        // make a selection so invalidation is observable
+        sb.key(&mut s, d, &CopyKey::Char('v')).unwrap();
+        assert!(sb.state().unwrap().selection.is_some());
+        // rewrite the screen — fingerprint must change → selection drops
+        s.write(b"\x1b[2J\x1b[Hrewritten\r\n".as_ref()).unwrap();
+        for _ in 0..20 {
+            s.write(b"new content row\r\n".as_ref()).unwrap();
+        }
+        let changed = sb.reconcile_frame(&mut s, d).unwrap();
+        assert!(changed || !sb.state().unwrap().selection.is_some());
+        assert!(sb.state().unwrap().selection.is_none());
+    }
+}
