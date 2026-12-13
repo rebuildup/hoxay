@@ -43,6 +43,9 @@ export interface GhosttyExports {
   ghostty_terminal_grid_ref(terminal: number, point: number, outRef: number): number;
   ghostty_terminal_point_from_grid_ref(terminal: number, ref: number, tag: number, outCoordinate: number): number;
   ghostty_grid_ref_row(ref: number, outRow: number): number;
+  ghostty_grid_ref_cell(ref: number, outCell: number): number;
+  ghostty_grid_ref_graphemes(ref: number, buf: number, bufLen: number, outLen: number): number;
+  ghostty_cell_get(cell: bigint, data: number, out: number): number;
   ghostty_row_get(row: bigint, key: number, out: number): number;
   ghostty_terminal_select_word(terminal: number, options: number, outSelection: number): number;
   ghostty_terminal_select_line(terminal: number, options: number, outSelection: number): number;
@@ -104,7 +107,7 @@ export const ENGINE_FUNCTIONS: Record<Exclude<keyof GhosttyExports, "memory" | "
   ghostty_wasm_take_opaque: true, ghostty_free: true, ghostty_terminal_new: true, ghostty_terminal_free: true, ghostty_terminal_reset: true,
   ghostty_terminal_resize: true, ghostty_terminal_set: true, ghostty_terminal_get: true, ghostty_terminal_vt_write: true,
   ghostty_terminal_scroll_viewport: true, ghostty_terminal_grid_ref: true, ghostty_terminal_point_from_grid_ref: true,
-  ghostty_grid_ref_row: true, ghostty_row_get: true,
+  ghostty_grid_ref_row: true, ghostty_grid_ref_cell: true, ghostty_grid_ref_graphemes: true, ghostty_cell_get: true, ghostty_row_get: true,
   ghostty_terminal_select_word: true, ghostty_terminal_select_line: true, ghostty_terminal_selection_format_alloc: true,
   ghostty_render_state_new: true, ghostty_render_state_free: true,
   ghostty_render_state_update: true, ghostty_render_state_get: true, ghostty_render_state_clean: true,
@@ -143,6 +146,7 @@ export const ENGINE_ENUMS = {
   GhosttyKittyGraphicsImageData: ["WIDTH", "HEIGHT", "FORMAT", "DATA_PTR", "DATA_LEN"],
   GhosttyKittyImageFormat: ["RGB", "RGBA", "GRAY_ALPHA", "GRAY"],
   GhosttyCellWide: ["WIDE", "SPACER_TAIL", "SPACER_HEAD"],
+  GhosttyCellData: ["WIDE"],
   GhosttyCellContentTag: ["CODEPOINT_GRAPHEME", "BG_COLOR_PALETTE", "BG_COLOR_RGB"],
   GhosttyStyleColorTag: ["PALETTE", "RGB"],
   GhosttyKeyAction: ["PRESS", "REPEAT", "RELEASE"],
@@ -151,7 +155,7 @@ export const ENGINE_ENUMS = {
   GhosttyMouseEncoderOption: ["SIZE"],
   GhosttyClipboardLocation: ["STANDARD", "SELECTION", "PRIMARY"],
   GhosttyPointTag: ["SCREEN"],
-  GhosttyRowData: ["WRAP_CONTINUATION"],
+  GhosttyRowData: ["WRAP", "WRAP_CONTINUATION"],
   GhosttyFormatterFormat: ["PLAIN"],
   GhosttySearchOption: ["NEEDLE", "SELECT_NEXT", "SELECT_PREV"],
   GhosttySearchData: ["MATCHES", "SELECTED_MATCH"],
@@ -177,7 +181,7 @@ export const ENGINE_FIELDS = {
   GhosttyMousePosition: ["x", "y"],
   GhosttyPoint: ["tag", "value"],
   GhosttyPointCoordinate: ["x", "y"],
-  GhosttyGridRef: ["node"],
+  GhosttyGridRef: ["node", "x", "y"],
   GhosttySelection: ["start", "end", "rectangle"],
   GhosttySelectionBuffer: ["ptr", "cap", "len"],
   GhosttyTerminalSelectWordOptions: ["size", "ref", "boundary_codepoints", "boundary_codepoints_len"],
@@ -295,6 +299,13 @@ export interface EngineEvents {
 
 /** A cell in the whole kept screen: y 0 is the oldest row history still holds. Pruning moves it, so read again after a write. */
 export interface ScreenPoint { x: number; y: number }
+
+/** One kept row's cells for copy-mode text buffers (#1265): each element is
+ *  one cell column — `text` is the grapheme cluster (" " when the cell has
+ *  none), `wide` mirrors libghostty-vt's GhosttyCellWide. */
+export type TextCellWide = "NARROW" | "WIDE" | "SPACER_TAIL" | "SPACER_HEAD";
+export interface TextRowCell { text: string; wide: TextCellWide }
+export interface TextRow { cells: TextRowCell[]; softWrapped: boolean; wrapContinuation: boolean }
 /** From start to end, both cells included. */
 export interface ScreenRange { start: ScreenPoint; end: ScreenPoint }
 
@@ -559,8 +570,9 @@ const AT = {
   grapheme: 256, scroll: 512, mode: 1000, cursor: 1024, mouseSize: 1056, mousePosition: 1096, outLen: 1104, outPtr: 1108,
   string: 1112, selectionBuffer: 1120, point: 1136, refStart: 1160, refEnd: 1168, coordinate: 1176, selection: 1184,
   selectOptions: 1208, formatOptions: 1232, scrollbar: 1256, handle: 1280, encoded: 1296, keyText: 1424,
+  rowHandle: 1536, rowCell: 1544, rowWide: 1552, cpLen: 1556,
 } as const;
-const SCRATCH_BYTES = 1536;
+const SCRATCH_BYTES = 1568;
 const PALETTE_SIZE = 256;
 const ENCODED_CAP = AT.keyText - AT.encoded;
 const KEY_TEXT_CAP = SCRATCH_BYTES - AT.keyText;
@@ -582,6 +594,8 @@ export class GhosttyEngine {
   private userdata: number | null = null;
   private input = 0;
   private inputCap = 0;
+  private cpBuf = 0;
+  private cpCap = 0;
   /** view()'s DataView, rebuilt only when the module's memory grows and hands back a new buffer */
   private dv: DataView | null = null;
   private dvBuffer: ArrayBuffer | null = null;
@@ -1428,6 +1442,77 @@ export class GhosttyEngine {
     });
   }
 
+  /**
+   * The cells of kept rows `[startY, endY)` (absolute kept-row coordinates,
+   * y 0 = oldest retained row) for copy-mode text buffers (#1265). Each row's
+   * cells are one entry per column; `null` marks a row the kept range no
+   * longer resolves (pruned mid-read). Mirrors herdr's
+   * `screen_text_rows_range` + `for_each_screen_row_cell`.
+   */
+  textRows(startY: number, endY: number): (TextRow | null)[] {
+    return this.guard(() => {
+      const x = this.x, dv = this.view();
+      const cols = this.grid().cols;
+      const ref = this.scratch + AT.refStart;
+      const g = this.f.GhosttyGridRef;
+      const wideNames: TextCellWide[] = ["NARROW", "WIDE", "SPACER_TAIL", "SPACER_HEAD"];
+      const rows: (TextRow | null)[] = [];
+      for (let y = startY; y < endY; y++) {
+        if (!this.gridRef({ x: 0, y }, ref)) {
+          rows.push(null);
+          continue;
+        }
+        // row flags once per row (x does not affect the row handle)
+        this.check(x.ghostty_grid_ref_row(ref, this.scratch + AT.rowHandle), "grid_ref_row");
+        const raw = dv.getBigUint64(this.scratch + AT.rowHandle, true);
+        const flag = (key: number) => {
+          this.check(x.ghostty_row_get(raw, key, this.scratch + AT.rowWide), "row_get");
+          return dv.getUint8(this.scratch + AT.rowWide) !== 0;
+        };
+        const softWrapped = flag(this.e.GhosttyRowData.WRAP);
+        const wrapContinuation = flag(this.e.GhosttyRowData.WRAP_CONTINUATION);
+        const cells: TextRowCell[] = [];
+        for (let cx = 0; cx < cols; cx++) {
+          dv.setUint16(ref + g.x, cx, true);
+          // grapheme cluster -> text (" " for empty cells / Kitty placeholders)
+          let required = 0;
+          x.ghostty_grid_ref_graphemes(ref, 0, 0, this.scratch + AT.cpLen);
+          required = dv.getUint32(this.scratch + AT.cpLen, true);
+          if (required > this.cpCap) {
+            const cap = Math.max(64, required);
+            if (this.cpBuf) x.ghostty_wasm_free(this.cpBuf, this.cpCap);
+            this.cpBuf = this.allocate(cap * 4, "copy-mode graphemes");
+            this.cpCap = this.cpBuf === 0 ? 0 : cap;
+          }
+          let text = " ";
+          if (required > 0 && this.cpBuf !== 0) {
+            this.check(
+              x.ghostty_grid_ref_graphemes(ref, this.cpBuf, this.cpCap, this.scratch + AT.cpLen),
+              "grid_ref_graphemes",
+            );
+            const count = Math.min(dv.getUint32(this.scratch + AT.cpLen, true), this.cpCap);
+            const cps = new Uint32Array(x.memory.buffer, this.cpBuf, count);
+            const first = cps[0]!;
+            text = first === 0x10eeee
+              ? " "
+              : String.fromCodePoint(...cps.subarray(0, count));
+          }
+          // cell width class
+          this.check(x.ghostty_grid_ref_cell(ref, this.scratch + AT.rowCell), "grid_ref_cell");
+          const cell = dv.getBigUint64(this.scratch + AT.rowCell, true);
+          this.check(
+            x.ghostty_cell_get(cell, this.e.GhosttyCellData.WIDE, this.scratch + AT.rowWide),
+            "cell_get",
+          );
+          const wideIdx = dv.getInt32(this.scratch + AT.rowWide, true);
+          cells.push({ text, wide: wideNames[wideIdx] ?? "NARROW" });
+        }
+        rows.push({ cells, softWrapped, wrapContinuation });
+      }
+      return rows;
+    });
+  }
+
   /** the text of a range, a soft-wrapped line joined, each row's trailing blanks dropped, rows ended by "\n" */
   textOf(range: ScreenRange): string {
     return this.guard(() => {
@@ -1675,5 +1760,6 @@ export class GhosttyEngine {
     x.ghostty_terminal_free(this.terminal);
     x.ghostty_wasm_free(this.scratch, SCRATCH_BYTES);
     if (this.input) x.ghostty_wasm_free(this.input, this.inputCap);
+    if (this.cpBuf) x.ghostty_wasm_free(this.cpBuf, this.cpCap);
   }
 }

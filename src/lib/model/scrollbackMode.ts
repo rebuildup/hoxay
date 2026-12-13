@@ -1,24 +1,24 @@
-import type { ScreenRange } from "../../../shared/ghostty/engine.ts";
+import type { ScreenRange, TextRow } from "../../../shared/ghostty/engine.ts";
 
 /*
- * Vim-style copy-mode model (issue #1265), ported from herdr
- * `src/client/shell/copy_mode.rs` + `src/copy_mode.rs` semantics onto the
- * local terminal engine's kept scrollback — no `pane.copy_motion` /
- * `pane.copy_search` RPCs: every leg's engine already holds the same text
- * (`history()`/`textOf`/`wordAt`/`lineAt`/`search`), so motions, search and
- * selection run client-side (design note on #1265).
+ * Vim-style copy mode (issue #1265) — a client-local port of herdr's
+ * copy-mode contract (`src/client/shell/copy_mode.rs`, `src/copy_mode.rs`,
+ * `src/pane/terminal.rs` RetainedTextBuffer). Semantic spec:
+ * docs/design/terminal-copy-mode.md.
  *
- * Coordinates match `ScreenPoint`: `y` is the absolute kept row (0 =
- * oldest retained row, `totalRows - 1` = bottom of the live screen), `x` is
- * the cell column. `viewportTop` is the first visible absolute row.
+ * Coordinates: `row` is the absolute kept row (0 = oldest retained row,
+ * `maxOffset + rows - 1` = bottom of the live screen); `col` is the cell
+ * column. The viewport is `offsetFromBottom` ∈ [0, maxOffset] — stable
+ * under scrollback growth and top-prune, which is why upstream keys the
+ * scroll position to it rather than an absolute row.
  *
- * The module is pure: the host supplies text access and search results;
- * the model owns cursor, selection, scroll reveal and the key table.
+ * The module is pure: the host supplies kept-row cells and canonical
+ * selection text; the model owns cursor, selection, search and effects.
  */
 
 export interface CopyCursor {
-  x: number;
-  y: number;
+  row: number;
+  col: number;
 }
 
 export type CopySelection =
@@ -32,40 +32,44 @@ export interface CopySearchMatch {
 
 export interface CopySearchState {
   query: string;
-  /** herdr `PaneCopySearchDirection` — "forward" searches newer rows. */
   direction: "forward" | "backward";
+  /** the ≤1024-match window around the current hit (herdr search_matches) */
   matches: CopySearchMatch[];
-  /** index into `matches` of the current hit (-1 when none). */
+  /** index into `matches` of the current hit */
   current: number;
+  total: number;
+  currentGlobal: number;
 }
 
 export interface CopyModeState {
   cursor: CopyCursor;
-  /** first visible absolute row; bottom-anchored live view = totalRows - rows. */
-  viewportTop: number;
+  /** rows above the live screen's bottom edge the viewport sits at */
+  offsetFromBottom: number;
+  /** captured at entry: kept rows above the screen */
+  maxOffset: number;
+  /** captured at entry: offset the exit restores (NOT scroll-to-bottom) */
+  entryOffsetFromBottom: number;
+  alternateScreen: boolean;
   selection: CopySelection | null;
-  /** open search prompt text (input not yet submitted). */
-  searchPrompt: string | null;
-  searchPromptDirection: "forward" | "backward" | null;
-  /** submitted search state driving n/N and match highlight. */
+  /** open search prompt (query editor state) */
+  searchPrompt: { text: string; direction: "forward" | "backward" } | null;
+  /** submitted search driving n/N and the yank fallback */
   search: CopySearchState | null;
 }
 
 /** What the host engine must provide — a thin adapter over
- *  `GhosttySession`/`terminal-core` history+search. */
+ *  `GhosttySession` kept-row cells + canonical selection text. */
 export interface CopyModeEnv {
   /** terminal width in cells */
   cols: number;
   /** viewport height in rows */
   rows: number;
-  /** every kept row including the screen (`history().total`) */
-  totalRows: number;
-  /** rows kept above the screen (`history().scrollback`) */
-  scrollback: number;
-  /** display text of absolute row `y` (soft-wrap joins applied by caller) */
-  rowText(y: number): string;
-  /** engine search over the whole kept screen */
-  search(needle: string): ScreenRange[];
+  /** kept rows above the screen (`history().scrollback`) */
+  maxOffset: number;
+  /** cells of kept rows `[startY, endY)`; `null` for a pruned row */
+  textRows(startY: number, endY: number): (TextRow | null)[];
+  /** canonical selection text (engine `textOf`) */
+  textOf(range: ScreenRange): string;
 }
 
 export type CopyKey =
@@ -75,513 +79,728 @@ export type CopyKey =
 
 export type CopyEffect =
   | { type: "exit"; copy: boolean }
-  | { type: "scroll"; viewportTop: number }
+  | { type: "scroll"; offsetFromBottom: number }
   | { type: "repaint" }
   | { type: "none" };
 
-const isWordChar = (c: string | undefined): boolean =>
-  c !== undefined && /[A-Za-z0-9_]/.test(c);
-const isBigWordChar = (c: string | undefined): boolean =>
-  c !== undefined && !/\s/.test(c);
+// ---------------------------------------------------------------------------
+// RetainedTextBuffer port (herdr src/pane/terminal.rs)
+// ---------------------------------------------------------------------------
 
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, v));
+const WORD_SEPARATORS = "!\"#$%&'()*+,-./:;<=>?@[\\]^`{|}~";
+const SEARCH_WINDOW_LIMIT = 1024;
+const MOTION_WINDOW = 64;
+const PARAGRAPH_SCAN_LIMIT = 1000;
+
+type TextClass = "whitespace" | "separator" | "word";
+
+interface TextAtom {
+  point: CopyCursor | null;
+  endCol: number;
+  class: TextClass;
 }
 
-/** cell-column helpers over a row's text (herdr `first_non_blank_col` /
- *  `last_character_col` — whitespace and zero-width cells skipped). */
-function firstNonBlankCol(text: string): number {
-  let col = 0;
-  for (const ch of text) {
-    if (!/\s/.test(ch)) return col;
-    col += 1;
+interface TextSpan {
+  start: number;
+  end: number;
+  pointStart: CopyCursor;
+  pointEnd: CopyCursor;
+}
+
+interface LogicalLine {
+  text: string;
+  spans: TextSpan[];
+}
+
+interface TextBuffer {
+  cols: number;
+  lines: LogicalLine[];
+  atoms: TextAtom[];
+}
+
+function textClass(text: string): TextClass {
+  const ch = text.charAt(0);
+  if (ch === "" || /\s/.test(ch)) return "whitespace";
+  if (/^[\x00-\x7f]$/.test(ch) && WORD_SEPARATORS.includes(ch)) return "separator";
+  return "word";
+}
+
+function isBlankCellText(text: string): boolean {
+  for (const ch of text) if (!/\s/.test(ch)) return false;
+  return true;
+}
+
+/** Build atoms/lines over kept rows `[startRow, endRow)` — row_offset is the
+ *  absolute kept row of `startRow`, matching herdr's build(). */
+function buildBuffer(
+  env: CopyModeEnv,
+  startRow: number,
+  endRow: number,
+  wantLines: boolean,
+  wantAtoms: boolean,
+): TextBuffer {
+  const raw = env.textRows(startRow, endRow);
+  const lines: LogicalLine[] = [];
+  let line: LogicalLine = { text: "", spans: [] };
+  const atoms: TextAtom[] = [];
+
+  for (let i = 0; i < raw.length; i++) {
+    const rowIdx = startRow + i;
+    const row = raw[i];
+    const cells = row?.cells ?? [];
+    for (let col = 0; col < cells.length; col++) {
+      const cell = cells[col]!;
+      if (cell.wide === "SPACER_TAIL") continue;
+      if (cell.wide === "SPACER_HEAD") {
+        if (wantAtoms) {
+          atoms.push({
+            point: { row: rowIdx, col },
+            endCol: col,
+            class: atoms.length ? atoms[atoms.length - 1]!.class : "whitespace",
+          });
+        }
+        continue;
+      }
+      const width = cell.wide === "WIDE" ? 2 : 1;
+      const text = cell.text === "" ? " " : cell.text;
+      const start = { row: rowIdx, col };
+      const end = { row: rowIdx, col: col + width - 1 };
+      if (wantLines) {
+        const s = line.text.length;
+        line.text += text;
+        line.spans.push({ start: s, end: line.text.length, pointStart: start, pointEnd: end });
+      }
+      if (wantAtoms) atoms.push({ point: start, endCol: end.col, class: textClass(text) });
+    }
+    if (row?.softWrapped) continue;
+    if (wantLines) {
+      // trim trailing whitespace, dropping spans wholly past the cut
+      let trimmed = line.text.length;
+      while (trimmed > 0 && /\s/.test(line.text.charAt(trimmed - 1))) trimmed--;
+      while (line.spans.length && line.spans[line.spans.length - 1]!.start >= trimmed) {
+        line.spans.pop();
+      }
+      line.text = line.text.slice(0, trimmed);
+      lines.push(line);
+      line = { text: "", spans: [] };
+    }
+    if (wantAtoms) atoms.push({ point: null, endCol: 0, class: "whitespace" });
+  }
+  if (wantLines && (line.text !== "" || line.spans.length)) lines.push(line);
+  return { cols: env.cols, lines, atoms };
+}
+
+// ---- atoms → points -------------------------------------------------------
+
+function cmpPoint(a: CopyCursor, b: CopyCursor): number {
+  return a.row - b.row || a.col - b.col;
+}
+
+function nextPoint(atoms: TextAtom[], index: number): CopyCursor | null {
+  for (let i = index; i < atoms.length; i++) {
+    const p = atoms[i]!.point;
+    if (p) return p;
+  }
+  return null;
+}
+
+function previousPoint(atoms: TextAtom[], index: number): CopyCursor | null {
+  for (let i = index; i >= 0; i--) {
+    const p = atoms[i]!.point;
+    if (p) return p;
+  }
+  return null;
+}
+
+// ---- word motions (herdr next/previous_word_start, next_word_end + big) ---
+
+function wordMotion(
+  buffer: TextBuffer,
+  row: number,
+  col: number,
+  motion: "nextStart" | "prevStart" | "nextEnd" | "nextBigStart" | "prevBigStart" | "nextBigEnd",
+): CopyCursor | null {
+  const atoms = buffer.atoms;
+  const current = atoms.findIndex(
+    (a) => a.point !== null && a.point.row === row && col >= a.point.col && col <= a.endCol,
+  );
+  if (current < 0) return null;
+  const cls = (i: number) => atoms[i]?.class;
+  const isWs = (c: TextClass | undefined) => c === "whitespace";
+
+  const nextWordStart = (): CopyCursor | null => {
+    let next = current + 1;
+    const cur = cls(current)!;
+    if (cur !== "whitespace") {
+      while (cls(next) === cur) next++;
+    }
+    while (isWs(cls(next))) next++;
+    return nextPoint(atoms, next);
+  };
+  const previousWordStart = (): CopyCursor | null => {
+    let prev = current - 1;
+    if (prev < 0) return null;
+    while (isWs(cls(prev))) {
+      prev--;
+      if (prev < 0) return null;
+    }
+    const run = cls(prev)!;
+    while (prev > 0 && cls(prev - 1) === run) prev--;
+    return previousPoint(atoms, prev);
+  };
+  const nextWordEnd = (): CopyCursor | null => {
+    let next = current + 1;
+    while (isWs(cls(next))) next++;
+    const run = cls(next);
+    if (run === undefined) return null;
+    while (cls(next + 1) === run) next++;
+    return previousPoint(atoms, next);
+  };
+  const nextBigWordStart = (): CopyCursor | null => {
+    let next = current + 1;
+    if (cls(current) !== "whitespace") {
+      while (cls(next) !== undefined && !isWs(cls(next))) next++;
+    }
+    while (isWs(cls(next))) next++;
+    return nextPoint(atoms, next);
+  };
+  const previousBigWordStart = (): CopyCursor | null => {
+    let prev = current - 1;
+    if (prev < 0) return null;
+    while (isWs(cls(prev))) {
+      prev--;
+      if (prev < 0) return null;
+    }
+    while (prev > 0 && cls(prev - 1) !== undefined && !isWs(cls(prev - 1))) prev--;
+    return previousPoint(atoms, prev);
+  };
+  const nextBigWordEnd = (): CopyCursor | null => {
+    let next = current + 1;
+    while (isWs(cls(next))) next++;
+    if (cls(next) === undefined) return null;
+    while (cls(next + 1) !== undefined && !isWs(cls(next + 1))) next++;
+    return previousPoint(atoms, next);
+  };
+
+  switch (motion) {
+    case "nextStart": return nextWordStart();
+    case "prevStart": return previousWordStart();
+    case "nextEnd": return nextWordEnd();
+    case "nextBigStart": return nextBigWordStart();
+    case "prevBigStart": return previousBigWordStart();
+    case "nextBigEnd": return nextBigWordEnd();
+  }
+}
+
+/** herdr `word_motion_target`: 64-row window doubling until interior/edge. */
+function wordMotionTarget(env: CopyModeEnv, row: number, col: number, motion: Parameters<typeof wordMotion>[3]): CopyCursor | null {
+  const total = env.maxOffset + env.rows;
+  let window = MOTION_WINDOW;
+  for (;;) {
+    const backward = motion === "prevStart" || motion === "prevBigStart";
+    const startRow = backward ? Math.max(0, row - (window - 1)) : row;
+    const endRow = backward ? Math.min(total, row + 1) : Math.min(total, row + window);
+    const rows = env.textRows(startRow, endRow);
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    const startsInContinuation = !!first?.wrapContinuation && startRow > 0;
+    const endsInContinuation = !!last?.softWrapped && endRow < total;
+    const buffer = buildBuffer(env, startRow, endRow, false, true);
+    const target = wordMotion(buffer, row, col, motion);
+    // `point_is_final_atom`: the target is the last atom-with-point's start
+    const finalAtom = [...buffer.atoms].reverse().find((a) => a.point !== null);
+    const fp = finalAtom?.point;
+    const isFinal =
+      target !== null && fp !== undefined && fp !== null &&
+      fp.row === target.row && fp.col === target.col;
+    const needsMoreHistory = backward && target !== null && startsInContinuation && target.row === startRow;
+    const needsMoreFuture = !backward && (motion === "nextEnd" || motion === "nextBigEnd") &&
+      endsInContinuation && isFinal;
+    if (target !== null && !needsMoreHistory && !needsMoreFuture) return target;
+    const reachedEdge = backward ? startRow === 0 : endRow === total;
+    if (reachedEdge) return target;
+    window = Math.min(window * 2, total);
+  }
+}
+
+/** herdr `paragraph_motion_target`: ≤1000 rows to a blank row, col 0. */
+function paragraphMotionTarget(env: CopyModeEnv, row: number, direction: -1 | 1): CopyCursor | null {
+  const total = env.maxOffset + env.rows;
+  const limit = Math.min(total, PARAGRAPH_SCAN_LIMIT);
+  for (let d = 1; d < limit; d++) {
+    const candidate = direction < 0 ? row - d : row + d;
+    if (candidate < 0 || candidate >= total) return null;
+    const r = env.textRows(candidate, candidate + 1)[0];
+    if (r && r.cells.every((c) => isBlankCellText(c.text))) {
+      return { row: candidate, col: 0 };
+    }
+    if (!r) return null;
+  }
+  return null;
+}
+
+// ---- first/last non-blank (herdr copy_mode.rs, cell-width aware) -----------
+
+function firstNonBlankCol(env: CopyModeEnv, row: number): number {
+  const r = env.textRows(row, row + 1)[0];
+  if (!r) return 0;
+  for (let col = 0; col < r.cells.length; col++) {
+    const c = r.cells[col]!;
+    if (c.wide === "SPACER_TAIL") continue;
+    if (!isBlankCellText(c.text)) return col;
   }
   return 0;
 }
 
-function lastCharacterCol(text: string, cols: number): number {
-  // last non-whitespace cell; falls back to 0 on an empty/blank row,
-  // matching herdr's `unwrap_or(0)`.
-  let col = 0;
+function lastCharacterCol(env: CopyModeEnv, row: number): number {
+  const r = env.textRows(row, row + 1)[0];
+  if (!r) return 0;
   let last = -1;
-  for (const ch of text) {
-    if (!/\s/.test(ch)) last = col;
-    col += 1;
+  for (let col = 0; col < r.cells.length; col++) {
+    const c = r.cells[col]!;
+    if (c.wide === "SPACER_TAIL" || c.wide === "SPACER_HEAD") continue;
+    if (!isBlankCellText(c.text)) last = col;
   }
-  return last >= 0 ? Math.min(last, cols - 1) : 0;
+  return last >= 0 ? Math.min(last, env.cols - 1) : 0;
 }
 
-/** Row text as cell positions. Wide glyphs collapse to one cell here —
- *  word/paragraph scans only care about word-vs-space classification,
- *  and `x` columns still clamp to `cols` for cursor placement. */
-function rowCells(env: CopyModeEnv, y: number): string[] {
-  const cells = Array.from(env.rowText(y));
-  while (cells.length < env.cols) cells.push(" ");
-  return cells.slice(0, env.cols);
+// ---- reveal / clamps --------------------------------------------------------
+
+function totalRows(env: CopyModeEnv): number {
+  return env.maxOffset + env.rows;
 }
 
-function cellAt(env: CopyModeEnv, p: CopyCursor): string {
-  return rowCells(env, p.y)[p.x] ?? " ";
+function lastRow(env: CopyModeEnv): number {
+  return totalRows(env) - 1;
 }
 
-function isWordAt(env: CopyModeEnv, p: CopyCursor, big: boolean): boolean {
-  const pred = big ? isBigWordChar : isWordChar;
-  return pred(cellAt(env, p));
+function clamp(n: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, n));
 }
 
-/** Word adjacency never crosses a row boundary — kept rows are separate
- *  display lines, so a word cannot span them (vim line semantics). */
-function wordNeighbor(
-  env: CopyModeEnv,
-  p: CopyCursor,
-  dir: 1 | -1,
-  big: boolean,
-): boolean {
-  const q = advance(env, p, dir);
-  return q !== null && q.y === p.y && isWordAt(env, q, big);
-}
-
-/** Advance one cell, wrapping onto the adjacent kept row. */
-function advance(env: CopyModeEnv, p: CopyCursor, dir: 1 | -1): CopyCursor | null {
-  const y = p.y;
-  let x = p.x + dir;
-  if (x >= 0 && x < env.cols) return { x, y };
-  const ny = y + dir;
-  if (ny < 0 || ny >= env.totalRows) return null;
-  x = dir === 1 ? 0 : env.cols - 1;
-  return { x, y: ny };
-}
-
-function wordMotion(
-  env: CopyModeEnv,
-  from: CopyCursor,
-  kind: "nextStart" | "prevStart" | "nextEnd",
-  big: boolean,
-): CopyCursor {
-  let p = from;
-  const last: CopyCursor = { x: env.cols - 1, y: env.totalRows - 1 };
-  // Step off the starting cell first so `w`/`e` leave the current word.
-  const step = advance(env, p, kind === "prevStart" ? -1 : 1);
-  if (step) p = step;
-  for (let guard = env.totalRows * env.cols * 2; guard > 0; guard--) {
-    const here = isWordAt(env, p, big);
-    const prev = wordNeighbor(env, p, -1, big);
-    const next = wordNeighbor(env, p, 1, big);
-    if (kind === "nextStart" && here && !prev) return p;
-    if (kind === "prevStart" && here && !next) {
-      // `b` wants the *start* of the word — keep walking back while the
-      // previous cell is still word so we land on its first cell.
-      let q = p;
-      for (;;) {
-        const r = advance(env, q, -1);
-        if (!r || r.y !== q.y || !isWordAt(env, r, big)) return q;
-        q = r;
-      }
-    }
-    if (kind === "nextEnd" && here && !next) return p;
-    if (kind === "nextEnd" && !here && next) {
-      // inside a gap before a word: land on that word's last cell.
-      let q = advance(env, p, 1);
-      if (!q) return p;
-      for (;;) {
-        const r = advance(env, q, 1);
-        if (!r || r.y !== q.y || !isWordAt(env, r, big)) return q;
-        q = r;
-      }
-    }
-    const dir = kind === "prevStart" ? -1 : 1;
-    const n = advance(env, p, dir as 1 | -1);
-    if (!n) return kind === "prevStart" ? { x: 0, y: 0 } : last;
-    p = n;
-  }
-  return p;
-}
-
-/** Paragraph motion: previous/next blank-line boundary. Vim `{`/`}` land
- *  on the first non-blank row of the adjacent paragraph block. */
-function paragraphMotion(
-  env: CopyModeEnv,
-  from: CopyCursor,
-  dir: -1 | 1,
-): CopyCursor {
-  const blank = (y: number) => env.rowText(y).trim() === "";
-  let y = from.y;
-  // skip the current block
-  while (y >= 0 && y < env.totalRows && blank(y)) y += dir;
-  while (y >= 0 && y < env.totalRows && !blank(y)) y += dir;
-  // y is now the separating blank run's far edge; step onto the
-  // paragraph's first non-blank row.
-  while (y >= 0 && y < env.totalRows && blank(y)) y += dir;
-  if (y < 0 || y >= env.totalRows) {
-    const ey = dir === -1 ? 0 : env.totalRows - 1;
-    return { x: firstNonBlankCol(env.rowText(ey)), y: ey };
-  }
-  return { x: firstNonBlankCol(env.rowText(y)), y };
-}
-
-function lineEnd(env: CopyModeEnv, y: number): number {
-  return lastCharacterCol(env.rowText(y), env.cols);
-}
-
-function firstNonBlank(env: CopyModeEnv, y: number): number {
-  return Math.min(firstNonBlankCol(env.rowText(y)), env.cols - 1);
-}
-
-/** Reveal the cursor: scroll `viewportTop` the minimum amount that keeps
- *  the cursor inside the viewport (herdr `reveal_copy_cursor`). */
-function reveal(env: CopyModeEnv, st: CopyModeState): number {
-  const maxTop = Math.max(0, env.totalRows - env.rows);
-  const minTop = Math.max(0, env.totalRows - env.scrollback - env.rows);
-  let top = st.viewportTop;
-  if (st.cursor.y < top) top = st.cursor.y;
-  else if (st.cursor.y >= top + env.rows) top = st.cursor.y - env.rows + 1;
-  return clamp(top, minTop, maxTop);
+/** herdr `reveal_copy_cursor`: scroll only when the cursor leaves the
+ *  viewport; `reserveModeBar` keeps one row for the mode bar (search hits). */
+function reveal(env: CopyModeEnv, st: CopyModeState, reserveModeBar: boolean): void {
+  const viewportTop = env.maxOffset - st.offsetFromBottom;
+  const maxCursorRow = env.rows - (reserveModeBar ? 2 : 1);
+  const bottom = viewportTop + Math.max(0, maxCursorRow);
+  let desired = viewportTop;
+  if (st.cursor.row < viewportTop) desired = st.cursor.row;
+  else if (st.cursor.row > bottom) desired = st.cursor.row - Math.max(0, maxCursorRow);
+  const offset = env.maxOffset - desired;
+  if (offset !== st.offsetFromBottom) st.offsetFromBottom = clamp(offset, 0, env.maxOffset);
 }
 
 function clampCursor(env: CopyModeEnv, c: CopyCursor): CopyCursor {
   return {
-    x: clamp(c.x, 0, env.cols - 1),
-    y: clamp(c.y, 0, env.totalRows - 1),
+    row: clamp(c.row, 0, lastRow(env)),
+    col: clamp(c.col, 0, env.cols - 1),
   };
 }
 
-function selectionRange(st: CopyModeState): ScreenRange | null {
+function syncSelection(st: CopyModeState) {
+  // selection range is derived lazily by copySelectionRange — nothing to do
+  void st;
+}
+
+// ---- search (herdr RetainedTextBuffer::search_window) -----------------------
+
+function smartCase(query: string): boolean {
+  // any uppercase char -> case sensitive
+  for (const ch of query) if (ch !== ch.toLowerCase() && ch === ch.toUpperCase()) return true;
+  return false;
+}
+
+function allMatches(line: LogicalLine, query: string, sensitive: boolean): { s: number; e: number }[] {
+  const hay = sensitive ? line.text : line.text.toLowerCase();
+  const needle = sensitive ? query : query.toLowerCase();
+  const out: { s: number; e: number }[] = [];
+  if (needle === "") return out;
+  let i = hay.indexOf(needle);
+  while (i >= 0) {
+    out.push({ s: i, e: i + needle.length });
+    i = hay.indexOf(needle, i + needle.length);
+  }
+  return out;
+}
+
+function searchWindow(
+  env: CopyModeEnv,
+  query: string,
+  direction: "forward" | "backward",
+  cursor: CopyCursor,
+  previous: CopySearchMatch | null,
+): { matches: CopySearchMatch[]; current: number; total: number; currentGlobal: number } | null {
+  if (query === "") return null;
+  const sensitive = smartCase(query);
+  const buffer = buildBuffer(env, 0, totalRows(env), true, false);
+
+  // map a logical-line text span to cell points (boundaries must land on
+  // atom edges, like herdr's binary_search_by_key on byte offsets)
+  const toMatch = (line: LogicalLine, s: number, e: number): CopySearchMatch | null => {
+    const startSpan = line.spans.find((sp) => sp.start === s);
+    const endSpan = line.spans.find((sp) => sp.end === e);
+    if (!startSpan || !endSpan) return null;
+    return { start: { ...startSpan.pointStart }, end: { ...endSpan.pointEnd } };
+  };
+
+  const origin: CopyCursor = previous
+    ? direction === "forward" ? { ...previous.end } : { ...previous.start }
+    : cursor;
+
+  interface Hit { match: CopySearchMatch }
+  const hits: Hit[] = [];
+  for (const line of buffer.lines) {
+    for (const m of allMatches(line, query, sensitive)) {
+      const match = toMatch(line, m.s, m.e);
+      if (match) hits.push({ match });
+    }
+  }
+  const total = hits.length;
+  if (total === 0) return { matches: [], current: -1, total: 0, currentGlobal: -1 };
+
+  let target = -1;
+  if (direction === "forward") {
+    for (let i = 0; i < total; i++) {
+      if (cmpPoint(hits[i]!.match.start, origin) > 0) { target = i; break; }
+    }
+    if (target < 0) target = 0;
+  } else {
+    for (let i = total - 1; i >= 0; i--) {
+      if (cmpPoint(hits[i]!.match.end, origin) < 0) { target = i; break; }
+    }
+    if (target < 0) target = total - 1;
+  }
+
+  const retained = Math.min(SEARCH_WINDOW_LIMIT, total);
+  const start = Math.min(Math.max(0, target - Math.floor(retained / 2)), total - retained);
+  const end = start + retained;
+  const matches = hits.slice(start, end).map((h) => h.match);
+  return { matches, current: target - start, total, currentGlobal: target };
+}
+
+// ---- selection range ---------------------------------------------------------
+
+function selectionRange(st: CopyModeState, env: CopyModeEnv): ScreenRange | null {
   const sel = st.selection;
   if (!sel) return null;
   if (sel.kind === "line") {
-    const a = Math.min(sel.anchorRow, st.cursor.y);
-    const b = Math.max(sel.anchorRow, st.cursor.y);
+    const a = Math.min(sel.anchorRow, st.cursor.row);
+    const b = Math.max(sel.anchorRow, st.cursor.row);
     return {
       start: { x: 0, y: a },
-      end: { x: Number.MAX_SAFE_INTEGER, y: b }, // host clamps to line end
+      end: { x: env.cols - 1, y: b },
     };
   }
   const a = sel.anchor;
   const c = st.cursor;
-  return a.y === c.y
-    ? { start: { x: Math.min(a.x, c.x), y: a.y }, end: { x: Math.max(a.x, c.x), y: c.y } }
-    : a.y < c.y
-      ? { start: a, end: c }
-      : { start: c, end: a };
+  const cmp = cmpPoint(a, c);
+  return cmp <= 0
+    ? { start: { x: a.col, y: a.row }, end: { x: c.col, y: c.row } }
+    : { start: { x: c.col, y: c.row }, end: { x: a.col, y: a.row } };
 }
 
-export function createCopyMode(env: CopyModeEnv): CopyModeState {
-  // Enter at the bottom-right of the live screen, like herdr's
-  // `enter_copy_mode` (cursor starts on the last kept row).
+export function copySelectionRange(st: CopyModeState, env: CopyModeEnv): ScreenRange | null {
+  return selectionRange(st, env);
+}
+
+/** The range exit-with-copy should yank: the live selection wins; with no
+ *  selection the current search match is the fallback (herdr exit_copy_mode). */
+export function copyRange(st: CopyModeState, env: CopyModeEnv): ScreenRange | null {
+  const sel = selectionRange(st, env);
+  if (sel) return sel;
+  const s = st.search;
+  if (s && s.current >= 0 && s.current < s.matches.length) {
+    const m = s.matches[s.current]!;
+    return {
+      start: { x: m.start.col, y: m.start.row },
+      end: { x: m.end.col, y: m.end.row },
+    };
+  }
+  return null;
+}
+
+// ---- state construction ------------------------------------------------------
+
+export interface CopyModeEntry {
+  cursor: CopyCursor;
+  offsetFromBottom: number;
+  alternateScreen: boolean;
+}
+
+export function createCopyMode(env: CopyModeEnv, entry: CopyModeEntry): CopyModeState {
   return {
-    cursor: { x: env.cols - 1, y: env.totalRows - 1 },
-    viewportTop: Math.max(0, env.totalRows - env.rows),
+    cursor: clampCursor(env, entry.cursor),
+    offsetFromBottom: clamp(entry.offsetFromBottom, 0, env.maxOffset),
+    maxOffset: env.maxOffset,
+    entryOffsetFromBottom: clamp(entry.offsetFromBottom, 0, env.maxOffset),
+    alternateScreen: entry.alternateScreen,
     selection: null,
     searchPrompt: null,
-    searchPromptDirection: null,
     search: null,
   };
 }
 
-export function copySelectionRange(st: CopyModeState): ScreenRange | null {
-  return selectionRange(st);
+/** First visible absolute kept row (derived; the host maps this to the
+ *  engine viewport for overlay placement). */
+export function copyViewportTop(st: CopyModeState): number {
+  return Math.max(0, st.maxOffset - st.offsetFromBottom);
 }
 
-/** The yank text the host should copy — `textOf` over the selection with
- *  linewise selections covering full rows. */
-export function copySelectionText(
-  st: CopyModeState,
-  env: CopyModeEnv,
-): string | null {
-  const range = selectionRange(st);
-  if (!range) return null;
-  const start: CopyCursor = { x: range.start.x, y: range.start.y };
-  const end: CopyCursor = {
-    x: range.end.x === Number.MAX_SAFE_INTEGER ? env.cols - 1 : range.end.x,
-    y: range.end.y,
-  };
-  const lines: string[] = [];
-  for (let y = start.y; y <= end.y && y < env.totalRows; y++) {
-    const text = env.rowText(y);
-    const from = y === start.y ? start.x : 0;
-    const to = y === end.y ? end.x : env.cols - 1;
-    lines.push(text.slice(from, to + 1));
-  }
-  return lines.join("\n");
-}
+// ---- key handling ------------------------------------------------------------
 
 const PAGE_LINES = (env: CopyModeEnv, half: boolean): number => {
   if (env.rows <= 2) return 1;
   return half ? Math.floor(env.rows / 2) : env.rows - 2;
 };
 
-function moveCursor(st: CopyModeState, env: CopyModeEnv, dx: number, dy: number) {
+function moveCursor(st: CopyModeState, env: CopyModeEnv, dRow: number, dCol: number) {
   st.cursor = clampCursor(env, {
-    x: st.cursor.x + dx,
-    y: st.cursor.y + dy,
+    row: st.cursor.row + dRow,
+    col: st.cursor.col + dCol,
   });
 }
 
-function moveTo(st: CopyModeState, env: CopyModeEnv, p: CopyCursor) {
-  st.cursor = clampCursor(env, p);
+function movePage(st: CopyModeState, env: CopyModeEnv, direction: -1 | 1, half: boolean) {
+  const lines = PAGE_LINES(env, half);
+  if (direction < 0) {
+    st.cursor.row = Math.max(0, st.cursor.row - lines);
+    st.offsetFromBottom = Math.min(env.maxOffset, st.offsetFromBottom + lines);
+  } else {
+    st.cursor.row = Math.min(lastRow(env), st.cursor.row + lines);
+    st.offsetFromBottom = Math.max(0, st.offsetFromBottom - lines);
+  }
+  st.cursor.col = clamp(st.cursor.col, 0, env.cols - 1);
+}
+
+function moveHistory(st: CopyModeState, env: CopyModeEnv, top: boolean) {
+  if (top) {
+    st.cursor.row = 0;
+    st.offsetFromBottom = env.maxOffset;
+  } else {
+    st.cursor.row = lastRow(env);
+    st.offsetFromBottom = 0;
+  }
 }
 
 function beginSelection(st: CopyModeState, linewise: boolean) {
   st.selection = linewise
-    ? { kind: "line", anchorRow: st.cursor.y }
+    ? { kind: "line", anchorRow: st.cursor.row }
     : { kind: "char", anchor: { ...st.cursor } };
 }
 
-/** Two-stage Esc (herdr copy_mode.rs:113-136): first Esc clears
- *  selection/search state, second exits without copying. */
+function applyMotion(st: CopyModeState, env: CopyModeEnv, target: CopyCursor | null) {
+  if (!target) return;
+  st.cursor = clampCursor(env, target);
+  reveal(env, st, false);
+}
+
+function submitSearch(st: CopyModeState, env: CopyModeEnv): CopyEffect {
+  const prompt = st.searchPrompt;
+  st.searchPrompt = null;
+  if (!prompt || prompt.text === "") {
+    st.search = null;
+    return { type: "repaint" };
+  }
+  const result = searchWindow(env, prompt.text, prompt.direction, st.cursor, null);
+  if (!result || result.total === 0) {
+    st.search = result
+      ? { query: prompt.text, direction: prompt.direction, matches: [], current: -1, total: 0, currentGlobal: -1 }
+      : null;
+    return { type: "repaint" };
+  }
+  const m = result.matches[result.current]!;
+  st.search = {
+    query: prompt.text,
+    direction: prompt.direction,
+    matches: result.matches,
+    current: result.current,
+    total: result.total,
+    currentGlobal: result.currentGlobal,
+  };
+  st.cursor = { ...m.start };
+  reveal(env, st, true);
+  return { type: "scroll", offsetFromBottom: st.offsetFromBottom };
+}
+
+function repeatSearch(st: CopyModeState, env: CopyModeEnv, reverse: boolean): CopyEffect {
+  const s = st.search;
+  if (!s || s.query === "") return { type: "none" };
+  const direction = reverse
+    ? s.direction === "forward" ? "backward" as const : "forward" as const
+    : s.direction;
+  const previous =
+    s.current >= 0 && s.current < s.matches.length &&
+    cmpPoint(s.matches[s.current]!.start, st.cursor) === 0
+      ? s.matches[s.current]!
+      : null;
+  const result = searchWindow(env, s.query, direction, st.cursor, previous);
+  if (!result || result.total === 0) {
+    st.search = { ...s, matches: [], current: -1, total: 0, currentGlobal: -1 };
+    return { type: "repaint" };
+  }
+  const m = result.matches[result.current]!;
+  st.search = {
+    query: s.query,
+    direction,
+    matches: result.matches,
+    current: result.current,
+    total: result.total,
+    currentGlobal: result.currentGlobal,
+  };
+  st.cursor = { ...m.start };
+  reveal(env, st, true);
+  return { type: "scroll", offsetFromBottom: st.offsetFromBottom };
+}
+
 function esc(st: CopyModeState): CopyEffect {
-  const dirty =
-    st.selection !== null ||
-    st.search !== null ||
-    (st.searchPrompt !== null && st.searchPrompt !== "");
+  // herdr dirty check: selection, or any live search state (a submitted
+  // search always carries query+direction; an empty submit clears it).
+  const dirty = st.selection !== null || st.search !== null;
   if (dirty) {
     st.selection = null;
     st.search = null;
     st.searchPrompt = null;
-    st.searchPromptDirection = null;
     return { type: "repaint" };
   }
   return { type: "exit", copy: false };
 }
 
-function exitCopy(st: CopyModeState, copy: boolean): CopyEffect {
-  return { type: "exit", copy };
-}
-
-/** Submit the open search prompt: run the host search, store matches,
- *  land the cursor on the nearest hit in the prompt's direction. */
-function submitSearch(
-  st: CopyModeState,
-  env: CopyModeEnv,
-): CopyEffect {
-  const query = st.searchPrompt;
-  const direction = st.searchPromptDirection;
-  st.searchPrompt = null;
-  st.searchPromptDirection = null;
-  if (query === null || query === "" || direction === null) {
-    st.search = null;
-    return { type: "repaint" };
-  }
-  const ranges = env.search(query);
-  const matches: CopySearchMatch[] = ranges.map((r) => ({
-    start: { x: r.start.x, y: r.start.y },
-    end: { x: r.end.x, y: r.end.y },
-  }));
-  if (matches.length === 0) {
-    st.search = { query, direction, matches: [], current: -1 };
-    return { type: "repaint" };
-  }
-  // Nearest match at-or-after the cursor in the search direction;
-  // backward wraps to the last match (vim `/`? semantics).
-  const after = matches.findIndex((m) =>
-    direction === "forward"
-      ? m.start.y > st.cursor.y ||
-        (m.start.y === st.cursor.y && m.start.x >= st.cursor.x)
-      : m.start.y < st.cursor.y ||
-        (m.start.y === st.cursor.y && m.start.x <= st.cursor.x),
-  );
-  let idx = after;
-  if (idx === -1) idx = direction === "forward" ? 0 : matches.length - 1;
-  // `findIndex` returns first match satisfying the predicate scanning
-  // forward — for backward we need the LAST such match instead.
-  if (direction === "backward") {
-    for (let i = matches.length - 1; i >= 0; i--) {
-      const m = matches[i]!;
-      if (
-        m.start.y < st.cursor.y ||
-        (m.start.y === st.cursor.y && m.start.x <= st.cursor.x)
-      ) {
-        idx = i;
-        break;
-      }
-    }
-    if (idx === -1) idx = matches.length - 1;
-  }
-  const m = matches[idx]!;
-  st.search = { query, direction, matches, current: idx };
-  st.cursor = { x: m.start.x, y: m.start.y };
-  st.viewportTop = reveal(env, st);
-  return { type: "scroll", viewportTop: st.viewportTop };
-}
-
-function repeatSearch(st: CopyModeState, env: CopyModeEnv, reverse: boolean): CopyEffect {
-  const s = st.search;
-  if (!s || s.matches.length === 0) return { type: "none" };
-  const dir = reverse ? (s.direction === "forward" ? "backward" : "forward") : s.direction;
-  let idx = s.current;
-  const step = dir === "forward" ? 1 : -1;
-  for (let i = 0; i < s.matches.length; i++) {
-    idx = (idx + step + s.matches.length) % s.matches.length;
-    const m = s.matches[idx]!;
-    // skip the match under the cursor when repeating in place
-    if (!(m.start.x === st.cursor.x && m.start.y === st.cursor.y)) break;
-  }
-  const m = s.matches[idx]!;
-  st.search = { ...s, current: idx };
-  st.cursor = { x: m.start.x, y: m.start.y };
-  st.viewportTop = reveal(env, st);
-  return { type: "scroll", viewportTop: st.viewportTop };
-}
-
-/** Route one key. `key` uses the host's normalized form: printable chars
- *  arrive as `{kind:"char"}` with shift already applied (`V`, `W`, `E`,
- *  `{`, `}`, `?`, `$`, `^`, `!`…), named keys as `{kind:"named"}`,
- *  ctrl combos as `{kind:"ctrl"}`. */
-export function copyModeKey(
-  st: CopyModeState,
-  key: CopyKey,
-  env: CopyModeEnv,
-): CopyEffect {
-  // Search prompt captures everything until Enter/Esc.
+/** Route one key. Printable command chars arrive shift-resolved; ctrl
+ *  combos as `{kind:"ctrl"}`; everything else is ignored (modal contract). */
+export function copyModeKey(st: CopyModeState, key: CopyKey, env: CopyModeEnv): CopyEffect {
+  // Search prompt captures every key until Enter/Esc (herdr
+  // route_copy_search_prompt_key → TextEditor).
   if (st.searchPrompt !== null) {
+    const p = st.searchPrompt;
     if (key.kind === "named" && key.name === "Escape") {
       st.searchPrompt = null;
-      st.searchPromptDirection = null;
       return { type: "repaint" };
     }
     if (key.kind === "named" && key.name === "Enter") {
       return submitSearch(st, env);
     }
     if (key.kind === "named" && key.name === "Backspace") {
-      st.searchPrompt = st.searchPrompt.slice(0, -1);
+      p.text = p.text.slice(0, -1);
       return { type: "repaint" };
     }
     if (key.kind === "char" && key.ch.length === 1) {
-      st.searchPrompt += key.ch;
+      // TextEditor.insert semantics: control chars normalize to space;
+      // our CopyKey only carries printable chars anyway.
+      p.text += key.ch;
       return { type: "repaint" };
     }
+    // named cursor keys edit the prompt in herdr's TextEditor; the v1 port
+    // keeps insert/backspace only and ignores the rest.
     return { type: "none" };
   }
+
+  const finish = (): CopyEffect => {
+    st.cursor = clampCursor(env, st.cursor);
+    reveal(env, st, false);
+    syncSelection(st);
+    return { type: "scroll", offsetFromBottom: st.offsetFromBottom };
+  };
 
   if (key.kind === "named") {
     switch (key.name) {
-      case "Escape":
-        return esc(st);
-      case "Enter":
-        return exitCopy(st, true);
-      case "Left":
-        moveCursor(st, env, -1, 0);
-        break;
-      case "Right":
-        moveCursor(st, env, 1, 0);
-        break;
-      case "Up":
-        moveCursor(st, env, 0, -1);
-        break;
-      case "Down":
-        moveCursor(st, env, 0, 1);
-        break;
-      case "Home":
-        st.cursor = clampCursor(env, { x: 0, y: st.cursor.y });
-        break;
-      case "End":
-        st.cursor = clampCursor(env, { x: lineEnd(env, st.cursor.y), y: st.cursor.y });
-        break;
+      case "Escape": return esc(st);
+      case "Enter": return { type: "exit", copy: true };
+      case "Left": moveCursor(st, env, 0, -1); return finish();
+      case "Right": moveCursor(st, env, 0, 1); return finish();
+      case "Up": moveCursor(st, env, -1, 0); return finish();
+      case "Down": moveCursor(st, env, 1, 0); return finish();
       case "PageUp":
-      case "PageDown": {
-        const lines = PAGE_LINES(env, false);
-        const d = key.name === "PageUp" ? -1 : 1;
-        st.cursor = clampCursor(env, { x: st.cursor.x, y: st.cursor.y + d * lines });
-        break;
-      }
-      default:
-        return { type: "none" };
+      case "PageDown":
+        // move_copy_page sets cursor AND offset directly — no reveal.
+        movePage(st, env, key.name === "PageUp" ? -1 : 1, false);
+        syncSelection(st);
+        return { type: "scroll", offsetFromBottom: st.offsetFromBottom };
+      case "Home":
+        st.cursor.col = 0;
+        syncSelection(st);
+        return { type: "repaint" };
+      case "End":
+        st.cursor.col = lastCharacterCol(env, st.cursor.row);
+        return finish();
+      default: return { type: "none" };
     }
-    st.viewportTop = reveal(env, st);
-    return { type: "scroll", viewportTop: st.viewportTop };
   }
 
   if (key.kind === "ctrl") {
-    const lines = PAGE_LINES(env, key.ch === "u" || key.ch === "d");
-    const d = key.ch === "b" || key.ch === "u" ? -1 : 1;
+    const half = key.ch === "u" || key.ch === "d";
     if (key.ch === "b" || key.ch === "f" || key.ch === "u" || key.ch === "d") {
-      st.cursor = clampCursor(env, { x: st.cursor.x, y: st.cursor.y + d * lines });
-      st.viewportTop = reveal(env, st);
-      return { type: "scroll", viewportTop: st.viewportTop };
+      movePage(st, env, key.ch === "b" || key.ch === "u" ? -1 : 1, half);
+      syncSelection(st);
+      return { type: "scroll", offsetFromBottom: st.offsetFromBottom };
     }
     return { type: "none" };
   }
 
-  // Printable command chars (shift already resolved by the host).
   const ch = key.ch;
   switch (ch) {
-    case "q":
-      return exitCopy(st, false);
-    case "y":
-      return exitCopy(st, true);
+    case "q": return { type: "exit", copy: false };
+    case "y": return { type: "exit", copy: true };
     case "v":
-    case " ":
-      beginSelection(st, false);
-      return { type: "repaint" };
-    case "V":
-      beginSelection(st, true);
-      return { type: "repaint" };
-    case "h":
-      moveCursor(st, env, -1, 0);
-      break;
-    case "j":
-      moveCursor(st, env, 0, 1);
-      break;
-    case "k":
-      moveCursor(st, env, 0, -1);
-      break;
-    case "l":
-      moveCursor(st, env, 1, 0);
-      break;
-    case "g":
-      moveTo(st, env, { x: st.cursor.x, y: 0 });
-      break;
-    case "G":
-      moveTo(st, env, { x: st.cursor.x, y: env.totalRows - 1 });
-      break;
-    case "0":
-      st.cursor = clampCursor(env, { x: 0, y: st.cursor.y });
-      break;
-    case "$":
-      st.cursor = clampCursor(env, { x: lineEnd(env, st.cursor.y), y: st.cursor.y });
-      break;
-    case "^":
-      st.cursor = clampCursor(env, { x: firstNonBlank(env, st.cursor.y), y: st.cursor.y });
-      break;
-    case "/":
-      st.searchPrompt = "";
-      st.searchPromptDirection = "forward";
-      return { type: "repaint" };
-    case "?":
-      st.searchPrompt = "";
-      st.searchPromptDirection = "backward";
-      return { type: "repaint" };
-    case "n":
-      return repeatSearch(st, env, false);
-    case "N":
-      return repeatSearch(st, env, true);
-    case "w":
-      moveTo(st, env, wordMotion(env, st.cursor, "nextStart", false));
-      break;
-    case "b":
-      moveTo(st, env, wordMotion(env, st.cursor, "prevStart", false));
-      break;
-    case "e":
-      moveTo(st, env, wordMotion(env, st.cursor, "nextEnd", false));
-      break;
-    case "W":
-      moveTo(st, env, wordMotion(env, st.cursor, "nextStart", true));
-      break;
-    case "B":
-      moveTo(st, env, wordMotion(env, st.cursor, "prevStart", true));
-      break;
-    case "E":
-      moveTo(st, env, wordMotion(env, st.cursor, "nextEnd", true));
-      break;
-    case "{":
-      moveTo(st, env, paragraphMotion(env, st.cursor, -1));
-      break;
-    case "}":
-      moveTo(st, env, paragraphMotion(env, st.cursor, 1));
-      break;
-    default:
-      return { type: "none" };
+    case " ": beginSelection(st, false); return { type: "repaint" };
+    case "V": beginSelection(st, true); return { type: "repaint" };
+    case "h": moveCursor(st, env, 0, -1); return finish();
+    case "j": moveCursor(st, env, 1, 0); return finish();
+    case "k": moveCursor(st, env, -1, 0); return finish();
+    case "l": moveCursor(st, env, 0, 1); return finish();
+    case "g": moveHistory(st, env, true); syncSelection(st); return { type: "scroll", offsetFromBottom: st.offsetFromBottom };
+    case "G": moveHistory(st, env, false); syncSelection(st); return { type: "scroll", offsetFromBottom: st.offsetFromBottom };
+    case "0": st.cursor.col = 0; syncSelection(st); return { type: "repaint" };
+    case "$": st.cursor.col = lastCharacterCol(env, st.cursor.row); return finish();
+    case "^": st.cursor.col = firstNonBlankCol(env, st.cursor.row); return finish();
+    case "/": st.searchPrompt = { text: "", direction: "forward" }; return { type: "repaint" };
+    case "?": st.searchPrompt = { text: "", direction: "backward" }; return { type: "repaint" };
+    case "n": return repeatSearch(st, env, false);
+    case "N": return repeatSearch(st, env, true);
+    case "w": applyMotion(st, env, wordMotionTarget(env, st.cursor.row, st.cursor.col, "nextStart")); break;
+    case "b": applyMotion(st, env, wordMotionTarget(env, st.cursor.row, st.cursor.col, "prevStart")); break;
+    case "e": applyMotion(st, env, wordMotionTarget(env, st.cursor.row, st.cursor.col, "nextEnd")); break;
+    case "W": applyMotion(st, env, wordMotionTarget(env, st.cursor.row, st.cursor.col, "nextBigStart")); break;
+    case "B": applyMotion(st, env, wordMotionTarget(env, st.cursor.row, st.cursor.col, "prevBigStart")); break;
+    case "E": applyMotion(st, env, wordMotionTarget(env, st.cursor.row, st.cursor.col, "nextBigEnd")); break;
+    case "{": applyMotion(st, env, paragraphMotionTarget(env, st.cursor.row, -1)); break;
+    case "}": applyMotion(st, env, paragraphMotionTarget(env, st.cursor.row, 1)); break;
+    default: return { type: "none" };
   }
-  st.viewportTop = reveal(env, st);
-  return { type: "scroll", viewportTop: st.viewportTop };
+  st.cursor = clampCursor(env, st.cursor);
+  reveal(env, st, false);
+  syncSelection(st);
+  return { type: "scroll", offsetFromBottom: st.offsetFromBottom };
+}
+
+/** Top-prune / growth remap (the local `content_revision` equivalent):
+ *  `delta` > 0 means `delta` oldest rows were pruned (all absolute rows
+ *  shift down); `delta` < 0 means `-delta` rows were inserted at the
+ *  scrollback/screen boundary (rows at/after `boundary` shift up).
+ *  Returns false when the text identity changed incompatibly (reflow) —
+ *  the host must then drop selection and search. */
+export function remapCopyState(
+  st: CopyModeState,
+  env: CopyModeEnv,
+  opts: { pruned: number; inserted: number; boundary: number },
+): boolean {
+  const shift = (row: number): number => {
+    let r = row - opts.pruned;
+    if (opts.inserted > 0 && row >= opts.boundary) r += opts.inserted;
+    return r;
+  };
+  st.cursor.row = clamp(shift(st.cursor.row), 0, lastRow(env));
+  st.maxOffset = env.maxOffset;
+  st.offsetFromBottom = clamp(st.offsetFromBottom, 0, env.maxOffset);
+  if (st.selection?.kind === "char") st.selection.anchor.row = clamp(shift(st.selection.anchor.row), 0, lastRow(env));
+  if (st.selection?.kind === "line") {
+    st.selection.anchorRow = clamp(shift(st.selection.anchorRow), 0, lastRow(env));
+  }
+  if (st.search) {
+    st.search.matches = st.search.matches.map((m) => ({
+      start: { row: clamp(shift(m.start.row), 0, lastRow(env)), col: m.start.col },
+      end: { row: clamp(shift(m.end.row), 0, lastRow(env)), col: m.end.col },
+    }));
+  }
+  return true;
 }

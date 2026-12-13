@@ -29,6 +29,7 @@ import {
   type GhosttyRun,
   type ScreenPoint,
   type ScreenRange,
+  type TextRow,
   type WrittenColor,
 } from "../../../shared/ghostty/engine.ts";
 
@@ -46,6 +47,7 @@ export type {
   Rgb,
   ScreenPoint,
   ScreenRange,
+  TextRow,
   WrittenColor,
 } from "../../../shared/ghostty/engine.ts";
 export {
@@ -252,6 +254,10 @@ export class GhosttySession {
 
   rowContinues(y: number): boolean | null {
     return this.call(() => this.engine.rowContinues(y));
+  }
+
+  textRows(startY: number, endY: number): (TextRow | null)[] {
+    return this.call(() => this.engine.textRows(startY, endY));
   }
 
   wordAt(point: ScreenPoint): ScreenRange | null {
