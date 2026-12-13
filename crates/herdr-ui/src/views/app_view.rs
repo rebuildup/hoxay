@@ -8836,7 +8836,17 @@ impl AppView {
         // are swallowed even with no reachable target so ⌘W/⌘⌥W can
         // never fall through to a window-level accelerator.
         if let Some(m) = shortcuts::app_chord(&ks.key, &mods) {
-            self.dispatch_app_chord(&m.action_id, m.arg.as_deref(), cx);
+            // Editable-target guard (Electron `isEditableTarget`
+            // parity): the find bar's input does not stop key
+            // propagation, so a ⌘W typed into it would otherwise close
+            // the pane. The other text fields (tab rename, sidebar
+            // search, dialog/palette args) stop propagation before this
+            // handler runs. GPUI keystrokes carry no repeat flag, so
+            // held-key repeat cannot be filtered here (same gap as the
+            // ui-cpui leg).
+            if !self.find_focus.is_focused(window) {
+                self.dispatch_app_chord(&m.action_id, m.arg.as_deref(), cx);
+            }
         }
     }
 
@@ -8928,12 +8938,16 @@ impl AppView {
                 }
             }
             "pane.split_right" | "pane.split_down" => {
-                if focused_pane.is_some() {
+                // Explicit `target_pane_id` — the pointer/menu contract;
+                // an implicit target could hit a different pane when the
+                // server focus snapshot is stale (issue #1278 review).
+                if let Some(pane) = focused_pane {
                     self.bridge_rpc_mut(
                         &machine,
                         "pane.split",
                         serde_json::json!({
                             "direction": if action_id == "pane.split_right" { "right" } else { "down" },
+                            "target_pane_id": pane.pane_id,
                             "focus": true,
                         }),
                     );
@@ -8951,8 +8965,12 @@ impl AppView {
                 }
             }
             "pane.zoom" => {
-                if focused_pane.is_some() {
-                    self.bridge_rpc_mut(&machine, "pane.zoom", serde_json::json!({}));
+                if let Some(pane) = focused_pane {
+                    self.bridge_rpc_mut(
+                        &machine,
+                        "pane.zoom",
+                        serde_json::json!({ "pane_id": pane.pane_id }),
+                    );
                 }
             }
             "pane.cycle" if content.canvas.len() > 1 => {

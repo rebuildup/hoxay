@@ -17,6 +17,11 @@ const APP_CHORD_ACTIONS = new Set([
   "pane.zoom", "pane.cycle",
 ]);
 
+/** Registry `global`-context ids this module owns (tab and pane actions). */
+export function isAppChordAction(actionId: string): boolean {
+  return APP_CHORD_ACTIONS.has(actionId);
+}
+
 /**
  * Execute a matched app chord. Returns true when the action is an
  * app chord this module owns — the caller must still have called

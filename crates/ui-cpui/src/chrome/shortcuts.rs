@@ -385,4 +385,35 @@ mod tests {
         assert_eq!(registry_key(KeyCode::Named(Key::Enter)).as_deref(), Some("Enter"));
         assert_eq!(registry_key(KeyCode::Named(Key::WordLeft)), None);
     }
+
+    #[test]
+    fn app_chord_resolves_registry_tab_pane_actions() {
+        // ⌃⇥ is the all-OS `tab.next` binding; the `os: "macos"`
+        // triggers only resolve on macOS.
+        let m = app_chord(KeyCode::Named(Key::Tab), &cpui_mods(false, true, false, false))
+            .expect("ctrl+Tab -> tab.next");
+        assert_eq!(m.action_id, "tab.next");
+        if !is_mac() {
+            return;
+        }
+        let meta = cpui_mods(true, false, false, false);
+        let m = app_chord(KeyCode::Char('d'), &meta).expect("cmd+d -> pane.split_right");
+        assert_eq!(m.action_id, "pane.split_right");
+        let m = app_chord(KeyCode::Char('w'), &meta).expect("cmd+w -> pane.close");
+        assert_eq!(m.action_id, "pane.close");
+        // ⌘[/⌘] are UNSHIFTED — pane.cycle keyArgs, distinct from the
+        // shifted ⌘⇧[/] tab.previous/next bindings.
+        let m = app_chord(KeyCode::Char('['), &meta).expect("cmd+[ -> pane.cycle");
+        assert_eq!(m.action_id, "pane.cycle");
+        assert_eq!(m.arg.as_deref(), Some("previous"));
+        let m = app_chord(KeyCode::Char(']'), &meta).expect("cmd+] -> pane.cycle");
+        assert_eq!(m.action_id, "pane.cycle");
+        assert_eq!(m.arg.as_deref(), Some("next"));
+        let m = app_chord(
+            KeyCode::Named(Key::Enter),
+            &cpui_mods(true, false, false, true),
+        )
+        .expect("cmd+shift+enter -> pane.zoom");
+        assert_eq!(m.action_id, "pane.zoom");
+    }
 }

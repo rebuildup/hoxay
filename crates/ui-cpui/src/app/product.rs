@@ -330,12 +330,17 @@ impl ProductApp {
                 }
             }
             "pane.split_right" | "pane.split_down" => {
-                if view.focused_pane.is_some() {
+                // Explicit `target_pane_id` — the pointer/menu contract
+                // (workspace.tsx / shell.rs); an implicit target could
+                // hit a different pane when the server focus snapshot
+                // is stale (issue #1278 review).
+                if let Some(id) = view.focused_pane.and_then(opt_pane_id) {
                     let _ = bridge.rpc(
                         &machine,
                         "pane.split",
                         json!({
                             "direction": if action_id == "pane.split_right" { "right" } else { "down" },
+                            "target_pane_id": id,
                             "focus": true,
                         }),
                     );
@@ -347,8 +352,8 @@ impl ProductApp {
                 }
             }
             "pane.zoom" => {
-                if view.focused_pane.is_some() {
-                    let _ = bridge.rpc(&machine, "pane.zoom", json!({}));
+                if let Some(id) = view.focused_pane.and_then(opt_pane_id) {
+                    let _ = bridge.rpc(&machine, "pane.zoom", json!({ "pane_id": id }));
                 }
             }
             "pane.cycle" if view.tab_panes.len() >= 2 => {
@@ -440,12 +445,13 @@ impl App for ProductApp {
         // Snapshot the input fields so the `Ui` borrow ends before
         // render. `input.shortcuts` carries every key press with its
         // modifiers — chord predicates decide what the app owns.
-        let (shortcuts, keys, text) = {
+        let (shortcuts, keys, text, preedit) = {
             let input = ui.input();
             (
                 input.shortcuts.clone(),
                 input.keys.clone(),
                 input.text.clone(),
+                input.preedit.clone(),
             )
         };
         let mut app_chord = false;
@@ -535,7 +541,18 @@ impl App for ProductApp {
                 // the chord is consumed but not dispatched; a matched
                 // chord with no reachable target is likewise consumed
                 // so ⌘W can never fall through to a window accelerator.
-                if !self.palette.open && !self.help.open {
+                // The dispatch guard mirrors the Electron editable/
+                // dialog contract: popup focus, editable targets and
+                // an active IME composition keep their keys. Key
+                // repeat cannot be detected — cpui `Input` carries
+                // press events only, no repeat flag (terminal/input.rs
+                // documents the same gap).
+                if !self.palette.open
+                    && !self.help.open
+                    && !self.focus_in_popup
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                    && preedit.is_empty()
+                {
                     self.dispatch_app_chord(&m.action_id, m.arg.as_deref());
                 }
                 app_chord = true;

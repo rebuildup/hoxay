@@ -63,11 +63,17 @@ export function planAppChord(
     }
     case "pane.split_right":
     case "pane.split_down":
+      // Explicit `target_pane_id` — the same contract the pointer/menu
+      // paths use (workspace.tsx context menu, WorkspaceHeader). Without
+      // it herdr splits whatever pane its own focus snapshot names,
+      // which can differ from this routed view under a stale route or
+      // an async snapshot (issue #1278 review).
       return focusedPane
         ? [{
             method: "pane.split",
             params: {
               direction: actionId === "pane.split_right" ? "right" : "down",
+              target_pane_id: focusedPane.pane_id,
               focus: true,
             },
           }]
@@ -77,7 +83,9 @@ export function planAppChord(
         ? [{ method: "pane.close", params: { pane_id: focusedPane.pane_id } }]
         : null;
     case "pane.zoom":
-      return focusedPane ? [{ method: "pane.zoom", params: {} }] : null;
+      return focusedPane
+        ? [{ method: "pane.zoom", params: { pane_id: focusedPane.pane_id } }]
+        : null;
     case "pane.cycle": {
       if (!focusedPane || tabPanes.length < 2) return null;
       const i = tabPanes.findIndex((p) => p.pane_id === focusedPane.pane_id);

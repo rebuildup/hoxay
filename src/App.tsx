@@ -23,7 +23,8 @@ import { SettingsModal } from "./shell/overlays/SettingsModal.tsx";
 import { CommandMenu } from "./shell/overlays/CommandMenu.tsx";
 import { HelpOverlay } from "./shell/overlays/HelpOverlay.tsx";
 import { matchKeybind } from "./lib/keybinds.ts";
-import { runAppChord } from "./shell/chords.ts";
+import { isAppChordAction, runAppChord } from "./shell/chords.ts";
+import { isEditableTarget } from "./lib/prefs/shortcuts.ts";
 import { NoticeToasts } from "./shell/overlays/NoticeToasts.tsx";
 import { observeSnapshotAttention } from "./shell/notifications/attention.ts";
 import { initRouter, useRoute } from "./shell/nav/router.ts";
@@ -134,10 +135,23 @@ export default function App() {
         // Overlay-owned chords stay swallowed: ⌘W must never reach the
         // window-close accelerator while a dialog is up (issue #1278).
         event.preventDefault();
-      } else if (runAppChord(id, matched.arg)) {
+      } else if (isAppChordAction(id)) {
         // Tab/pane chords (issue #1278) — tab.*/pane.* RPCs against the
-        // routed workspace; preventDefault always, even with no target.
+        // routed workspace. The chord is always consumed, even with no
+        // reachable target, so ⌘W/⌘⌥W can never fall through to the
+        // window-close accelerator. Dispatch is skipped while key
+        // repeat, IME composition, an editable target (the
+        // `.ghostty-input` terminal exemption included) or an open
+        // dialog/menu/palette owns the key — the same guard contract
+        // the canvas pane chords apply (workspace.tsx).
         event.preventDefault();
+        if (event.repeat || event.isComposing) return;
+        const target = event.target;
+        if (target instanceof HTMLElement) {
+          if (target.closest(".ghostty-input") === null && isEditableTarget(target)) return;
+          if (target.closest('[role="dialog"], [role="menu"], [data-command-palette]')) return;
+        }
+        runAppChord(id, matched.arg);
       }
     };
     window.addEventListener("keydown", onKeyDown);

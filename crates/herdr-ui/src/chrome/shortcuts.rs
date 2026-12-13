@@ -385,4 +385,32 @@ mod tests {
         assert_eq!(registry_key("k"), "k");
         assert_eq!(registry_key("/"), "/");
     }
+
+    #[test]
+    fn app_chord_resolves_registry_tab_pane_actions() {
+        // The `os: "macos"` triggers only resolve on macOS; ⌃⇥ is the
+        // all-OS `tab.next` binding.
+        let m = app_chord("tab", &mods(true, false, false, false))
+            .expect("ctrl+Tab -> tab.next");
+        assert_eq!(m.action_id, "tab.next");
+        if !is_mac() {
+            return;
+        }
+        let meta = mods(false, false, false, true);
+        let m = app_chord("d", &meta).expect("meta+d -> pane.split_right");
+        assert_eq!(m.action_id, "pane.split_right");
+        let m = app_chord("w", &meta).expect("meta+w -> pane.close");
+        assert_eq!(m.action_id, "pane.close");
+        // ⌘[/⌘] are UNSHIFTED — pane.cycle keyArgs, distinct from the
+        // shifted ⌘⇧[/] tab.previous/next bindings.
+        let m = app_chord("[", &meta).expect("meta+[ -> pane.cycle");
+        assert_eq!(m.action_id, "pane.cycle");
+        assert_eq!(m.arg.as_deref(), Some("previous"));
+        let m = app_chord("]", &meta).expect("meta+] -> pane.cycle");
+        assert_eq!(m.action_id, "pane.cycle");
+        assert_eq!(m.arg.as_deref(), Some("next"));
+        let m = app_chord("enter", &mods(false, false, true, true))
+            .expect("meta+shift+enter -> pane.zoom");
+        assert_eq!(m.action_id, "pane.zoom");
+    }
 }

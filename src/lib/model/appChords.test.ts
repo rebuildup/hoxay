@@ -108,11 +108,14 @@ describe("planAppChord — tab chords", () => {
 
 describe("planAppChord — pane chords", () => {
   test("split chords map to pane.split directions on the focused pane", () => {
+    // `target_pane_id` pins the split to the routed view's focused pane —
+    // the pointer/menu contract; an implicit target could hit a different
+    // pane when the server-side focus snapshot is stale (issue #1278).
     expect(planAppChord("pane.split_right", undefined, ctx(view()))).toEqual([
-      { method: "pane.split", params: { direction: "right", focus: true } },
+      { method: "pane.split", params: { direction: "right", target_pane_id: "p-2", focus: true } },
     ]);
     expect(planAppChord("pane.split_down", undefined, ctx(view()))).toEqual([
-      { method: "pane.split", params: { direction: "down", focus: true } },
+      { method: "pane.split", params: { direction: "down", target_pane_id: "p-2", focus: true } },
     ]);
   });
 
@@ -121,7 +124,7 @@ describe("planAppChord — pane chords", () => {
       { method: "pane.close", params: { pane_id: "p-2" } },
     ]);
     expect(planAppChord("pane.zoom", undefined, ctx(view()))).toEqual([
-      { method: "pane.zoom", params: {} },
+      { method: "pane.zoom", params: { pane_id: "p-2" } },
     ]);
   });
 
