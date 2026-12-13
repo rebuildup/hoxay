@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "Canonical effective keybinding registry (#1287/#1278/#1279/#1360). Single source for dispatch predicates, help-overlay rows and palette hints on every leg (Electron src/, herdr-ui GPUI, ui-cpui) — including the terminal surface's scroll/selection/send-text chords (`context: \"terminal\"`, resolved inside the surface core). `legs` records where dispatch actually exists today — an action must never be advertised on a leg that cannot reach it. Modifier semantics: absent key = unconstrained; `mod` = platform-resolved (meta on macOS, ctrl elsewhere); `ctrlOrMeta` = ctrl OR meta (the palette exception); `os` gates a trigger to macos|other. `keyArgs` maps a trigger key to the handler argument (e.g. arrow -> direction). `status` reserves unbound/disabled/conflicting for #1279 user bindings. Action order is dispatch precedence within a context — `terminal.adjust_selection` must stay last so the scroll chords shadow its page/home/end keys off-macOS (Ghostty `put` overwrite order).",
+  "comment": "Canonical effective keybinding registry (#1287/#1278/#1279/#1360). Single source for dispatch predicates, help-overlay rows and palette hints on every leg (Electron src/, herdr-ui GPUI, ui-cpui) — including the terminal surface's scroll/selection/send-text chords (`context: \"terminal\"`, resolved inside the surface core). `legs` records where dispatch actually exists today — an action must never be advertised on a leg that cannot reach it. Modifier semantics: absent key = unconstrained; `mod` = platform-resolved (meta on macOS, ctrl elsewhere); `ctrlOrMeta` = ctrl OR meta (the palette exception); `os` gates a trigger to macos|other. `keyArgs` on a trigger maps a pressed key to the handler argument (e.g. arrow -> direction) — it lives on the trigger so directional unbinds stay platform-scoped. `status` reserves unbound/disabled/conflicting for #1279 user bindings. Action order is dispatch precedence within a context — `terminal.adjust_selection` must stay last so the scroll chords shadow its page/home/end keys off-macOS (Ghostty `put` overwrite order).",
   "groups": [
     { "id": "general", "label": "General" },
     { "id": "navigation", "label": "Navigation" },
@@ -87,15 +87,17 @@
       "bindings": [
         {
           "status": "active",
-          "keyArgs": {
-            "ArrowLeft": "left",
-            "ArrowRight": "right",
-            "ArrowUp": "up",
-            "ArrowDown": "down"
-          },
           "triggers": [
-            { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false } },
-            { "os": "other", "mods": { "ctrl": true, "alt": true, "meta": false } }
+            {
+              "os": "macos",
+              "mods": { "meta": true, "ctrl": false, "alt": false },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            },
+            {
+              "os": "other",
+              "mods": { "ctrl": true, "alt": true, "meta": false },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            }
           ],
           "hint": { "mac": "⌘← ⌘→ ⌘↑ ⌘↓", "other": "Ctrl+Alt+← Ctrl+Alt+→ Ctrl+Alt+↑ Ctrl+Alt+↓" }
         }
@@ -270,18 +272,20 @@
       "bindings": [
         {
           "status": "active",
-          "keyArgs": {
-            "ArrowLeft": "left",
-            "ArrowRight": "right",
-            "ArrowUp": "up",
-            "ArrowDown": "down",
-            "PageUp": "page_up",
-            "PageDown": "page_down",
-            "Home": "home",
-            "End": "end"
-          },
           "triggers": [
-            { "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+            {
+              "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true },
+              "keyArgs": {
+                "ArrowLeft": "left",
+                "ArrowRight": "right",
+                "ArrowUp": "up",
+                "ArrowDown": "down",
+                "PageUp": "page_up",
+                "PageDown": "page_down",
+                "Home": "home",
+                "End": "end"
+              }
+            }
           ],
           "hint": { "mac": "⇧← ⇧→ ⇧↑ ⇧↓ ⇧PageUp ⇧PageDown ⇧Home ⇧End", "other": "Shift+← Shift+→ Shift+↑ Shift+↓" }
         }
