@@ -119,6 +119,23 @@
       ]
     },
     {
+      "id": "pane.last",
+      "label": "Focus last pane",
+      "group": "panes",
+      "keywords": "last previous pane jump backquote mru",
+      "context": "canvas",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "`", "mods": { "mod": true } }
+          ],
+          "hint": { "mac": "⌘`", "other": "Ctrl+`" }
+        }
+      ]
+    },
+    {
       "id": "pane.scrollback_mode",
       "label": "Scrollback copy mode",
       "group": "panes",

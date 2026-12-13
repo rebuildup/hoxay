@@ -89,6 +89,19 @@ describe("matchKeybind — macOS", () => {
     expect(matchKeybind(keyEvent("b", { meta: true, shift: true }), "pane")).toBeNull();
     expect(matchKeybind(keyEvent("b", { ctrl: true }), "pane")).toBeNull();
   });
+
+  test("pane last is mod+backquote with unconstrained alt", () => {
+    setPlatform("MacIntel");
+    expect(matchKeybind(keyEvent("`", { meta: true }), "canvas")?.action.id).toBe("pane.last");
+    // alt is unconstrained like the DOM `mod` spec; the shifted char
+    // is a different `event.key` and never matches.
+    expect(matchKeybind(keyEvent("`", { meta: true, alt: true }), "canvas")?.action.id).toBe("pane.last");
+    expect(matchKeybind(keyEvent("~", { meta: true, shift: true }), "canvas")).toBeNull();
+    expect(matchKeybind(keyEvent("`", { ctrl: true }), "canvas")).toBeNull();
+    expect(matchKeybind(keyEvent("`"), "canvas")).toBeNull();
+    // Wrong context never dispatches.
+    expect(matchKeybind(keyEvent("`", { meta: true }), "pane")).toBeNull();
+  });
 });
 
 describe("matchKeybind — non-macOS", () => {
@@ -104,6 +117,12 @@ describe("matchKeybind — non-macOS", () => {
     setPlatform("Linux x86_64");
     expect(matchKeybind(keyEvent("ArrowRight", { ctrl: true, alt: true }), "canvas")?.arg).toBe("right");
     expect(matchKeybind(keyEvent("ArrowRight", { meta: true }), "canvas")).toBeNull();
+  });
+
+  test("pane last resolves mod to ctrl off-macOS", () => {
+    setPlatform("Win32");
+    expect(matchKeybind(keyEvent("`", { ctrl: true }), "canvas")?.action.id).toBe("pane.last");
+    expect(matchKeybind(keyEvent("`", { meta: true }), "canvas")).toBeNull();
   });
 });
 

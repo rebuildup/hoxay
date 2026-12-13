@@ -345,6 +345,7 @@ mod tests {
             "app.right_panel",
             "pane.focus_direction",
             "pane.find",
+            "pane.last",
             "pane.scrollback_mode",
             "settings.search",
         ] {
@@ -551,6 +552,44 @@ mod tests {
             "herdr-ui",
         )
         .is_none());
+    }
+
+    #[test]
+    fn pane_last_follows_mod_rule_on_canvas() {
+        let m = match_keybind(
+            "`",
+            if is_mac() {
+                mods(true, false, false, false)
+            } else {
+                mods(false, true, false, false)
+            },
+            "canvas",
+            "electron",
+        );
+        assert_eq!(m.map(|m| m.action_id), Some("pane.last".to_string()));
+        // Shift/alt stay unconstrained like the DOM `mod` spec.
+        assert!(match_keybind(
+            "`",
+            if is_mac() {
+                mods(true, false, true, false)
+            } else {
+                mods(false, true, false, true)
+            },
+            "canvas",
+            "ui-cpui",
+        )
+        .is_some());
+        // The shifted char is a different key; bare and wrong-context
+        // presses never dispatch.
+        assert!(match_keybind(
+            "~",
+            mods(true, false, false, true),
+            "canvas",
+            "electron",
+        )
+        .is_none());
+        assert!(match_keybind("`", mods(true, false, false, false), "pane", "electron").is_none());
+        assert!(match_keybind("`", mods(true, false, false, false), "canvas", "herdr-ui").is_some());
     }
 
     #[test]
