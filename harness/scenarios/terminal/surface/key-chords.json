@@ -540,6 +540,35 @@
       }
     },
     {
+      "op": "surface_key_down",
+      "note": "issue #1275: non-mac shift+Insert -> paste_from_selection — emits the host selection_paste request, no pane bytes",
+      "input": {
+        "code": "Insert",
+        "key": "Insert",
+        "key_code": 45,
+        "repeat": false,
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": false,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "selection_paste"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
       "op": "surface_dispose",
       "input": {},
       "expect": {

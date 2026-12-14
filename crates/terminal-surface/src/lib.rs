@@ -84,6 +84,11 @@ pub enum SurfaceEffect {
     /// selection (issue #440); distinct from `SelectionChange`, which also
     /// fires for clears/invalidations
     SelectionCommit { text: String },
+    /// `paste_from_selection` chord (issue #1275): the host resolves its
+    /// app-global selection clipboard — the slot is host-owned, the core
+    /// only requests the paste. Emitted even when the slot is empty,
+    /// like Ghostty's UNAVAILABLE clipboard read.
+    SelectionPaste,
     /// `onScroll` — rows above the bottom
     Scroll { rows: i64 },
     /// host should move its authoritative viewport to `rows` rows above
@@ -250,6 +255,8 @@ enum SurfaceChord {
     SelectAll,
     /// `adjust_selection` — selection-gated
     AdjustSelection(SelectionAdjust),
+    /// `paste_from_selection` — host resolves the selection clipboard
+    PasteSelection,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -2530,6 +2537,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             "terminal.scroll_to_selection" => Some(SurfaceChord::ScrollToSelection),
             "terminal.select_all" => Some(SurfaceChord::SelectAll),
             "terminal.adjust_selection" => direction(arg?).map(SurfaceChord::AdjustSelection),
+            "terminal.paste_selection" => Some(SurfaceChord::PasteSelection),
             _ => None,
         }
     }
@@ -2579,7 +2587,11 @@ impl<P: SessionProvider> SurfaceCore<P> {
                         | SurfaceChord::ScrollViewportBottom
                         | SurfaceChord::ScrollToSelection
                 );
-                if !(scroll_op && self.read_only) {
+                // `PasteSelection` writes to the pane — gated like the
+                // wheel path; an empty selection slot stays consumed
+                // (Ghostty's UNAVAILABLE read never falls through)
+                let pane_op = scroll_op || matches!(chord, SurfaceChord::PasteSelection);
+                if !(pane_op && self.read_only) {
                     let mut consumed = true;
                     match chord {
                         SurfaceChord::ScrollPage { up } => {
@@ -2603,6 +2615,9 @@ impl<P: SessionProvider> SurfaceCore<P> {
                             let r = self.adjust_selection(dir);
                             consumed = r.value == Value::Bool(true);
                             effects.extend(r.effects);
+                        }
+                        SurfaceChord::PasteSelection => {
+                            effects.push(SurfaceEffect::SelectionPaste);
                         }
                     }
                     if consumed {
@@ -2760,6 +2775,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
             1 => MouseButton::Middle,
             _ => MouseButton::Right,
         };
+        // middle-click `primary-paste` — Ghostty's default
+        // `middle_click_action` pastes the selection clipboard on every
+        // middle press as a side effect; the click itself still follows
+        // normal button handling below (issue #1275)
+        if button == MouseButton::Middle && !self.read_only {
+            effects.push(SurfaceEffect::SelectionPaste);
+        }
         // shift+drag always selects; otherwise a program that asked for the
         // mouse gets it
         let mut mfx = Vec::new();

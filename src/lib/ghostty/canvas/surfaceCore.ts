@@ -107,6 +107,13 @@ export type SurfaceEffect =
    */
   | { type: "selection_commit"; text: string }
   /**
+   * `paste_from_selection` chord (issue #1275): the host resolves its
+   * app-global selection clipboard — the slot is host-owned, the core
+   * only requests the paste. Consumed even when the slot is empty,
+   * like Ghostty's UNAVAILABLE clipboard read.
+   */
+  | { type: "selection_paste" }
+  /**
    * renderer: play a transient selection-overlay response (issue #441).
    * `enter` fires when a select drag's painted range first becomes
    * non-empty (re-fires when a reverse drag re-grows it); `commit` once
@@ -321,7 +328,9 @@ type SurfaceChord =
   /** `select_all` */
   | { type: "select_all" }
   /** `adjust_selection` — selection-gated */
-  | { type: "adjust_selection"; direction: SelectionAdjustDirection };
+  | { type: "adjust_selection"; direction: SelectionAdjustDirection }
+  /** `paste_from_selection` — host resolves the selection clipboard */
+  | { type: "paste_selection" };
 
 /** pixel rect of the surface root, for client→cell conversion */
 export interface SurfaceRect {
@@ -1807,6 +1816,7 @@ export class SurfaceCore {
         const d = direction(match.arg);
         return d === null ? null : { type: "adjust_selection", direction: d };
       }
+      case "terminal.paste_selection": return { type: "paste_selection" };
       default: return null;
     }
   }
@@ -1848,7 +1858,11 @@ export class SurfaceCore {
           chord.type === "scroll_viewport_top" ||
           chord.type === "scroll_viewport_bottom" ||
           chord.type === "scroll_to_selection";
-        if (!(scrollOp && this.readOnly)) {
+        // `paste_selection` writes to the pane — gated like the wheel
+        // path; an empty selection slot stays consumed (Ghostty's
+        // UNAVAILABLE read never falls through to the encoder)
+        const paneOp = scrollOp || chord.type === "paste_selection";
+        if (!(paneOp && this.readOnly)) {
           let consumed = true;
           switch (chord.type) {
             case "scroll_page":
@@ -1875,6 +1889,9 @@ export class SurfaceCore {
               effects.push(...r.effects);
               break;
             }
+            case "paste_selection":
+              effects.push({ type: "selection_paste" });
+              break;
           }
           if (consumed) {
             effects.push({ type: "prevent_default" });
@@ -1991,6 +2008,13 @@ export class SurfaceCore {
     if (!cell) return ok(effects, undefined);
     const button =
       input.button === 0 ? "left" : input.button === 1 ? "middle" : "right";
+    // middle-click `primary-paste` — Ghostty's default
+    // `middle_click_action` pastes the selection clipboard on every
+    // middle press as a side effect; the click itself still follows
+    // normal button handling below (issue #1275)
+    if (button === "middle" && !this.readOnly) {
+      effects.push({ type: "selection_paste" });
+    }
     const toMouse = pointerDragKind(
       input.shiftKey,
       this.mouseReporting(effects),

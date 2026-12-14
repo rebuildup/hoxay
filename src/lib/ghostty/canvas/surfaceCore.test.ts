@@ -588,3 +588,93 @@ describe("surface core: Ghostty Darwin send-text defaults (issue #1272)", () => 
     session.dispose();
   });
 });
+
+describe("surface core: paste_from_selection (issue #1275)", () => {
+  function selectionPastes(effects: SurfaceEffect[]): number {
+    return effects.filter((e) => e.type === "selection_paste").length;
+  }
+
+  it("macOS super+shift+v emits selection_paste and prevents default", async () => {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+    });
+    const r = core.keyDown(key("KeyV", "v", { metaKey: true, shiftKey: true }));
+    expect(selectionPastes(r.effects)).toBe(1);
+    expect(prevented(r.effects)).toBe(true);
+    // the chord never reaches the encoder — no input bytes
+    expect(inputs(r.effects)).toEqual([]);
+    session.dispose();
+  });
+
+  it("non-mac shift+Insert emits selection_paste", async () => {
+    const { core, session } = await makeCore();
+    const r = core.keyDown(key("Insert", "Insert", { shiftKey: true }));
+    expect(selectionPastes(r.effects)).toBe(1);
+    expect(prevented(r.effects)).toBe(true);
+    session.dispose();
+  });
+
+  it("read_only suppresses the pane write", async () => {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+      readOnly: true,
+    });
+    const r = core.keyDown(key("KeyV", "v", { metaKey: true, shiftKey: true }));
+    // gated pane op falls through like an unencodable chord — the
+    // meta early-return swallows it without prevent_default
+    expect(selectionPastes(r.effects)).toBe(0);
+    session.dispose();
+  });
+
+  it("middle-click requests a selection paste; read_only suppresses it", async () => {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+    });
+    core.write("l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    core.measure({ hostWidth: 200, hostHeight: 120, advance: 10, probeLineHeight: 20, dpr: 1 });
+    const down = core.pointerDown({ ...pointer(10, 10), button: 1 }, RECT);
+    expect(selectionPastes(down.effects)).toBe(1);
+    core.pointerUp({ ...pointer(10, 10), button: 1, at: 0 }, RECT);
+    session.dispose();
+
+    const gatedSession = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const ro = new SurfaceCore(gatedSession, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+      readOnly: true,
+    });
+    const gated = ro.pointerDown({ ...pointer(10, 10), button: 1 }, RECT);
+    expect(selectionPastes(gated.effects)).toBe(0);
+    gatedSession.dispose();
+  });
+});
