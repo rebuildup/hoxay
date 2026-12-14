@@ -131,6 +131,10 @@ pub struct ShellView {
     /// canvas split handle's press, streamed by `pane_grid` while the
     /// primary button stays down.
     split_drag: Option<SplitDrag>,
+    /// In-flight pane-scrollbar thumb drag (issue #1398) — set by a
+    /// scrollbar strip's thumb press, streamed by `pane_grid` while
+    /// the primary button stays down.
+    scroll_drag: Option<ScrollDrag>,
     /// `SidebarControl` trigger asked to toggle — set by the floating
     /// button's click (which can't reach `&mut self`), drained by `ui`
     /// into `toggle_sidebar`.
@@ -241,6 +245,23 @@ struct SplitDrag {
     pos: f32,
     grab_offset: Option<f32>,
     last_sent: Option<Instant>,
+}
+
+/// In-flight pane-scrollbar drag (issue #1398) — the CPUI counterpart
+/// of herdr's `ClientChromeDrag::PaneScrollbar` (`client/shell/
+/// mouse.rs`). Only thumb presses arm this (track presses jump
+/// immediately and never drag, matching the `PaneScrollbar` arm
+/// condition). `track_top`/`track_h` are the strip's window-space
+/// rect captured at press; `grab` is the press offset inside the
+/// thumb as a track fraction; `last_sent`/`last_offset` throttle and
+/// dedupe `pane.scroll` writes at herdr's 33ms cadence.
+struct ScrollDrag {
+    pane_key: String,
+    track_top: f32,
+    track_h: f32,
+    grab: f32,
+    last_sent: Option<Instant>,
+    last_offset: Option<i64>,
 }
 
 impl PanelState {
@@ -611,6 +632,7 @@ impl ShellView {
             sidebar_drag: None,
             sidebar_rail_hover: false,
             split_drag: None,
+            scroll_drag: None,
             sidebar_toggle_pending: Rc::new(RefCell::new(false)),
             machine: "local".into(),
             panel,
@@ -862,6 +884,7 @@ impl ShellView {
             sidebar_drag,
             sidebar_rail_hover,
             split_drag,
+            scroll_drag,
             panel,
             context_cards,
             capture,
@@ -945,6 +968,7 @@ impl ShellView {
                     frame_area_h,
                     sidebar_block,
                     split_drag,
+                    scroll_drag,
                     router,
                     &self.worktrees,
                     context_cards,
@@ -968,6 +992,7 @@ impl ShellView {
                     frame_area_h,
                     sidebar_block,
                     split_drag,
+                    scroll_drag,
                     router,
                     &self.worktrees,
                     context_cards,
@@ -1401,6 +1426,8 @@ fn content_region(
     canvas_origin_x: f32,
     // In-flight pane split-boundary drag shared with `pane_grid`.
     split_drag: &mut Option<SplitDrag>,
+    // In-flight pane-scrollbar drag shared with `pane_grid`.
+    scroll_drag: &mut Option<ScrollDrag>,
     router: &mut Router,
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
@@ -1437,6 +1464,7 @@ fn content_region(
                     frame_area_h,
                     canvas_origin_x,
                     split_drag,
+                    scroll_drag,
                     router,
                     &panel.cx,
                     rendered.as_deref_mut(),
@@ -3449,6 +3477,7 @@ fn pane_grid(
     frame_area_h: f32,
     canvas_origin_x: f32,
     split_drag: &mut Option<SplitDrag>,
+    scroll_drag: &mut Option<ScrollDrag>,
     router: &mut Router,
     cx: &MountCx,
     mut rendered: Option<&mut CaptureShell>,
@@ -3658,6 +3687,37 @@ fn pane_grid(
     let mut pane_entries: Vec<(String, cpui::Rect)> = Vec::new();
     let can_drag = canvas.can_drag_panes;
     let canvas_bg = crate::tokens::tokens(ui.theme().is_dark()).sidebar;
+
+    // Pane-scrollbar thumb drag (issue #1398): while the primary
+    // button stays down, stream throttled absolute `pane.scroll`
+    // offsets at herdr's 33ms cadence — `push_pane_scroll_offset` /
+    // `scrollbar_offset_from_drag_row` analogue. The strip's window
+    // rect was captured at press; a vanished mount or released
+    // button cancels the gesture.
+    if let Some(d) = scroll_drag.as_mut() {
+        let alive = ui.input().down && host.scrollbar_metrics(&d.pane_key).is_some();
+        if !alive {
+            *scroll_drag = None;
+        } else if let Some((_, py)) = ui.input().pointer {
+            let pos_frac = ((py - d.track_top) / d.track_h.max(1.0)) as f64;
+            if let Some(metrics) = host.scrollbar_metrics(&d.pane_key) {
+                if let Some(target) = metrics.offset_at(pos_frac, Some(f64::from(d.grab))) {
+                    let target = target.round() as i64;
+                    let now = Instant::now();
+                    let due = d
+                        .last_sent
+                        .map(|t| now.duration_since(t) >= Duration::from_millis(33))
+                        .unwrap_or(true);
+                    if due && d.last_offset != Some(target) {
+                        host.scrollbar_scroll_to(&d.pane_key, target);
+                        d.last_sent = Some(now);
+                        d.last_offset = Some(target);
+                    }
+                }
+            }
+        }
+    }
+
     ui.stack()
         .w_fill()
         .h_fill()
@@ -3760,6 +3820,85 @@ fn pane_grid(
                             grab_offset: None,
                             last_sent: None,
                         });
+                    }
+                }
+            }
+            // Pane scrollbars (issue #1398): a ~6px track on each
+            // scrollable pane's right edge — herdr
+            // `render_pane_scrollbar` analogue, always visible like
+            // the TUI. Thumb position/length come from the shared
+            // `ScrollbarMetrics`; a press inside the thumb arms
+            // `ScrollDrag`, a track press jumps immediately
+            // (`scrollbar_offset_from_row`) — both resolve to
+            // absolute `offset_from_bottom` `pane.scroll` targets.
+            const SCROLLBAR_W: f32 = 6.0;
+            for pane_view in &canvas.panes {
+                let Some(frame) = pane_view.frame else {
+                    continue;
+                };
+                let pane_id = pane_view.pane.pane_id.clone().unwrap_or_default();
+                if pane_id.is_empty() {
+                    continue;
+                }
+                let w = (frame.width * frame_area_w as f64) as f32;
+                let h = (frame.height * frame_area_h as f64) as f32;
+                if w <= 0.0 || h <= 0.0 {
+                    continue;
+                }
+                let pane_key = TerminalHost::pane_key(machine, &pane_id);
+                let Some(metrics) = host.scrollbar_metrics(&pane_key) else {
+                    continue;
+                };
+                if !metrics.visible() {
+                    continue;
+                }
+                let Some((thumb_top, thumb_len)) = metrics.thumb() else {
+                    continue;
+                };
+                let sx = content_ox + (frame.x * frame_area_w as f64) as f32 + w - SCROLLBAR_W;
+                let sy = content_oy + (frame.y * frame_area_h as f64) as f32;
+                let thumb_top_px = (thumb_top * h as f64) as f32;
+                let thumb_h_px = ((thumb_len * h as f64) as f32).max(8.0);
+                let thumb_color = ui.theme().muted_foreground.alpha(0.55);
+                let ((), response) = ui
+                    .overlay(cpui::Place::Exact(sx, sy))
+                    .children_with_response(|ui| {
+                        ui.stack().w(SCROLLBAR_W).h(h).children(|ui| {
+                            ui.canvas(SCROLLBAR_W, h)
+                                .aria_role(Role::ScrollBar)
+                                .aria_label(format!("Scroll pane {pane_id}"))
+                                .paint(move |p| {
+                                    p.rounded(
+                                        cpui::Rect::new(
+                                            0.0,
+                                            thumb_top_px,
+                                            SCROLLBAR_W,
+                                            thumb_h_px,
+                                        ),
+                                        3.0,
+                                        thumb_color,
+                                    );
+                                });
+                        });
+                    });
+                if response.hovered() {
+                    ui.set_cursor(CursorIcon::ResizeVertical);
+                }
+                if response.pressed() {
+                    if let Some((_, py)) = ui.input().pointer {
+                        let pos_frac = ((py - sy) / h.max(1.0)) as f64;
+                        if let Some(grab) = metrics.grab_offset(pos_frac) {
+                            *scroll_drag = Some(ScrollDrag {
+                                pane_key: pane_key.clone(),
+                                track_top: sy,
+                                track_h: h,
+                                grab: grab as f32,
+                                last_sent: None,
+                                last_offset: None,
+                            });
+                        } else if let Some(target) = metrics.offset_at(pos_frac, None) {
+                            host.scrollbar_scroll_to(&pane_key, target.round() as i64);
+                        }
                     }
                 }
             }

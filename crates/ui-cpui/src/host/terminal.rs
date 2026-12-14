@@ -1023,6 +1023,25 @@ impl TerminalHost {
         self.mounts.get(pane_key).and_then(|m| m.attach.dead.clone())
     }
 
+    /// Scrollbar metrics for the pane scrollbar overlay (issue #1398)
+    /// — `None` while the pane has no live mount.
+    pub fn scrollbar_metrics(
+        &self,
+        pane_key: &str,
+    ) -> Option<state_projections::scrollbar::ScrollbarMetrics> {
+        self.mounts
+            .get(pane_key)
+            .map(|m| m.attach.scrollbar_metrics())
+    }
+
+    /// Absolute `pane.scroll` send for the scrollbar press/drag paths
+    /// (issue #1398) — same RPC frame as observe-mode wheel targets.
+    pub fn scrollbar_scroll_to(&self, pane_key: &str, offset_from_bottom: i64) {
+        if let Some(m) = self.mounts.get(pane_key) {
+            m.attach.channel().scroll_to(offset_from_bottom);
+        }
+    }
+
     /// The custom-element tag for a pane mount, assigning one on first
     /// use. Called while rendering the pane interior.
     pub fn tag_for(&mut self, pane_key: &str) -> u32 {
