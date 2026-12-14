@@ -480,6 +480,66 @@
       }
     },
     {
+      "op": "surface_key_down",
+      "input": {
+        "code": "ArrowLeft",
+        "key": "ArrowLeft",
+        "key_code": 37,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": true,
+        "meta": false,
+        "is_composing": false
+      },
+      "note": "issue #1272: alt+arrow_left is macOS-only — off-mac the encoder still emits xterm modified arrow \\x1b[1;3D",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "prevent_default"
+            },
+            {
+              "type": "input",
+              "hex": "1b5b313b3344"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "ArrowRight",
+        "key": "ArrowRight",
+        "key_code": 39,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": true,
+        "meta": false,
+        "is_composing": false
+      },
+      "note": "issue #1272: alt+arrow_right off-mac encodes to \\x1b[1;3C",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "prevent_default"
+            },
+            {
+              "type": "input",
+              "hex": "1b5b313b3343"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
       "op": "surface_dispose",
       "input": {},
       "expect": {
