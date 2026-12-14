@@ -6607,6 +6607,11 @@ mod tests {
             if width > 360.0 {
                 assert_eq!(bounds.x0, 256.0, "FO9PY places the card at the sidebar edge");
             }
+            assert!(
+                bounds.x0 >= anchor.x1 || bounds.x1 <= anchor.x0
+                    || bounds.y0 >= anchor.y1 || bounds.y1 <= anchor.y0,
+                "the hover card must leave its trigger row visible: card={bounds:?}, row={anchor:?}"
+            );
             if frame == 5 {
                 let snapshot = target.snapshot();
                 let pixel = |logical: f64| (logical * f64::from(scale)) as u32;

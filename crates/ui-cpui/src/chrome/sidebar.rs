@@ -1994,15 +1994,21 @@ fn agent_hover_card(
     props: &Value,
     cx: &mut MountCx,
 ) {
-    let max_width = (ui.window_size().0 - 2.0 * cpui::FLOAT_GAP).max(0.0);
-    ui.tooltip_at(
+    let window_width = ui.window_size().0;
+    let width = 238.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let place = if sidebar_width + width + cpui::FLOAT_GAP <= window_width {
         cpui::Place::Anchored {
             anchor,
             side: cpui::Side::Right,
             align: cpui::Align::Start,
             gap: (sidebar_width - anchor.right()).max(0.0),
-        },
-        floating_glass_style(cx.tokens).w(238.0).max_w(max_width).p(12.0),
+        }
+    } else {
+        cpui::Place::Below(anchor)
+    };
+    ui.tooltip_at(
+        place,
+        floating_glass_style(cx.tokens).w(width).p(12.0),
         |ui| {
             shell_rows::render_agent_hover_card(ui, props, &[], cx);
         },
