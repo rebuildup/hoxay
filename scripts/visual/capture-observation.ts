@@ -205,6 +205,33 @@ function readFixtureSnapshot(socket: string, session: string, herdr: string): st
   return response;
 }
 
+const PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
+
+export function capturePixelSize(png: Buffer): { width: number; height: number } | null {
+  if (png.length < 33 || !png.subarray(0, 8).equals(PNG_SIGNATURE) ||
+      png.readUInt32BE(8) !== 13 || png.toString("ascii", 12, 16) !== "IHDR") return null;
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  if (!width || width > 0x7fffffff || !height || height > 0x7fffffff) return null;
+
+  let hasImageData = false;
+  for (let offset = 8; offset + 12 <= png.length;) {
+    const length = png.readUInt32BE(offset);
+    const chunkType = png.toString("latin1", offset + 4, offset + 8);
+    const crcOffset = offset + 8 + length;
+    if (length > 0x7fffffff || crcOffset + 4 > png.length ||
+        Bun.hash.crc32(png.subarray(offset + 4, crcOffset)) !== png.readUInt32BE(crcOffset)) return null;
+
+    if (chunkType === "IHDR" && offset !== 8) return null;
+    if (chunkType === "IDAT" && length > 0) hasImageData = true;
+    offset = crcOffset + 4;
+    if (chunkType === "IEND") {
+      return hasImageData && length === 0 && offset === png.length ? { width, height } : null;
+    }
+  }
+  return null;
+}
+
 export function observeCapture(
   identity: { commit: string; host: string },
   { before, after }: { before: WindowSample; after: WindowSample },
@@ -212,14 +239,12 @@ export function observeCapture(
   fixtureSamples?: FixtureSamples,
   frameSamples?: FrameSamples,
 ): CaptureObservation {
-  const signature = Buffer.from("89504e470d0a1a0a", "hex");
-  if (png.length < 24 || !png.subarray(0, 8).equals(signature) || png.toString("ascii", 12, 16) !== "IHDR") {
-    throw new Error("expected a PNG capture with an IHDR header");
-  }
+  const pixels = capturePixelSize(png);
+  if (!pixels) throw new Error("expected a complete PNG capture with valid chunk checksums");
   if (identity.host !== "cpui") throw new Error("capture binary must identify as CPUI");
   const { width, height } = after;
-  const scaleX = png.readUInt32BE(16) / width;
-  const scaleY = png.readUInt32BE(20) / height;
+  const scaleX = pixels.width / width;
+  const scaleY = pixels.height / height;
   const stable = before.width === width && before.height === height;
   const dpr = stable && Number.isFinite(scaleX) && scaleX > 0 && scaleX === scaleY ? scaleX : null;
   const fixtureBefore = fixtureSamples && fixtureSnapshotSha256(fixtureSamples.before);
