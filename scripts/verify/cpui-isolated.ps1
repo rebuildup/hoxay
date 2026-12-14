@@ -26,10 +26,10 @@
 # evidence. App-level copy/paste therefore stays an
 # environment-dependent gap (needs a dedicated window station).
 #
-# Startup timing: the operable SLA (spawn->operable, ~5s per W5
-# measurements) is enforced fail-fast — if view_firstFrame has not been
-# logged within -OperableDeadlineSeconds the startup wait stops and the
-# check fails and verified teardown starts before any window probes.
+# Startup timing: the first-frame diagnostic has a bounded wait. If
+# view_firstFrame is missing after -OperableDeadlineSeconds, teardown
+# starts before window probes. A private desktop and this marker do
+# not establish readiness from the normal Windows launch path (W5).
 #
 # Input-route environment survey (this host, medium IL, no elevation):
 #   * private desktop on winsta0 ......... input dropped (this route)
@@ -76,6 +76,10 @@ $results = [ordered]@{
   checks = @(); notes = @(); gaps = @()
   desktop = ""; herdr_session = ""; exe = ""; started_utc = (Get-Date).ToUniversalTime().ToString("o")
   non_interference = [ordered]@{}
+  w5_startup = [ordered]@{
+    status = "NOT_RUN"
+    reason = "Isolated diagnostic; W5 needs the normal managed launch path and an observed operable window."
+  }
 }
 function Check {
   param([string]$Name, $Ok, [string]$Detail)
@@ -248,7 +252,7 @@ if (-not $assigned) { throw "AssignToJob failed for pid=$($lr.Pid) — job admis
 # monotonic clock started before spawning, including process creation.
 :window_checks do {
 $marks = @()
-$operableMs = $null
+$firstFrameMs = $null
 $budgetMs = $OperableDeadlineSeconds * 1000L
 while ($launchClock.ElapsedMilliseconds -le $budgetMs) {
   if (Test-Path $errLog) {
@@ -256,7 +260,7 @@ while ($launchClock.ElapsedMilliseconds -le $budgetMs) {
     if ($rawErr) {
       $marks = [regex]::Matches($rawErr, '"stage":"startup\.([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
     }
-    if ($marks -contains "view_firstFrame") { $operableMs = $launchClock.ElapsedMilliseconds; break }
+    if ($marks -contains "view_firstFrame") { $firstFrameMs = $launchClock.ElapsedMilliseconds; break }
   }
   if ([Iso]::HasExited($lr.Process) -or [Iso]::DeadlineFired) { break }
   $remainingMs = $budgetMs - $launchClock.ElapsedMilliseconds
@@ -265,9 +269,9 @@ while ($launchClock.ElapsedMilliseconds -le $budgetMs) {
 }
 $startupOk = (($marks -contains "app_init") -and ($marks -contains "window_open") -and ($marks -contains "view_firstFrame"))
 Check "startup_marks" $startupOk "marks=[$($marks -join ',')] deadlineFired=$([Iso]::DeadlineFired)"
-$operable = ($null -ne $operableMs -and $operableMs -le $budgetMs)
-Check "startup_operable" $operable "firstFrame_ms=$operableMs elapsed_ms=$($launchClock.ElapsedMilliseconds) sla_ms=$budgetMs"
-if (-not $startupOk -or -not $operable -or [Iso]::HasExited($lr.Process) -or [Iso]::DeadlineFired) {
+$firstFrameWithinBudget = ($null -ne $firstFrameMs -and $firstFrameMs -le $budgetMs)
+Check "startup_first_frame" $firstFrameWithinBudget "firstFrame_ms=$firstFrameMs elapsed_ms=$($launchClock.ElapsedMilliseconds) sla_ms=$budgetMs"
+if (-not $startupOk -or -not $firstFrameWithinBudget -or [Iso]::HasExited($lr.Process) -or [Iso]::DeadlineFired) {
   Check "startup_probe_admitted" $false "startup failed before window probes"
   break window_checks
 }

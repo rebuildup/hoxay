@@ -2,8 +2,8 @@
 #
 # Launches the real CPUI product exe on a private Win32 desktop with a
 # fixture herdr session and a CONTROLLED %LOCALAPPDATA% (endpoints.json
-# crafted per -EndpointsMode), then measures spawn->operable from the
-# app's own startup marks + forensics diag.jsonl. Same non-interference
+# crafted per -EndpointsMode), then reads first-frame and bridge-ready
+# timing from the app's startup marks and forensics diag.jsonl. Same non-interference
 # contract as cpui-uia.ps1 / cpui-perf.ps1: no input injection, no
 # foreground change, no clipboard writes, throwaway profile only — the
 # user's real endpoints.json is never read or modified.
@@ -39,9 +39,9 @@
 # desktops, jobs and profiles are all owned inside one try/finally;
 # AssignToJob and per-run TerminateJob/CloseDesktopHandle results are
 # verified; cleanup residue fails the run with a nonzero exit. Each run
-# record carries a `verdict` field so consumers never have to re-derive
-# the operability SLA themselves: 'ok' (firstFrame <= 5s),
-# 'sla_violation' (firstFrame > 5s), 'incomplete' (mark missing).
+# record carries a first-frame diagnostic verdict: 'ok' (firstFrame <= 5s),
+# 'sla_violation' (firstFrame > 5s), 'incomplete' (mark missing). This
+# route does not measure W5 readiness from the normal managed launch.
 param(
   [Parameter(Mandatory=$true)][string]$ExePath,
   [Parameter(Mandatory=$true)][string]$Label,
@@ -312,11 +312,12 @@ public static class SlowSshListener {
       stalls       = $stalls
       exited_early = $exitedEarly
       burn_cores   = $BurnCores
-      verdict      = $verdict
+      first_frame_verdict = $verdict
       firstFrameSlaMs = 5000
+      w5_startup   = [ordered]@{ status = "NOT_RUN"; reason = "Private desktop diagnostic without normal-launch readiness evidence." }
     }
     $results += $rec
-    Note ("run $run : firstFrame={0}ms bridge_ready={1}ms stalls={2} verdict={3}" -f $rec.first_frame, $rec.bridge_ready, ($stalls.Count), $verdict)
+    Note ("run $run : firstFrame={0}ms bridge_ready={1}ms stalls={2} first_frame_verdict={3}" -f $rec.first_frame, $rec.bridge_ready, ($stalls.Count), $verdict)
     Start-Sleep -Milliseconds 500
   }
 } finally {
