@@ -174,6 +174,7 @@ fn native_selector(action: NativeMenuAction) -> &'static CStr {
         NativeMenuAction::Hide => c"hide:",
         NativeMenuAction::HideOthers => c"hideOtherApplications:",
         NativeMenuAction::ShowAll => c"unhideAllApplications:",
+        NativeMenuAction::CloseWindow => c"performClose:",
         NativeMenuAction::ArrangeInFront => c"arrangeInFront:",
     }
 }

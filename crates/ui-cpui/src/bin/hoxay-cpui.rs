@@ -96,6 +96,15 @@ fn app_menus() -> Vec<cpui::MenuSpec> {
             ],
         ),
         MenuSpec::new(
+            "File",
+            vec![MenuEntry::Native {
+                title: "Close Window".into(),
+                // Command-W is owned by the pane.close binding.
+                key: None,
+                action: NativeMenuAction::CloseWindow,
+            }],
+        ),
+        MenuSpec::new(
             "Edit",
             vec![
                 command("Undo", sc('z', cmd), chord('z', cmd)),
@@ -128,7 +137,7 @@ fn app_menus() -> Vec<cpui::MenuSpec> {
         MenuSpec::new(
             "View",
             vec![command(
-                "Enter Full Screen",
+                "Toggle Full Screen",
                 sc('f', Mods { ctrl: true, ..cmd }),
                 MenuCommand::Fullscreen,
             )],
@@ -272,7 +281,7 @@ fn main() -> Result<(), cpui::Error> {
     // Issue #1014 (2026-12-12 real-use report): the macOS menubar must
     // carry the standard App/Edit/View/Window menus. winit's built-in
     // menu only has the app menu, so the Window menu was empty and
-    // Enter Full Screen / Minimize / Zoom had no command path.
+    // Toggle Full Screen / Minimize / Zoom had no command path.
     // `autoHideMenuBar` on the Electron leg means the standard macOS
     // menu set *is* the contract — no app-specific items.
     let options = options.menus(app_menus());
@@ -290,4 +299,47 @@ fn main() -> Result<(), cpui::Error> {
         instance_lock::release(&dir, &session);
     }
     result
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+    use cpui::{MenuCommand, MenuEntry, NativeMenuAction};
+
+    #[test]
+    fn file_menu_closes_the_window_without_claiming_the_pane_shortcut() {
+        let menus = app_menus();
+        let file = menus
+            .iter()
+            .find(|menu| menu.title == "File")
+            .expect("Pen File menu");
+        assert!(matches!(
+            file.items.as_slice(),
+            [MenuEntry::Native { title, key: None, action: NativeMenuAction::CloseWindow }]
+                if title == "Close Window"
+        ));
+        assert!(keybinds::matches_action(
+            "pane.close",
+            "w",
+            keybinds::KeyMods {
+                meta: true,
+                ..Default::default()
+            },
+            "global",
+            "ui-cpui",
+        ));
+    }
+
+    #[test]
+    fn view_menu_labels_fullscreen_for_both_directions() {
+        let menus = app_menus();
+        let view = menus.iter().find(|menu| menu.title == "View").unwrap();
+        assert!(view.items.iter().any(|entry| matches!(
+            entry,
+            MenuEntry::Command { title, key: Some(key), command: MenuCommand::Fullscreen }
+                if title == "Toggle Full Screen"
+                    && key.key == cpui::KeyCode::Char('f')
+                    && key.mods == (cpui::Mods { cmd: true, ctrl: true, ..Default::default() })
+        )));
+    }
 }

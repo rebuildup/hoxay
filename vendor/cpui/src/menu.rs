@@ -44,6 +44,8 @@ pub enum NativeMenuAction {
     HideOthers,
     /// `unhideAllApplications:`.
     ShowAll,
+    /// `performClose:` — ask the active window to close as its close button would.
+    CloseWindow,
     /// `arrangeInFront:` — raise the app's windows (Window menu).
     ArrangeInFront,
 }
