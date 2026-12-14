@@ -522,3 +522,9 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、タブストリップ上の `w1:t1` タブへ CGEvent 右クリックを注入し、`tab-menu` オーバーレイ（5項目）を開いた。`scripts/capture22/cpui.sh` の提示済み PNG で、観測レコードは present・テーマ dark・シェル live/local・サイドバー開・右パネル閉・3ペイン・`tab-menu` オーバーレイを両ショットで記録した。フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`（`CyyNH` と同一の再シード状態）。
 
 `verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `d8olD`、領域は Sidebar `fWymu`・Workspace Header `eiyn6`・Canvas `gbhrc`・Context Menu `x9lDb`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測、シェル状態と `d8olD` の Pen 要求（`tab-menu` を最前面オーバーレイ）の全検査を通過し、残件は canvas と context-menu の独立視覚レビューのみ。独立レビューは他フレームと同じく agent review クォータ回復待ち。
+
+### `nhwoS` の実ウィンドウ Pen 判定入力
+
+統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、サイドバー内の別ワークスペース行 `w4` へ CGEvent 右クリックを注入し、`workspace-menu` オーバーレイ（focus/rename/new-workspace/copy-id/close の5項目）を開いた。`scripts/capture22/cpui.sh` の提示済み PNG で、観測レコードは present・テーマ dark・シェル live/local・サイドバー開・右パネル閉・3ペイン（`w1:p1`/`w1:p2`/`w1:p7`）・`workspace-menu` オーバーレイを両ショットで記録した。フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`（`CyyNH`/`d8olD` と同一の再シード状態）。探索的に y=0.78 の行を試した初回はエージェント行へ当たり `agent-menu`（対象 `w2:p1`）が開いたため、座標を調整して y=0.28 のワークスペース行へ当て直した。
+
+`verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `nhwoS`、領域は Sidebar `rbfDJ`・Workspace Header `SuCjt`・Canvas `Ab67V`・Context Menu `t2XJN`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `nhwoS` の Pen 要求（`workspace-menu` を最前面オーバーレイ）の全検査を通過し、残件は canvas と context-menu の独立視覚レビューのみ。サイドバー右端 x=264-265・ヘッダ下端 y=60 は参照と一致した。独立レビューは他フレームと同じく agent review クォータ回復待ち。
