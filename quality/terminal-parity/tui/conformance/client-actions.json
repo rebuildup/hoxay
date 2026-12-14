@@ -469,7 +469,8 @@
       "chord": "none",
       "evidence": [
         "no modal resize mode; pane.resize dedicated chords (⌃⌘⇧+Arrow macOS / Ctrl+Alt+Shift+Arrow) step the split ratio directly — PR #1397 merged release-0-9-0 @18bd07f9",
-        "equalize_splits delivered via PR #1400 @3726b6de (pane.equalize ⌃⌘= / Ctrl+Alt+= -> layout.export + layout.set_split_ratio composition); drag-boundary remains under #1264"
+        "equalize_splits delivered via PR #1400 @3726b6de (pane.equalize ⌃⌘= / Ctrl+Alt+= -> layout.export + layout.set_split_ratio composition)",
+        "split-boundary drag delivered via PR #1402 @20d7df09 (scope approvals PR #1401): pointer drag on decoded split boundaries streams throttled layout.set_split_ratio on all three legs — #1264 contract complete pending native acceptance"
       ],
       "native_verdict": "NOT_RUN"
     },

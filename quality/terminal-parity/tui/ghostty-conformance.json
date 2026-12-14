@@ -541,7 +541,7 @@
       "cpui_status": "IMPLEMENTED",
       "evidence": [
         "PR #1397 merged release-0-9-0 @18bd07f9 — pane.resize reachable via dedicated chords (macOS ⌃⌘⇧+Arrow / Ctrl+Alt+Shift+Arrow) + 4 palette rows on all legs; each press = one herdr pane.resize step",
-        "split-boundary drag + layout.set_split_ratio remain unimplemented (#1264 stays open); native acceptance NOT_RUN"
+        "PRs #1400 @3726b6de (equalize_splits) + #1402 @20d7df09 (split-boundary drag -> layout.set_split_ratio, scope approvals #1401) complete the #1264 resize contract on all three legs; native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
