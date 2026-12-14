@@ -49,7 +49,7 @@ release `6cc835f7` のゲートで、両 OS の配布候補 `c4e03845`、端末�
 | `u67fpV` 明テーマ・複数機器・ズーム | `chrome/{shell,sidebar}.rs`、#1015/#1016 | #1214 のズームによる可視ペイン照合と旧比較。macOS light の実ウィンドウ撮影・判定入力は下記節どおり `blocked-review` まで到達。機器状態、ズーム解除の両 OS 走査が残る。 |
 | `TPVUE` 設定 overlay | `chrome/settings.rs`、`components/overlays/settings_modal.rs`、#1015/#1006 | #1214 の入り口の表示。設定カテゴリ・選択・保存・起動後復元は設定 surface 解禁後に検証。 |
 | `nuoTs` コマンドパレット | `chrome/shell.rs`、`components/overlays/command.rs`、#1015/#937 | overlay 観測あり。既定・検索・空、矢印、Enter、フォーカス復帰を表示中に確認。 |
-| `kFTd7` 機器オフライン | `chrome/{shell,sidebar}.rs`、`host/bridge.rs`、#1015/#938 | 状態分岐は製品経路にある。切断→復帰と入力ドラフトの非自動送信を状態つきで撮影。 |
+| `kFTd7` 機器オフライン | `chrome/{shell,sidebar}.rs`、`host/bridge.rs`、#1015/#938 | 状態分岐は製品経路にある。ssh トランスポートによる実リモート接続は確立（下記節）。`machine_disconnect` 起点の down/stale canvas 到達は context menu 項目の合成クリック不発（FO9PY と同系の overlay hit 問題、要調査）で未達。切断→復帰と入力ドラフトの非自動送信を状態つきで撮影。 |
 | `B1BIYI` Windows ウィンドウ＋ドック | `bin/hoxay-cpui.rs`、`chrome/window_state.rs`、#1014/#1015 | #1046 の実機証跡は別 SHA。現候補の提示中キャプチャ、caption、resize、dock が残る。 |
 | `IvaOi` Windows 最大化 | 同上、#1014 | 現候補の最大化・復元・DPI の実機提示が残る。 |
 | `Po1RF` Windows fullscreen | 同上、#1014 | 現候補の fullscreen 往復・メニュー/フォーカス挙動が残る。 |
@@ -558,3 +558,13 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、ssh トランスポート経由の実リモートマシンを用意した。`endpoints.json`（`<XDG_STATE_HOME>/herdr/client/`）へ `target: localhost`・`session: pen-rmt` の ssh エンドポイントを、`ssh-metadata/<id>.json` へ `executable: /tmp/hx-pen-remote-herdr.sh` をシードし、メタデータの POSIX executable はプローブなしで信頼される経路（`resolve_herdr`）を使った。wrapper は使い捨て herdr セッション `pen-rmt`（`fixture-remote.py`、rQn7x と同一シード）の XDG/HERDR env を export して実 herdr を exec し、ssh localhost は専用鍵 `~/.ssh/hoxay_pen_lab`（`Host localhost` stanza 追加）で認証する。リモート側 `herdr pane zoom w1:p1` でズームを立て、撮影中にサイドバーの pen-remote フォルダ配下 ui-a 行へ CGEvent 左クリックを注入してリモートワークスペースへ遷移させた。テーマは `herdr-t3:appearance="light"` を ui-state シードで light に固定した（u67fpV は light フレーム）。両ショットの観測は present・テーマ light・`machine: bb000000000000000000000000000001`（local 以外）・canvas live・`zoomed: true`・可視ペイン `[w1:p1]` のみ・サイドバー開・右パネル閉・オーバーレイなし・macOS windowed を記録し、`PEN_SHELL_STATES` の u67fpV 要求（remote machine・zoomed・1 pane）と一致した。フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`。なおリモート attach のターミナル内容はリモート fixture の実シェル出力であり、ズームは herdr レイアウト状態としてリモートセッション側で立てた。
 
 `verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `u67fpV`、領域は Sidebar `bqRdF`・Workspace Header `BeDfh`・Canvas `FWgdG`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態の全検査を通過し、残件は canvas の独立視覚レビューのみ。独立レビューは他フレームと同じく agent review クォータ回復待ち。
+
+### リモートマシン ssh トランスポートの実証と `kFTd7` の到達状況
+
+`u67fpV`/`kFTd7` が要求する実リモートマシン状態を、ssh localhost トランスポートで再現可能にした。`~/.ssh/hoxay_pen_lab` 専用鍵を生成し `Host localhost` stanza と `authorized_keys` へ追加（実機・実セッションには触れない）。`<XDG_STATE_HOME>/herdr/client/endpoints.json` に `target: localhost`・`session: pen-rmt` の ssh エンドポイント、`ssh-metadata/<id>.json` に `{"metadata":{"os":"macos","executable":"/tmp/hx-pen-remote-herdr.sh"}}` をシードした。POSIX の metadata executable は `resolve_herdr` でプローブなしに信頼され、wrapper が使い捨て herdr セッション `pen-rmt`（`fixture-remote.py`、rQn7x と同一シード）の env を export して実 herdr を exec するため、リモート側は完全に隔離された fixture セッションである。`ssh ... remote-api-bridge` の実コマンドが fixture snapshot を返すことを確認済み。
+
+`kFTd7`（offline remote canvas: `canvas: down|stale`、`machine !== local`、可視ペイン0）は未達。判明した事実:
+
+- リモート fixture を kill しても machine status は `Online → Reconnecting` の自動再試行に留まり、held snapshot がある限り `resolve_canvas_session` は `Live` を返す（`live` 判定が `connecting` より先）。無限再試行のため kill だけでは stale/down に到達しない。
+- `machine_disconnect`（device menu の Disconnect → status `Offline`）が製品の正規切断経路だが、device-menu 項目への CGEvent 合成クリックは popup の `press_inside(panel)` が偽を返して dismiss のみになり発火しない。メニュー項目は視覚上 popup 内に描画されるが hit 領域が一致しない可能性があり、FO9PY の `agent-hover-card` flicker と同じ overlay hit-test 系の問題として要調査。キーボード（Down/Enter）でも不安定で、少なくとも1回は Disconnect が発火したが再現せず。
+- down/stale canvas 自体の描画経路（`CanvasSession::Down/Stale` → `canvas_empty`）は製品に存在し、到達できれば撮影可能。
