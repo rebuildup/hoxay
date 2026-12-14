@@ -38853,6 +38853,68 @@
           "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
         }
       ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "8d91ab699cbaac8ec1130546a1126823fe36139f",
+      "hunkSha256": "45fe82ce477ca89de0279cbc450b6e2173d51c7ddd17295b9ea8154c8a9d0191",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "717bb2f488527cbf54c2e55ecb0f7c495215c0608002f747dfbdf4bbbbb3a4f1"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "terminal.send_text help-row merge over the shared keybinds registry for Ghostty Darwin send-text defaults (issue #1272), extending the #1287 unified registry",
+      "provenance": {
+        "base": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+        "head": "987af9d692974967dc4a5cc1a6ca73d007d29688",
+        "mergeBase": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+        "pr": 1274
+      },
+      "uses": [
+        {
+          "base": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+          "head": "987af9d692974967dc4a5cc1a6ca73d007d29688",
+          "mergeBase": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+          "pr": 1274
+        }
+      ]
+    },
+    {
+      "path": "crates/keybinds/src/lib.rs",
+      "baseBlob": "8d91ab699cbaac8ec1130546a1126823fe36139f",
+      "hunkSha256": "311adbfb341e3d795ad3905bff936e594014a1ed5b9ba78a4eeb73df91fc6699",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/keybind-overrides.md",
+          "sha256": "717bb2f488527cbf54c2e55ecb0f7c495215c0608002f747dfbdf4bbbbb3a4f1"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "terminal.send_text help-row merge over the shared keybinds registry for Ghostty Darwin send-text defaults (issue #1272), extending the #1287 unified registry",
+      "provenance": {
+        "base": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+        "head": "987af9d692974967dc4a5cc1a6ca73d007d29688",
+        "mergeBase": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+        "pr": 1274
+      },
+      "uses": [
+        {
+          "base": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+          "head": "987af9d692974967dc4a5cc1a6ca73d007d29688",
+          "mergeBase": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+          "pr": 1274
+        }
+      ]
     }
   ],
   "quarantine": {
@@ -39362,6 +39424,33 @@
           "base": "18bd07f91e4f550ffd94cccce21485c760479f97",
           "head": "1faf45dccb017c621a1311e2419fbdb03eff1c34",
           "mergeBase": "18bd07f91e4f550ffd94cccce21485c760479f97"
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": "709892dad5361b6530c3ecb419901acd95d9fc69",
+      "headBlob": "f4927bcacf0c4870967ddd5bae05d1f6159ff699",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shared keybinds registry data consumed by Electron/GPUI/CPUI legs; adds macOS-scoped terminal.send_text bindings for alt+Arrow word motion and super+Backspace kill-line (issue #1272); semantic canonical is the existing src/lib/prefs/shortcuts.ts contract",
+      "provenance": {
+        "base": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+        "head": "987af9d692974967dc4a5cc1a6ca73d007d29688",
+        "mergeBase": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+        "pr": 1274
+      },
+      "uses": [
+        {
+          "base": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+          "head": "987af9d692974967dc4a5cc1a6ca73d007d29688",
+          "mergeBase": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
+          "pr": 1274
         }
       ]
     }
