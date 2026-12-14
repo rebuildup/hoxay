@@ -584,7 +584,29 @@
       "keywords": "terminal send text bytes escape",
       "context": "terminal",
       "legs": ["electron", "herdr-ui", "ui-cpui"],
-      "bindings": []
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "ArrowLeft", "os": "macos", "mods": { "meta": false, "ctrl": false, "alt": true, "shift": false } }
+          ],
+          "send": { "text": "\u001bb" }
+        },
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "ArrowRight", "os": "macos", "mods": { "meta": false, "ctrl": false, "alt": true, "shift": false } }
+          ],
+          "send": { "text": "\u001bf" }
+        },
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "Backspace", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "send": { "text": "\u0015" }
+        }
+      ]
     }
   ]
 }
