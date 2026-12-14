@@ -77,10 +77,9 @@ pub struct ProductApp {
     /// fill during the pass) and read by the chord guard next frame.
     /// One frame of lag, same as the IME target claim.
     focus_target: crate::shortcuts::FocusTarget,
-    /// Last frame's popup-focus probe (`Ui::focused_in_popup`) — the
-    /// `[role="dialog"],[role="menu"]` half of the Web pane-focus
-    /// chord guard.
-    focus_in_popup: bool,
+    /// Popup ownership from the last render, including pointer-opened
+    /// menus before an item has keyboard focus.
+    popup_owns_input: bool,
     first_frame: bool,
     /// Stop flag for the UI-tick waker thread; `Some` once the first
     /// `ui()` pass captured the waker.
@@ -137,7 +136,7 @@ impl ProductApp {
             forensics,
             declared_machine: None,
             focus_target: crate::shortcuts::FocusTarget::Other,
-            focus_in_popup: false,
+            popup_owns_input: false,
             first_frame: false,
             ticker: None,
             last_heartbeat: Instant::now(),
@@ -490,7 +489,7 @@ impl App for ProductApp {
                 // previous frame's focus probes are those guards here.
                 if !self.palette.open
                     && !self.help.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
@@ -514,7 +513,7 @@ impl App for ProductApp {
                 // is one herdr `pane.resize` step on the focused pane.
                 if !self.palette.open
                     && !self.help.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
@@ -541,7 +540,7 @@ impl App for ProductApp {
                 // the resize chord.
                 if !self.palette.open
                     && !self.help.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
@@ -559,7 +558,7 @@ impl App for ProductApp {
                 // overlay guards as the direction chords; a missing
                 // target falls through like herdr's no-op.
                 if !self.palette.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
@@ -600,7 +599,7 @@ impl App for ProductApp {
                 // documents the same gap).
                 if !self.palette.open
                     && !self.help.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                     && preedit.is_empty()
                 {
@@ -616,7 +615,7 @@ impl App for ProductApp {
         let overlay_open = self.palette.open || self.help.open;
         if !overlay_open
             && !app_chord
-            && !self.focus_in_popup
+            && !self.popup_owns_input
             && !ui.input().pressed
             && preedit.is_empty()
             && self.bridge.is_some()
@@ -754,7 +753,7 @@ impl App for ProductApp {
         } else {
             crate::shortcuts::FocusTarget::Other
         };
-        self.focus_in_popup = ui.focused_in_popup();
+        self.popup_owns_input = ui.focused_in_popup() || self.terminals.overlay_open;
     }
 
     /// Stop the UI-tick waker thread when the window closes — `App`
@@ -778,6 +777,67 @@ mod tests {
     use super::*;
     use cpui::accesskit::Role;
     use cpui::{Context, Offscreen, Shortcut};
+
+    #[test]
+    fn tab_menu_blocks_sidebar_search_until_dismissed() {
+        let fonts = crate::tokens::product_fonts();
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "active_tab_id": "t1" }],
+            "tabs": [{ "workspace_id": "w1", "tab_id": "t1", "label": "Fixture tab" }],
+            "panes": [{ "pane_id": "p1", "tab_id": "t1", "focused": true }]
+        })).unwrap();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(bridge);
+        app.router.navigate(&Router::workspace_hash("local", "w1"));
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+        cx.frame(&mut window, &mut app);
+
+        let tree = cx.accessibility();
+        let (search_id, _) = tree.nodes.iter()
+            .find(|(_, node)| node.role() == Role::TextInput && node.placeholder() == Some("Search"))
+            .expect("sidebar search");
+        let tab = tree.nodes.iter()
+            .find(|(_, node)| node.role() == Role::Button && node.label() == Some("Fixture tab"))
+            .expect("workspace tab").1.bounds().unwrap();
+        cx.inject_input(|input| {
+            input.pointer = Some((tab.x0 as f32 + 4.0, tab.y0 as f32 + 4.0));
+            input.secondary = true;
+        });
+        cx.frame(&mut window, &mut app);
+        let menu_open = |cx: &Context| cx.accessibility().nodes.iter()
+            .any(|(_, node)| node.role() == Role::Menu);
+        assert!(menu_open(&cx));
+        assert_eq!(app.focus_target, crate::shortcuts::FocusTarget::Other);
+        let tree_after_open = cx.accessibility();
+        assert!(!tree_after_open.nodes.iter().any(|(id, node)| {
+            *id == tree_after_open.focus && node.role() == Role::MenuItem
+        }));
+
+        let slash = |cx: &mut Context| cx.inject_input(|input| {
+            input.shortcuts.push(Shortcut::new('/'));
+            input.text.push('/');
+        });
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert!(menu_open(&cx));
+        assert_ne!(cx.accessibility().focus, *search_id, "search must not take focus from an open tab menu");
+
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        cx.frame(&mut window, &mut app);
+        assert!(!menu_open(&cx));
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, *search_id, "search is available after dismissing the menu");
+    }
 
     #[test]
     fn slash_focuses_sidebar_search_without_inserting_the_trigger() {
