@@ -35,7 +35,7 @@ pub struct PaletteState {
     index: usize,
     goto: bool,
     goto_query: String,
-    goto_offset_to_selection: bool,
+    reveal_selection: bool,
     goto_pending: Option<GotoRow>,
     /// Action picked this frame — taken and executed by the app.
     pending: Option<PaletteAction>,
@@ -90,8 +90,13 @@ impl PaletteState {
 
     fn reset(&mut self) {
         self.query.clear();
-        self.index = 0;
+        self.reset_selection();
         self.goto = false;
+    }
+
+    fn reset_selection(&mut self) {
+        self.index = 0;
+        self.reveal_selection = true;
     }
 
     /// Consume a picked action (Enter resolution or row click). The
@@ -242,14 +247,16 @@ impl PaletteState {
 
     /// Apply navigation presses with wraparound over the filtered rows.
     fn settle_selection(&mut self, len: usize, movement: isize) {
+        let prior = self.index;
         if len == 0 {
-            self.index = 0;
+            self.reset_selection();
         } else {
             if movement != 0 {
                 let next = self.index as isize + movement;
                 self.index = next.rem_euclid(len as isize) as usize;
             }
             self.index = self.index.min(len - 1);
+            self.reveal_selection |= prior != self.index;
         }
     }
 
@@ -265,8 +272,7 @@ impl PaletteState {
     pub fn pick(&mut self, action: PaletteAction) {
         if matches!(action.run, PaletteRun::GoTo) {
             self.goto = true;
-            self.goto_offset_to_selection = true;
-            self.index = 0;
+            self.reset_selection();
             return;
         }
         self.pending = Some(action);
@@ -541,7 +547,7 @@ pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actio
     let theme = ui.theme();
     let tokens = crate::tokens::tokens(theme.is_dark());
     let empty = palette.filtered(actions).is_empty();
-    let default = palette.query().is_empty();
+    let default = palette.query().is_empty() && !empty;
     let (window_width, window_height) = ui.window_size();
     let width = 576.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
     let height = if empty { 420.0_f32 } else { 500.0_f32 }
@@ -565,8 +571,9 @@ pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actio
             let editor = palette_input(ui, tokens, &mut palette.query, "Type a command or search workspaces…");
             let filtered = palette.filtered(actions);
             if editor.changed() {
-                palette.index = 0;
-                if palette.query().is_empty() != default || filtered.is_empty() != empty {
+                palette.reset_selection();
+                let no_results = filtered.is_empty();
+                if (palette.query().is_empty() && !no_results) != default || no_results != empty {
                     ui.request_rebuild();
                 }
             }
@@ -616,7 +623,7 @@ fn selection_input(ui: &mut Ui<'_>) -> (bool, isize) {
 }
 
 fn palette_input(ui: &mut Ui<'_>, tokens: Tokens, query: &mut String, placeholder: &str) -> cpui::Response {
-    ui.row().w_fill().h(46.0).px(8.0).gap(16.0).items_center().children(|ui| {
+    ui.row().w_fill().h(46.0).px(8.0 - GLASS_BORDER).gap(16.0).items_center().children(|ui| {
         palette_icon(ui, Icon::Search, 16.0, tokens.icon_muted);
         ui.text_input(query)
             .unstyled()
@@ -645,15 +652,12 @@ fn goto_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, targets: &GotoTarge
             let (composing, movement) = selection_input(ui);
             let editor = palette_input(ui, tokens, &mut palette.goto_query, GOTO_PLACEHOLDER);
             if editor.changed() {
-                palette.index = 0;
-                palette.goto_offset_to_selection = true;
+                palette.reset_selection();
             }
             let matches: Vec<_> = targets.rows.chunk_by(|a, b| a.machine == b.machine)
                 .flat_map(|machine_rows| filter_goto_rows(machine_rows, &palette.goto_query))
                 .collect();
-            let prior = palette.index;
             palette.settle_selection(matches.len(), movement);
-            palette.goto_offset_to_selection |= prior != palette.index;
             let choice = matches.get(palette.index)
                 .filter(|_| editor.submitted() && !composing)
                 .or_else(|| {
@@ -685,41 +689,16 @@ fn goto_results<'a>(
     let mut picked = None;
     ui.column().w_fill().h(height).aria_role(Role::ListBox).aria_label("Jump targets").children(|ui| {
         if rows.is_empty() {
-            palette.goto_offset_to_selection = true;
             ui.text("No matches.").w_fill().text_align(cpui::Align::Center)
                 .text_size(12.0).text_color(tokens.muted_foreground);
             return;
         }
-        let mut cursor = LIST_INSET;
-        let mut prior = None;
-        let scheduled: Vec<_> = rows.iter().map(|row| {
-            let group = (&row.machine, &row.workspace_id);
-            let heading = prior != Some(group);
-            if heading {
-                cursor += GROUP_HEADING_HEIGHT + if prior.is_some() { GROUP_GAP } else { 0.0 };
-            }
-            prior = Some(group);
-            let top = cursor;
-            cursor += GOTO_ROW_HEIGHT;
-            (row, heading, top)
-        }).collect();
-        let handle = ui.scroll_handle();
-        let first_layout = ui.scroll_metrics(handle).is_none();
-        if palette.goto_offset_to_selection || first_layout {
-            let top = scheduled[palette.index].2;
-            let current = ui.scroll_metrics(handle).map_or(0.0, |metrics| metrics.offset);
-            let offset = if palette.index == 0 {
-                0.0
-            } else {
-                (top + GOTO_ROW_HEIGHT - height).max(0.0).min(top).max(current.min(top))
-            };
-            ui.set_scroll_offset(handle, offset);
-            palette.goto_offset_to_selection = false;
-        }
+        let layout = result_layout(rows.iter().map(|row| (&row.machine, &row.workspace_id)), GOTO_ROW_HEIGHT);
+        let handle = track_selection(ui, palette, &layout, GOTO_ROW_HEIGHT, height);
         let mut mount = crate::mount::MountCx::new(tokens, dark);
         ui.scroll_tracked(handle).w_fill().h(height).p(LIST_INSET).children(|ui| {
-            for (index, &(row, heading, _)) in scheduled.iter().enumerate() {
-                if heading {
+            for (index, (row, position)) in rows.iter().zip(&layout).enumerate() {
+                if position.heading {
                     if index > 0 {
                         ui.column().h(GROUP_GAP).children(|_| {});
                     }
@@ -766,6 +745,50 @@ const LIST_INSET: f32 = 8.0;
 const ROW_HEIGHT: f32 = 28.0;
 const GROUP_HEADING_HEIGHT: f32 = 26.0;
 const GROUP_GAP: f32 = 8.0;
+// Pen's stroke overlays the frame. CPUI's border already insets horizontal content.
+const GLASS_BORDER: f32 = 1.0;
+
+struct ResultPosition {
+    heading: bool,
+    top: f32,
+}
+
+fn result_layout<Group: PartialEq>(groups: impl Iterator<Item = Group>, row_height: f32) -> Vec<ResultPosition> {
+    let mut top = LIST_INSET;
+    let mut prior = None;
+    groups.map(|group| {
+        let heading = prior.as_ref() != Some(&group);
+        if heading {
+            top += GROUP_HEADING_HEIGHT;
+            if prior.is_some() {
+                top += GROUP_GAP;
+            }
+        }
+        prior = Some(group);
+        let position = ResultPosition { heading, top };
+        top += row_height;
+        position
+    }).collect()
+}
+
+fn track_selection(
+    ui: &mut Ui<'_>, palette: &mut PaletteState, layout: &[ResultPosition], row_height: f32, viewport: f32,
+) -> cpui::ScrollHandle {
+    let handle = ui.scroll_handle();
+    let metrics = ui.scroll_metrics(handle);
+    if std::mem::take(&mut palette.reveal_selection) || metrics.is_none() {
+        let current = metrics.map_or(0.0, |metrics| metrics.offset);
+        let top = layout[palette.index].top;
+        let offset = if palette.index == 0 {
+            0.0
+        } else {
+            let bottom_aligned = (top + row_height - viewport).clamp(0.0, top);
+            current.clamp(bottom_aligned, top)
+        };
+        ui.set_scroll_offset(handle, offset);
+    }
+    handle
+}
 
 fn command_group(action: &PaletteAction) -> &'static str {
     match action.run {
@@ -777,24 +800,13 @@ fn command_group(action: &PaletteAction) -> &'static str {
 
 // On open, stop the clipped scrolling area at the last complete row.
 // Preserve the full-height palette with the remainder under this area.
-fn palette_list_viewport(actions: &[&PaletteAction], available: f32) -> f32 {
-    let mut height = LIST_INSET;
-    let mut end_of_row = 0.0;
-    let mut previous = None;
-    for action in actions {
-        let group = command_group(action);
-        if previous != Some(group) {
-            height += GROUP_HEADING_HEIGHT;
-            if previous.is_some() {
-                height += GROUP_GAP;
-            }
-            previous = Some(group);
-        }
-        height += ROW_HEIGHT;
-        if height > available {
-            return if end_of_row == 0.0 { available } else { end_of_row };
-        }
-        end_of_row = height;
+fn palette_list_viewport(layout: &[ResultPosition], available: f32) -> f32 {
+    if layout.last().is_some_and(|row| row.top + ROW_HEIGHT > available) {
+        return layout.iter()
+            .map(|row| row.top + ROW_HEIGHT)
+            .take_while(|bottom| *bottom <= available)
+            .last()
+            .unwrap_or(available);
     }
     available
 }
@@ -824,21 +836,21 @@ fn palette_results(
         .aria_role(Role::ListBox)
         .aria_label("Commands")
         .children(|ui| {
-            ui.scroll().w_fill().h(palette_list_viewport(actions, available)).p(LIST_INSET).children(|ui| {
-                let mut previous_group = None;
-                for (index, action) in actions.iter().enumerate() {
-                    let group = command_group(action);
-                    if previous_group != Some(group) {
-                        if previous_group.is_some() {
+            let layout = result_layout(actions.iter().map(|action| command_group(action)), ROW_HEIGHT);
+            let viewport = palette_list_viewport(&layout, available);
+            let handle = track_selection(ui, palette, &layout, ROW_HEIGHT, viewport);
+            ui.scroll_tracked(handle).w_fill().h(viewport).px(LIST_INSET - GLASS_BORDER).py(LIST_INSET).children(|ui| {
+                for (index, (action, position)) in actions.iter().zip(&layout).enumerate() {
+                    if position.heading {
+                        if index > 0 {
                             ui.column().h(GROUP_GAP).children(|_| {});
                         }
                         ui.row().w_fill().h(GROUP_HEADING_HEIGHT).px(8.0).items_center().children(|ui| {
-                            ui.text(group)
+                            ui.text(command_group(action))
                                 .text_size(12.0)
                                 .text_color(tokens.muted_foreground)
                                 .when(default, |text| text.font_medium());
                         });
-                        previous_group = Some(group);
                     }
 
                     let icon = match &action.run {
@@ -914,7 +926,7 @@ fn palette_footer(
         ui.canvas(width, 40.0).paint(move |p| {
             p.rounded(cpui::Rect::new(0.0, -radius, width, 40.0 + radius), radius, fill);
         });
-        ui.row().w_fill().h(40.0).px(16.0).gap(12.0).items_center().children(|ui| {
+        ui.row().w_fill().h(40.0).px(16.0 - GLASS_BORDER).gap(12.0).items_center().children(|ui| {
             if !empty {
                 ui.row().gap(4.0).items_center().children(|ui| {
                     for (key, icon) in [("↑", Icon::ArrowUp), ("↓", Icon::ArrowDown)] {

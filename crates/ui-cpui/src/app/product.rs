@@ -1297,6 +1297,69 @@ mod tests {
     }
 
     #[test]
+    fn command_palette_reveals_keyboard_selection_in_a_long_result_list() {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(), crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local", "status": "online" }
+        ])).unwrap();
+        let workspaces: Vec<_> = (1..=30).map(|n| json!({
+            "workspace_id": format!("w{n}"), "label": format!("Fixture Project {n:02}"),
+        })).collect();
+        bridge.snapshots.insert("local".into(), serde_json::from_value(json!({
+            "workspaces": workspaces,
+        })).unwrap());
+        app.bridge = Some(bridge);
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let open = |cx: &mut Context| cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        let press = |cx: &mut Context, key| cx.inject_input(|input| input.keys.push(key));
+        let row = |cx: &Context, label: &str| cx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::ListBoxOption && node.label() == Some(label)).then(|| node.bounds()).flatten()
+        });
+        let visible = |cx: &Context, label: &str| {
+            row(cx, label).is_some_and(|bounds| bounds.y0 >= 137.0 && bounds.y1 <= 549.0)
+        };
+        cx.frame(&mut window, &mut app);
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        press(&mut cx, cpui::Key::Up);
+        cx.frame(&mut window, &mut app);
+        capture_palette_evidence(&window, "scroll-default-wrap", true, 1.0);
+        assert!(visible(&cx, "Machine: Local"), "the wrapped default selection is visible");
+
+        cx.inject_input(|input| input.text.push_str("Fixture Project"));
+        cx.frame(&mut window, &mut app);
+        assert!(visible(&cx, "Fixture Project 01"), "editing reveals the new first result");
+        for _ in 0..15 {
+            press(&mut cx, cpui::Key::Down);
+            cx.frame(&mut window, &mut app);
+        }
+        capture_palette_evidence(&window, "scroll-query-selection", true, 1.0);
+        assert!(visible(&cx, "Fixture Project 16"), "arrow navigation reveals the selected result beyond the first viewport");
+        press(&mut cx, cpui::Key::Enter);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(app.router.current_hash(), "#/w/local/w16");
+
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert!(visible(&cx, "New workspace"), "a new palette starts at the top");
+        cx.inject_input(|input| input.text.push_str("Fixture Project"));
+        cx.frame(&mut window, &mut app);
+        press(&mut cx, cpui::Key::Up);
+        cx.frame(&mut window, &mut app);
+        assert!(visible(&cx, "Fixture Project 30"), "the wrapped query selection is visible");
+        press(&mut cx, cpui::Key::Down);
+        cx.frame(&mut window, &mut app);
+        assert!(visible(&cx, "Fixture Project 01"), "wrapping forward reveals the group heading and first item");
+    }
+
+    #[test]
     fn command_palette_renders_pen_states_through_product_shortcuts() {
         for dark in [true, false] {
             for scale in [1.0, 2.0] {

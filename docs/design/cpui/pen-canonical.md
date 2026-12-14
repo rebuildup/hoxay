@@ -207,7 +207,14 @@ viewports. The input rows `y3M4ej`, `gbzNE` and `D73NQV` share the
 that editor focus, routes arrows to command selection, and restores
 the opening widget's focus on Escape or dismissal. Command Item `L7zyv`
 uses 28 px rows with a 4 px radius and `item-highlight` on the selected
-row. The live list uses the available actions and workspaces. Footer
+row. Palette content keeps the Pen horizontal insets from the outer
+glass edge. The result list accounts for the renderer's border inset
+before placing row glyphs, labels, and trailing controls. The live list
+uses the available actions and workspaces. Arrow keys reveal the
+highlight across the scroll boundary, including wraparound. Editing the
+query or reopening the palette resets selection and scroll to the first
+result. The Go To list uses the same reveal calculation with its own row
+height. Footer
 `riT87` uses filled keycaps, while `J9IiH` and `mjo5l` use the
 `Q0n6Z` outline variant with its 2 px bottom stroke. The empty footer
 `mjo5l` keeps only Esc. The product regression exercises these states
