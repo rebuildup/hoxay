@@ -137,6 +137,13 @@ pub enum SurfaceEffect {
     /// emit=copy (issue #1276): the dump text the host writes to the
     /// clipboard — an explicit user copy, ungated like `ScrollbackYank`
     WriteFile { text: String },
+    /// `search_selection` chord (issue #1414): the resolved selection
+    /// text the host seeds its find bar with — Ghostty's
+    /// `start_search{needle}` apprt action
+    SearchSelection { text: String },
+    /// `end_search` chord (issue #1414): the host closes its find bar —
+    /// Ghostty's `end_search` apprt action
+    EndSearch,
     /// renderer: repaint everything
     RenderInvalidate,
     /// renderer + painter: new cell metrics
@@ -264,6 +271,14 @@ enum SurfaceChord {
     /// `write_screen_file` / `write_scrollback_file` /
     /// `write_selection_file` — emit=copy only (issue #1276)
     WriteFile(WriteFileLoc),
+    /// `search_selection` — selection-gated (issue #1414)
+    SearchSelection,
+    /// `navigate_search` — search-active-gated (issue #1414)
+    NavigateSearch {
+        toward: &'static str,
+    },
+    /// `end_search` — search-active-gated (issue #1414)
+    EndSearch,
 }
 
 /// Which kept region a `write_*_file` chord dumps (issue #1276).
@@ -806,6 +821,11 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     cursor_phase: bool,
     host_scroll: Option<HostScroll>,
     highlight_ranges: Vec<ScreenRange>,
+    /// Ghostty `self.search != null` analogue (issue #1414): a non-empty
+    /// [`Self::search`] arms it, `search("")`/`end_search` clears it —
+    /// gates `navigate_search`/`end_search` fall-through like
+    /// `performable`
+    search_active: bool,
     /// monotonic counter bumped by every viewport-affecting update —
     /// `host_scroll_changed` and local `scroll_to` changes (issue #639)
     viewport_version: u64,
@@ -879,6 +899,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             cursor_phase: true,
             host_scroll: None,
             highlight_ranges: Vec::new(),
+            search_active: false,
             viewport_version: 0,
             disposed: false,
             dead: false,
@@ -1917,6 +1938,10 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// find matches of `needle`; an empty needle clears them
     pub fn search(&mut self, needle: &str) -> CoreResult {
         let mut effects = Vec::new();
+        // Ghostty `Surface.search` (Surface.zig:5095): empty text stops
+        // the search — the `self.search != null` gate for the
+        // navigate/end chords (issue #1414)
+        self.search_active = !needle.is_empty();
         let matches = self
             .try_session(&mut effects, |s| s.search(needle))
             .unwrap_or_default();
@@ -2611,6 +2636,16 @@ impl<P: SessionProvider> SurfaceCore<P> {
             "terminal.write_selection_file" => {
                 Some(SurfaceChord::WriteFile(WriteFileLoc::Selection))
             }
+            "terminal.search_selection" => Some(SurfaceChord::SearchSelection),
+            "terminal.navigate_search" => match arg? {
+                // Ghostty `navigate_search` argument (Surface.zig:5148):
+                // `.next` selects newest→oldest (`ScreenSearch.Select.next`)
+                // = toward older rows; `.previous` = toward newer rows
+                "next" => Some(SurfaceChord::NavigateSearch { toward: "older" }),
+                "previous" => Some(SurfaceChord::NavigateSearch { toward: "newer" }),
+                _ => None,
+            },
+            "terminal.end_search" => Some(SurfaceChord::EndSearch),
             _ => None,
         }
     }
@@ -2694,6 +2729,43 @@ impl<P: SessionProvider> SurfaceCore<P> {
                         }
                         SurfaceChord::WriteFile(loc) => {
                             self.write_file_dump(loc, &mut effects);
+                        }
+                        SurfaceChord::SearchSelection => {
+                            // Ghostty `search_selection` (Surface.zig:5070):
+                            // resolve the selection text and hand it to the
+                            // host as a `start_search{needle}`; no selection
+                            // → `return false` fall-through like `performable`
+                            let text = self
+                                .selection
+                                .and_then(|sel| self.try_session(&mut effects, |s| s.text_of(sel)));
+                            match text {
+                                Some(text) if !text.is_empty() => {
+                                    effects.push(SurfaceEffect::SearchSelection { text });
+                                }
+                                _ => consumed = false,
+                            }
+                        }
+                        SurfaceChord::NavigateSearch { toward } => {
+                            // Ghostty `navigate_search` (Surface.zig:5148):
+                            // only runs while a search is active, else
+                            // `return false`
+                            if !self.search_active {
+                                consumed = false;
+                            } else {
+                                let r = self.search_step(toward);
+                                effects.extend(r.effects);
+                            }
+                        }
+                        SurfaceChord::EndSearch => {
+                            // Ghostty `end_search` (Surface.zig:5083):
+                            // `performed` is `self.search != null` —
+                            // inactive searches fall through
+                            if !self.search_active {
+                                consumed = false;
+                            } else {
+                                self.search_active = false;
+                                effects.push(SurfaceEffect::EndSearch);
+                            }
                         }
                     }
                     if consumed {

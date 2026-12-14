@@ -349,6 +349,12 @@ pub fn apply_effects<M: TextMetrics>(
                 // clipboard write as a scrollback yank
                 out.push(HostAction::CopyText { text: text.clone() });
             }
+            SurfaceEffect::SearchSelection { .. } | SurfaceEffect::EndSearch => {
+                // `search_*`/`end_search` chords (issue #1414): the GPUI
+                // leg has no find bar — the registry `legs` field keeps
+                // the default bindings off this leg; a user override
+                // degrades to a no-op like an unimplemented action
+            }
             SurfaceEffect::RenderInvalidate => scene.invalidate(),
             SurfaceEffect::RenderSetMetrics { metrics } => {
                 let MetricsJson {

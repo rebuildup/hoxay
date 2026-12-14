@@ -487,6 +487,20 @@ export function PaneTerminal({
             // copy-mode yank (`yankSelection` below).
             yankSelection(text);
           },
+          onSearchSelection: (text) => {
+            // `search_selection` chord (issue #1414): Ghostty's
+            // `start_search{needle}` — open the bar seeded with the
+            // selection text and run the engine search immediately
+            // (same shape as the input's onChange).
+            setSearchNeedle(text);
+            setSearchOpen(true);
+            setMatchCount(surfaceRef.current?.search(text).length ?? 0);
+          },
+          onEndSearch: () => {
+            // `end_search` chord (issue #1414): Ghostty's `end_search`
+            // apprt action — same teardown as the × button/Escape.
+            closeSearch();
+          },
           onMouse: (event) =>
             egress.mouse(event.action, () => terminalMouse(machine, paneId, event)),
           onWheel: (event) => {

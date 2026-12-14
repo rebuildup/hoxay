@@ -173,6 +173,13 @@ export type SurfaceEffect =
    *  selection dump the host writes to the clipboard — an explicit
    *  user copy, ungated like `scrollback_yank` */
   | { type: "write_file"; text: string }
+  /** `search_selection` chord (issue #1414): the resolved selection
+   *  text the host seeds the find bar with — Ghostty's
+   *  `start_search{needle}` apprt action */
+  | { type: "search_selection"; text: string }
+  /** `end_search` chord (issue #1414): the host closes its find bar —
+   *  Ghostty's `end_search` apprt action */
+  | { type: "end_search" }
   /** renderer: repaint everything (resize/theme/scroll jump) */
   | { type: "render_invalidate" }
   /** renderer + painter: new cell metrics */
@@ -337,7 +344,13 @@ type SurfaceChord =
   | { type: "paste_selection" }
   /** `write_screen_file` / `write_scrollback_file` /
    *  `write_selection_file` — emit=copy only (issue #1276) */
-  | { type: "write_file"; loc: "screen" | "scrollback" | "selection" };
+  | { type: "write_file"; loc: "screen" | "scrollback" | "selection" }
+  /** `search_selection` — selection-gated (issue #1414) */
+  | { type: "search_selection" }
+  /** `navigate_search` — search-active-gated (issue #1414) */
+  | { type: "navigate_search"; toward: "older" | "newer" }
+  /** `end_search` — search-active-gated (issue #1414) */
+  | { type: "end_search" };
 
 /** pixel rect of the surface root, for client→cell conversion */
 export interface SurfaceRect {
@@ -456,6 +469,10 @@ export class SurfaceCore {
     appends: number;
   } | null = null;
   private highlightRanges: ScreenRange[] = [];
+  /** Ghostty `self.search != null` analogue (issue #1414): a non-empty
+   *  `search()` arms it, `search("")`/`end_search` clears it — gates
+   *  `navigate_search`/`end_search` fall-through like `performable` */
+  private searchActive = false;
   /**
    * Monotonic counter bumped by every viewport-affecting update —
    * `hostScrollChanged` and local `scrollTo` changes (issue #639). The
@@ -1288,6 +1305,9 @@ export class SurfaceCore {
   /** find matches of `needle`; an empty needle clears them */
   search(needle: string): CoreResult<ScreenRange[]> {
     const effects: SurfaceEffect[] = [];
+    // Ghostty `Surface.search` (Surface.zig:5095): empty text stops the
+    // search — the `self.search != null` gate for navigate/end chords
+    this.searchActive = needle.length > 0;
     const matches = this.trySession(effects, () => this.session.search(needle)) ?? [];
     this.highlightRanges = matches;
     if (!this.dead) {
@@ -1861,6 +1881,15 @@ export class SurfaceCore {
       case "terminal.write_screen_file": return { type: "write_file", loc: "screen" };
       case "terminal.write_scrollback_file": return { type: "write_file", loc: "scrollback" };
       case "terminal.write_selection_file": return { type: "write_file", loc: "selection" };
+      case "terminal.search_selection": return { type: "search_selection" };
+      case "terminal.navigate_search": {
+        // Ghostty `navigate_search` argument (Surface.zig:5148): `.next`
+        // selects newest→oldest (`ScreenSearch.Select.next`) = toward
+        // older rows; `.previous` = toward newer rows
+        const toward = match.arg === "next" ? "older" : match.arg === "previous" ? "newer" : null;
+        return toward === null ? null : { type: "navigate_search", toward };
+      }
+      case "terminal.end_search": return { type: "end_search" };
       default: return null;
     }
   }
@@ -1939,6 +1968,43 @@ export class SurfaceCore {
             case "write_file":
               this.writeFileDump(chord.loc, effects);
               break;
+            case "search_selection": {
+              // Ghostty `search_selection` (Surface.zig:5070): resolve
+              // the selection text and hand it to the host as a
+              // `start_search{needle}`; no selection → `return false`
+              // fall-through like `performable`
+              const sel = this.selection;
+              const text = sel
+                ? this.trySession(effects, () => this.session.textOf(sel))
+                : undefined;
+              if (!text) {
+                consumed = false;
+              } else {
+                effects.push({ type: "search_selection", text });
+              }
+              break;
+            }
+            case "navigate_search": {
+              // Ghostty `navigate_search` (Surface.zig:5148): only runs
+              // while a search is active, else `return false`
+              if (!this.searchActive) {
+                consumed = false;
+              } else {
+                effects.push(...this.searchStep(chord.toward).effects);
+              }
+              break;
+            }
+            case "end_search": {
+              // Ghostty `end_search` (Surface.zig:5083): `performed` is
+              // `self.search != null` — inactive searches fall through
+              if (!this.searchActive) {
+                consumed = false;
+              } else {
+                this.searchActive = false;
+                effects.push({ type: "end_search" });
+              }
+              break;
+            }
           }
           if (consumed) {
             effects.push({ type: "prevent_default" });

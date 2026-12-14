@@ -164,6 +164,13 @@ pub enum HostAction {
     /// text for the OS clipboard; bypasses `copy_on_select` like the
     /// TS `yankSelection` path
     CopyText { text: String },
+    /// `search_selection` chord (issue #1414): the resolved selection
+    /// text — the host opens its find bar seeded with it (Ghostty's
+    /// `start_search{needle}` apprt action)
+    SearchSelection { text: String },
+    /// `end_search` chord (issue #1414): the host closes its find bar
+    /// (Ghostty's `end_search` apprt action)
+    EndSearch,
 }
 
 /// Effects the view must act on directly (focus, pointer capture, IME
@@ -622,6 +629,17 @@ impl TerminalSurface {
                 // clipboard write as a scrollback yank
                 self.pending_actions
                     .push(HostAction::CopyText { text: text.clone() });
+            }
+            SurfaceEffect::SearchSelection { text } => {
+                // `search_selection` (issue #1414): the host opens its
+                // find bar seeded with the selection text
+                self.pending_actions.push(HostAction::SearchSelection {
+                    text: text.clone(),
+                });
+            }
+            SurfaceEffect::EndSearch => {
+                // `end_search` (issue #1414): the host closes its find bar
+                self.pending_actions.push(HostAction::EndSearch);
             }
             SurfaceEffect::RenderInvalidate => scene.invalidate(),
             SurfaceEffect::RenderSetMetrics { metrics } => {
