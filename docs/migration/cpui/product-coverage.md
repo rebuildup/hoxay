@@ -440,3 +440,9 @@ release 上の独立レビュー候補 `13353ea234719c7f2ae44a2bea181e2b4d6ba4d3
 ローカル候補 `4e8943b5f850c0922aaf460c2db7598a126ee50b` に Pen `z8LOn` の `File → Close Window` を追加した。AppKit の `performClose:` で標準の閉じるボタンと同じ winit の `CloseRequested` 経路に入り、製品の終了処理を通る。 `⌘W` は共通キー定義で `pane.close` に割り当て済みのため、File の項目にはキーを割り当てていない。Pen のショートカット表記との差は残る。 `View` の全画面項目名は `TLhNC` の `Toggle Full Screen` に合わせた。[AppKit の performClose](https://developer.apple.com/documentation/appkit/nswindow/performclose%28_%3A%29?language=objc)
 
 macOS のバイナリ回帰2件、ライブラリ427件、オフスクリーンのシェル操作14件が通過。差分は既存の #1014 / PR #1224 の head `2656c070` に適用可能と確認した。統合候補の trusted-base 検査は373件で FAIL。証跡マニフェスト SHA-256 は `6457ad741f6e5df9c7fdaa6c79bdd7793d0822fa139296dc7bf8e74bc351237e`。実メニューの提示と選択、再起動後の復帰、Windows の Alt メニュー、独立スコープ承認と L1a の正式受入が残る。
+
+### Windows の設定ルートにおけるキャプション
+
+候補 `95205337` の Windows 11 オフスクリーン試験で、ワークスペースでは右端の Close が `1154,4–1200,36` にあり、右パネルを閉じたまま設定に移るとキャプションが消えた。 `cdfa37b2` で設定にもウィンドウの上段を設け、キャプションの所有先をドックの有無で切り替えた。既存の設定コンテンツはそのまま。設定画面で同じ位置に1組だけ表示され、クリックが終了要求を出すこと、全画面で隠れて上端ホバーで戻ること、ドックと重複しないことを確認した。
+
+独立のパネル追加テストが Windows のキャプション領域に重なる固定座標を使っていたため、 `75f7412387f09eda4da2cbd12037b9336299f0d7` で実際のボタンの矩形を使うように直した。最終候補で Windows 11 build 29716 のシェル回帰15件、macOS の14件が通過。Windows の準備工程は既存の Zig 0.17.1・Rust 1.100.1 を直接選んで再開し、試験前後に同一 Ghostty ライブラリを使った。隔離領域を回収し、所有プロセスは0件。trusted-base は374件で FAIL。証跡マニフェスト SHA-256 は `4021b0e41663cf97901456e9c6e7bb1a5653c18455acdbb525a177bdee3339cf`。実ウィンドウでのキャプション操作・Pen 比較・Windows Alt メニューと W5、正式受入は未実施。
