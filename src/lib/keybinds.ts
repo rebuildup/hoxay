@@ -782,21 +782,27 @@ export function helpRows(leg: KeybindLeg = "electron", query = ""): HelpRow[] {
   const groupLabel = new Map(KEYBIND_GROUPS.map((g) => [g.id, g.label]));
   const rows: HelpRow[] = [];
   for (const action of keybindActions(leg)) {
+    // One row per action: an action may carry several bindings (e.g.
+    // `terminal.send_text` has one payload per Ghostty-default chord),
+    // and the help overlay lists actions, not bindings.
+    const chords = new Set<string>();
     for (const binding of action.bindings) {
       if (binding.status !== "active") continue;
       const chord = keybindChord(action, binding, leg);
-      if (!chord) continue;
-      const haystack = `${action.label} ${action.keywords} ${chord}`.toLowerCase();
-      if (q && !haystack.includes(q)) continue;
-      rows.push({
-        id: action.id,
-        group: action.group,
-        groupLabel: groupLabel.get(action.group) ?? action.group,
-        label: action.label,
-        chord,
-        keywords: action.keywords,
-      });
+      if (chord) chords.add(chord);
     }
+    if (chords.size === 0) continue;
+    const chord = [...chords].join(" ");
+    const haystack = `${action.label} ${action.keywords} ${chord}`.toLowerCase();
+    if (q && !haystack.includes(q)) continue;
+    rows.push({
+      id: action.id,
+      group: action.group,
+      groupLabel: groupLabel.get(action.group) ?? action.group,
+      label: action.label,
+      chord,
+      keywords: action.keywords,
+    });
   }
   return rows;
 }
