@@ -26,7 +26,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { canonicalJson, capturePixelSize, isCaptureShell, isCaptureWindow, type CaptureObservation, type CaptureShell, type CaptureWindow } from "./capture-observation";
+import { canonicalJson, capturePixelSize, isCaptureShell, isCaptureWindow, PRESENTED_CAPTURE_TOOL, type CaptureObservation, type CaptureShell, type CaptureWindow } from "./capture-observation";
 import { loadVerifiedReference, penExportNodes, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review";
@@ -397,6 +397,11 @@ export async function verifyExportCapture(
       observed.viewport?.height !== input.expected.viewport.height || observed.dpr !== input.expected.dpr) {
     return { verdict: "invalid-state", reasons: ["observed build or window geometry differs from the reviewed scenario"] };
   }
+  const window = PEN_WINDOW_STATES.get(exported.id);
+  if (observed.tool !== PRESENTED_CAPTURE_TOOL || window?.platform === "windows" ||
+      (observed.window && observed.window.platform !== "macos")) {
+    return { verdict: "blocked-not-present", reasons: ["capture producer does not observe a presented window on this platform"] };
+  }
   if (observed.present !== true) {
     return { verdict: "blocked-not-present", reasons: ["capture window was offscreen or unstable during capture"] };
   }
@@ -430,7 +435,6 @@ export async function verifyExportCapture(
   if (canonicalJson(observed.shell) !== canonicalJson(input.expected.shell)) {
     return { verdict: "invalid-state", reasons: ["observed CPUI shell state differs from the reviewed scenario"] };
   }
-  const window = PEN_WINDOW_STATES.get(exported.id);
   if (window) {
     if (!isCaptureWindow(observed.window)) {
       return { verdict: "invalid-missing-evidence", reasons: ["capture has no stable CPUI window chrome observation"] };

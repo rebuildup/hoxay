@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
-import { fixtureSnapshotSha256, fixtureSocketPath, observeCapture, type CaptureShell } from "./capture-observation";
+import { fixtureSnapshotSha256, fixtureSocketPath, ISOLATED_WINDOWS_CAPTURE_TOOL, observeCapture, type CaptureShell } from "./capture-observation";
 import { buildReference, diffReference, loadVerifiedReference } from "./pen-manifest";
 import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
 function solidPng(width: number, height: number): Buffer {
@@ -400,6 +400,30 @@ describe("verifyExportCapture", () => {
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, present: false })).verdict).toBe("blocked-not-present");
   });
 
+  test("a matching unqualified capture producer cannot claim presentation", async () => {
+    for (const tool of [ISOLATED_WINDOWS_CAPTURE_TOOL, "unknown"]) {
+      const i = boundInput();
+      i.candidate.tool = tool;
+      const sample = JSON.parse(JSON.stringify({ ...observed, tool }));
+      expect((await verifyExportCapture(i, reference, capture, candidateSha, sample)).verdict).toBe("blocked-not-present");
+    }
+  });
+
+  test("the macOS-only capture producer cannot qualify Windows window exports", async () => {
+    const cases = [
+      ["B1BIYI", "windowed", true],
+      ["IvaOi", "maximized", true],
+      ["Po1RF", "fullscreen", false],
+    ] as const;
+    for (const [id, mode, sidebarHeaderVisible] of cases) {
+      const i = boundInput(id);
+      const shell: CaptureShell = { ...SHELL, rightPanel: id === "B1BIYI" ? "docked" : "closed" };
+      i.expected.shell = shell;
+      const sample = { ...observed, shell, window: { platform: "windows", mode, sidebarHeaderVisible } };
+      expect((await verifyExportCapture(i, reference, capture, candidateSha, sample)).verdict).toBe("blocked-not-present");
+    }
+  });
+
   test("requires a stable snapshot of the named herdr fixture from capture time", async () => {
     const i = boundInput();
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, fixture: null })).verdict).toBe("invalid-missing-evidence");
@@ -466,39 +490,24 @@ describe("verifyExportCapture", () => {
     expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("invalid-spec");
   });
 
-  test("requires each Pen window-mode frame's platform, actual mode and header visibility", async () => {
-    const cases = [
-      ["B1BIYI", "windows", "windowed", true],
-      ["IvaOi", "windows", "maximized", true],
-      ["Po1RF", "windows", "fullscreen", false],
-      ["rN8DH", "macos", "fullscreen", true],
-    ] as const;
-    for (const [id, platform, mode, sidebarHeaderVisible] of cases) {
-      const i = boundInput(id);
-      const shell: CaptureShell = { ...SHELL, rightPanel: id === "B1BIYI" ? "docked" : "closed" };
-      i.expected.shell = shell;
-      const window = { platform, mode, sidebarHeaderVisible };
-      const actual = { ...observed, shell, window };
-      const verify = async (sample: typeof actual | typeof observed) =>
-        (await verifyExportCapture(i, reference, capture, candidateSha, sample)).verdict;
-      expect(await verify(actual)).toBe("accept");
-      expect(await verify({ ...observed, shell })).toBe("invalid-missing-evidence");
-      expect((await verifyExportCapture(i, reference, capture, candidateSha, {
-        ...actual, window: { ...window, platform: platform === "windows" ? "macos" : "windows" },
-      })).verdict).toBe("invalid-state");
-      expect((await verifyExportCapture(i, reference, capture, candidateSha, {
-        ...actual, window: { ...window, mode: mode === "fullscreen" ? "windowed" : "fullscreen" },
-      })).verdict).toBe("invalid-state");
-      expect((await verifyExportCapture(i, reference, capture, candidateSha, {
-        ...actual, window: { ...window, sidebarHeaderVisible: !sidebarHeaderVisible },
-      })).verdict).toBe("invalid-state");
-      i.expected.shell = { ...shell, sidebarOpen: false };
-      expect(await verify({ ...actual, shell: i.expected.shell })).toBe("invalid-state");
-      if (id === "B1BIYI") {
-        i.expected.shell = { ...shell, rightPanel: "closed" };
-        expect(await verify({ ...actual, shell: i.expected.shell })).toBe("invalid-state");
-      }
+  test("requires actual fullscreen and a visible header for the macOS fullscreen export", async () => {
+    const i = boundInput("rN8DH");
+    const window = { platform: "macos", mode: "fullscreen" as const, sidebarHeaderVisible: true };
+    const actual = { ...observed, window };
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, actual)).verdict).toBe("accept");
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict)
+      .toBe("invalid-missing-evidence");
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, {
+      ...actual, window: { ...window, platform: "windows" },
+    })).verdict).toBe("blocked-not-present");
+    for (const mismatch of [{ ...window, mode: "windowed" as const }, { ...window, sidebarHeaderVisible: false }]) {
+      expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...actual, window: mismatch })).verdict)
+        .toBe("invalid-state");
     }
+    i.expected.shell = { ...SHELL, sidebarOpen: false };
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, {
+      ...actual, shell: i.expected.shell,
+    })).verdict).toBe("invalid-state");
   });
 
   test("requires the foreground overlay shown in each Pen overlay export", async () => {
