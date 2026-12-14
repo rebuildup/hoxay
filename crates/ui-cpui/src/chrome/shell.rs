@@ -6091,44 +6091,57 @@ mod tests {
 
     #[test]
     fn capture_binds_the_device_add_tooltip_after_the_hover_delay() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                check_device_add_tooltip(dark, scale);
+            }
+        }
+    }
+
+    fn check_device_add_tooltip(dark: bool, scale: f32) {
         use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
         use std::time::{Duration, Instant};
 
         let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
         bridge.machines = serde_json::from_value(json!([
             { "id": "local", "label": "Local fixture", "status": "online" },
-            { "id": "remote", "label": "Remote fixture", "status": "online" }
+            { "id": "remote", "label": "Lab", "status": "online" }
         ])).unwrap();
         bridge.snapshots.insert("local".into(), Default::default());
         bridge.snapshots.insert("remote".into(), Default::default());
         let mut shell = ShellView::new_for_test();
         shell.capture = Some(CaptureFrame::for_test());
-        let fonts = cpui::FontSet::default();
-        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
-        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let fonts = crate::tokens::product_fonts();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, scale, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(dark));
         let mut app = FixtureApp {
             shell,
             bridge,
             router: Router::new_default(),
             terminal: TerminalHost::new(fonts),
         };
-        let center = |ctx: &cpui::Context, label: &str| {
-            let rect = ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        let bounds = |ctx: &cpui::Context, label: &str| {
+            ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
                 (node.role() == Role::Button && node.label() == Some(label))
                     .then(|| node.bounds())
                     .flatten()
-            }).unwrap_or_else(|| panic!("button {label} was not laid out"));
+            }).unwrap_or_else(|| panic!("button {label} was not laid out"))
+        };
+        let center = |rect: cpui::accesskit::Rect| {
             (((rect.x0 + rect.x1) / 2.0) as f32, ((rect.y0 + rect.y1) / 2.0) as f32)
         };
         let now = Instant::now();
         context.inject_input(|input| input.time = Some(now));
         context.frame(&mut target, &mut app);
-        let row = center(&context, "Remote fixture");
+        let row = center(bounds(&context, "Lab"));
         context.inject_input(|input| input.pointer = Some(row));
         context.frame(&mut target, &mut app);
         context.frame(&mut target, &mut app);
 
-        let plus = center(&context, "New workspace on Remote fixture");
+        let plus_bounds = bounds(&context, "New workspace on Lab");
+        let plus = center(plus_bounds);
         context.inject_input(|input| {
             input.time = Some(now + Duration::from_millis(16));
             input.pointer = Some(plus);
@@ -6142,7 +6155,37 @@ mod tests {
         assert_eq!(overlays.len(), 1);
         assert_eq!(overlays[0].kind, CaptureOverlayKind::DeviceAddTooltip);
         assert_eq!(overlays[0].machine_id.as_deref(), Some("remote"));
-        assert!(context.accessibility().nodes.iter().any(|(_, node)| node.role() == Role::Tooltip));
+        let tooltip_bounds = || {
+            context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.role() == Role::Tooltip).then(|| node.bounds()).flatten()
+            }).expect("device add tooltip bounds")
+        };
+        let tip = tooltip_bounds();
+        if let Some(dir) = std::env::var_os("HOXAY_DEVICE_TOOLTIP_EVIDENCE_DIR") {
+            let snapshot = target.snapshot();
+            let x0 = ((tip.x0.min(plus_bounds.x0) - 12.0) * f64::from(scale)) as u32;
+            let x1 = ((tip.x1.max(plus_bounds.x1) + 12.0) * f64::from(scale)) as u32;
+            let y0 = ((plus_bounds.y0 - 4.0) * f64::from(scale)) as u32;
+            let y1 = ((tip.y1 + 8.0) * f64::from(scale)) as u32;
+            let crop = image::RgbaImage::from_fn(x1 - x0, y1 - y0, |x, y| {
+                let [a, r, g, b] = snapshot.pixels[((y + y0) * snapshot.width + x + x0) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            });
+            let theme = if dark { "dark" } else { "light" };
+            crop.save(std::path::Path::new(&dir).join(format!("{theme}-{scale}x.png")))
+                .expect("save device add tooltip");
+        }
+        assert!((center(tip).0 - plus.0).abs() <= 1.0, "tooltip is centered on the add control: tip={tip:?}, plus={plus_bounds:?}");
+        assert_eq!(tip.y0, plus_bounds.y1, "4 px from the centered 16 px glyph");
+        assert_eq!(tip.y1 - tip.y0, 23.0, "Pen tooltip line box and insets");
+
+        for elapsed in [120, 124, 128] {
+            context.inject_input(|input| input.time = Some(now + Duration::from_millis(elapsed)));
+            context.frame(&mut target, &mut app);
+            assert!(context.accessibility().nodes.iter().any(|(_, node)| {
+                node.role() == Role::Tooltip && node.bounds() == Some(tip)
+            }), "tooltip stays at its anchor on successive frames");
+        }
 
         context.inject_input(|input| {
             input.time = Some(now + Duration::from_millis(132));
@@ -6152,11 +6195,26 @@ mod tests {
         context.frame(&mut target, &mut app);
         assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
 
+        let creates = || frames.borrow().iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { machine, method, params, .. } if method == "workspace.create" => {
+                Some((machine.clone(), params.clone()))
+            }
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert!(creates().is_empty(), "a press cannot create a workspace");
         context.inject_input(|input| {
             input.time = Some(now + Duration::from_millis(148));
+            input.released = true;
             input.down = false;
-            input.pointer = None;
         });
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        let actions = creates();
+        assert_eq!(actions.len(), 1);
+        assert_eq!(actions[0].0.as_deref(), Some("remote"));
+        let focus = actions[0].1.as_ref().and_then(|params| params.get("focus"));
+        assert_eq!(focus, Some(&json!(true)));
+        context.inject_input(|input| input.pointer = None);
         context.frame(&mut target, &mut app);
         assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
 
@@ -6165,10 +6223,10 @@ mod tests {
                 (node.role() == Role::Button && node.label() == Some(label)).then_some(id)
             }).expect("device control")
         };
-        let row_id = node_id(&context, "Remote fixture");
+        let row_id = node_id(&context, "Lab");
         tab_to(&mut context, &mut target, &mut app, row_id);
         context.frame(&mut target, &mut app);
-        let plus_id = node_id(&context, "New workspace on Remote fixture");
+        let plus_id = node_id(&context, "New workspace on Lab");
         tab_to(&mut context, &mut target, &mut app, plus_id);
         let tooltip_shown = |app: &FixtureApp| {
             app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.iter()

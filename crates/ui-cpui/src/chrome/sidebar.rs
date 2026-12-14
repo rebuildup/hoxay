@@ -29,7 +29,7 @@ use state_projections::{
 
 use crate::bridge_host::{BridgeHost, RenameTarget};
 use crate::components::agent_status;
-use crate::components::overlay::{aria_row as aria_el, surface};
+use crate::components::overlay::{aria_row as aria_el, glass_surface, surface};
 use crate::components::shell_rows;
 
 use crate::local_storage::LocalStorage;
@@ -1145,6 +1145,13 @@ fn folder_header(
                 .justify_end()
                 .children(|ui| {
                     let plus_label = format!("New workspace on {aria_label}");
+                    let ink_key = ("device-add-highlight", id.as_str());
+                    let highlighted = ui.local(ink_key, || false);
+                    let color = if highlighted {
+                        t.sidebar_foreground
+                    } else {
+                        t.sidebar_muted_foreground
+                    };
                     let (_, plus) = aria_el(ui, Role::Button, &plus_label)
                         .keyboard_button()
                         .w(24.0)
@@ -1154,19 +1161,33 @@ fn folder_header(
                         .rounded(4.0)
                         .hover(|r| r.bg(t.sidebar_row_hover))
                         .children_with_response(|ui| {
-                            icon(ui, Icon::Plus, 14.0, t.sidebar_muted_foreground);
+                            icon(ui, Icon::Plus, 16.0, color);
                         });
                     plus_hovered = plus.hovered();
-                    keyboard_focus |= ui.has_keyboard_focus(&plus);
+                    let plus_focused = ui.has_keyboard_focus(&plus);
+                    keyboard_focus |= plus_focused;
+                    let next_highlighted = plus_hovered || plus_focused;
+                    if highlighted != next_highlighted {
+                        ui.local_mut(ink_key, || false, |value| *value = next_highlighted);
+                        ui.request_repaint();
+                    }
                     plus_clicked = plus.clicked();
-                    // Pen Tooltip master caKhI (device-add frame hg349).
-                    let tooltip = cpui::Style::row()
-                        .padding(cpui::Edges::xy(8.0, 4.0))
-                        .bg(t.dropdown_glass)
-                        .border(1.0, t.overlay_border)
-                        .rounded(6.0);
-                    tooltip_shown = ui.tooltip_content(&plus, tooltip, |ui| {
-                        ui.text(plus_label).text_size(12.0).text_color(t.foreground);
+                    let place = cpui::Place::Anchored {
+                        anchor: plus.rect(),
+                        side: cpui::Side::Bottom,
+                        align: cpui::Align::Center,
+                        gap: 0.0,
+                    };
+                    // CPUI includes the 1 px stroke in the text inset.
+                    let max_width = (ui.window_size().0 - 2.0 * cpui::FLOAT_GAP).max(0.0);
+                    let tooltip = glass_surface(t, 6.0)
+                        .max_w(max_width)
+                        .padding(cpui::Edges::xy(7.0, 3.0));
+                    tooltip_shown = ui.tooltip_content(&plus, place, tooltip, |ui| {
+                        ui.text(plus_label)
+                            .text_size(12.0)
+                            .line_height(15.0)
+                            .text_color(t.foreground);
                     });
                 });
         }

@@ -73,10 +73,12 @@ impl<'a> Ui<'a> {
     }
 
     /// Builds a custom tooltip after the standard hover delay, or immediately
-    /// on visible keyboard focus. Returns whether it was built in this pass.
+    /// on visible keyboard focus, at the requested placement. Returns
+    /// whether it was built in this pass.
     pub fn tooltip_content(
         &mut self,
         target: &Response,
+        place: Place,
         style: Style,
         content: impl FnOnce(&mut Ui<'a>),
     ) -> bool {
@@ -85,7 +87,7 @@ impl<'a> Ui<'a> {
         {
             return false;
         }
-        self.tooltip_at(Place::Below(target.last_rect), style, content);
+        self.tooltip_at(place, style, content);
         true
     }
 
