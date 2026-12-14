@@ -538,6 +538,14 @@ impl Shortcut {
         }
     }
 
+    /// The platform Paste shortcut and macOS Paste and Match Style.
+    pub fn is_paste(self) -> bool {
+        self.key == KeyCode::Char('v')
+            && self.mods.command()
+            && ((!self.mods.alt && !self.mods.shift)
+                || (apple() && self.mods.alt && self.mods.shift))
+    }
+
     /// Shortcuts with Command exist only on Apple platforms.
     pub(crate) fn available(self) -> bool {
         apple() || !self.mods.cmd

@@ -673,20 +673,6 @@ fn key(machine: &str, pane_id: &str) -> String {
     format!("{machine}\u{1f}{pane_id}")
 }
 
-/// The platform paste chord (Cmd on macOS, Ctrl elsewhere — cpui's
-/// `Mods::command`, which is `pub(crate)` so replicated here): returns
-/// the matching [`cpui::Shortcut`] so its clipboard text can enter the
-/// attach stream as a paste instead of a key event.
-fn paste_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
-    let apple = cfg!(any(target_os = "macos", target_os = "ios"));
-    input.shortcuts.iter().copied().find(|s| {
-        s.key == cpui::KeyCode::Char('v')
-            && if apple { s.mods.cmd } else { s.mods.ctrl }
-            && !s.mods.shift
-            && !s.mods.alt
-    })
-}
-
 /// The platform copy chord (issue #1181): Cmd+C on macOS, Ctrl+Shift+C
 /// elsewhere — the terminal-emulator convention, since plain Ctrl+C
 /// must stay the pane's interrupt. Returns the matching
@@ -1608,8 +1594,8 @@ impl TerminalHost {
                             let _ = m.attach.surface.feed_input(input);
                         }
                     // Keep clipboard text in order with the surrounding keys.
-                    } else if let Some(paste) = paste_shortcut(input) {
-                        let _ = m.attach.surface.feed_paste_input(input, &paste);
+                    } else if let Some(paste) = input.shortcuts.iter().find(|key| key.is_paste()) {
+                        let _ = m.attach.surface.feed_paste_input(input, paste);
                     } else {
                         let _ = m.attach.surface.feed_input(input);
                     }

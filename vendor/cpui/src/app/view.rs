@@ -17,12 +17,23 @@ use super::touch::Touch;
 use super::{App, Appearance, Options, Waker};
 use crate::context::{Context, FrameOutput};
 use crate::id::Id;
-use crate::input::{CursorIcon, Key, KeyCode, Shortcut};
+use crate::input::{CursorIcon, Input, Key, KeyCode, Shortcut};
 use crate::locale::Locale;
 use crate::menu::MenuCommand;
 use crate::platform::{self, Instant, MOBILE, Native};
 use crate::theme::Theme;
 use crate::window::Window;
+
+fn append_clipboard_text(input: &mut Input) {
+    if let Some(text) = platform::clipboard_text() {
+        input.text.push_str(&text);
+        input
+            .key_text_ranges
+            .last_mut()
+            .expect("recorded paste shortcut")
+            .end = input.text.len();
+    }
+}
 
 /// Logical pixels per wheel line.
 const LINE_SCROLL: f32 = 40.0;
@@ -207,6 +218,9 @@ impl View {
                 self.ctx.input.key_text.push(String::new());
                 let text_end = self.ctx.input.text.len();
                 self.ctx.input.key_text_ranges.push(text_end..text_end);
+                if shortcut.is_paste() {
+                    append_clipboard_text(&mut self.ctx.input);
+                }
             }
             MenuCommand::Minimize => self.ctx.minimize_window = true,
             MenuCommand::Zoom => self.ctx.toggle_maximized = true,
@@ -823,15 +837,8 @@ impl View {
                     .unwrap_or_default(),
             );
             editing = shortcut.editing();
-            if shortcut.mods.command() && key == KeyCode::Char('v') {
-                if let Some(text) = platform::clipboard_text() {
-                    input.text.push_str(&text);
-                    input
-                        .key_text_ranges
-                        .last_mut()
-                        .expect("recorded shortcut")
-                        .end = input.text.len();
-                }
+            if shortcut.is_paste() {
+                append_clipboard_text(input);
                 return;
             }
         }
