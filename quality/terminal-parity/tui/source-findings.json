@@ -264,10 +264,13 @@
         "Electron: workspace.tsx pane.resize match -> callRpc pane.resize; CommandMenu 4 pane-resize-* palette rows (ScalingIcon) gated on focusedPane && tabPanes>1",
         "GPUI (herdr-ui): PaletteCommand::PaneResize -> bridge_rpc pane.resize; ui-cpui product.rs dispatch arm + chrome/shortcuts.rs pane_resize_chord via effective_match_keybind registry",
         "Verified: cargo test keybinds 17, ui-cpui 412, herdr-ui lib 436 PASS; bun test keybinds.test.ts 28 PASS; ./scripts/ci.sh all checks PASS; cpui-scope + integration-path CI PASS",
-        "REMAINING: ghostty.action.equalize_splits has no dedicated herdr RPC (would need pane.resize composition) and divider drag-boundary (mouse.rows) still MISSING_TRACKED — Issue #1264 stays open for those",
-        "NOT verified: real-herdr resize step observed end-to-end and layout result (native_verdict remains NOT_RUN)"
+        "PRs #1399 (layer-state approvals) + #1400 merged to release-0-9-0 @3726b6de: equalize_splits synthesized as correlated layout.export -> per-split layout.set_split_ratio (leaf-count weighted, clamped to herdr 0.1-0.9); chord pane.equalize macOS ⌃⌘= / other Ctrl+Alt+= on all three legs + palette rows",
+        "Tree walk shared: state_projections::pane_layout (herdr-ui eqz- rpc_with_id fan-out, ui-cpui PaneEqualize host on rpc_result passthrough) + TS src/lib/model/paneLayout.ts",
+        "Verified: bun test paneLayout.test.ts 6 PASS; cargo test state-projections 27, herdr-ui lib 436 + core 65, ui-cpui lib 415, keybinds, protocol-codec PASS; ./scripts/ci.sh all checks PASS; cpui-scope + integration-path CI PASS",
+        "REMAINING: divider drag-boundary (mouse.rows) still MISSING_TRACKED — Issue #1264 stays open for that",
+        "NOT verified: real-herdr resize/equalize observed end-to-end and layout result (native_verdict remains NOT_RUN)"
       ],
-      "note": "Directional pane.resize delivered via PR #1397; equalize_splits and split-boundary drag remain unimplemented — see fix_evidence."
+      "note": "Directional pane.resize delivered via PR #1397 and equalize_splits via PR #1400; only split-boundary drag remains — see fix_evidence."
     },
     {
       "id": "plugin-git-project-metadata",

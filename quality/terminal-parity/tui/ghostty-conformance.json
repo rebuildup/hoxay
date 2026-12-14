@@ -551,13 +551,15 @@
         "super+ctrl+="
       ],
       "scope": "app",
-      "cpui_status": "MISSING",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "no equalize/balance path in either leg; no dedicated herdr equalize RPC — would need pane.resize composition (now callable via #1397 chords, but equalize itself unimplemented)",
-        "tracked as issue #1264",
-        "native_verdict NOT_RUN"
+        "PRs #1399 (layer-state approvals) + #1400 merged release-0-9-0 @3726b6de: pane.equalize synthesized as correlated layout.export -> per-split layout.set_split_ratio (leaf-count weighted, herdr 0.1-0.9 clamp) — no dedicated herdr RPC exists",
+        "chord pane.equalize (context canvas): macOS ctrl+meta+= / other ctrl+alt+= via shared/keybinds.json; Electron workspace.tsx dispatch + CommandMenu row, herdr-ui palette row + eqz- rpc_with_id fan-out, ui-cpui pane_equalize_chord + product dispatch + PaneEqualize host on the rpc_result passthrough",
+        "tree walk shared as state_projections::pane_layout; TS mirror src/lib/model/paneLayout.ts",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1264
     },
     {
       "id": "ghostty.action.toggle_split_zoom",
