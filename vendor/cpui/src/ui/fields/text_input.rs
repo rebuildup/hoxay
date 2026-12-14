@@ -52,6 +52,7 @@ pub struct TextInput<'v> {
     clear_size: Option<(f32, f32)>,
     text_font: Option<Font>,
     text_colors: Option<(Color, Color)>,
+    caret_color: Option<Color>,
     /// Escape clears the text and keeps focus instead of blurring
     /// (hoxay #1015 patch — canonical search `onSearchKeyDown`).
     escape_clears: bool,
@@ -111,6 +112,7 @@ impl<'a> Ui<'a> {
             clear_size: None,
             text_font: None,
             text_colors: None,
+            caret_color: None,
             escape_clears: false,
             size: Size::Medium,
         };
@@ -395,6 +397,11 @@ impl Element<'_, '_, TextInput<'_>> {
         })
     }
 
+    /// Sets the caret ink. Otherwise the editor uses the theme accent.
+    pub fn caret_color(self, color: Color) -> Self {
+        self.with(|input| input.caret_color = Some(color))
+    }
+
     /// Escape clears the text and keeps focus instead of blurring
     /// (hoxay #1015 patch — canonical search `onSearchKeyDown` Escape →
     /// `setQuery("")` leaves the input focused).
@@ -433,6 +440,7 @@ impl Widget for TextInput<'_> {
             clear_size,
             text_font,
             text_colors,
+            caret_color,
             escape_clears,
             size: control,
         } = self;
@@ -628,7 +636,7 @@ impl Widget for TextInput<'_> {
         };
         let colors = text_colors.unwrap_or((theme.foreground, theme.muted_foreground));
         let (element, text, placeholder_shown, caret) =
-            editor.element(ui, placeholder, focused, caret_point, scroll, colors);
+            editor.element(ui, placeholder, focused, caret_point, scroll, (colors.0, colors.1, caret_color));
         let filled = !editor.value.is_empty();
         let muted = colors.1;
         let glyph = size + 2.0;

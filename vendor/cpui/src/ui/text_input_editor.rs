@@ -663,7 +663,7 @@ impl Editor<'_, '_> {
         focused: bool,
         caret_point: (f32, f32),
         scroll: (f32, f32),
-        colors: (Color, Color),
+        (foreground, placeholder_color, caret_color): (Color, Color, Option<Color>),
     ) -> (Content, Range<u32>, bool, Rect) {
         let (value, password) = (self.value.as_str(), self.layout.password);
         let lines = std::mem::take(&mut self.lines);
@@ -745,7 +745,8 @@ impl Editor<'_, '_> {
             advance: self.layout.advance,
             focused,
             font: self.layout.font,
-            color: if placeholder_shown { colors.1 } else { colors.0 },
+            color: if placeholder_shown { placeholder_color } else { foreground },
+            caret_color,
         };
         (element, text, placeholder_shown, caret_rect)
     }

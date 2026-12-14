@@ -169,6 +169,7 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
             focused,
             font: face,
             color,
+            caret_color,
         } => {
             let area = clip.intersect(inner);
             let face = *face;
@@ -243,7 +244,7 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
             if *focused {
                 let y = inner.y + caret_at.1;
                 let bar = Rect::new(caret_x, y + (line - m.ascent - m.descent) / 2.0, 1.5, line);
-                frame.rect_clipped(bar, 0.0, theme.accent, area);
+                frame.rect_clipped(bar, 0.0, caret_color.unwrap_or(theme.accent), area);
             }
         }
         Content::Check {

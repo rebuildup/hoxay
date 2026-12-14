@@ -671,6 +671,10 @@ impl Context {
         ime_area
     }
 
+    pub(crate) fn request_rebuild(&mut self) {
+        self.settle = true;
+    }
+
     fn unsettled(&self) -> bool {
         self.settle || self.relayout || self.hover_changed() || !self.triggering.is_empty()
     }

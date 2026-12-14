@@ -48,6 +48,7 @@ pub(crate) enum Content {
         focused: bool,
         font: Font,
         color: Color,
+        caret_color: Option<Color>,
     },
     /// `checked` is the fill progress, `mixed` the check-to-dash progress and `hover` the
     /// pointer's (0–1).

@@ -9,9 +9,8 @@
 //! and runs the selected action through the bridge + router, never
 //! fixture data.
 //!
-//! Rendering is an `ui.overlay` scrim (`Place::Fill`) + centered card
-//! (`Place::Center`) inside the root `ui.stack` — the last slice-D
-//! overlay mechanism this CPUI fork provides.
+//! The CPUI dialog contains a real text editor and restores the
+//! opening widget's focus when dismissed.
 
 use cpui::accesskit::Role;
 use cpui::{Key, Ui};
@@ -22,19 +21,12 @@ use crate::tokens::Tokens;
 use protocol_codec::SessionSnapshot;
 
 /// Palette UI state. `open` is public so the app can gate terminal
-/// input; the rest only changes through [`Self::handle_input`],
-/// [`Self::move_selection`] and [`Self::pick`].
+/// input. The dialog keeps the editor and result selection in sync.
 #[derive(Default)]
 pub struct PaletteState {
     pub open: bool,
     query: String,
     index: usize,
-    /// Enter was pressed this frame — resolved against the filtered
-    /// list at render time (the list needs live snapshot data).
-    enter: bool,
-    /// Accumulated ↑/↓ presses since the last render; applied with
-    /// wraparound once the filtered length is known.
-    nav_delta: isize,
     /// Action picked this frame — taken and executed by the app.
     pending: Option<PaletteAction>,
 }
@@ -85,44 +77,12 @@ impl PaletteState {
     fn reset(&mut self) {
         self.query.clear();
         self.index = 0;
-        self.enter = false;
-        self.nav_delta = 0;
     }
 
     /// Consume a picked action (Enter resolution or row click). The
     /// app runs it after rendering via [`Self::take_pending`].
     pub fn take_pending(&mut self) -> Option<PaletteAction> {
         self.pending.take()
-    }
-
-    /// Per-frame keyboard handling while open. `keys`/`text` are the
-    /// [`cpui::input::Input`] fields snapshotted by the caller — the
-    /// borrow ends before render so `Ui` stays usable.
-    pub fn handle_input(&mut self, keys: &[Key], text: &str) {
-        if !self.open {
-            return;
-        }
-        for key in keys {
-            match key {
-                Key::Escape => {
-                    self.open = false;
-                    self.reset();
-                    return;
-                }
-                Key::Enter => self.enter = true,
-                Key::Up => self.nav_delta -= 1,
-                Key::Down => self.nav_delta += 1,
-                Key::Backspace => {
-                    self.query.pop();
-                    self.index = 0;
-                }
-                _ => {}
-            }
-        }
-        if !text.is_empty() {
-            self.query.push_str(text);
-            self.index = 0;
-        }
     }
 
     /// Actions matching the current query, in stable order:
@@ -218,11 +178,8 @@ impl PaletteState {
             .collect()
     }
 
-    /// Apply accumulated ↑/↓ presses with wraparound over `len` rows,
-    /// then clamp the index into range. Called once per render with
-    /// the filtered length.
-    pub fn settle_selection(&mut self, len: usize) {
-        let movement = std::mem::take(&mut self.nav_delta);
+    /// Apply navigation presses with wraparound over the filtered rows.
+    fn settle_selection(&mut self, len: usize, movement: isize) {
         if len == 0 {
             self.index = 0;
         } else {
@@ -232,11 +189,6 @@ impl PaletteState {
             }
             self.index = self.index.min(len - 1);
         }
-    }
-
-    /// Whether Enter was pressed since the last render.
-    pub fn take_enter(&mut self) -> bool {
-        std::mem::take(&mut self.enter)
     }
 
     pub fn index(&self) -> usize {
@@ -277,37 +229,24 @@ pub fn run_action(action: &PaletteAction, bridge: &mut crate::bridge_host::Bridg
 
 /* ------------------------------- render ------------------------------- */
 
+const PALETTE_DIALOG: &str = "product-command-palette";
+
 /// Render the palette over the product shell. Selection uses the filtered
 /// live actions, with picks delivered to the app after the render.
 pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[PaletteAction]) -> bool {
     if !palette.open {
+        if ui.is_dialog_open(PALETTE_DIALOG) {
+            ui.close_dialog(PALETTE_DIALOG);
+        }
         return false;
     }
-
-    let filtered = palette.filtered(actions);
-    palette.settle_selection(filtered.len());
-    if palette.take_enter() {
-        if let Some(action) = filtered.get(palette.index()) {
-            palette.pick((*action).clone());
-            return false;
-        }
+    if !ui.is_dialog_open(PALETTE_DIALOG) {
+        ui.open_dialog(PALETTE_DIALOG);
     }
 
     let theme = ui.theme();
     let tokens = crate::tokens::tokens(theme.is_dark());
-    let (_, scrim) = ui
-        .overlay(cpui::Place::Fill)
-        .bg(tokens.scrim)
-        .children_with_response(|ui| {
-            ui.column().w_fill().h_fill();
-        });
-    if scrim.clicked() {
-        palette.open = false;
-        palette.reset();
-        return false;
-    }
-
-    let empty = filtered.is_empty();
+    let empty = palette.filtered(actions).is_empty();
     let default = palette.query().is_empty();
     let (window_width, window_height) = ui.window_size();
     let width = 576.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
@@ -320,34 +259,66 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
     } else {
         glass_surface(tokens, radius).shadow(32.0, 12.0, tokens.overlay_shadow)
     };
-    ui.overlay(cpui::Place::At((window_width - width) / 2.0, top)).children(|ui| {
-        ui.column()
-            .style(glass.w(width).h(height).overflow_hidden())
-            .aria_role(Role::Dialog)
-            .aria_label("Command palette")
-            .children(|ui| {
-                palette_input(ui, tokens, palette.query());
-                let list_height = (height - 2.0 - 46.0 - 40.0 - f32::from(default)).max(0.0);
-                palette_results(ui, tokens, palette, &filtered, default, list_height);
-                palette_footer(ui, tokens, empty, default, theme.is_dark(), (width - 2.0).max(0.0), radius - 1.0);
-            });
-    });
-    true
+
+    let shown = ui.dialog_content(
+        PALETTE_DIALOG,
+        "Command palette",
+        cpui::Place::At((window_width - width) / 2.0, top),
+        glass.w(width).h(height).overflow_hidden(),
+        tokens.scrim,
+        |ui| {
+            let input = ui.input();
+            let composing = !input.preedit.is_empty();
+            let movement = if composing || input.shift || input.command || input.ctrl || input.alt {
+                0
+            } else {
+                ui.take_key_presses(&[Key::Up, Key::Down])
+                    .iter()
+                    .map(|key| if *key == Key::Up { -1 } else { 1 })
+                    .sum()
+            };
+            let editor = palette_input(ui, tokens, &mut palette.query);
+            let filtered = palette.filtered(actions);
+            if editor.changed() {
+                palette.index = 0;
+                if palette.query().is_empty() != default || filtered.is_empty() != empty {
+                    ui.request_rebuild();
+                }
+            }
+            palette.settle_selection(filtered.len(), movement);
+            if editor.submitted() && !composing {
+                if let Some(action) = filtered.get(palette.index()) {
+                    palette.pick((*action).clone());
+                    return;
+                }
+            }
+
+            let list_height = (height - 2.0 - 46.0 - 40.0 - f32::from(default)).max(0.0);
+            palette_results(ui, tokens, palette, &filtered, default, list_height);
+            palette_footer(ui, tokens, filtered.is_empty(), default, theme.is_dark(), (width - 2.0).max(0.0), radius - 1.0);
+        },
+    );
+    if shown.is_none() {
+        palette.open = false;
+        palette.reset();
+    } else if !palette.open {
+        ui.close_dialog(PALETTE_DIALOG);
+        ui.request_rebuild();
+    }
+    palette.open
 }
 
-fn palette_input(ui: &mut Ui<'_>, tokens: Tokens, query: &str) {
-    let (text, color) = if query.is_empty() {
-        ("Type a command or search workspaces…", tokens.muted_foreground)
-    } else {
-        (query, tokens.foreground)
-    };
+fn palette_input(ui: &mut Ui<'_>, tokens: Tokens, query: &mut String) -> cpui::Response {
     ui.row().w_fill().h(46.0).px(8.0).gap(16.0).items_center().children(|ui| {
         palette_icon(ui, Icon::Search, 16.0, tokens.icon_muted);
-        ui.row().w_fill().gap(2.0).items_center().children(|ui| {
-            ui.column().w(1.5).h(18.0).bg(tokens.foreground).children(|_| {});
-            ui.text(text).w_fill().text_size(13.0).text_color(color).truncate();
-        });
-    });
+        ui.text_input(query)
+            .unstyled()
+            .placeholder("Type a command or search workspaces…")
+            .text_style(cpui::Font::ui(13.0), tokens.foreground, tokens.muted_foreground)
+            .caret_color(tokens.foreground)
+            .autofocus()
+            .response()
+    })
 }
 
 const LIST_INSET: f32 = 8.0;
@@ -546,7 +517,6 @@ fn palette_icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cpui::Key;
 
     fn actions() -> Vec<PaletteAction> {
         PaletteState::actions("local", None)
@@ -578,44 +548,16 @@ mod tests {
     }
 
     #[test]
-    fn handle_input_esc_close_and_enter_flag() {
-        let mut p = PaletteState {
-            open: true,
-            ..Default::default()
-        };
-        p.handle_input(&[Key::Enter], "");
-        assert!(p.take_enter());
-        assert!(!p.take_enter());
-        p.handle_input(&[Key::Escape], "");
-        assert!(!p.open);
-    }
-
-    #[test]
-    fn text_and_backspace_update_query() {
-        let mut p = PaletteState {
-            open: true,
-            ..Default::default()
-        };
-        p.handle_input(&[], "set");
-        assert_eq!(p.query(), "set");
-        p.handle_input(&[Key::Backspace], "");
-        assert_eq!(p.query(), "se");
-    }
-
-    #[test]
     fn settle_selection_wraps_and_clamps() {
         let mut p = PaletteState {
             open: true,
-            index: 0,
-            nav_delta: -1,
             ..Default::default()
         };
-        p.settle_selection(3);
+        p.settle_selection(3, -1);
         assert_eq!(p.index(), 2);
-        p.nav_delta = 5;
-        p.settle_selection(3);
+        p.settle_selection(3, 5);
         assert_eq!(p.index(), 1);
-        p.settle_selection(0);
+        p.settle_selection(0, 0);
         assert_eq!(p.index(), 0);
     }
 

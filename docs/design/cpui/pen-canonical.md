@@ -202,7 +202,10 @@ master `PDomE` and the query master `iY5Ru` used by `a6rW7` measure
 576 × 500 px. The no-results frame `LrR8O` measures 576 × 420 px.
 `theme/palette.rs` follows the frame sizes and fits the card to small
 viewports. The input rows `y3M4ej`, `gbzNE` and `D73NQV` share the
-46 px height, 16 px search icon and 13 px text. Command Item `L7zyv`
+46 px height, 16 px search icon and 13 px text. The Pen caret uses
+`fg` and follows the position in CPUI's text editor. The modal gives
+that editor focus, routes arrows to command selection, and restores
+the opening widget's focus on Escape or dismissal. Command Item `L7zyv`
 uses 28 px rows with a 4 px radius and `item-highlight` on the selected
 row. The live list uses the available actions and workspaces. Footer
 `riT87` uses filled keycaps, while `J9IiH` and `mjo5l` use the

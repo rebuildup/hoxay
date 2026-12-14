@@ -625,7 +625,6 @@ impl App for ProductApp {
         {
             self.shell.focus_sidebar_search();
         }
-        self.palette.handle_input(&keys, &text);
         self.help.handle_input(&keys, &text);
         self.terminals.suppress_input =
             overlay_open || self.palette.open || self.help.open || app_chord;
@@ -686,17 +685,17 @@ impl App for ProductApp {
 
             // Command palette overlay — actions come from the same
             // live snapshot the sidebar renders.
-            if self.palette.open {
-                if let Some(bridge) = bridge.as_mut() {
-                    let machine = self.shell.machine().to_string();
-                    let snapshot = bridge.snapshots.get(&machine);
-                    let actions =
-                        crate::palette::PaletteState::actions(&machine, snapshot);
-                    let shown = crate::palette::palette_overlay(ui, &mut self.palette, &actions);
-                    if let (true, Some(shell)) = (shown, &mut rendered) {
-                        shell.overlay(crate::startup::CaptureOverlayKind::CommandPalette, None, None);
-                    }
-                }
+            let actions = if self.palette.open {
+                bridge.as_ref().map(|bridge| {
+                    let machine = self.shell.machine();
+                    crate::palette::PaletteState::actions(machine, bridge.snapshots.get(machine))
+                }).unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            let shown = crate::palette::palette_overlay(ui, &mut self.palette, &actions);
+            if let (true, Some(shell)) = (shown, &mut rendered) {
+                shell.overlay(crate::startup::CaptureOverlayKind::CommandPalette, None, None);
             }
 
             // Keyboard-shortcut help overlay (issue #1287) — same
@@ -837,6 +836,98 @@ mod tests {
         slash(&mut cx);
         cx.frame(&mut window, &mut app);
         assert_eq!(cx.accessibility().focus, *search_id, "search is available after dismissing the menu");
+    }
+
+    #[test]
+    fn command_palette_owns_the_editor_and_restores_sidebar_focus() {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(crate::bridge_host::BridgeHost::isolated_for_test());
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+
+        for _ in 0..3 {
+            cx.frame(&mut window, &mut app);
+        }
+        let sidebar = cx.accessibility().nodes.into_iter()
+            .find_map(|(id, node)| (node.role() == Role::TextInput && node.placeholder() == Some("Search")).then_some(id))
+            .expect("sidebar query");
+        cx.inject_input(|input| {
+            input.shortcuts.push(Shortcut::new('/'));
+            input.text.push('/');
+        });
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, sidebar);
+        cx.inject_input(|input| input.text.push_str("kept"));
+        cx.frame(&mut window, &mut app);
+        let sidebar_value = |cx: &Context| {
+            cx.accessibility().nodes.into_iter().find_map(|(id, node)| {
+                (id == sidebar && node.role() == Role::TextInput)
+                    .then(|| node.value().unwrap_or("").to_owned())
+            })
+        };
+        assert_eq!(sidebar_value(&cx).as_deref(), Some("kept"));
+
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.text.push_str("termina"));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert!(sidebar_value(&cx).is_none(), "the modal excludes the background editor");
+
+        let editor = cx.accessibility().focus;
+        assert_ne!(editor, sidebar, "the palette owns the keyboard focus");
+        let query_value = |cx: &Context| {
+            cx.accessibility().nodes.into_iter().find_map(|(id, node)| {
+                (id == editor && node.role() == Role::TextInput)
+                    .then(|| node.value().unwrap_or("").to_owned())
+            })
+        };
+        assert_eq!(query_value(&cx).as_deref(), Some("termina"));
+        cx.inject_input(|input| input.keys.push(cpui::Key::Left));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Up));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.preedit.push('補'));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(query_value(&cx).as_deref(), Some("termina"), "preedit does not replace the committed query");
+        cx.inject_input(|input| {
+            input.preedit.clear();
+            input.text.push('x');
+        });
+        cx.frame(&mut window, &mut app);
+        assert_eq!(query_value(&cx).as_deref(), Some("terminxa"), "navigation arrows leave the editing caret in place");
+
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, sidebar);
+        assert_eq!(sidebar_value(&cx).as_deref(), Some("kept"), "palette typing never reaches the sidebar");
+
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        cx.frame(&mut window, &mut app);
+        assert_ne!(cx.accessibility().focus, sidebar);
+        cx.inject_input(|input| {
+            input.pointer = Some((5.0, 150.0));
+            input.pressed = true;
+            input.down = true;
+        });
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| {
+            input.released = true;
+            input.down = false;
+        });
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, sidebar, "the scrim also restores focus");
+        assert_eq!(sidebar_value(&cx).as_deref(), Some("kept"));
     }
 
     #[test]

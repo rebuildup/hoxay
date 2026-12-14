@@ -233,6 +233,7 @@ impl Context {
                 focused,
                 font,
                 color,
+                caret_color,
             } => {
                 2u8.hash(&mut h);
                 (
@@ -251,6 +252,7 @@ impl Context {
                 focused.hash(&mut h);
                 hash_font(*font, &mut h);
                 hash_color(Some(*color), &mut h);
+                hash_color(*caret_color, &mut h);
             }
             Content::Check {
                 checked,

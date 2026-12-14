@@ -806,6 +806,12 @@ impl<'a> Ui<'a> {
         }
     }
 
+    /// Rebuilds before painting when input changes a layout already declared in this pass.
+    /// The next pass runs without replaying the input.
+    pub fn request_rebuild(&mut self) {
+        self.ctx.request_rebuild();
+    }
+
     /// Schedules one repaint `after` from now through the view's wake
     /// timer, without setting `repaint` — the display link stays paused
     /// between frames, so ambient animation ticks at the requested
@@ -1286,6 +1292,25 @@ impl<'a> Ui<'a> {
     /// ```
     pub fn key_pressed(&self, key: Key) -> bool {
         self.ctx.input.keys.contains(&key) && !self.ctx.key_claimed(key)
+    }
+
+    /// Takes matching key presses before rendering controls that would read them.
+    /// Use this for composite widgets that own keys the child would otherwise use.
+    pub fn take_key_presses(&mut self, keys: &[Key]) -> Vec<Key> {
+        if !self.keyboard_in_scope() {
+            return Vec::new();
+        }
+        let mut taken = Vec::new();
+        self.ctx.input.keys.retain(|key| {
+            if keys.contains(key) {
+                taken.push(*key);
+                false
+            } else {
+                true
+            }
+        });
+        self.ctx.claim_keys(KeySet::of(&taken));
+        taken
     }
 
     /// Returns whether `shortcut` was pressed and not handled by the focused widget or a popup.
