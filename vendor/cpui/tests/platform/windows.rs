@@ -75,5 +75,6 @@ fn a_window_builds_its_own_interface_and_can_close_itself() {
     let done = app.done;
     let output = click(&mut ctx, &mut target, &mut app, done);
     assert!(output.close_window);
+    assert!(!output.request_close_window);
     assert!(output.open_windows.is_empty());
 }

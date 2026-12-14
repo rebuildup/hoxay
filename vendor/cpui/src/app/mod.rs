@@ -182,7 +182,7 @@ pub enum TitleBarStyle {
     /// the resize frame and snap layouts are kept, a `height` logical-px
     /// band at the top of the client area carries the window controls —
     /// drawn by the app (`Ui::minimize_window`, `Ui::toggle_maximized`,
-    /// `Ui::is_maximized`, `Ui::close_window`) since Windows renders no
+    /// `Ui::is_maximized`, `Ui::request_close_window`) since Windows renders no
     /// caption buttons once `WS_CAPTION` is gone — tinted `color` with
     /// glyphs in `symbol_color`. A `None` color follows the active
     /// theme's `surface`/`foreground` on every apply and theme sync.

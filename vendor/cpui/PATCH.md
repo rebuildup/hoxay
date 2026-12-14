@@ -529,3 +529,9 @@ event loop with the owning winit window ID. The existing fullscreen
 handler applies it to that window. The command uses a private ID below
 the reserved system commands, and the other menu commands and terminal
 keyboard events keep their normal routes.
+
+A client-drawn caption or native menu can use the same close-request path
+as the operating system. `Ui::request_close_window` defers to
+`App::close_requested` after the frame, and a declined request redraws
+the window. `Ui::close_window` still closes directly when an app has
+already confirmed the operation.

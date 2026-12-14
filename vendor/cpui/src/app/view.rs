@@ -208,7 +208,7 @@ impl View {
             }
             MenuCommand::Minimize => self.ctx.minimize_window = true,
             MenuCommand::Zoom => self.ctx.toggle_maximized = true,
-            MenuCommand::Close => self.ctx.close_window = true,
+            MenuCommand::Close => self.ctx.request_close_window = true,
             MenuCommand::Quit => self.ctx.quit = true,
             MenuCommand::Fullscreen => {
                 if let Some(window) = self.window() {

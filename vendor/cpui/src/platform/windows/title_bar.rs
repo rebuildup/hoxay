@@ -39,7 +39,7 @@
 //! - **Caption buttons.** With the caption gone Windows draws no
 //!   min/max/close, so the app draws them in the overlay band and calls
 //!   `Ui::minimize_window` / `Ui::toggle_maximized` /
-//!   `Ui::is_maximized` / `Ui::close_window` (wired through
+//!   `Ui::is_maximized` / `Ui::request_close_window` (wired through
 //!   `FrameOutput` to `set_minimized`/`set_maximized`). This matches
 //!   how Electron's overlay buttons are app-rendered rather than
 //!   system-rendered.

@@ -265,7 +265,7 @@ fn main() -> Result<(), cpui::Error> {
     // extends the DWM glass frame; drag comes from the shell's
     // `.window_drag()` header strips and min/max/close are app-drawn
     // caption buttons (`shell::caption_buttons`) calling
-    // `Ui::minimize_window`/`toggle_maximized`/`close_window`.
+    // `Ui::minimize_window`/`toggle_maximized`/`request_close_window`.
     // `height` matches the 52px topbar the shell already reserves.
     // `None` colors make the DWM caption attributes follow the live
     // theme's surface/foreground on every apply and `ThemeChanged`

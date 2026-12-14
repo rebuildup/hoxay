@@ -20,7 +20,7 @@ pub enum MenuCommand {
     Minimize,
     /// Toggle the maximized/zoomed state.
     Zoom,
-    /// Close the window.
+    /// Request to close the window through the application callback.
     Close,
     /// Quit through the normal close-request path (every window is
     /// asked first, as with Command-Q).

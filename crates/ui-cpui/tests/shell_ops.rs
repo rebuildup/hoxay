@@ -816,7 +816,8 @@ fn settings_keeps_one_caption_cluster_through_docking_and_fullscreen() {
         input.down = false;
     });
     let closed = rig.ctx.frame(&mut rig.off, &mut rig.app);
-    assert!(closed.close_window, "the caption close button requests window close");
+    assert!(closed.request_close_window, "caption close must go through the app");
+    assert!(!closed.close_window, "caption close must not bypass the app");
     rig.frame(Some(&|input| input.pointer = None));
 
     rig.ctx.set_window_fullscreen(true);

@@ -118,6 +118,13 @@ impl Ui<'_> {
         self.ctx.close_window = true;
     }
 
+    /// Requests that this window close after the frame, like the system
+    /// close button. The window stays open if
+    /// [`App::close_requested`](crate::App::close_requested) declines.
+    pub fn request_close_window(&mut self) {
+        self.ctx.request_close_window = true;
+    }
+
     /// Returns whether the window `window` is open.
     ///
     /// # Examples

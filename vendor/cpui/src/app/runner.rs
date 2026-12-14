@@ -214,10 +214,14 @@ impl<A: App> Runner<A> {
         for (window, options) in output.open_windows {
             self.open(event_loop, window, options);
         }
-        if output.close_window
+        if (output.close_window || output.request_close_window)
             && let Some(index) = self.views.iter().position(|v| v.key == key)
         {
-            self.close(event_loop, index);
+            if output.close_window {
+                self.close(event_loop, index);
+            } else {
+                self.request_close(event_loop, index);
+            }
         }
     }
 
@@ -258,6 +262,15 @@ impl<A: App> Runner<A> {
             }
         }
         event_loop.exit();
+    }
+
+    /// Asks the app before closing a window and redraws if it declines.
+    fn request_close(&mut self, event_loop: &ActiveEventLoop, index: usize) {
+        if self.app.close_requested(self.views[index].key) {
+            self.close(event_loop, index);
+        } else {
+            self.views[index].redraw();
+        }
     }
 
     /// Closes a window and exits if none is left.
@@ -391,13 +404,7 @@ impl<A: App> ApplicationHandler<Event> for Runner<A> {
             }
         }
         match event {
-            WindowEvent::CloseRequested => {
-                if self.app.close_requested(view.key) {
-                    self.close(event_loop, index);
-                } else {
-                    view.redraw();
-                }
-            }
+            WindowEvent::CloseRequested => self.request_close(event_loop, index),
             WindowEvent::RedrawRequested => {
                 platform::take_text(&mut view.ctx.input, trace);
                 self.frame(event_loop, index);

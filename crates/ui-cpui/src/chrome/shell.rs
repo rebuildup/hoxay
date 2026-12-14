@@ -3329,7 +3329,7 @@ fn caption_button(ui: &mut Ui<'_>, action: CaptionAction, fullscreen: bool) {
             CaptionAction::Minimize => ui.minimize_window(),
             CaptionAction::Restore if fullscreen => ui.set_fullscreen(false),
             CaptionAction::Maximize | CaptionAction::Restore => ui.toggle_maximized(),
-            CaptionAction::Close => ui.close_window(),
+            CaptionAction::Close => ui.request_close_window(),
         }
     }
 }
@@ -5860,6 +5860,22 @@ mod tests {
             assert_eq!(bounds.x1 - bounds.x0, 46.0);
             assert_eq!(bounds.y1 - bounds.y0, 32.0);
         }
+
+        context.inject_input(|input| {
+            input.pointer = Some((115.0, 16.0));
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut offscreen, &mut app);
+        context.inject_input(|input| {
+            input.released = true;
+            input.down = false;
+        });
+        let close = context.frame(&mut offscreen, &mut app);
+        assert!(close.request_close_window);
+        assert!(!close.close_window);
+        context.inject_input(|input| input.pointer = None);
+        assert!(!context.frame(&mut offscreen, &mut app).request_close_window);
 
         app.maximized = true;
         context.frame(&mut offscreen, &mut app);
