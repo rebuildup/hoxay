@@ -13,6 +13,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use cpui::{accesskit::Role, CursorIcon, Key, Sizing, Ui};
 use crate::lucide::Icon;
@@ -126,6 +127,10 @@ pub struct ShellView {
     /// right edge) reveals its 2px line on hover/drag only.
     sidebar_drag: Option<PanelDrag>,
     sidebar_rail_hover: bool,
+    /// In-flight pane split-boundary drag (issue #1264) — set by a
+    /// canvas split handle's press, streamed by `pane_grid` while the
+    /// primary button stays down.
+    split_drag: Option<SplitDrag>,
     /// `SidebarControl` trigger asked to toggle — set by the floating
     /// button's click (which can't reach `&mut self`), drained by `ui`
     /// into `toggle_sidebar`.
@@ -144,6 +149,12 @@ pub struct ShellView {
     /// feeds attention notice context lines today; header/goto/command
     /// surfaces read it as they port.
     worktrees: WorktreeIndex,
+    /// `equalize_splits` correlation host (issue #1264) — `eqz-`
+    /// `layout.export` results fan out `layout.set_split_ratio` calls;
+    /// frames arrive through the rpc_result passthrough partition
+    /// below, the `cpc-`/`wt-` pattern. `pub` — the app-level chord
+    /// dispatch in `product.rs` starts requests on it.
+    pub pane_equalize: crate::pane_equalize::PaneEqualize,
     /// Live canonical `WorkspaceSidebar` (issue #1015 re-acceptance) —
     /// replaces the interim Machines/Workspaces placeholder.
     sidebar_view: crate::sidebar::SidebarView,
@@ -209,6 +220,27 @@ struct PanelChipDrag {
 struct PanelDrag {
     start_x: f32,
     start_width: f32,
+}
+
+/// In-flight pane split-boundary drag (issue #1264) — the CPUI
+/// counterpart of herdr's `PaneSplit` chrome drag (`mouse.rs`) and the
+/// Electron/GPUI legs' split handles. `origin`/`length`/`pos` are
+/// fractions of the canvas content box along `axis_x` (right splits
+/// drag on x, down splits on y); `grab_offset` anchors the divider to
+/// the press point on the first move; `last_sent` throttles
+/// `layout.set_split_ratio` writes to herdr's ~30fps cadence.
+struct SplitDrag {
+    split_id: String,
+    path: Vec<bool>,
+    tab_id: String,
+    machine: String,
+    workspace_id: Option<String>,
+    axis_x: bool,
+    origin: f32,
+    length: f32,
+    pos: f32,
+    grab_offset: Option<f32>,
+    last_sent: Option<Instant>,
 }
 
 impl PanelState {
@@ -578,11 +610,13 @@ impl ShellView {
             sidebar_width_saved: sidebar_width,
             sidebar_drag: None,
             sidebar_rail_hover: false,
+            split_drag: None,
             sidebar_toggle_pending: Rc::new(RefCell::new(false)),
             machine: "local".into(),
             panel,
             toasts: ToastState::new(),
             worktrees: WorktreeIndex::new(),
+            pane_equalize: crate::pane_equalize::PaneEqualize::default(),
             sidebar_view,
             context_cards: crate::context_card::ContextCardStore::load(cards_storage),
             capture: CaptureFrame::from_env(),
@@ -692,12 +726,19 @@ impl ShellView {
         let (wt_results, rest): (Vec<_>, Vec<_>) = passthrough
             .into_iter()
             .partition(|f| f.id.starts_with(WT_ID_PREFIX));
-        // `cpc-` frames belong to the PaneCopyDialog load; the rest
-        // (`lnk-` pane links, `ui-` fire-and-forget) route to the
-        // terminal host's `frame` pass below.
-        let (cpc_results, link_results): (Vec<_>, Vec<_>) = rest
+        // `cpc-` frames belong to the PaneCopyDialog load; `eqz-`
+        // frames belong to the pane-equalize fan-out (issue #1264);
+        // the rest (`lnk-` pane links, `ui-` fire-and-forget) route to
+        // the terminal host's `frame` pass below.
+        let (cpc_results, rest): (Vec<_>, Vec<_>) = rest
             .into_iter()
             .partition(|f| f.id.starts_with(crate::pane_copy::CPC_ID_PREFIX));
+        let (eqz_results, link_results): (Vec<_>, Vec<_>) = rest
+            .into_iter()
+            .partition(|f| f.id.starts_with(crate::pane_equalize::EQZ_ID_PREFIX));
+        for frame in eqz_results {
+            self.pane_equalize.handle_frame(&frame, bridge);
+        }
         for frame in cpc_results {
             let mut guard = bridge.copy_session.borrow_mut();
             if let Some(session) = guard.as_mut() {
@@ -820,6 +861,7 @@ impl ShellView {
             sidebar_width,
             sidebar_drag,
             sidebar_rail_hover,
+            split_drag,
             panel,
             context_cards,
             capture,
@@ -901,6 +943,8 @@ impl ShellView {
                     narrow_panel,
                     frame_area_w,
                     frame_area_h,
+                    sidebar_block,
+                    split_drag,
                     router,
                     &self.worktrees,
                     context_cards,
@@ -922,6 +966,8 @@ impl ShellView {
                     narrow_panel,
                     frame_area_w,
                     frame_area_h,
+                    sidebar_block,
+                    split_drag,
                     router,
                     &self.worktrees,
                     context_cards,
@@ -1349,6 +1395,12 @@ fn content_region(
     narrow_panel: bool,
     frame_area_w: f32,
     frame_area_h: f32,
+    // Window x of the content column — the canvas content box (inside
+    // `CANVAS_PAD`) starts `CANVAS_PAD` right of it; split handles and
+    // drag pointer math need the absolute origin.
+    canvas_origin_x: f32,
+    // In-flight pane split-boundary drag shared with `pane_grid`.
+    split_drag: &mut Option<SplitDrag>,
     router: &mut Router,
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
@@ -1381,7 +1433,10 @@ fn content_region(
                         workspace_id,
                     },
                     host,
-                    (frame_area_w, frame_area_h),
+                    frame_area_w,
+                    frame_area_h,
+                    canvas_origin_x,
+                    split_drag,
                     router,
                     &panel.cx,
                     rendered.as_deref_mut(),
@@ -3388,7 +3443,10 @@ fn pane_grid(
     bridge: &BridgeHost,
     ctx: WorkspaceCtx<'_>,
     host: &mut TerminalHost,
-    (frame_area_w, frame_area_h): (f32, f32),
+    frame_area_w: f32,
+    frame_area_h: f32,
+    canvas_origin_x: f32,
+    split_drag: &mut Option<SplitDrag>,
     router: &mut Router,
     cx: &MountCx,
     mut rendered: Option<&mut CaptureShell>,
@@ -3537,6 +3595,62 @@ fn pane_grid(
         canvas_status(ui, "No panes in this tab.".into());
         return;
     }
+
+    // Canvas content box in window px — stack children offset from
+    // `sidebar_block + CANVAS_PAD`, `HEADER_HEIGHT + CANVAS_PAD`.
+    let content_ox = canvas_origin_x + CANVAS_PAD;
+    let content_oy = HEADER_HEIGHT + CANVAS_PAD;
+
+    // Split-boundary drag (issue #1264): while the primary button stays
+    // down, stream throttled `layout.set_split_ratio` writes at herdr's
+    // ~30fps cadence. A scope/topology change (tab, workspace, machine
+    // or the split itself disappearing) cancels the gesture, mirroring
+    // herdr's `pane_split_target_is_current` guard.
+    if let Some(d) = split_drag.as_mut() {
+        let tab_id = view.active_tab.and_then(|t| t.tab_id.clone());
+        let workspace = view.workspace.and_then(|w| w.workspace_id.clone());
+        let alive = ui.input().down
+            && d.machine == machine
+            && d.workspace_id == workspace
+            && Some(d.tab_id.as_str()) == tab_id.as_deref()
+            && canvas.splits.iter().any(|s| s.id == d.split_id);
+        if !alive {
+            *split_drag = None;
+        } else if let Some((px, py)) = ui.input().pointer {
+            let pointer = if d.axis_x {
+                ((px - content_ox) / frame_area_w.max(1.0)) as f64
+            } else {
+                ((py - content_oy) / frame_area_h.max(1.0)) as f64
+            };
+            if d.grab_offset.is_none() {
+                d.grab_offset = Some((d.pos as f64 - pointer) as f32);
+            }
+            let now = Instant::now();
+            let due = d
+                .last_sent
+                .map(|t| now.duration_since(t) >= Duration::from_millis(33))
+                .unwrap_or(true);
+            if due {
+                let ratio = state_projections::pane_layout::split_drag_ratio(
+                    d.origin as f64,
+                    d.length as f64,
+                    pointer,
+                    d.grab_offset.unwrap() as f64,
+                );
+                let _ = bridge.rpc(
+                    machine,
+                    "layout.set_split_ratio",
+                    serde_json::json!({
+                        "tab_id": d.tab_id,
+                        "path": d.path,
+                        "ratio": ratio,
+                    }),
+                );
+                d.last_sent = Some(now);
+            }
+        }
+    }
+
     // Visible pane frames this frame — `(pane_id, rect)` feeding the
     // drag-swap state machine below.
     let mut pane_entries: Vec<(String, cpui::Rect)> = Vec::new();
@@ -3569,6 +3683,82 @@ fn pane_grid(
                         }
                     }
                     pane_entries.push((pid, rect));
+                }
+            }
+            // Split-boundary drag handles (issue #1264): a ~9px strip
+            // centered on each draggable divider — herdr's `PaneSplit`
+            // hit area — with the axis resize cursor. A press starts a
+            // `SplitDrag` that the block above streams while the button
+            // stays down. `Place::Exact` positions in window px, so the
+            // overlay escapes the stack's clipped child space.
+            const HIT_PX: f32 = 9.0;
+            for split in &canvas.splits {
+                let (Some(path), frame) = (&split.path, &split.frame) else {
+                    continue;
+                };
+                let axis_x = split.direction == "right";
+                if !axis_x && split.direction != "down" {
+                    continue;
+                }
+                let (origin, length, pos) = if axis_x {
+                    (frame.x, frame.width, frame.x + frame.width * split.ratio)
+                } else {
+                    (frame.y, frame.height, frame.y + frame.height * split.ratio)
+                };
+                let (hx, hy, hw, hh) = if axis_x {
+                    (
+                        content_ox + (pos * frame_area_w as f64) as f32 - HIT_PX / 2.0,
+                        content_oy + (frame.y * frame_area_h as f64) as f32,
+                        HIT_PX,
+                        (frame.height * frame_area_h as f64) as f32,
+                    )
+                } else {
+                    (
+                        content_ox + (frame.x * frame_area_w as f64) as f32,
+                        content_oy + (pos * frame_area_h as f64) as f32 - HIT_PX / 2.0,
+                        (frame.width * frame_area_w as f64) as f32,
+                        HIT_PX,
+                    )
+                };
+                let ((), response) = ui
+                    .overlay(cpui::Place::Exact(hx, hy))
+                    .children_with_response(|ui| {
+                        ui.stack().w(hw).h(hh).children(|ui| {
+                            ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
+                                .aria_role(Role::Splitter)
+                                .aria_label(format!("Resize pane split {}", split.id))
+                                .paint(|_| {});
+                        });
+                    });
+                if response.hovered() {
+                    ui.set_cursor(if axis_x {
+                        CursorIcon::ResizeHorizontal
+                    } else {
+                        CursorIcon::ResizeVertical
+                    });
+                }
+                if response.pressed() && split_drag.is_none() {
+                    let tab_id = view
+                        .active_tab
+                        .and_then(|t| t.tab_id.clone())
+                        .unwrap_or_default();
+                    if !tab_id.is_empty() {
+                        *split_drag = Some(SplitDrag {
+                            split_id: split.id.clone(),
+                            path: path.clone(),
+                            tab_id,
+                            machine: machine.to_string(),
+                            workspace_id: view
+                                .workspace
+                                .and_then(|w| w.workspace_id.clone()),
+                            axis_x,
+                            origin: origin as f32,
+                            length: length as f32,
+                            pos: pos as f32,
+                            grab_offset: None,
+                            last_sent: None,
+                        });
+                    }
                 }
             }
         });
