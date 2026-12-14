@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   onHerdrEvent,
   onTerminalClosed,
@@ -53,6 +53,13 @@ import {
   type CopySearchState,
   type CopySelection,
 } from "../../lib/model/scrollbackMode.ts";
+import {
+  scrollbarGrabOffset,
+  scrollbarOffsetAt,
+  scrollbarThumb,
+  scrollbarVisible,
+  type ScrollbarMetrics,
+} from "../../lib/model/scrollbar.ts";
 import type { ScreenRange, TextRow } from "../../../shared/ghostty/engine.ts";
 
 /** the configured font family, or the --font-mono stack when unset */
@@ -172,6 +179,86 @@ export function PaneTerminal({
   // `offset_from_bottom` targets through it.
   const scrollInfo = useRef({ offset: 0, max: 0 });
   const gridRef = useRef({ cols: 0, rows: 0 });
+  // Scrollbar chrome (issue #1398): `scrollUi` mirrors scrollInfo for
+  // render; `scrollDragRef`/`scrollHover`/`scrollDragging` drive the
+  // thumb drag + reveal. `scrollViewportToRef` reaches the effect-scoped
+  // `pane.scroll` sender from the component-level drag listeners.
+  const [scrollUi, setScrollUi] = useState({ offset: 0, max: 0 });
+  const [scrollHover, setScrollHover] = useState(false);
+  const [scrollDragging, setScrollDragging] = useState(false);
+  const scrollDragRef = useRef<{
+    grab: number;
+    lastSentAt: number;
+    lastOffset: number | null;
+  } | null>(null);
+  const scrollbarRef = useRef<HTMLDivElement>(null);
+  const scrollViewportToRef = useRef<(target: number) => void>(() => {});
+  // Fresh metrics for handlers — `scrollInfo`/`gridRef` are the live
+  // refs (state lags a frame); identical shape to the render metrics.
+  const liveScrollMetrics = (): ScrollbarMetrics => ({
+    offsetFromBottom: scrollInfo.current.offset,
+    maxOffsetFromBottom: scrollInfo.current.max,
+    viewportRows: gridRef.current.rows,
+  });
+  // Scrollbar thumb drag (issue #1398) — herdr `PaneScrollbar`
+  // chrome drag (mouse.rs): pointer position maps through the track
+  // fraction to an absolute `offset_from_bottom`, sent via
+  // `pane.scroll` at herdr's 33ms cadence with offset dedupe.
+  useEffect(() => {
+    if (!scrollDragging) return;
+    const onMove = (event: PointerEvent) => {
+      const drag = scrollDragRef.current;
+      const el = scrollbarRef.current;
+      if (!drag || !el) return;
+      const rect = el.getBoundingClientRect();
+      if (!(rect.height > 0)) return;
+      const pos = (event.clientY - rect.top) / rect.height;
+      const m: ScrollbarMetrics = {
+        offsetFromBottom: scrollInfo.current.offset,
+        maxOffsetFromBottom: scrollInfo.current.max,
+        viewportRows: gridRef.current.rows,
+      };
+      const target = scrollbarOffsetAt(m, pos, drag.grab);
+      if (target === null || target === drag.lastOffset) return;
+      const now = Date.now();
+      if (now - drag.lastSentAt < 33) return;
+      drag.lastSentAt = now;
+      drag.lastOffset = target;
+      scrollViewportToRef.current(target);
+    };
+    const onUp = () => {
+      scrollDragRef.current = null;
+      setScrollDragging(false);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [scrollDragging]);
+  const onScrollbarPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    if (!(rect.height > 0)) return;
+    const pos = (event.clientY - rect.top) / rect.height;
+    const m = liveScrollMetrics();
+    const grab = scrollbarGrabOffset(m, pos);
+    if (grab === null) {
+      // Track press — herdr jumps so the thumb centers on the pointer
+      // (`scrollbar_offset_from_row`) and does not arm a drag.
+      const target = scrollbarOffsetAt(m, pos, null);
+      if (target !== null) scrollViewportToRef.current(target);
+    } else {
+      scrollDragRef.current = { grab, lastSentAt: 0, lastOffset: null };
+      setScrollDragging(true);
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  };
   // Mirrors `writable` for the surface callbacks (created once per pane);
   // the subscribe effect reads it so a focus flip never rebuilds the engine.
   const writableRef = useRef(writable);
@@ -286,9 +373,14 @@ export function PaneTerminal({
           if (typeof scroll.max_offset_from_bottom === "number") {
             scrollInfo.current.max = scroll.max_offset_from_bottom;
           }
+          setScrollUi({
+            offset: scrollInfo.current.offset,
+            max: scrollInfo.current.max,
+          });
         })
         .catch(() => {});
     };
+    scrollViewportToRef.current = scrollViewportTo;
     // Copy on select (issue #440): the surface reports selection *commits*
     // only; the setting is read live per commit so toggles apply to this
     // open pane without a rebuild, and writes are serialized so a delayed
@@ -533,6 +625,10 @@ export function PaneTerminal({
       if (typeof scroll.max_offset_from_bottom === "number") {
         scrollInfo.current.max = scroll.max_offset_from_bottom;
       }
+      setScrollUi({
+        offset: scrollInfo.current.offset,
+        max: scrollInfo.current.max,
+      });
       const viewportRows =
         typeof scroll.viewport_rows === "number" ? scroll.viewport_rows : gridRef.current.rows;
       // viewportRows is part of the invalidation contract — never feed a
@@ -561,6 +657,10 @@ export function PaneTerminal({
         if (typeof scroll.max_offset_from_bottom === "number") {
           scrollInfo.current.max = scroll.max_offset_from_bottom;
         }
+        setScrollUi({
+          offset: scrollInfo.current.offset,
+          max: scrollInfo.current.max,
+        });
       })
       .catch(() => {});
     // Theme changes (appearance mode, Ghostty config edits, OS light/dark)
@@ -1084,14 +1184,55 @@ export function PaneTerminal({
     setMatchCount(0);
   };
 
+  // Render-side scrollbar metrics — `scrollUi`/`grid` are the reactive
+  // mirrors of `scrollInfo`/`gridRef` (issue #1398). Reveal: pane hover,
+  // a non-live scroll position, or an active thumb drag.
+  const scrollRenderMetrics: ScrollbarMetrics = {
+    offsetFromBottom: scrollUi.offset,
+    maxOffsetFromBottom: scrollUi.max,
+    viewportRows: grid?.rows ?? gridRef.current.rows,
+  };
+  const scrollThumb = scrollbarThumb(scrollRenderMetrics);
+  const showScrollbar =
+    scrollbarVisible(scrollRenderMetrics) &&
+    (scrollHover || scrollUi.offset > 0 || scrollDragging);
+
   return (
-    <div className={cn("relative h-full w-full overflow-hidden", className)}>
+    <div
+      className={cn("relative h-full w-full overflow-hidden", className)}
+      onMouseEnter={() => setScrollHover(true)}
+      onMouseLeave={() => setScrollHover(false)}
+    >
       <div
         ref={hostRef}
         className="absolute inset-0"
         data-ui-terminal={`${machine}\n${paneId}`}
         data-pane-id={paneId}
       />
+      {showScrollbar && scrollThumb && (
+        // Pane scrollbar (issue #1398) — herdr's per-pane `▕`/`▐`
+        // track+thumb at the pane's right edge. Thumb drag and track
+        // click both resolve to absolute `offset_from_bottom` targets
+        // via `pane.scroll`, matching `mouse.rs` PaneScrollbar.
+        <div
+          ref={scrollbarRef}
+          className="absolute inset-y-0 right-0 z-[5] w-1.5 cursor-ns-resize touch-none"
+          data-pane-scrollbar={paneId}
+          onPointerDown={onScrollbarPointerDown}
+        >
+          <div
+            className={cn(
+              "absolute inset-x-0 rounded-full",
+              scrollDragging ? "bg-foreground/50" : "bg-foreground/25",
+            )}
+            style={{
+              top: `${scrollThumb[0] * 100}%`,
+              height: `${Math.max(scrollThumb[1] * 100, 1.5)}%`,
+              minHeight: "10px",
+            }}
+          />
+        </div>
+      )}
       {searchOpen && (
         <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-md border border-border bg-popover p-1 shadow-md">
           <Input
