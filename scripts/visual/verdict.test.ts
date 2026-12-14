@@ -225,6 +225,18 @@ describe("verifyExportCapture", () => {
       penBlob: reference.pen.blob,
       frame: { nodeId: frame.id, exportSha256: frame.sha256, width: frame.width, height: frame.height },
     };
+    const localProof = [
+      ["O5yrr", "material"], ["ZbYJS", "material"],
+      ["WBFFh", "component-state"], ["n1Q3Sq", "component-state"],
+      ["Z5bWCc", "component-state"], ["s6LXYW", "component-state"], ["n5elvD", "component-state"],
+    ] as const;
+    for (const [node, axis] of localProof) {
+      i.regions.push({ name: node, basis: "pen-node", penNode: node, axes: [axis], requiresReview: true });
+      i.evidence.push({
+        region: node, axis, method: "local-comparison-fixture",
+        basis: "pen", result: "match", independentReview: true,
+      });
+    }
     i.expected.penCommit = reference.pen.commit;
     i.expected.penBlob = reference.pen.blob;
     i.candidate.captureSha256 = createHash("sha256").update(capture).digest("hex");
@@ -233,6 +245,47 @@ describe("verifyExportCapture", () => {
 
   test("accepts matching reference and candidate bytes with reviewed evidence", () => {
     expect(verifyExportCapture(boundInput(), reference, capture, candidateSha, observed).verdict).toBe("accept");
+  });
+
+  test("rejects a shell contract that omits raised material or a shelf instance", () => {
+    for (const node of ["ZbYJS", "WBFFh", "Z5bWCc"]) {
+      const i = boundInput();
+      i.regions = i.regions.filter((region) => region.penNode !== node);
+      i.evidence = i.evidence.filter((item) => item.region !== node);
+      const verdict = verifyExportCapture(i, reference, capture, candidateSha, observed);
+      expect(verdict.verdict).toBe("invalid-spec");
+      expect(verdict.reasons.join(" ")).toContain(node);
+    }
+  });
+
+  test("requires unmasked independent material and shelf-state comparisons", () => {
+    const masked = boundInput();
+    masked.regions.find((region) => region.penNode === "ZbYJS")!.mask = "window-shadow";
+    expect(verifyExportCapture(masked, reference, capture, candidateSha, observed).verdict).toBe("invalid-spec");
+
+    const unreviewed = boundInput();
+    unreviewed.evidence.find((item) => item.region === "WBFFh")!.independentReview = false;
+    expect(verifyExportCapture(unreviewed, reference, capture, candidateSha, observed).verdict).toBe("blocked-review");
+
+    const mismatch = boundInput();
+    const material = mismatch.evidence.find((item) => item.region === "ZbYJS")!;
+    material.result = "mismatch";
+    material.detail = "flat fill has no shadow or highlight";
+    expect(verifyExportCapture(mismatch, reference, capture, candidateSha, observed).verdict).toBe("reject-mismatch");
+  });
+
+  test("rejects geometry-only proof for glass overlays", () => {
+    for (const [frameId, node] of [["FO9PY", "sokjy"], ["hg349", "L6HLa"], ["hNwFL", "HC7QF"], ["nuoTs", "NnxDT"], ["aP21x", "Y8VsG"]]) {
+      const i = boundInput();
+      const frame = reference.exports.find((item) => item.id === frameId)!;
+      i.expected.frameNodeId = frameId;
+      i.binding!.frame = { nodeId: frameId, exportSha256: frame.sha256, width: frame.width, height: frame.height };
+      i.regions.push({ name: node, basis: "pen-node", penNode: node, axes: ["geometry"] });
+      i.evidence.push({ region: node, axis: "geometry", basis: "pen", method: "fixture", result: "match" });
+      const verdict = verifyExportCapture(i, reference, capture, candidateSha, observed);
+      expect(verdict.verdict).toBe("invalid-spec");
+      expect(verdict.reasons).toHaveLength(2);
+    }
   });
 
   test("rejects absent, substituted or uncontracted exports despite matching verdict metadata", () => {
@@ -406,7 +459,7 @@ describe("verifyExportCapture", () => {
 
   test("blocks a review recorded on an axis outside the scenario", () => {
     const i = boundInput();
-    i.evidence.at(-1)!.independentReview = false;
+    for (const item of i.evidence) item.independentReview = false;
     i.evidence.push({ region: "sidebar", axis: "image", method: "independent-review", basis: "pen", result: "match", independentReview: true });
     expect(verifyExportCapture(i, reference, capture, candidateSha, observed).verdict).toBe("blocked-review");
   });

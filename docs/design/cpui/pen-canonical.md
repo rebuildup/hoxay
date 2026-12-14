@@ -190,6 +190,17 @@ rounded corners and closing frame preserve the backdrop.
 | `akjEC` | `glass`, 1 px `border`, radius 8, outer `overlay-shadow` at y=12/blur=32. | `chrome/shell.rs` add-surface launcher. Native local comparison remains pending. |
 | `kSzKl`, `r3zOvf`, `CTGL7` | `glass`, inner 1 px `border`, radius 16, background blur 12, outer `raised-shadow` at y=12/blur=32. | Thread Details density variants remain under their surface freeze. |
 
+The Pen verdict CLI requires unmasked, independently reviewed local
+`material` and `component-state` comparisons for the affected reference
+frames. In `rQn7x` capsule `O5yrr` within header instance `kid2G` and dock
+instance `ZbYJS` have material proof, while `WBFFh`, `n1Q3Sq`, `Z5bWCc`, `s6LXYW` and `n5elvD`
+each have shelf-state proof. The command palette, thread details and
+menu/tooltip/hover-card references require both axes on their canonical
+overlay node, including the visible instances `Y8VsG` and `L6HLa`. A missing region or axis invalidates an otherwise passing
+capture. The local comparison records the actual finish and variant,
+including hidden descendants and visible marks and counts. Geometry
+and a matching shell observation still serve their own axes.
+
 ## 8. Panels & states — `Panels` page, `Panel Library` (`T7isPL`)
 
 | Band | Panel rows (node names) | Surface/owner | Layer | Acceptance |
