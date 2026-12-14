@@ -91,8 +91,8 @@ use crate::dialogs::{
     MachineDialogMode, PaneCopyDialog, RenameKind, RenameTarget,
 };
 use crate::drag::{
-    self, DragGhost, DropSide, PaneDrag, PanelResize, PanelTabDrag, SidebarResize, SplitResize,
-    SplitResizeAxis, TabDrag, WorkspaceDrag,
+    self, DragGhost, DropSide, PaneDrag, PanelResize, PanelTabDrag, ScrollbarDrag, SidebarResize,
+    SplitResize, SplitResizeAxis, TabDrag, WorkspaceDrag,
 };
 use crate::forensics::{self, Forensics};
 use crate::git::{self, GitStatusState};
@@ -576,6 +576,20 @@ pub struct AppView {
     /// each `SplitResize` `on_drag` constructor, consumed by the
     /// canvas `on_drag_move` listener.
     split_resize: Option<SplitResizeSession>,
+    /// In-flight pane-scrollbar drag session (issue #1398) — armed by
+    /// each `ScrollbarDrag` `on_drag` constructor, consumed by the
+    /// canvas `on_drag_move` listener.
+    scrollbar_drag: Option<ScrollbarDragSession>,
+    /// Pane key whose last scrollbar press landed on the *track* —
+    /// herdr jumps immediately (`scrollbar_offset_from_row`) and must
+    /// not arm a thumb drag (`PaneScrollbar` arm condition). Cleared
+    /// by the next thumb press or consumed by the drag constructor.
+    scrollbar_press_track: Option<String>,
+    /// Window-space bounds of each rendered scrollbar strip, keyed by
+    /// `terminal_key` — recorded by a `canvas` prepaint inside the
+    /// strip so press/drag handlers can map pointer Y to a track
+    /// fraction without a layout query.
+    scrollbar_bounds: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
     /// Insertion-indicator hover targets while a reorder drag is
     /// active (issue #749) — written by each pill/row's
     /// capture-phase `on_drag_move` when the pointer is inside its
@@ -760,6 +774,20 @@ struct SidebarResizeSession {
 struct SplitResizeSession {
     grab_offset: Option<f64>,
     last_sent: Option<std::time::Instant>,
+}
+
+/// In-flight pane-scrollbar drag bookkeeping (issue #1398) — the
+/// `ClientChromeDrag::PaneScrollbar` port. `grab` is the press offset
+/// inside the thumb as a track fraction; `None` means the press was
+/// suppressed (track press already jumped — herdr arms `PaneScrollbar`
+/// only inside the thumb). `last_sent` throttles `pane.scroll` writes
+/// to herdr's 33ms cadence; `last_offset` dedupes repeat targets.
+#[derive(Debug, Clone)]
+struct ScrollbarDragSession {
+    pane_key: String,
+    grab: Option<f64>,
+    last_sent: Option<Instant>,
+    last_offset: Option<i64>,
 }
 
 /// Which drop target a reorder drag currently hovers (issue #749) —
@@ -1461,6 +1489,9 @@ impl AppView {
             sidebar_width: SIDEBAR_DEFAULT_WIDTH,
             sidebar_resize: None,
             split_resize: None,
+            scrollbar_drag: None,
+            scrollbar_press_track: None,
+            scrollbar_bounds: Rc::new(RefCell::new(HashMap::new())),
             tab_drag_hover: None,
             panel_tab_drag_hover: None,
             workspace_drag_hover: None,
@@ -7918,6 +7949,149 @@ impl AppView {
                 "ratio": ratio,
             }),
         );
+    }
+
+    /// Live scrollbar metrics for one pane (issue #1398) — the
+    /// `ScrollMetrics` triple from `PaneIo.scroll` (`pane.scroll`
+    /// replies / `scroll_changed` events / snapshot seed) plus the
+    /// measured grid rows, the same fallback the `ScrollChanged`
+    /// handler uses for `viewport_rows`.
+    fn scrollbar_metrics(
+        &self,
+        machine: &str,
+        pane_id: &str,
+    ) -> Option<state_projections::scrollbar::ScrollbarMetrics> {
+        let t = self.terminals.get(&terminal_key(machine, pane_id))?;
+        let io = t.io.borrow();
+        Some(state_projections::scrollbar::ScrollbarMetrics {
+            offset_from_bottom: io.scroll.offset as f64,
+            max_offset_from_bottom: io.scroll.max as f64,
+            viewport_rows: io.grid.map(|(_, rows)| f64::from(rows)).unwrap_or(0.0),
+        })
+    }
+
+    /// Scrollbar strip press (issue #1398) — herdr `mouse.rs`
+    /// `PaneScrollbar` arm: inside the thumb arms a drag (the gpui
+    /// `on_drag` constructor picks the grab offset up from
+    /// `cursor_offset`), on the track jumps immediately via
+    /// `scrollbar_offset_from_row` and suppresses the drag.
+    fn handle_scrollbar_press(
+        &mut self,
+        machine: &str,
+        pane_id: &str,
+        position: Point<Pixels>,
+    ) {
+        let key = terminal_key(machine, pane_id);
+        let (bounds, metrics) = match (
+            self.scrollbar_bounds.borrow().get(&key).copied(),
+            self.scrollbar_metrics(machine, pane_id),
+        ) {
+            (Some(b), Some(m)) => (b, m),
+            _ => return,
+        };
+        if !(bounds.size.height > px(0.0)) {
+            return;
+        }
+        let pos_frac = f64::from((position.y - bounds.origin.y) / bounds.size.height);
+        if metrics.grab_offset(pos_frac).is_some() {
+            // Thumb press — clear any stale track suppression so the
+            // drag constructor arms normally.
+            self.scrollbar_press_track = None;
+            return;
+        }
+        self.scrollbar_press_track = Some(key);
+        if let Some(target) = metrics.offset_at(pos_frac, None) {
+            self.scrollbar_scroll_to(machine, pane_id, target);
+        }
+    }
+
+    /// `ScrollbarDrag` `on_drag` constructor hook (issue #1398) —
+    /// decides whether this press armed a thumb drag. A track press
+    /// (`scrollbar_press_track`) suppresses; otherwise the grab offset
+    /// is `press_pos - thumb_top` in track fractions, computed from
+    /// the drag source's `cursor_offset` (press position relative to
+    /// the strip origin) — the `grab_row_offset` analogue.
+    fn arm_scrollbar_drag(&mut self, payload: &ScrollbarDrag, cursor_offset: Point<Pixels>) {
+        let key = terminal_key(&payload.machine, &payload.pane_id);
+        let suppressed = self.scrollbar_press_track.as_deref() == Some(key.as_str());
+        let grab = if suppressed {
+            None
+        } else {
+            let bounds = self.scrollbar_bounds.borrow().get(&key).copied();
+            let thumb = self
+                .scrollbar_metrics(&payload.machine, &payload.pane_id)
+                .and_then(|m| m.thumb());
+            match (bounds, thumb) {
+                (Some(b), Some((top, _))) if b.size.height > px(0.0) => {
+                    Some(f64::from(cursor_offset.y / b.size.height) - top)
+                }
+                _ => None,
+            }
+        };
+        self.scrollbar_drag = Some(ScrollbarDragSession {
+            pane_key: key,
+            grab,
+            last_sent: None,
+            last_offset: None,
+        });
+    }
+
+    /// Canvas `on_drag_move` for `ScrollbarDrag` (issue #1398) — maps
+    /// the window-space pointer through the strip's recorded bounds to
+    /// a track fraction, resolves the absolute `offset_from_bottom`
+    /// via `ScrollbarMetrics::offset_at` (herdr
+    /// `scrollbar_offset_from_drag_row`) and streams `pane.scroll` at
+    /// herdr's 33ms cadence with offset dedupe.
+    fn handle_scrollbar_drag_move(&mut self, payload: &ScrollbarDrag, position: Point<Pixels>) {
+        let key = terminal_key(&payload.machine, &payload.pane_id);
+        let grab = match self.scrollbar_drag.as_ref() {
+            Some(s) if s.pane_key == key => s.grab,
+            _ => return,
+        };
+        let Some(grab) = grab else {
+            return;
+        };
+        let Some(bounds) = self.scrollbar_bounds.borrow().get(&key).copied() else {
+            return;
+        };
+        if !(bounds.size.height > px(0.0)) {
+            return;
+        }
+        let pos_frac = f64::from((position.y - bounds.origin.y) / bounds.size.height);
+        let Some(metrics) = self.scrollbar_metrics(&payload.machine, &payload.pane_id) else {
+            return;
+        };
+        let Some(target) = metrics.offset_at(pos_frac, Some(grab)) else {
+            return;
+        };
+        let target = target.round() as i64;
+        let now = Instant::now();
+        {
+            let Some(session) = self.scrollbar_drag.as_mut() else {
+                return;
+            };
+            if session.pane_key != key
+                || session.last_offset == Some(target)
+                || session
+                    .last_sent
+                    .is_some_and(|last| now.duration_since(last) < Duration::from_millis(33))
+            {
+                return;
+            }
+            session.last_sent = Some(now);
+            session.last_offset = Some(target);
+        }
+        self.scrollbar_scroll_to(&payload.machine, &payload.pane_id, target as f64);
+    }
+
+    /// Send one absolute `pane.scroll` target for the pane scrollbar
+    /// (issue #1398) — `push_pane_scroll_offset` analogue; the link's
+    /// `pane_scroll_to` frames it as an `rpc` call exactly like the
+    /// observe-mode wheel path.
+    fn scrollbar_scroll_to(&self, machine: &str, pane_id: &str, target: f64) {
+        if let Some(t) = self.terminals.get(&terminal_key(machine, pane_id)) {
+            t.link.pane_scroll_to(target.round() as i64);
+        }
     }
 
     /// Machine row semantics (`Machine: <label>`): bring the session
@@ -27459,6 +27633,7 @@ impl AppView {
                 // `WorkspaceCanvas.tsx` pointer math uses. The strip
                 // children below are the drag sources.
                 let split_move_view = cx.entity().downgrade();
+                let scroll_move_view = cx.entity().downgrade();
                 let mut frames = div()
                     .relative()
                     .size_full()
@@ -27469,6 +27644,19 @@ impl AppView {
                             let position = ev.event.position;
                             let _ = split_move_view.update(cx, |view, _cx| {
                                 view.handle_split_drag_move(&payload, bounds, position);
+                            });
+                        },
+                    )
+                    // Pane-scrollbar thumb drag (issue #1398): same
+                    // canvas-level capture listener — the strip's own
+                    // bounds come from `scrollbar_bounds`, recorded by
+                    // a canvas prepaint inside each strip.
+                    .on_drag_move::<ScrollbarDrag>(
+                        move |ev: &DragMoveEvent<ScrollbarDrag>, _window, cx| {
+                            let payload = ev.drag(cx).clone();
+                            let position = ev.event.position;
+                            let _ = scroll_move_view.update(cx, |view, _cx| {
+                                view.handle_scrollbar_drag_move(&payload, position);
                             });
                         },
                     );
@@ -27584,6 +27772,87 @@ impl AppView {
         Some(el.into_any_element())
     }
 
+    /// Pane scrollbar strip (issue #1398) — the GUI analogue of herdr's
+    /// `render_pane_scrollbar`: a ~6px track on the terminal's right
+    /// edge with the thumb positioned by `ScrollbarMetrics::thumb`.
+    /// Reveal is hover-driven (`pane.scroll.*` group on the pane
+    /// frame) plus `stick` for scrolled-off-live-edge and armed drags.
+    /// Press resolves through `handle_scrollbar_press` (thumb arms,
+    /// track jumps); thumb drag streams through `ScrollbarDrag` →
+    /// `handle_scrollbar_drag_move`. The `canvas` child records the
+    /// strip's window bounds into `scrollbar_bounds` so the handlers
+    /// can map pointer Y to a track fraction.
+    fn render_pane_scrollbar(
+        &self,
+        p: &Palette,
+        machine: &str,
+        pane_id: &str,
+        thumb: (f64, f64),
+        stick: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let pane_key = terminal_key(machine, pane_id);
+        let group = SharedString::from(format!("pane.scroll.{pane_key}"));
+        let bounds_map = Rc::clone(&self.scrollbar_bounds);
+        let map_key = pane_key.clone();
+        let press_machine = machine.to_string();
+        let press_pane = pane_id.to_string();
+        let ghost_view = cx.entity().downgrade();
+        let arm_view = cx.entity().downgrade();
+        let payload = ScrollbarDrag {
+            machine: machine.to_string(),
+            pane_id: pane_id.to_string(),
+        };
+        let mut strip = div()
+            .id(SharedString::from(format!("pane.scrollbar.{pane_id}")))
+            .debug_selector({
+                let id = pane_id.to_string();
+                move || format!("pane.scrollbar.{id}")
+            })
+            .absolute()
+            .right(px(0.0))
+            .top(px(0.0))
+            .bottom(px(0.0))
+            .w(px(6.0))
+            .cursor(CursorStyle::ResizeUpDown)
+            .opacity(if stick { 1.0 } else { 0.0 })
+            .group_hover(group, |s| s.opacity(1.0))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |view, ev: &MouseDownEvent, _win, _cx| {
+                    view.handle_scrollbar_press(&press_machine, &press_pane, ev.position);
+                }),
+            )
+            // Bounds probe — records the strip's window-space rect
+            // every prepaint; painted before the thumb so it never
+            // occludes it (it draws nothing).
+            .child(
+                gpui::canvas(
+                    move |bounds, _window, _cx| {
+                        bounds_map.borrow_mut().insert(map_key.clone(), bounds);
+                    },
+                    |_, _, _, _| {},
+                )
+                .size_full(),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(px(0.0))
+                    .right(px(0.0))
+                    .top(gpui::relative(thumb.0 as f32))
+                    .h(gpui::relative(thumb.1 as f32))
+                    .bg(p.muted_foreground.opacity(0.55)),
+            );
+        strip = strip.on_drag(payload.clone(), move |drag_payload, cursor_offset, window, cx| {
+            let _ = arm_view.update(cx, |view, _cx| {
+                view.arm_scrollbar_drag(drag_payload, cursor_offset);
+            });
+            make_drag_ghost(&ghost_view, window, cx)
+        });
+        Some(strip.into_any_element())
+    }
+
     fn render_pane(
         &self,
         p: &Palette,
@@ -27666,6 +27935,31 @@ impl AppView {
         } else {
             None
         };
+        // Pane scrollbar (issue #1398) — herdr `render_pane_scrollbar`:
+        // a hover-revealed track+thumb on the terminal's right edge.
+        // `stick` keeps the bar up while the pane sits off the live
+        // edge or a thumb drag is armed for it; hover reveal comes
+        // from the `pane.scroll.*` group on the pane body.
+        let scrollbar = term_entry.and_then(|t| {
+            let io = t.io.borrow();
+            let metrics = state_projections::scrollbar::ScrollbarMetrics {
+                offset_from_bottom: io.scroll.offset as f64,
+                max_offset_from_bottom: io.scroll.max as f64,
+                viewport_rows: io.grid.map(|(_, rows)| f64::from(rows)).unwrap_or(0.0),
+            };
+            if !metrics.visible() {
+                return None;
+            }
+            let thumb = metrics.thumb()?;
+            let drag_armed = self
+                .scrollbar_drag
+                .as_ref()
+                .is_some_and(|s| s.pane_key == pane_key && s.grab.is_some());
+            Some((thumb, io.scroll.offset > 0 || drag_armed))
+        });
+        let scrollbar_el = scrollbar.and_then(|(thumb, stick)| {
+            self.render_pane_scrollbar(p, machine, &pane.pane_id, thumb, stick, cx)
+        });
 
         div()
             .id(SharedString::from(format!("pane.{}", pane.pane_id)))
@@ -27674,6 +27968,10 @@ impl AppView {
                 move || format!("canvas.pane.{id}")
             })
             .absolute()
+            // Hover group for the scrollbar reveal (issue #1398) —
+            // the strip's `group_hover` lights while the pointer is
+            // anywhere on this pane body.
+            .group(SharedString::from(format!("pane.scroll.{pane_key}")))
             .left(gpui::relative(x as f32))
             .top(gpui::relative(y as f32))
             .w(gpui::relative(w as f32))
@@ -27706,7 +28004,8 @@ impl AppView {
                                 // absolute overlay (issue #750).
                                 .relative()
                                 .child(view)
-                                .when_some(find_bar, |el, bar| el.child(bar)),
+                                .when_some(find_bar, |el, bar| el.child(bar))
+                                .when_some(scrollbar_el, |el, bar| el.child(bar)),
                         )
                     })
                     .when(!has_terminal, |el| {
