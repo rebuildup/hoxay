@@ -46,7 +46,7 @@ release `6cc835f7` のゲートで、両 OS の配布候補 `c4e03845`、端末�
 | --- | --- | --- |
 | `rQn7x` 暗テーマのシェル | `chrome/{shell,sidebar}.rs`、#1015/#1016 | #1214 の同一 SHA macOS 配布用バンドルを 1440×900 @2×・3ペインで提示。端末背景と外側の枠線の採取点が一致。内側ハイライト、右列 1 px、Git/Agent/Attention/Usage、完全な fixture、Windows、独立判定は継続。PNG `99fa7c15c19f06c834f44b77c365f1687f438a179c680f7a1ed014bb365d8299`。 |
 | `oEOh5` ドック右パネル | `chrome/{shell,right_panel}.rs`、#1015/#939 | #1214 の panel 操作と旧比較。ドック幅・tab switch・surface 内容を同じ状態で再撮影。 |
-| `u67fpV` 明テーマ・複数機器・ズーム | `chrome/{shell,sidebar}.rs`、#1015/#1016 | #1214 のズームによる可視ペイン照合と旧比較。機器状態、テーマ、ズーム解除の両 OS 走査が残る。 |
+| `u67fpV` 明テーマ・複数機器・ズーム | `chrome/{shell,sidebar}.rs`、#1015/#1016 | #1214 のズームによる可視ペイン照合と旧比較。macOS light の実ウィンドウ撮影・判定入力は下記節どおり `blocked-review` まで到達。機器状態、ズーム解除の両 OS 走査が残る。 |
 | `TPVUE` 設定 overlay | `chrome/settings.rs`、`components/overlays/settings_modal.rs`、#1015/#1006 | #1214 の入り口の表示。設定カテゴリ・選択・保存・起動後復元は設定 surface 解禁後に検証。 |
 | `nuoTs` コマンドパレット | `chrome/shell.rs`、`components/overlays/command.rs`、#1015/#937 | overlay 観測あり。既定・検索・空、矢印、Enter、フォーカス復帰を表示中に確認。 |
 | `kFTd7` 機器オフライン | `chrome/{shell,sidebar}.rs`、`host/bridge.rs`、#1015/#938 | 状態分岐は製品経路にある。切断→復帰と入力ドラフトの非自動送信を状態つきで撮影。 |
@@ -552,3 +552,9 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、撮影中に Ctrl+Cmd+F を注入して macOS fullscreen へ遷移させ、さらに画面左上（サイドバー幅内・ヘッダ高内）へ CGEvent マウス移動を継続注入して `fullscreen_header_visible`（`pointer_in_region(0,0,sidebar_width,HEADER_HEIGHT)` かつ `window_active`）を成立させた。settled ショットの観測は present・テーマ dark・シェル live/local・3ペイン・サイドバー開・右パネル閉・`window: {platform: macos, mode: fullscreen, sidebarHeaderVisible: true}` を記録し、`PEN_WINDOW_STATES` の `rN8DH` 要求と一致した。フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`。初回は fx=0.5（画面中央）をホバーしたためヘッダ領域外で `sidebarHeaderVisible:false` のままだった。ヘッダ可視はポインタ位置依存のため、撮影中は上端ホバー注入を継続する必要がある。
 
 `verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `rN8DH`、領域は Sidebar `t9Can`・Workspace Header `x5VnTN`・Canvas `ooByU`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と window 状態の全検査を通過し、残件は canvas の独立視覚レビューのみ。独立レビューは他フレームと同じく agent review クォータ回復待ち。
+
+### `u67fpV` の実ウィンドウ Pen 判定入力
+
+統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、ssh トランスポート経由の実リモートマシンを用意した。`endpoints.json`（`<XDG_STATE_HOME>/herdr/client/`）へ `target: localhost`・`session: pen-rmt` の ssh エンドポイントを、`ssh-metadata/<id>.json` へ `executable: /tmp/hx-pen-remote-herdr.sh` をシードし、メタデータの POSIX executable はプローブなしで信頼される経路（`resolve_herdr`）を使った。wrapper は使い捨て herdr セッション `pen-rmt`（`fixture-remote.py`、rQn7x と同一シード）の XDG/HERDR env を export して実 herdr を exec し、ssh localhost は専用鍵 `~/.ssh/hoxay_pen_lab`（`Host localhost` stanza 追加）で認証する。リモート側 `herdr pane zoom w1:p1` でズームを立て、撮影中にサイドバーの pen-remote フォルダ配下 ui-a 行へ CGEvent 左クリックを注入してリモートワークスペースへ遷移させた。テーマは `herdr-t3:appearance="light"` を ui-state シードで light に固定した（u67fpV は light フレーム）。両ショットの観測は present・テーマ light・`machine: bb000000000000000000000000000001`（local 以外）・canvas live・`zoomed: true`・可視ペイン `[w1:p1]` のみ・サイドバー開・右パネル閉・オーバーレイなし・macOS windowed を記録し、`PEN_SHELL_STATES` の u67fpV 要求（remote machine・zoomed・1 pane）と一致した。フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`。なおリモート attach のターミナル内容はリモート fixture の実シェル出力であり、ズームは herdr レイアウト状態としてリモートセッション側で立てた。
+
+`verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `u67fpV`、領域は Sidebar `bqRdF`・Workspace Header `BeDfh`・Canvas `FWgdG`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態の全検査を通過し、残件は canvas の独立視覚レビューのみ。独立レビューは他フレームと同じく agent review クォータ回復待ち。
