@@ -78,6 +78,11 @@ import {
 } from "../bridge/connection.ts";
 import { machineStale, useRouteWorkspace } from "../bridge/view.ts";
 import { useWorkspaceBranchIndex } from "../git/worktrees.ts";
+import {
+  classifyGitError,
+  projectGitPaneMetadata,
+} from "../plugins/code/git.ts";
+import { pushNotice } from "../notifications/notices.ts";
 
 interface PaletteAction {
   id: string;
@@ -389,6 +394,55 @@ export function CommandMenu({
             focusedPane && void callRpc(machine, "pane.zoom"),
         },
       );
+      // `rebuildup.git/project` — the TUI pane-context action "Git:
+      // project pane metadata" (issue #1267): refresh the pane's
+      // git_branch/git_changes/git_ahead_behind tokens for other herdr
+      // clients. hoxay reads `status` directly, so this is an explicit
+      // on-demand projection, never an automatic side effect.
+      if (focusedPane) {
+        const paneId = focusedPane.pane_id;
+        list.push({
+          id: "git-project-metadata",
+          label: "Git: project pane metadata",
+          group: "Actions",
+          icon: <FolderGit2Icon className="size-4" />,
+          keywords: "git branch changes ahead behind pane metadata tokens plugin project",
+          refocusPane: true,
+          run: () =>
+            void projectGitPaneMetadata(machine, paneId)
+              .then((result) => {
+                const detail = result.statusError
+                  ? `no git projection (${result.statusError})`
+                  : [
+                      result.tokens.branch,
+                      result.tokens.changes !== null
+                        ? `${result.tokens.changes} changes`
+                        : null,
+                      result.tokens.aheadBehind,
+                    ]
+                      .filter((part): part is string => part !== null)
+                      .join(" · ");
+                pushNotice(
+                  result.applied
+                    ? { kind: "info", title: "Git metadata projected", body: detail }
+                    : {
+                        kind: "error",
+                        title: "Git metadata projection failed",
+                        body:
+                          result.warnings.join(" ") ||
+                          "pane.report_metadata rejected the token write",
+                      },
+                );
+              })
+              .catch((error: unknown) => {
+                pushNotice({
+                  kind: "error",
+                  title: "Git metadata projection failed",
+                  body: classifyGitError(error).detail,
+                });
+              }),
+        });
+      }
       // Keyboard alternatives for the drag operations (issue #111):
       // tab reorder, workspace reorder within its machine, pane swap.
       // herdr `insert_index` is a pre-removal insertion point: the item

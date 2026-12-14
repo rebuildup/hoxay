@@ -15,8 +15,10 @@
  * gated on the host's advertised capability sets.
  *
  * Freshness is pull-based: callers refresh on open and on demand. The
- * contract's `project` metadata projection is a herdr-side concern and is
- * not consumed by this store.
+ * contract's `project` metadata projection writes herdr pane tokens for
+ * *other* clients (the TUI pane list); hoxay never reads those tokens —
+ * `projectGitPaneMetadata` exposes the write for surfaces that need it
+ * (issue #1267), it is not part of the status cache.
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { pluginCall } from "../../../lib/client/api.ts";
@@ -1107,6 +1109,73 @@ export async function gitRemote(
     });
   }
   return { pane_id: paneIdOut, repo_root: str(doc["repo_root"]), remotes };
+}
+
+/* ---------------------------- project --------------------------------- */
+
+/**
+ * `project <pane>` result (issue #1267). The plugin writes herdr pane
+ * metadata tokens (`git_branch`/`git_changes`/`git_ahead_behind`) that
+ * other herdr clients — the TUI pane list — read; hoxay's own git
+ * surfaces read `status` directly and never consume the tokens, so
+ * nothing else in this store calls `project`. `applied` is false when
+ * the `pane.report_metadata` write failed; the status half may still be
+ * valid, so callers surface that as a warning rather than a hard error.
+ */
+export interface GitProjectResult {
+  pane_id: string;
+  /** Whether `pane.report_metadata` accepted the token write. */
+  applied: boolean;
+  tokens: {
+    branch: string | null;
+    changes: string | null;
+    aheadBehind: string | null;
+  };
+  /** Repo-side projection failure (`status.error.kind`) when the pane
+      legitimately has no git projection (not_a_repo, bare_repo, …). */
+  statusError: string | null;
+  warnings: string[];
+}
+
+/** Defensive projection of the `project` document. */
+export function gitProjectFromDoc(doc: Record<string, unknown>): GitProjectResult | null {
+  if (!contractAllowed(doc)) return null;
+  const docCommand = doc["command"];
+  if (typeof docCommand === "string" && docCommand !== "project") return null;
+  const paneId = str(doc["pane_id"]);
+  if (paneId === null) return null;
+  const metadata = doc["metadata"];
+  if (!isRecord(metadata)) return null;
+  const tokens = isRecord(metadata["tokens"]) ? metadata["tokens"] : {};
+  const status = doc["status"];
+  const statusError =
+    isRecord(status) && isRecord(status["error"]) ? str(status["error"]["kind"]) : null;
+  return {
+    pane_id: paneId,
+    applied: metadata["applied"] === true,
+    tokens: {
+      branch: str(tokens["git_branch"]),
+      changes: str(tokens["git_changes"]),
+      aheadBehind: str(tokens["git_ahead_behind"]),
+    },
+    statusError,
+    warnings: strArray(metadata["warnings"]),
+  };
+}
+
+/**
+ * `project <pane>` — refresh the pane's git metadata tokens for other
+ * herdr clients (issue #1267). Not cached: every call re-reads git state
+ * plugin-side, matching the TUI action's on-demand semantics.
+ */
+export async function projectGitPaneMetadata(
+  machine: string,
+  paneId: string,
+): Promise<GitProjectResult> {
+  const doc = await callGitMutation(machine, "project", [paneId]);
+  const result = gitProjectFromDoc(doc);
+  if (result === null) throw mutationBadOutput("project");
+  return result;
 }
 
 /* ------------------------------- forge -------------------------------- */

@@ -208,6 +208,11 @@ pub enum PaletteCommand {
     /// `GitSurface` changes+commit workflow for the pane's repo —
     /// the `panel-git` right-panel surface rendered as a dialog.
     OpenGit { pane_id: String },
+    /// `rebuildup.git/project` — refresh the pane's
+    /// git_branch/git_changes/git_ahead_behind metadata tokens for
+    /// other herdr clients (issue #1267; the TS CommandMenu
+    /// `git-project-metadata` row).
+    ProjectGitMetadata { pane_id: String },
     /// `WorktreesSurface` — the `panel-worktrees` surface rendered as
     /// a dialog.
     OpenWorktrees,
@@ -753,6 +758,20 @@ pub fn build_palette_actions(model: &ShellModel, has_last_pane: bool) -> Vec<Pal
                     pane_id: pane_id.clone(),
                 },
             ));
+            // `git-project-metadata` — the TUI pane-context action
+            // "Git: project pane metadata"; on-demand token projection,
+            // never an automatic side effect (issue #1267).
+            let mut project = action(
+                "git-project-metadata",
+                "Git: project pane metadata",
+                PaletteGroup::Actions,
+                "git branch changes ahead behind pane metadata tokens plugin project",
+                PaletteCommand::ProjectGitMetadata {
+                    pane_id: pane_id.clone(),
+                },
+            );
+            project.refocus_pane = true;
+            list.push(project);
         }
         // `panel-projects`/`panel-scripts` — machine-scoped like
         // conversations (the registry is host-global).
@@ -1122,6 +1141,7 @@ mod tests {
             "pane-focus-right",
             "pane-focus-up",
             "pane-focus-down",
+            "git-project-metadata",
             "ws-local-w1",
             "ws-local-w2",
             "mc-local",
