@@ -236,10 +236,15 @@ pub fn client_socket_path() -> String {
     herdr_bridge::socket_address(&format!("{dir}{stem}-client.sock"))
 }
 
-/// Everything the view needs from the bridge, drained per poll tick.
-/// Active rename target — `(kind, id, label, machine)` where kind is
-/// `workspace`/`tab`/`pane` (the `RenameDialog` port, #1015).
-pub type RenameTarget = (String, String, String, String);
+/// Active rename dialog and the control that opened its menu.
+#[derive(Clone)]
+pub struct RenameTarget {
+    pub kind: &'static str,
+    pub id: String,
+    pub label: String,
+    pub machine: String,
+    pub return_focus: Option<cpui::Response>,
+}
 /// Active pane-message target — `(pane_id, is_agent, agent, machine)`
 /// for the `PaneMessageDialog` port (#1015).
 pub type PaneMessageTarget = (String, bool, String, String);
@@ -309,11 +314,7 @@ pub struct BridgeHost {
     /// acts on the post-mutation snapshot, not the stale pre-RPC canvas
     /// (issue #684).
     snapshot_seq: u64,
-    /// Active rename target — `(kind, id, label, machine)` where kind is
-    /// `workspace`/`tab`/`pane` (the `RenameDialog` port, #1015). Set by
-    /// a menu's Rename… item; the shell renders the dialog and clears
-    /// on submit/cancel. `Rc<RefCell>` so menu closures and the dialog
-    /// share open-state without `&mut` borrow chains.
+    /// Set by a menu's Rename… item and cleared by the shell on submit or cancel.
     pub rename: Rc<RefCell<Option<RenameTarget>>>,
     /// Editable draft for the rename dialog's `ui.text_input` — seeded
     /// from the target label on open, read on submit.

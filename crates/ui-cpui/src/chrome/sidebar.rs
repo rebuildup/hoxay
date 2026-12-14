@@ -27,7 +27,7 @@ use state_projections::{
     short_pane_id, workspace_title, AgentListEntry, AgentSection, AgentSections, AGENT_SECTIONS,
 };
 
-use crate::bridge_host::BridgeHost;
+use crate::bridge_host::{BridgeHost, RenameTarget};
 use crate::components::agent_status;
 use crate::components::overlay::{aria_row as aria_el, surface};
 use crate::components::shell_rows;
@@ -1460,12 +1460,13 @@ impl SidebarView {
                 *self.pending_nav.borrow_mut() = Some(Router::workspace_hash(machine, workspace));
             }
             Some(Action::Rename) => {
-                *bridge.rename.borrow_mut() = Some((
-                    "workspace".to_owned(),
-                    workspace.to_owned(),
-                    info.label.clone().unwrap_or_default(),
-                    machine.to_owned(),
-                ));
+                *bridge.rename.borrow_mut() = Some(RenameTarget {
+                    kind: "workspace",
+                    id: workspace.to_owned(),
+                    label: info.label.clone().unwrap_or_default(),
+                    machine: machine.to_owned(),
+                    return_focus: Some(menu.trigger),
+                });
             }
             Some(Action::NewWorkspace) => {
                 new_workspace(bridge, machine);

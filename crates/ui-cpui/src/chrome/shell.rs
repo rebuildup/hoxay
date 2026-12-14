@@ -24,7 +24,7 @@ use state_projections::{
     pane_title, workspace_title,
 };
 
-use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
+use crate::bridge_host::{BridgeHost, RenameTarget, WT_ID_PREFIX};
 use crate::components::menu::{context_action, context_menu_place, context_menu_style};
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{aria_row, surface as aria_surface};
@@ -1009,11 +1009,11 @@ impl ShellView {
         // Rename dialog — `RenameDialog` port; `bridge.rename` set by a
         // menu's Rename… item, cleared on submit/cancel.
         let rename_target = bridge.rename.borrow().clone();
-        if let Some((kind, id, label, machine)) = rename_target {
+        if let Some(target) = rename_target {
             if let Some(shell) = &mut rendered {
-                shell.overlay(CaptureOverlayKind::Rename, Some(&machine), Some(&id));
+                shell.overlay(CaptureOverlayKind::Rename, Some(&target.machine), Some(&target.id));
             }
-            rename_dialog(ui, bridge, &kind, &id, &label, &machine, rename_open_at_start);
+            rename_dialog(ui, bridge, &target, rename_open_at_start);
         }
         // Pane-message dialog — `PaneMessageDialog` port; `bridge.message`
         // set by the ⋯ menu's Prompt agent…/Send text to pane… item.
@@ -1716,11 +1716,11 @@ fn pane_actions_menu(
                 };
                 // Rename… items open the shared `RenameDialog` via
                 // `bridge.rename` (not an RPC).
-                let rename = |kind: &str, id: String, label: String| {
+                let rename = |kind: &'static str, id: String, label: String| {
                     let rn = bridge.rename.clone();
-                    let (kind, id, mm) = (kind.to_string(), id, m.clone());
+                    let target = RenameTarget { kind, id, label, machine: m.clone(), return_focus: None };
                     Box::new(move || {
-                        *rn.borrow_mut() = Some((kind, id, label, mm));
+                        *rn.borrow_mut() = Some(target);
                     }) as Box<dyn FnOnce()>
                 };
                 // `openPanelSurface` — the surface rides
@@ -2123,7 +2123,13 @@ fn tab_context_menu(
         Some(TabMenuAction::Focus) => bridge.focus_tab(machine, tab),
         Some(TabMenuAction::Rename) => {
             let label = view.tabs[index].label.clone().unwrap_or_default();
-            *bridge.rename.borrow_mut() = Some(("tab".into(), tab.clone(), label, machine.clone()));
+            *bridge.rename.borrow_mut() = Some(RenameTarget {
+                kind: "tab",
+                id: tab.clone(),
+                label,
+                machine: machine.clone(),
+                return_focus: Some(menu.trigger),
+            });
         }
         Some(TabMenuAction::MoveLeft | TabMenuAction::MoveRight) => {
             let insert_index = if chosen == Some(TabMenuAction::MoveLeft) {
@@ -2247,12 +2253,10 @@ fn pane_context_menu(
 fn rename_dialog(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    kind: &str,
-    id: &str,
-    label: &str,
-    machine: &str,
+    target: &RenameTarget,
     open_at_start: bool,
 ) {
+    let RenameTarget { kind, id, label, machine, return_focus } = target;
     let t = crate::tokens::tokens(ui.theme().is_dark());
     let (win_w, win_h) = ui.window_size();
     // Seed the draft from the target label on open.
@@ -2305,18 +2309,9 @@ fn rename_dialog(
                             let mut value = bridge.rename_draft.borrow_mut();
                             ui.text_input(&mut value).w_fill().placeholder("Name").response()
                         };
-                        let claimed = ui.local(
-                            ("rename-dialog-autofocus", kind, id),
-                            || false,
-                        );
-                        if !claimed && !input_resp.focused() {
+                        if !open_at_start {
                             ui.focus(&input_resp);
                         }
-                        ui.local_mut(
-                            ("rename-dialog-autofocus", kind, id),
-                            || false,
-                            |v| *v = true,
-                        );
                         // Do not submit on the Enter that opened this dialog.
                         if open_at_start {
                             submitted = ui.input().keys.contains(&Key::Enter);
@@ -2367,11 +2362,14 @@ fn rename_dialog(
                         let params = serde_json::json!({ param_key: id_owned, "label": label_new });
                         let _ = bridge.rpc(&m, &method, params);
                     }
+                }
+                if submitted || cancelled {
                     *bridge.rename.borrow_mut() = None;
                     *bridge.rename_draft.borrow_mut() = String::new();
-                } else if cancelled {
-                    *bridge.rename.borrow_mut() = None;
-                    *bridge.rename_draft.borrow_mut() = String::new();
+                    if let Some(trigger) = return_focus {
+                        ui.focus(trigger);
+                    }
+                    ui.request_repaint();
                 }
                 let _ = (win_w, win_h);
             });
@@ -5878,6 +5876,55 @@ mod tests {
     }
 
     #[test]
+    fn narrow_agent_hover_card_keeps_its_anchor_hovered() {
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert(
+            "local".into(),
+            serde_json::from_value(json!({
+                "focused_workspace_id": "w1",
+                "workspaces": [{ "workspace_id": "w1", "label": "Workspace" }],
+                "agents": [{
+                    "workspace_id": "w1", "pane_id": "agent-pane", "agent": "claude",
+                    "name": "Review the layout changes with the long fixture label",
+                    "agent_status": "blocked"
+                }]
+            })).unwrap(),
+        );
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(360.0, 600.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router: Router::new_default(),
+            terminal: TerminalHost::new(fonts),
+        };
+        context.frame(&mut target, &mut app);
+        let anchor = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == cpui::accesskit::Role::Button
+                && node.label().is_some_and(|label| label.starts_with("Review the layout changes")))
+                .then(|| node.bounds())
+                .flatten()
+        }).expect("agent row");
+        let shown = |app: &FixtureApp| {
+            app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.iter()
+                .any(|overlay| overlay.kind == CaptureOverlayKind::AgentHoverCard
+                    && overlay.target_id.as_deref() == Some("agent-pane"))
+        };
+        let pointer = (anchor.x1 as f32 - 5.0, (anchor.y0 + anchor.y1) as f32 / 2.0);
+        context.inject_input(|input| input.pointer = Some(pointer));
+        for frame in 0..6 {
+            context.frame(&mut target, &mut app);
+            assert!(shown(&app), "hover card disappeared on frame {frame}");
+        }
+        context.inject_input(|input| input.pointer = None);
+        context.frame(&mut target, &mut app);
+        assert!(!shown(&app));
+    }
+
+    #[test]
     fn capture_binds_workspace_menu_actions_to_the_target_row() {
         use crate::startup::WorkspaceMenuAction;
         use cpui::accesskit::Role;
@@ -5986,11 +6033,11 @@ mod tests {
         context.frame(&mut target, &mut app);
         {
             let rename = app.bridge.rename.borrow();
-            let (kind, workspace, label, machine) = rename.as_ref().expect("rename opened");
+            let RenameTarget { kind, id, label, machine, .. } = rename.as_ref().expect("rename opened");
             assert_eq!(
                 (
-                    kind.as_str(),
-                    workspace.as_str(),
+                    *kind,
+                    id.as_str(),
                     label.as_str(),
                     machine.as_str()
                 ),
@@ -6012,6 +6059,40 @@ mod tests {
         });
         context.frame(&mut target, &mut app);
         assert!(observe(&app, workspace_menu).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let rename = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Rename…"))
+                .then(|| node.bounds())
+                .flatten()
+        }).expect("rename menu item");
+        let item_pointer = ((rename.x0 + rename.x1) as f32 / 2.0, (rename.y0 + rename.y1) as f32 / 2.0);
+        context.inject_input(|input| {
+            input.pointer = Some(item_pointer);
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observe(&app, workspace_menu).is_some(), "press inside dismissed the menu");
+        context.inject_input(|input| {
+            input.pointer = Some(item_pointer);
+            input.released = true;
+            input.down = false;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observe(&app, workspace_menu).is_none());
+        {
+            let rename = app.bridge.rename.borrow();
+            assert_eq!(rename.as_ref().map(|target| target.id.as_str()), Some("w2"));
+        }
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        assert!(app.bridge.rename.borrow().is_none());
         assert_eq!(context.accessibility().focus, trigger);
 
         context.inject_input(|input| {
@@ -6144,7 +6225,7 @@ mod tests {
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut target, &mut app);
         assert!(recorded(&app).is_none());
-        assert_eq!(app.bridge.rename.borrow().as_ref().map(|rename| rename.1.as_str()), Some("t1"));
+        assert_eq!(app.bridge.rename.borrow().as_ref().map(|rename| rename.id.as_str()), Some("t1"));
     }
 
     #[test]
