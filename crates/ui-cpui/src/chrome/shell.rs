@@ -10,7 +10,7 @@
 //! Pane frames mount the live terminal inside their chrome. The host
 //! measures that body and owns input routing and PTY resize.
 
-#[path = "shell/pane_resize.rs"]
+#[path = "pane_resize.rs"]
 mod pane_resize;
 
 use std::cell::RefCell;
