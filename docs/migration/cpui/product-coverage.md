@@ -60,7 +60,7 @@ release `6cc835f7` のゲートで、両 OS の配布候補 `c4e03845`、端末�
 | `hNwFL` デバイスメニュー | 同上、#1015/#1217 | Connect/Disconnect とハイライトをオフスクリーン検証。実機接続動作と明テーマ画像が残る。 |
 | `d8olD` タブメニュー | `chrome/shell.rs`、`components/overlays/menu.rs`、#1015/#1217 | 無効項目・移動方向・ハイライト・keyboard をオフスクリーン検証。端のタブと中間タブの実操作・画像が残る。 |
 | `CyyNH` ペインメニュー | 同上、#1015/#1217 | overlay 対象と開閉を観測。項目 variant・各操作・フォーカス復帰と実画面比較が残る。 |
-| `FO9PY` Agent hover | `chrome/sidebar.rs`、`components/feedback/agent_status.rs`、#1015/#1016 | overlay kind/target を観測。実 Agent 状態と hover の表示比較・ポインタ離脱が残る。 |
+| `FO9PY` Agent hover | `chrome/sidebar.rs`、`components/feedback/agent_status.rs`、#1015/#1016 | overlay kind/target を観測。実 Agent 状態と hover の表示比較・ポインタ離脱が残る。CGEvent 合成ホバーは `agent-hover-card` を1回だけ遷移させた後 `hovered()` が復帰せず flicker/消失し、`observedFrame` の before/after 一致条件を満たせない（2026-12-14 実測、候補 `aec52af0`）。`ui.overlay` は常に interactive で widget hit を登録するため、 anchored float のヒット領域が行の hover を奪う可能性を要調査。tooltip 系は `float_layer(interactive=false)` で別経路。 |
 | `hg349` デバイス追加 tooltip | `chrome/sidebar.rs`、`components/overlays/tooltip.rs`、#1015 | #1214 で遅延・描画対象・離脱をオフスクリーン検証。表示位置と明暗の両 OS 比較が残る。 |
 
 ## Panel Library
