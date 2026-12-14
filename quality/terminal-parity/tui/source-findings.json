@@ -376,6 +376,29 @@
       "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
       "native_verdict": "NOT_RUN",
       "note": "Distinct from #1101 (OSC52/BEL attach forwarding): hyperlink data travels inside the re-rendered ANSI cell stream, so it already reaches the engine — only product wiring was absent. Discovered 2026-12-13 during continued #1250 source-derived audit. Implemented 2026-12-13 on branch 1374 / PR #1375 (scope-state PR #1376): client-side detection via ghostty_grid_ref_hyperlink_uri FFI on all four legs (TS engine, Electron, terminal-core/surface, ui-cpui, herdr-ui); activation still routes through pane.link.activate with http/https-only safeWebUrl/safe_web_url filtering before OS open. Evidence: bun test engine OSC8 round-trip + safeWebUrl cases; cargo tests hyperlink_uri_at_resolves_osc8, hyperlink_uri_query_and_press_without_regions, safe_web_url_allows_only_http_schemes, herdr-ui link gesture + unsafe-URL rejection; differential scenario terminal.surface-hyperlink TS/Rust byte-identical (74/74 harness runs); ./scripts/ci.sh PASS. Native/real-session hover+click verification still pending."
+    },
+    {
+      "id": "pane-scrollbar-absent",
+      "kind": "PRODUCT_GAP",
+      "issue": 1398,
+      "priority": "P3",
+      "operations": [
+        "herdr pane scrollbar drag -> pane.scroll absolute offset",
+        "scroll position visibility per pane"
+      ],
+      "precondition": "Pane with scrollback (max_offset_from_bottom > 0).",
+      "action": "Drag the pane's scrollbar thumb/track.",
+      "observable_outcome": "herdr TUI: thumb position reflects scroll offset; drag jumps scroll to absolute offset via pane.scroll. hoxay: no scrollbar rendered on any leg; scroll position invisible; only wheel/keys/selection-autoscroll reach pane.scroll.",
+      "source": [
+        "herdr@2ecf19a9:src/client/shell/mouse.rs:38-98 pane_scrollbar_offset/push_pane_scroll_offset/dispatch_pane_scroll_offset",
+        "hoxay: scrollInfo/HostScrollInfo/pane_scroll tracked internally; no scrollbar widget in src/components/pane/terminal.tsx, crates/terminal-view, crates/ui-cpui/src/terminal"
+      ],
+      "cpui_status": "MISSING_TRACKED",
+      "electron_status": "MISSING_TRACKED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "native_verdict": "NOT_RUN",
+      "note": "Discovered 2026-12-14 during mouse.rs gesture inventory sweep — the pane scrollbar family was absent from the ledger. Function (scroll) is reachable via wheel/keys; the missing piece is the visible affordance + drag precision."
     }
   ],
   "known_counterexample_controls": {

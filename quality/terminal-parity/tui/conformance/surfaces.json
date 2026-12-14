@@ -98,6 +98,17 @@
         "native_verdict": "NOT_RUN"
       },
       {
+        "surface": "pane scrollbar drag -> pane.scroll absolute offset (scroll position visibility)",
+        "cpui_status": "MISSING_TRACKED",
+        "electron_status": "MISSING_TRACKED",
+        "issue": 1398,
+        "evidence": [
+          "herdr mouse.rs:38-98 pane_scrollbar_offset/push_pane_scroll_offset/dispatch_pane_scroll_offset — per-pane scrollbar hit-test + drag -> Method::PaneScroll{offset} from ScrollMetrics thumb position",
+          "hoxay tracks scroll position internally (scrollInfo/HostScrollInfo/pane_scroll) and scrolls via wheel/keys/selection-autoscroll/pane.scroll RPC, but renders NO scrollbar widget on any leg (verified: no scrollbar element in src/components/pane/terminal.tsx, crates/terminal-view, crates/ui-cpui/src/terminal) — function reachable, affordance absent",
+          "filed as issue #1398 (P3) during 2026-12-14 mouse.rs gesture sweep; native_verdict NOT_RUN"
+        ]
+      },
+      {
         "surface": "list scrollbar dragging (workspace/agent/navigator/help scrollbars)",
         "cpui_status": "APP_EQUIVALENT",
         "electron_status": "APP_EQUIVALENT",
