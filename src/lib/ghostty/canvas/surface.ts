@@ -80,6 +80,19 @@ export interface GhosttySurfaceOptions {
    * copy-on-select and other commit-time actions.
    */
   onSelectionCommit?(text: string): void;
+  /**
+   * `paste_from_selection` chord (issue #1275): the host resolves its
+   * app-global selection clipboard and delivers the text through the
+   * same mode-aware paste channel as `onPasteText`. An empty slot is a
+   * no-op like Ghostty's UNAVAILABLE clipboard read.
+   */
+  onSelectionPaste?(): void;
+  /**
+   * `write_*_file` emit=copy chord (issue #1276): the resolved
+   * screen/scrollback/selection dump text. The host writes it to the
+   * clipboard — an explicit user copy, ungated like a yank.
+   */
+  onWriteFile?(text: string): void;
   /** the local scroll position changed (rows above the bottom); 0 is the newest rows */
   onScroll?(rowsAboveBottom: number): void;
   /**
@@ -487,6 +500,12 @@ export class GhosttySurface {
           break;
         case "selection_commit":
           this.options.onSelectionCommit?.(effect.text);
+          break;
+        case "selection_paste":
+          this.options.onSelectionPaste?.();
+          break;
+        case "write_file":
+          this.options.onWriteFile?.(effect.text);
           break;
         case "render_selection_fx":
           if (effect.kind === "cancel") {

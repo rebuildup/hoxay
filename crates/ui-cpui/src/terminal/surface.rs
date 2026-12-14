@@ -140,6 +140,10 @@ pub enum HostAction {
     SelectionChange { text: Option<String> },
     /// `onSelectionCommit`
     SelectionCommit { text: String },
+    /// `paste_from_selection` chord / middle-click `primary-paste`
+    /// (issue #1275): the host resolves its app-global selection
+    /// clipboard — the slot is host-owned, the surface only requests
+    SelectionPaste,
     /// `onScroll` — rows above the bottom
     Scroll { rows: i64 },
     /// `onResize` — the cell grid changed
@@ -354,6 +358,9 @@ pub struct TerminalSurface {
     pointer_over: bool,
     images: Option<Box<dyn ImageSource>>,
     font_kind: FontKind,
+    /// Font size the surface mounted with — Ghostty's `0` chord resets
+    /// to it (issue #1251).
+    initial_font_size: f64,
     /// Cumulative `FillText` ops handed to the painter — live-evidence
     /// runs (#938) distinguish "scene emitted text" from "pixels
     /// landed" across repaints.
@@ -404,6 +411,7 @@ impl TerminalSurface {
             pointer_over: false,
             images: None,
             font_kind,
+            initial_font_size: config.font_size,
             text_ops_painted: 0,
         })
     }
@@ -552,6 +560,9 @@ impl TerminalSurface {
             SurfaceEffect::SelectionCommit { text } => self
                 .pending_actions
                 .push(HostAction::SelectionCommit { text: text.clone() }),
+            SurfaceEffect::SelectionPaste => self
+                .pending_actions
+                .push(HostAction::SelectionPaste),
             SurfaceEffect::Scroll { rows } => self
                 .pending_actions
                 .push(HostAction::Scroll { rows: *rows }),
@@ -603,6 +614,12 @@ impl TerminalSurface {
                 }
             }
             SurfaceEffect::ScrollbackYank { text } => {
+                self.pending_actions
+                    .push(HostAction::CopyText { text: text.clone() });
+            }
+            SurfaceEffect::WriteFile { text } => {
+                // `write_*_file` emit=copy (issue #1276) — same ungated
+                // clipboard write as a scrollback yank
                 self.pending_actions
                     .push(HostAction::CopyText { text: text.clone() });
             }
@@ -821,6 +838,23 @@ impl TerminalSurface {
             let Some(key) = input::key_input(shortcut, committed) else {
                 continue;
             };
+            // Ghostty font-size chords (issue #1251) — a view concern,
+            // not pane bytes: adjust the surface font and re-measure
+            // instead of reaching the encoder. Committed text from the
+            // chord is suppressed like a `PreventDefault` key.
+            if !composing && !self.core.composition_active() && !self.core.scrollback_active() {
+                if let Some(size) =
+                    input::font_size_for_key(&key, self.core.font_size(), self.initial_font_size)
+                {
+                    if size != self.core.font_size() {
+                        self.set_font(None, Some(size))?;
+                    }
+                    if !committed.is_empty() {
+                        consumed.push(committed);
+                    }
+                    continue;
+                }
+            }
             let result = self.core.key_down(&key);
             if !committed.is_empty()
                 && result
@@ -875,12 +909,28 @@ impl TerminalSurface {
         if self.core.scrollback_active() {
             return self.feed_scrollback_keys(input, Some(skip));
         }
+        let composing = !input.preedit.is_empty();
         for (i, shortcut) in input.shortcuts.iter().enumerate() {
             if shortcut == skip {
                 continue;
             }
             let committed = input.key_text.get(i).map(String::as_str).unwrap_or("");
             if let Some(key) = input::key_input(shortcut, committed) {
+                // Font-size chords stay view-side on this path too —
+                // committed text is never fed here, so no suppression
+                // bookkeeping is needed (issue #1251).
+                if !composing && !self.core.composition_active() && !self.core.scrollback_active() {
+                    if let Some(size) = input::font_size_for_key(
+                        &key,
+                        self.core.font_size(),
+                        self.initial_font_size,
+                    ) {
+                        if size != self.core.font_size() {
+                            self.set_font(None, Some(size))?;
+                        }
+                        continue;
+                    }
+                }
                 let result = self.core.key_down(&key);
                 self.apply(result)?;
             }
@@ -1175,6 +1225,10 @@ impl TerminalSurface {
         self.apply(r)
     }
 
+    pub fn font_size(&self) -> f64 {
+        self.core.font_size()
+    }
+
     pub fn set_font(
         &mut self,
         font_family: Option<&str>,
@@ -1183,7 +1237,11 @@ impl TerminalSurface {
         let r = self
             .core
             .set_font(font_family.map(str::to_string), font_size, None);
-        self.apply(r)
+        self.apply(r)?;
+        // A font change reflows the grid — the host must re-run
+        // `measure_host` and repaint (issue #1251).
+        self.pending_actions.push(HostAction::ScheduleFrame);
+        Ok(())
     }
 
     pub fn report_focus(&mut self, focused: bool) -> Result<(), String> {
@@ -1620,5 +1678,59 @@ mod tests {
                 .any(|a| matches!(a, HostAction::SelectionChange { .. })),
             "drag produced no selection actions: {actions:?}"
         );
+    }
+
+    #[test]
+    fn font_reset_uses_initial_surface_size_and_preserves_committed_text() {
+        let mut s = TerminalSurface::new(
+            SessionOptions {
+                cols: 20,
+                rows: 4,
+                cell_w: Some(7.2),
+                cell_h: Some(14.4),
+                ..SessionOptions::default()
+            },
+            SurfaceConfig {
+                font_size: 17.5,
+                ..SurfaceConfig::default()
+            },
+            &FontSet::default(),
+            FontKind::Mono,
+        )
+        .expect("surface");
+        let mut input = Input::default();
+        input.shortcuts.push(Shortcut::command('='));
+        input.text = "typed once".into();
+        s.feed_input(&input).expect("font and text");
+        assert_eq!(s.font_size(), 18.5);
+        let (actions, _) = s.take_host_output();
+        let bytes: Vec<u8> = actions
+            .iter()
+            .filter_map(|a| match a {
+                HostAction::Input { bytes } => Some(bytes.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert_eq!(bytes, b"typed once");
+        input.text.clear();
+        input.shortcuts = vec![Shortcut::command('0')];
+        s.feed_input(&input).expect("reset");
+        assert_eq!(s.font_size(), 17.5);
+    }
+
+    #[test]
+    fn font_shortcuts_share_copy_paste_skip_path() {
+        let mut s = measured();
+        let paste = Shortcut::command('v');
+        let mut input = Input::default();
+        input.shortcuts = vec![paste, Shortcut::command('=')];
+        input.text = "paste is owned by attach".into();
+        s.feed_keys(&input, &paste).expect("skip paste chord");
+        assert_eq!(s.font_size(), 14.0);
+        let (actions, _) = s.take_host_output();
+        assert!(!actions
+            .iter()
+            .any(|a| matches!(a, HostAction::Input { .. })));
     }
 }

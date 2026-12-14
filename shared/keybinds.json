@@ -607,6 +607,59 @@
           "send": { "text": "\u0015" }
         }
       ]
+    },
+    {
+      "id": "terminal.paste_selection",
+      "label": "Paste terminal selection",
+      "group": "terminal",
+      "keywords": "terminal paste selection clipboard",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "v", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true } },
+            { "key": "Insert", "os": "other", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⇧⌘V", "other": "Shift+Insert" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.write_screen_file",
+      "label": "Copy terminal screen",
+      "group": "terminal",
+      "keywords": "terminal screen dump copy file write scrollback",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "j", "mods": { "meta": true, "ctrl": true, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⌃⇧⌘J", "other": "Ctrl+Shift+Super+J" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.write_scrollback_file",
+      "label": "Copy terminal scrollback",
+      "group": "terminal",
+      "keywords": "terminal scrollback dump copy file write history",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": []
+    },
+    {
+      "id": "terminal.write_selection_file",
+      "label": "Copy terminal selection",
+      "group": "terminal",
+      "keywords": "terminal selection dump copy file write",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": []
     }
   ]
 }

@@ -232,6 +232,11 @@ pub struct AppView {
     /// [`AppView::sync_terminals`] each render — panes that leave the
     /// canvas (close, workspace switch, summary downgrade) detach.
     terminals: HashMap<String, PaneTerminal>,
+    /// App-global selection clipboard (issue #1275) — Ghostty's named
+    /// selection NSPasteboard equivalent, shared by every mounted
+    /// pane: OSC 52 `selection` writes land here and
+    /// `paste_from_selection` resolves it, including across panes.
+    selection_clipboard: Arc<Mutex<Option<String>>>,
     /// Shared scrollback copy-mode owner cell (issue #1265): one clone
     /// goes to every mounted [`TerminalView`] so entering copy mode on
     /// a new pane exits the previous owner's mode first (herdr
@@ -1389,6 +1394,7 @@ impl AppView {
             sidebar_scroll: ScrollHandle::new(),
             _appearance_sub: None,
             terminals: HashMap::new(),
+            selection_clipboard: Arc::new(Mutex::new(None)),
             scrollback_owner: Rc::new(RefCell::new(None)),
             detached_outboxes: HashMap::new(),
             memory_host: MemoryHost::for_platform(),
@@ -4146,6 +4152,7 @@ impl AppView {
                 bells: &bells,
                 scrollback_lines,
                 cursor_text: cursor_text.as_deref(),
+                selection_clipboard: &self.selection_clipboard,
                 scrollback_owner: Some(Rc::clone(&self.scrollback_owner)),
             },
             cx,
