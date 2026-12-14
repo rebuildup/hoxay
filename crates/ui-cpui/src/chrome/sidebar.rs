@@ -2029,7 +2029,8 @@ fn agent_hover_card(
     };
     ui.tooltip_at(
         place,
-        floating_glass_style(cx.tokens).w(width).p(12.0),
+        // The shared glass's inner stroke contributes 1 px to Pen's 12 px inset.
+        floating_glass_style(cx.tokens).w(width).p(11.0),
         |ui| {
             shell_rows::render_agent_hover_card(ui, props, &[], cx);
         },

@@ -473,7 +473,7 @@ fn detail_row(
             .w_fill()
             .truncate()
             .text_size(12.0)
-            .line_height(16.0)
+            .line_height(15.0)
             .text_color(cx.tokens.sidebar_muted_foreground);
     });
 }

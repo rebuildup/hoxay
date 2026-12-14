@@ -6661,6 +6661,11 @@ mod tests {
                 (node.role() == cpui::accesskit::Role::Tooltip).then(|| node.bounds()).flatten()
             }).expect("hover card bounds");
             assert_eq!(bounds.x1 - bounds.x0, 238.0);
+            assert_eq!(
+                bounds.y1 - bounds.y0,
+                131.0,
+                "Pen 12 px content insets, 15 px title/details and 8 px gaps, including the live pane ID row",
+            );
             assert!(bounds.x0 >= 0.0 && bounds.x1 <= f64::from(width), "the card must fit beside its anchor");
             if width > 360.0 {
                 assert_eq!(bounds.x0, 256.0, "FO9PY places the card at the sidebar edge");
