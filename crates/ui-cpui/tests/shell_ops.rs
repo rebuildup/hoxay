@@ -773,6 +773,65 @@ fn caption_follows_the_rightmost_top_row_and_reveals_in_fullscreen() {
     assert!(caption(&rig).is_none());
 }
 
+#[cfg(windows)]
+#[test]
+fn settings_keeps_one_caption_cluster_through_docking_and_fullscreen() {
+    let mut rig = ShellRig::new();
+    let caption = |rig: &ShellRig| {
+        let controls: Vec<_> = rig
+            .ctx
+            .accessibility()
+            .nodes
+            .into_iter()
+            .filter_map(|(_, node)| (node.label() == Some("Close")).then(|| node.bounds()).flatten())
+            .collect();
+        assert!(controls.len() <= 1, "duplicate caption controls");
+        controls.into_iter().next()
+    };
+    rig.pump(4);
+    let windowed = caption(&rig).expect("workspace caption");
+    rig.app.router.navigate("/settings");
+    rig.pump(4);
+    assert_eq!(caption(&rig), Some(windowed), "settings loses the only caption");
+
+    let close_center = (
+        ((windowed.x0 + windowed.x1) / 2.0) as f32,
+        ((windowed.y0 + windowed.y1) / 2.0) as f32,
+    );
+    rig.frame(Some(&|input| {
+        input.pointer = Some(close_center);
+        input.pressed = true;
+        input.down = true;
+    }));
+    rig.ctx.inject_input(|input| {
+        input.pointer = Some(close_center);
+        input.released = true;
+        input.down = false;
+    });
+    let closed = rig.ctx.frame(&mut rig.off, &mut rig.app);
+    assert!(closed.close_window, "the caption close button requests window close");
+    rig.frame(Some(&|input| input.pointer = None));
+
+    rig.ctx.set_window_fullscreen(true);
+    rig.pump(3);
+    assert!(caption(&rig).is_none());
+    rig.frame(Some(&|input| input.pointer = Some((WIN_W - 24.0, 3.0))));
+    rig.pump(3);
+    assert_eq!(caption(&rig), Some(windowed), "fullscreen hover must reveal the caption");
+    rig.frame(Some(&|input| input.pointer = Some((WIN_W - 24.0, 60.0))));
+    rig.pump(3);
+    assert!(caption(&rig).is_none());
+
+    rig.ctx.set_window_fullscreen(false);
+    rig.pump(3);
+    assert_eq!(caption(&rig), Some(windowed));
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
+    rig.pump(4);
+    assert!(panel_is_open(&rig));
+    assert_eq!(caption(&rig), Some(windowed), "the dock owns the caption");
+}
+
 #[test]
 fn pointer_region_redraws_only_when_hover_crosses_its_boundary() {
     #[derive(Default)]

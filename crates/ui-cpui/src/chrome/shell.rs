@@ -1409,6 +1409,10 @@ fn content_region(
                 );
             }
             if is_settings {
+                if cfg!(windows) {
+                    let panel_docked = panel.store.get(scope).is_open && !narrow_panel;
+                    settings_window_header(ui, panel_docked);
+                }
                 settings_panel(ui);
             } else {
                 pane_grid(
@@ -1474,6 +1478,28 @@ fn content_region(
             }
         }
     });
+}
+
+/// Settings has no workspace header. Its top row still owns the
+/// Windows drag region and captions when the right panel is not docked.
+fn settings_window_header(ui: &mut Ui<'_>, panel_docked: bool) {
+    let (width, _) = ui.window_size();
+    if !fullscreen_header_visible(ui, width) {
+        return;
+    }
+    let fullscreen = ui.is_fullscreen();
+    let maximized = ui.is_maximized();
+    ui.row()
+        .w_fill()
+        .h(HEADER_HEIGHT)
+        .items_center()
+        .when(!fullscreen, |row| row.window_drag())
+        .children(|ui| {
+            ui.row().w_fill().min_w(0.0).children(|_| {});
+            if !panel_docked {
+                caption_buttons(ui, fullscreen, maximized);
+            }
+        });
 }
 
 fn settings_panel(ui: &mut Ui<'_>) {
