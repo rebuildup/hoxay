@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { equalizePaneLayout, equalizeTargets, type LayoutNode } from "./paneLayout.ts";
+import {
+  equalizePaneLayout,
+  equalizeTargets,
+  splitDragRatio,
+  splitPathFromId,
+  type LayoutNode,
+} from "./paneLayout.ts";
 
 const pane = (): LayoutNode => ({ type: "pane" });
 const split = (ratio: number, first: LayoutNode, second: LayoutNode): LayoutNode => ({
@@ -66,5 +72,50 @@ describe("equalizePaneLayout", () => {
   test("missing layout root is a no-op", async () => {
     const rpc = async () => ({}) as never;
     expect(await equalizePaneLayout(rpc, "p1")).toBe(0);
+  });
+});
+
+describe("splitPathFromId", () => {
+  test("decodes herdr split ids into set_split_ratio paths", () => {
+    expect(splitPathFromId("split_0_root")).toEqual([]);
+    expect(splitPathFromId("split_3_010")).toEqual([false, true, false]);
+    expect(splitPathFromId("split_1_1")).toEqual([true]);
+  });
+
+  test("rejects ids outside herdr's encoding", () => {
+    expect(splitPathFromId("split_2")).toBeNull();
+    expect(splitPathFromId("split_2_")).toBeNull();
+    expect(splitPathFromId("split_2_01x")).toBeNull();
+    expect(splitPathFromId("split_x_root")).toBeNull();
+    expect(splitPathFromId("other")).toBeNull();
+    expect(splitPathFromId("")).toBeNull();
+    expect(splitPathFromId(null)).toBeNull();
+    expect(splitPathFromId(undefined)).toBeNull();
+  });
+});
+
+describe("splitDragRatio", () => {
+  test("maps pointer position to a ratio of the split area", () => {
+    // origin 0.2, length 0.6: pointer at the area's left edge -> 0.
+    expect(splitDragRatio(0.2, 0.6, 0.2, 0)).toBe(0.1);
+    // midpoint -> 0.5.
+    expect(splitDragRatio(0.2, 0.6, 0.5, 0)).toBeCloseTo(0.5);
+    // pointer 0.1 past the grab point grows the ratio by 0.1/0.6.
+    expect(splitDragRatio(0.2, 0.6, 0.6, 0)).toBeCloseTo((0.6 - 0.2) / 0.6);
+  });
+
+  test("grab offset keeps the divider from jumping", () => {
+    // Divider sits at ratio 0.4 -> pos fraction 0.2 + 0.6*0.4 = 0.44;
+    // grabbed 0.04 left of it (offset +0.04): same pointer yields 0.4.
+    expect(splitDragRatio(0.2, 0.6, 0.4, 0.04)).toBeCloseTo(0.4);
+  });
+
+  test("clamps to herdr's stored ratio range", () => {
+    expect(splitDragRatio(0, 1, 2, 0)).toBe(0.9);
+    expect(splitDragRatio(0, 1, -1, 0)).toBe(0.1);
+  });
+
+  test("degenerate length falls back to balanced", () => {
+    expect(splitDragRatio(0.2, 0, 0.5, 0)).toBe(0.5);
   });
 });
