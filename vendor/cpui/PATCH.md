@@ -486,3 +486,9 @@ regions.
 For an opaque solid fill, the flat box painter composites translucent
 borders over the fill before drawing the rounded edge. This matches
 the Pen pane stroke and keeps the fill visible through the stroke.
+
+
+`Ui::tooltip_at` lets a read-only tooltip choose its own anchor placement
+while using the same pointer-transparent layer as standard tooltips.
+The live agent hover card uses it to retain row hit ownership when
+viewport clamping places the card over the trigger (#1404).

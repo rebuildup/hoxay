@@ -5876,6 +5876,58 @@ mod tests {
     }
 
     #[test]
+    fn overlapping_informational_tooltip_preserves_pointer_activation() {
+        #[derive(Default)]
+        struct TooltipFixture {
+            hovered: bool,
+            clicks: u32,
+        }
+        impl cpui::App for TooltipFixture {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let anchor = ui.button("Anchor").response();
+                self.hovered = anchor.hovered();
+                self.clicks += u32::from(anchor.clicked());
+                if self.hovered {
+                    let bounds = anchor.rect();
+                    ui.tooltip_at(
+                        cpui::Place::At(bounds.x, bounds.y),
+                        cpui::Style::column().w(bounds.w).h(bounds.h),
+                        |ui| { ui.text("Informational content"); },
+                    );
+                }
+            }
+        }
+
+        let mut app = TooltipFixture::default();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(200.0, 120.0, 1.0, &fonts).unwrap();
+        context.frame(&mut target, &mut app);
+        let bounds = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.label() == Some("Anchor")).then(|| node.bounds()).flatten()
+        }).unwrap();
+        let pointer = ((bounds.x0 + bounds.x1) as f32 / 2.0, (bounds.y0 + bounds.y1) as f32 / 2.0);
+        context.inject_input(|input| input.pointer = Some(pointer));
+        for _ in 0..4 {
+            context.frame(&mut target, &mut app);
+            assert!(app.hovered);
+        }
+        context.inject_input(|input| {
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert_eq!(app.clicks, 0);
+        context.inject_input(|input| {
+            input.released = true;
+            input.down = false;
+        });
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        assert_eq!(app.clicks, 1);
+    }
+
+    #[test]
     fn narrow_agent_hover_card_keeps_its_anchor_hovered() {
         let mut bridge = BridgeHost::isolated_for_test();
         bridge.snapshots.insert(
@@ -5918,6 +5970,10 @@ mod tests {
         for frame in 0..6 {
             context.frame(&mut target, &mut app);
             assert!(shown(&app), "hover card disappeared on frame {frame}");
+            assert!(context.accessibility().nodes.iter().any(|(_, node)| {
+                node.role() == cpui::accesskit::Role::Tooltip
+            }));
+
         }
         context.inject_input(|input| input.pointer = None);
         context.frame(&mut target, &mut app);

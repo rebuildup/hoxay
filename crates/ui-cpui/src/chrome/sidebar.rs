@@ -1983,22 +1983,22 @@ fn agent_row(
 /// Content reuses the component-harness renderer.
 fn agent_hover_card(ui: &mut Ui<'_>, anchor: cpui::Rect, props: &Value, cx: &mut MountCx) {
     let t = cx.tokens;
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Right,
-        align: cpui::Align::Start,
-        gap: 16.0,
-    })
-    .children(|ui| {
-        ui.column()
+    ui.tooltip_at(
+        cpui::Place::Anchored {
+            anchor,
+            side: cpui::Side::Right,
+            align: cpui::Align::Start,
+            gap: 16.0,
+        },
+        cpui::Style::column()
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                shell_rows::render_agent_hover_card(ui, props, &[], cx);
-            });
-    });
+            .p(4.0),
+        |ui| {
+            shell_rows::render_agent_hover_card(ui, props, &[], cx);
+        },
+    );
 }
 
 /// Agent `ContextMenu` — right-click on an `AgentRow` (#1015 parity

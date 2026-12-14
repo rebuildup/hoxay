@@ -63,7 +63,7 @@ impl<'a> Ui<'a> {
             .padding(Edges::xy(8.0, 4.0))
             .bg(t.tooltip)
             .rounded(t.radius_sm);
-        self.build_tooltip(target, style, |ui| {
+        self.tooltip_at(Place::Below(target.last_rect), style, |ui| {
             ui.text_from(text).text_sm().text_color(t.tooltip_foreground);
             if let Some(key) = key {
                 let color = t.tooltip_foreground.alpha(0.6);
@@ -83,7 +83,7 @@ impl<'a> Ui<'a> {
         if !self.tooltip_ready(target) {
             return false;
         }
-        self.build_tooltip(target, style, content);
+        self.tooltip_at(Place::Below(target.last_rect), style, content);
         true
     }
 
@@ -103,13 +103,15 @@ impl<'a> Ui<'a> {
         true
     }
 
-    fn build_tooltip(
+    /// Paints an informational tooltip at a resolved placement. The floating
+    /// surface leaves pointer hits with the controls beneath it.
+    pub fn tooltip_at(
         &mut self,
-        target: &Response,
+        place: Place,
         style: Style,
         content: impl FnOnce(&mut Ui<'a>),
     ) {
-        let (_, id, node) = self.float_layer(Place::Below(target.last_rect), style, false, content);
+        let (_, id, node) = self.float_layer(place, style, false, content);
         self.describe(id, node, accesskit::Role::Tooltip);
     }
 
