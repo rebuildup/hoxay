@@ -40,7 +40,7 @@ use std::time::{Duration, Instant};
 use gpui::prelude::*;
 use gpui::AnimationExt;
 use gpui::{
-    div, px, AnyElement, App, ClickEvent, Context, CursorStyle, Div, DragMoveEvent, Entity,
+    div, px, AnyElement, App, Bounds, ClickEvent, Context, CursorStyle, Div, DragMoveEvent, Entity,
     FocusHandle, Hsla,
     DispatchPhase, KeyDownEvent, MouseButton, MouseDownEvent, Point, Pixels, Render, ScrollHandle,
     ScrollWheelEvent, relative,
@@ -91,8 +91,8 @@ use crate::dialogs::{
     MachineDialogMode, PaneCopyDialog, RenameKind, RenameTarget,
 };
 use crate::drag::{
-    self, DragGhost, DropSide, PaneDrag, PanelResize, PanelTabDrag, SidebarResize, TabDrag,
-    WorkspaceDrag,
+    self, DragGhost, DropSide, PaneDrag, PanelResize, PanelTabDrag, SidebarResize, SplitResize,
+    SplitResizeAxis, TabDrag, WorkspaceDrag,
 };
 use crate::forensics::{self, Forensics};
 use crate::git::{self, GitStatusState};
@@ -100,7 +100,7 @@ use crate::model::{
     agent_shelf_default_expanded, agent_shelf_initial_limit, agent_shelf_page,
     agent_shelf_uncapped, build_shell_model, resolve_canvas_session, shelf_rows, status_label,
     status_tone, AgentRow, AgentShelf, CanvasPane, CanvasSessionInput, CanvasSessionState,
-    PaneTerminalState, ShellModel, ShellModelInput, StatusTone,
+    ContentModel, ContentSplit, PaneTerminalState, ShellModel, ShellModelInput, StatusTone,
 };
 use crate::ghostty_theme::{self, GhosttyPalette};
 use crate::help::{self, HelpEntry};
@@ -572,6 +572,10 @@ pub struct AppView {
     /// persisted on the first render after gpui clears `active_drag`
     /// (the `useResizeDrag` `finish(commit)` analogue).
     sidebar_resize: Option<SidebarResizeSession>,
+    /// In-flight split-boundary drag session (issue #1264) — reset by
+    /// each `SplitResize` `on_drag` constructor, consumed by the
+    /// canvas `on_drag_move` listener.
+    split_resize: Option<SplitResizeSession>,
     /// Insertion-indicator hover targets while a reorder drag is
     /// active (issue #749) — written by each pill/row's
     /// capture-phase `on_drag_move` when the pointer is inside its
@@ -744,6 +748,18 @@ enum HoverCard {
 struct SidebarResizeSession {
     start_x: Pixels,
     start_width: f32,
+}
+
+/// In-flight split-boundary drag bookkeeping (issue #1264) — the
+/// `grab_offset` (`divider pos - pointer`, canvas fractions) is
+/// captured on the first `on_drag_move` because gpui's ~2px drag
+/// threshold already moved the pointer off the press point;
+/// `last_sent` throttles `layout.set_split_ratio` writes to herdr's
+/// ~30fps cadence (mouse.rs 33ms).
+#[derive(Debug, Clone, Copy, Default)]
+struct SplitResizeSession {
+    grab_offset: Option<f64>,
+    last_sent: Option<std::time::Instant>,
 }
 
 /// Which drop target a reorder drag currently hovers (issue #749) —
@@ -1444,6 +1460,7 @@ impl AppView {
             hover_card: None,
             sidebar_width: SIDEBAR_DEFAULT_WIDTH,
             sidebar_resize: None,
+            split_resize: None,
             tab_drag_hover: None,
             panel_tab_drag_hover: None,
             workspace_drag_hover: None,
@@ -7827,6 +7844,78 @@ impl AppView {
             serde_json::json!({
                 "source_pane_id": source_pane_id,
                 "target_pane_id": target_pane_id,
+            }),
+        );
+    }
+
+    /// Split-boundary drag move (issue #1264) — the canvas
+    /// `on_drag_move` listener. Converts the window-space pointer to a
+    /// canvas fraction, applies herdr's `pane_split_ratio` math
+    /// (`state_projections::pane_layout::split_drag_ratio`) and streams
+    /// `layout.set_split_ratio` at herdr's ~30fps cadence. The scope
+    /// guard mirrors `pane_split_target_is_current` (mouse.rs): a
+    /// machine/workspace/tab change — or the split leaving the layout
+    /// — cancels the stream instead of writing into the wrong tree.
+    fn handle_split_drag_move(
+        &mut self,
+        payload: &SplitResize,
+        bounds: Bounds<Pixels>,
+        position: Point<Pixels>,
+    ) {
+        let (scope_current, split_present) = match self.model.content.as_ref() {
+            Some(content) => (
+                content.machine == payload.machine
+                    && content.workspace_id == payload.workspace_id
+                    && content.active_tab_id.as_deref() == Some(payload.tab_id.as_str()),
+                content.splits.iter().any(|s| s.id == payload.split_id),
+            ),
+            None => return,
+        };
+        if !scope_current || !split_present {
+            self.split_resize = None;
+            return;
+        }
+        let (origin_px, span_px, pointer_px) = match payload.axis {
+            SplitResizeAxis::X => (
+                f32::from(bounds.origin.x),
+                f32::from(bounds.size.width),
+                f32::from(position.x),
+            ),
+            SplitResizeAxis::Y => (
+                f32::from(bounds.origin.y),
+                f32::from(bounds.size.height),
+                f32::from(position.y),
+            ),
+        };
+        if span_px.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
+            return;
+        }
+        let pointer = ((pointer_px - origin_px) / span_px) as f64;
+        let session = self
+            .split_resize
+            .get_or_insert_with(SplitResizeSession::default);
+        let grab_offset = *session.grab_offset.get_or_insert(payload.pos - pointer);
+        let now = Instant::now();
+        if session
+            .last_sent
+            .is_some_and(|last| now.duration_since(last) < Duration::from_millis(33))
+        {
+            return;
+        }
+        session.last_sent = Some(now);
+        let ratio = state_projections::pane_layout::split_drag_ratio(
+            payload.origin,
+            payload.length,
+            pointer,
+            grab_offset,
+        );
+        self.bridge_rpc_mut(
+            &payload.machine,
+            "layout.set_split_ratio",
+            serde_json::json!({
+                "tab_id": payload.tab_id,
+                "path": payload.path,
+                "ratio": ratio,
             }),
         );
     }
@@ -27363,7 +27452,26 @@ impl AppView {
                 // edge. GPUI `relative()` offsets resolve against the
                 // padding box, so the same two-level structure is
                 // required here.
-                let mut frames = div().relative().size_full();
+                // Split-boundary drag (issue #1264): the `frames`
+                // container registers the capture-phase
+                // `on_drag_move` so `ev.bounds` is exactly the box the
+                // split fractions resolve against — the same space
+                // `WorkspaceCanvas.tsx` pointer math uses. The strip
+                // children below are the drag sources.
+                let split_move_view = cx.entity().downgrade();
+                let mut frames = div()
+                    .relative()
+                    .size_full()
+                    .on_drag_move::<SplitResize>(
+                        move |ev: &DragMoveEvent<SplitResize>, _window, cx| {
+                            let payload = ev.drag(cx).clone();
+                            let bounds = ev.bounds;
+                            let position = ev.event.position;
+                            let _ = split_move_view.update(cx, |view, _cx| {
+                                view.handle_split_drag_move(&payload, bounds, position);
+                            });
+                        },
+                    );
                 for pane in &content.canvas {
                     frames = frames.child(self.render_pane(
                         p,
@@ -27372,6 +27480,16 @@ impl AppView {
                         content.can_drag_panes,
                         cx,
                     ));
+                }
+                // Invisible hit strips on each draggable split boundary
+                // — herdr's `PaneSurfaceSplit.hit_rect` analogue. Only
+                // boundaries whose id decoded to a `set_split_ratio`
+                // path become drag sources; others still render so the
+                // resize cursor shows (the Electron leg does the same).
+                for split in &content.splits {
+                    if let Some(handle) = self.render_split_handle(split, content, cx) {
+                        frames = frames.child(handle);
+                    }
                 }
                 // Pinned context card (issue #805) — last child so it
                 // paints above the pane frames.
@@ -27382,6 +27500,88 @@ impl AppView {
             }
         }
         canvas
+    }
+
+    /// Split-boundary hit strip (issue #1264) — an invisible ~9px
+    /// strip centered on the divider inside the split node's frame,
+    /// the GUI analogue of herdr's `PaneSurfaceSplit.hit_rect`. The
+    /// strip becomes a `SplitResize` drag source only when the
+    /// snapshot id decoded to a `layout.set_split_ratio` path and the
+    /// active tab is known; the resize cursor applies either way.
+    fn render_split_handle(
+        &self,
+        split: &ContentSplit,
+        content: &ContentModel,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let axis = match split.direction.as_str() {
+            "right" => SplitResizeAxis::X,
+            "down" => SplitResizeAxis::Y,
+            _ => return None,
+        };
+        let (fx, fy, fw, fh) = split.frame;
+        let (origin, length) = match axis {
+            SplitResizeAxis::X => (fx, fw),
+            SplitResizeAxis::Y => (fy, fh),
+        };
+        if length.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
+            return None;
+        }
+        // herdr lays the first child out at round(area * ratio)
+        // (layout.rs `split_rect`), so the divider sits at
+        // origin + length * ratio along the axis.
+        let pos = origin + length * split.ratio;
+        const HIT_PX: f32 = 9.0;
+        let draggable = split.path.is_some() && content.active_tab_id.is_some();
+        let mut el = div()
+            .id(SharedString::from(format!("canvas.split.{}", split.id)))
+            .debug_selector({
+                let id = split.id.clone();
+                move || format!("canvas.split.{id}")
+            })
+            .absolute()
+            .cursor(match axis {
+                SplitResizeAxis::X => CursorStyle::ResizeLeftRight,
+                SplitResizeAxis::Y => CursorStyle::ResizeUpDown,
+            });
+        el = match axis {
+            SplitResizeAxis::X => el
+                .left(gpui::relative(pos as f32))
+                .top(gpui::relative(fy as f32))
+                .w(px(HIT_PX))
+                .h(gpui::relative(fh as f32))
+                .ml(px(-HIT_PX / 2.0)),
+            SplitResizeAxis::Y => el
+                .left(gpui::relative(fx as f32))
+                .top(gpui::relative(pos as f32))
+                .w(gpui::relative(fw as f32))
+                .h(px(HIT_PX))
+                .mt(px(-HIT_PX / 2.0)),
+        };
+        if draggable {
+            let payload = SplitResize {
+                split_id: split.id.clone(),
+                path: split.path.clone().unwrap_or_default(),
+                tab_id: content.active_tab_id.clone().unwrap_or_default(),
+                machine: content.machine.clone(),
+                workspace_id: content.workspace_id.clone(),
+                axis,
+                origin,
+                length,
+                pos,
+            };
+            let ghost_view = cx.entity().downgrade();
+            let session_view = cx.entity().downgrade();
+            el = el.on_drag(payload, move |_p, _o, window, cx| {
+                // Fresh session per drag — `grab_offset` anchors on the
+                // first move, `last_sent` re-arms the 33ms throttle.
+                let _ = session_view.update(cx, |view, _cx| {
+                    view.split_resize = Some(SplitResizeSession::default());
+                });
+                make_drag_ghost(&ghost_view, window, cx)
+            });
+        }
+        Some(el.into_any_element())
     }
 
     fn render_pane(
