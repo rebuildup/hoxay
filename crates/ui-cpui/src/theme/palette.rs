@@ -15,10 +15,13 @@
 use cpui::accesskit::Role;
 use cpui::{Key, Ui};
 
+use crate::bridge_host::BridgeHost;
 use crate::components::overlay::{aria_row, glass_surface};
 use crate::lucide::Icon;
 use crate::tokens::Tokens;
-use protocol_codec::SessionSnapshot;
+use crate::right_panel::RightPanelSurface;
+use crate::shell::ShellView;
+use state_projections::{machine_stale, workspace_title};
 
 /// Palette UI state. `open` is public so the app can gate terminal
 /// input. The dialog keeps the editor and result selection in sync.
@@ -45,6 +48,8 @@ pub struct PaletteAction {
 /// Where a palette action navigates.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PaletteRun {
+    NewWorkspace { machine: String },
+    ToggleSidebar,
     /// `select_workspace` on the machine + `#/machine/ws` route — the
     /// same pair the sidebar row performs.
     Workspace { machine: String, workspace_id: String },
@@ -85,79 +90,96 @@ impl PaletteState {
         self.pending.take()
     }
 
-    /// Actions matching the current query, in stable order:
-    /// workspaces of the effective machine first, then settings
-    /// sections. Built fresh each frame from live snapshots — never
-    /// cached, never fixture data.
-    pub fn actions(machine: &str, snapshot: Option<&SessionSnapshot>) -> Vec<PaletteAction> {
-        let mut actions = Vec::new();
-        if let Some(workspaces) = snapshot.and_then(|s| s.workspaces.as_ref()) {
-            for ws in workspaces {
-                let ws_id = ws.workspace_id.clone().unwrap_or_default();
-                if ws_id.is_empty() {
-                    continue;
-                }
-                let label = ws
-                    .label
-                    .clone()
-                    .or_else(|| ws.workspace_id.clone())
-                    .unwrap_or_else(|| "workspace".into());
-                let number = ws.number.as_ref().and_then(|n| {
-                    n.as_i64().or_else(|| n.as_u64().map(|u| u as i64))
-                });
-                let title = match number {
-                    Some(n) => format!("{n}. {label}"),
-                    None => label,
-                };
-                actions.push(PaletteAction {
-                    label: format!("Go to workspace {title}"),
-                    keywords: format!("{ws_id} {title}"),
-                    hint: "workspace".into(),
-                    run: PaletteRun::Workspace {
-                        machine: machine.to_string(),
-                        workspace_id: ws_id,
-                    },
-                });
-            }
+    /// Shell commands followed by workspaces from the live machine registry.
+    pub fn actions(bridge: &BridgeHost, shell: &ShellView) -> Vec<PaletteAction> {
+        let mut actions = vec![
+            PaletteAction {
+                label: "New workspace".into(),
+                keywords: "create".into(),
+                hint: String::new(),
+                run: PaletteRun::NewWorkspace { machine: shell.machine().to_string() },
+            },
+            PaletteAction {
+                label: "Toggle sidebar".into(),
+                keywords: "sidebar".into(),
+                hint: crate::shortcuts::sidebar_hint().unwrap_or_default(),
+                run: PaletteRun::ToggleSidebar,
+            },
+            PaletteAction {
+                label: "Open settings".into(),
+                keywords: "preferences".into(),
+                hint: String::new(),
+                run: PaletteRun::Settings { section: None },
+            },
+        ];
+
+        if let Some((_, pane_id)) = shell.focused_pane(bridge) {
+            actions.push(panel_action(RightPanelSurface::git(&pane_id)));
+            actions.push(panel_action(RightPanelSurface::agent_details(&pane_id)));
         }
-        // Settings route entries — the ported settings surfaces
-        // (#939) cover these sections.
-        for (section, hint) in [
-            (None, "settings"),
-            (Some("general"), "settings/general"),
-            (Some("terminal"), "settings/terminal"),
-            (Some("launch-login"), "settings/launch-login"),
-        ] {
+
+        // The palette reuses the existing shell surfaces. Keep the Pen default
+        // sequence first, followed by the other surfaces that can already open.
+        let primary_panels = [
+            "projects", "checkpoints", "worktrees", "automations", "conversations", "artifacts",
+        ];
+        let other_panels = RightPanelSurface::openable_kinds()
+            .iter()
+            .filter(|kind| !primary_panels.contains(kind));
+        actions.extend(
+            primary_panels.iter().chain(other_panels)
+                .filter_map(|kind| RightPanelSurface::for_kind(kind))
+                .map(panel_action),
+        );
+        for section in ["general", "terminal", "launch-login"] {
             actions.push(PaletteAction {
-                label: match section {
-                    None => "Open Settings".to_string(),
-                    Some(s) => format!("Settings: {s}"),
-                },
-                keywords: section.unwrap_or("settings").to_string(),
-                hint: hint.into(),
-                run: PaletteRun::Settings {
-                    section: section.map(str::to_string),
-                },
+                label: format!("Settings: {section}"),
+                keywords: section.into(),
+                hint: String::new(),
+                run: PaletteRun::Settings { section: Some(section.into()) },
             });
         }
-        // "Keyboard shortcuts" — the Electron `onOpenHelp` palette row
-        // (issue #1287); opens the same overlay mod+/ toggles.
         actions.push(PaletteAction {
-            label: "Keyboard shortcuts".to_string(),
-            keywords: "help keys shortcuts overlay bindings".to_string(),
+            label: "Keyboard shortcuts".into(),
+            keywords: "help keys shortcuts overlay bindings".into(),
             hint: crate::shortcuts::help_hint().unwrap_or_default(),
             run: PaletteRun::Help,
         });
-        // Right-panel surfaces — every kind `for_kind` can construct
-        // (pane-scoped `git` waits for the context-menu path).
-        for kind in crate::right_panel::RightPanelSurface::openable_kinds() {
-            if let Some(surface) = crate::right_panel::RightPanelSurface::for_kind(kind) {
-                let title = surface.title();
+
+        let machines = crate::sidebar::machine_list(bridge);
+        let multi_machine = machines.len() > 1;
+        for machine in &machines {
+            let Some(id) = machine.id.as_deref().filter(|id| !id.is_empty()) else {
+                continue;
+            };
+            if machine_stale(machine.status.as_deref()) {
+                continue;
+            }
+            let Some(workspaces) = bridge.snapshots.get(id).and_then(|snap| snap.workspaces.as_ref()) else {
+                continue;
+            };
+            let machine_label = machine.label.as_deref().unwrap_or(id);
+            for workspace in workspaces {
+                let Some(workspace_id) = workspace.workspace_id.as_deref().filter(|id| !id.is_empty()) else {
+                    continue;
+                };
+                let branch = shell.worktree_index().branch(id, workspace_id);
+                let title = workspace_title(workspace, branch);
+                let label = if multi_machine { format!("{title} — {machine_label}") } else { title };
+                let previous_title = workspace.label.as_deref().unwrap_or(workspace_id);
+                let previous_title = match workspace.number.as_ref().filter(|number| number.is_i64() || number.is_u64()) {
+                    Some(number) => format!("{number}. {previous_title}"),
+                    None => previous_title.to_string(),
+                };
                 actions.push(PaletteAction {
-                    label: format!("Panel: {title}"),
-                    keywords: format!("{kind} panel right"),
-                    hint: "panel".into(),
-                    run: PaletteRun::Panel { surface },
+                    label,
+                    keywords: format!(
+                        "Go to workspace {previous_title} {workspace_id} {machine_label} {} {}",
+                        workspace.agent_status.as_deref().unwrap_or_default(),
+                        branch.unwrap_or_default(),
+                    ),
+                    hint: String::new(),
+                    run: PaletteRun::Workspace { machine: id.to_string(), workspace_id: workspace_id.to_string() },
                 });
             }
         }
@@ -207,23 +229,41 @@ impl PaletteState {
     }
 }
 
+fn panel_action(surface: RightPanelSurface) -> PaletteAction {
+    PaletteAction {
+        label: surface.title().to_string(),
+        keywords: format!("Panel: {} {} panel right", surface.title(), surface.kind()),
+        hint: String::new(),
+        run: PaletteRun::Panel { surface },
+    }
+}
+
 /// Execute a picked action — bridge call + route navigation, the same
 /// pair the sidebar/settings chrome performs.
-pub fn run_action(action: &PaletteAction, bridge: &mut crate::bridge_host::BridgeHost, router: &mut crate::router::Router) {
+pub fn run_action(
+    action: &PaletteAction,
+    bridge: &mut BridgeHost,
+    router: &mut crate::router::Router,
+    current_machine: &str,
+) {
     match &action.run {
         PaletteRun::Workspace {
             machine,
             workspace_id,
         } => {
-            bridge.select_workspace(machine, workspace_id, machine);
+            bridge.select_workspace(machine, workspace_id, current_machine);
             router.navigate(&crate::router::Router::workspace_hash(machine, workspace_id));
+        }
+        PaletteRun::NewWorkspace { machine } => {
+            bridge.create_workspace(machine);
+            router.navigate("#/");
         }
         PaletteRun::Settings { section } => {
             router.navigate(&crate::router::Router::settings_hash(section.as_deref()));
         }
         // Panel/Help opens are executed by the app — they need the
         // right-panel store + scope / help state, not the router.
-        PaletteRun::Panel { .. } | PaletteRun::Help => {}
+        PaletteRun::Panel { .. } | PaletteRun::Help | PaletteRun::ToggleSidebar => {}
     }
 }
 
@@ -402,6 +442,8 @@ fn palette_results(
 
                     let icon = match &action.run {
                         PaletteRun::Workspace { .. } => Icon::Monitor,
+                        PaletteRun::NewWorkspace { .. } => Icon::SquarePen,
+                        PaletteRun::ToggleSidebar => Icon::PanelLeft,
                         PaletteRun::Settings { .. } => Icon::Settings,
                         PaletteRun::Help => Icon::Info,
                         PaletteRun::Panel { surface } => crate::shell::surface_icon(surface.kind()),
@@ -418,7 +460,7 @@ fn palette_results(
                         .children_with_response(|ui| {
                             palette_icon(ui, icon, 16.0, tokens.muted_foreground);
                             ui.text(&action.label).w_fill().text_size(13.0).text_color(tokens.foreground).truncate();
-                            if matches!(action.run, PaletteRun::Help) && !action.hint.is_empty() {
+                            if !action.hint.is_empty() {
                                 ui.text(&action.hint).text_size(12.0).font_medium()
                                     .text_color(tokens.secondary_foreground);
                             }
@@ -519,13 +561,13 @@ mod tests {
     use super::*;
 
     fn actions() -> Vec<PaletteAction> {
-        PaletteState::actions("local", None)
+        PaletteState::actions(&BridgeHost::isolated_for_test(), &ShellView::new_for_test())
     }
 
     #[test]
     fn settings_actions_always_present() {
         let acts = actions();
-        assert!(acts.iter().any(|a| a.label == "Open Settings"));
+        assert!(acts.iter().any(|a| a.label == "Open settings"));
         assert!(acts
             .iter()
             .any(|a| a.run == PaletteRun::Settings { section: Some("terminal".into()) }));

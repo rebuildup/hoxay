@@ -815,6 +815,12 @@ impl BridgeHost {
         }));
     }
 
+    /// Create and focus a workspace through the existing machine session.
+    pub(crate) fn create_workspace(&self, machine: &str) {
+        self.machine_connect(machine);
+        let _ = self.rpc(machine, "workspace.create", json!({ "focus": true }));
+    }
+
     /// `machine_disconnect` client frame — canonical
     /// `machineDisconnect` (`src/lib/client/api.ts`); the hub drops the
     /// machine's session and summary snapshot.

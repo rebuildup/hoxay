@@ -689,6 +689,10 @@ impl ShellView {
         Some((self.machine.clone(), pane_id))
     }
 
+    pub(crate) fn worktree_index(&self) -> &WorktreeIndex {
+        &self.worktrees
+    }
+
     pub(crate) fn appearance_mode(&self) -> crate::appearance::AppearanceMode {
         crate::appearance::mode_from_storage(self.panel.store.storage())
     }

@@ -687,8 +687,7 @@ impl App for ProductApp {
             // live snapshot the sidebar renders.
             let actions = if self.palette.open {
                 bridge.as_ref().map(|bridge| {
-                    let machine = self.shell.machine();
-                    crate::palette::PaletteState::actions(machine, bridge.snapshots.get(machine))
+                    crate::palette::PaletteState::actions(bridge, &self.shell)
                 }).unwrap_or_default()
             } else {
                 Vec::new()
@@ -734,9 +733,10 @@ impl App for ProductApp {
                 crate::palette::PaletteRun::Help => {
                     self.help.toggle();
                 }
+                crate::palette::PaletteRun::ToggleSidebar => self.shell.toggle_sidebar(),
                 _ => {
                     if let Some(bridge) = self.bridge.as_mut() {
-                        crate::palette::run_action(&action, bridge, &mut self.router);
+                        crate::palette::run_action(&action, bridge, &mut self.router, self.shell.machine());
                     }
                 }
             }
@@ -931,6 +931,91 @@ mod tests {
     }
 
     #[test]
+    fn command_palette_lists_shell_actions_and_live_remote_workspaces() {
+        let fonts = crate::tokens::product_fonts();
+        let forensics = Arc::new(Mutex::new(Forensics::new(None)));
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            forensics.clone(),
+        );
+        app.first_frame = true;
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        bridge.set_forensics(forensics.clone());
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local", "status": "online" },
+            { "id": "lab", "label": "Lab", "status": "online" },
+            { "id": "old", "label": "Old Lab", "status": "offline" }
+        ])).unwrap();
+        let snapshot = |workspaces| serde_json::from_value(json!({ "workspaces": workspaces })).unwrap();
+        bridge.snapshots.insert("lab".into(), snapshot(json!([
+            { "workspace_id": "herdr", "label": "herdr" },
+            { "workspace_id": "win-build", "label": "win-build" }
+        ])));
+        bridge.snapshots.insert("old".into(), snapshot(json!([
+            { "workspace_id": "stale", "label": "Stale workspace" }
+        ])));
+        app.bridge = Some(bridge);
+
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let open = |cx: &mut Context| cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        let options = |cx: &Context| {
+            let mut rows: Vec<_> = cx.accessibility().nodes.into_iter().filter_map(|(_, node)| {
+                if node.role() != Role::ListBoxOption {
+                    return None;
+                }
+                Some((node.bounds()?.y0, node.label()?.to_owned()))
+            }).collect();
+            rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+            rows.into_iter().map(|(_, label)| label).collect::<Vec<_>>()
+        };
+        cx.frame(&mut window, &mut app);
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(&options(&cx)[..3], ["New workspace", "Toggle sidebar", "Open settings"]);
+
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        let requests = forensics.lock().unwrap().dump_json("palette");
+        let creates: Vec<_> = requests["pendingRpcs"].as_array().unwrap().iter()
+            .filter(|rpc| rpc["method"] == "workspace.create")
+            .map(|rpc| &rpc["peer"])
+            .collect();
+        assert_eq!(creates, [&json!("local")]);
+
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Down));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert!(!cx.accessibility().nodes.iter().any(|(_, node)| node.placeholder() == Some("Search")));
+
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.text.push_str("lab"));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(options(&cx), ["herdr — Lab", "win-build — Lab"]);
+        capture_palette_evidence(&window, "lab-results", true, 1.0);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Down));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(app.router.route(), &crate::router::ShellRoute::Workspace {
+            machine: Some("lab".into()),
+            workspace_id: Some("win-build".into()),
+        });
+        let requests = forensics.lock().unwrap().dump_json("palette");
+        let focus: Vec<_> = requests["pendingRpcs"].as_array().unwrap().iter()
+            .filter(|rpc| rpc["method"] == "workspace.focus")
+            .map(|rpc| &rpc["peer"])
+            .collect();
+        assert_eq!(focus, [&json!("lab")]);
+    }
+
+    #[test]
     fn command_palette_renders_pen_states_through_product_shortcuts() {
         for dark in [true, false] {
             for scale in [1.0, 2.0] {
@@ -958,28 +1043,12 @@ mod tests {
                     .flatten()
             })
         };
-        let capture = |window: &Offscreen, state: &str| {
-            if let Some(dir) = std::env::var_os("HOXAY_PALETTE_EVIDENCE_DIR") {
-                let frame = window.snapshot();
-                let scale = scale as u32;
-                let x0 = 384 * scale;
-                let y0 = 48 * scale;
-                let image = image::RgbaImage::from_fn(672 * scale, 624 * scale, |x, y| {
-                    let [a, r, g, b] =
-                        frame.pixels[((y + y0) * frame.width + x + x0) as usize].to_be_bytes();
-                    image::Rgba([r, g, b, a])
-                });
-                let theme = if dark { "dark" } else { "light" };
-                image.save(std::path::Path::new(&dir).join(format!("{theme}-{scale}x-{state}.png")))
-                    .expect("save palette capture");
-            }
-        };
         let open = |cx: &mut Context| {
             cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
         };
         open(&mut cx);
         cx.frame(&mut window, &mut app);
-        capture(&window, "default");
+        capture_palette_evidence(&window, "default", dark, scale);
         let default = bounds(&cx).expect("palette opened from the product shortcut");
         assert_eq!(
             (default.x0, default.y0, default.x1, default.y1),
@@ -989,7 +1058,7 @@ mod tests {
 
         cx.inject_input(|input| input.text.push_str("terminal"));
         cx.frame(&mut window, &mut app);
-        capture(&window, "query");
+        capture_palette_evidence(&window, "query", dark, scale);
         let query = bounds(&cx).expect("palette query");
         assert_eq!(query, default, "filtered results retain the 500 px card");
         assert!(cx.accessibility().nodes.iter().any(|(_, node)| {
@@ -998,7 +1067,7 @@ mod tests {
 
         cx.inject_input(|input| input.text.push_str("zzzz"));
         cx.frame(&mut window, &mut app);
-        capture(&window, "empty");
+        capture_palette_evidence(&window, "empty", dark, scale);
         let empty = bounds(&cx).expect("empty palette");
         assert_eq!((empty.y0, empty.y1), (90.0, 510.0));
         let tree = cx.accessibility();
@@ -1026,6 +1095,23 @@ mod tests {
         assert_eq!(app.router.route(), &crate::router::ShellRoute::Settings {
             section: Some("general".into()),
         });
+    }
+
+    fn capture_palette_evidence(window: &Offscreen, state: &str, dark: bool, scale: f32) {
+        if let Some(dir) = std::env::var_os("HOXAY_PALETTE_EVIDENCE_DIR") {
+            let frame = window.snapshot();
+            let scale = scale as u32;
+            let x0 = 384 * scale;
+            let y0 = 48 * scale;
+            let image = image::RgbaImage::from_fn(672 * scale, 624 * scale, |x, y| {
+                let [a, r, g, b] =
+                    frame.pixels[((y + y0) * frame.width + x + x0) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            });
+            let theme = if dark { "dark" } else { "light" };
+            image.save(std::path::Path::new(&dir).join(format!("{theme}-{scale}x-{state}.png")))
+                .expect("save palette capture");
+        }
     }
 
     #[test]

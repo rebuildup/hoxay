@@ -145,7 +145,7 @@ fn mlab(m: &MachineInfo) -> String {
 }
 
 /// `machineListOf` — local first, then label order.
-fn machine_list(bridge: &BridgeHost) -> Vec<MachineInfo> {
+pub(crate) fn machine_list(bridge: &BridgeHost) -> Vec<MachineInfo> {
     let mut machines = bridge.machines.clone();
     machines.sort_by(|a, b| {
         let ak = a.kind.as_deref() == Some("local") || a.id.as_deref() == Some("local");
@@ -598,22 +598,6 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
 
 /* ------------------------------- search row ---------------------------- */
 
-/// `fixedHeader`: search `SidebarInput` + "New workspace" icon button +
-/// hairline. Search text lives in `view.query` (live `text_input`).
-/// Canonical `newWorkspace` (bridge.ts): `ensureMachine` first — a
-/// `machine_connect` client frame; the bridge connects on demand —
-/// then `workspace.create {focus}`. CPUI cannot await reachability
-/// inside the frame loop, so the connect-then-create ordering is the
-/// faithful approximation (recorded). The `navigate("#/")` tail rides
-/// `pending_nav` at each call site.
-fn new_workspace(bridge: &BridgeHost, machine: &str) {
-    let _ = bridge.send_client_frame(json!({
-        "type": "machine_connect",
-        "machine": machine,
-    }));
-    let _ = bridge.rpc(machine, "workspace.create", json!({ "focus": true }));
-}
-
 fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
     let t = view.cx.tokens;
     ui.column().w_fill().p(CONTENT_INSET).children(|ui| {
@@ -682,7 +666,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                 }
                 if btn.clicked() {
                     if let Some(m) = target {
-                        new_workspace(bridge, &m);
+                        bridge.create_workspace(&m);
                         *view.pending_nav.borrow_mut() = Some("#/".to_string());
                     }
                 }
@@ -1125,7 +1109,7 @@ fn empty_state(
                 }
                 if btn.clicked() {
                     if let Some(m) = target {
-                        new_workspace(bridge, &m);
+                        bridge.create_workspace(&m);
                         *pending_nav.borrow_mut() = Some("#/".to_string());
                     }
                 }
@@ -1251,7 +1235,7 @@ fn folder_header(
             ui.set_cursor(CursorIcon::Pointer);
         }
         if plus_clicked {
-            new_workspace(bridge, &id);
+            bridge.create_workspace(&id);
             *view.pending_nav.borrow_mut() = Some("#/".to_string());
         } else if response.clicked() {
             view.collapsed.insert(id.clone(), !collapsed);
@@ -1307,7 +1291,7 @@ fn folder_context_menu(
             bridge.machine_disconnect(device);
         }
     } else if new {
-        new_workspace(bridge, device);
+        bridge.create_workspace(device);
         *pending_nav.borrow_mut() = Some("#/".to_string());
     }
     !closed
@@ -1533,7 +1517,7 @@ impl SidebarView {
                 ));
             }
             Some(Action::NewWorkspace) => {
-                new_workspace(bridge, machine);
+                bridge.create_workspace(machine);
                 *self.pending_nav.borrow_mut() = Some("#/".to_owned());
             }
             Some(Action::CopyId) => ui.copy_text(workspace.to_owned()),

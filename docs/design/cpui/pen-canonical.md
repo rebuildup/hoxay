@@ -213,6 +213,17 @@ row. The live list uses the available actions and workspaces. Footer
 `mjo5l` keeps only Esc. The product regression exercises these states
 with the palette shortcut, keyboard filtering, Enter and Escape.
 
+`Y6qBWB` creates a workspace on the current machine through the same
+bridge call as the sidebar. `kSVjg` uses the shell's persisted sidebar
+toggle and the effective shortcut. `vjyU2` opens Settings.
+`r3PMGV` and `Nx9Hw` open the existing Source Control and Agent
+details surfaces when the live canvas has a focused pane. The
+`g34fbb` workspace group uses live snapshots across the machine
+registry. `A2SE1` and `BYr2z` use the shared workspace title and
+append the machine label when several devices are present. The
+`FJhFt` drill-in and the `mDMq2` machine-result action require
+the product Go To and machine-connection flows.
+
 The Pen verdict CLI requires unmasked, independently reviewed local
 `material` and `component-state` comparisons for the affected reference
 frames. In `rQn7x` capsule `O5yrr` within header instance `kid2G` and dock
