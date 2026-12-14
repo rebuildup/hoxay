@@ -269,8 +269,15 @@
       ],
       "cpui_status": "APP_EQUIVALENT_PARTIAL",
       "verdict": "SOURCE_CONFIRMED_NOT_RUN",
-      "fix_state": "FILED_NOT_IMPLEMENTED",
-      "native_verdict": "NOT_RUN"
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": [
+        "PR #1393 merged to release-0-9-0 @5853f7a3 (commit 79bf0809): 'Git: project pane metadata' palette action in Electron CommandMenu and GPUI palette issues rebuildup.git/project plugin_call for the focused pane",
+        "Electron: src/shell/plugins/code/git.ts projectGitPaneMetadata/gitProjectFromDoc + pushNotice feedback; GPUI: crates/herdr-ui PaletteCommand::ProjectGitMetadata -> plugins.begin_call",
+        "Verified: bun test git.test.ts 39 PASS; cargo test -p herdr-ui --lib 436 PASS, --test core 65 PASS incl. plugin_call frame assertion; ./scripts/ci.sh all checks PASS; cpui-scope CI PASS",
+        "CPUI leg (crates/ui-cpui) intentionally untouched — plugin surfaces frozen under #908; tokens still stale for other clients when only CPUI drives the pane",
+        "NOT verified: live herdr session token refresh observed by a second client (native_verdict remains NOT_RUN)"
+      ]
     },
     {
       "id": "configurable-keybinds",
