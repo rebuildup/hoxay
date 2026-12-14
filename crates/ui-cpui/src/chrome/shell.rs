@@ -78,9 +78,6 @@ const SIDEBAR_DEFAULT_WIDTH: f32 = 256.0; // 16rem
 const SIDEBAR_MIN_WIDTH: f32 = 208.0; // 13 * 16
 const MAIN_CONTENT_MIN_WIDTH: f32 = 640.0; // 40 * 16
 const HEADER_HEIGHT: f32 = 52.0; // --workspace-topbar-height
-/// `--workspace-titlebar-control-size` (1.75rem) — SidebarControl and
-/// header icon buttons.
-const TITLEBAR_CONTROL_PX: f32 = 28.0;
 // Pen VkInI and Q4slM. These are shell dimensions in logical pixels.
 const CANVAS_PAD: f32 = 8.0;
 const PANE_GAP: f32 = 8.0;
@@ -135,10 +132,6 @@ pub struct ShellView {
     /// scrollbar strip's thumb press, streamed by `pane_grid` while
     /// the primary button stays down.
     scroll_drag: Option<ScrollDrag>,
-    /// `SidebarControl` trigger asked to toggle — set by the floating
-    /// button's click (which can't reach `&mut self`), drained by `ui`
-    /// into `toggle_sidebar`.
-    sidebar_toggle_pending: Rc<RefCell<bool>>,
     /// Effective machine resolved on the last `ui` pass — the palette
     /// reads it for workspace actions without re-deriving the route.
     machine: String,
@@ -633,7 +626,6 @@ impl ShellView {
             sidebar_rail_hover: false,
             split_drag: None,
             scroll_drag: None,
-            sidebar_toggle_pending: Rc::new(RefCell::new(false)),
             machine: "local".into(),
             panel,
             toasts: ToastState::new(),
@@ -730,10 +722,6 @@ impl ShellView {
         };
         let machine = self.effective_machine(bridge, &route).to_string();
         self.machine = machine.clone();
-        // The ⌘B chord is dispatched by the app-level registry path
-        // (`product.rs` → `sidebar_chord`, `shared/keybinds.json`
-        // `app.sidebar`); `sidebar_toggle_pending` below only carries
-        // the SidebarControl button click into `toggle_sidebar`.
         // Surface data pump — rpc_result correlation advances each
         // open surface's store before render reads it. Unclaimed
         // frames split by owner prefix: `wt-` feeds the worktree
@@ -910,6 +898,7 @@ impl ShellView {
             .workspace
             .and_then(|ws| ws.workspace_id.as_deref());
         let active_route = active_workspace.map(|ws| (machine.as_str(), ws));
+        let mut sidebar_toggle_requested = false;
         ui.row().w_fill().h_fill().children(|ui| {
             if *sidebar_open {
                 // Settings → General "Confirm before closing workspace"
@@ -939,6 +928,7 @@ impl ShellView {
                             active_route,
                             &self.worktrees,
                             confirm_close_ws,
+                            &mut sidebar_toggle_requested,
                             rendered.as_mut(),
                         );
                     });
@@ -1133,54 +1123,18 @@ impl ShellView {
         if copy_open {
             crate::pane_copy::render_overlay(ui, &bridge.copy_session);
         }
-        // `SidebarControl` — floating ghost trigger at
-        // `left: --workspace-controls-left; top: --workspace-controls-top`
-        // inside a `--workspace-topbar-height` row (`items-center`),
-        // `ml-px`. The icon mirrors `SidebarTrigger`: `PanelLeftClose`
-        // while open, `PanelLeft` while closed. Rendered as an overlay
-        // so it floats over sidebar/content; chrome geometry stays the
-        // recorded macOS approximation until WindowChrome is wired.
-        {
-            let pending = self.sidebar_toggle_pending.clone();
-            let sidebar_open = self.sidebar_open;
-            let hover_bg = ui.theme().muted;
-            let icon_fg = ui.theme().muted_foreground;
-            // controls-left ≈ traffic-light inset (90) on macOS,
-            // safe-area+12 elsewhere; +1 for `ml-px`. y centers the
-            // 28px control in the 52px topbar row.
+        // The expanded sidebar places its trigger beside the Capsule.
+        // Keep a trigger in the window chrome when the sidebar is closed.
+        if !self.sidebar_open {
             let controls_left = if cfg!(target_os = "macos") { 90.0 } else { 12.0 };
             let trigger_x = controls_left + 1.0;
-            let trigger_y = (HEADER_HEIGHT - TITLEBAR_CONTROL_PX) / 2.0;
+            let size = crate::sidebar::header_control_size();
+            let trigger_y = (HEADER_HEIGHT - size) / 2.0;
             ui.overlay(cpui::Place::At(trigger_x, trigger_y)).children(|ui| {
-                let (_, r) = aria_row(ui, Role::Button, "Toggle sidebar")
-                    .w(TITLEBAR_CONTROL_PX)
-                    .h(TITLEBAR_CONTROL_PX)
-                    .items_center()
-                    .justify_center()
-                    .rounded(6.0)
-                    .hover(move |s| s.bg(hover_bg))
-                    .children_with_response(|ui| {
-                        let name = if sidebar_open {
-                            Icon::PanelLeftClose
-                        } else {
-                            Icon::PanelLeft
-                        };
-                        icon(ui, name, 16.0, icon_fg);
-                    });
-                if r.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if r.clicked() {
-                    *pending.borrow_mut() = true;
-                }
-                // Canonical `TooltipPopup side="bottom"` —
-                // engine-native tooltip (rest delay + warm re-show).
-                ui.tooltip(&r, "Toggle main sidebar (⌘B)");
+                sidebar_toggle_requested = crate::sidebar::sidebar_trigger(ui, false);
             });
         }
-        // Drain the SidebarControl toggle request into `toggle_sidebar`.
-        if *self.sidebar_toggle_pending.borrow() {
-            *self.sidebar_toggle_pending.borrow_mut() = false;
+        if sidebar_toggle_requested {
             self.toggle_sidebar();
         }
         // Sidebar shelf-expansion writes persist through the single

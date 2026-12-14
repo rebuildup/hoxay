@@ -86,8 +86,6 @@ const CONTENT_INSET: f32 = 8.0;
 const ROW_INSET: f32 = 10.0;
 const CONTROL_RADIUS: f32 = 8.0;
 const TOPBAR_H: f32 = 52.0;
-const TITLEBAR_CONTROL_SIZE: f32 = 28.0;
-const TITLEBAR_CONTROL_GAP: f32 = 12.0;
 // Pen WSxli: 16px content and 6px of padding on each side.
 const AGENT_ROW_H: f32 = 28.0;
 const SHELF_HEADER_H: f32 = 32.0;
@@ -98,17 +96,8 @@ const FOOTER_H: f32 = 40.0;
 const DOCK_MAX_FRAC: f32 = 0.45;
 const SHELF_KEY_PREFIX: &str = "herdr-t3:sidebar:agents:";
 
-/// `--workspace-titlebar-content-left` = controls-left + control-size +
-/// gap. macOS Electron reserves the traffic-light inset (90px fallback)
-/// for the floating trigger; CPUI WindowChrome host geometry is not yet
-/// wired into the shell — recorded approximation.
-fn titlebar_content_left() -> f32 {
-    let controls_left = if cfg!(target_os = "macos") {
-        90.0
-    } else {
-        12.0
-    };
-    controls_left + TITLEBAR_CONTROL_SIZE + TITLEBAR_CONTROL_GAP
+pub(crate) fn header_control_size() -> f32 {
+    if cfg!(windows) { 24.0 } else { 28.0 }
 }
 
 fn section_key(section: AgentSection) -> &'static str {
@@ -318,6 +307,7 @@ impl SidebarView {
         active: Option<(&str, &str)>,
         worktrees: &WorktreeIndex,
         confirm_close_ws: bool,
+        toggle_requested: &mut bool,
         mut rendered: Option<&mut CaptureShell>,
     ) {
         let dark = ui.theme().is_dark();
@@ -336,7 +326,7 @@ impl SidebarView {
                 );
             }
             ui.column().w_fill().h_fill().children(|ui| {
-                chrome_header(ui, self, bridge, router, active);
+                *toggle_requested = chrome_header(ui, self, bridge, router, active);
                 search_block(ui, self, bridge);
                 body(
                     ui,
@@ -455,16 +445,14 @@ fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
 
 /* ---------------------------- chrome header ----------------------------- */
 
-/// `SidebarChromeHeader` — 52px drag row: brand wordmark (→ `#/`),
-/// Electron history back/forward, machine pill (multi-machine workspace
-/// route only).
+/// Pen `ESIWs`: the window controls, wordmark and raised sidebar controls.
 fn chrome_header(
     ui: &mut Ui<'_>,
     view: &SidebarView,
     bridge: &BridgeHost,
     router: &mut Router,
     active: Option<(&str, &str)>,
-) {
+) -> bool {
     let t = view.cx.tokens;
     let machines = machine_list(bridge);
     let pill = if machines.len() > 1 {
@@ -472,30 +460,17 @@ fn chrome_header(
     } else {
         None
     };
+    let mut toggle_requested = false;
     ui.row()
         .w_fill()
         .h(TOPBAR_H)
-        .pl(titlebar_content_left())
-        .pr(12.0)
+        .px(8.0)
         .items_center()
-        .gap(8.0)
+        .gap(6.0)
         .window_drag()
         .children(|ui| {
-            let (_, brand) = aria_el(ui, Role::Button, "hoxay home")
-                .h(28.0)
-                .items_center()
-                .children_with_response(|ui| {
-                    ui.text("hoxay")
-                        .text_size(14.0)
-                        .font_semibold()
-                        .text_color(t.foreground);
-                });
-            if brand.hovered() {
-                ui.set_cursor(CursorIcon::Pointer);
-            }
-            if brand.clicked() {
-                router.navigate("#/");
-            }
+            header_capsule(ui, router, t);
+            toggle_requested = sidebar_trigger(ui, true);
             history_button(ui, router, true);
             history_button(ui, router, false);
             if let Some(label) = pill {
@@ -513,6 +488,64 @@ fn chrome_header(
                     });
             }
         });
+    toggle_requested
+}
+
+fn header_capsule(ui: &mut Ui<'_>, router: &mut Router, t: crate::tokens::Tokens) {
+    let macos = cfg!(target_os = "macos");
+    let height = if macos { 32.0 } else { 28.0 };
+    ui.row()
+        .style(Raised::Surface.surface(cpui::Style::row(), t))
+        .h(height)
+        .pl(if macos { 8.0 } else { 12.0 })
+        .pr(12.0)
+        .gap(10.0)
+        .items_center()
+        .rounded(height / 2.0)
+        .children(|ui| {
+            if macos {
+                // AppKit owns the three native buttons over this slot.
+                ui.column().w(52.0).h(12.0).children(|_| {});
+            }
+            let (_, brand) = aria_el(ui, Role::Button, "hoxay home")
+                .h(28.0)
+                .items_center()
+                .children_with_response(|ui| {
+                    ui.text("hoxay")
+                        .text_size(14.0)
+                        .font_semibold()
+                        .text_color(t.sidebar_foreground);
+                });
+            if brand.hovered() {
+                ui.set_cursor(CursorIcon::Pointer);
+            }
+            if brand.clicked() {
+                router.navigate("#/");
+            }
+        });
+}
+
+pub(crate) fn sidebar_trigger(ui: &mut Ui<'_>, open: bool) -> bool {
+    let t = tokens(ui.theme().is_dark());
+    let size = header_control_size();
+    let (_, response) = aria_el(ui, Role::Button, "Toggle sidebar")
+        .aria_expanded(open)
+        .style(Raised::Surface.surface(cpui::Style::row(), t))
+        .w(size)
+        .h(size)
+        .items_center()
+        .justify_center()
+        .rounded(size / 2.0)
+        .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
+        .children_with_response(|ui| {
+            icon(ui, Icon::PanelLeft, if cfg!(windows) { 14.0 } else { 16.0 }, t.muted_foreground);
+        });
+    if response.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    let hint = if cfg!(target_os = "macos") { "Toggle main sidebar (⌘B)" } else { "Toggle main sidebar (Ctrl+B)" };
+    ui.tooltip(&response, hint);
+    response.clicked()
 }
 
 fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
@@ -527,18 +560,15 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
     } else {
         HistoryDirection::Forward
     });
-    let color = if enabled {
-        t.foreground
-    } else {
-        t.muted_foreground.alpha(0.5)
-    };
+    let color = if enabled { t.muted_foreground } else { t.muted_foreground.alpha(0.4) };
+    let size = header_control_size();
     let (_, response) = aria_el(ui, Role::Button, label)
         .style(Raised::Surface.surface(cpui::Style::row(), t))
-        .w(28.0)
-        .h(28.0)
+        .w(size)
+        .h(size)
         .items_center()
         .justify_center()
-        .rounded(14.0)
+        .rounded(size / 2.0)
         .when(enabled, |row| {
             row.hover(|style| style.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
         })
@@ -551,7 +581,7 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
                 } else {
                     Icon::ArrowRight
                 },
-                14.0,
+                if cfg!(windows) { 14.0 } else { 16.0 },
                 color,
             );
         });

@@ -446,46 +446,46 @@ fn panel_resize_drag_clamps() {
 }
 
 /// The SidebarControl toggles the sidebar column; the rail drag resizes it. The
-/// persisted `herdr-t3:sidebar-open` flag is the contract; the
-/// topbar control's glyph patch (`PanelLeftClose` ↔ `PanelLeft`)
-/// proves the chrome state flipped in the painted frame.
+/// persisted `herdr-t3:sidebar-open` flag and the trigger's live
+/// disclosure state track the rendered sidebar.
 #[test]
 fn sidebar_toggle_and_rail_resize() {
     let mut rig = ShellRig::new();
     rig.pump(8);
 
-    // This rig mounts ShellView, so use its actual trigger. ProductApp
-    // owns keyboard dispatch outside this fixture.
-    let control_left = if cfg!(target_os = "macos") { 91 } else { 13 };
+    let trigger = |rig: &ShellRig| {
+        let tree = rig.ctx.accessibility();
+        let mut controls = tree.nodes.into_iter().filter(|(_, node)| node.label() == Some("Toggle sidebar"));
+        let (_, node) = controls.next().expect("sidebar trigger");
+        assert!(controls.next().is_none(), "only the visible trigger can receive input");
+        node
+    };
     let toggle = |rig: &mut ShellRig| {
-        rig.click(control_left as f32 + 14.0, 26.0);
+        let bounds = trigger(rig).bounds().expect("sidebar trigger bounds");
+        rig.click(((bounds.x0 + bounds.x1) / 2.0) as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32);
         rig.frame(Some(&|input| input.pointer = Some((450.0, 200.0))));
         rig.pump(4);
     };
-    let control_patch = |rig: &ShellRig| -> u64 {
-        let mut n = 0u64;
-        for y in 10..42usize {
-            for x in (control_left - 3)..(control_left + 31) {
-                let c = rig.rgb(x, y);
-                if c.0 as u32 + c.1 as u32 + c.2 as u32 > 60 {
-                    n += 1;
-                }
+    let control_patch = |rig: &ShellRig| {
+        let bounds = trigger(rig).bounds().expect("sidebar trigger bounds");
+        let mut pixels = Vec::new();
+        for y in (bounds.y0 as usize + 5)..(bounds.y1 as usize - 5) {
+            for x in (bounds.x0 as usize + 5)..(bounds.x1 as usize - 5) {
+                pixels.push(rig.rgb(x, y));
             }
         }
-        n
+        pixels
     };
     let open_patch = control_patch(&rig);
+    assert_eq!(trigger(&rig).is_expanded(), Some(true));
 
     toggle(&mut rig);
     assert_eq!(stored_bool(&rig, "herdr-t3:sidebar-open"), Some(false));
-    let closed_patch = control_patch(&rig);
-    assert_ne!(
-        open_patch, closed_patch,
-        "sidebar toggle did not repaint the control glyph"
-    );
+    assert_eq!(trigger(&rig).is_expanded(), Some(false));
 
     toggle(&mut rig);
     assert_eq!(stored_bool(&rig, "herdr-t3:sidebar-open"), Some(true));
+    assert_eq!(trigger(&rig).is_expanded(), Some(true));
     assert_eq!(
         control_patch(&rig),
         open_patch,
@@ -500,6 +500,46 @@ fn sidebar_toggle_and_rail_resize() {
         (w - 316.0).abs() <= 4.0,
         "rail drag width {w}, expected ~316"
     );
+}
+
+#[test]
+fn windowed_sidebar_header_groups_the_capsule_and_controls() {
+    use cpui::accesskit::Role;
+
+    for dark in [true, false] {
+        for scale in [1.0, 2.0] {
+            let mut rig = ShellRig::with_fonts(scale, ui_cpui::tokens::product_fonts());
+            rig.ctx.set_theme(cpui_theme(dark));
+            rig.pump(3);
+            let tree = rig.ctx.accessibility();
+            let bounds = |label| tree.nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some(label)).then(|| node.bounds()).flatten()
+            }).expect("visible header control");
+            let brand = bounds("hoxay home");
+            let toggle = bounds("Toggle sidebar");
+            let back = bounds("Navigate back");
+            let forward = bounds("Navigate forward");
+            let wordmark_x = if cfg!(target_os = "macos") { 78.0 } else { 20.0 };
+            assert!((brand.x0 - wordmark_x).abs() <= 1.0, "wordmark inset: {brand:?}");
+            assert!(((toggle.x0 - brand.x1) - 18.0).abs() <= 1.0, "capsule padding plus header gap: {brand:?}, {toggle:?}");
+            assert!(((back.x0 - toggle.x1) - 6.0).abs() <= 1.0, "history gap: {toggle:?}, {back:?}");
+            assert!(((forward.x0 - back.x1) - 6.0).abs() <= 1.0, "history gap: {back:?}, {forward:?}");
+            assert_eq!(toggle.x1 - toggle.x0, if cfg!(windows) { 24.0 } else { 28.0 });
+            let capsule_center = ((8.0 + brand.x1 + 12.0) / 2.0) as usize;
+            let sample = |x, y| rig.rgb((x as f32 * scale) as usize, (y as f32 * scale) as usize);
+            assert_ne!(sample(capsule_center, 15), sample(capsule_center, 37), "raised gradient");
+            if let Some(dir) = std::env::var_os("HOXAY_HEADER_EVIDENCE_DIR") {
+                let (w, _, pixels) = rig.pixels();
+                let image = image::RgbaImage::from_fn((256.0 * scale) as u32, (52.0 * scale) as u32, |x, y| {
+                    let [a, r, g, b] = pixels[(y * w + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                let mode = if dark { "dark" } else { "light" };
+                image.save(std::path::Path::new(&dir).join(format!("{mode}-{scale}x.png")))
+                    .expect("write header crop");
+            }
+        }
+    }
 }
 
 /// Window resize across `NARROW_PANEL_QUERY` (980px): docked panel →
