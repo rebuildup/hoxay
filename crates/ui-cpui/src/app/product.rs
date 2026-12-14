@@ -1399,14 +1399,14 @@ mod tests {
             (432.0, 90.0, 1008.0, 590.0),
             "nuoTs/NnxDT default position and size"
         );
-        assert_palette_stroke(&window, dark, scale);
+        assert_palette_stroke(&window, dark, scale, default.y1);
 
         cx.inject_input(|input| input.text.push_str("terminal"));
         cx.frame(&mut window, &mut app);
         capture_palette_evidence(&window, "query", dark, scale);
         let query = bounds(&cx).expect("palette query");
         assert_eq!(query, default, "filtered results retain the 500 px card");
-        assert_palette_stroke(&window, dark, scale);
+        assert_palette_stroke(&window, dark, scale, query.y1);
         assert!(cx.accessibility().nodes.iter().any(|(_, node)| {
             node.role() == Role::ListBoxOption && node.label() == Some("Settings: terminal")
         }));
@@ -1416,7 +1416,7 @@ mod tests {
         capture_palette_evidence(&window, "empty", dark, scale);
         let empty = bounds(&cx).expect("empty palette");
         assert_eq!((empty.y0, empty.y1), (90.0, 510.0));
-        assert_palette_stroke(&window, dark, scale);
+        assert_palette_stroke(&window, dark, scale, empty.y1);
         let tree = cx.accessibility();
         assert!(tree.nodes.iter().any(|(_, node)| node.value() == Some("No results found.") || node.label() == Some("No results found.")));
         assert!(!tree.nodes.iter().any(|(_, node)| {
@@ -1444,20 +1444,27 @@ mod tests {
         });
     }
 
-    fn assert_palette_stroke(window: &Offscreen, dark: bool, scale: f32) {
+    fn assert_palette_stroke(window: &Offscreen, dark: bool, scale: f32, bottom: f64) {
         let frame = window.snapshot();
-        let boundary = (432.0 * scale) as usize;
+        let left = (432.0 * scale) as usize;
+        let bottom = (bottom * f64::from(scale)) as usize;
         let y = (160.0 * scale) as usize;
-        let sample = |x: usize| f32::from(frame.pixels[y * frame.width as usize + x].to_be_bytes()[1]);
+        let x = (720.0 * scale) as usize;
+        let sample = |x: usize, y: usize| f32::from(frame.pixels[y * frame.width as usize + x].to_be_bytes()[1]);
         let color = crate::tokens::tokens(dark).overlay_border;
         let red = color.r * 255.0;
         let coverage = scale / 2.0;
-        for (stroke, background) in [(boundary - 1, boundary - 3), (boundary, boundary + 3)] {
-            let under = sample(background);
+        for (edge, under) in [
+            ((left - 1, y), (left - 3, y)),
+            ((left, y), (left + 3, y)),
+            ((x, bottom - 1), (x, bottom - 4)),
+            ((x, bottom), (x, bottom + 3)),
+        ] {
+            let under = sample(under.0, under.1);
             let expected = under + (red - under) * color.a * coverage;
-            let actual = sample(stroke);
+            let actual = sample(edge.0, edge.1);
             assert!((actual - expected).abs() <= 2.0,
-                "centered stroke at x={stroke}, {scale}×, dark={dark}: expected {expected}, got {actual}");
+                "centered stroke at {edge:?}, {scale}×, dark={dark}: expected {expected}, got {actual}");
         }
     }
 

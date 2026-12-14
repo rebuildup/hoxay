@@ -214,7 +214,8 @@ uses the available actions and workspaces. Arrow keys reveal the
 highlight across the scroll boundary, including wraparound. Editing the
 query or reopening the palette resets selection and scroll to the first
 result. The Go To list uses the same reveal calculation with its own row
-height. Footer
+height. The footer tint lands inside the rounded glass and beneath
+the lower stroke. Footer
 `riT87` uses filled keycaps, while `J9IiH` and `mjo5l` use the
 `Q0n6Z` outline variant with its 2 px bottom stroke. The empty footer
 `mjo5l` keeps only Esc. The product regression exercises these states

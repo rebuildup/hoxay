@@ -558,17 +558,18 @@ pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actio
         .min((window_height - 2.0 * cpui::FLOAT_GAP).max(0.0));
     let top = 90.0_f32.min((window_height - height) / 2.0);
     let radius = if default { 16.0 } else { 12.0 };
+    let glass = palette_surface(tokens, radius, default, theme.is_dark());
     let glass = if default {
-        centered_glass_surface(tokens, radius).backdrop_blur(16.0).shadow(40.0, 24.0, tokens.overlay_shadow)
+        glass.backdrop_blur(16.0).shadow(40.0, 24.0, tokens.overlay_shadow)
     } else {
-        centered_glass_surface(tokens, radius).shadow(32.0, 12.0, tokens.overlay_shadow)
+        glass.shadow(32.0, 12.0, tokens.overlay_shadow)
     };
 
     let shown = ui.dialog_content(
         PALETTE_DIALOG,
         "Command palette",
         cpui::Place::At((window_width - width) / 2.0, top),
-        glass.w(width).h(height).p(GLASS_BORDER),
+        glass.w(width).h(height),
         tokens.scrim,
         |ui| palette_content(ui, |ui| {
             let (composing, movement) = selection_input(ui);
@@ -590,7 +591,7 @@ pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actio
                 }
             }
 
-            let list_height = (height - 2.0 - 46.0 - 40.0 - f32::from(default)).max(0.0);
+            let list_height = (height - GLASS_BORDER - 46.0 - FOOTER_HEIGHT - f32::from(default)).max(0.0);
             palette_results(ui, tokens, palette, &filtered, default, list_height);
             let footer = if filtered.is_empty() {
                 FooterMode::Empty
@@ -599,7 +600,7 @@ pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actio
             } else {
                 FooterMode::Query
             };
-            palette_footer(ui, tokens, footer, theme.is_dark(), (width - 2.0).max(0.0), radius - 1.0);
+            palette_footer(ui, tokens, footer);
         }),
     );
     if shown.is_none() {
@@ -649,8 +650,8 @@ fn goto_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, targets: &GotoTarge
         PALETTE_DIALOG,
         "Go to",
         cpui::Place::At((window_width - width) / 2.0, 90.0_f32.min((window_height - height) / 2.0)),
-        centered_glass_surface(tokens, 12.0).shadow(32.0, 12.0, tokens.overlay_shadow)
-            .w(width).h(height).p(GLASS_BORDER),
+        palette_surface(tokens, 12.0, false, dark).shadow(32.0, 12.0, tokens.overlay_shadow)
+            .w(width).h(height),
         tokens.scrim,
         |ui| palette_content(ui, |ui| {
             let (composing, movement) = selection_input(ui);
@@ -665,7 +666,8 @@ fn goto_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, targets: &GotoTarge
             let choice = matches.get(palette.index)
                 .filter(|_| editor.submitted() && !composing)
                 .or_else(|| {
-                    goto_results(ui, tokens, dark, palette, &matches, targets.multi_machine, (height - 88.0).max(0.0))
+                    let list_height = (height - GLASS_BORDER - 46.0 - FOOTER_HEIGHT).max(0.0);
+                    goto_results(ui, tokens, dark, palette, &matches, targets.multi_machine, list_height)
                 });
             if let Some(row) = choice {
                 palette.goto_pending = Some(row.clone());
@@ -673,7 +675,7 @@ fn goto_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, targets: &GotoTarge
                 palette.reset();
                 return;
             }
-            palette_footer(ui, tokens, FooterMode::GoTo, dark, (width - 2.0).max(0.0), 11.0);
+            palette_footer(ui, tokens, FooterMode::GoTo);
         }),
     );
     if shown.is_none() || !palette.open {
@@ -749,8 +751,9 @@ const LIST_INSET: f32 = 8.0;
 const ROW_HEIGHT: f32 = 28.0;
 const GROUP_HEADING_HEIGHT: f32 = 26.0;
 const GROUP_GAP: f32 = 8.0;
-// Preserve the one-pixel inset used by the editor, list and footer clips.
+// Keep the editor and list clear of the frame. The footer reaches its bottom edge.
 const GLASS_BORDER: f32 = 1.0;
+const FOOTER_HEIGHT: f32 = 40.0;
 
 struct ResultPosition {
     heading: bool,
@@ -904,33 +907,27 @@ enum FooterMode {
     GoTo,
 }
 
-fn palette_footer(
-    ui: &mut Ui<'_>,
-    tokens: Tokens,
-    mode: FooterMode,
-    dark: bool,
-    width: f32,
-    radius: f32,
-) {
-    let empty = matches!(mode, FooterMode::Empty);
-    let default = matches!(mode, FooterMode::Default);
-    let goto = matches!(mode, FooterMode::GoTo);
-    if default {
-        ui.column().w_fill().h(1.0).bg(tokens.hairline).children(|_| {});
-    }
+fn palette_surface(tokens: Tokens, radius: f32, default: bool, dark: bool) -> cpui::Style {
     let fill = match (dark, default) {
         (true, true) => cpui::Color::hex(0xffffff).alpha(10.0 / 255.0),
         (true, false) => cpui::Color::hex(0xffffff).alpha(8.0 / 255.0),
         (false, true) => tokens.item_highlight,
         (false, false) => tokens.secondary,
     };
-    ui.stack().w_fill().h(40.0).overflow_hidden().children(|ui| {
-        // Extend the rounded shape above the rectangular footer clip so
-        // only its lower corners follow the inside edge of the card.
-        ui.canvas(width, 40.0).paint(move |p| {
-            p.rounded(cpui::Rect::new(0.0, -radius, width, 40.0 + radius), radius, fill);
-        });
-        ui.row().w_fill().h(40.0).px(16.0 - GLASS_BORDER).gap(12.0).items_center().children(|ui| {
+    centered_glass_surface(tokens, radius)
+        .px(GLASS_BORDER)
+        .pt(GLASS_BORDER)
+        .bottom_fill(FOOTER_HEIGHT, fill)
+}
+
+fn palette_footer(ui: &mut Ui<'_>, tokens: Tokens, mode: FooterMode) {
+    let empty = matches!(mode, FooterMode::Empty);
+    let default = matches!(mode, FooterMode::Default);
+    let goto = matches!(mode, FooterMode::GoTo);
+    if default {
+        ui.column().w_fill().h(1.0).bg(tokens.hairline).children(|_| {});
+    }
+    ui.row().w_fill().h(FOOTER_HEIGHT).px(16.0 - GLASS_BORDER).gap(12.0).items_center().children(|ui| {
             if !empty {
                 ui.row().gap(4.0).items_center().children(|ui| {
                     for (key, icon) in [("↑", Icon::ArrowUp), ("↓", Icon::ArrowDown)] {
@@ -950,7 +947,6 @@ fn palette_footer(
                 }
             }
             palette_key_hint(ui, tokens, default, "Esc", "Close");
-        });
     });
 }
 

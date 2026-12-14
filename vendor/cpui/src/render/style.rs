@@ -320,6 +320,8 @@ pub struct Style {
     pub background: Option<Color>,
     /// Bottom color of a vertical background gradient; `background` holds the top color.
     pub background_end: Option<Color>,
+    /// Height and color of a fill along the bottom edge, clipped to the box radius.
+    pub bottom_fill: Option<(f32, Color)>,
     /// Gaussian backdrop blur radius in logical pixels.
     pub backdrop_blur: f32,
     /// Corner radius.
@@ -386,6 +388,7 @@ impl Default for Style {
             cross: Align::Start,
             background: None,
             background_end: None,
+            bottom_fill: None,
             backdrop_blur: 0.0,
             radius: 0.0,
             border: None,
@@ -1277,6 +1280,12 @@ impl Style {
         self
     }
 
+    /// Layers a fill behind the content and stroke at the bottom of the box.
+    pub fn bottom_fill(mut self, height: impl Length, color: Color) -> Style {
+        self.bottom_fill = Some((height.px(), color));
+        self
+    }
+
     /// Paints an inset shadow down from the top edge without changing layout.
     pub fn top_inset(mut self, depth: impl Length, color: Color) -> Style {
         self.top_inset = Some((depth.px(), color));
@@ -1463,6 +1472,7 @@ impl Style {
 pub(crate) struct Look {
     background: Option<Option<Color>>,
     background_end: Option<Option<Color>>,
+    bottom_fill: Option<Option<(f32, Color)>>,
     border: Option<Option<(f32, Color)>>,
     border_bottom: Option<Option<f32>>,
     centered_stroke: Option<Option<(f32, Color)>>,
@@ -1483,6 +1493,7 @@ impl Look {
                 && (changed.background_end != base.background_end
                     || changed.background != base.background))
                 .then_some(changed.background_end.or(changed.background)),
+            bottom_fill: (changed.bottom_fill != base.bottom_fill).then_some(changed.bottom_fill),
             border: (changed.border != base.border).then_some(changed.border),
             border_bottom: (changed.border_bottom != base.border_bottom)
                 .then_some(changed.border_bottom),
@@ -1514,6 +1525,9 @@ impl Look {
         if let Some(to) = self.background_end {
             style.background_end = blend_color(base.background_end.or(base.background), to, t)
                 .filter(|end| Some(*end) != style.background);
+        }
+        if let Some(to) = self.bottom_fill {
+            style.bottom_fill = blend_line(base.bottom_fill, to, t);
         }
         if let Some(to) = self.border {
             style.border = blend_line(base.border, to, t);

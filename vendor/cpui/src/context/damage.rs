@@ -45,6 +45,7 @@ impl Context {
             }
             let plain = style.background.is_some_and(|c| c.a >= 1.0)
                 && style.background_end.is_none()
+                && style.bottom_fill.is_none()
                 && style.backdrop_blur == 0.0
                 && style.radius == 0.0
                 && style.border.is_none()
@@ -55,6 +56,8 @@ impl Context {
             // Overlays draw last and cannot be a base.
             let ok = parent_ok
                 && node.float.is_none()
+                && style.bottom_fill.is_none()
+                && style.centered_stroke.is_none()
                 && style.top_inset.is_none()
                 && style.ambient_shadow.is_none()
                 && style.halo.is_none()
@@ -174,9 +177,9 @@ impl Context {
         }
         hash_color(style.background, &mut h);
         hash_color(style.background_end, &mut h);
-        for stroke in [style.border, style.ring, style.centered_stroke] {
-            stroke.map(|(width, _)| width.to_bits()).hash(&mut h);
-            hash_color(stroke.map(|(_, color)| color), &mut h);
+        for effect in [style.border, style.ring, style.centered_stroke, style.bottom_fill] {
+            effect.map(|(length, _)| length.to_bits()).hash(&mut h);
+            hash_color(effect.map(|(_, color)| color), &mut h);
         }
         style.border_bottom.map(f32::to_bits).hash(&mut h);
         style.top_inset.map(|(depth, _)| depth.to_bits()).hash(&mut h);

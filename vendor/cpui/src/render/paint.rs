@@ -59,6 +59,11 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
     let visible = clip.intersect(rect);
     if !ctx.based[i] {
         decorate(frame, style, rect, clip);
+        if let Some((height, color)) = style.bottom_fill {
+            let height = height.min(rect.h);
+            let band = Rect::new(rect.x, rect.bottom() - height, rect.w, height);
+            frame.rect_clipped(rect, style.radius, color, clip.intersect(band));
+        }
         if let Some((depth, color)) = style.top_inset {
             frame.top_inset(rect, style.radius, depth, color, clip);
         }

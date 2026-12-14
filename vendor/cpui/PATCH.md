@@ -523,6 +523,11 @@ The command palette clips its contents separately from the glass
 decoration, so the outer half of the stroke and the shadow can paint
 outside the card.
 
+`Style::bottom_fill` tints a band inside the rounded box, behind
+content and the centered stroke. The palette footer uses this fill to
+reach the inside of the lower stroke without clipping the stroke or
+painting over it.
+
 ## Fullscreen window chrome (#1403)
 
 The CPUI view publishes the host fullscreen state to layout.
