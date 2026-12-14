@@ -1305,6 +1305,14 @@ fn content_region(
                         .and_then(|w| w.workspace_id.as_deref())
                         .unwrap_or("")
                 );
+                if std::env::var_os("HOXAY_CPUI_CARD_DEBUG").is_some() {
+                    eprintln!(
+                        "card-debug: scope={card_scope:?} open={} focused={} anchor={}",
+                        context_cards.snapshot(&card_scope).open,
+                        view.focused_pane.is_some(),
+                        trigger_rect_cell.get().is_some(),
+                    );
+                }
                 if context_cards.snapshot(&card_scope).open {
                     if let Some(focused) = view.focused_pane {
                         if let Some(anchor) = trigger_rect_cell.get() {

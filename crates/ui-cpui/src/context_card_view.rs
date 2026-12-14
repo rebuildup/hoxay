@@ -445,7 +445,14 @@ pub fn workspace_context_card(
             .rounded(16.0)
             .border(1.0, card_bg.1)
             .children_with_response(|ui| {
-                ui.scroll().w_fill().children(|ui| {
+                // `ui.scroll` ignores content size only while its
+                // max is infinite — give it the card's available
+                // height so it hugs content up to the cap (canonical
+                // `maxHeight` on the aside) instead of collapsing.
+                ui.scroll()
+                    .w_fill()
+                    .max_h(available_height)
+                    .children(|ui| {
                     ui.column().w_fill().children(|ui| {
                         card_body(
                             ui,
