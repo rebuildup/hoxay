@@ -494,3 +494,11 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 `scripts/visual/verdict.ts` にレビュー済み契約（Pen blob `2145a837`、viewport 1440×900、DPR 2、frame `rQn7x`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `rQn7x` の Pen 要求（3ペイン・サイドバー開・右パネル閉・非ズーム）の全検査を通過し、残件は canvas の独立視覚レビューのみ。探索的な画素比較（キャプチャを 1440×900 に縮小し `rQn7x.webp` のアプリ領域と比較）では平均絶対差 3.96/255 で、差分はヘッダ・サイドバー・右ペインの文字行（フィクスチャのデモ本文）に集中し、ペイン境界は参照と 1 px 以内で一致した。
 
 独立レビューは `agent review` の週次クォータ枯渇（Gemini 2026-12-15T11:28Z、Claude/GPT 2026-12-18T18:14Z に回復）で未実施。クォータ回復後に同一 PNG バイト列へレビューを実施し `independentReview` 証拠を結び付ける。Windows W5・Windows 対話ウィンドウ・trusted-base の独立承認（419件）・層の正式受入は継続。フィクスチャ用 herdr サーバと一時領域は回収済み。証跡マニフェスト SHA-256 は `f2123de0803f582da7c66682e11dff8a3ceba6541f81fa127cd9b04d4ec4826c`。
+
+### `aP21x` の実ウィンドウ Pen 判定入力
+
+同一統合候補 `1ffaf3708e15a7b5bc98334affd08de6bafb87b6` のバイナリを使い、`pen-rqn7x` フィクスチャを再シードした隔離 herdr セッションへ `CPUI_UI_STATE_JSON` で `herdr-t3:sidebar-open=false` を事前注入し、サイドバー折りたたみ状態を作った。`scripts/capture22/cpui.sh` で 1440×900 @2×・暗テーマ・windowed の提示済み PNG（2880×1800）を取得し、観測レコードは present・テーマ dark・シェル live/local・サイドバー閉・右パネル閉・3ペイン表示・オーバーレイなし・macOS windowed・sidebarHeaderVisible=false を記録した。フィクスチャ snapshot digest は `6c9a7cd41b7105382fac648566be32517a455c852607338814e6ce5a8fae44c2`。
+
+`verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `aP21x`、領域は Workspace Header `QNJRq` と Pane Grid `VkInI`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `aP21x` の Pen 要求（3ペイン・サイドバー折りたたみ・右パネル閉・非ズーム）の全検査を通過し、残件は canvas の独立視覚レビューのみ。探索的画素比較（キャプチャを 1440×900 に縮小し `aP21x.webp` のアプリ領域と比較）は平均絶対差 3.29/255 で、ペイン縦分割（x≈857-867）と横分割（y≈471-480）は参照と 1 px 以内、キャンバス左端 x=8 も一致した。`aP21x` 固有の Thread Details ドック（Pen `ahr0R`）は本候補では右パネル閉のため非描画であり、領域契約からは除外して別途差分として記録する。
+
+なお今回の撮影では AX raise が効かず window が off-screen（`present:false`）となったため、キャプチャ中に System Events で対象プロセスを frontmost 化する補助を併用した。これは撮影環境側の対処であり、製品コードと証跡契約には影響しない。独立レビューは `rQn7x` と同じく agent review クォータ回復（2026-12-15T11:28Z〜）待ち。フィクスチャ用 herdr サーバは稼働中で、回収は全フレーム撮影後に行う。
