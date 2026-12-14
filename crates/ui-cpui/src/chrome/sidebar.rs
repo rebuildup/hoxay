@@ -603,7 +603,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .px(8.0)
                     .py(6.0)
                     .rounded(16.0)
-                    .focus_within(|s| s.border(1.0, t.focus_ring))
+                    .focus_within(|s| s.border(1.0, t.focus_ring).halo(6.0, t.focus_halo))
                     .children(|ui| {
                         icon(ui, Icon::Search, 16.0, t.sidebar_muted_foreground);
                         let _ = ui

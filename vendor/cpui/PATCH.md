@@ -497,3 +497,7 @@ Reuse the pane renderer's `Style::top_inset` and `Style::ambient_shadow`
 from the #1015 candidate. The paint and damage passes account for the
 second outer shadow, the inset band, and the full effect footprint.
 Both effects participate in interaction looks.
+
+`Style::halo` adds a centered outer glow above both drop shadows. It
+shares their rounded clipping and damage accounting, and can be applied
+through a focus look without changing the box geometry.

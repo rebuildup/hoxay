@@ -114,8 +114,11 @@ struct ShellRig {
 
 impl ShellRig {
     fn new() -> Self {
-        let fonts = cpui::FontSet::default();
-        let off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &fonts).expect("offscreen");
+        Self::with_fonts(SCALE, cpui::FontSet::default())
+    }
+
+    fn with_fonts(scale: f32, fonts: cpui::FontSet) -> Self {
+        let off = Offscreen::with_fonts(WIN_W, WIN_H, scale, &fonts).expect("offscreen");
         let mut bridge = BridgeHost::isolated_for_test();
         seed_snapshot(&mut bridge);
         ShellRig {
@@ -125,7 +128,7 @@ impl ShellRig {
                 shell: ShellView::new_for_test(),
                 bridge,
                 router: Router::new_default(),
-                terminals: TerminalHost::new(cpui::FontSet::default()),
+                terminals: TerminalHost::new(fonts),
             },
         }
     }
@@ -707,6 +710,73 @@ fn light_sidebar_keeps_its_surface_color() {
     rig.pump(8);
     let color = rig.rgb(40, 400);
     assert_eq!(color, (250, 250, 250), "light sidebar surface");
+}
+
+#[test]
+fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
+    use cpui::accesskit::Role;
+
+    for dark in [true, false] {
+        for scale in [1.0, 2.0] {
+            let mut rig = ShellRig::with_fonts(scale, ui_cpui::tokens::product_fonts());
+            let mut theme = cpui_theme(dark);
+            theme.motion = 0.0;
+            rig.ctx.set_theme(theme);
+            rig.pump(3);
+            let (id, search) = rig.ctx.accessibility().nodes.into_iter()
+                .find(|(_, node)| node.role() == Role::TextInput && node.placeholder() == Some("Search"))
+                .expect("sidebar search input");
+            let bounds = search.bounds().expect("search input bounds");
+            let (x, y) = (bounds.x0 as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32);
+            let center = ((bounds.x0 + bounds.x1) / 2.0) as f32;
+            // The search row follows the 52 px header and its 8 px inset.
+            let top = 60.0;
+            let luma = |rig: &ShellRig, distance: f32| {
+                let (r, g, b) = rig.rgb((center * scale) as usize, ((top - distance) * scale) as usize);
+                i16::from(r) + i16::from(g) + i16::from(b)
+            };
+            let save = |rig: &ShellRig, state: &str| {
+                if let Some(dir) = std::env::var_os("HOXAY_SEARCH_EVIDENCE_DIR") {
+                    let (w, _, pixels) = rig.pixels();
+                    let crop = image::RgbaImage::from_fn((256.0 * scale) as u32, (48.0 * scale) as u32, |x, y| {
+                        let argb = pixels[((y + (52.0 * scale) as u32) * w + x) as usize];
+                        let [a, r, g, b] = argb.to_be_bytes();
+                        image::Rgba([r, g, b, a])
+                    });
+                    let mode = if dark { "dark" } else { "light" };
+                    crop.save(std::path::Path::new(&dir).join(format!("{mode}-{scale}x-{state}.png")))
+                        .expect("write search crop");
+                }
+            };
+            let rest = luma(&rig, 3.0);
+            let far = luma(&rig, 7.0);
+            save(&rig, "rest");
+            rig.click(x + 10.0, y);
+            assert_eq!(rig.ctx.accessibility().focus, id);
+            let diff = luma(&rig, 3.0) - rest;
+            save(&rig, "focus");
+            assert!(if dark { diff >= 3 } else { diff <= -3 }, "halo for dark={dark} scale={scale}: {diff}");
+            assert_eq!(luma(&rig, 7.0), far, "halo must remain local");
+            rig.off.invalidate();
+            rig.frame(None);
+            assert_eq!(luma(&rig, 3.0) - rest, diff, "partial redraw must match full redraw");
+
+            rig.frame(Some(&|input| input.text.push_str("fixture")));
+            let input_value = |rig: &ShellRig| rig.ctx.accessibility().nodes.into_iter()
+                .find(|(node_id, _)| *node_id == id).and_then(|(_, node)| node.value().map(str::to_owned));
+            assert_eq!(input_value(&rig).as_deref(), Some("fixture"));
+            save(&rig, "focus-filled");
+            rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+            rig.pump(2);
+            assert_eq!(rig.ctx.accessibility().focus, id, "Escape clears the query and retains focus");
+            assert_eq!(input_value(&rig).as_deref(), Some(""));
+            assert_eq!(luma(&rig, 3.0) - rest, diff);
+            rig.click(WIN_W / 2.0, WIN_H / 2.0);
+            assert_ne!(rig.ctx.accessibility().focus, id);
+            assert_eq!(luma(&rig, 3.0), rest, "the old halo must be repainted on blur");
+            save(&rig, "blur");
+        }
+    }
 }
 
 #[test]
