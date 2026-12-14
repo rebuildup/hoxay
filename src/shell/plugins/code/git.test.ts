@@ -17,6 +17,7 @@ import {
   gitPrListFromDoc,
   gitPrStatusFromDoc,
   gitPrViewFromResultDoc,
+  gitProjectFromDoc,
   gitPushArgs,
   gitStageArgs,
   gitStatusFromDoc,
@@ -442,6 +443,83 @@ describe("gitMutationFromDoc (issue #228)", () => {
     // A missing contract field is tolerated (additive tolerance).
     const { contract: _c, ...noContract } = STAGE_DOC;
     expect(gitMutationFromDoc(noContract, "stage")).not.toBeNull();
+  });
+});
+
+describe("gitProjectFromDoc (issue #1267)", () => {
+  const PROJECT_DOC = {
+    contract: "herdr-plugins.git/v1",
+    command: "project",
+    pane_id: "w1:p1",
+    status: {
+      contract: "herdr-plugins.git/v1",
+      command: "status",
+      pane_id: "w1:p1",
+      repo: { root: "/repo", git_dir: "/repo/.git", git_common_dir: "/repo/.git", bare: false },
+      branch: { name: "feature/x", detached: false, upstream: "origin/feature/x", ahead: 2, behind: 1 },
+      changes: { staged: 1, unstaged: 2, untracked: 3, conflicted: 0 },
+      warnings: [],
+    },
+    metadata: {
+      applied: true,
+      tokens: {
+        git_branch: "feature/x",
+        git_changes: "6",
+        git_ahead_behind: "+2/-1",
+      },
+      warnings: [],
+    },
+  };
+
+  test("projects the project document", () => {
+    const result = gitProjectFromDoc(PROJECT_DOC);
+    expect(result).not.toBeNull();
+    expect(result?.pane_id).toBe("w1:p1");
+    expect(result?.applied).toBe(true);
+    expect(result?.tokens).toEqual({
+      branch: "feature/x",
+      changes: "6",
+      aheadBehind: "+2/-1",
+    });
+    expect(result?.statusError).toBeNull();
+    expect(result?.warnings).toEqual([]);
+  });
+
+  test("surfaces a cleared projection and a failed metadata write", () => {
+    const noRepo = gitProjectFromDoc({
+      ...PROJECT_DOC,
+      status: {
+        contract: "herdr-plugins.git/v1",
+        command: "status",
+        pane_id: "w1:p1",
+        error: { kind: "not_a_repo", message: "not a git repository" },
+      },
+      metadata: {
+        applied: true,
+        tokens: { git_branch: null, git_changes: null, git_ahead_behind: null },
+        warnings: [],
+      },
+    });
+    expect(noRepo?.statusError).toBe("not_a_repo");
+    expect(noRepo?.tokens.branch).toBeNull();
+
+    const failed = gitProjectFromDoc({
+      ...PROJECT_DOC,
+      metadata: {
+        applied: false,
+        tokens: PROJECT_DOC.metadata.tokens,
+        warnings: ["metadata projection failed: socket closed"],
+      },
+    });
+    expect(failed?.applied).toBe(false);
+    expect(failed?.warnings).toEqual(["metadata projection failed: socket closed"]);
+  });
+
+  test("rejects foreign contracts, mismatched commands, missing pane/metadata", () => {
+    expect(gitProjectFromDoc({ ...PROJECT_DOC, contract: "herdr-plugins.inbox/v1" })).toBeNull();
+    expect(gitProjectFromDoc({ ...PROJECT_DOC, command: "status" })).toBeNull();
+    expect(gitProjectFromDoc({ ...PROJECT_DOC, pane_id: undefined })).toBeNull();
+    expect(gitProjectFromDoc({ ...PROJECT_DOC, metadata: undefined })).toBeNull();
   });
 });
 

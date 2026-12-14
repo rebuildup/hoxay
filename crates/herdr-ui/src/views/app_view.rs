@@ -7982,6 +7982,21 @@ impl AppView {
                     }
                 }
             }
+            // `rebuildup.git/project` (issue #1267) — a `plugin_call`,
+            // not an `rpc`: the result lands in the Plugins panel's call
+            // state like any other `begin_call` invocation.
+            PaletteCommand::ProjectGitMetadata { pane_id } => {
+                let machine = content_machine.clone();
+                if let Some(frame) = self.plugins.begin_call(
+                    &machine,
+                    git::GIT_PLUGIN_ID,
+                    "project",
+                    std::slice::from_ref(pane_id),
+                    None,
+                ) {
+                    self.issue_plugin_frame(frame);
+                }
+            }
             PaletteCommand::OpenWorktrees => self.open_worktrees_dialog(window),
             PaletteCommand::OpenConversations => {
                 let machine = self
