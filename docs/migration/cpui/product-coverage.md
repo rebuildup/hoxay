@@ -486,3 +486,11 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 同一描画フレームに文字と Enter が入ると、文字より Enter が先に PTY へ送られた。 `93e815df2c483e13aa9e714becfbbffafe65f9b5` は、OS キーに対応する入力テキストの位置を CPUI で記録し、文字とキーを到着順に処理する。単体回帰は `CR, w, d` を再現し、修正後は `w, d, CR`。macOS の Rust ライブラリ428件と、両 OS の隔離実 PTY 11項目が通過した。修正版の macOS 実ウィンドウではキーの押下間隔を設けると `pwd` を実行できた。短間隔の自動操作では `wdp` が残り、高速入力の実機確認は継続する。
 
 両 OS の隔離 PTY と macOS のテストウィンドウを回収済み。trusted-base 検査は387件から395件で FAIL。証跡マニフェスト SHA-256 は `16f054fe50b5985a86c4e82b946b7d4b3120d0bfba68a63b4ee54ec601a2ad9b`。修正版の両 OS 管理配布物、Windows の対話動作と W5、両 OS の提示性能・独立 Pen 比較・正式受入が残る。[端末基盤 #938](https://github.com/rebuildup/hoxay/issues/938)・[ウィンドウ基盤 #1014](https://github.com/rebuildup/hoxay/issues/1014)
+
+### `rQn7x` の実ウィンドウ Pen 判定入力
+
+ローカル統合候補 `ab125848b4c3f0959279724e464a89f2cf01eaa7`（ペイン外側シャドウ `1b6486c9` と検証用計測器更新を含む）を隔離 worktree でビルドし、`pen-rqn7x` の使い捨て herdr 0.9.5 フィクスチャ（4ワークスペース・4タブ・左60%右40%の右列上下2分割の3ペイン）に対して `scripts/capture22/cpui.sh` で実ウィンドウを撮影した。1440×900 @2×・暗テーマ・windowed の提示済み PNG（2880×1800）を取得し、観測レコードは present・テーマ dark・シェル live/local・サイドバー開・右パネル閉・3ペイン表示・オーバーレイなし・macOS windowed を記録した。フレーム間でフィクスチャのスナップショット digest `4f339cf1e77544196e0607fdde83f35538cce2bf763643f583349172b4340a68` が一致。
+
+`scripts/visual/verdict.ts` にレビュー済み契約（Pen blob `2145a837`、viewport 1440×900、DPR 2、frame `rQn7x`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `rQn7x` の Pen 要求（3ペイン・サイドバー開・右パネル閉・非ズーム）の全検査を通過し、残件は canvas の独立視覚レビューのみ。探索的な画素比較（キャプチャを 1440×900 に縮小し `rQn7x.webp` のアプリ領域と比較）では平均絶対差 3.96/255 で、差分はヘッダ・サイドバー・右ペインの文字行（フィクスチャのデモ本文）に集中し、ペイン境界は参照と 1 px 以内で一致した。
+
+独立レビューは `agent review` の週次クォータ枯渇（Gemini 2026-12-15T11:28Z、Claude/GPT 2026-12-18T18:14Z に回復）で未実施。クォータ回復後に同一 PNG バイト列へレビューを実施し `independentReview` 証拠を結び付ける。Windows W5・Windows 対話ウィンドウ・trusted-base の独立承認（419件）・層の正式受入は継続。フィクスチャ用 herdr サーバと一時領域は回収済み。証跡マニフェスト SHA-256 は `f2123de0803f582da7c66682e11dff8a3ceba6541f81fa127cd9b04d4ec4826c`。
