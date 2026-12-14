@@ -464,7 +464,10 @@ export function createTerminalAdapter(): Adapter {
             if (isRecord(metrics)) {
               const m = parseSceneMetrics(metrics);
               scene.setMetrics(m);
-              s.cellW.cellW = m.cellW;
+              if (s.cellW.cellW !== m.cellW) {
+                s.cellW.cellW = m.cellW;
+                scene.shedAdvanceCache();
+              }
             }
             if ("selection" in input) {
               scene.setSelection(input["selection"] === null ? null : parseRange(input["selection"]));

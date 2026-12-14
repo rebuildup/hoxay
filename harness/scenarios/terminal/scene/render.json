@@ -1923,52 +1923,7 @@
               "op": "fill_text",
               "x": 0,
               "y": 12.850000000000001,
-              "text": "日",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 18,
-              "y": 12.850000000000001,
-              "text": "本",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 36,
-              "y": 12.850000000000001,
-              "text": "語",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 63,
-              "y": 12.850000000000001,
-              "text": "a",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 72,
-              "y": 12.850000000000001,
-              "text": "b",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 81,
-              "y": 12.850000000000001,
-              "text": "c",
+              "text": "日本語 abc ",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
@@ -1996,306 +1951,6 @@
               "x": 117,
               "y": 12.850000000000001,
               "text": "×",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 135,
-              "y": 12.850000000000001,
-              "text": "e",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 144,
-              "y": 12.850000000000001,
-              "text": "n",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 153,
-              "y": 12.850000000000001,
-              "text": "d",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "clear",
-              "rect": {
-                "x": 0,
-                "y": 18,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_rect",
-              "rect": {
-                "x": 0,
-                "y": 18,
-                "w": 216,
-                "h": 18
-              },
-              "color": "#001100",
-              "alpha": 0
-            },
-            {
-              "op": "draw_image",
-              "image": {
-                "kind": "background"
-              },
-              "src": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "dst": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "alpha": 0.5,
-              "repeat": true,
-              "clip": {
-                "x": 0,
-                "y": 18,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_text",
-              "x": 162,
-              "y": 30.85,
-              "text": "s",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 171,
-              "y": 30.85,
-              "text": "e",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "clear",
-              "rect": {
-                "x": 0,
-                "y": 36,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_rect",
-              "rect": {
-                "x": 0,
-                "y": 36,
-                "w": 216,
-                "h": 18
-              },
-              "color": "#001100",
-              "alpha": 0
-            },
-            {
-              "op": "draw_image",
-              "image": {
-                "kind": "background"
-              },
-              "src": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "dst": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "alpha": 0.5,
-              "repeat": true,
-              "clip": {
-                "x": 0,
-                "y": 36,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_text",
-              "x": 0,
-              "y": 48.85,
-              "text": "c",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 9,
-              "y": 48.85,
-              "text": "o",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 18,
-              "y": 48.85,
-              "text": "n",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 27,
-              "y": 48.85,
-              "text": "d",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 45,
-              "y": 48.85,
-              "text": "f",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 54,
-              "y": 48.85,
-              "text": "r",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 63,
-              "y": 48.85,
-              "text": "a",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 72,
-              "y": 48.85,
-              "text": "m",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 81,
-              "y": 48.85,
-              "text": "e",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "clear",
-              "rect": {
-                "x": 0,
-                "y": 54,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_rect",
-              "rect": {
-                "x": 0,
-                "y": 54,
-                "w": 216,
-                "h": 18
-              },
-              "color": "#001100",
-              "alpha": 0
-            },
-            {
-              "op": "draw_image",
-              "image": {
-                "kind": "background"
-              },
-              "src": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "dst": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "alpha": 0.5,
-              "repeat": true,
-              "clip": {
-                "x": 0,
-                "y": 54,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_text",
-              "x": 90,
-              "y": 66.85,
-              "text": "a",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 99,
-              "y": 66.85,
-              "text": "f",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 108,
-              "y": 66.85,
-              "text": "t",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 117,
-              "y": 66.85,
-              "text": "e",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
@@ -2303,44 +1958,173 @@
             {
               "op": "fill_text",
               "x": 126,
-              "y": 66.85,
-              "text": "r",
+              "y": 12.850000000000001,
+              "text": " end  ",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
             },
             {
+              "op": "clear",
+              "rect": {
+                "x": 0,
+                "y": 18,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
+              "op": "fill_rect",
+              "rect": {
+                "x": 0,
+                "y": 18,
+                "w": 216,
+                "h": 18
+              },
+              "color": "#001100",
+              "alpha": 0
+            },
+            {
+              "op": "draw_image",
+              "image": {
+                "kind": "background"
+              },
+              "src": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "dst": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "alpha": 0.5,
+              "repeat": true,
+              "clip": {
+                "x": 0,
+                "y": 18,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
               "op": "fill_text",
-              "x": 144,
-              "y": 66.85,
-              "text": "r",
+              "x": 0,
+              "y": 30.85,
+              "text": "                  se",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
             },
             {
+              "op": "clear",
+              "rect": {
+                "x": 0,
+                "y": 36,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
+              "op": "fill_rect",
+              "rect": {
+                "x": 0,
+                "y": 36,
+                "w": 216,
+                "h": 18
+              },
+              "color": "#001100",
+              "alpha": 0
+            },
+            {
+              "op": "draw_image",
+              "image": {
+                "kind": "background"
+              },
+              "src": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "dst": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "alpha": 0.5,
+              "repeat": true,
+              "clip": {
+                "x": 0,
+                "y": 36,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
               "op": "fill_text",
-              "x": 153,
-              "y": 66.85,
-              "text": "e",
+              "x": 0,
+              "y": 48.85,
+              "text": "cond frame          ",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
             },
             {
-              "op": "fill_text",
-              "x": 162,
-              "y": 66.85,
-              "text": "s",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
+              "op": "clear",
+              "rect": {
+                "x": 0,
+                "y": 54,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
+              "op": "fill_rect",
+              "rect": {
+                "x": 0,
+                "y": 54,
+                "w": 216,
+                "h": 18
+              },
+              "color": "#001100",
+              "alpha": 0
+            },
+            {
+              "op": "draw_image",
+              "image": {
+                "kind": "background"
+              },
+              "src": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "dst": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "alpha": 0.5,
+              "repeat": true,
+              "clip": {
+                "x": 0,
+                "y": 54,
+                "w": 216,
+                "h": 18
+              }
             },
             {
               "op": "fill_text",
-              "x": 171,
+              "x": 0,
               "y": 66.85,
-              "text": "i",
+              "text": "          after resi",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
@@ -2395,16 +2179,7 @@
               "op": "fill_text",
               "x": 0,
               "y": 84.85000000000001,
-              "text": "z",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 9,
-              "y": 84.85000000000001,
-              "text": "e",
+              "text": "ze                  ",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
@@ -2454,6 +2229,15 @@
                 "w": 216,
                 "h": 18
               }
+            },
+            {
+              "op": "fill_text",
+              "x": 0,
+              "y": 102.85000000000001,
+              "text": "                    ",
+              "font": "14px monospace",
+              "color": "#ff0000",
+              "alpha": 1
             }
           ],
           "overlay": [
@@ -2550,52 +2334,7 @@
               "op": "fill_text",
               "x": 0,
               "y": 12.850000000000001,
-              "text": "日",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 18,
-              "y": 12.850000000000001,
-              "text": "本",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 36,
-              "y": 12.850000000000001,
-              "text": "語",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 63,
-              "y": 12.850000000000001,
-              "text": "a",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 72,
-              "y": 12.850000000000001,
-              "text": "b",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 81,
-              "y": 12.850000000000001,
-              "text": "c",
+              "text": "日本語 abc ",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
@@ -2623,306 +2362,6 @@
               "x": 117,
               "y": 12.850000000000001,
               "text": "×",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 135,
-              "y": 12.850000000000001,
-              "text": "e",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 144,
-              "y": 12.850000000000001,
-              "text": "n",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 153,
-              "y": 12.850000000000001,
-              "text": "d",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "clear",
-              "rect": {
-                "x": 0,
-                "y": 18,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_rect",
-              "rect": {
-                "x": 0,
-                "y": 18,
-                "w": 216,
-                "h": 18
-              },
-              "color": "#001100",
-              "alpha": 0
-            },
-            {
-              "op": "draw_image",
-              "image": {
-                "kind": "background"
-              },
-              "src": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "dst": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "alpha": 0.5,
-              "repeat": true,
-              "clip": {
-                "x": 0,
-                "y": 18,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_text",
-              "x": 162,
-              "y": 30.85,
-              "text": "s",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 171,
-              "y": 30.85,
-              "text": "e",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "clear",
-              "rect": {
-                "x": 0,
-                "y": 36,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_rect",
-              "rect": {
-                "x": 0,
-                "y": 36,
-                "w": 216,
-                "h": 18
-              },
-              "color": "#001100",
-              "alpha": 0
-            },
-            {
-              "op": "draw_image",
-              "image": {
-                "kind": "background"
-              },
-              "src": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "dst": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "alpha": 0.5,
-              "repeat": true,
-              "clip": {
-                "x": 0,
-                "y": 36,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_text",
-              "x": 0,
-              "y": 48.85,
-              "text": "c",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 9,
-              "y": 48.85,
-              "text": "o",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 18,
-              "y": 48.85,
-              "text": "n",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 27,
-              "y": 48.85,
-              "text": "d",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 45,
-              "y": 48.85,
-              "text": "f",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 54,
-              "y": 48.85,
-              "text": "r",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 63,
-              "y": 48.85,
-              "text": "a",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 72,
-              "y": 48.85,
-              "text": "m",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 81,
-              "y": 48.85,
-              "text": "e",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "clear",
-              "rect": {
-                "x": 0,
-                "y": 54,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_rect",
-              "rect": {
-                "x": 0,
-                "y": 54,
-                "w": 216,
-                "h": 18
-              },
-              "color": "#001100",
-              "alpha": 0
-            },
-            {
-              "op": "draw_image",
-              "image": {
-                "kind": "background"
-              },
-              "src": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "dst": {
-                "x": 0,
-                "y": 0,
-                "w": 40,
-                "h": 20
-              },
-              "alpha": 0.5,
-              "repeat": true,
-              "clip": {
-                "x": 0,
-                "y": 54,
-                "w": 216,
-                "h": 18
-              }
-            },
-            {
-              "op": "fill_text",
-              "x": 90,
-              "y": 66.85,
-              "text": "a",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 99,
-              "y": 66.85,
-              "text": "f",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 108,
-              "y": 66.85,
-              "text": "t",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 117,
-              "y": 66.85,
-              "text": "e",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
@@ -2930,44 +2369,173 @@
             {
               "op": "fill_text",
               "x": 126,
-              "y": 66.85,
-              "text": "r",
+              "y": 12.850000000000001,
+              "text": " end  ",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
             },
             {
+              "op": "clear",
+              "rect": {
+                "x": 0,
+                "y": 18,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
+              "op": "fill_rect",
+              "rect": {
+                "x": 0,
+                "y": 18,
+                "w": 216,
+                "h": 18
+              },
+              "color": "#001100",
+              "alpha": 0
+            },
+            {
+              "op": "draw_image",
+              "image": {
+                "kind": "background"
+              },
+              "src": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "dst": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "alpha": 0.5,
+              "repeat": true,
+              "clip": {
+                "x": 0,
+                "y": 18,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
               "op": "fill_text",
-              "x": 144,
-              "y": 66.85,
-              "text": "r",
+              "x": 0,
+              "y": 30.85,
+              "text": "                  se",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
             },
             {
+              "op": "clear",
+              "rect": {
+                "x": 0,
+                "y": 36,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
+              "op": "fill_rect",
+              "rect": {
+                "x": 0,
+                "y": 36,
+                "w": 216,
+                "h": 18
+              },
+              "color": "#001100",
+              "alpha": 0
+            },
+            {
+              "op": "draw_image",
+              "image": {
+                "kind": "background"
+              },
+              "src": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "dst": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "alpha": 0.5,
+              "repeat": true,
+              "clip": {
+                "x": 0,
+                "y": 36,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
               "op": "fill_text",
-              "x": 153,
-              "y": 66.85,
-              "text": "e",
+              "x": 0,
+              "y": 48.85,
+              "text": "cond frame          ",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
             },
             {
-              "op": "fill_text",
-              "x": 162,
-              "y": 66.85,
-              "text": "s",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
+              "op": "clear",
+              "rect": {
+                "x": 0,
+                "y": 54,
+                "w": 216,
+                "h": 18
+              }
+            },
+            {
+              "op": "fill_rect",
+              "rect": {
+                "x": 0,
+                "y": 54,
+                "w": 216,
+                "h": 18
+              },
+              "color": "#001100",
+              "alpha": 0
+            },
+            {
+              "op": "draw_image",
+              "image": {
+                "kind": "background"
+              },
+              "src": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "dst": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 20
+              },
+              "alpha": 0.5,
+              "repeat": true,
+              "clip": {
+                "x": 0,
+                "y": 54,
+                "w": 216,
+                "h": 18
+              }
             },
             {
               "op": "fill_text",
-              "x": 171,
+              "x": 0,
               "y": 66.85,
-              "text": "i",
+              "text": "          after resi",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
@@ -3022,16 +2590,7 @@
               "op": "fill_text",
               "x": 0,
               "y": 84.85000000000001,
-              "text": "z",
-              "font": "14px monospace",
-              "color": "#ff0000",
-              "alpha": 1
-            },
-            {
-              "op": "fill_text",
-              "x": 9,
-              "y": 84.85000000000001,
-              "text": "e",
+              "text": "ze                  ",
               "font": "14px monospace",
               "color": "#ff0000",
               "alpha": 1
@@ -3081,6 +2640,15 @@
                 "w": 216,
                 "h": 18
               }
+            },
+            {
+              "op": "fill_text",
+              "x": 0,
+              "y": 102.85000000000001,
+              "text": "                    ",
+              "font": "14px monospace",
+              "color": "#ff0000",
+              "alpha": 1
             }
           ],
           "overlay": [
