@@ -510,3 +510,9 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 `verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `oEOh5`、領域は Sidebar `fBzBt`・Workspace Header `G0jnH`・Canvas `g3iGmm`・Right Panel `N69q2W`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `oEOh5` の Pen 要求（2ペイン・サイドバー開・右パネル docked・非ズーム）の全検査を通過し、残件は canvas と right-panel の独立視覚レビューのみ。探索的画素比較（キャプチャを 1440×900 に縮小し `oEOh5.webp` のアプリ領域 y=24 以降と比較、平均絶対差 12.9/255）は、サイドバー右端 x=264-265・ヘッダ下端 y=60・キャンバス左端 x=8 が参照と一致し、ドック右パネルはタブバーとサーフェス host を描画する。パネルルート背景 #000 は canonical `bg-background` トークンどおりで、サーフェス本体は #1006 の plugin 配線待ち placeholder（git/agent-details 以外は実データ未接続）のため Pen の内容物とは差があるが、サーフェス内容は層別スコープとして記録する。
 
 撮影時の補足: `pane.close` でフィクスチャを変更したため、以降の3ペイン系フレーム撮影前に `w1:t1` へペインを再分割するか fixture を再シードする必要がある。また AX raise が再び off-screen 化したため、System Events の frontmost 対象プロセス名は `hoxay` ではなく `hoxay-cpui`（実行ファイル名）である必要があることを確認した。独立レビューは `rQn7x`/`aP21x` と同じく agent review クォータ回復（2026-12-15T11:28Z〜）待ち。
+
+### `CyyNH` の実ウィンドウ Pen 判定入力
+
+統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、`oEOh5` 用に閉じた `w1:p3` の代わりに `w1:p2` を下分割して `w1:p7` を作り、`w1:t1` を再び3ペインに戻した。`scripts/capture22/cpui.sh` の撮影中に CGEvent の右クリックを注入し、フォーカス中の `w1:p1` にペイン用コンテキストメニュー（`pane-menu` オーバーレイ、9項目）を開いた。観測レコードは present・テーマ dark・シェル live/local・サイドバー開・右パネル閉・3ペイン（`w1:p1`/`w1:p2`/`w1:p7`）・`pane-menu` オーバーレイを両ショットで記録し、フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`。
+
+`verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `CyyNH`、領域は Sidebar `FLWZ2`・Workspace Header `J4Kqpy`・Canvas `o3GF5Q`・Context Menu `uFYEd`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `CyyNH` の Pen 要求（`pane-menu` を最前面オーバーレイ）の全検査を通過し、残件は canvas と context-menu の独立視覚レビューのみ。サイドバー右端 x=264-265・ヘッダ下端 y=60 は参照と一致した。オーバーレイ注入は macOS の右クリック CGEvent による撮影環境側の対処であり、製品コードと証跡契約には影響しない。独立レビューは他フレームと同じく agent review クォータ回復待ち。
