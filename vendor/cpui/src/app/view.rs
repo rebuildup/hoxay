@@ -205,6 +205,8 @@ impl View {
             MenuCommand::Shortcut(shortcut) => {
                 self.ctx.input.shortcuts.push(shortcut);
                 self.ctx.input.key_text.push(String::new());
+                let text_end = self.ctx.input.text.len();
+                self.ctx.input.key_text_ranges.push(text_end..text_end);
             }
             MenuCommand::Minimize => self.ctx.minimize_window = true,
             MenuCommand::Zoom => self.ctx.toggle_maximized = true,
@@ -806,6 +808,8 @@ impl View {
                 key,
             };
             input.shortcuts.push(shortcut);
+            let text_start = input.text.len();
+            input.key_text_ranges.push(text_start..text_start);
             // hoxay patch: keep the key event's committed text
             // index-aligned with `shortcuts` — `KeyCode::Char` is the
             // unshifted char, so shifted symbols are unrecoverable
@@ -838,6 +842,13 @@ impl View {
         {
             // IME composed text arrives through `Ime::Commit`.
             input.text.push_str(text);
+        }
+        if code.is_some() {
+            input
+                .key_text_ranges
+                .last_mut()
+                .expect("recorded shortcut")
+                .end = input.text.len();
         }
     }
 

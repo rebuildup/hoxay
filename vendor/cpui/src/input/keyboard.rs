@@ -650,6 +650,9 @@ pub struct Input {
     /// recoverable from the key event's own committed text). Empty when
     /// the key event produced no insertable text.
     pub key_text: Vec<String>,
+    /// Byte ranges in `text` produced by each shortcut. An empty range
+    /// locates a non-text key relative to independently committed text.
+    pub key_text_ranges: Vec<std::ops::Range<usize>>,
     /// Typed or committed text.
     pub text: String,
     /// Composing text of the input method.
@@ -701,6 +704,7 @@ impl Input {
         self.file_dialog = None;
         self.shortcuts.clear();
         self.key_text.clear();
+        self.key_text_ranges.clear();
         self.text.clear();
     }
 }

@@ -810,6 +810,12 @@ impl TerminalSurface {
             return self.feed_scrollback_keys(input, None);
         }
         let composing = !input.preedit.is_empty();
+        if !composing
+            && !self.core.composition_active()
+            && input.key_text_ranges.len() == input.shortcuts.len()
+        {
+            return self.feed_ordered_keys(input);
+        }
         // Committed text belonging to key events the encoder consumed
         // (`PreventDefault`) is suppressed from the text channel — the
         // DOM equivalent is `preventDefault()` on keydown suppressing
@@ -855,6 +861,50 @@ impl TerminalSurface {
                     .before_input_insert_text(&text, self.core.composition_active());
                 self.apply(result)?;
             }
+        }
+        Ok(())
+    }
+
+    /// Preserve key and text arrival order when several events land in one frame.
+    fn feed_ordered_keys(&mut self, input: &cpui::Input) -> Result<(), String> {
+        let mut offset = 0;
+        for (i, (shortcut, range)) in input
+            .shortcuts
+            .iter()
+            .zip(&input.key_text_ranges)
+            .enumerate()
+        {
+            let between = input
+                .text
+                .get(offset..range.start)
+                .ok_or("invalid text position for terminal shortcut")?;
+            self.feed_committed_text(between)?;
+            let mut prevented = false;
+            let committed = input.key_text.get(i).map(String::as_str).unwrap_or("");
+            if let Some(key) = input::key_input(shortcut, committed) {
+                let result = self.core.key_down(&key);
+                prevented = result
+                    .effects
+                    .iter()
+                    .any(|effect| matches!(effect, SurfaceEffect::PreventDefault));
+                self.apply(result)?;
+            }
+            let text = input
+                .text
+                .get(range.clone())
+                .ok_or("invalid text range for terminal shortcut")?;
+            if !prevented {
+                self.feed_committed_text(text)?;
+            }
+            offset = range.end;
+        }
+        self.feed_committed_text(&input.text[offset..])
+    }
+
+    fn feed_committed_text(&mut self, text: &str) -> Result<(), String> {
+        if !text.is_empty() {
+            let result = self.core.before_input_insert_text(text, false);
+            self.apply(result)?;
         }
         Ok(())
     }
@@ -1473,6 +1523,31 @@ mod tests {
             .collect();
         // Enter encodes as CR (0x0d); committed 'x' suppressed.
         assert_eq!(bytes, b"\r".to_vec());
+    }
+
+    #[test]
+    fn same_frame_printable_text_precedes_enter() {
+        let mut surface = measured();
+        let mut input = Input::default();
+        input.shortcuts = vec![
+            shortcut(KeyCode::Char('w'), Mods::default()),
+            shortcut(KeyCode::Char('d'), Mods::default()),
+            shortcut(KeyCode::Named(Key::Enter), Mods::default()),
+        ];
+        input.key_text = vec!["w".into(), "d".into(), String::new()];
+        input.key_text_ranges = vec![0..1, 1..2, 2..2];
+        input.text = "wd".into();
+        surface.feed_input(&input).expect("feed");
+        let (actions, _) = surface.take_host_output();
+        let bytes: Vec<u8> = actions
+            .into_iter()
+            .filter_map(|action| match action {
+                HostAction::Input { bytes } => Some(bytes),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert_eq!(bytes, b"wd\r");
     }
 
     fn measured() -> TerminalSurface {

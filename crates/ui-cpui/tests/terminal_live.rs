@@ -864,8 +864,8 @@ fn live_terminal_foundation_acceptance() {
     let keys_marker = "HX938KEYS";
     rig.frame(Some(&|input: &mut cpui::Input| {
         input.text.push_str("echo HX938KEYS");
-    }));
-    rig.frame(Some(&|input: &mut cpui::Input| {
+        let text_end = input.text.len();
+        input.key_text_ranges.push(text_end..text_end);
         input.keys.push(Key::Enter);
         input.shortcuts.push(Shortcut {
             key: KeyCode::Named(Key::Enter),
