@@ -401,9 +401,6 @@ export async function verifyExportCapture(
   if (!capture.length || input.candidate.captureSha256 !== digest) {
     return { verdict: "invalid-missing-evidence", reasons: ["capture bytes do not match the recorded image digest"] };
   }
-  if (!observed || observed.captureSha256 !== digest) {
-    return { verdict: "invalid-missing-evidence", reasons: ["missing observation for these capture bytes"] };
-  }
   const pixels = capturePixelSize(capture);
   if (!pixels) {
     return { verdict: "invalid-missing-evidence", reasons: ["capture is not a complete PNG with valid chunk checksums"] };
@@ -411,6 +408,9 @@ export async function verifyExportCapture(
   const { width, height } = input.expected.viewport;
   if (pixels.width !== width * input.expected.dpr || pixels.height !== height * input.expected.dpr) {
     return { verdict: "invalid-state", reasons: ["capture pixel dimensions differ from the reviewed viewport and DPR"] };
+  }
+  if (!observed || observed.captureSha256 !== digest) {
+    return { verdict: "invalid-missing-evidence", reasons: ["missing observation for these capture bytes"] };
   }
   if (observed.sha !== candidateSha || observed.tool !== input.candidate.tool ||
       observed.viewport?.width !== input.expected.viewport.width ||
@@ -488,6 +488,12 @@ export async function verifyExportCapture(
   }
   if (!reviewedPenRegion) {
     return { verdict: "blocked-review", reasons: ["no matching independent review for a declared Pen comparison axis"] };
+  }
+  try {
+    // Decode the pixels to reject broken image data even when all chunk checksums match.
+    await new Bun.Image(capture).resize(1, 1).png().bytes();
+  } catch {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture PNG pixel data could not be decoded"] };
   }
   return result;
 }

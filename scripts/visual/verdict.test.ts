@@ -743,7 +743,7 @@ describe("verifyExportCapture", () => {
     expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("blocked-review");
   });
 
-  test("CLI uses the reviewed scenario and exits nonzero on a mismatch", () => {
+  test("CLI uses the reviewed scenario and exits nonzero on a mismatch", async () => {
     const dir = mkdtempSync(join(tmpdir(), "hoxay-pen-verdict-"));
     try {
       const evidencePath = join(dir, "evidence.json");

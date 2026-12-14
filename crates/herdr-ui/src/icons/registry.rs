@@ -366,7 +366,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
         "pane-details" => Info,
         "pane-message" => MessageSquare,
         "pane-copy" => Copy,
-        "panel-git" => FolderGit2,
+        "panel-git" | "git-project-metadata" => FolderGit2,
         "panel-projects" => FolderKanban,
         "panel-scripts" => SquarePlay,
         "panel-worktrees" => GitBranch,
