@@ -37522,6 +37522,710 @@
           "mergeBase": "18bd07f91e4f550ffd94cccce21485c760479f97"
         }
       ]
+    },
+    {
+      "path": "crates/state-projections/src/lib.rs",
+      "baseBlob": "0c38fa0c0783b7ed13328c18a2e90df0697e9bf9",
+      "hunkSha256": "19bdada8b8925748f54aadf107856bd8df8b9f9ce01bcebe6ebc6998ac18d48c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        },
+        {
+          "path": "docs/design/ux/report-copy.md",
+          "sha256": "e79740239fcd998a680b120ba86aed7b6c9045d050ec18e3bcb6516794a2eccb"
+        }
+      ],
+      "reason": "State projection foundation: PaneCanvasView.splits / CanvasSplitView for split-boundary drag (issue #1264)",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/state-projections/src/lib.rs",
+      "baseBlob": "0c38fa0c0783b7ed13328c18a2e90df0697e9bf9",
+      "hunkSha256": "99db3f3d1c5ab39477aa0febbd234297bbcdbdd5ebcc49c2086cc485852485df",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        },
+        {
+          "path": "docs/design/ux/report-copy.md",
+          "sha256": "e79740239fcd998a680b120ba86aed7b6c9045d050ec18e3bcb6516794a2eccb"
+        }
+      ],
+      "reason": "State projection foundation: PaneCanvasView.splits / CanvasSplitView for split-boundary drag (issue #1264)",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/state-projections/src/pane_layout.rs",
+      "baseBlob": "7d17a065ebac3bed4a25de83a5a9a4193ef05641",
+      "hunkSha256": "7da296d09eb63a5d0a64e7b80d96547ba25c028898ed8cf05aaa1af8f7531e3c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        },
+        {
+          "path": "docs/design/ux/report-copy.md",
+          "sha256": "e79740239fcd998a680b120ba86aed7b6c9045d050ec18e3bcb6516794a2eccb"
+        }
+      ],
+      "reason": "State projection foundation: split_path_from_id + split_drag_ratio shared by the Rust legs (issue #1264 split-boundary drag)",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/state-projections/src/pane_layout.rs",
+      "baseBlob": "7d17a065ebac3bed4a25de83a5a9a4193ef05641",
+      "hunkSha256": "eaa8e2545a1262af2818258f9b34dc42659ee8004589c62041642a8d5c74c2ae",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        },
+        {
+          "path": "docs/design/ux/report-copy.md",
+          "sha256": "e79740239fcd998a680b120ba86aed7b6c9045d050ec18e3bcb6516794a2eccb"
+        }
+      ],
+      "reason": "State projection foundation: split_path_from_id + split_drag_ratio shared by the Rust legs (issue #1264 split-boundary drag)",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "931a6b92ad12bb87ec8ec3cd7c69275590e279a4d2835a05e785e663515b5878",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "26132ef863ad9efeebef12b76b0d2435f0f6fc8e5e308569b719518ce8a6eeb3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "14b3c79e10f7256b5565ec87708e52cef7abe992ce9e0f457c882359c471ed36",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "1a320efec90f4b05971164dd0cd67f666fba7af537beb1d970d7b168e608c84e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "100cec9d8af05dd0d36eec5c2987e24850e460254551db67a190aee894f9eb0c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "a5143217694ce9d007d00b257c23059380e760c0c69f68aa97c7b3425702ea76",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "33921c5a1490b1ac721bfb520b95d882d6808f44e3f73da313a9587ff182332b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "c5ce14b25017397af2e9bac403b8038f912b5d998a70c0dd62832139695e50cd",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "b86c4a13182eae1b0e7165f751abb441cb44ef7476d4a891bb120b15137a16df",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "f84d696d071c0408a25da6a353321d9e8a594509d18e94590ff0d61290210672",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "850a08802c7247130fe30ce2deab1f71a23c58546ffb6071bd0e7bd84d9bcb0b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "4d67764d90ca3edf78ca86c4f605f19df3f1ccd9",
+      "hunkSha256": "54bc4bced9e2ed8810cfc4a456f3e0a4b7ae8586f1a7fc73ebd5a78fd52ff51e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "51ff377c2f513731036fc33388420abc38343c4a8d9156cbaa551adc72886b2c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical multi-pane canvas region: split-boundary drag handles + throttled layout.set_split_ratio streaming (issue #1264), matching the Electron workspace.tsx drag and Pen canvas contract",
+      "provenance": {
+        "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+        "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+        "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+      },
+      "uses": [
+        {
+          "base": "3726b6de40cfe84f3553c233fb24f98606adbd38",
+          "head": "785e5ccc40118adfc95e22575742546b6a064ca9",
+          "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
+        }
+      ]
     }
   ],
   "quarantine": {
