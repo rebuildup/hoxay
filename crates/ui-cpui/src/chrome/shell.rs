@@ -271,6 +271,10 @@ impl PanelState {
         }
     }
 
+    fn docked_width(&self, max_width: f32) -> f32 {
+        self.panel_width.clamp(PANEL_MIN_WIDTH, max_width)
+    }
+
     /// Persist the settled panel width — drag release / keyboard step
     /// commit point, mirroring `RightPanel`'s pointer-up write.
     fn settle_width(&mut self) {
@@ -785,7 +789,7 @@ impl ShellView {
         let panel_max_w = ((win_w * PANEL_MAX_FRACTION).floor())
             .min((row_w - PANEL_SIBLING_MIN_WIDTH).floor())
             .max(PANEL_MIN_WIDTH);
-        let panel_render_w = self.panel.panel_width.clamp(PANEL_MIN_WIDTH, panel_max_w);
+        let panel_render_w = self.panel.docked_width(panel_max_w);
         // The resize handle overlays the panel's left edge (canonical
         // `absolute` strip) — it adds no layout width, so the block is
         // just the clamped panel width.
@@ -4073,7 +4077,7 @@ fn panel_resize_handle(ui: &mut Ui<'_>, panel: &mut PanelState, max_w: f32) {
         if let Some((x, _)) = ui.input().pointer {
             panel.panel_drag = Some(PanelDrag {
                 start_x: x,
-                start_width: panel.panel_width,
+                start_width: panel.docked_width(max_w),
             });
         }
     }
@@ -4166,7 +4170,7 @@ fn sidebar_resize_rail(
         if let Some((x, _)) = ui.input().pointer {
             *drag = Some(PanelDrag {
                 start_x: x,
-                start_width: *width,
+                start_width: shown,
             });
         }
     }
@@ -4339,7 +4343,7 @@ fn right_panel(
     // Canonical `clampedWidth`: the stored width is never rewritten by
     // the cap — only the painted column clamps, so the panel restores
     // when the window grows back.
-    let panel_w = sheet_w.unwrap_or_else(|| panel.panel_width.clamp(PANEL_MIN_WIDTH, max_w));
+    let panel_w = sheet_w.unwrap_or_else(|| panel.docked_width(max_w));
     // Canonical surface tone differs by chrome: the docked column root
     // is `bg-background` (#000), while the narrow `SheetPopup` surface
     // is `bg-popover` (the frame is a transparent fragment, so the
@@ -5690,6 +5694,109 @@ mod tests {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             self.shell.ui(ui, &mut self.bridge, &mut self.router, &mut self.terminal);
         }
+    }
+
+    #[test]
+    fn docked_panel_drag_starts_from_the_displayed_width() {
+        struct DockedHandle(PanelState);
+
+        impl cpui::App for DockedHandle {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                panel_resize_handle(ui, &mut self.0, 400.0);
+            }
+        }
+
+        let mut storage = LocalStorage::in_memory();
+        storage.set_json(PANEL_WIDTH_KEY, json!(540.0));
+        let mut app = DockedHandle(PanelState::with_storage(storage));
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1024.0, 640.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+
+        let _ = context.frame(&mut target, &mut app);
+        assert_eq!(app.0.docked_width(400.0), 400.0);
+        assert_eq!(app.0.docked_width(600.0), 540.0, "a wider window restores the preference");
+        context.inject_input(|input| {
+            input.pointer = Some((2.0, 40.0));
+            input.pressed = true;
+            input.down = true;
+        });
+        let _ = context.frame(&mut target, &mut app);
+        assert!(app.0.panel_drag.is_some(), "the handle captured the drag");
+
+        context.inject_input(|input| input.pointer = Some((18.0, 40.0)));
+        let _ = context.frame(&mut target, &mut app);
+        assert_eq!(app.0.panel_width, 384.0, "move 16 px from the visible 400 px edge");
+        assert_eq!(
+            app.0.store.storage().get_json(PANEL_WIDTH_KEY),
+            Some(json!(540.0)),
+        );
+
+        context.inject_input(|input| {
+            input.released = true;
+            input.down = false;
+        });
+        let _ = context.frame(&mut target, &mut app);
+        assert!(app.0.panel_drag.is_none());
+        assert_eq!(
+            app.0.store.storage().get_json(PANEL_WIDTH_KEY),
+            Some(json!(384.0)),
+        );
+    }
+
+    #[test]
+    fn sidebar_drag_starts_from_the_displayed_width() {
+        struct SidebarRail {
+            width: f32,
+            drag: Option<PanelDrag>,
+            hover: bool,
+        }
+
+        impl cpui::App for SidebarRail {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let max = 360.0;
+                let shown = self.width.clamp(SIDEBAR_MIN_WIDTH, max);
+                sidebar_resize_rail(
+                    ui,
+                    &mut self.width,
+                    &mut self.drag,
+                    &mut self.hover,
+                    shown,
+                    max,
+                    640.0,
+                );
+            }
+        }
+
+        let mut app = SidebarRail {
+            width: 500.0,
+            drag: None,
+            hover: false,
+        };
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1000.0, 640.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+
+        let _ = context.frame(&mut target, &mut app);
+        assert_eq!(app.width, 500.0, "layout alone preserves the stored width");
+        context.inject_input(|input| {
+            input.pointer = Some((360.0, 40.0));
+            input.pressed = true;
+            input.down = true;
+        });
+        let _ = context.frame(&mut target, &mut app);
+        assert!(app.drag.is_some(), "the rail captured the drag");
+
+        context.inject_input(|input| input.pointer = Some((344.0, 40.0)));
+        let _ = context.frame(&mut target, &mut app);
+        assert_eq!(app.width, 344.0, "move 16 px from the visible 360 px edge");
+
+        context.inject_input(|input| {
+            input.released = true;
+            input.down = false;
+        });
+        let _ = context.frame(&mut target, &mut app);
+        assert!(app.drag.is_none());
     }
 
     #[test]
