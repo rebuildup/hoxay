@@ -3,9 +3,8 @@
 #
 # Launches the actual `hoxay-cpui` binary — a real OS window, not the
 # Offscreen story target — and asserts the ordered startup marks on
-# stderr: app.init -> window.open -> view.firstFrame. Optionally waits
-# for bridge marks (best-effort; the bridge may take longer or the local
-# herdr may be absent). Writes a JSON evidence record.
+# stderr: app.init -> window.open -> view.firstFrame. Runs with an
+# isolated, unavailable herdr endpoint and writes a JSON evidence record.
 #
 # Usage: scripts/window/cpui-smoke.sh [--out PATH] [--timeout-ms N]
 #        [--no-build]
@@ -40,9 +39,13 @@ PROFILE="$(mktemp -d /tmp/hoxay-cpui-smoke.XXXXXX)"
 ERR_LOG="$PROFILE/stderr.log"
 : > "$ERR_LOG"
 
-# Isolated profile so the smoke never touches the user's real config;
-# HERDR_T3_STARTUP_DIAG stays on (default) so marks emit to stderr.
-HERDR_T3_CONFIG_DIR="$PROFILE/config" "$BIN" >"$PROFILE/stdout.log" 2>"$ERR_LOG" &
+# First-frame smoke needs no bridge. This path is outside herdr's socket
+# layout, so the host cannot connect to the user's server or auto-start one.
+SOCKET="$PROFILE/offline.sock"
+env HERDR_T3_CONFIG_DIR="$PROFILE/config" HERDR_T3_STARTUP_DIAG=1 \
+  XDG_CONFIG_HOME="$PROFILE/xdg-config" XDG_STATE_HOME="$PROFILE/xdg-state" \
+  HERDR_SOCKET="$SOCKET" HERDR_SOCKET_PATH="$SOCKET" HERDR_CLIENT_SOCKET_PATH="$SOCKET" \
+  "$BIN" >"$PROFILE/stdout.log" 2>"$ERR_LOG" &
 PID=$!
 cleanup() { kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; rm -rf "$PROFILE"; }
 trap cleanup EXIT
@@ -65,7 +68,7 @@ while :; do
   sleep 0.1
 done
 
-# Give the bridge a short grace window for its marks, then record.
+# Verify the process stays alive after its first frame.
 sleep 2
 kill -0 "$PID" 2>/dev/null || { echo "FAIL: process died after first frame" >&2; exit 1; }
 
@@ -98,6 +101,7 @@ rec = {
     "arch": subprocess.check_output(["uname", "-m"], text=True).strip(),
     "git_sha": sha,
     "marks": marks,
+    "bridge_mode": "isolated-offline",
     "ordered": ok,
     # L1a §5 DPI contract: the real display scale factor observed at
     # first frame. `None` means the mark never arrived — a failure,
