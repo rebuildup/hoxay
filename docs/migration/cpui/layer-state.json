@@ -39656,6 +39656,350 @@
           "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "4da9613d363d2a793651260a20180c85fa1246f2",
+      "hunkSha256": "4af093b8647b74deadda56d1cd05be066cd93e8981103e1ed29a7d154b39a124",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "4da9613d363d2a793651260a20180c85fa1246f2",
+      "hunkSha256": "098960af910b6e624ce94093b8b879e49005ff11f1f80d2674aee51be101439a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "4da9613d363d2a793651260a20180c85fa1246f2",
+      "hunkSha256": "cd760a547281d08efe1ea1dad06777f7f34c57345efb00d224d392d5b9041f77",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "4da9613d363d2a793651260a20180c85fa1246f2",
+      "hunkSha256": "9259c2f2101ec0b72d6de5a12e55fbbadc50ff8726021e5e4b6ade3b3b9d093e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "4da9613d363d2a793651260a20180c85fa1246f2",
+      "hunkSha256": "ab3df7bae5402274d05dde23dd7721ff57bef9b1c2fb46b7f9d4e514c21a7df6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "8b04d847e3d98c416c9443070ae9d79a04d3616f",
+      "hunkSha256": "d9b4471826a08aba8d16da8aaaed4214c55a20273f263f97f9b3e24f092d9a0f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/input.rs",
+      "baseBlob": "8b04d847e3d98c416c9443070ae9d79a04d3616f",
+      "hunkSha256": "c26f181441b47adedad6945fa3cfe7a0c8755bdce756b5103f731f541084acaa",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "fd6740da79d4012f115c85031a562a52c19329d0",
+      "hunkSha256": "43344660506f31834d8dec7cc4136bca38d5493ba7a27559b4d82ebdcb264156",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "fd6740da79d4012f115c85031a562a52c19329d0",
+      "hunkSha256": "0ca4ac75fe16eaf852a0a975a7761bf9e3a759654a486f24371854886607bc84",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "fd6740da79d4012f115c85031a562a52c19329d0",
+      "hunkSha256": "778b29137f2f4f1fd40adbce1c05ab2693d32e04c7f09725f26a4c6b8896ca87",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "fd6740da79d4012f115c85031a562a52c19329d0",
+      "hunkSha256": "83e4c7e124621a86c82bdf08eee3f5fca008f35b3e3d187223d81f13f8855187",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "fd6740da79d4012f115c85031a562a52c19329d0",
+      "hunkSha256": "a26c63b9b5af33a2b012dee981a86e113d13844f5af550e5973fd4014c1dc229",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "fd6740da79d4012f115c85031a562a52c19329d0",
+      "hunkSha256": "823ced901b51a6c8c1631b971e4dc79deb2a4f17e2612ac19be33aee155537e5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "fd6740da79d4012f115c85031a562a52c19329d0",
+      "hunkSha256": "b7a92e0b22837db2fba900b73e9bc47a9ae0498df2ca086940ce77f4887eb630",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "a0b4191aad306851c6ef9c9705eb8f01b29ea636fd39a0d482f4bfcb6a617512"
+        }
+      ],
+      "reason": "Ghostty font-size chord input interception + font-dependent re-measure foundation (canonical terminal-io/rendering-input contract) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "73094cd9b9a6ec0f8ef36c56567b9cded1b2edd6",
+      "hunkSha256": "5638dfd9ad6e7bee89b4c8f2eab7f1b84f0e2cf8412685a5a5d33281fb05d42d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font-size chord rig) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "73094cd9b9a6ec0f8ef36c56567b9cded1b2edd6",
+      "hunkSha256": "4e7ba96a052de53e02d43f469db1d7489df9685cd06ce9fde2a9ea5dfab89008",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font-size chord rig) (#1251)",
+      "provenance": {
+        "base": "4c62248f80c04a432a3df53423d1e48f359653fd",
+        "head": "83529b7905ecb4852bdca84556be8a42ffb314b3",
+        "mergeBase": "4c62248f80c04a432a3df53423d1e48f359653fd"
+      }
     }
   ],
   "quarantine": {
