@@ -515,3 +515,15 @@ Search uses `TextInput::text_style` for the same font and colors in
 measurement, caret placement and rendering, and
 `TextInput::clear_button_size` for the independent clear target and glyph
 size.
+
+## Fullscreen window chrome (#1403)
+
+The CPUI view publishes the host fullscreen state to layout.
+`Ui::pointer_in_region` observes a window-space reveal area without
+claiming pointer clicks or focus. Crossing its boundary invalidates
+the frame even where there is no interactive widget.
+
+On macOS the fullscreen sidebar can request AppKit standard traffic
+lights at its capsule origin. The native view hides them with the
+sidebar header and releases them on fullscreen exit. The OS titlebar
+keeps ownership of its own controls.

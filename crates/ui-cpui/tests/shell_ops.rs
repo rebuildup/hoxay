@@ -29,6 +29,7 @@ use ui_cpui::router::Router;
 use ui_cpui::shell::ShellView;
 use ui_cpui::story_app::cpui_theme;
 use ui_cpui::terminal_host::TerminalHost;
+use ui_cpui::window_state::PRODUCT_TOPBAR_HEIGHT;
 
 const WIN_W: f32 = 1200.0;
 const WIN_H: f32 = 800.0;
@@ -265,17 +266,18 @@ fn stored_bool(rig: &ShellRig, key: &str) -> Option<bool> {
 }
 
 /// Find the panel's one-pixel rule ending at the window edge. Workspace
-/// chrome may also paint at y=52, so require a continuous edge run and
+/// chrome may also paint at the topbar edge, so require a continuous edge run and
 /// contrast with both adjacent rows.
 fn panel_separator_left(rig: &ShellRig) -> Option<usize> {
     let edge = WIN_W as usize - 1;
-    let rule = rig.rgb(edge, 52);
-    if rule == rig.rgb(edge, 51) || rule == rig.rgb(edge, 53) {
+    let y = PRODUCT_TOPBAR_HEIGHT as usize;
+    let rule = rig.rgb(edge, y);
+    if rule == rig.rgb(edge, y - 1) || rule == rig.rgb(edge, y + 1) {
         return None;
     }
     (400..=edge)
         .rev()
-        .take_while(|&x| rig.rgb(x, 52) == rule)
+        .take_while(|&x| rig.rgb(x, y) == rule)
         .last()
 }
 
@@ -527,10 +529,11 @@ fn windowed_sidebar_header_groups_the_capsule_and_controls() {
             assert_eq!(toggle.x1 - toggle.x0, if cfg!(windows) { 24.0 } else { 28.0 });
             let capsule_center = ((8.0 + brand.x1 + 12.0) / 2.0) as usize;
             let sample = |x, y| rig.rgb((x as f32 * scale) as usize, (y as f32 * scale) as usize);
-            assert_ne!(sample(capsule_center, 15), sample(capsule_center, 37), "raised gradient");
+            let center_y = (PRODUCT_TOPBAR_HEIGHT / 2.0) as usize;
+            assert_ne!(sample(capsule_center, center_y - 11), sample(capsule_center, center_y + 11), "raised gradient");
             if let Some(dir) = std::env::var_os("HOXAY_HEADER_EVIDENCE_DIR") {
                 let (w, _, pixels) = rig.pixels();
-                let image = image::RgbaImage::from_fn((256.0 * scale) as u32, (52.0 * scale) as u32, |x, y| {
+                let image = image::RgbaImage::from_fn((256.0 * scale) as u32, (PRODUCT_TOPBAR_HEIGHT * scale) as u32, |x, y| {
                     let [a, r, g, b] = pixels[(y * w + x) as usize].to_be_bytes();
                     image::Rgba([r, g, b, a])
                 });
@@ -540,6 +543,123 @@ fn windowed_sidebar_header_groups_the_capsule_and_controls() {
             }
         }
     }
+}
+
+#[cfg(any(target_os = "macos", windows))]
+#[test]
+fn fullscreen_sidebar_header_reveals_in_place_and_restores_after_exit() {
+    for dark in [true, false] {
+        for scale in [1.0, 2.0] {
+            let mut rig = ShellRig::with_fonts(scale, ui_cpui::tokens::product_fonts());
+            let mut theme = cpui_theme(dark);
+            theme.motion = 0.0;
+            rig.ctx.set_theme(theme);
+            rig.app.router.navigate("#/w/w1");
+            rig.pump(4);
+            let control = |rig: &ShellRig, label: &str| {
+                rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                    (node.label() == Some(label)).then(|| node.bounds()).flatten()
+                })
+            };
+            let search_top = |rig: &ShellRig| {
+                rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                    (node.placeholder() == Some("Search")).then(|| node.bounds()).flatten()
+                }).expect("search field remains reachable").y0
+            };
+            let save = |rig: &ShellRig, state: &str| {
+                if let Some(dir) = std::env::var_os("HOXAY_FULLSCREEN_EVIDENCE_DIR") {
+                    let (w, _, pixels) = rig.pixels();
+                    let crop = image::RgbaImage::from_fn((256.0 * scale) as u32, (112.0 * scale) as u32, |x, y| {
+                        let [a, r, g, b] = pixels[(y * w + x) as usize].to_be_bytes();
+                        image::Rgba([r, g, b, a])
+                    });
+                    let mode = if dark { "dark" } else { "light" };
+                    crop.save(std::path::Path::new(&dir).join(format!("{mode}-{scale}x-{state}.png")))
+                        .expect("write fullscreen crop");
+                }
+            };
+            let windowed_top = search_top(&rig);
+            assert!(control(&rig, "Toggle sidebar").is_some());
+            save(&rig, "windowed");
+            rig.ctx.set_window_fullscreen(true);
+            rig.pump(3);
+            assert!(control(&rig, "Toggle sidebar").is_none());
+            assert_eq!(windowed_top - search_top(&rig), f64::from(PRODUCT_TOPBAR_HEIGHT));
+            save(&rig, "hidden");
+
+            if cfg!(windows) {
+                rig.frame(Some(&|input| input.pointer = Some((WIN_W - 20.0, 20.0))));
+                rig.pump(2);
+                assert!(control(&rig, "Close").is_none(), "enter through the sidebar");
+            }
+            rig.frame(Some(&|input| input.pointer = Some((20.0, 24.0))));
+            rig.pump(2);
+            assert!(control(&rig, "Toggle sidebar").is_some());
+            assert_eq!(search_top(&rig), windowed_top);
+            save(&rig, "hover");
+            let forward_disabled = |rig: &ShellRig| {
+                rig.ctx.accessibility().nodes.into_iter()
+                    .find(|(_, node)| node.label() == Some("Navigate forward"))
+                    .expect("forward history control").1.is_disabled()
+            };
+            assert!(forward_disabled(&rig));
+            let forward = control(&rig, "Navigate forward").expect("disabled history control");
+            let sample_forward = |rig: &ShellRig| {
+                let x = ((forward.x0 + forward.x1) / 2.0) as f32;
+                let y = forward.y0 as f32 + 0.5;
+                rig.rgb((x * scale) as usize, (y * scale) as usize).0
+            };
+            let disabled_fill = sample_forward(&rig);
+            let back = control(&rig, "Navigate back").expect("enabled history control");
+            rig.click(((back.x0 + back.x1) / 2.0) as f32, ((back.y0 + back.y1) / 2.0) as f32);
+            assert_eq!(rig.app.router.current_hash(), "#/");
+            assert!(!forward_disabled(&rig));
+            assert_ne!(sample_forward(&rig), disabled_fill, "forward capsule opacity after navigating back");
+            save(&rig, "after-back");
+            if cfg!(windows) {
+                rig.frame(Some(&|input| input.pointer = Some((WIN_W - 20.0, 20.0))));
+                rig.pump(2);
+                let close = control(&rig, "Close").expect("caption remains reachable across the top row");
+                assert_eq!(close.x1, f64::from(WIN_W));
+                assert_eq!((close.x1 - close.x0, close.y1 - close.y0), (46.0, 32.0));
+                assert!(control(&rig, "Restore").is_some());
+            }
+            rig.frame(Some(&|input| input.pointer = Some((20.0, PRODUCT_TOPBAR_HEIGHT + 8.0))));
+            rig.pump(2);
+            assert!(control(&rig, "Toggle sidebar").is_none());
+            assert_eq!(windowed_top - search_top(&rig), f64::from(PRODUCT_TOPBAR_HEIGHT));
+            rig.ctx.set_window_fullscreen(false);
+            rig.pump(3);
+            assert!(control(&rig, "Toggle sidebar").is_some());
+            assert_eq!(search_top(&rig), windowed_top);
+        }
+    }
+}
+
+#[test]
+fn hover_region_redraws_when_crossed_without_an_interactive_widget() {
+    #[derive(Default)]
+    struct Region(bool);
+    impl App for Region {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            self.0 = ui.pointer_in_region(Rect::new(0.0, 0.0, 160.0, PRODUCT_TOPBAR_HEIGHT));
+        }
+    }
+    let mut ctx = Context::new(cpui_theme(true));
+    let mut off = Offscreen::with_fonts(200.0, 100.0, 1.0, &cpui::FontSet::default()).unwrap();
+    let mut app = Region::default();
+    ctx.frame(&mut off, &mut app);
+    assert!(!app.0);
+    ctx.inject_input(|input| input.pointer = Some((20.0, 24.0)));
+    assert!(ctx.hover_changed());
+    ctx.frame(&mut off, &mut app);
+    assert!(app.0);
+    ctx.inject_input(|input| input.pointer = Some((40.0, 30.0)));
+    assert!(!ctx.hover_changed());
+    ctx.inject_input(|input| input.pointer = None);
+    assert!(ctx.hover_changed());
+    ctx.frame(&mut off, &mut app);
+    assert!(!app.0);
 }
 
 /// Window resize across `NARROW_PANEL_QUERY` (980px): docked panel →
@@ -769,8 +889,7 @@ fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
             let bounds = search.bounds().expect("search input bounds");
             let (x, y) = (bounds.x0 as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32);
             let center = ((bounds.x0 + bounds.x1) / 2.0) as f32;
-            // The search row follows the 52 px header and its 8 px inset.
-            let top = 60.0;
+            let top = PRODUCT_TOPBAR_HEIGHT + 8.0;
             let luma = |rig: &ShellRig, distance: f32| {
                 let (r, g, b) = rig.rgb((center * scale) as usize, ((top - distance) * scale) as usize);
                 i16::from(r) + i16::from(g) + i16::from(b)
@@ -779,7 +898,7 @@ fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
                 if let Some(dir) = std::env::var_os("HOXAY_SEARCH_EVIDENCE_DIR") {
                     let (w, _, pixels) = rig.pixels();
                     let crop = image::RgbaImage::from_fn((256.0 * scale) as u32, (48.0 * scale) as u32, |x, y| {
-                        let argb = pixels[((y + (52.0 * scale) as u32) * w + x) as usize];
+                        let argb = pixels[((y + (PRODUCT_TOPBAR_HEIGHT * scale) as u32) * w + x) as usize];
                         let [a, r, g, b] = argb.to_be_bytes();
                         image::Rgba([r, g, b, a])
                     });
@@ -794,10 +913,10 @@ fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
             // At the left edge of the keycap's flat horizontal span the
             // slash glyph leaves the 1 px top and two bottom pixels clear.
             let cap_red = |rig: &ShellRig, y: f32| {
-                let (r, _, _) = rig.rgb((192.0 * scale) as usize, (y * scale) as usize);
+                let (r, _, _) = rig.rgb((192.0 * scale) as usize, ((top + y) * scale) as usize);
                 i16::from(r)
             };
-            for (edge, fill) in [(67.5, 68.5), (83.5, 82.5), (84.5, 82.5)] {
+            for (edge, fill) in [(7.5, 8.5), (23.5, 22.5), (24.5, 22.5)] {
                 let delta = cap_red(&rig, edge) - cap_red(&rig, fill);
                 assert!(if dark { delta > 10 } else { delta < -10 }, "keycap edge at {edge}, dark={dark}, scale={scale}: {delta}");
             }
@@ -805,7 +924,7 @@ fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
             assert_eq!(rig.ctx.accessibility().focus, id);
             let diff = luma(&rig, 3.0) - rest;
             save(&rig, "focus");
-            assert!((cap_red(&rig, 67.5) - cap_red(&rig, 68.5)).abs() <= 4, "focus hides the empty keycap");
+            assert!((cap_red(&rig, 7.5) - cap_red(&rig, 8.5)).abs() <= 4, "focus hides the empty keycap");
             assert!(if dark { diff >= 3 } else { diff <= -3 }, "halo for dark={dark} scale={scale}: {diff}");
             assert_eq!(luma(&rig, 7.0), far, "halo must remain local");
             let (r, _, b) = rig.rgb((center * scale) as usize, ((bounds.y0 as f32 - 3.0) * scale) as usize);

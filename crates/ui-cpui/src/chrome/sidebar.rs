@@ -85,7 +85,7 @@ fn aria_row(ui: &mut Ui<'_>, label: &str, build: impl FnOnce(&mut Ui<'_>)) {
 const CONTENT_INSET: f32 = 8.0;
 const ROW_INSET: f32 = 10.0;
 const CONTROL_RADIUS: f32 = 8.0;
-const TOPBAR_H: f32 = 52.0;
+const TOPBAR_H: f32 = crate::window_state::PRODUCT_TOPBAR_HEIGHT;
 // Pen WSxli: 16px content and 6px of padding on each side.
 const AGENT_ROW_H: f32 = 28.0;
 const SHELF_HEADER_H: f32 = 32.0;
@@ -316,6 +316,7 @@ impl SidebarView {
         active: Option<(&str, &str)>,
         worktrees: &WorktreeIndex,
         confirm_close_ws: bool,
+        header_visible: bool,
         toggle_requested: &mut bool,
         mut rendered: Option<&mut CaptureShell>,
     ) {
@@ -335,7 +336,9 @@ impl SidebarView {
                 );
             }
             ui.column().w_fill().h_fill().children(|ui| {
-                *toggle_requested = chrome_header(ui, router, self.cx.tokens);
+                if header_visible {
+                    *toggle_requested = chrome_header(ui, router, self.cx.tokens);
+                }
                 search_block(ui, self, bridge);
                 body(
                     ui,
@@ -345,6 +348,7 @@ impl SidebarView {
                     machine,
                     active,
                     worktrees,
+                    if header_visible { TOPBAR_H } else { 0.0 },
                     rendered.as_deref_mut(),
                 );
                 footer(ui, self, bridge, router);
@@ -461,13 +465,18 @@ fn chrome_header(
     tokens: crate::tokens::Tokens,
 ) -> bool {
     let mut toggle_requested = false;
+    let fullscreen = ui.is_fullscreen();
+    #[cfg(target_os = "macos")]
+    if fullscreen {
+        ui.show_fullscreen_window_buttons(16.0, 19.0, 20.0);
+    }
     ui.row()
         .w_fill()
         .h(TOPBAR_H)
         .px(8.0)
         .items_center()
         .gap(6.0)
-        .window_drag()
+        .when(!fullscreen, |row| row.window_drag())
         .children(|ui| {
             header_capsule(ui, router, tokens);
             toggle_requested = sidebar_trigger(ui, true);
@@ -551,8 +560,9 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
     });
     let color = if enabled { t.muted_foreground } else { t.muted_foreground.alpha(0.4) };
     let size = header_control_size();
+    let opacity = if enabled { 1.0 } else { 0.64 };
     let (_, response) = aria_el(ui, Role::Button, label)
-        .style(Raised::Surface.surface(cpui::Style::row(), t))
+        .style(Raised::Surface.surface(cpui::Style::row(), t).opacity(opacity))
         .w(size)
         .h(size)
         .items_center()
@@ -705,6 +715,7 @@ fn body(
     machine: &str,
     active: Option<(&str, &str)>,
     worktrees: &WorktreeIndex,
+    header_height: f32,
     mut rendered: Option<&mut CaptureShell>,
 ) {
     let machines = machine_list(bridge);
@@ -758,9 +769,8 @@ fn body(
 
     let model = agent_model(&machines, bridge, worktrees, active);
     let tokens = view.cx.tokens;
-    let (win_w, win_h) = ui.window_size();
-    let _ = win_w;
-    let body_h = (win_h - TOPBAR_H - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
+    let (_, win_h) = ui.window_size();
+    let body_h = (win_h - header_height - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
     let shelves = dock_shelves(&model, view);
     let dock_h = agents_dock_height(&shelves, body_h);
     let list_h = (body_h - dock_h).max(0.0);

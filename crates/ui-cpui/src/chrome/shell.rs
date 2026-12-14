@@ -51,12 +51,12 @@ pub struct WorkspaceCtx<'a> {
     pub workspace_id: Option<&'a str>,
 }
 
-/// Panel chrome parameters shared by `right_panel` and
-/// `narrow_panel_sheet` — `(scope, dark, max_w)` as one unit.
+/// Panel chrome parameters shared by `right_panel` and `narrow_panel_sheet`.
 pub struct PanelChrome<'a> {
     pub scope: &'a str,
     pub dark: bool,
     pub max_w: f32,
+    pub caption_visible: bool,
 }
 
 /// Toast-frame environment — router/current-machine for action
@@ -77,7 +77,7 @@ struct ToastFrameEnv<'a> {
 const SIDEBAR_DEFAULT_WIDTH: f32 = 256.0; // 16rem
 const SIDEBAR_MIN_WIDTH: f32 = 208.0; // 13 * 16
 const MAIN_CONTENT_MIN_WIDTH: f32 = 640.0; // 40 * 16
-const HEADER_HEIGHT: f32 = 52.0; // --workspace-topbar-height
+const HEADER_HEIGHT: f32 = crate::window_state::PRODUCT_TOPBAR_HEIGHT;
 // Pen VkInI and Q4slM. These are shell dimensions in logical pixels.
 const CANVAS_PAD: f32 = 8.0;
 const PANE_GAP: f32 = 8.0;
@@ -114,6 +114,8 @@ pub struct ShellView {
     /// Sidebar visibility — the Electron `SidebarProvider` open flag,
     /// persisted under `herdr-t3:sidebar-open`.
     sidebar_open: bool,
+    /// The Windows caption stays reachable while the pointer crosses the revealed top row.
+    fullscreen_header_revealed: bool,
     /// Resizable sidebar width in logical px (`herdr-t3:sidebar-width`).
     sidebar_width: f32,
     /// Last persisted width — writes happen when the value settles
@@ -620,6 +622,7 @@ impl ShellView {
         Self {
             picked_machine: None,
             sidebar_open,
+            fullscreen_header_revealed: false,
             sidebar_width,
             sidebar_width_saved: sidebar_width,
             sidebar_drag: None,
@@ -848,10 +851,29 @@ impl ShellView {
             0.0
         };
         let content_w = (win_w - sidebar_block - panel_block).max(0.0);
-        // Content column = 52px header + canvas; the canvas pads 8px,
+        // Content column = workspace header + canvas; the canvas pads 8px,
         // so the frame area is what remains.
         let frame_area_w = (content_w - 2.0 * CANVAS_PAD).max(0.0);
         let frame_area_h = (win_h - HEADER_HEIGHT - 2.0 * CANVAS_PAD).max(0.0);
+        let sidebar_probe_width = if self.sidebar_open {
+            sidebar_shown
+        } else {
+            SIDEBAR_MIN_WIDTH
+        };
+        let fullscreen = ui.is_fullscreen();
+        let sidebar_header_visible = if fullscreen && cfg!(any(target_os = "macos", windows)) {
+            let width = if cfg!(windows) && self.fullscreen_header_revealed {
+                win_w
+            } else {
+                sidebar_probe_width
+            };
+            ui.window_active()
+                && ui.pointer_in_region(cpui::Rect::new(0.0, 0.0, width, HEADER_HEIGHT))
+        } else {
+            true
+        };
+        self.fullscreen_header_revealed = fullscreen && sidebar_header_visible;
+        let caption_visible = cfg!(windows) && sidebar_header_visible;
 
         // Overlay ownership snapshot (issue #1181): whether a menu,
         // dialog or sheet already owned the pointer when this frame
@@ -934,6 +956,7 @@ impl ShellView {
                             active_route,
                             &self.worktrees,
                             confirm_close_ws,
+                            sidebar_header_visible,
                             &mut sidebar_toggle_requested,
                             rendered.as_mut(),
                         );
@@ -960,6 +983,7 @@ impl ShellView {
                     dark,
                     panel_max_w,
                     narrow_panel,
+                    caption_visible,
                     frame_area_w,
                     frame_area_h,
                     sidebar_block,
@@ -984,6 +1008,7 @@ impl ShellView {
                     dark,
                     panel_max_w,
                     narrow_panel,
+                    caption_visible,
                     frame_area_w,
                     frame_area_h,
                     sidebar_block,
@@ -1131,7 +1156,7 @@ impl ShellView {
         }
         // The expanded sidebar places its trigger beside the Capsule.
         // Keep a trigger in the window chrome when the sidebar is closed.
-        if !self.sidebar_open {
+        if sidebar_header_visible && !self.sidebar_open {
             let controls_left = if cfg!(target_os = "macos") { 90.0 } else { 12.0 };
             let trigger_x = controls_left + 1.0;
             let size = crate::sidebar::header_control_size();
@@ -1360,7 +1385,7 @@ fn panel_add_actions(focused_pane: Option<&str>) -> Vec<SurfaceAction> {
 
 /* ------------------------------ main canvas --------------------------- */
 
-/// Content region: workspace column (52px header + canvas) beside the
+/// Content region: workspace header and canvas beside the
 /// docked right panel with its resize handle — the Electron
 /// `SidebarInset` + `RightPanel` row (issue #333: the panel docks
 /// beside the whole content column, header included).
@@ -1378,6 +1403,7 @@ fn content_region(
     dark: bool,
     panel_max_w: f32,
     narrow_panel: bool,
+    caption_visible: bool,
     frame_area_w: f32,
     frame_area_h: f32,
     // Window x of the content column — the canvas content box (inside
@@ -1393,6 +1419,7 @@ fn content_region(
     context_cards: &mut crate::context_card::ContextCardStore,
     mut rendered: Option<&mut CaptureShell>,
 ) {
+    let docked_panel = panel.store.get(scope).is_open && !narrow_panel;
     ui.row().w_fill().h_fill().children(|ui| {
         ui.column().w_fill().h_fill().children(|ui| {
             if !is_settings {
@@ -1406,6 +1433,7 @@ fn content_region(
                     context_cards,
                     panel,
                     scope,
+                    caption_visible && !docked_panel,
                 );
             }
             if is_settings {
@@ -1454,6 +1482,7 @@ fn content_region(
                         scope,
                         dark,
                         max_w: panel_max_w,
+                        caption_visible: false,
                     },
                     router,
                 );
@@ -1471,6 +1500,7 @@ fn content_region(
                         scope,
                         dark,
                         max_w: panel_max_w,
+                        caption_visible: caption_visible && docked_panel,
                     },
                     router,
                     None,
@@ -1516,8 +1546,10 @@ fn workspace_header(
     context_cards: &mut crate::context_card::ContextCardStore,
     panel: &mut PanelState,
     scope: &str,
+    caption_visible: bool,
 ) {
     let theme = ui.theme();
+    let fullscreen = ui.is_fullscreen();
     let view = derive_workspace(snapshot, workspace_id);
     let (win_w, _) = ui.window_size();
     let t = crate::tokens::tokens(theme.is_dark());
@@ -1534,12 +1566,13 @@ fn workspace_header(
         .w_fill()
         .h(HEADER_HEIGHT)
         .bg(t.sidebar)
-        .px(CANVAS_PAD)
+        .pl(CANVAS_PAD)
+        .pr(if caption_visible { 0.0 } else { CANVAS_PAD })
         .gap(12.0)
         .items_center()
         // Window-drag region: empty header areas move the window;
         // widgets inside keep their presses.
-        .window_drag()
+        .when(!fullscreen, |row| row.window_drag())
         .children(|ui| {
             if let (Some(ws), Some(_active_tab)) = (view.workspace, view.active_tab) {
                 // WorkspaceBreadcrumb — machine › wsDisplay.
@@ -1641,12 +1674,12 @@ fn workspace_header(
                             ui.request_repaint();
                         }
                     });
+            } else if caption_visible {
+                ui.row().w_fill().min_w(0.0);
             }
-            // Windows caption buttons (ADR-0042): the hidden titlebar
-            // (`HiddenOverlay`) leaves Windows drawing no min/max/close,
-            // so the shell renders them at the band's right edge.
-            #[cfg(windows)]
-            caption_buttons(ui);
+            if caption_visible {
+                caption_buttons(ui);
+            }
         });
 }
 
@@ -3204,49 +3237,86 @@ fn tab_strip(
     }
 }
 
-/// Windows-only min/max/restore/close for the hidden titlebar
-/// (ADR-0042). macOS keeps the native traffic lights under
-/// `HiddenInset`, so nothing is drawn there.
-#[cfg(windows)]
+/// Pen wcOq9: Windows caption controls for the client-drawn titlebar.
 fn caption_buttons(ui: &mut Ui<'_>) {
+    let fullscreen = ui.is_fullscreen();
     let maximized = ui.is_maximized();
-    caption_button(ui, "–", "Minimize", CaptionAction::Minimize);
-    caption_button(
-        ui,
-        if maximized { "❐" } else { "□" },
-        if maximized { "Restore" } else { "Maximize" },
-        CaptionAction::ToggleMaximize,
-    );
-    caption_button(ui, "×", "Close", CaptionAction::Close);
+    let middle = if fullscreen || maximized {
+        CaptionAction::Restore
+    } else {
+        CaptionAction::Maximize
+    };
+    ui.row().h(32.0).children(|ui| {
+        for action in [CaptionAction::Minimize, middle, CaptionAction::Close] {
+            caption_button(ui, action, fullscreen);
+        }
+    });
 }
 
-#[cfg(windows)]
 #[derive(Clone, Copy)]
 enum CaptionAction {
     Minimize,
-    ToggleMaximize,
+    Maximize,
+    Restore,
     Close,
 }
 
-/// One caption-button hit target: 44×32 like the Windows caption
-/// button metrics, hover surface, pointer cursor.
-#[cfg(windows)]
-fn caption_button(
-    ui: &mut Ui<'_>,
-    glyph: &'static str,
-    label: &'static str,
-    action: CaptionAction,
-) {
+fn caption_button(ui: &mut Ui<'_>, action: CaptionAction, fullscreen: bool) {
+    let label = match action {
+        CaptionAction::Minimize => "Minimize",
+        CaptionAction::Maximize => "Maximize",
+        CaptionAction::Restore => "Restore",
+        CaptionAction::Close => "Close",
+    };
     let theme = ui.theme();
     let (_, response) = aria_row(ui, Role::Button, label)
-        .w(44.0)
+        .w(46.0)
         .h(32.0)
         .items_center()
         .justify_center()
-        .rounded(4.0)
-        .hover(|s| s.bg(theme.muted))
+        .hover(|style| style.bg(theme.muted))
         .children_with_response(|ui| {
-            ui.text(glyph).text_sm();
+            let side = if matches!(action, CaptionAction::Restore) {
+                12.0
+            } else {
+                10.0
+            };
+            ui.decorative_drawing(side, side, |painter| {
+                let color = theme.foreground;
+                match action {
+                    CaptionAction::Minimize => {
+                        painter.rect(cpui::Rect::new(0.0, 4.5, 10.0, 1.0), color);
+                    }
+                    CaptionAction::Maximize => {
+                        for (x, y, w, h) in [
+                            (0.0, 0.0, 10.0, 1.0),
+                            (0.0, 9.0, 10.0, 1.0),
+                            (0.0, 1.0, 1.0, 8.0),
+                            (9.0, 1.0, 1.0, 8.0),
+                        ] {
+                            painter.rect(cpui::Rect::new(x, y, w, h), color);
+                        }
+                    }
+                    CaptionAction::Restore => {
+                        for (from, to) in [
+                            ((8.0, 0.0), (0.0, 0.0)),
+                            ((0.0, 0.0), (0.0, 8.0)),
+                            ((0.0, 8.0), (4.0, 8.0)),
+                            ((8.0, 0.0), (8.0, 4.0)),
+                            ((4.0, 4.0), (12.0, 4.0)),
+                            ((12.0, 4.0), (12.0, 12.0)),
+                            ((12.0, 12.0), (4.0, 12.0)),
+                            ((4.0, 12.0), (4.0, 4.0)),
+                        ] {
+                            painter.line(from, to, 1.0, color);
+                        }
+                    }
+                    CaptionAction::Close => {
+                        painter.line((0.0, 0.0), (10.0, 10.0), 1.0, color);
+                        painter.line((10.0, 0.0), (0.0, 10.0), 1.0, color);
+                    }
+                }
+            });
         });
     if response.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
@@ -3254,7 +3324,8 @@ fn caption_button(
     if response.clicked() {
         match action {
             CaptionAction::Minimize => ui.minimize_window(),
-            CaptionAction::ToggleMaximize => ui.toggle_maximized(),
+            CaptionAction::Restore if fullscreen => ui.set_fullscreen(false),
+            CaptionAction::Maximize | CaptionAction::Restore => ui.toggle_maximized(),
             CaptionAction::Close => ui.close_window(),
         }
     }
@@ -4440,6 +4511,7 @@ fn narrow_panel_sheet(
         scope,
         dark,
         max_w: panel_max_w,
+        ..
     } = chrome;
     let (win_w, win_h) = ui.window_size();
     let sheet_w = narrow_sheet_width(win_w);
@@ -4480,6 +4552,7 @@ fn narrow_panel_sheet(
                         scope,
                         dark,
                         max_w: panel_max_w,
+                        caption_visible: false,
                     },
                     router,
                     Some(sheet_w),
@@ -4535,6 +4608,7 @@ fn right_panel(
         scope,
         dark,
         max_w,
+        caption_visible,
     } = chrome;
     let state = panel.store.get(scope);
     // Canonical renders the column whenever `isOpen`, including with
@@ -4591,6 +4665,7 @@ fn right_panel(
     } else {
         theme.background
     };
+    let fullscreen = ui.is_fullscreen();
     ui.stack().h_fill().children(|ui| {
         ui.row().h_fill().children(|ui| {
             // Canonical `border-l border-border`: 1px inside the
@@ -4637,21 +4712,21 @@ fn right_panel(
                             });
                         ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
                     }
-                    // Tab bar — canonical 52px row (`--workspace-topbar-height`,
-                    // border-b border-border/60): scrollable chip tabs (surface
+                    // Tab bar — native topbar height in the dock, 52px in sheets,
+                    // with a bottom rule and scrollable chip tabs (surface
                     // icon + title, active accent+ring, hover ×), "+" add
                     // `Menu`, "Hide panel" button. On Electron the inline panel
                     // owns the desktop titlebar (`ownsDesktopTitleBar`) — the
                     // CPUI window's drag regions mark the same strip.
                     ui.row()
                         .w_fill()
-                        .h(52.0)
+                        .h(if sheet_w.is_none() { HEADER_HEIGHT } else { 52.0 })
                         .pl(8.0)
-                        .pr(6.0)
+                        .pr(if caption_visible { 0.0 } else { 6.0 })
                         .gap(4.0)
                         .items_center()
                         .overflow_hidden()
-                        .window_drag()
+                        .when(!fullscreen, |row| row.window_drag())
                         .children(|ui| {
                             // Canonical `ScrollArea` + chevron group (issue
                             // #417): the chip strip scrolls horizontally; while
@@ -5125,6 +5200,9 @@ fn right_panel(
                                 panel.store.set_panel_open(scope, false);
                             }
                             ui.tooltip(&hide, "Hide panel");
+                            if caption_visible {
+                                caption_buttons(ui);
+                            }
                         });
                     ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
 
@@ -5909,6 +5987,56 @@ mod tests {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             self.shell.ui(ui, &mut self.bridge, &mut self.router, &mut self.terminal);
         }
+    }
+
+    #[test]
+    fn windows_caption_draws_pen_targets_and_dispatches_window_operations() {
+        struct CaptionApp;
+        impl cpui::App for CaptionApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                caption_buttons(ui);
+            }
+        }
+
+        let mut offscreen =
+            cpui::Offscreen::with_fonts(138.0, 40.0, 1.0, &cpui::FontSet::default()).unwrap();
+        let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = CaptionApp;
+        let bounds = |ctx: &cpui::Context, label: &str| {
+            ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.label() == Some(label)).then(|| node.bounds()).flatten()
+            })
+        };
+        ctx.frame(&mut offscreen, &mut app);
+        for (index, label) in ["Minimize", "Maximize", "Close"].into_iter().enumerate() {
+            let rect = bounds(&ctx, label).expect("windowed caption control");
+            assert_eq!((rect.x0, rect.x1 - rect.x0, rect.y1 - rect.y0), (46.0 * index as f64, 46.0, 32.0));
+        }
+
+        let click = |ctx: &mut cpui::Context, offscreen: &mut cpui::Offscreen, app: &mut CaptionApp, x| {
+            ctx.inject_input(|input| {
+                input.pointer = Some((x, 16.0));
+                input.pressed = true;
+                input.down = true;
+            });
+            ctx.frame(offscreen, app);
+            ctx.inject_input(|input| {
+                input.released = true;
+                input.down = false;
+            });
+            ctx.frame(offscreen, app)
+        };
+        assert!(click(&mut ctx, &mut offscreen, &mut app, 23.0).minimize_window);
+        assert!(click(&mut ctx, &mut offscreen, &mut app, 69.0).toggle_maximized);
+        assert!(click(&mut ctx, &mut offscreen, &mut app, 115.0).close_window);
+
+        ctx.set_window_fullscreen(true);
+        ctx.frame(&mut offscreen, &mut app);
+        assert!(bounds(&ctx, "Maximize").is_none());
+        assert!(bounds(&ctx, "Restore").is_some());
+        let output = click(&mut ctx, &mut offscreen, &mut app, 69.0);
+        assert_eq!(output.fullscreen, Some(false));
+        assert!(!output.toggle_maximized);
     }
 
     #[test]

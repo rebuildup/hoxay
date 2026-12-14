@@ -479,6 +479,13 @@ impl<'a> Ui<'a> {
         self.ctx.input.pointer
     }
 
+    /// Observes hover in a window-space rectangle without claiming clicks or focus.
+    pub fn pointer_in_region(&mut self, rect: crate::Rect) -> bool {
+        let hovered = self.pointer().is_some_and(|(x, y)| rect.contains(x, y));
+        self.ctx.watched_hover.push((rect, hovered));
+        hovered
+    }
+
     /// Makes the widget behind `response` handle touch drags instead of scrolling.
     ///
     /// # Examples
@@ -653,6 +660,17 @@ impl<'a> Ui<'a> {
     /// ```
     pub fn is_maximized(&self) -> bool {
         self.ctx.window_maximized
+    }
+
+    /// Whether the window host reports fullscreen mode. Defaults to windowed.
+    pub fn is_fullscreen(&self) -> bool {
+        self.ctx.window_fullscreen
+    }
+
+    /// Positions AppKit's standard window buttons in fullscreen content for this frame.
+    #[cfg(target_os = "macos")]
+    pub fn show_fullscreen_window_buttons(&mut self, x: f32, y: f32, spacing: f32) {
+        self.ctx.fullscreen_button_origin = Some((x, y, spacing));
     }
 
     /// Returns the files dropped onto the window this frame.
