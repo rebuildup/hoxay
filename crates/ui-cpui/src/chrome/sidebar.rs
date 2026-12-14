@@ -543,8 +543,11 @@ pub(crate) fn sidebar_trigger(ui: &mut Ui<'_>, open: bool) -> bool {
     if response.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
     }
-    let hint = if cfg!(target_os = "macos") { "Toggle main sidebar (⌘B)" } else { "Toggle main sidebar (Ctrl+B)" };
-    ui.tooltip(&response, hint);
+    let label = match crate::shortcuts::sidebar_hint() {
+        Some(hint) => format!("Toggle main sidebar ({hint})"),
+        None => "Toggle main sidebar".to_string(),
+    };
+    ui.tooltip(&response, label);
     response.clicked()
 }
 
