@@ -361,9 +361,16 @@ fn panel_add_menu_open_and_dismiss() {
     };
     let before = probe(&rig);
 
-    // "+" button rect ≈ x1142..1166, y14..38 — same icon-glyph
-    // hit-block, so click the top padding ring.
-    rig.click(WIN_W - 46.0, 16.0);
+    // The Windows caption cluster moves the trigger left. Click its
+    // top padding from the actual bounds to avoid the icon's draw area.
+    let add = rig
+        .ctx
+        .accessibility()
+        .nodes
+        .into_iter()
+        .find_map(|(_, node)| (node.label() == Some("Add surface")).then(|| node.bounds()).flatten())
+        .expect("docked Add surface button");
+    rig.click(((add.x0 + add.x1) / 2.0) as f32, add.y0 as f32 + 2.0);
     let during = probe(&rig);
     assert!(
         during > before + 200,
