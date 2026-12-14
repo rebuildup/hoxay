@@ -58,6 +58,8 @@ export interface RegionEvidence {
   result: EvidenceResult;
   /** Set only by the independent visual reviewer, never by automation. */
   independentReview?: boolean;
+  /** Identity and reviewed subject recorded by the independent reviewer. */
+  review?: { reviewer: string; subjectSha256: string };
   detail?: string;
 }
 
@@ -336,6 +338,21 @@ const PEN_FOREGROUND_OVERLAYS: ReadonlyMap<string, CaptureShell["overlays"][numb
   ["hg349", "device-add-tooltip"],
 ]);
 
+/** Stable identity of a single independent Pen comparison. */
+export function reviewSubjectSha256(input: VerdictInput, region: RegionSpec, axis: Axis): string {
+  const { sha, tool, captureSha256 } = input.candidate;
+  const subject = {
+    kind: "hoxay/pen-region-review/v1",
+    binding: input.binding,
+    capture: { sha, tool, captureSha256 },
+    scenario: input.expected,
+    region,
+    axis,
+    result: "match",
+  };
+  return createHash("sha256").update(canonicalJson(subject)).digest("hex");
+}
+
 export async function verifyExportCapture(
   input: VerdictInput,
   reference: PenReference,
@@ -445,16 +462,29 @@ export async function verifyExportCapture(
       return { verdict: "invalid-state", reasons: ["observed CPUI window chrome differs from the Pen window-mode frame"] };
     }
   }
-  if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
-      item.independentReview === true && penRegions.some((region) =>
-        region.name === item.region && region.axes.includes(item.axis)))) {
-    return { verdict: "blocked-review", reasons: ["no matching independent review for a declared Pen comparison axis"] };
-  }
   try {
     // Decoding the pixels detects invalid image data even when all chunk checksums are valid.
     await new Bun.Image(capture).resize(1, 1).png().bytes();
   } catch {
     return { verdict: "invalid-missing-evidence", reasons: ["capture PNG pixel data could not be decoded"] };
+  }
+  const reviews = input.evidence.filter((item) => item.basis === "pen" &&
+    item.result === "match" && item.independentReview === true);
+  let reviewedPenRegion = false;
+  for (const item of reviews) {
+    const region = input.regions.find((spec) => spec.name === item.region && spec.axes.includes(item.axis));
+    if (!region) continue;
+    if (typeof item.review?.reviewer !== "string" || !item.review.reviewer.trim() ||
+        item.review.subjectSha256 !== reviewSubjectSha256(input, region, item.axis)) {
+      return {
+        verdict: "blocked-review",
+        reasons: [`independent review for ${item.region}/${item.axis} does not identify this comparison`],
+      };
+    }
+    if (region.basis === "pen-node") reviewedPenRegion = true;
+  }
+  if (!reviewedPenRegion) {
+    return { verdict: "blocked-review", reasons: ["no matching independent review for a declared Pen comparison axis"] };
   }
   return result;
 }
