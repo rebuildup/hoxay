@@ -938,6 +938,7 @@ impl ShellView {
                             &machine,
                             active_route,
                             &self.worktrees,
+                            sidebar_shown,
                             confirm_close_ws,
                             rendered.as_mut(),
                         );
@@ -1059,7 +1060,8 @@ impl ShellView {
         if let Some(surface) = pending_surface {
             panel.store.open_surface(&scope, surface);
         }
-        let pane_menu_opened_with_keyboard = host.ctx_menu.is_some()
+        let menu_opened_with_keyboard = (host.ctx_menu.is_some()
+            || self.sidebar_view.owns_menu_input() || panel.cx.tab_menu.is_some())
             && !overlay_open_at_start
             && (ui.input().keys.contains(&Key::ContextMenu)
                 || (ui.input().shift && ui.input().keys.contains(&Key::F10)));
@@ -1214,7 +1216,7 @@ impl ShellView {
                 .map(|m| crate::settings::parse_terminal_settings(&m).copy_on_select)
                 .unwrap_or(false),
         );
-        host.overlay_open = overlay_open_at_start || pane_menu_opened_with_keyboard;
+        host.overlay_open = overlay_open_at_start || menu_opened_with_keyboard;
         host.frame(ui, bridge, link_results);
 
         // Toast overlay last — window-absolute `Place::At` positions
@@ -5928,6 +5930,8 @@ mod tests {
 
     #[test]
     fn capture_reports_the_route_workspace_and_only_the_rendered_zoomed_pane() {
+        use protocol_codec::ClientFrame;
+
         let snapshot = serde_json::from_value(json!({
             "focused_workspace_id": "w1",
             "workspaces": [
@@ -5945,6 +5949,7 @@ mod tests {
             "layouts": [{ "workspace_id": "w2", "tab_id": "t2", "zoomed": true, "focused_pane_id": "p2" }]
         })).unwrap();
         let mut bridge = BridgeHost::isolated_for_test();
+        let commands = bridge.record_client_frames();
         bridge.snapshots.insert("local".into(), snapshot);
         let mut shell = ShellView::new_for_test();
         shell.capture = Some(CaptureFrame::for_test());
@@ -6034,6 +6039,13 @@ mod tests {
         context.frame(&mut offscreen, &mut app);
         assert!(pane_menu(&app).is_none());
         assert_eq!(context.accessibility().focus, trigger);
+        let splits = || commands.borrow().iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { method, machine, params, .. } if method == "pane.split" => {
+                Some((machine.clone(), params.clone()))
+            }
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert!(splits().is_empty(), "Escape must not dispatch the highlighted split");
         context.inject_input(|input| {
             input.shift = true;
             input.keys.push(Key::F10);
@@ -6046,16 +6058,21 @@ mod tests {
             input.keys.push(Key::Down);
         });
         context.frame(&mut offscreen, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut offscreen, &mut app);
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut offscreen, &mut app);
         assert!(app.terminal.ctx_menu.is_none());
         assert_eq!(context.accessibility().focus, trigger);
+        assert_eq!(splits(), [(Some("local".into()), Some(serde_json::from_value(json!({
+            "direction": "right", "target_pane_id": "p2", "focus": true
+        })).unwrap()))]);
     }
 
     fn tab_to(
         context: &mut cpui::Context,
         target: &mut cpui::Offscreen,
-        app: &mut FixtureApp,
+        app: &mut impl cpui::App,
         control: cpui::accesskit::NodeId,
     ) {
         for _ in 0..64 {
@@ -6518,24 +6535,34 @@ mod tests {
 
     #[test]
     fn narrow_agent_hover_card_keeps_its_anchor_hovered() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                check_agent_hover_card(dark, scale, 360.0, 600.0);
+            }
+        }
+        check_agent_hover_card(true, 1.0, 1440.0, 900.0);
+    }
+
+    fn check_agent_hover_card(dark: bool, scale: f32, width: f32, height: f32) {
         let mut bridge = BridgeHost::isolated_for_test();
         bridge.snapshots.insert(
             "local".into(),
             serde_json::from_value(json!({
                 "focused_workspace_id": "w1",
-                "workspaces": [{ "workspace_id": "w1", "label": "Workspace" }],
+                "workspaces": [{ "workspace_id": "w1", "label": "ui-b" }],
                 "agents": [{
                     "workspace_id": "w1", "pane_id": "agent-pane", "agent": "claude",
                     "name": "Review the layout changes with the long fixture label",
+                    "title": "bun test --watch", "display_agent": "Claude",
                     "agent_status": "blocked"
                 }]
             })).unwrap(),
         );
         let mut shell = ShellView::new_for_test();
         shell.capture = Some(CaptureFrame::for_test());
-        let fonts = cpui::FontSet::default();
-        let mut target = cpui::Offscreen::with_fonts(360.0, 600.0, 1.0, &fonts).unwrap();
-        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let fonts = crate::tokens::product_fonts();
+        let mut target = cpui::Offscreen::with_fonts(width, height, scale, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(dark));
         let mut app = FixtureApp {
             shell,
             bridge,
@@ -6545,7 +6572,7 @@ mod tests {
         context.frame(&mut target, &mut app);
         let (anchor_id, anchor) = context.accessibility().nodes.into_iter().find_map(|(id, node)| {
             (node.role() == cpui::accesskit::Role::Button
-                && node.label().is_some_and(|label| label.starts_with("Review the layout changes")))
+                && node.label().is_some_and(|label| label.contains("bun test --watch")))
                 .then(|| node.bounds().map(|bounds| (id, bounds)))
                 .flatten()
         }).expect("agent row");
@@ -6555,20 +6582,53 @@ mod tests {
                     && overlay.target_id.as_deref() == Some("agent-pane"))
         };
         let pointer = (anchor.x1 as f32 - 5.0, (anchor.y0 + anchor.y1) as f32 / 2.0);
+        let capture_pixels = |target: &cpui::Offscreen, state: &str| {
+            if let Some(dir) = std::env::var_os("HOXAY_AGENT_CARD_EVIDENCE_DIR") {
+                let snapshot = target.snapshot();
+                let image = image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                    let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                let mode = if dark { "dark" } else { "light" };
+                let band = if width <= 360.0 { "narrow" } else { "wide" };
+                image.save(std::path::Path::new(&dir).join(format!("{band}-{mode}-{scale}x-{state}.png")))
+                    .expect("save agent hover card evidence");
+            }
+        };
         context.inject_input(|input| input.pointer = Some(pointer));
         for frame in 0..6 {
             context.frame(&mut target, &mut app);
             assert!(shown(&app), "hover card disappeared on frame {frame}");
-            assert!(context.accessibility().nodes.iter().any(|(_, node)| {
-                node.role() == cpui::accesskit::Role::Tooltip
-            }));
+            let bounds = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.role() == cpui::accesskit::Role::Tooltip).then(|| node.bounds()).flatten()
+            }).expect("hover card bounds");
+            assert_eq!(bounds.x1 - bounds.x0, 238.0);
+            assert!(bounds.x0 >= 0.0 && bounds.x1 <= f64::from(width), "the card must fit beside its anchor");
+            if width > 360.0 {
+                assert_eq!(bounds.x0, 256.0, "FO9PY places the card at the sidebar edge");
+            }
+            if frame == 5 {
+                let snapshot = target.snapshot();
+                let pixel = |logical: f64| (logical * f64::from(scale)) as u32;
+                let text_columns = pixel(bounds.x0 + 32.0)..pixel(bounds.x0 + 120.0);
+                for offset in [36.0, 60.0, 84.0] {
+                    let text_rows = pixel(bounds.y0 + offset)..pixel(bounds.y0 + offset + 16.0);
+                    let has_text = text_rows.into_iter().any(|y| text_columns.clone().any(|x| {
+                        let red = snapshot.pixels[(y * snapshot.width + x) as usize] >> 16 & 0xff;
+                        if dark { red > 110 } else { red < 120 }
+                    }));
+                    assert!(has_text, "the card must paint each detail label at offset {offset}");
+                }
+            }
         }
+        capture_pixels(&target, "pointer");
         context.inject_input(|input| input.pointer = None);
         context.frame(&mut target, &mut app);
         assert!(!shown(&app));
 
         tab_to(&mut context, &mut target, &mut app, anchor_id);
         assert!(shown(&app));
+        capture_pixels(&target, "keyboard");
         context.inject_input(|input| input.keys.push(Key::Escape));
         for _ in 0..3 {
             context.frame(&mut target, &mut app);
@@ -6580,6 +6640,133 @@ mod tests {
         assert_ne!(context.accessibility().focus, anchor_id);
         tab_to(&mut context, &mut target, &mut app, anchor_id);
         assert!(shown(&app));
+    }
+
+    #[test]
+    fn agent_menu_owns_input_and_returns_focus_to_its_row() {
+        use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
+
+        struct ObservedFixture {
+            app: FixtureApp,
+            consumed: Vec<bool>,
+        }
+        impl cpui::App for ObservedFixture {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let input = ui.input();
+                let relevant = input.pressed || input.keys.contains(&Key::ContextMenu)
+                    || input.keys.contains(&Key::Escape);
+                self.app.ui(ui);
+                if relevant {
+                    self.consumed.push(self.app.terminal.overlay_open);
+                }
+            }
+        }
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
+        bridge.snapshots.insert(
+            "local".into(),
+            serde_json::from_value(json!({
+                "focused_workspace_id": "w1",
+                "workspaces": [{ "workspace_id": "w1", "label": "Workspace", "active_tab_id": "t1" }],
+                "tabs": [{ "workspace_id": "w1", "tab_id": "t1" }],
+                "panes": [{ "tab_id": "t1", "pane_id": "agent-pane", "focused": true }],
+                "agents": [{
+                    "workspace_id": "w1", "pane_id": "agent-pane", "agent": "claude",
+                    "name": "Review the layout changes", "agent_status": "blocked"
+                }]
+            })).unwrap(),
+        );
+        let fonts = cpui::FontSet::default();
+        let mut window = cpui::Offscreen::with_fonts(980.0, 700.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = ObservedFixture {
+            app: FixtureApp {
+                shell: ShellView::new_for_test(),
+                bridge,
+                router: Router::new_default(),
+                terminal: TerminalHost::new(fonts),
+            },
+            consumed: Vec::new(),
+        };
+        context.frame(&mut window, &mut app);
+        let (trigger, row) = context.accessibility().nodes.into_iter().find(|(_, node)| {
+            node.role() == Role::Button
+                && node.label().is_some_and(|label| label.starts_with("Review the layout changes"))
+        }).expect("agent row");
+        let row = row.bounds().unwrap();
+        let menu_present = |context: &cpui::Context| context.accessibility().nodes.iter()
+            .any(|(_, node)| node.role() == Role::Menu);
+        let pane_focuses = || frames.borrow().iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { method, machine, params, .. } if method == "pane.focus" => {
+                Some((machine.clone(), params.as_ref().and_then(|params| params.get("pane_id")).cloned()))
+            }
+            _ => None,
+        }).collect::<Vec<_>>();
+
+        tab_to(&mut context, &mut window, &mut app, trigger);
+        context.inject_input(|input| input.keys.push(Key::ContextMenu));
+        context.frame(&mut window, &mut app);
+        assert!(menu_present(&context), "the focused agent row must open its menu from the keyboard");
+        assert_eq!(app.consumed.pop(), Some(true), "the opening key must not reach the terminal");
+        assert!(!context.accessibility().nodes.iter().any(|(_, node)| node.role() == Role::Tooltip));
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut window, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut window, &mut app);
+        assert!(!menu_present(&context));
+        assert_eq!(app.consumed.pop(), Some(true), "Escape still belongs to the menu during dismissal");
+        assert_eq!(context.accessibility().focus, trigger);
+        assert!(pane_focuses().is_empty());
+
+        let anchor = ((row.x0 + row.x1) as f32 / 2.0, (row.y0 + row.y1) as f32 / 2.0);
+        context.inject_input(|input| {
+            input.pointer = Some(anchor);
+            input.secondary = true;
+        });
+        context.frame(&mut window, &mut app);
+        let item = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Focus")).then(|| node.bounds()).flatten()
+        }).expect("Focus action");
+        context.inject_input(|input| {
+            input.pointer = Some(((item.x0 + item.x1) as f32 / 2.0, (item.y0 + item.y1) as f32 / 2.0));
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut window, &mut app);
+        assert!(menu_present(&context));
+        assert!(pane_focuses().is_empty(), "press alone must not dispatch");
+        context.inject_input(|input| {
+            input.down = false;
+            input.released = true;
+        });
+        context.frame(&mut window, &mut app);
+        context.frame(&mut window, &mut app);
+        assert!(!menu_present(&context));
+        assert_eq!(context.accessibility().focus, trigger);
+        assert_eq!(pane_focuses(), [(Some("local".into()), Some(json!("agent-pane")))]);
+
+        context.inject_input(|input| input.keys.push(Key::ContextMenu));
+        context.frame(&mut window, &mut app);
+        assert!(menu_present(&context));
+        let viewport = window.snapshot();
+        let outside = (viewport.width as f32 - 8.0, viewport.height as f32 / 2.0);
+        context.inject_input(|input| {
+            input.pointer = Some(outside);
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut window, &mut app);
+        assert!(!menu_present(&context), "the outside press dismisses the menu");
+        assert_eq!(app.consumed.pop(), Some(true), "that press still belongs to the menu");
+        context.inject_input(|input| {
+            input.down = false;
+            input.released = true;
+        });
+        context.frame(&mut window, &mut app);
+        assert!(!app.app.terminal.overlay_open);
+        assert_eq!(pane_focuses(), [(Some("local".into()), Some(json!("agent-pane")))]);
     }
 
     #[test]

@@ -18,7 +18,7 @@
 //! table is the same `shared/agent-icons.json` the icon port consumes.
 
 use cpui::accesskit::Role;
-use cpui::{Rect, Sizing, Ui};
+use cpui::{Sizing, Ui};
 use crate::lucide::Icon;
 use serde_json::Value;
 
@@ -460,43 +460,31 @@ pub fn render_agent_row(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: 
 // AgentHoverCard
 // ------------------------------------------------------------------
 
-/// `DetailRow` — 12px icon cell (lucide `size-3` or the sm identity
-/// glyph, which overflows the cell exactly like the Web span) + a
-/// truncated `text-xs text-foreground/75` label.
+/// A Pen hover-card detail row with a 12 px glyph and secondary text.
 fn detail_row(
     ui: &mut Ui<'_>,
-    build_icon: impl FnOnce(&mut Ui<'_>, &mut MountCx),
+    glyph: impl FnOnce(&mut Ui<'_>, &mut MountCx),
     label: &str,
     cx: &mut MountCx,
 ) {
-    ui.row().min_w(0.0).items_center().gap(8.0).children(|ui| {
-        ui.row()
-            .size(12.0, 12.0)
-            .items_center()
-            .justify_center()
-            .children(|ui| build_icon(ui, cx));
-        ui.row().min_w(0.0).overflow_hidden().children(|ui| {
-            text(ui, label, 12.0, cx.tokens.foreground.alpha(0.75));
-        });
+    ui.row().w_fill().min_w(0.0).items_center().gap(8.0).children(|ui| {
+        ui.row().size(12.0, 12.0).items_center().justify_center().children(|ui| glyph(ui, cx));
+        ui.text(label)
+            .w_fill()
+            .truncate()
+            .text_size(12.0)
+            .line_height(16.0)
+            .text_color(cx.tokens.sidebar_muted_foreground);
     });
 }
 
-/// Small lucide glyph cell — `[&>svg]:size-3` (12px) inside the
-/// `size-3` detail-row slot; counts as one `svg.lucide` asset.
-fn detail_glyph(ui: &mut Ui<'_>, icon: Icon, cx: &mut MountCx) {
+fn detail_icon(ui: &mut Ui<'_>, cx: &mut MountCx, icon: Icon, ink: cpui::Color) {
     cx.assets_icon += 1;
-    let color = cx.tokens.muted_foreground;
-    ui.canvas(12.0, 12.0).paint(move |p| {
-        let (data, width) = icon.strokes();
-        p.icon_strokes(data, width, Rect::new(1.0, 1.0, 10.0, 10.0), color);
-    });
+    let (strokes, width) = icon.strokes();
+    ui.stroke_icon(strokes, width, 12.0, ink);
 }
 
-/// `AgentHoverCard` — prop-driven glass-card content (entry +
-/// multiMachine + pane). The glass surface/border treatment is a
-/// recorded approximation (solid popover fill, no backdrop-filter —
-/// same class of diff as the overlay primitives); Tooltip/ContextMenu
-/// wrapping stays interaction-layer.
+/// Pen `sokjy` content. The product tooltip owns the outer glass and padding.
 pub fn render_agent_hover_card(
     ui: &mut Ui<'_>,
     props: &Value,
@@ -556,21 +544,33 @@ pub fn render_agent_hover_card(
         }
     }
     let agent_label = agent_parts.join(" · ");
-    let status_row = if aux_labels.is_empty() {
-        state_label.clone()
-    } else {
-        format!("{state_label} · {}", aux_labels.join(" · "))
+    let t = cx.tokens;
+    let status = jstr(&agent, "agent_status").unwrap_or("idle");
+    let fallback = match status {
+        "blocked" => "Blocked",
+        "done" => "Done",
+        "working" => "Working",
+        _ => "Idle",
     };
-
-    // `flex min-w-0 max-w-80 flex-col gap-2 px-1 py-2`.
+    let label = if state_label.eq_ignore_ascii_case(fallback) { fallback } else { &state_label };
+    let status_row = if aux_labels.is_empty() {
+        label.to_owned()
+    } else {
+        format!("{label} · {}", aux_labels.join(" · "))
+    };
+    let (agent_label, provider_ink) = match jstr(&agent, "agent") {
+        Some("claude") => (if agent_label == "claude" { "Claude" } else { &agent_label }, t.agent_claude),
+        Some("codex") => (if agent_label == "codex" { "Codex" } else { &agent_label }, t.agent_codex),
+        _ => (agent_label.as_str(), t.muted_foreground),
+    };
     ui.column()
+        .w_fill()
         .max_w(320.0)
-        .px(4.0)
-        .py(8.0)
         .gap(8.0)
         .children(|ui| {
             // Title `text-xs font-medium leading-tight` → 12px/15px.
             ui.row()
+                .w_fill()
                 .h(15.0)
                 .min_w(0.0)
                 .overflow_hidden()
@@ -578,74 +578,35 @@ pub fn render_agent_hover_card(
                 .children(|ui| {
                     drop(
                         ui.text(title.clone())
+                            .w_fill()
+                            .truncate()
                             .text_size(12.0)
                             .line_height(15.0)
                             .text_color(cx.tokens.foreground)
                             .font_weight(cpui::FontWeight::MEDIUM),
                     );
                 });
-            // `grid gap-1.5 pl-0.5 text-xs` — text-xs line box 16px.
-            ui.column().gap(6.0).pl(2.0).children(|ui| {
-                let agent_kind = jstr(&agent, "agent").unwrap_or("").to_string();
-                let agent_status_str = jstr(&agent, "agent_status")
-                    .unwrap_or("unknown")
-                    .to_string();
-                detail_row(
-                    ui,
-                    |ui, cx| {
-                        agent_status::render_identity(
-                            ui,
-                            &serde_json::json!({
-                                "agent": agent_kind,
-                                "status": agent_status_str,
-                                "size": "sm",
-                            }),
-                            &[],
-                            cx,
-                        );
-                    },
-                    &status_row,
-                    cx,
-                );
-                detail_row(
-                    ui,
-                    |ui, cx| {
-                        agent_status::render_provider_icon(
-                            ui,
-                            &serde_json::json!({
-                                "agent": agent_kind,
-                                "className": "size-3",
-                            }),
-                            &[],
-                            cx,
-                        );
-                    },
-                    &agent_label,
-                    cx,
-                );
-                if !location.is_empty() {
-                    detail_row(
+            detail_row(ui, |ui, cx| {
+                if status == "blocked" {
+                    detail_icon(ui, cx, Icon::CircleAlert, t.warning);
+                } else {
+                    agent_status::render_identity(
                         ui,
-                        |ui, cx| detail_glyph(ui, Icon::MapPin, cx),
-                        &location,
+                        &serde_json::json!({"agent": jstr(&agent, "agent"), "status": status, "size": "sm"}),
+                        &[],
                         cx,
                     );
                 }
-                if let Some(dir) = directory {
-                    detail_row(
-                        ui,
-                        |ui, cx| detail_glyph(ui, Icon::FolderOpen, cx),
-                        dir,
-                        cx,
-                    );
-                }
-                let pane_id = jstr(&agent, "pane_id").unwrap_or("").to_string();
-                detail_row(
-                    ui,
-                    |ui, cx| detail_glyph(ui, Icon::SquareTerminal, cx),
-                    &pane_id,
-                    cx,
-                );
-            });
+            }, &status_row, cx);
+            detail_row(ui, |ui, cx| detail_icon(ui, cx, Icon::Bot, provider_ink), agent_label, cx);
+            if !location.is_empty() {
+                detail_row(ui, |ui, cx| detail_icon(ui, cx, Icon::MapPin, t.muted_foreground), &location, cx);
+            }
+            if let Some(dir) = directory {
+                detail_row(ui, |ui, cx| detail_icon(ui, cx, Icon::FolderOpen, t.muted_foreground), dir, cx);
+            }
+            if let Some(pane_id) = jstr(&agent, "pane_id").filter(|id| !id.is_empty()) {
+                detail_row(ui, |ui, cx| detail_icon(ui, cx, Icon::SquareTerminal, t.muted_foreground), pane_id, cx);
+            }
         });
 }

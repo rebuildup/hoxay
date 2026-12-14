@@ -1,17 +1,24 @@
 //! Shared helpers for the overlay primitives ported in issue #931
 //! (dialog/popover/tooltip/sheet/menu/select/context-menu/command/
 //! autocomplete). The Web sources use `dropdown-glass` /
-//! `dialog-glass` utilities built on `backdrop-filter`; CPUI has no
-//! backdrop blur, so panels approximate with the solid `--popover` /
-//! `--background` surface + border — recorded as an open diff in
-//! `docs/migration/cpui/components.md`.
+//! `dialog-glass` utilities built on `backdrop-filter`. Pen shell overlays
+//! share the glass fill and border below and apply their own effects.
 
 use cpui::accesskit::Role;
-use cpui::{Container, Ui};
+use cpui::{Container, Style, Ui};
 use serde_json::Value;
 
 use crate::manifest::Node;
 use crate::mount::MountCx;
+use crate::tokens::Tokens;
+
+/// Pen glass fill and border shared by shell overlays. Each master adds its own effects.
+pub(crate) fn glass_surface(tokens: Tokens, radius: f32) -> Style {
+    Style::column()
+        .rounded(radius)
+        .border(1.0, tokens.overlay_border)
+        .bg(tokens.dropdown_glass)
+}
 
 /// Tailwind CSS line box (px) for the type ramp. CPUI derives text
 /// height from font metrics (~1.2em), which under-sizes every Tailwind

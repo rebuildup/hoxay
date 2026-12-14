@@ -15,7 +15,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::components::menu::{context_action, context_menu_place, context_menu_style};
+use crate::components::menu::{context_action, context_menu_place, context_menu_style, floating_glass_style};
 use crate::lucide::Icon;
 use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use protocol_codec::{MachineInfo, WorkspaceInfo};
@@ -44,29 +44,21 @@ use crate::worktrees::WorktreeIndex;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// Agent context-menu anchor payload — `(anchor rect, machine_id,
-/// workspace_id, pane_id)`.
-type AgentMenuTarget = (cpui::Rect, String, String, String);
+struct AgentMenuTarget {
+    machine: String,
+    workspace: String,
+    pane: String,
+    place: cpui::Place,
+    row: cpui::Id,
+    /// Cleared before layout and refreshed by the row if it is still visible.
+    trigger: Option<cpui::Response>,
+}
 
 struct WorkspaceMenu {
     machine: String,
     workspace: String,
     place: cpui::Place,
     trigger: cpui::Response,
-}
-
-/// `(machine_id, workspace_id, pane_id)` triple identifying an agent
-/// row — carried as one unit into the agent context-menu helper.
-struct AgentRowRef<'a> {
-    machine_id: &'a str,
-    workspace_id: &'a str,
-    pane_id: &'a str,
-}
-
-/// Agent-menu transient state — nav drain and open-menu handle.
-struct AgentMenuCx {
-    pending_nav: Rc<RefCell<Option<String>>>,
-    agent_menu: Rc<RefCell<Option<AgentMenuTarget>>>,
 }
 
 /// `ListItem` wrapper for interactive rows — canonical
@@ -236,7 +228,7 @@ pub struct SidebarView {
     /// Machine-folder context-menu anchor + machine id while open —
     /// the `MachineFolderHeader` `ContextMenu` port (#1015).
     folder_menu: Option<DeviceMenu>,
-    agent_menu: Rc<RefCell<Option<AgentMenuTarget>>>,
+    agent_menu: Option<AgentMenuTarget>,
     /// Hovered agent row's `(anchor rect, AgentHoverCard props)` —
     /// reset each frame before the shelves render and re-set by the
     /// hovered `agent_row` (`AgentRow`'s `Tooltip`/`AgentHoverCard`,
@@ -276,7 +268,7 @@ impl SidebarView {
             ws_menu: None,
             confirm_close: Rc::new(RefCell::new(None)),
             folder_menu: None,
-            agent_menu: Rc::new(RefCell::new(None)),
+            agent_menu: None,
             hover_card: None,
             pending_nav: Rc::new(RefCell::new(None)),
             cx: MountCx::new(tokens(true), true),
@@ -285,12 +277,14 @@ impl SidebarView {
     }
 
     pub(crate) fn owns_menu_input(&self) -> bool {
-        self.folder_menu.is_some() || self.ws_menu.is_some() || self.confirm_close.borrow().is_some()
+        self.folder_menu.is_some() || self.ws_menu.is_some() || self.agent_menu.is_some()
+            || self.confirm_close.borrow().is_some()
     }
 
     pub(crate) fn close_context_menus(&mut self) {
         self.folder_menu = None;
         self.ws_menu = None;
+        self.agent_menu = None;
     }
 
     fn ensure_cx(&mut self, dark: bool) {
@@ -317,11 +311,15 @@ impl SidebarView {
         machine: &str,
         active: Option<(&str, &str)>,
         worktrees: &WorktreeIndex,
+        sidebar_width: f32,
         confirm_close_ws: bool,
         mut rendered: Option<&mut CaptureShell>,
     ) {
         let dark = ui.theme().is_dark();
         self.ensure_cx(dark);
+        if let Some(menu) = &mut self.agent_menu {
+            menu.trigger = None;
+        }
         let bg = self.cx.tokens.sidebar;
         // `surface-grain` parity: the canonical sidebar layers the SVG
         // turbulence tile over `bg-sidebar`; paint it as the stack's
@@ -372,33 +370,21 @@ impl SidebarView {
                 self.folder_menu = Some(menu);
             }
         }
-        let agent_menu_open = self.agent_menu.borrow().clone();
-        if let Some((anchor, m, wsid, pid)) = agent_menu_open {
-            if let Some(shell) = rendered.as_deref_mut() {
-                shell.overlay(CaptureOverlayKind::AgentMenu, Some(&m), Some(&pid));
+        if let Some(menu) = self.agent_menu.take() {
+            if agent_context_menu(ui, bridge, machine, &menu, self.cx.tokens, &self.pending_nav) {
+                if let Some(shell) = rendered.as_deref_mut() {
+                    shell.overlay(CaptureOverlayKind::AgentMenu, Some(&menu.machine), Some(&menu.pane));
+                }
+                self.agent_menu = Some(menu);
             }
-            agent_context_menu(
-                ui,
-                bridge,
-                machine,
-                anchor,
-                AgentRowRef {
-                    machine_id: &m,
-                    workspace_id: &wsid,
-                    pane_id: &pid,
-                },
-                &mut self.cx,
-                AgentMenuCx {
-                    pending_nav: self.pending_nav.clone(),
-                    agent_menu: self.agent_menu.clone(),
-                },
-            );
         }
-        if let Some((anchor, props, machine, pane)) = self.hover_card.clone() {
+        if let Some((anchor, props, machine, pane)) =
+            self.hover_card.as_ref().filter(|_| self.agent_menu.is_none()).cloned()
+        {
             if let Some(shell) = rendered.as_deref_mut() {
                 shell.overlay(CaptureOverlayKind::AgentHoverCard, Some(&machine), Some(&pane));
             }
-            agent_hover_card(ui, anchor, &props, &mut self.cx);
+            agent_hover_card(ui, anchor, sidebar_width, &props, &mut self.cx);
         }
         let confirm_close_open = self.confirm_close.borrow().clone();
         if let Some((m, wsid)) = confirm_close_open {
@@ -1959,11 +1945,24 @@ fn agent_row(
                 bridge.focus_pane(&m, &pane_id);
             }
         }
-        // `ContextMenuTrigger` — right-click opens the agent context menu
-        // (#1015 parity with `AgentRow`).
-        if response.secondary_clicked() {
-            *view.agent_menu.borrow_mut() =
-                Some((response.rect(), m.clone(), ws_id.clone(), pane_id.clone()));
+        if let Some(place) = context_menu_place(ui, &response) {
+            view.agent_menu = Some(AgentMenuTarget {
+                machine: m.clone(),
+                workspace: ws_id.clone(),
+                pane: pane_id.clone(),
+                place,
+                row: response.id(),
+                trigger: Some(response),
+            });
+        } else if let Some(menu) = view.agent_menu.as_mut().filter(|menu| {
+            menu.machine == m && menu.workspace == ws_id && menu.pane == pane_id
+                && (!pane_id.is_empty() || menu.row == response.id())
+                && response.rect().w > 0.0
+        }) {
+            menu.trigger = Some(response);
+            if matches!(menu.place, cpui::Place::Below(_)) {
+                menu.place = cpui::Place::Below(response.rect());
+            }
         }
         // Hover takes precedence if a different row still has keyboard focus.
         let tooltip_active = ui.tooltip_target_active(&response);
@@ -1987,169 +1986,88 @@ fn agent_row(
     });
 }
 
-/// `AgentHoverCard` overlay — canonical `TooltipPopup side="right"
-/// align="start" sideOffset=16`; surface is `dropdown-glass`
-/// (popover @83.6% + fg 10% border — backdrop blur unported).
-/// Content reuses the component-harness renderer.
-fn agent_hover_card(ui: &mut Ui<'_>, anchor: cpui::Rect, props: &Value, cx: &mut MountCx) {
-    let t = cx.tokens;
+/// Pen `sokjy`: glass hover details at the trailing edge of the sidebar.
+fn agent_hover_card(
+    ui: &mut Ui<'_>,
+    anchor: cpui::Rect,
+    sidebar_width: f32,
+    props: &Value,
+    cx: &mut MountCx,
+) {
+    let max_width = (ui.window_size().0 - 2.0 * cpui::FLOAT_GAP).max(0.0);
     ui.tooltip_at(
         cpui::Place::Anchored {
             anchor,
             side: cpui::Side::Right,
             align: cpui::Align::Start,
-            gap: 16.0,
+            gap: (sidebar_width - anchor.right()).max(0.0),
         },
-        cpui::Style::column()
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0),
+        floating_glass_style(cx.tokens).w(238.0).max_w(max_width).p(12.0),
         |ui| {
             shell_rows::render_agent_hover_card(ui, props, &[], cx);
         },
     );
 }
 
-/// Agent `ContextMenu` — right-click on an `AgentRow` (#1015 parity
-/// with `AgentRow.tsx`). Canonical items: Focus, Details… (only when
-/// the entry resolves a pane), separator, Copy pane ID, Copy
-/// workspace ID. Anchored below the row, `align=Start`, light-dismiss
-/// overlay.
-#[allow(clippy::too_many_arguments)]
+/// Real agent actions share the shell context-menu material and interaction path.
 fn agent_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
     current_machine: &str,
-    anchor: cpui::Rect,
-    row: AgentRowRef<'_>,
-    cx: &mut MountCx,
-    menu: AgentMenuCx,
-) {
-    let AgentRowRef {
-        machine_id,
-        workspace_id,
-        pane_id,
-    } = row;
-    let AgentMenuCx {
-        pending_nav,
-        agent_menu,
-    } = menu;
-    let t = cx.tokens;
-    let mid = machine_id.to_string();
-    let wsid = workspace_id.to_string();
-    let pid = pane_id.to_string();
-    let cur = current_machine.to_string();
-    let has_pane = !pid.is_empty();
+    menu: &AgentMenuTarget,
+    tokens: crate::tokens::Tokens,
+    pending_nav: &RefCell<Option<String>>,
+) -> bool {
+    #[derive(Clone, Copy)]
+    enum Action {
+        Focus,
+        Details,
+        CopyPane,
+        CopyWorkspace,
+    }
 
-    let am = agent_menu.clone();
+    let Some(trigger) = &menu.trigger else { return false };
+    let has_pane = !menu.pane.is_empty();
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *am.borrow_mut() = None;
+        ui.column().w_fill().h_fill().children_with_response(|_| {});
+    });
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens), trigger, |ui| {
+        let mut selected = None;
+        for (action, label, glyph) in [
+            (Action::Focus, "Focus", Icon::MousePointerClick),
+            (Action::Details, "Details…", Icon::Info),
+            (Action::CopyPane, "Copy pane ID", Icon::Copy),
+            (Action::CopyWorkspace, "Copy workspace ID", Icon::Copy),
+        ] {
+            if matches!(action, Action::Details | Action::CopyPane) && !has_pane {
+                continue;
+            }
+            if matches!(action, Action::CopyPane) || (!has_pane && matches!(action, Action::CopyWorkspace)) {
+                ui.menu_separator();
+            }
+            if context_action(ui, tokens, label, glyph, true, false).0.clicked() {
+                selected = Some(action);
+            }
         }
+        selected
     });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .aria_role(Role::Menu)
-            .aria_label("Agent menu")
-            .children(|ui| {
-                let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<Icon>,
-                            label: &str,
-                            copy: Option<String>,
-                            on_click: Option<Box<dyn FnOnce()>>| {
-                    let has_icon = icon_name.is_some();
-                    let icon_color = t.muted_foreground.alpha(0.8);
-                    let (_, r) = aria_el(ui, Role::MenuItem, label)
-                        .min_h(28.0)
-                        .w_fill()
-                        .items_center()
-                        .rounded(4.0)
-                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                        .when(!has_icon, |x| x.px(8.0))
-                        .hover(|s| s.bg(t.accent))
-                        .children_with_response(|ui| {
-                            if let Some(name) = icon_name {
-                                icon(ui, name, 16.0, icon_color);
-                            }
-                            ui.text(label.to_string())
-                                .text_size(14.0)
-                                .text_color(t.foreground);
-                        });
-                    if r.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if r.clicked() {
-                        if let Some(f) = on_click {
-                            f();
-                        }
-                        if let Some(text) = copy {
-                            ui.copy_text(text);
-                        }
-                        *agent_menu.borrow_mut() = None;
-                    }
-                };
-
-                // Focus — `focusAgent`: selectWorkspace → navigate →
-                // pane.focus; navigation deferred via `pending_nav`.
-                item(ui, Some(Icon::MousePointerClick), "Focus", None, {
-                    let (m2, w2, c2) = (mid.clone(), wsid.clone(), cur.clone());
-                    let nav = Router::workspace_hash(&m2, &w2);
-                    let pn = pending_nav.clone();
-                    let (m3, p3) = (mid.clone(), pid.clone());
-                    Some(Box::new(move || {
-                        bridge.select_workspace(&m2, &w2, &c2);
-                        if !p3.is_empty() {
-                            bridge.focus_pane(&m3, &p3);
-                        }
-                        *pn.borrow_mut() = Some(nav);
-                    }))
-                });
-                // Details… — docks `agent-details:{pane}` (issue #922);
-                // canonical hides the item when no pane resolved.
-                if has_pane {
-                    item(ui, Some(Icon::Info), "Details…", None, {
-                        let surf = bridge.open_surface.clone();
-                        let p2 = pid.clone();
-                        Some(Box::new(move || {
-                            *surf.borrow_mut() =
-                                Some(crate::right_panel::RightPanelSurface::agent_details(&p2));
-                        }))
-                    });
-                }
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
-                if has_pane {
-                    item(
-                        ui,
-                        Some(Icon::Copy),
-                        "Copy pane ID",
-                        Some(pid.clone()),
-                        None,
-                    );
-                }
-                item(
-                    ui,
-                    Some(Icon::Copy),
-                    "Copy workspace ID",
-                    Some(wsid.clone()),
-                    None,
-                );
-            });
-    });
+    let Some((selected, closed)) = popup else { return false };
+    match selected {
+        Some(Action::Focus) => {
+            bridge.select_workspace(&menu.machine, &menu.workspace, current_machine);
+            *pending_nav.borrow_mut() = Some(Router::workspace_hash(&menu.machine, &menu.workspace));
+            if has_pane {
+                bridge.focus_pane(&menu.machine, &menu.pane);
+            }
+        }
+        Some(Action::Details) => {
+            *bridge.open_surface.borrow_mut() = Some(crate::right_panel::RightPanelSurface::agent_details(&menu.pane));
+        }
+        Some(Action::CopyPane) => ui.copy_text(menu.pane.clone()),
+        Some(Action::CopyWorkspace) => ui.copy_text(menu.workspace.clone()),
+        None => {}
+    }
+    !closed
 }
 
 /* -------------------------------- footer ------------------------------- */
