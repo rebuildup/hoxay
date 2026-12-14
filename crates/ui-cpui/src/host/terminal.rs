@@ -43,7 +43,7 @@
 //! token/fallback ramp, the honest equivalent of
 //! `getTerminalSurfaceColors` without sync.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
