@@ -3,7 +3,7 @@
 use std::fmt::Display;
 use std::ops::Range;
 
-use cpui_render::Font;
+use cpui_render::{Color, Font};
 
 use super::{Element, IconName, Kind, Response, Size, Ui, Widget};
 use crate::context::ImeTarget;
@@ -49,6 +49,9 @@ pub struct TextInput<'v> {
     icon: Option<IconName>,
     icon_end: Option<IconName>,
     clearable: bool,
+    clear_size: Option<(f32, f32)>,
+    text_font: Option<Font>,
+    text_colors: Option<(Color, Color)>,
     /// Escape clears the text and keeps focus instead of blurring
     /// (hoxay #1015 patch — canonical search `onSearchKeyDown`).
     escape_clears: bool,
@@ -105,6 +108,9 @@ impl<'a> Ui<'a> {
             icon: None,
             icon_end: None,
             clearable: false,
+            clear_size: None,
+            text_font: None,
+            text_colors: None,
             escape_clears: false,
             size: Size::Medium,
         };
@@ -373,6 +379,22 @@ impl Element<'_, '_, TextInput<'_>> {
         self.with(|i| i.clearable = true)
     }
 
+    /// Uses a fixed square hit target and glyph size for the clear button.
+    pub fn clear_button_size(self, target: f32, glyph: f32) -> Self {
+        self.with(|i| {
+            i.clearable = true;
+            i.clear_size = Some((target, glyph));
+        })
+    }
+
+    /// Sets the font, value color and placeholder color of the editable text.
+    pub fn text_style(self, font: Font, foreground: Color, placeholder: Color) -> Self {
+        self.with(|i| {
+            i.text_font = Some(font);
+            i.text_colors = Some((foreground, placeholder));
+        })
+    }
+
     /// Escape clears the text and keeps focus instead of blurring
     /// (hoxay #1015 patch — canonical search `onSearchKeyDown` Escape →
     /// `setQuery("")` leaves the input focused).
@@ -408,6 +430,9 @@ impl Widget for TextInput<'_> {
             icon,
             icon_end,
             clearable,
+            clear_size,
+            text_font,
+            text_colors,
             escape_clears,
             size: control,
         } = self;
@@ -419,14 +444,18 @@ impl Widget for TextInput<'_> {
         }
         let mut response = ui.respond(id);
         let theme = ui.ctx.theme;
-        let size = control.font(&theme);
-        let line = ui.line_height(size);
+        let font = text_font.unwrap_or_else(|| Font::ui(control.font(&theme)));
+        let size = font.size;
+        let metrics = ui.renderer.font_system().metrics(font);
+        let line = theme.text_leading.and_then(|leading| leading(size))
+            .unwrap_or((metrics.ascent + metrics.descent).ceil());
         let pad = (
             control.padding(&theme) * 10.0 / 14.0,
             ((control.height(&theme) - line) / 2.0).max(2.0),
         );
         let pad = if bare || unstyled { (0.0, 0.0) } else { pad };
         let multiline = rows.is_some();
+        let clear_size = clear_size.filter(|_| !multiline);
         // Icons or a clear button move the border to the outer row and drop the side padding.
         let revealable = password && revealable;
         let grouped =
@@ -474,7 +503,7 @@ impl Widget for TextInput<'_> {
             wrapped,
             layout: Layout {
                 renderer: ui.renderer,
-                size,
+                font,
                 advance: match multiline {
                     true => crate::wrap::line_advance(line, size),
                     false => line,
@@ -576,7 +605,8 @@ impl Widget for TextInput<'_> {
         let advance = editor.layout.advance;
         let height = line + advance * (rows.unwrap_or(1) - 1) as f32;
         let framed = |base: Style| {
-            let base = base.w(width).h(height + 2.0 * pad.1).px(pad.0);
+            let frame_height = clear_size.map_or(height, |(target, _)| height.max(target));
+            let base = base.w(width).h(frame_height + 2.0 * pad.1).px(pad.0);
             if unstyled {
                 return base;
             }
@@ -596,13 +626,16 @@ impl Widget for TextInput<'_> {
             Some(px) => style.min_h(px),
             None => style,
         };
+        let colors = text_colors.unwrap_or((theme.foreground, theme.muted_foreground));
         let (element, text, placeholder_shown, caret) =
-            editor.element(ui, placeholder, focused, caret_point, scroll);
+            editor.element(ui, placeholder, focused, caret_point, scroll, colors);
         let filled = !editor.value.is_empty();
-        let muted = theme.muted_foreground;
+        let muted = colors.1;
         let glyph = size + 2.0;
         if grouped {
-            let outer = ui.open(framed(Style::row().gap(theme.spacing * 0.75)), Content::Box);
+            let row = Style::row().gap(theme.spacing * 0.75);
+            let row = if clear_size.is_some() { row.gap(8.0).items_center() } else { row };
+            let outer = ui.open(framed(row), Content::Box);
             if !disabled {
                 ui.ctx.widgets.push((group, outer));
             }
@@ -617,13 +650,22 @@ impl Widget for TextInput<'_> {
             ui.ctx.ime = Some(ImeTarget { id, node, caret });
         }
         // Sets the first baseline so the text aligns with labels in a row.
-        let metrics = ui.renderer.font_system().metrics(Font::ui(size));
         ui.ctx.tree.set_baseline(node, crate::paint::baseline_in(&metrics, line));
         ui.interactive(id, node);
         if grouped {
             if clearable && !read_only && filled {
-                let color = if clear_hover { theme.foreground } else { muted };
-                let button = ui.icon_leaf(IconName::Close, glyph, color);
+                let color = if clear_hover { colors.0 } else { muted };
+                let button = if let Some((target, glyph)) = clear_size {
+                    let button = ui.open(
+                        Style::row().w(target).h(target).items_center().justify_center(),
+                        Content::Box,
+                    );
+                    ui.icon_leaf(IconName::Close, glyph, color);
+                    ui.ctx.tree.close();
+                    button
+                } else {
+                    ui.icon_leaf(IconName::Close, glyph, color)
+                };
                 if !disabled {
                     ui.ctx.widgets.push((clear, button));
                     if clear_hover {

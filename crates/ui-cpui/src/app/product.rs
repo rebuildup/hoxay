@@ -119,9 +119,17 @@ impl ProductApp {
             crate::startup::config_dir()
                 .map(|d| d.join("logs").join(forensics::DIAG_LOG_FILE)),
         )));
+        Self::with_shell(fonts, crate::shell::ShellView::new(), forensics)
+    }
+
+    fn with_shell(
+        fonts: cpui::FontSet,
+        shell: crate::shell::ShellView,
+        forensics: Arc<Mutex<Forensics>>,
+    ) -> Self {
         ProductApp {
             router: Router::new_default(),
-            shell: crate::shell::ShellView::new(),
+            shell,
             terminals: crate::terminal_host::TerminalHost::new(fonts),
             palette: crate::palette::PaletteState::new(),
             help: crate::help::HelpState::new(),
@@ -393,12 +401,6 @@ impl ProductApp {
     }
 }
 
-impl Default for ProductApp {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl App for ProductApp {
     /// `ui.custom` paint dispatch — terminal surfaces paint here on
     /// their host-assigned tags (issue #1006).
@@ -612,6 +614,18 @@ impl App for ProductApp {
         // leak into the focused terminal on the same frame — the same
         // frame-start rule `overlay_open` applies to the pointer.
         let overlay_open = self.palette.open || self.help.open;
+        if !overlay_open
+            && !app_chord
+            && !self.focus_in_popup
+            && !ui.input().pressed
+            && preedit.is_empty()
+            && self.bridge.is_some()
+            && shortcuts.iter().any(|s| {
+                crate::shortcuts::sidebar_search_chord(s.key, &s.mods, self.focus_target)
+            })
+        {
+            self.shell.focus_sidebar_search();
+        }
         self.palette.handle_input(&keys, &text);
         self.help.handle_input(&keys, &text);
         self.terminals.suppress_input =
@@ -750,5 +764,66 @@ impl App for ProductApp {
             flag.store(false, Ordering::Relaxed);
         }
         true
+    }
+}
+
+impl Default for ProductApp {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cpui::accesskit::Role;
+    use cpui::{Context, Offscreen, Shortcut};
+
+    #[test]
+    fn slash_focuses_sidebar_search_without_inserting_the_trigger() {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(crate::bridge_host::BridgeHost::isolated_for_test());
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+        for _ in 0..3 {
+            cx.frame(&mut window, &mut app);
+        }
+        let (id, _) = cx.accessibility().nodes.into_iter()
+            .find(|(_, node)| node.role() == Role::TextInput && node.placeholder() == Some("Search"))
+            .expect("sidebar search input");
+        let value = |cx: &Context| {
+            cx.accessibility().nodes.into_iter().find_map(|(node_id, node)| {
+                (node_id == id).then(|| node.value().map(str::to_owned)).flatten()
+            })
+        };
+        assert_ne!(cx.accessibility().focus, id);
+
+        let slash = |cx: &mut Context| {
+            cx.inject_input(|input| {
+                input.shortcuts.push(Shortcut::new('/'));
+                input.text.push('/');
+            });
+        };
+        app.focus_target = crate::shortcuts::FocusTarget::Terminal;
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_ne!(cx.accessibility().focus, id, "terminal focus keeps slash");
+        assert!(!app.terminals.suppress_input, "slash stays available to the terminal");
+
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, id);
+        assert_eq!(value(&cx).as_deref(), Some(""));
+
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(value(&cx).as_deref(), Some("/"), "editing keeps slash as text");
     }
 }

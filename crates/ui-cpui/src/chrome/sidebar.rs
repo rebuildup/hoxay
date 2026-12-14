@@ -203,6 +203,7 @@ struct DeviceMenu {
 
 pub struct SidebarView {
     query: String,
+    search_focus_requested: bool,
     collapsed: HashMap<String, bool>,
     shelves: HashMap<String, bool>,
     shelf_limits: HashMap<String, usize>,
@@ -256,6 +257,7 @@ impl SidebarView {
         }
         SidebarView {
             query: String::new(),
+            search_focus_requested: false,
             collapsed: HashMap::new(),
             shelves,
             shelf_limits,
@@ -274,7 +276,14 @@ impl SidebarView {
     }
 
     pub(crate) fn owns_menu_input(&self) -> bool {
-        self.folder_menu.is_some() || self.ws_menu.is_some() || self.confirm_close.borrow().is_some()
+        self.folder_menu.is_some()
+            || self.ws_menu.is_some()
+            || self.agent_menu.borrow().is_some()
+            || self.confirm_close.borrow().is_some()
+    }
+
+    pub(crate) fn request_search_focus(&mut self) {
+        self.search_focus_requested = true;
     }
 
     pub(crate) fn close_context_menus(&mut self) {
@@ -602,7 +611,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
             .w_fill()
             .h(32.0)
             .items_center()
-            .gap(4.0)
+            .gap(6.0)
             .children(|ui| {
                 ui.row()
                     .style(Raised::Surface.surface(cpui::Style::row(), t))
@@ -616,14 +625,27 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .focus_within(|s| s.border(1.0, t.focus_ring).halo(6.0, t.focus_halo))
                     .children(|ui| {
                         icon(ui, Icon::Search, 16.0, t.sidebar_muted_foreground);
-                        let _ = ui
+                        let search = ui
                             .text_input(&mut view.query)
                             .unstyled()
                             .placeholder("Search")
-                            .clearable()
+                            .text_style(
+                                cpui::Font::ui(13.0).weight(cpui::FontWeight::MEDIUM),
+                                t.sidebar_foreground,
+                                t.sidebar_muted_foreground,
+                            )
+                            .clear_button_size(20.0, 12.0)
                             // Canonical `onSearchKeyDown`: Escape clears
                             // the query and keeps focus.
-                            .escape_clears();
+                            .escape_clears()
+                            .response();
+                        if std::mem::take(&mut view.search_focus_requested) {
+                            ui.focus(&search);
+                        } else if view.query.is_empty() && !search.focused() {
+                            if let Some(hint) = crate::shortcuts::sidebar_search_hint() {
+                                search_keycap(ui, t, &hint);
+                            }
+                        }
                     });
                 // `SidebarHeaderIconButton` "New workspace" — target =
                 // first online machine, else local, else first.
@@ -643,7 +665,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .rounded(14.0)
                     .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
                     .children_with_response(|ui| {
-                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
+                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_foreground);
                     });
                 if btn.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);
@@ -657,6 +679,19 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
             });
     });
     ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
+}
+
+fn search_keycap(ui: &mut Ui<'_>, t: crate::tokens::Tokens, hint: &str) {
+    ui.row()
+        .style(cpui::Style::row().bg(t.kbd_bg).border(1.0, t.raised_border).border_bottom(2.0))
+        .min_w(18.0)
+        .h(18.0)
+        .rounded(5.0)
+        .items_center()
+        .justify_center()
+        .children(|ui| {
+            ui.text(hint).text_size(11.0).text_color(t.sidebar_muted_foreground);
+        });
 }
 
 /* --------------------------------- body -------------------------------- */

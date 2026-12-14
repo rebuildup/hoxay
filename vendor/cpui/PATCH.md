@@ -505,3 +505,13 @@ through a focus look without changing the box geometry.
 An unstyled text input also drops its default focus frame and fill when
 it has a clear button or other accessories. The outer field provides
 the focus treatment while the input group retains its hit targets.
+
+`Style::border_bottom` overrides the bottom width of an existing inner
+border. The search keycap uses it for a 2 px bottom edge with 1 px on the
+other three edges. The override participates in interaction looks and
+damage tracking.
+
+Search uses `TextInput::text_style` for the same font and colors in
+measurement, caret placement and rendering, and
+`TextInput::clear_button_size` for the independent clear target and glyph
+size.

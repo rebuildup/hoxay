@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
-use cpui_render::{Direction, Font, Rect, Renderer};
+use cpui_render::{Color, Direction, Font, Rect, Renderer};
 use unicode_bidi::BidiClass;
 use unicode_segmentation::UnicodeSegmentation as _;
 
@@ -45,7 +45,7 @@ fn bidi(text: &str, (start, end): (usize, usize)) -> bool {
 
 pub(super) struct Layout<'r> {
     pub(super) renderer: &'r Renderer,
-    pub(super) size: f32,
+    pub(super) font: Font,
     pub(super) advance: f32,
     /// Measured as dots; positions remain byte positions in the real text.
     pub(super) password: bool,
@@ -53,7 +53,7 @@ pub(super) struct Layout<'r> {
 
 impl Layout<'_> {
     pub(super) fn width(&self, s: &str) -> f32 {
-        self.renderer.font_system().measure(Font::ui(self.size), s)
+        self.renderer.font_system().measure(self.font, s)
     }
 
     /// The line `pos` is on: the last one starting at or before it.
@@ -62,7 +62,7 @@ impl Layout<'_> {
     }
 
     pub(super) fn face(&self) -> Font {
-        Font::ui(self.size)
+        self.font
     }
 
     pub(super) fn shown_width(&self, text: &str) -> f32 {
@@ -380,7 +380,7 @@ impl Editor<'_, '_> {
         };
         let layout = &self.layout;
         let measure = (
-            layout.size.to_bits(),
+            layout.font,
             layout.renderer.font_system().revision(),
         );
         let width_of = |s: &str| layout.width(s);
@@ -663,6 +663,7 @@ impl Editor<'_, '_> {
         focused: bool,
         caret_point: (f32, f32),
         scroll: (f32, f32),
+        colors: (Color, Color),
     ) -> (Content, Range<u32>, bool, Rect) {
         let (value, password) = (self.value.as_str(), self.layout.password);
         let lines = std::mem::take(&mut self.lines);
@@ -742,9 +743,9 @@ impl Editor<'_, '_> {
             caret_at,
             scroll,
             advance: self.layout.advance,
-            placeholder: placeholder_shown,
             focused,
-            size: self.layout.size,
+            font: self.layout.font,
+            color: if placeholder_shown { colors.1 } else { colors.0 },
         };
         (element, text, placeholder_shown, caret_rect)
     }

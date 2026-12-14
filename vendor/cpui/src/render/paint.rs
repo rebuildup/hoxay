@@ -166,18 +166,15 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
             caret_at,
             scroll,
             advance,
-            placeholder,
             focused,
-            size,
+            font: face,
+            color,
         } => {
             let area = clip.intersect(inner);
-            let m = frame.metrics(Font::ui(*size));
+            let face = *face;
+            let color = *color;
+            let m = frame.metrics(face);
             let line = (m.ascent + m.descent).ceil();
-            let color = if *placeholder {
-                theme.muted_foreground
-            } else {
-                theme.foreground
-            };
             let strings = &ctx.strings;
             let p = &strings[preedit.start as usize..preedit.end as usize];
             let lines = &ctx.input_lines[lines.start as usize..lines.end as usize];
@@ -188,7 +185,6 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
             let caret_line = lines.iter().rposition(|&(a, _)| a <= at).unwrap_or(0);
             let x0 = inner.x - scroll.0;
             let value = &strings[text.start as usize..text.end as usize];
-            let face = Font::ui(*size);
             let mut paragraphs = crate::wrap::Paragraphs::new(value);
             // With preedit text, the line that draws it sets the caret.
             let mut caret_x = inner.x + caret_at.0;
@@ -210,7 +206,7 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
                         frame.rect_clipped(band, 0.0, theme.selection, area);
                     }
                     if sel.end > b {
-                        let tail = *size * 0.3;
+                        let tail = face.size * 0.3;
                         let end = x0 + frame.caret_x(face, s, dir, s.len());
                         let x = if dir.is_rtl() { end - tail } else { end };
                         let band = Rect::new(x, top, tail, line);
@@ -318,6 +314,15 @@ fn decorate(frame: &mut Frame<'_>, style: &Style, rect: Rect, clip: Rect) {
             let path = Stroke::rounded_rect(middle, radius + w / 2.0);
             frame.stroke(&path, w, color, clip);
         }
+    }
+    if let (Some((width, color)), Some(bottom)) = (style.border, style.border_bottom) {
+        match (style.background, style.background_end) {
+            (Some(top), Some(end)) => frame.vertical_gradient(rect, radius, top, end, clip),
+            (Some(bg), None) => frame.rect_clipped(rect, radius, bg, clip),
+            _ => {}
+        }
+        frame.inner_border(rect, radius, width, bottom, color, clip);
+        return;
     }
     if let (Some(top), Some(bottom)) = (style.background, style.background_end) {
         frame.vertical_gradient(rect, radius, top, bottom, clip);

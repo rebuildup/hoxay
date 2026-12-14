@@ -178,6 +178,7 @@ impl Context {
             width.to_bits().hash(&mut h);
             hash_color(Some(color), &mut h);
         }
+        style.border_bottom.map(f32::to_bits).hash(&mut h);
         style.top_inset.map(|(depth, _)| depth.to_bits()).hash(&mut h);
         hash_color(style.top_inset.map(|(_, color)| color), &mut h);
         for shadow in style.shadow_layers() {
@@ -229,9 +230,9 @@ impl Context {
                 caret_at,
                 scroll,
                 advance,
-                placeholder,
                 focused,
-                size,
+                font,
+                color,
             } => {
                 2u8.hash(&mut h);
                 (
@@ -245,9 +246,11 @@ impl Context {
                 for &(a, b) in &self.input_lines[lines.start as usize..lines.end as usize] {
                     (a - t.start, b - t.start).hash(&mut h);
                 }
-                let floats = [caret_at.0, caret_at.1, scroll.0, scroll.1, *advance, *size];
+                let floats = [caret_at.0, caret_at.1, scroll.0, scroll.1, *advance];
                 floats.map(f32::to_bits).hash(&mut h);
-                (placeholder, focused).hash(&mut h);
+                focused.hash(&mut h);
+                hash_font(*font, &mut h);
+                hash_color(Some(*color), &mut h);
             }
             Content::Check {
                 checked,

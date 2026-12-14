@@ -791,10 +791,21 @@ fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
             let rest = luma(&rig, 3.0);
             let far = luma(&rig, 7.0);
             save(&rig, "rest");
+            // At the left edge of the keycap's flat horizontal span the
+            // slash glyph leaves the 1 px top and two bottom pixels clear.
+            let cap_red = |rig: &ShellRig, y: f32| {
+                let (r, _, _) = rig.rgb((192.0 * scale) as usize, (y * scale) as usize);
+                i16::from(r)
+            };
+            for (edge, fill) in [(67.5, 68.5), (83.5, 82.5), (84.5, 82.5)] {
+                let delta = cap_red(&rig, edge) - cap_red(&rig, fill);
+                assert!(if dark { delta > 10 } else { delta < -10 }, "keycap edge at {edge}, dark={dark}, scale={scale}: {delta}");
+            }
             rig.click(x + 10.0, y);
             assert_eq!(rig.ctx.accessibility().focus, id);
             let diff = luma(&rig, 3.0) - rest;
             save(&rig, "focus");
+            assert!((cap_red(&rig, 67.5) - cap_red(&rig, 68.5)).abs() <= 4, "focus hides the empty keycap");
             assert!(if dark { diff >= 3 } else { diff <= -3 }, "halo for dark={dark} scale={scale}: {diff}");
             assert_eq!(luma(&rig, 7.0), far, "halo must remain local");
             let (r, _, b) = rig.rgb((center * scale) as usize, ((bounds.y0 as f32 - 3.0) * scale) as usize);
@@ -808,9 +819,15 @@ fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
                 .find(|(node_id, _)| *node_id == id).and_then(|(_, node)| node.value().map(str::to_owned));
             assert_eq!(input_value(&rig).as_deref(), Some("fixture"));
             save(&rig, "focus-filled");
+            rig.click(WIN_W / 2.0, WIN_H / 2.0);
+            assert_ne!(rig.ctx.accessibility().focus, id);
+            assert_eq!(input_value(&rig).as_deref(), Some("fixture"));
+            save(&rig, "filled");
+            rig.click(x + 10.0, y);
             let button = rig.ctx.accessibility().nodes.into_iter()
                 .find_map(|(_, node)| (node.role() == Role::Button && node.label() == Some("Clear")).then(|| node.bounds()).flatten())
                 .expect("clear button bounds");
+            assert_eq!((button.x1 - button.x0, button.y1 - button.y0), (20.0, 20.0));
             rig.click(((button.x0 + button.x1) / 2.0) as f32, ((button.y0 + button.y1) / 2.0) as f32);
             assert_eq!(input_value(&rig).as_deref(), Some(""));
             assert_eq!(rig.ctx.accessibility().focus, id, "clicking Clear retains focus");

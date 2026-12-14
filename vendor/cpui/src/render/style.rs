@@ -326,6 +326,8 @@ pub struct Style {
     pub radius: f32,
     /// Border width and color.
     pub border: Option<(f32, Color)>,
+    /// Optional bottom width for an inner border.
+    pub border_bottom: Option<f32>,
     /// Depth and color of a sharp shadow inside the top edge.
     pub top_inset: Option<(f32, Color)>,
     /// Whether children are clipped to the node.
@@ -385,6 +387,7 @@ impl Default for Style {
             backdrop_blur: 0.0,
             radius: 0.0,
             border: None,
+            border_bottom: None,
             top_inset: None,
             clip: false,
             shadow: None,
@@ -1259,6 +1262,12 @@ impl Style {
         self
     }
 
+    /// Overrides the width of an existing border on its bottom edge.
+    pub fn border_bottom(mut self, width: impl Length) -> Style {
+        self.border_bottom = Some(width.px());
+        self
+    }
+
     /// Paints an inset shadow down from the top edge without changing layout.
     pub fn top_inset(mut self, depth: impl Length, color: Color) -> Style {
         self.top_inset = Some((depth.px(), color));
@@ -1445,6 +1454,7 @@ pub(crate) struct Look {
     background: Option<Option<Color>>,
     background_end: Option<Option<Color>>,
     border: Option<Option<(f32, Color)>>,
+    border_bottom: Option<Option<f32>>,
     top_inset: Option<Option<(f32, Color)>>,
     radius: Option<f32>,
     shadow: Option<Option<Shadow>>,
@@ -1463,6 +1473,8 @@ impl Look {
                     || changed.background != base.background))
                 .then_some(changed.background_end.or(changed.background)),
             border: (changed.border != base.border).then_some(changed.border),
+            border_bottom: (changed.border_bottom != base.border_bottom)
+                .then_some(changed.border_bottom),
             top_inset: (changed.top_inset != base.top_inset).then_some(changed.top_inset),
             radius: (changed.radius != base.radius).then_some(changed.radius),
             shadow: (changed.shadow != base.shadow).then_some(changed.shadow),
@@ -1492,6 +1504,11 @@ impl Look {
         }
         if let Some(to) = self.border {
             style.border = blend_line(base.border, to, t);
+        }
+        if let Some(to) = self.border_bottom {
+            let start = base.border_bottom.or(base.border.map(|(width, _)| width)).unwrap_or(0.0);
+            let end = to.or(style.border.map(|(width, _)| width)).unwrap_or(0.0);
+            style.border_bottom = if t >= 1.0 { to } else { Some(start + (end - start) * t) };
         }
         if let Some(to) = self.top_inset {
             style.top_inset = blend_line(base.top_inset, to, t);

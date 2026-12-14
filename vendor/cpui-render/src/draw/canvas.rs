@@ -717,6 +717,49 @@ impl Canvas<'_> {
         self.rounded_rows(area, radii, clip, covered, tint, |_| color);
     }
 
+    pub(crate) fn inner_border(
+        &mut self,
+        area: IRect,
+        radius: f32,
+        width: f32,
+        bottom: f32,
+        color: u32,
+        clip: IRect,
+    ) {
+        let Some(visible) = self.visible(area, clip) else {
+            return;
+        };
+        let left = area.x0 as f32 + width;
+        let right = area.x1 as f32 - width;
+        let top = area.y0 as f32 + width;
+        let bottom_edge = area.y1 as f32 - bottom;
+        let inner_rx = (radius - width).max(0.0);
+        let inner_bottom_ry = (radius - bottom).max(0.0);
+        for y in visible.y0..visible.y1 {
+            let py = y as f32 + 0.5;
+            for (i, pixel) in self.span(y, visible.x0, visible.x1).iter_mut().enumerate() {
+                let px = (visible.x0 + i as i32) as f32 + 0.5;
+                let outer = (0.5 - rounded_distance(area, radius, px, py)).clamp(0.0, 1.0);
+                let inner = if left < right && top < bottom_edge {
+                    let side = (left - px).max(px - right);
+                    let vertical = (top - py).max(py - bottom_edge);
+                    let ry = if py > (top + bottom_edge) / 2.0 { inner_bottom_ry } else { inner_rx };
+                    let distance = if inner_rx > 0.0 && ry > 0.0 && side > -inner_rx && vertical > -ry {
+                        let x = 1.0 + side / inner_rx;
+                        let y = 1.0 + vertical / ry;
+                        ((x * x + y * y).sqrt() - 1.0) * inner_rx.min(ry)
+                    } else {
+                        side.max(vertical)
+                    };
+                    (0.5 - distance).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                *pixel = blend(*pixel, color, ((outer - inner).max(0.0) * 255.0).round() as u32);
+            }
+        }
+    }
+
     pub(crate) fn top_inset(
         &mut self,
         area: IRect,
