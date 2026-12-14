@@ -7953,6 +7953,18 @@ impl AppView {
                     }),
                 );
             }
+            PaletteCommand::PaneResize { pane_id, direction } => {
+                // Issue #1264 — one herdr `pane.resize` step per row;
+                // the layout_updated event carries the new snapshot.
+                self.bridge_rpc(
+                    &content_machine,
+                    "pane.resize",
+                    serde_json::json!({
+                        "pane_id": pane_id,
+                        "direction": direction.as_str(),
+                    }),
+                );
+            }
             PaletteCommand::FocusLastPane => {
                 self.jump_to_last_pane(cx);
             }

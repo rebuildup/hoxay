@@ -111,6 +111,7 @@ pub enum UiIcon {
     Trash2,
     TriangleAlert,
     WifiOff,
+    Scaling,
 }
 
 impl UiIcon {
@@ -213,6 +214,7 @@ impl UiIcon {
             UiIcon::Trash2 => "icons/trash-2.svg",
             UiIcon::TriangleAlert => "icons/triangle-alert.svg",
             UiIcon::WifiOff => "icons/wifi-off.svg",
+            UiIcon::Scaling => "icons/scaling.svg",
         }
     }
 
@@ -340,6 +342,7 @@ pub(crate) fn ui_icon_svg(path: &str) -> Option<&'static [u8]> {
         "trash-2" => include_bytes!("../../assets/icons/chrome/trash.svg"),
         "triangle-alert" => include_bytes!("../../assets/icons/status/triangle-alert.svg"),
         "wifi-off" => include_bytes!("../../assets/icons/status/wifi-off.svg"),
+        "scaling" => include_bytes!("../../assets/icons/chrome/scaling.svg"),
         _ => return None,
     })
 }
@@ -393,6 +396,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
         _ if id == "pane-focus-right" => ArrowRight,
         _ if id == "pane-focus-up" => ArrowUp,
         _ if id == "pane-focus-down" => ArrowDown,
+        _ if id.starts_with("pane-resize-") => Scaling,
         _ if id.starts_with("ws-") || id.starts_with("mc-") => Monitor,
         _ => return None,
     })
@@ -402,7 +406,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
 mod tests {
     use super::*;
 
-    const ALL: [UiIcon; 95] = [
+    const ALL: [UiIcon; 96] = [
         UiIcon::Monitor,
         UiIcon::Columns2,
         UiIcon::SquarePen,
@@ -498,6 +502,7 @@ mod tests {
         UiIcon::Trash2,
         UiIcon::TriangleAlert,
         UiIcon::WifiOff,
+        UiIcon::Scaling,
     ];
 
     #[test]

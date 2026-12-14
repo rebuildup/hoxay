@@ -192,6 +192,13 @@ pub enum PaletteCommand {
         pane_id: String,
         direction: PaneDirection,
     },
+    /// `pane.resize` `{ pane_id, direction }` — one herdr resize step
+    /// per invocation (issue #1264; the GPUI leg has no canvas chord,
+    /// the palette is its reachable path like swap/focus).
+    PaneResize {
+        pane_id: String,
+        direction: PaneDirection,
+    },
     /// Last-pane jump (issue #1286) — resolves the session-tracked
     /// `previous_pane_id` at dispatch; no pane_id is bound here because
     /// the target lives in the bridge session, not the canvas model.
@@ -684,6 +691,18 @@ pub fn build_palette_actions(model: &ShellModel, has_last_pane: bool) -> Vec<Pal
                     );
                     focus.refocus_pane = true;
                     list.push(focus);
+                    let mut resize = action(
+                        &format!("pane-resize-{}", direction.as_str()),
+                        format!("Resize pane {}", direction.as_str()),
+                        PaletteGroup::Actions,
+                        "pane resize split boundary size",
+                        PaletteCommand::PaneResize {
+                            pane_id: pane_id.clone(),
+                            direction,
+                        },
+                    );
+                    resize.refocus_pane = true;
+                    list.push(resize);
                 }
             }
         }
@@ -1142,6 +1161,10 @@ mod tests {
             "pane-focus-up",
             "pane-focus-down",
             "git-project-metadata",
+            "pane-resize-left",
+            "pane-resize-right",
+            "pane-resize-up",
+            "pane-resize-down",
             "ws-local-w1",
             "ws-local-w2",
             "mc-local",

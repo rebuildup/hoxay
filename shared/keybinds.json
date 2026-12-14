@@ -272,6 +272,32 @@
       ]
     },
     {
+      "id": "pane.resize",
+      "label": "Resize pane in a direction",
+      "group": "panes",
+      "keywords": "arrow resize pane split boundary size",
+      "context": "canvas",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            {
+              "os": "macos",
+              "mods": { "meta": true, "ctrl": true, "alt": false, "shift": true },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            },
+            {
+              "os": "other",
+              "mods": { "ctrl": true, "alt": true, "meta": false, "shift": true },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            }
+          ],
+          "hint": { "mac": "⌃⌘⇧← ⌃⌘⇧→ ⌃⌘⇧↑ ⌃⌘⇧↓", "other": "Ctrl+Alt+Shift+← Ctrl+Alt+Shift+→ Ctrl+Alt+Shift+↑ Ctrl+Alt+Shift+↓" }
+        }
+      ]
+    },
+    {
       "id": "pane.focus_direction",
       "label": "Focus pane in a direction",
       "group": "panes",

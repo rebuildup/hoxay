@@ -23,6 +23,7 @@ import {
   PlugIcon,
   ServerIcon,
   MoonIcon,
+  ScalingIcon,
   PanelLeftIcon,
   SettingsIcon,
   SquarePlayIcon,
@@ -114,6 +115,16 @@ const PANE_FOCUS_ARROWS: Record<string, string> = {
 function paneFocusShortcut(direction: string): string {
   const arrow = PANE_FOCUS_ARROWS[direction] ?? "";
   return isMacPlatform() ? `⌘${arrow}` : `Ctrl+Alt+${arrow}`;
+}
+
+// Pane-resize chord (issue #1264): registry `pane.resize` — ⌃⌘⇧+Arrow on
+// macOS (plain ⌃⌘+Arrow stays focus to avoid Mission Control),
+// Ctrl+Alt+Shift+Arrow elsewhere.
+function paneResizeShortcut(direction: string): string {
+  const arrow = PANE_FOCUS_ARROWS[direction] ?? "";
+  return isMacPlatform()
+    ? `⌃⌘⇧${arrow}`
+    : `Ctrl+Alt+Shift+${arrow}`;
 }
 
 // Last-pane jump chord (issue #1286): `mod`+Backquote — Meta on macOS,
@@ -546,6 +557,19 @@ export function CommandMenu({
             refocusPane: true,
             run: () =>
               void callRpc(machine, "pane.focus_direction", { direction }),
+          });
+          // One herdr `pane.resize` step per invocation (issue #1264);
+          // the layout_updated event carries the new snapshot.
+          list.push({
+            id: `pane-resize-${direction}`,
+            label: `Resize pane ${direction}`,
+            group: "Actions",
+            icon: <ScalingIcon className="size-4" />,
+            keywords: "pane resize split boundary size",
+            shortcut: paneResizeShortcut(direction),
+            refocusPane: true,
+            run: () =>
+              void callRpc(machine, "pane.resize", { direction }),
           });
         }
       }

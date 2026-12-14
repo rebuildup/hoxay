@@ -349,9 +349,10 @@ export function WorkspaceCanvas() {
         if (target.closest(".ghostty-input") === null && isEditableTarget(target)) return;
         if (target.closest('[role="dialog"], [role="menu"], [data-command-palette]')) return;
       }
-      // `pane.last` / `pane.focus_direction` resolve through the
-      // canonical registry (shared/keybinds.json, #1287); `arg`
-      // carries the direction for the latter (issue #1286).
+      // `pane.last` / `pane.focus_direction` / `pane.resize` resolve
+      // through the canonical registry (shared/keybinds.json, #1287);
+      // `arg` carries the direction for the directional pair
+      // (issues #1286, #1264).
       const matched = matchKeybind(event, "canvas");
       if (matched?.action.id === "pane.last") {
         // No valid target -> the action no-ops like herdr's LastPane
@@ -359,12 +360,22 @@ export function WorkspaceCanvas() {
         if (jumpToLastPane(machine)) event.preventDefault();
         return;
       }
-      if (matched?.action.id !== "pane.focus_direction" || matched.arg === undefined) return;
-      event.preventDefault();
-      // No pane_id: herdr resolves the source from its own focused pane,
-      // so a chord fired before the focus-change snapshot re-renders
-      // cannot aim from a stale pane (issue #1081 pane-ops flake).
-      void callRpc(machine, "pane.focus_direction", { direction: matched.arg });
+      if (matched?.arg === undefined) return;
+      if (matched.action.id === "pane.focus_direction") {
+        event.preventDefault();
+        // No pane_id: herdr resolves the source from its own focused pane,
+        // so a chord fired before the focus-change snapshot re-renders
+        // cannot aim from a stale pane (issue #1081 pane-ops flake).
+        void callRpc(machine, "pane.focus_direction", { direction: matched.arg });
+        return;
+      }
+      // `pane.resize` shares the same guards and focused-pane resolution
+      // (issue #1264) — each press is one herdr `pane.resize` step
+      // (default 0.05 ratio).
+      if (matched.action.id === "pane.resize") {
+        event.preventDefault();
+        void callRpc(machine, "pane.resize", { direction: matched.arg });
+      }
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
