@@ -26,8 +26,8 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { canonicalJson, capturePixelSize, isCaptureShell, isCaptureWindow, type CaptureObservation, type CaptureShell, type CaptureWindow } from "./capture-observation";
-import { loadVerifiedReference, type PenReference } from "./pen-manifest";
+import { canonicalJson, capturePixelSize, isCaptureShell, isCaptureWindow, PRESENTED_CAPTURE_TOOL, type CaptureObservation, type CaptureShell, type CaptureWindow } from "./capture-observation";
+import { loadVerifiedReference, penExportNodes, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review";
 export type RegionBasis = "pen-node" | "contract";
@@ -58,6 +58,8 @@ export interface RegionEvidence {
   result: EvidenceResult;
   /** Set only by the independent visual reviewer, never by automation. */
   independentReview?: boolean;
+  /** Identity and reviewed subject recorded by the independent reviewer. */
+  review?: { reviewer: string; subjectSha256: string };
   detail?: string;
 }
 
@@ -153,7 +155,9 @@ function validateInput(input: VerdictInput): string[] {
     if (seen.has(r.name)) errors.push(`duplicate region ${r.name}`);
     seen.add(r.name);
     if (!BASES.has(r.basis)) errors.push(`region ${r.name}: invalid basis`);
-    if (r.basis === "pen-node" && !r.penNode) errors.push(`region ${r.name}: pen-node basis requires penNode`);
+    if (r.basis === "pen-node" && (typeof r.penNode !== "string" || !r.penNode)) {
+      errors.push(`region ${r.name}: pen-node basis requires penNode`);
+    }
     if (!Array.isArray(r.axes) || r.axes.length === 0 || !r.axes.every((a) => AXES.has(a))) {
       errors.push(`region ${r.name}: axes must be a non-empty subset of ${[...AXES].join("/")}`);
     }
@@ -284,6 +288,45 @@ const PEN_WINDOW_STATES: ReadonlyMap<string, CaptureWindow> = new Map([
   ["rN8DH", { platform: "macos", mode: "fullscreen", sidebarHeaderVisible: true }],
 ]);
 
+// Shell properties that the product already observes and the Pen exports fix.
+const PEN_SHELL_STATES: ReadonlyMap<string, { state: string; matches: (shell: CaptureShell) => boolean }> = new Map([
+  ["rQn7x", {
+    state: "an unzoomed three-pane workspace with the sidebar open and right panel closed",
+    matches: (shell) => shell.canvas === "live" && shell.sidebarOpen && shell.rightPanel === "closed" &&
+      !shell.zoomed && shell.visiblePaneIds.length === 3,
+  }],
+  ["oEOh5", {
+    state: "a live two-pane workspace with the right panel docked",
+    matches: (shell) => shell.canvas === "live" && shell.rightPanel === "docked" && shell.visiblePaneIds.length === 2,
+  }],
+  ["u67fpV", {
+    state: "one visible zoomed pane on a remote machine with the sidebar open",
+    matches: (shell) => shell.canvas === "live" && shell.machine !== "local" && shell.sidebarOpen &&
+      shell.zoomed && shell.visiblePaneIds.length === 1,
+  }],
+  ["TPVUE", {
+    state: "the routed settings surface",
+    matches: (shell) => shell.canvas === "settings",
+  }],
+  ["kFTd7", {
+    state: "an offline remote canvas with the sidebar open and no visible terminal panes",
+    matches: (shell) => (shell.canvas === "down" || shell.canvas === "stale") && shell.machine !== "local" &&
+      shell.sidebarOpen && shell.visiblePaneIds.length === 0,
+  }],
+  ["aP21x", {
+    state: "a live workspace with the sidebar collapsed",
+    matches: (shell) => shell.canvas === "live" && !shell.sidebarOpen,
+  }],
+]);
+
+/** Reports the Pen shell requirement when the observed state contradicts it. */
+export function penShellStateMismatch(frameId: string, shell: CaptureShell): string | null {
+  const requirement = PEN_SHELL_STATES.get(frameId);
+  return requirement && !requirement.matches(shell)
+    ? `Pen frame ${frameId} requires ${requirement.state}`
+    : null;
+}
+
 // Foreground overlays specified by the Pen frames in pen-canonical.md §7.
 const PEN_FOREGROUND_OVERLAYS: ReadonlyMap<string, CaptureShell["overlays"][number]["kind"]> = new Map([
   ["nuoTs", "command-palette"],
@@ -294,6 +337,21 @@ const PEN_FOREGROUND_OVERLAYS: ReadonlyMap<string, CaptureShell["overlays"][numb
   ["FO9PY", "agent-hover-card"],
   ["hg349", "device-add-tooltip"],
 ]);
+
+/** Stable identity of a single independent Pen comparison. */
+export function reviewSubjectSha256(input: VerdictInput, region: RegionSpec, axis: Axis): string {
+  const { sha, tool, captureSha256 } = input.candidate;
+  const subject = {
+    kind: "hoxay/pen-region-review/v1",
+    binding: input.binding,
+    capture: { sha, tool, captureSha256 },
+    scenario: input.expected,
+    region,
+    axis,
+    result: "match",
+  };
+  return createHash("sha256").update(canonicalJson(subject)).digest("hex");
+}
 
 export async function verifyExportCapture(
   input: VerdictInput,
@@ -311,6 +369,20 @@ export async function verifyExportCapture(
       frame.nodeId !== exported.id || frame.exportSha256 !== exported.sha256 ||
       frame.width !== exported.width || frame.height !== exported.height) {
     return { verdict: "invalid-stale-reference", reasons: ["binding does not match the verified Pen export"] };
+  }
+  let availableNodes: ReadonlySet<string>;
+  try {
+    availableNodes = penExportNodes(reference, exported.id);
+  } catch (error) {
+    return { verdict: "invalid-stale-reference", reasons: [String(error)] };
+  }
+  const penRegions = input.regions.filter((region) => region.basis === "pen-node");
+  const unbound = penRegions.find((region) => !region.penNode || !availableNodes.has(region.penNode));
+  if (unbound) {
+    return {
+      verdict: "invalid-spec",
+      reasons: [`region ${unbound.name}: Pen node ${unbound.penNode} does not belong to export ${exported.id}`],
+    };
   }
   const viewport = exported.windowViewport;
   if (viewport && (input.expected.viewport.width !== viewport.width || input.expected.viewport.height !== viewport.height)) {
@@ -342,6 +414,11 @@ export async function verifyExportCapture(
       observed.viewport?.height !== input.expected.viewport.height || observed.dpr !== input.expected.dpr) {
     return { verdict: "invalid-state", reasons: ["observed build or window geometry differs from the reviewed scenario"] };
   }
+  const window = PEN_WINDOW_STATES.get(exported.id);
+  if (observed.tool !== PRESENTED_CAPTURE_TOOL || window?.platform === "windows" ||
+      (observed.window && observed.window.platform !== "macos")) {
+    return { verdict: "blocked-not-present", reasons: ["capture producer does not observe a presented window on this platform"] };
+  }
   if (observed.present !== true) {
     return { verdict: "blocked-not-present", reasons: ["capture window was offscreen or unstable during capture"] };
   }
@@ -363,6 +440,8 @@ export async function verifyExportCapture(
   if (!isCaptureShell(input.expected.shell)) {
     return { verdict: "invalid-spec", reasons: ["reviewed scenario has no valid CPUI shell state"] };
   }
+  const shellMismatch = penShellStateMismatch(exported.id, input.expected.shell);
+  if (shellMismatch) return { verdict: "invalid-spec", reasons: [shellMismatch] };
   const foregroundOverlay = PEN_FOREGROUND_OVERLAYS.get(exported.id);
   if (foregroundOverlay && input.expected.shell.overlays.at(-1)?.kind !== foregroundOverlay) {
     return { verdict: "invalid-spec", reasons: [`Pen frame ${exported.id} requires ${foregroundOverlay} in the foreground`] };
@@ -373,7 +452,6 @@ export async function verifyExportCapture(
   if (canonicalJson(observed.shell) !== canonicalJson(input.expected.shell)) {
     return { verdict: "invalid-state", reasons: ["observed CPUI shell state differs from the reviewed scenario"] };
   }
-  const window = PEN_WINDOW_STATES.get(exported.id);
   if (window) {
     if (!isCaptureWindow(observed.window)) {
       return { verdict: "invalid-missing-evidence", reasons: ["capture has no stable CPUI window chrome observation"] };
@@ -384,16 +462,29 @@ export async function verifyExportCapture(
       return { verdict: "invalid-state", reasons: ["observed CPUI window chrome differs from the Pen window-mode frame"] };
     }
   }
-  if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
-      item.independentReview === true && input.regions.some((region) =>
-        region.name === item.region && region.axes.includes(item.axis)))) {
-    return { verdict: "blocked-review", reasons: ["no matching independent review for a declared Pen comparison axis"] };
-  }
   try {
     // Decoding the pixels detects invalid image data even when all chunk checksums are valid.
     await new Bun.Image(capture).resize(1, 1).png().bytes();
   } catch {
     return { verdict: "invalid-missing-evidence", reasons: ["capture PNG pixel data could not be decoded"] };
+  }
+  const reviews = input.evidence.filter((item) => item.basis === "pen" &&
+    item.result === "match" && item.independentReview === true);
+  let reviewedPenRegion = false;
+  for (const item of reviews) {
+    const region = input.regions.find((spec) => spec.name === item.region && spec.axes.includes(item.axis));
+    if (!region) continue;
+    if (typeof item.review?.reviewer !== "string" || !item.review.reviewer.trim() ||
+        item.review.subjectSha256 !== reviewSubjectSha256(input, region, item.axis)) {
+      return {
+        verdict: "blocked-review",
+        reasons: [`independent review for ${item.region}/${item.axis} does not identify this comparison`],
+      };
+    }
+    if (region.basis === "pen-node") reviewedPenRegion = true;
+  }
+  if (!reviewedPenRegion) {
+    return { verdict: "blocked-review", reasons: ["no matching independent review for a declared Pen comparison axis"] };
   }
   return result;
 }

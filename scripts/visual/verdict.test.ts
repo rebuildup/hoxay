@@ -16,10 +16,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
-import { fixtureSnapshotSha256, fixtureSocketPath, observeCapture, type CaptureShell } from "./capture-observation";
+import { fixtureSnapshotSha256, fixtureSocketPath, ISOLATED_WINDOWS_CAPTURE_TOOL, observeCapture, type CaptureShell } from "./capture-observation";
 import { buildReference, diffReference, loadVerifiedReference } from "./pen-manifest";
-import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
-function solidPng(width: number, height: number): Buffer {
+import { classifyVerdict, reviewSubjectSha256, verifyExportCapture, type VerdictInput } from "./verdict";
+function solidPng(width: number, height: number, firstPixel = 0): Buffer {
   const chunk = (type: string, data: Buffer) => {
     const bytes = Buffer.alloc(12 + data.length);
     bytes.writeUInt32BE(data.length);
@@ -32,10 +32,12 @@ function solidPng(width: number, height: number): Buffer {
   header.writeUInt32BE(width);
   header.writeUInt32BE(height, 4);
   header[8] = 8;
+  const pixels = Buffer.alloc((width + 1) * height);
+  pixels[1] = firstPixel;
   return Buffer.concat([
     Buffer.from("89504e470d0a1a0a", "hex"),
     chunk("IHDR", header),
-    chunk("IDAT", deflateSync(Buffer.alloc((width + 1) * height))),
+    chunk("IDAT", deflateSync(pixels)),
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
@@ -57,7 +59,7 @@ const PANE_ITEMS = [
 
 const SHELL: CaptureShell = {
   machine: "local", canvas: "live", workspaceId: "w1", tabId: "t1",
-  focusedPaneId: "p1", visiblePaneIds: ["p1", "p2"], zoomed: false,
+  focusedPaneId: "p1", visiblePaneIds: ["p1", "p2", "p3"], zoomed: false,
   sidebarOpen: true, rightPanel: "closed", overlays: [],
 };
 
@@ -240,6 +242,16 @@ describe("verifyExportCapture", () => {
     shell: SHELL,
   };
 
+  function recordIndependentReview(i: VerdictInput): VerdictInput {
+    for (const item of i.evidence) {
+      const region = i.regions.find((spec) => spec.name === item.region);
+      if (item.independentReview && region) {
+        item.review = { reviewer: "fixture-reviewer", subjectSha256: reviewSubjectSha256(i, region, item.axis) };
+      }
+    }
+    return i;
+  }
+
   function boundInput(frameId = "rQn7x"): VerdictInput {
     const frame = reference.exports.find((item) => item.id === frameId)!;
     const i = input();
@@ -253,11 +265,76 @@ describe("verifyExportCapture", () => {
     i.expected.frameNodeId = frame.id;
     i.expected.theme = i.candidate.theme = frame.theme;
     i.candidate.captureSha256 = createHash("sha256").update(capture).digest("hex");
-    return i;
+    if (frameId !== "rQn7x") {
+      for (const region of i.regions) region.penNode = frameId;
+    }
+    return recordIndependentReview(i);
   }
 
   test("accepts matching reference and candidate bytes with reviewed evidence", async () => {
     expect((await verifyExportCapture(boundInput(), reference, capture, candidateSha, observed)).verdict).toBe("accept");
+  });
+
+  test("an independent flag alone cannot authorize a presented capture", async () => {
+    const i = boundInput();
+    delete i.evidence.at(-1)!.review;
+    const result = await verifyExportCapture(i, reference, capture, candidateSha, observed);
+    expect(result.verdict).toBe("blocked-review");
+  });
+
+  test("rejects reuse of a review after the candidate pixels or build change", async () => {
+    const changed = solidPng(2880, 1800, 1);
+    const digest = createHash("sha256").update(changed).digest("hex");
+    const i = boundInput();
+    i.candidate.captureSha256 = digest;
+    expect((await verifyExportCapture(i, reference, changed, candidateSha,
+      { ...observed, captureSha256: digest })).verdict).toBe("blocked-review");
+    i.candidate.captureSha256 = observed.captureSha256;
+    const otherBuild = i.candidate.sha = "d".repeat(40);
+    expect((await verifyExportCapture(i, reference, capture, otherBuild,
+      { ...observed, sha: otherBuild })).verdict).toBe("blocked-review");
+  });
+
+  test("rejects reuse of a review for a different node, axis, scenario, or reference frame", async () => {
+    const i = boundInput();
+    const compare = (subject: VerdictInput) => verifyExportCapture(subject, reference, capture, candidateSha, observed);
+    const changedNode = structuredClone(i);
+    changedNode.regions[1]!.penNode = "k8KEr";
+    const changedAxis = structuredClone(i);
+    changedAxis.regions[1]!.axes = ["geometry", "review"];
+    changedAxis.evidence.at(-1)!.axis = "review";
+    const changedScenario = structuredClone(i);
+    changedScenario.candidate.state = changedScenario.expected.state = "another-state";
+    const changedFrame = boundInput("JoPwB");
+    changedFrame.evidence.at(-1)!.review = i.evidence.at(-1)!.review;
+    for (const subject of [changedNode, changedAxis, changedScenario, changedFrame]) {
+      expect((await compare(subject)).verdict).toBe("blocked-review");
+    }
+    for (const subject of [changedNode, changedAxis, changedScenario, changedFrame]) {
+      expect((await compare(recordIndependentReview(subject))).verdict).toBe("accept");
+    }
+  });
+
+  test("regions bind to nodes in the exported Pen frame and its referenced components", async () => {
+    const i = boundInput();
+    i.regions[0]!.penNode = "g9rctj"; // The Sidebar component instantiated by k8KEr.
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("accept");
+    const stale = structuredClone(reference);
+    stale.pen.sha256 = "0".repeat(64);
+    expect((await verifyExportCapture(i, stale, capture, candidateSha, observed)).verdict).toBe("invalid-stale-reference");
+    for (const penNode of ["outside-mockup", "l4ophd", "NVin4"]) {
+      i.regions[0]!.penNode = penNode;
+      expect(await verifyExportCapture(i, reference, capture, candidateSha, observed)).toEqual({
+        verdict: "invalid-spec",
+        reasons: [`region sidebar: Pen node ${penNode} does not belong to export rQn7x`],
+      });
+    }
+  });
+
+  test("independent review must cover a declared regional axis tied to Pen", async () => {
+    const i = boundInput();
+    i.regions[1] = { name: "canvas", basis: "contract", axes: ["geometry", "image"] };
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("blocked-review");
   });
 
   test("enforces the Pen Window viewport even when the contract and capture agree on a different size", async () => {
@@ -275,7 +352,9 @@ describe("verifyExportCapture", () => {
       .toEqual(["u67fpV", "hNwFL", "hg349"]);
     for (const id of ["rQn7x", "u67fpV"]) {
       const i = boundInput(id);
-      expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: i.expected.theme })).verdict)
+      const shell = id === "u67fpV" ? { ...SHELL, machine: "lab", zoomed: true, visiblePaneIds: ["p1"] } : SHELL;
+      i.expected.shell = shell;
+      expect((await verifyExportCapture(recordIndependentReview(i), reference, capture, candidateSha, { ...observed, theme: i.expected.theme, shell })).verdict)
         .toBe("accept");
       const wrongTheme = i.expected.theme === "dark" ? "light" : "dark";
       i.expected.theme = i.candidate.theme = wrongTheme;
@@ -320,12 +399,12 @@ describe("verifyExportCapture", () => {
   });
 
   test("a panel-only export keeps the independently reviewed host window viewport", async () => {
-    const i = boundInput();
+    const i = boundInput("JoPwB");
     const frame = reference.exports.find((item) => item.id === "JoPwB")!;
     expect(frame.windowViewport).toBeNull();
-    i.expected.frameNodeId = frame.id;
-    i.binding!.frame = { nodeId: frame.id, exportSha256: frame.sha256, width: frame.width, height: frame.height };
-    expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("accept");
+    i.regions[0]!.penNode = "l4ophd";
+    i.regions[1]!.penNode = "dCxRX";
+    expect((await verifyExportCapture(recordIndependentReview(i), reference, capture, candidateSha, observed)).verdict).toBe("accept");
   });
 
   test("the committed reference cannot remove or substitute a Window viewport", () => {
@@ -373,6 +452,30 @@ describe("verifyExportCapture", () => {
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, present: false })).verdict).toBe("blocked-not-present");
   });
 
+  test("a matching unqualified capture producer cannot claim presentation", async () => {
+    for (const tool of [ISOLATED_WINDOWS_CAPTURE_TOOL, "unknown"]) {
+      const i = boundInput();
+      i.candidate.tool = tool;
+      const sample = JSON.parse(JSON.stringify({ ...observed, tool }));
+      expect((await verifyExportCapture(i, reference, capture, candidateSha, sample)).verdict).toBe("blocked-not-present");
+    }
+  });
+
+  test("the macOS-only capture producer cannot qualify Windows window exports", async () => {
+    const cases = [
+      ["B1BIYI", "windowed", true],
+      ["IvaOi", "maximized", true],
+      ["Po1RF", "fullscreen", false],
+    ] as const;
+    for (const [id, mode, sidebarHeaderVisible] of cases) {
+      const i = boundInput(id);
+      const shell: CaptureShell = { ...SHELL, rightPanel: id === "B1BIYI" ? "docked" : "closed" };
+      i.expected.shell = shell;
+      const sample = { ...observed, shell, window: { platform: "windows", mode, sidebarHeaderVisible } };
+      expect((await verifyExportCapture(i, reference, capture, candidateSha, sample)).verdict).toBe("blocked-not-present");
+    }
+  });
+
   test("requires a stable snapshot of the named herdr fixture from capture time", async () => {
     const i = boundInput();
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, fixture: null })).verdict).toBe("invalid-missing-evidence");
@@ -392,6 +495,36 @@ describe("verifyExportCapture", () => {
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: "light" })).verdict).toBe("invalid-state");
   });
 
+  const docked: CaptureShell = { ...SHELL, rightPanel: "docked", visiblePaneIds: ["p1", "p2"] };
+  const zoomed: CaptureShell = { ...SHELL, machine: "lab", zoomed: true, visiblePaneIds: ["p1"] };
+  const settings: CaptureShell = { ...SHELL, canvas: "settings", visiblePaneIds: [], focusedPaneId: null };
+  const offline: CaptureShell = { ...SHELL, machine: "lab", canvas: "down", visiblePaneIds: [], focusedPaneId: null };
+  const collapsed: CaptureShell = { ...SHELL, sidebarOpen: false };
+  const shellCases: [string, CaptureShell, Partial<CaptureShell>[]][] = [
+    ["rQn7x", SHELL, [{ visiblePaneIds: ["p1", "p2"] }, { sidebarOpen: false }, { rightPanel: "docked" }]],
+    ["oEOh5", docked, [{ rightPanel: "closed" }, { rightPanel: "sheet" }, { visiblePaneIds: ["p1"] }]],
+    ["u67fpV", zoomed, [{ zoomed: false }, { machine: "local" }, { visiblePaneIds: ["p1", "p2"] }]],
+    ["TPVUE", settings, [{ canvas: "live" }]],
+    ["kFTd7", offline, [{ canvas: "live" }, { canvas: "error" }, { machine: "local" }, { visiblePaneIds: ["p1"] }]],
+    ["aP21x", collapsed, [{ sidebarOpen: true }]],
+  ];
+  for (const [id, good, wrongStates] of shellCases) {
+    test(`binds frame ${id} to its Pen shell state even when both records agree`, async () => {
+      const i = boundInput(id);
+      const verify = async (shell: CaptureShell) => {
+        i.expected.shell = shell;
+        return (await verifyExportCapture(recordIndependentReview(i), reference, capture, candidateSha, {
+          ...observed, theme: i.expected.theme, shell,
+        })).verdict;
+      };
+      expect(await verify(good)).toBe("accept");
+      if (id === "kFTd7") expect(await verify({ ...good, canvas: "stale" })).toBe("accept");
+      for (const differing of wrongStates) {
+        expect(await verify({ ...good, ...differing })).toBe("invalid-spec");
+      }
+    });
+  }
+
   test("the same fixture and scenario label cannot hide a different rendered shell state", async () => {
     const i = boundInput();
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: null })).verdict).toBe("invalid-missing-evidence");
@@ -409,42 +542,24 @@ describe("verifyExportCapture", () => {
     expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("invalid-spec");
   });
 
-  test("requires each Pen window-mode frame's platform, actual mode and header visibility", async () => {
-    const cases = [
-      ["B1BIYI", "windows", "windowed", true],
-      ["IvaOi", "windows", "maximized", true],
-      ["Po1RF", "windows", "fullscreen", false],
-      ["rN8DH", "macos", "fullscreen", true],
-    ] as const;
-    for (const [id, platform, mode, sidebarHeaderVisible] of cases) {
-      const frame = reference.exports.find((entry) => entry.id === id)!;
-      const i = boundInput();
-      i.binding!.frame = { nodeId: id, exportSha256: frame.sha256, width: frame.width, height: frame.height };
-      i.expected.frameNodeId = id;
-      const shell: CaptureShell = { ...SHELL, rightPanel: id === "B1BIYI" ? "docked" : "closed" };
-      i.expected.shell = shell;
-      const window = { platform, mode, sidebarHeaderVisible };
-      const actual = { ...observed, shell, window };
-      const verify = async (sample: typeof actual | typeof observed) =>
-        (await verifyExportCapture(i, reference, capture, candidateSha, sample)).verdict;
-      expect(await verify(actual)).toBe("accept");
-      expect(await verify({ ...observed, shell })).toBe("invalid-missing-evidence");
-      expect((await verifyExportCapture(i, reference, capture, candidateSha, {
-        ...actual, window: { ...window, platform: platform === "windows" ? "macos" : "windows" },
-      })).verdict).toBe("invalid-state");
-      expect((await verifyExportCapture(i, reference, capture, candidateSha, {
-        ...actual, window: { ...window, mode: mode === "fullscreen" ? "windowed" : "fullscreen" },
-      })).verdict).toBe("invalid-state");
-      expect((await verifyExportCapture(i, reference, capture, candidateSha, {
-        ...actual, window: { ...window, sidebarHeaderVisible: !sidebarHeaderVisible },
-      })).verdict).toBe("invalid-state");
-      i.expected.shell = { ...shell, sidebarOpen: false };
-      expect(await verify({ ...actual, shell: i.expected.shell })).toBe("invalid-state");
-      if (id === "B1BIYI") {
-        i.expected.shell = { ...shell, rightPanel: "closed" };
-        expect(await verify({ ...actual, shell: i.expected.shell })).toBe("invalid-state");
-      }
+  test("requires actual fullscreen and a visible header for the macOS fullscreen export", async () => {
+    const i = boundInput("rN8DH");
+    const window = { platform: "macos", mode: "fullscreen" as const, sidebarHeaderVisible: true };
+    const actual = { ...observed, window };
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, actual)).verdict).toBe("accept");
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict)
+      .toBe("invalid-missing-evidence");
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, {
+      ...actual, window: { ...window, platform: "windows" },
+    })).verdict).toBe("blocked-not-present");
+    for (const mismatch of [{ ...window, mode: "windowed" as const }, { ...window, sidebarHeaderVisible: false }]) {
+      expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...actual, window: mismatch })).verdict)
+        .toBe("invalid-state");
     }
+    i.expected.shell = { ...SHELL, sidebarOpen: false };
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, {
+      ...actual, shell: i.expected.shell,
+    })).verdict).toBe("invalid-state");
   });
 
   test("requires the foreground overlay shown in each Pen overlay export", async () => {
@@ -481,10 +596,11 @@ describe("verifyExportCapture", () => {
     const help: CaptureShell["overlays"][number] = { kind: "keyboard-help", machineId: null, targetId: null };
     for (const [frameId, required] of Object.entries(cases)) {
       const i = boundInput(frameId);
+      if (frameId === "d8olD") i.regions[1]!.penNode = "NVin4";
       const verify = async (overlays: CaptureShell["overlays"]) => {
         const shell = { ...SHELL, overlays };
         i.expected.shell = shell;
-        return await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: i.expected.theme, shell });
+        return await verifyExportCapture(recordIndependentReview(i), reference, capture, candidateSha, { ...observed, theme: i.expected.theme, shell });
       };
       expect((await verify([required])).verdict).toBe("accept");
       expect((await verify([])).verdict).toBe("invalid-spec");
@@ -498,6 +614,7 @@ describe("verifyExportCapture", () => {
     const paneMenu = { kind: "pane-menu" as const, machineId: "local", targetId: "p2", paneItems: PANE_ITEMS };
     const palette = { kind: "command-palette" as const, machineId: null, targetId: null };
     i.expected.shell = { ...SHELL, overlays: [paneMenu, palette] };
+    recordIndependentReview(i);
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: i.expected.shell })).verdict).toBe("accept");
     for (const overlays of [[paneMenu], [palette, paneMenu], [{ ...paneMenu, targetId: "p1" }, palette]]) {
       expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: { ...SHELL, overlays } })).verdict).toBe("invalid-state");
@@ -510,6 +627,7 @@ describe("verifyExportCapture", () => {
     const i = boundInput();
     const tooltip = { kind: "device-add-tooltip" as const, machineId: "remote", targetId: null };
     i.expected.shell = { ...SHELL, overlays: [tooltip] };
+    recordIndependentReview(i);
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: i.expected.shell })).verdict).toBe("accept");
     for (const overlays of [[], [{ ...tooltip, machineId: "local" }]]) {
       const shell = { ...SHELL, overlays };
@@ -524,6 +642,7 @@ describe("verifyExportCapture", () => {
       deviceItems: [{ action: "disconnect", highlighted: true }, { action: "new-workspace", highlighted: false }],
     };
     i.expected.shell = { ...SHELL, overlays: [menu] };
+    recordIndependentReview(i);
     const observe = async (actual: CaptureShell["overlays"][number]) => (await verifyExportCapture(
       i, reference, capture, candidateSha, { ...observed, shell: { ...SHELL, overlays: [actual] } },
     )).verdict;
@@ -546,6 +665,7 @@ describe("verifyExportCapture", () => {
       kind: "workspace-menu", machineId: "local", targetId: "w1", workspaceItems,
     };
     i.expected.shell = { ...SHELL, overlays: [menu] };
+    recordIndependentReview(i);
     const observe = async (actual: CaptureShell["overlays"][number]) => (await verifyExportCapture(
       i, reference, capture, candidateSha, { ...observed, shell: { ...SHELL, overlays: [actual] } },
     )).verdict;
@@ -564,6 +684,7 @@ describe("verifyExportCapture", () => {
       kind: "pane-menu", machineId: "local", targetId: "p2", paneItems: PANE_ITEMS,
     };
     i.expected.shell = { ...SHELL, overlays: [menu] };
+    recordIndependentReview(i);
     const observe = async (paneItems: typeof menu.paneItems) => (await verifyExportCapture(
       i, reference, capture, candidateSha,
       { ...observed, shell: { ...SHELL, overlays: [{ ...menu, paneItems }] } },
@@ -586,6 +707,7 @@ describe("verifyExportCapture", () => {
     ] as const;
     const menu = { kind: "tab-menu" as const, machineId: "local", targetId: "t1", tabItems: [...tabItems] };
     i.expected.shell = { ...SHELL, overlays: [menu] };
+    recordIndependentReview(i);
     const observe = async (changed: CaptureShell["overlays"][number]) => (await verifyExportCapture(
       i, reference, capture, candidateSha, { ...observed, shell: { ...SHELL, overlays: [changed] } },
     )).verdict;
@@ -626,6 +748,16 @@ describe("verifyExportCapture", () => {
       writeFileSync(contractPath, JSON.stringify({ expected: { ...i.expected, state: "other-state" }, regions: i.regions }));
       expect(run().exitCode).toBe(1);
       expect(JSON.parse(readFileSync(outPath, "utf8")).verdict).toBe("invalid-state");
+
+      const differentPixels = solidPng(2880, 1800, 1);
+      const differentDigest = createHash("sha256").update(differentPixels).digest("hex");
+      i.candidate.captureSha256 = differentDigest;
+      writeFileSync(contractPath, JSON.stringify({ expected: i.expected, regions: i.regions }));
+      writeFileSync(evidencePath, JSON.stringify(i));
+      writeFileSync(capturePath, differentPixels);
+      writeFileSync(`${capturePath}.json`, JSON.stringify({ ...observed, captureSha256: differentDigest }));
+      expect(run().exitCode).toBe(1);
+      expect(JSON.parse(readFileSync(outPath, "utf8")).verdict).toBe("blocked-review");
 
       const truncated = capture.subarray(0, 33);
       const digest = createHash("sha256").update(truncated).digest("hex");

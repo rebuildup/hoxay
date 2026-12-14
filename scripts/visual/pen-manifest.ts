@@ -47,6 +47,7 @@ type PenNode = {
   width?: unknown;
   height?: unknown;
   theme?: { mode?: unknown };
+  ref?: string;
   children?: PenNode[];
 };
 
@@ -79,10 +80,34 @@ export interface PenReference {
 
 function indexPenNodes(children: PenNode[], index = new Map<string, PenNode>()): Map<string, PenNode> {
   for (const node of children) {
+    if (index.has(node.id)) throw new Error(`duplicate Pen node ${node.id}`);
     index.set(node.id, node);
     if (node.children) indexPenNodes(node.children, index);
   }
   return index;
+}
+
+/**
+ * Nodes structurally available to an export, including reusable Pen components.
+ * The comparison still determines which instance or variant is visible.
+ */
+export function penExportNodes(reference: PenReference, exportId: string): ReadonlySet<string> {
+  const bytes = readFileSync(join(REPO, PEN_PATH));
+  if (sha256(bytes) !== reference.pen.sha256) {
+    throw new Error("Pen source does not match the reference digest");
+  }
+  const index = indexPenNodes((JSON.parse(bytes.toString("utf8")) as { children: PenNode[] }).children);
+  const seen = new Set<string>();
+  const visit = (id: string) => {
+    if (seen.has(id)) return;
+    const node = index.get(id);
+    if (!node) throw new Error(`export ${exportId}: missing Pen node ${id}`);
+    seen.add(id);
+    for (const child of node.children ?? []) visit(child.id);
+    if (node.ref) visit(node.ref);
+  };
+  visit(exportId);
+  return seen;
 }
 
 function resolveWindowViewport(frame: Frame1303, node: PenNode): Viewport | null {
