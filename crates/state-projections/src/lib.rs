@@ -36,6 +36,12 @@ pub mod pane_layout;
 /// between `herdr-ui` and `ui-cpui`.
 #[path = "report_clipboard.rs"]
 pub mod report_copy;
+/// Pane scrollbar thumb/offset math (issue #1398) — herdr
+/// `src/ui/scrollbar.rs` ported to track-fraction space; shared by the
+/// GPUI and CPUI legs. Mirrors `src/lib/model/scrollbar.ts` on the
+/// Electron leg.
+#[path = "scrollbar.rs"]
+pub mod scrollbar;
 
 /* --------------------------- JS semantics helpers ---------------------- */
 

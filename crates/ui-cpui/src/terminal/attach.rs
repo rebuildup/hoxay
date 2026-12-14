@@ -238,8 +238,8 @@ impl AttachChannel {
     }
 
     /// `pane.scroll` RPC — the v22 scroll authority for observe-mode
-    /// wheel gestures (issue #584/#641).
-    fn scroll_to(&self, offset_from_bottom: i64) {
+    /// wheel gestures and the pane scrollbar (issues #584/#641/#1398).
+    pub(crate) fn scroll_to(&self, offset_from_bottom: i64) {
         self.send_frame(json!({
             "type": "rpc",
             "id": Self::rpc_id("ui-scroll"),
@@ -472,6 +472,17 @@ impl TerminalAttach {
     /// replies, `pane.scroll_changed`, snapshot seed).
     pub fn set_scroll(&mut self, info: ScrollInfo) {
         self.scroll = info;
+    }
+
+    /// Scrollbar metrics for the pane scrollbar overlay (issue #1398)
+    /// — the `ScrollMetrics` triple from `scroll` plus the measured
+    /// grid rows, the same `viewport_rows` fallback the GPUI leg uses.
+    pub fn scrollbar_metrics(&self) -> state_projections::scrollbar::ScrollbarMetrics {
+        state_projections::scrollbar::ScrollbarMetrics {
+            offset_from_bottom: self.scroll.offset as f64,
+            max_offset_from_bottom: self.scroll.max as f64,
+            viewport_rows: self.grid.map(|(_, rows)| f64::from(rows)).unwrap_or(0.0),
+        }
     }
 
     /// Mirror of the GPUI subscribe pass: send `subscribe_terminal`

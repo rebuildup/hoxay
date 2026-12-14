@@ -308,8 +308,9 @@ impl PaneLink {
     }
 
     /// `pane.scroll` RPC — the v22 scroll authority for observe-mode
-    /// wheel gestures and C4 `ScrollViewport` reports (issue #584/#641).
-    fn pane_scroll_to(&self, offset_from_bottom: i64) {
+    /// wheel gestures, C4 `ScrollViewport` reports and the pane
+    /// scrollbar (issues #584/#641/#1398).
+    pub(crate) fn pane_scroll_to(&self, offset_from_bottom: i64) {
         self.send(json!({
             "type": "rpc",
             "id": format!("ui-scroll-{}", herdr_ui_rpc_id()),

@@ -111,6 +111,18 @@ pub struct SplitResize {
     pub pos: f64,
 }
 
+/// Drag payload for a pane scrollbar thumb → throttled `pane.scroll`
+/// writes (issue #1398), the GUI analogue of herdr's
+/// `ClientChromeDrag::PaneScrollbar` (`client/shell/mouse.rs`). The
+/// grab offset, 33ms send cadence and track-press suppression live on
+/// `AppView::scrollbar_drag`; `machine`/`pane_id` pin the stream to
+/// the pane whose scrollbar was pressed.
+#[derive(Debug, Clone)]
+pub struct ScrollbarDrag {
+    pub machine: String,
+    pub pane_id: String,
+}
+
 /// The ghost view gpui renders under the cursor for every payload —
 /// a small rounded chip. `cursor_offset` keeps it aligned like the
 /// source element's top-left under the pointer (the TS default
