@@ -921,12 +921,25 @@ fn palette_surface(tokens: Tokens, radius: f32, default: bool, dark: bool) -> cp
 }
 
 fn palette_footer(ui: &mut Ui<'_>, tokens: Tokens, mode: FooterMode) {
+    let default = matches!(mode, FooterMode::Default);
+    let divider_space = f32::from(default);
+    ui.stack().w_fill().h(FOOTER_HEIGHT + divider_space).children(|ui| {
+        ui.column().w_fill().pt(divider_space).children(|ui| {
+            palette_footer_hints(ui, tokens, mode);
+        });
+        if default {
+            ui.canvas(cpui::Sizing::FILL, 2.0).paint(|painter| {
+                let (width, _) = painter.size();
+                painter.line((0.0, 1.0), (width, 1.0), 1.0, tokens.hairline);
+            });
+        }
+    });
+}
+
+fn palette_footer_hints(ui: &mut Ui<'_>, tokens: Tokens, mode: FooterMode) {
     let empty = matches!(mode, FooterMode::Empty);
     let default = matches!(mode, FooterMode::Default);
     let goto = matches!(mode, FooterMode::GoTo);
-    if default {
-        ui.column().w_fill().h(1.0).bg(tokens.hairline).children(|_| {});
-    }
     ui.row().w_fill().h(FOOTER_HEIGHT).px(16.0 - GLASS_BORDER).gap(12.0).items_center().children(|ui| {
             if !empty {
                 ui.row().gap(4.0).items_center().children(|ui| {

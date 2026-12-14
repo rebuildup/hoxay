@@ -1400,6 +1400,7 @@ mod tests {
             "nuoTs/NnxDT default position and size"
         );
         assert_palette_stroke(&window, dark, scale, default.y1);
+        assert_palette_footer_divider(&window, dark, scale, default.y1);
 
         cx.inject_input(|input| input.text.push_str("terminal"));
         cx.frame(&mut window, &mut app);
@@ -1465,6 +1466,21 @@ mod tests {
             let actual = sample(edge.0, edge.1);
             assert!((actual - expected).abs() <= 2.0,
                 "centered stroke at {edge:?}, {scale}×, dark={dark}: expected {expected}, got {actual}");
+        }
+    }
+
+    fn assert_palette_footer_divider(window: &Offscreen, dark: bool, scale: f32, bottom: f64) {
+        let frame = window.snapshot();
+        let x = (714.0 * scale) as usize;
+        let divider = ((bottom - 40.0) * f64::from(scale)) as usize;
+        let sample = |y: usize| f32::from(frame.pixels[y * frame.width as usize + x].to_be_bytes()[1]);
+        let color = crate::tokens::tokens(dark).hairline;
+        for (edge, under) in [(divider - 1, divider - 3), (divider, divider + 3)] {
+            let under = sample(under);
+            let expected = under + (color.r * 255.0 - under) * color.a * scale / 2.0;
+            let actual = sample(edge);
+            assert!((actual - expected).abs() <= 2.0,
+                "footer divider at {edge}, {scale}×, dark={dark}: expected {expected}, got {actual}");
         }
     }
 
