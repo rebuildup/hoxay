@@ -490,3 +490,10 @@ the Pen pane stroke and keeps the fill visible through the stroke.
 `Container::aria_expanded` exposes the live state of application-owned
 disclosure controls, including the agent shelf headers (#1403). The
 container retains the same hit and focus identity through state changes.
+
+## Raised shell materials (#1403)
+
+Reuse the pane renderer's `Style::top_inset` and `Style::ambient_shadow`
+from the #1015 candidate. The paint and damage passes account for the
+second outer shadow, the inset band, and the full effect footprint.
+Both effects participate in interaction looks.

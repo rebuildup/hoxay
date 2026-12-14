@@ -41,7 +41,7 @@ use crate::startup::{
     CaptureDeviceMenuItem, CaptureOverlayKind, CaptureShell, CaptureWorkspaceMenuItem,
     DeviceMenuAction, WorkspaceMenuAction,
 };
-use crate::tokens::tokens;
+use crate::tokens::{tokens, Raised};
 use crate::worktrees::WorktreeIndex;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -521,7 +521,7 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
     } else {
         "Navigate forward"
     };
-    let t = ui.theme();
+    let t = tokens(ui.theme().is_dark());
     let enabled = router.can_navigate_history(if back {
         HistoryDirection::Back
     } else {
@@ -533,12 +533,15 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
         t.muted_foreground.alpha(0.5)
     };
     let (_, response) = aria_el(ui, Role::Button, label)
+        .style(Raised::Surface.surface(cpui::Style::row(), t))
         .w(28.0)
         .h(28.0)
         .items_center()
         .justify_center()
-        .rounded(6.0)
-        .when(enabled, |r| r.hover(|s| s.bg(t.muted)))
+        .rounded(14.0)
+        .when(enabled, |row| {
+            row.hover(|style| style.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
+        })
         .disabled(!enabled)
         .children_with_response(|ui| {
             icon(
@@ -592,14 +595,15 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
             .gap(4.0)
             .children(|ui| {
                 ui.row()
+                    .style(Raised::Surface.surface(cpui::Style::row(), t))
                     .w_fill()
                     .h(32.0)
                     .items_center()
                     .gap(8.0)
                     .px(8.0)
                     .py(6.0)
-                    .rounded(6.0)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .rounded(16.0)
+                    .focus_within(|s| s.border(1.0, t.focus_ring))
                     .children(|ui| {
                         icon(ui, Icon::Search, 16.0, t.sidebar_muted_foreground);
                         let _ = ui
@@ -621,12 +625,13 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .or_else(|| machines.first())
                     .map(|m| mid(m).to_string());
                 let (_, btn) = aria_el(ui, Role::Button, "New workspace")
+                    .style(Raised::Surface.surface(cpui::Style::row(), t))
                     .w(28.0)
                     .h(28.0)
                     .items_center()
                     .justify_center()
-                    .rounded(CONTROL_RADIUS)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .rounded(14.0)
+                    .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
                     .children_with_response(|ui| {
                         icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
                     });
@@ -1321,13 +1326,16 @@ fn workspace_row(
     let mut row_out = (cpui::Rect::default(), false);
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
+            .style(if is_active {
+                Raised::ListRow.surface(cpui::Style::row(), t)
+            } else {
+                cpui::Style::row().border(1.0, t.bg_clear)
+            })
             .w_fill()
             .py(5.0)
             .pr(ROW_INSET - 1.0)
             .pl(if in_folder { 27.0 } else { ROW_INSET - 1.0 })
             .rounded(12.0)
-            .border(1.0, if is_active { t.raised_border } else { t.bg_clear })
-            .when(is_active, |r| r.bg_vertical(t.raised_top, t.raised_bottom))
             .when(!is_active, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
             .when(is_dragged, |r| r.opacity(0.6))
             .children_with_response(|ui| {
@@ -1682,6 +1690,7 @@ fn agents_dock(
 
     ui.column().w_fill().h(dock_h).px(CONTENT_INSET).pb(CONTENT_INSET).children(|ui| {
         ui.column()
+            .style(Raised::Surface.surface(cpui::Style::column(), t))
             .w_fill()
             .h_fill()
             .px(CONTENT_INSET)
@@ -1689,9 +1698,6 @@ fn agents_dock(
             .pb(CONTENT_INSET)
             .gap(DOCK_SHELF_GAP)
             .rounded(12.0)
-            .bg_vertical(t.raised_top, t.raised_bottom)
-            .border(1.0, t.raised_border)
-            .shadow(16.0, 6.0, t.raised_shadow)
             .overflow_hidden()
             .children(|ui| {
                 for item in shelves {
@@ -1917,14 +1923,17 @@ fn agent_row(
     }
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
+            .style(if focused {
+                Raised::ListRow.surface(cpui::Style::row(), t)
+            } else {
+                cpui::Style::row().border(1.0, t.bg_clear)
+            })
             .w_fill()
             .h(AGENT_ROW_H)
             .px(ROW_INSET - 1.0)
             .items_center()
             .gap(6.0)
             .rounded(12.0)
-            .border(1.0, if focused { t.raised_border } else { t.bg_clear })
-            .when(focused, |r| r.bg_vertical(t.raised_top, t.raised_bottom))
             .when(!focused, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
             .children_with_response(|ui| {
                 ui.row().max_w(88.0).overflow_hidden().children(|ui| {
@@ -2175,14 +2184,12 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
         .gap(4.0)
         .children(|ui| {
             let (_, settings) = aria_el(ui, Role::Button, "Settings")
+                .style(Raised::Surface.surface(cpui::Style::row(), t))
                 .w(28.0)
                 .h(28.0)
                 .items_center()
                 .justify_center()
                 .rounded(14.0)
-                .bg_vertical(t.raised_top, t.raised_bottom)
-                .border(1.0, t.raised_border)
-                .shadow(16.0, 6.0, t.raised_shadow)
                 .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
                 .children_with_response(|ui| {
                     icon(ui, Icon::Settings, 14.0, t.sidebar_foreground);

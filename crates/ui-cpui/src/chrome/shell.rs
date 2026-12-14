@@ -38,7 +38,7 @@ use crate::startup::{
 };
 use crate::surface_data::{SessionsTarget, SurfaceDataHost};
 use crate::terminal_host::{PaneMenu, TerminalHost};
-use crate::tokens::tokens;
+use crate::tokens::{tokens, Raised};
 use crate::worktrees::WorktreeIndex;
 
 /// Workspace-view context shared by the shell's grid/menu/panel
@@ -1554,15 +1554,15 @@ fn workspace_header(
                         let card_open = context_cards.snapshot(&card_scope).open;
                         let card_enabled = view.focused_pane.is_some();
                         let card_row = aria_row(ui, Role::Button, "Context")
+                            .when(card_open, |row| {
+                                row.style(Raised::Tab.surface(cpui::Style::row(), t))
+                            })
                             .w(26.0)
                             .h(26.0)
                             .items_center()
                             .justify_center()
                             .rounded(13.0)
-                            .when(card_open, |r| {
-                                r.bg(t.raised_bottom).border(1.0, t.raised_border)
-                            })
-                            .when(card_enabled, |r| r.hover(|s| s.bg(theme.muted)))
+                            .when(card_enabled && !card_open, |r| r.hover(|s| s.bg(theme.muted)))
                             .when(!card_enabled, |r| r.opacity(0.5))
                             .disabled(!card_enabled);
                         let (_, card_resp) = card_row.children_with_response(|ui| {
@@ -1577,15 +1577,15 @@ fn workspace_header(
                         }
 
                         let (_, panel_button) = aria_row(ui, Role::Button, "Toggle right panel")
+                            .when(panel_open, |row| {
+                                row.style(Raised::Tab.surface(cpui::Style::row(), t))
+                            })
                             .w(26.0)
                             .h(26.0)
                             .items_center()
                             .justify_center()
                             .rounded(13.0)
-                            .when(panel_open, |row| {
-                                row.bg(t.raised_bottom).border(1.0, t.raised_border)
-                            })
-                            .hover(|style| style.bg(t.accent))
+                            .when(!panel_open, |row| row.hover(|style| style.bg(t.accent)))
                             .children_with_response(|ui| {
                                 icon(ui, Icon::PanelRight, 16.0, theme.muted_foreground)
                             });
@@ -2803,20 +2803,16 @@ fn tab_strip(
                         // unreachable to assistive tech (#1162).
                         let pill = ui
                             .row()
+                            .style(if selected {
+                                Raised::Tab.surface(cpui::Style::row(), t)
+                            } else {
+                                cpui::Style::row().border(1.0, t.bg_clear)
+                            })
                             .items_center()
                             .gap(6.0)
                             .px(9.0)
                             .h(26.0)
                             .rounded(13.0)
-                            .border(
-                                1.0,
-                                if selected {
-                                    t.raised_border
-                                } else {
-                                    t.raised_border.alpha(0.0)
-                                },
-                            )
-                            .when(selected, |r| r.bg_vertical(t.raised_top, t.raised_bottom))
                             .when(!selected, |r| r.hover(|s| s.bg(theme.muted)))
                             .when(is_dragged, |r| r.opacity(0.5));
                         let mut pill_hovered = false;
@@ -4217,11 +4213,9 @@ fn right_panel(
     }
     panel.ensure_cx(dark);
     let theme = ui.theme();
-    // See `tab_strip`: canonical accent surfaces use the T3 token,
-    // not the engine `accent` (= primary).
-    let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
-    // Canonical `bg-primary` drop-insert bar — the real T3 primary.
-    let primary = crate::tokens::tokens(ui.theme().is_dark()).primary;
+    let tokens = tokens(dark);
+    let accent = tokens.accent;
+    let primary = tokens.primary;
     let active_id = state
         .active_surface_id
         .clone()
@@ -4373,40 +4367,28 @@ fn right_panel(
                                 let title = surface_tab_title(surface, snapshot);
                                 let chip_label = title.clone();
                                 aria_surface(ui, Role::ListItem, &chip_label, false, false, |ui| {
-                                // Chip — canonical `h-6 min-w-0 shrink-0
-                                // items-center gap-0.5 rounded-md pl-1 pr-1.5
-                                // text-xs`: active = `bg-accent` + inset-ring
-                                // (1px border approx) + foreground; inactive =
-                                // muted, `hover:bg-accent/60`. Activate
-                                // region and close are sibling buttons — a
-                                // Button node speaks for its children, so a
-                                // nested close would be unreachable (#1162).
+                                // Pen roFFx / rIVoG: the active tab keeps its raised
+                                // material when hovered. Activate and close remain
+                                // sibling controls with distinct hit targets.
                                 let chip = ui
                                     .row()
-                                    .h(24.0)
+                                    .style(if is_active {
+                                        Raised::Tab.surface(cpui::Style::row(), tokens)
+                                    } else {
+                                        cpui::Style::row().border(1.0, tokens.bg_clear)
+                                    })
+                                    .h(26.0)
                                     .items_center()
                                     .gap(2.0)
                                     .pl(4.0)
                                     .pr(6.0)
-                                    .rounded(6.0)
-                                    .border(
-                                        1.0,
-                                        if is_active {
-                                            theme.border
-                                        } else {
-                                            theme.border.alpha(0.0)
-                                        },
-                                    )
-                                    .when(is_active, |r| r.bg(accent))
-                                    .when(
-                                        !is_active,
-                                        |r| r.hover(|s| s.bg(accent.alpha(0.6))),
-                                    )
-                                    .when(is_dragged, |r| r.opacity(0.5));
+                                    .rounded(13.0)
+                                    .when(!is_active, |row| row.hover(|style| style.bg(accent)))
+                                    .when(is_dragged, |row| row.opacity(0.5));
                                 let mut chip_hovered = false;
                                 let (_, chip_hit) = chip.children_with_response(|ui| {
                                 let (_, chip_resp) = aria_row(ui, Role::Button, &chip_label)
-                                    .h(24.0)
+                                    .h(26.0)
                                     .items_center()
                                     .gap(2.0)
                                     .min_w(0.0)
@@ -4422,7 +4404,7 @@ fn right_panel(
                                         if insert_before {
                                             ui.row()
                                                 .w(0.0)
-                                                .h(24.0)
+                                                .h(26.0)
                                                 .children(|ui| {
                                                     ui.container(
                                                         cpui::Style::default()
@@ -6195,59 +6177,60 @@ mod tests {
 
         struct BackdropFixture {
             stripe: Color,
-            open: bool,
+            menu: Option<Style>,
         }
         impl cpui::App for BackdropFixture {
             fn ui(&mut self, ui: &mut Ui<'_>) {
                 ui.row().w_fill().h_fill().children(|ui| {
-                    ui.column().w(54.0).h_fill().bg(self.stripe);
+                    ui.column().w(62.0).h_fill().bg(self.stripe);
                     ui.column().w_fill().h_fill().bg(Color::hex(0x0000ff));
                 });
-                if self.open {
-                    let style = Style::column()
-                        .w(96.0)
-                        .h(56.0)
-                        .rounded(8.0)
-                        .bg(Color::hex(0x0d0d0d).alpha(0.4))
-                        .backdrop_blur(16.0);
-                    ui.overlay(Place::At(64.0, 40.0)).style(style).children(|_| {});
+                if let Some(menu) = self.menu {
+                    ui.overlay(Place::At(64.0, 40.0)).style(menu).children(|_| {});
                 }
             }
         }
-        for scale in [1usize, 2] {
-            let fonts = cpui::FontSet::default();
-            let mut target = cpui::Offscreen::with_fonts(480.0, 240.0, scale as f32, &fonts).unwrap();
-            let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(true));
-            let mut app = BackdropFixture { stripe: Color::hex(0xff0000), open: false };
-            let x = |x, y| (y * scale) * (480 * scale) + (x * scale);
-            ctx.frame(&mut target, &mut app);
-            let corner = target.snapshot().pixels[x(64, 40)];
-            let outside = target.snapshot().pixels[x(63, 64)];
+        for dark in [true, false] {
+            for scale in [1usize, 2] {
+                let fonts = crate::tokens::product_fonts();
+                let mut target = cpui::Offscreen::with_fonts(480.0, 240.0, scale as f32, &fonts).unwrap();
+                let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                let menu = context_menu_style(tokens(dark)).h(56.0);
+                let mut app = BackdropFixture {
+                    stripe: Color::hex(0xff0000),
+                    menu: Some(menu.backdrop_blur(0.0)),
+                };
+                let x = |x, y| (y * scale) * (480 * scale) + (x * scale);
+                ctx.frame(&mut target, &mut app);
+                let corner = target.snapshot().pixels[x(64, 40)];
+                let outside = target.snapshot().pixels[x(63, 64)];
+                let sample = x(66, 64);
+                let flat = target.snapshot().pixels[sample];
 
-            app.open = true;
-            ctx.frame(&mut target, &mut app);
-            assert_eq!(target.snapshot().pixels[x(64, 40)], corner);
-            assert_eq!(target.snapshot().pixels[x(63, 64)], outside);
-            let sample = x(65, 64);
-            let blurred = target.snapshot().pixels[sample];
-            assert!(blurred & 0x00ff_0000 > 13 << 16, "red backdrop edge must reach the glass");
+                app.menu = Some(menu);
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels[x(64, 40)], corner);
+                assert_eq!(target.snapshot().pixels[x(63, 64)], outside);
+                let blurred = target.snapshot().pixels[sample];
+                assert_ne!(blurred, flat, "the menu must blur the edge in dark={dark} at {scale}×");
 
-            // The changed stripe never crosses into the overlay's bounds.
-            app.stripe = Color::hex(0x00ff00);
-            ctx.frame(&mut target, &mut app);
-            let partial = target.snapshot().pixels.clone();
-            assert_ne!(partial[sample], blurred);
-            target.invalidate();
-            ctx.frame(&mut target, &mut app);
-            assert_eq!(target.snapshot().pixels, partial);
+                // The changed stripe never reaches the menu footprint.
+                app.stripe = Color::hex(0x00ff00);
+                ctx.frame(&mut target, &mut app);
+                let partial = target.snapshot().pixels.to_vec();
+                assert_ne!(partial[sample], blurred);
+                target.invalidate();
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels, partial);
 
-            app.open = false;
-            ctx.frame(&mut target, &mut app);
-            let closed = target.snapshot().pixels.clone();
-            target.invalidate();
-            ctx.frame(&mut target, &mut app);
-            assert_eq!(target.snapshot().pixels, closed);
-            assert_eq!(closed[sample] & 0x00ff_ffff, 0x0000ff);
+                app.menu = None;
+                ctx.frame(&mut target, &mut app);
+                let closed = target.snapshot().pixels.to_vec();
+                target.invalidate();
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels, closed);
+                assert_eq!(closed[sample] & 0x00ff_ffff, 0x0000ff);
+            }
         }
     }
 

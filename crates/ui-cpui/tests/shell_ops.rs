@@ -261,16 +261,19 @@ fn stored_bool(rig: &ShellRig, key: &str) -> Option<bool> {
     rig.app.shell.panel.store.storage().get_json(key)?.as_bool()
 }
 
-/// Panel-open pixel landmark: the tab bar's bottom rule
-/// (`border.alpha(0.6)`, 1px at y=52) spans `[panel_left, win_w)`
-/// only while the docked panel renders — the canvas header paints
-/// nothing on that row, so any lit pixel at y=52 right of x=400 is
-/// panel chrome. Returns the lit run's left edge.
+/// Find the panel's one-pixel rule ending at the window edge. Workspace
+/// chrome may also paint at y=52, so require a continuous edge run and
+/// contrast with both adjacent rows.
 fn panel_separator_left(rig: &ShellRig) -> Option<usize> {
-    (400..(WIN_W as usize)).find(|x| {
-        let (r, g, b) = rig.rgb(*x, 52);
-        r as u32 + g as u32 + b as u32 > 8
-    })
+    let edge = WIN_W as usize - 1;
+    let rule = rig.rgb(edge, 52);
+    if rule == rig.rgb(edge, 51) || rule == rig.rgb(edge, 53) {
+        return None;
+    }
+    (400..=edge)
+        .rev()
+        .take_while(|&x| rig.rgb(x, 52) == rule)
+        .last()
 }
 
 /* ------------------------------ scenarios ---------------------------- */

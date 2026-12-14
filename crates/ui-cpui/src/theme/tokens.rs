@@ -253,6 +253,37 @@ pub struct Tokens {
     pub agent_codex: Color,
 }
 
+/// Outer shadow depths of Pen's raised materials.
+#[derive(Clone, Copy)]
+pub(crate) enum Raised {
+    Tab,
+    ListRow,
+    Surface,
+}
+
+impl Raised {
+    pub(crate) fn effects(self, style: cpui::Style, tokens: Tokens) -> cpui::Style {
+        let (near_blur, far_blur, far_offset) = match self {
+            Self::Tab => (1.0, 4.0, 2.0),
+            Self::ListRow => (1.0, 8.0, 3.0),
+            Self::Surface => (2.0, 16.0, 6.0),
+        };
+        style
+            .ambient_shadow(far_blur, far_offset, tokens.raised_shadow)
+            .shadow(near_blur, 1.0, tokens.raised_shadow)
+            .top_inset(1.0, tokens.raised_highlight)
+    }
+
+    pub(crate) fn surface(self, style: cpui::Style, tokens: Tokens) -> cpui::Style {
+        self.effects(
+            style
+                .bg_vertical(tokens.raised_top, tokens.raised_bottom)
+                .border(1.0, tokens.raised_border),
+            tokens,
+        )
+    }
+}
+
 fn hex(v: u32) -> Color {
     Color::hex(v)
 }
@@ -617,4 +648,65 @@ pub fn tokens_json(dark: bool) -> serde_json::Value {
     // Pen `pane-grid-inset` (numeric variable, px).
     m.insert("pane_grid_inset".to_string(), "8px".into());
     serde_json::Value::Object(m)
+}
+
+#[cfg(test)]
+mod raised_tests {
+    use super::{product_fonts, tokens, Raised};
+    use cpui::{App, Color, Context, Offscreen, Style, Ui};
+
+    struct RaisedPanel(Style);
+
+    impl App for RaisedPanel {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.stack()
+                .w_fill()
+                .h_fill()
+                .bg(Color::hex(0x909090))
+                .children(|ui| {
+                    ui.container(self.0).children(|_| {});
+                });
+        }
+    }
+
+    #[test]
+    fn raised_surface_paints_each_effect_in_both_themes_and_scales() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                let mut target = Offscreen::with_fonts(120.0, 92.0, scale, &product_fonts()).unwrap();
+                let mut context = Context::new(crate::story_app::cpui_theme(dark));
+                let style = Raised::Surface.surface(
+                    Style::column().w(72.0).h(32.0).offset(24.0, 20.0).rounded(12.0),
+                    tokens(dark),
+                );
+                let mut panel = RaisedPanel(style);
+                context.frame(&mut target, &mut panel);
+                let full = target.snapshot().pixels.to_vec();
+                assert_ne!(style.background, style.background_end);
+
+                let mut without_short_shadow = style;
+                without_short_shadow.shadow = None;
+                let mut without_long_shadow = style;
+                without_long_shadow.ambient_shadow = None;
+                let mut without_highlight = style;
+                without_highlight.top_inset = None;
+                for (effect, candidate) in [
+                    ("short shadow", without_short_shadow),
+                    ("long shadow", without_long_shadow),
+                    ("highlight", without_highlight),
+                ] {
+                    panel.0 = candidate;
+                    context.frame(&mut target, &mut panel);
+                    let partial = target.snapshot().pixels.to_vec();
+                    assert_ne!(partial, full, "missing {effect}: dark={dark}, scale={scale}");
+                    target.invalidate();
+                    context.frame(&mut target, &mut panel);
+                    assert_eq!(target.snapshot().pixels, partial, "damage for {effect}");
+                    panel.0 = style;
+                    context.frame(&mut target, &mut panel);
+                    assert_eq!(target.snapshot().pixels, full, "restoring {effect}");
+                }
+            }
+        }
+    }
 }
