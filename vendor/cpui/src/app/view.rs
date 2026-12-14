@@ -826,6 +826,11 @@ impl View {
             if shortcut.mods.command() && key == KeyCode::Char('v') {
                 if let Some(text) = platform::clipboard_text() {
                     input.text.push_str(&text);
+                    input
+                        .key_text_ranges
+                        .last_mut()
+                        .expect("recorded shortcut")
+                        .end = input.text.len();
                 }
                 return;
             }

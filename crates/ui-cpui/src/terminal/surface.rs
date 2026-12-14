@@ -114,6 +114,7 @@ impl From<&SurfaceConfig> for terminal_surface::SurfaceParams {
 pub enum HostAction {
     /// encoded bytes for the pane attach stream (TS `onInput`)
     Input { bytes: Vec<u8> },
+    Paste { text: String },
     /// structured AttachMouse report (TS `onMouse`)
     MouseReport {
         action: &'static str,
@@ -814,7 +815,7 @@ impl TerminalSurface {
             && !self.core.composition_active()
             && input.key_text_ranges.len() == input.shortcuts.len()
         {
-            return self.feed_ordered_keys(input);
+            return self.feed_ordered_keys(input, None);
         }
         // Committed text belonging to key events the encoder consumed
         // (`PreventDefault`) is suppressed from the text channel — the
@@ -865,8 +866,31 @@ impl TerminalSurface {
         Ok(())
     }
 
+    pub fn feed_paste_input(
+        &mut self,
+        input: &cpui::Input,
+        paste: &cpui::Shortcut,
+    ) -> Result<(), String> {
+        if input.key_text_ranges.len() == input.shortcuts.len() {
+            self.feed_ordered_keys(input, Some(paste))
+        } else {
+            self.queue_paste(&input.text);
+            self.feed_keys(input, paste)
+        }
+    }
+
+    fn queue_paste(&mut self, text: &str) {
+        if !text.is_empty() {
+            self.pending_actions.push(HostAction::Paste { text: text.into() });
+        }
+    }
+
     /// Preserve key and text arrival order when several events land in one frame.
-    fn feed_ordered_keys(&mut self, input: &cpui::Input) -> Result<(), String> {
+    fn feed_ordered_keys(
+        &mut self,
+        input: &cpui::Input,
+        paste: Option<&cpui::Shortcut>,
+    ) -> Result<(), String> {
         let mut offset = 0;
         for (i, (shortcut, range)) in input
             .shortcuts
@@ -879,6 +903,15 @@ impl TerminalSurface {
                 .get(offset..range.start)
                 .ok_or("invalid text position for terminal shortcut")?;
             self.feed_committed_text(between)?;
+            let text = input
+                .text
+                .get(range.clone())
+                .ok_or("invalid text range for terminal shortcut")?;
+            offset = range.end;
+            if paste == Some(shortcut) {
+                self.queue_paste(text);
+                continue;
+            }
             let mut prevented = false;
             let committed = input.key_text.get(i).map(String::as_str).unwrap_or("");
             if let Some(key) = input::key_input(shortcut, committed) {
@@ -889,14 +922,9 @@ impl TerminalSurface {
                     .any(|effect| matches!(effect, SurfaceEffect::PreventDefault));
                 self.apply(result)?;
             }
-            let text = input
-                .text
-                .get(range.clone())
-                .ok_or("invalid text range for terminal shortcut")?;
             if !prevented {
                 self.feed_committed_text(text)?;
             }
-            offset = range.end;
         }
         self.feed_committed_text(&input.text[offset..])
     }
@@ -909,12 +937,7 @@ impl TerminalSurface {
         Ok(())
     }
 
-    /// Key events only — every shortcut except `skip` becomes a
-    /// `key_down`; committed text is *not* fed. The host uses this when
-    /// it reroutes `input.text` through the mode-aware paste channel
-    /// (`TerminalAttach::paste_text`): the paste chord's own key event
-    /// is skipped so the 'v' never reaches the pty, and remaining
-    /// editing keys in the same frame still encode normally.
+    /// Feed key events except a chord consumed by the host.
     pub fn feed_keys(
         &mut self,
         input: &cpui::Input,

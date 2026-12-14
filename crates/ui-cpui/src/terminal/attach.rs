@@ -223,20 +223,6 @@ impl AttachChannel {
         }));
     }
 
-    /// `pane.send_input` — mode-aware paste channel (issue #434):
-    /// ESC bytes are blanked so clipboard text cannot terminate a
-    /// server-side bracketed-paste early.
-    fn send_input_text(&self, text: &str) {
-        let sanitized = text.replace('\u{1b}', " ");
-        self.send_frame(json!({
-            "type": "rpc",
-            "id": Self::rpc_id("ui-paste"),
-            "method": "pane.send_input",
-            "params": { "pane_id": self.pane_id, "text": sanitized, "keys": [] },
-            "machine": self.machine,
-        }));
-    }
-
     /// `pane.scroll` RPC — the v22 scroll authority for observe-mode
     /// wheel gestures (issue #584/#641).
     fn scroll_to(&self, offset_from_bottom: i64) {
@@ -562,12 +548,8 @@ impl TerminalAttach {
 
     fn dispatch(&mut self, action: HostAction, out: &mut AttachPump) {
         match action {
-            HostAction::Input { bytes } => {
-                let data = bytes.clone();
-                let len = data.len();
-                let channel = self.channel.clone();
-                self.egress.input(move || channel.input(&data), len);
-            }
+            HostAction::Input { bytes } => self.send_input(bytes),
+            HostAction::Paste { text } => self.paste_text(&text),
             HostAction::MouseReport {
                 action: kind,
                 button,
@@ -705,17 +687,26 @@ impl TerminalAttach {
         self.surface.host_scroll_changed(info)
     }
 
-    /// Paste text → `pane.send_input` RPC (bracketed-paste decision is
-    /// server-side; the attach stream carries no DECSET state). Paste is
-    /// explicit operating intent — an observing pane promotes first
-    /// (`PaneTerminal.onPasteText`, issue #584).
-    pub fn paste_text(&mut self, text: &str) {
-        if !self.channel.writable() {
-            if let Some(intent) = &self.operator_intent {
-                intent();
-            }
+    fn send_input(&mut self, bytes: Vec<u8>) {
+        let len = bytes.len();
+        let channel = self.channel.clone();
+        self.egress.input(move || channel.input(&bytes), len);
+    }
+
+    /// herdr v22 interprets a complete paste frame using the target's live
+    /// bracketed-paste mode. Use the same attach queue as keys.
+    fn paste_text(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
         }
-        self.channel.send_input_text(text);
+        let mut bytes = Vec::with_capacity(text.len() + 12);
+        bytes.extend_from_slice(b"\x1b[200~");
+        bytes.extend(
+            text.bytes()
+                .map(|byte| if byte == 0x1b { b' ' } else { byte }),
+        );
+        bytes.extend_from_slice(b"\x1b[201~");
+        self.send_input(bytes);
     }
 
     /// `pane.link.resolve` hover probe — returns the wire id the host
@@ -982,29 +973,31 @@ mod tests {
     }
 
     #[test]
-    fn paste_text_emits_mode_aware_rpc() {
+    fn paste_text_emits_one_mode_aware_attach_frame() {
         let f = Fixture::new(true, true);
         let mut t = f.attach();
-        t.paste_text("a\u{1b}[200~b");
+        t.paste_text("日本語\n\u{1b}[201~b\r\n");
         let frames = f.frames();
-        let rpc = frames
+        let input = frames
             .iter()
-            .find(|fr| fr["type"] == "rpc" && fr["method"] == "pane.send_input")
-            .expect("pane.send_input rpc");
-        // ESC is blanked — clipboard text cannot break the server-side
-        // bracketed-paste wrapper.
-        assert_eq!(rpc["params"]["text"], "a [200~b");
+            .find(|frame| frame["type"] == "terminal_input")
+            .expect("terminal input frame");
+        let bytes = herdr_bridge::base64_decode(input["data"].as_str().unwrap()).unwrap();
+        // An ESC from the clipboard cannot terminate the transport frame.
+        assert_eq!(bytes, "\x1b[200~日本語\n [201~b\r\n\x1b[201~".as_bytes());
     }
 
     #[test]
     fn paste_promotes_observing_pane_only() {
-        // Observe mode: paste is operating intent (issue #584) — the
-        // pane promotes even though `pane.send_input` bypasses the
-        // attach stream.
+        // Observe mode: paste promotes and waits for the writable link.
         let observing = Fixture::new(false, false);
         let mut t = observing.attach();
         t.paste_text("hi");
         assert_eq!(observing.intents.load(Ordering::Relaxed), 1);
+        assert!(observing.frames().is_empty());
+        observing.writable.store(true, Ordering::Relaxed);
+        t.sync();
+        assert_eq!(observing.frames()[0]["type"], "terminal_input");
 
         // Already writable: no promotion needed.
         let writable = Fixture::new(true, true);
