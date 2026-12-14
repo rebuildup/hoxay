@@ -5,15 +5,36 @@
   "audited_hoxay_commit": "4f76ffee4adaeff42051be82161e4fb75678f80e",
   "note": "Adjudication of every herdr 0.9.5 client KeybindAction against hoxay. cpui_status covers crates/ui-cpui; electron_status covers the shipping Electron leg (src/). Statuses: IMPLEMENTED = operation fully reachable; APP_EQUIVALENT = a different mechanism fully covers the outcome; PARTIAL = reachable with a material gap; MISSING = no path; MISSING_TRACKED = absent under a recorded freeze/issue. `chord` records whether a dedicated keyboard chord exists — hoxay's deliberate keyboard surface is small (palette cmd/ctrl+k, sidebar cmd+b, pane-focus cmd/ctrl+alt+arrows, terminal find); pointer reachability is first-class in a GUI client, so chord absence is evidence, not automatically a defect. native_verdict stays NOT_RUN until native macOS chord delivery is exercised.",
   "keyboard_chord_gap": {
-    "summary": "Only four app-level chords exist in hoxay (palette, sidebar, pane-focus arrows, terminal find). Every other herdr prefix action is pointer-only. This is a systematic keyboard-parity gap, tracked as audit evidence rather than one defect per row.",
+    "summary": "App-level chords now cover tabs (create/close/next/previous/goto 1-8/last), panes (split right/down, close, zoom, cycle prev/next, last-pane jump, resize steps, scrollback-mode entry, find), app (palette, help, sidebar, right panel) on all legs via shared/keybinds.json (PRs #1278/#1342/#1360). Remaining chordless herdr actions are pointer-reachable only (workspace/agent prev-next cycling, swap/split via menus, worktree forms, settings, notifications, navigator).",
     "actions_without_chord": [
-      "NewWorkspace", "RenameWorkspace", "CloseWorkspace", "SwitchWorkspace", "SwitchTab",
-      "FocusAgent", "WorkspacePicker", "PreviousWorkspace", "NextWorkspace",
-      "PreviousAgent", "NextAgent", "NewTab", "RenameTab", "PreviousTab", "NextTab",
-      "MoveTabPrevious", "MoveTabNext", "CloseTab", "RenamePane", "SwapPaneLeft",
-      "SwapPaneDown", "SwapPaneUp", "SwapPaneRight", "SplitVertical", "SplitHorizontal",
-      "ClosePane", "Zoom", "CyclePaneNext", "CyclePanePrevious", "LastPane", "Help",
-      "Settings", "ReloadConfig", "OpenNotificationTarget", "OpenNavigator"
+      "NewWorkspace",
+      "RenameWorkspace",
+      "CloseWorkspace",
+      "SwitchWorkspace",
+      "FocusAgent",
+      "WorkspacePicker",
+      "PreviousWorkspace",
+      "NextWorkspace",
+      "PreviousAgent",
+      "NextAgent",
+      "RenameTab",
+      "MoveTabPrevious",
+      "MoveTabNext",
+      "RenamePane",
+      "SwapPaneLeft",
+      "SwapPaneDown",
+      "SwapPaneUp",
+      "SwapPaneRight",
+      "SplitVertical",
+      "SplitHorizontal",
+      "ClosePane",
+      "Settings",
+      "ReloadConfig",
+      "OpenNotificationTarget",
+      "OpenNavigator",
+      "NewWorktree",
+      "OpenWorktree",
+      "RemoveWorktree"
     ]
   },
   "actions": [
@@ -36,8 +57,8 @@
       "electron_status": "IMPLEMENTED",
       "chord": "none",
       "evidence": [
-        "electron: src/components/plugins/code/WorktreesSurface.tsx:161 -> worktree.create (plugin surface)",
-        "cpui: only worktree.list branch index (host/bridge.rs:185, chrome worktrees); plugin surfaces frozen per #908/#1006"
+        "electron: WorktreesSurface.tsx worktree.create (unchanged)",
+        "cpui/ui-cpui: still absent — plugin surface freeze #908/#1006; herdr-ui now implements worktree.create/open/remove (app_view.rs) so the gap is ui-cpui-only"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -48,8 +69,8 @@
       "electron_status": "IMPLEMENTED",
       "chord": "none",
       "evidence": [
-        "electron: src/components/plugins/code/WorktreesSurface.tsx:152 -> worktree.open",
-        "cpui: plugin surface freeze (#908/#1006); no worktree.open call site"
+        "electron: WorktreesSurface.tsx worktree.open (unchanged)",
+        "cpui/ui-cpui: still absent — #908/#1006 freeze; herdr-ui implements worktree.open (app_view.rs)"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -60,8 +81,8 @@
       "electron_status": "IMPLEMENTED",
       "chord": "none",
       "evidence": [
-        "electron: src/components/plugins/code/WorktreesSurface.tsx:173 -> worktree.remove",
-        "cpui: plugin surface freeze (#908/#1006); no worktree.remove call site"
+        "electron: WorktreesSurface.tsx worktree.remove (unchanged)",
+        "cpui/ui-cpui: still absent — #908/#1006 freeze; herdr-ui implements worktree.remove (app_view.rs)"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -205,22 +226,24 @@
     {
       "id": "herdr.action.PreviousTab",
       "variant": "PreviousTab",
-      "cpui_status": "PARTIAL",
-      "electron_status": "PARTIAL",
-      "chord": "none",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "ctrl+shift+tab / ⌘⇧[ (macOS)",
       "evidence": [
-        "TabStrip click reaches any tab; no prev/next-tab control or chord"
+        "PR #1342 merged — tab.previous chord (Ctrl+Shift+Tab / ⌘⇧[ macOS) on all legs via canonical registry",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.NextTab",
       "variant": "NextTab",
-      "cpui_status": "PARTIAL",
-      "electron_status": "PARTIAL",
-      "chord": "none",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "ctrl+tab / ⌘⇧] (macOS)",
       "evidence": [
-        "same gap as PreviousTab"
+        "PR #1342 merged — tab.next chord (Ctrl+Tab / ⌘⇧] macOS) on all legs via canonical registry",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -394,36 +417,36 @@
     {
       "id": "herdr.action.EditScrollback",
       "variant": "EditScrollback",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
       "chord": "none",
       "evidence": [
-        "fix in review PR #1304 — 'Edit scrollback' items in the pane overflow + right-click menus dispatch pane.edit_scrollback on all legs; herdr's keys.edit_scrollback binding has no hoxay keybind surface yet (#1287 tracks the keybind registry); merge pending scope-state approval #1305"
+        "PR #1304 merged release-0-9-0 @9822f839 — Edit scrollback items dispatch pane.edit_scrollback on all legs; right-click paths focus pane first for stale_pane_target gate",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.ClearPane",
       "variant": "ClearPane",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
       "chord": "none",
       "evidence": [
-        "fix in review PR #1294 — destructive 'Clear pane' menu items dispatch pane.clear on all legs; herdr's keys.clear_pane is unbound by default so UI reachability is the parity surface; merge pending scope-state approvals"
+        "PR #1294 merged release-0-9-0 @cc93b44f — Clear pane menu items dispatch pane.clear on all legs",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.CopyMode",
       "variant": "CopyMode",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
-      "chord": "cmd+shift+b (macOS) / ctrl+shift+b",
+      "cpui_status": "APP_EQUIVALENT",
+      "electron_status": "APP_EQUIVALENT",
+      "chord": "cmd+shift+b (macOS) / ctrl+shift+b (existing pane.scrollback_mode)",
       "evidence": [
-        "fix in review PR #1349 — vim-style copy mode on all legs: Electron src/lib/model/scrollbackMode.ts + Rust shared crates/terminal-surface/src/scrollback_mode.rs (ScrollbackMode host controller, fingerprint history contract, real-engine host tests); terminal-render ScrollbackOverlay paint + cursor suppression; terminal-view(GPUI) copy_key/entry-chord routing + cx.write_to_clipboard yank; ui-cpui feed_input/feed_keys modal routing + HostAction::CopyText; entry chord is canonical registry action pane.scrollback_mode (shared/keybinds.json, #1287) resolved on every leg; single-owner handoff (herdr enter_copy_mode): a new entry exits the previous pane's mode restoring its entry offset — Electron activeCopyModeExit slot, ui-cpui sibling-mount exit, herdr-ui shared ScrollbackOwner WeakEntity cell; handoff covered by herdr-ui tests/pane/terminal.rs::scrollback_mode_single_owner_handoff (real chord dispatch, two mounted panes)",
-        "review-round fixes @e13cfaa9: n/N repeat keeps search_direction pinned to the submitted search (herdr apply_copy_search_result !repeat rule — repeated N no longer flip-flops); n/total status uses current_global not the <=1024 window-local index; regression tests scrollbackMode.test.ts + scrollback_mode.rs::repeated_shift_n_keeps_submitted_direction; ctrl page chords documented as ctrl-without-alt/meta tightening vs herdr contains(CONTROL)",
-        "differential harness @e0ff86bd: CopyModeHost + snapshot JSON added to TS model mirroring Rust ScrollbackMode/ScrollbackSnapshot; SurfaceCore scrollback integration on both ports; surface_scrollback_* ops on ts/rust harness adapters + Rust run_op; scenario terminal.surface-scrollback-mode asserts byte-identical snapshots across TS/Rust adapters on real libghostty-vt (entry/live-selection clearing, all motion families, search + n/N direction pinning, charwise/linewise yank, scrollback_frame write-invalidation, exit offset restore) — 2/2 PASS",
-        "history-identity fix @bc98d98f: sampled copyHistoryFingerprint replaced by libghostty-vt tracked grid refs (ghostty_terminal_grid_ref_track/point/set/free) as provable row identity — CopyRowAnchors pin table (cursor/selAnchor/match endpoints) with deterministic reconcile (remap on growth/prune, drop only the discarded component, geometry change still invalidates) on TS engine+model, Rust Engine/GhosttySession FFI, terminal-surface ScrollbackMode, and the legacy terminal.tsx path; fingerprint API deleted on all legs; dead-pin reconcile bug fixed; real-engine tests + updated differential scenario (growth keeps selection, ED3/RIS discard drops it) — bun test 1269, cargo tests, 72/72 harness, ci.sh all PASS"
+        "PR #1349 merged release-0-9-0 — client-local vim-style copy mode on all legs (scrollback_mode surface port); herdr copy-mode RPCs intentionally unused — function covered",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -441,55 +464,60 @@
     {
       "id": "herdr.action.EnterResizeMode",
       "variant": "EnterResizeMode",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
+      "cpui_status": "APP_EQUIVALENT",
+      "electron_status": "APP_EQUIVALENT",
       "chord": "none",
       "evidence": [
-        "tracked as defect #1264 — herdr resize mode (prefix then hjkl) has no hoxay equivalent; pane.resize RPC uncalled"
+        "no modal resize mode; pane.resize dedicated chords (⌃⌘⇧+Arrow macOS / Ctrl+Alt+Shift+Arrow) step the split ratio directly — PR #1397 merged release-0-9-0 @18bd07f9",
+        "equalize_splits + drag-boundary remain under #1264"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.ResizePaneLeft",
       "variant": "ResizePaneLeft",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
-      "chord": "none",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "⌃⌘⇧+Arrow (macOS) / Ctrl+Alt+Shift+Arrow",
       "evidence": [
-        "tracked as defect #1264 (resize-mode family)"
+        "pane.resize chord direction=left via shared/keybinds.json + palette rows — PR #1397 merged release-0-9-0 @18bd07f9",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.ResizePaneDown",
       "variant": "ResizePaneDown",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
-      "chord": "none",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "⌃⌘⇧+Arrow (macOS) / Ctrl+Alt+Shift+Arrow",
       "evidence": [
-        "tracked as defect #1264 (resize-mode family)"
+        "pane.resize chord direction=down — PR #1397 merged release-0-9-0 @18bd07f9",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.ResizePaneUp",
       "variant": "ResizePaneUp",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
-      "chord": "none",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "⌃⌘⇧+Arrow (macOS) / Ctrl+Alt+Shift+Arrow",
       "evidence": [
-        "tracked as defect #1264 (resize-mode family)"
+        "pane.resize chord direction=up — PR #1397 merged release-0-9-0 @18bd07f9",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.ResizePaneRight",
       "variant": "ResizePaneRight",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
-      "chord": "none",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "⌃⌘⇧+Arrow (macOS) / Ctrl+Alt+Shift+Arrow",
       "evidence": [
-        "tracked as defect #1264 (resize-mode family)"
+        "pane.resize chord direction=right — PR #1397 merged release-0-9-0 @18bd07f9",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -507,44 +535,48 @@
     {
       "id": "herdr.action.CyclePaneNext",
       "variant": "CyclePaneNext",
-      "cpui_status": "APP_EQUIVALENT",
-      "electron_status": "APP_EQUIVALENT",
-      "chord": "none",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "⌘] (macOS) / registry pane.cycle next",
       "evidence": [
-        "'Focus next pane' in workspace header menu -> nextPaneInReadingOrder + pane.focus (electron WorkspaceHeader.tsx:142-146,338; cpui chrome/shell.rs:1822-1834; crates/herdr-ui menu.rs:82)"
+        "pane.cycle next via ⌘[ / ⌘] (keyArgs previous/next) on all legs — PR #1342 merged",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.CyclePanePrevious",
       "variant": "CyclePanePrevious",
-      "cpui_status": "PARTIAL",
-      "electron_status": "PARTIAL",
-      "chord": "none",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "⌘[ (macOS) / registry pane.cycle previous",
       "evidence": [
-        "no 'focus previous pane'; only forward reading-order step exists — backward cycling unreachable without pane.focus_direction approximations"
+        "pane.cycle previous via ⌘[ / ⌘] on all legs — PR #1342 merged",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.LastPane",
       "variant": "LastPane",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
-      "chord": "mod+`",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "mod+` (existing)",
       "evidence": [
-        "fix in review PR #1297 — session-tracked previous_pane_id + selectWorkspace/pane.focus jump on all legs; mod+Backquote chord and gated palette entry; merges pending scope-state approvals"
+        "PR #1297 merged — session-tracked previous_pane_id + pane.last chord (mod+Backquote) jumps on all legs",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
     {
       "id": "herdr.action.Help",
       "variant": "Help",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
-      "chord": "none",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "chord": "mod+/ (⌘/ macOS)",
       "evidence": [
-        "fix in review PR #1317 — help overlay on all three legs fed by canonical registry shared/keybinds.json (Electron src/lib/keybinds.ts, crates/keybinds for herdr-ui+ui-cpui); dispatch predicates, help rows and palette hints share one source; merges pending scope-state approval #1320 (re-stamped at 6e76b179)"
+        "PR #1317 merged release-0-9-0 — help overlay on all legs fed by canonical shared/keybinds.json registry",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -562,11 +594,12 @@
     {
       "id": "herdr.action.ReloadConfig",
       "variant": "ReloadConfig",
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
       "chord": "none",
       "evidence": [
-        "fix in review PR #1313 (scope-state #1316): server.reload_config allow-listed; Settings ▸ Diagnostics 'Reload herdr config' row fires the RPC and renders the ConfigReload report on all legs; client-side reload_client_config/invalidate_pane_surface have no hoxay equivalent (no herdr.toml client config)"
+        "PR #1313 merged release-0-9-0 @4be4d9ef — Settings Diagnostics reload row dispatches server.reload_config on all legs",
+        "native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
