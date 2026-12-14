@@ -7,11 +7,20 @@
 //! `docs/migration/cpui/components.md`.
 
 use cpui::accesskit::Role;
-use cpui::{Container, Ui};
+use cpui::{Container, Style, Ui};
 use serde_json::Value;
 
 use crate::manifest::Node;
 use crate::mount::MountCx;
+use crate::tokens::Tokens;
+
+/// Pen glass fill and border shared by shell overlays. Each master adds its own effects.
+pub(crate) fn glass_surface(tokens: Tokens, radius: f32) -> Style {
+    Style::column()
+        .rounded(radius)
+        .border(1.0, tokens.overlay_border)
+        .bg(tokens.dropdown_glass)
+}
 
 /// Tailwind CSS line box (px) for the type ramp. CPUI derives text
 /// height from font metrics (~1.2em), which under-sizes every Tailwind

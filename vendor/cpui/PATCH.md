@@ -486,3 +486,7 @@ regions.
 For an opaque solid fill, the flat box painter composites translucent
 borders over the fill before drawing the rounded edge. This matches
 the Pen pane stroke and keeps the fill visible through the stroke.
+
+`Container::aria_expanded` exposes the live state of application-owned
+disclosure controls, including the agent shelf headers (#1403). The
+container retains the same hit and focus identity through state changes.

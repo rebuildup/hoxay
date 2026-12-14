@@ -622,11 +622,79 @@ fn attention_row_stays_above_the_next_shelf() {
     assert!(heading.x0 >= 16.0);
     assert!(top.0 > bottom.0, "dock gradient: top {top:?}, bottom {bottom:?}");
 
-    // Press inside the decorative agent mark, where the shelf header still owns the click.
+    // The header owns its full hit target even when the summary is hidden.
     rig.click(heading.x1 as f32 - 29.0, (heading.y0 + heading.y1) as f32 / 2.0);
     assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
         node.label().is_some_and(|label| label.starts_with("blocked-agent"))
     }));
+}
+
+#[test]
+fn shelf_disclosure_draws_summary_only_when_collapsed() {
+    let evidence_dir = std::env::var_os("HOXAY_CPUI_SHELF_EVIDENCE_DIR");
+    for dark in [true, false] {
+        let mut rig = ShellRig::new();
+        rig.ctx.set_theme(cpui_theme(dark));
+        let snapshot = rig.app.bridge.snapshots.get_mut("local").expect("fixture");
+        snapshot.agents = Some(
+            [("claude", "blocked"), ("codex", "working"), ("claude", "working")]
+                .into_iter()
+                .enumerate()
+                .map(|(i, (kind, status))| AgentInfo {
+                    agent: Some(kind.into()),
+                    name: Some(format!("{status}-agent-{i}")),
+                    pane_id: Some(format!("agent-pane-{i}")),
+                    workspace_id: Some("w1".into()),
+                    tab_id: Some("t1".into()),
+                    agent_status: Some(status.into()),
+                    ..Default::default()
+                })
+                .collect(),
+        );
+        rig.pump(8);
+
+        for (label, states) in [
+            ("Attention, 1", [false, true, false]),
+            ("Working, 2", [true, false, true]),
+        ] {
+            for (step, collapsed) in states.into_iter().enumerate() {
+                let tree = rig.ctx.accessibility();
+                let header = tree.nodes.iter().find_map(|(_, node)| {
+                    (node.label() == Some(label)).then_some(node)
+                }).expect("shelf header with accessible agent count");
+                let bounds = header.bounds().expect("shelf header bounds");
+                assert_eq!(bounds.y1 - bounds.y0, 32.0);
+                let right = bounds.x1 as usize;
+                let top = bounds.y0 as usize;
+                for (name, start, end) in [("marks", 62, 21), ("count", 17, 8)] {
+                    let painted = (top + 7..top + 25).any(|y| {
+                        let background = rig.rgb(right - 75, y);
+                        (right - start..right - end).any(|x| rig.rgb(x, y) != background)
+                    });
+                    assert_eq!(
+                        painted, collapsed,
+                        "{label}, dark={dark}, collapsed={collapsed}: unexpected {name} visibility"
+                    );
+                }
+                if let Some(dir) = &evidence_dir {
+                    let left = bounds.x0 as usize;
+                    let mut crop = image::RgbImage::new((right - left) as u32, 32);
+                    for (x, y, pixel) in crop.enumerate_pixels_mut() {
+                        let (r, g, b) = rig.rgb(left + x as usize, top + y as usize);
+                        *pixel = image::Rgb([r, g, b]);
+                    }
+                    let section = label.split(',').next().unwrap();
+                    let theme = if dark { "dark" } else { "light" };
+                    crop.save(std::path::Path::new(dir).join(format!("{theme}-{section}-{step}.png")))
+                        .expect("write shelf crop");
+                }
+                assert_eq!(header.is_expanded(), Some(!collapsed));
+                if step + 1 < states.len() {
+                    rig.click(right as f32 - 29.0, top as f32 + 16.0);
+                }
+            }
+        }
+    }
 }
 
 #[test]

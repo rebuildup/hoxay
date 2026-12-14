@@ -113,6 +113,29 @@ geometry for every region (extracted from the `.pen` at blob
 Panel/tab visual grammar is unified: terminal tabs and right-panel tabs
 share the same tab grammar per #1309's fixed targets.
 
+### Shelf header state (#1403)
+
+The `fs2Wu` master resolves by tone and expansion. The live renderer is
+`chrome/sidebar.rs` (`dock_shelves` supplies data and `shelf` renders the header).
+The specimen width is 240 px. The header fills the dock's available width,
+with height 32 px, radius 6 px, left/right padding 10/8 px, outer gap 6 px,
+and label-group gap 4 px.
+
+| Variant | Dock instance examples | Label / 12 px chevron | Right-hand summary |
+| --- | --- | --- | --- |
+| `B7wz7` muted, expanded | `EKvWe`, `aWUfq`, `vgF5g`, `eLFFC` | 12 px / 500 `sidebar-muted`; down | Icons `hvqwn` and count `QMIAs` disabled. Descendant kind or count overrides leave the parent disabled. |
+| `UI81O` muted, collapsed | `e8dDqm`, `aROWX`, `lqaDN`, `n1Q3Sq`, `Z5bWCc`, `s6LXYW`, `n5elvD`, `rKaxy`, `Ju6Kg`, `E9y2cG` | Same label; right | `lpZMZ` resolves up to three 16 px `ae895` marks, with instance overrides selecting kinds and disabling unused slots. `ZGCM3` is an 11 px / 1.25 line-height count. |
+| `Vhfyh` attention, expanded | `tbuI7`, `WBFFh` | 12 px / 600 `sidebar-fg`; down in `sidebar-muted` | Icons `zaMoH` and count `VBHey` disabled. |
+| `ZCIgI` attention, collapsed | `eZtT0` | Same label; right in `sidebar-muted` | Icons `H5GbCR` honor slot overrides and `ts836` is an 11 px / 1.25 line-height count. |
+
+Names, kinds and counts come from the live agent projection. The count covers
+the entire shelf, including entries outside visible rows. The header retains
+its accessible count and exposes the current expanded state. The shell operation test
+`shelf_disclosure_draws_summary_only_when_collapsed` samples the rendered
+summary after pointer-driven expansion and collapse in both themes. Pen
+comparison also requires native crops for the four variants, including the
+chevron, label weight, agent marks and count.
+
 ## 6. Window chrome — `Pages` window-mode frames + OS panels
 
 | Frame | State | Canonical nodes | Owner/layer | Acceptance |
@@ -153,6 +176,16 @@ The live device, workspace, tab and pane menus share the Pen glass panel
 style, including the rounded 16 px backdrop blur. An offscreen regression
 test compares partial and full redraws at 1× and 2× and checks that the
 rounded corners and closing frame preserve the backdrop.
+
+### Shell material contracts (#1403)
+
+| Pen masters | Resolved material | Live owner and remaining proof |
+| --- | --- | --- |
+| `O5yrr`, `l82vJ1` (`ofJuy`, `Drf8K`, `k9sWa`) | `raised-top` to `raised-bottom`; inner 1 px `raised-border`; outer `raised-shadow` at y=1/blur=2 and y=6/blur=16; inner `raised-highlight` at y=1. Capsule radius 16, dock radius 12. | `chrome/sidebar.rs` and shell header controls. The live dock paints the gradient, stroke and long shadow. It needs the short shadow and inner highlight plus local comparison. |
+| `HC7QF`, `Sno6l`, `mN2PG`, `ijNkL`, `sokjy` | `glass` (#0D0D0DE6 dark, #FFFFFFF2 light), inner 1 px `border`, radius 8, background blur 16, outer `overlay-shadow` at y=8/blur=24. | `floating_glass_style` in `components/overlays/menu.rs`. The menus and live hover card share the material. Stable hover and native interaction proof remain in #1404. |
+| `PDomE`, `iY5Ru`, `LrR8O` | `glass` and 1 px `border` in all three. Default: radius 16, background blur 16, outer `overlay-shadow` at y=24/blur=40. Query and empty: radius 12 and outer `overlay-shadow` at y=12/blur=32. | `theme/palette.rs`. Material selection follows the actual query; native visual checks must exercise default, nonempty results and no results. |
+| `akjEC` | `glass`, 1 px `border`, radius 8, outer `overlay-shadow` at y=12/blur=32. | `chrome/shell.rs` add-surface launcher. Native local comparison remains pending. |
+| `kSzKl`, `r3zOvf`, `CTGL7` | `glass`, inner 1 px `border`, radius 16, background blur 12, outer `raised-shadow` at y=12/blur=32. | Thread Details density variants remain under their surface freeze. |
 
 ## 8. Panels & states — `Panels` page, `Panel Library` (`T7isPL`)
 

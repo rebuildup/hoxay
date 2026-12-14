@@ -5081,15 +5081,14 @@ fn panel_add_menu(
         gap: 6.0,
     })
     .children(|ui| {
-        // Canonical `MenuPopup` default width — `min-w-[min(10rem,…)]`:
-        // content width with a 160px floor.
+        // Pen akjEC specifies a 180px specimen. Longer live labels may widen it.
         aria_surface(ui, Role::Menu, "Add surface", true, false, |ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
+        ui.container(
+            crate::components::overlay::glass_surface(t, 8.0)
+                .min_w(180.0)
+                .p(4.0)
+                .shadow(32.0, 12.0, t.overlay_shadow),
+        )
             .children(|ui| {
                 for action in panel_add_actions(focused_pane) {
                     if add_action_row(ui, &mut panel.store, scope, &action, true) {

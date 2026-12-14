@@ -15,7 +15,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::components::menu::{context_action, context_menu_place, context_menu_style};
+use crate::components::menu::{
+    context_action, context_menu_place, context_menu_style, floating_glass_style,
+};
 use crate::lucide::Icon;
 use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use protocol_codec::{MachineInfo, WorkspaceInfo};
@@ -1735,8 +1737,10 @@ fn shelf(
     ui.column().w_fill().h(SHELF_HEADER_H + rows_h).children(|ui| {
         let header_label = format!("{}, {}", section_label(section), count);
         let (_, header) = aria_el(ui, Role::Button, &header_label)
+            .aria_expanded(expanded)
             .w_fill()
             .h(SHELF_HEADER_H)
+            .rounded(6.0)
             .items_center()
             .pl(10.0)
             .pr(8.0)
@@ -1745,7 +1749,11 @@ fn shelf(
                 ui.row().gap(4.0).items_center().children(|ui| {
                     ui.text(section_label(section))
                         .text_size(12.0)
-                        .when(section == AgentSection::Attention, |x| x.font_medium())
+                        .font_weight(if section == AgentSection::Attention {
+                            cpui::FontWeight::SEMIBOLD
+                        } else {
+                            cpui::FontWeight::MEDIUM
+                        })
                         .text_color(if section == AgentSection::Attention {
                             t.sidebar_foreground
                         } else {
@@ -1754,19 +1762,22 @@ fn shelf(
                     icon(
                         ui,
                         if expanded { Icon::ChevronDown } else { Icon::ChevronRight },
-                        10.0,
+                        12.0,
                         t.sidebar_muted_foreground,
                     );
                 });
                 ui.spacer();
-                ui.row().gap(4.0).items_center().children(|ui| {
-                    for kind in marks {
-                        agent_status::shell_agent_mark(ui, kind, 16.0);
-                    }
-                });
-                ui.text(count.to_string())
-                    .text_size(12.0)
-                    .text_color(t.sidebar_muted_foreground);
+                if !expanded {
+                    ui.row().gap(4.0).items_center().children(|ui| {
+                        for kind in marks {
+                            agent_status::shell_agent_mark(ui, kind, 16.0);
+                        }
+                    });
+                    ui.text(count.to_string())
+                        .text_size(11.0)
+                        .line_height(13.75)
+                        .text_color(t.sidebar_muted_foreground);
+                }
             });
         if header.hovered() {
             ui.set_cursor(CursorIcon::Pointer);
@@ -1976,27 +1987,17 @@ fn agent_row(
     });
 }
 
-/// `AgentHoverCard` overlay — canonical `TooltipPopup side="right"
-/// align="start" sideOffset=16`; surface is `dropdown-glass`
-/// (popover @83.6% + fg 10% border — backdrop blur unported).
-/// Content reuses the component-harness renderer.
+/// Pen `sokjy` hover card, anchored to the right of the agent row.
 fn agent_hover_card(ui: &mut Ui<'_>, anchor: cpui::Rect, props: &Value, cx: &mut MountCx) {
-    let t = cx.tokens;
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Right,
         align: cpui::Align::Start,
         gap: 16.0,
     })
+    .style(floating_glass_style(cx.tokens).p(4.0))
     .children(|ui| {
-        ui.column()
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                shell_rows::render_agent_hover_card(ui, props, &[], cx);
-            });
+        shell_rows::render_agent_hover_card(ui, props, &[], cx);
     });
 }
 

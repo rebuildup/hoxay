@@ -16,7 +16,7 @@
 use cpui::accesskit::Role;
 use cpui::{Key, Ui};
 
-use crate::components::overlay::{aria_row, surface as aria_surface};
+use crate::components::overlay::{aria_row, glass_surface, surface as aria_surface};
 use protocol_codec::SessionSnapshot;
 
 /// Palette UI state. `open` is public so the app can gate terminal
@@ -314,12 +314,16 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
     // Centered card — fixed width, content height capped by the list.
     let row_h = 33.0_f32;
     let list_h = (filtered.len() as f32 * row_h).clamp(40.0, 320.0);
+    let tokens = crate::tokens::tokens(theme.is_dark());
+    let width = 576.0_f32.min((ui.window_size().0 - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let glass = if palette.query().is_empty() {
+        // PDomE: default palette; the query and empty variants specify shadow only.
+        glass_surface(tokens, 16.0).backdrop_blur(16.0).shadow(40.0, 24.0, tokens.overlay_shadow)
+    } else {
+        glass_surface(tokens, 12.0).shadow(32.0, 12.0, tokens.overlay_shadow)
+    };
     ui.overlay(cpui::Place::Center)
-        .w(560.0)
-        .rounded(10.0)
-        .border(1.0, theme.border)
-        .bg(theme.surface)
-        .shadow_md()
+        .style(glass.w(width).overflow_hidden())
         .children(|ui| {
             aria_surface(ui, Role::Dialog, "Command palette", true, false, |ui| {
             ui.column().w_fill().children(|ui| {
