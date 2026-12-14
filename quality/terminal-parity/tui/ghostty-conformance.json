@@ -237,11 +237,12 @@
         "super+f"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1243: find chord suppresses input but no find UI exists; core search/search_step are implemented but unwired"
+        "issue #1243 / PR #1244 (merged release-0-9-0 @ 50bac952, impl 2eeb1c30; scope approvals PR #1413 @ 3e6124e9): ui-cpui find bar delivered — pane.find registry chord (macOS ⌘F / other Ctrl+Shift+F) opens a per-pane non-modal overlay (needle input + match count + ↑/↓ step + ×) backed by TerminalHost FindBar state and TerminalSurface search/search_step/clear_search passthroughs; needle edits re-query per frame; Electron leg already had searchOpen parity; herdr-ui leg has no find bar (GPUI leg gap, not CPUI-scoped); native chord/UI acceptance NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1243
     },
     {
       "id": "ghostty.action.search_selection",
@@ -251,7 +252,7 @@
       "scope": "terminal",
       "cpui_status": "MISSING_TRACKED",
       "evidence": [
-        "depends on find UI (#1243) and selection text; no path"
+        "find bar now exists (PR #1244 @ 50bac952) but no selection->needle feed path; super+e unbound on all legs"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -262,11 +263,12 @@
         "escape"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "depends on find UI (#1243)"
+        "issue #1243 / PR #1244 (merged release-0-9-0 @ 50bac952): close contract delivered on ui-cpui — × button and Escape (while the bar input holds focus) run close_find -> clear_search + drop bar state, matching Electron closeSearch; super+shift+f chord remains unbound (registry has no terminal.find_close action) — chord-level gap noted; native acceptance NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1243
     },
     {
       "id": "ghostty.action.navigate_search",
@@ -277,7 +279,7 @@
       "scope": "terminal",
       "cpui_status": "MISSING_TRACKED",
       "evidence": [
-        "depends on find UI (#1243)"
+        "match stepping delivered inside the find bar (Enter/Shift+Enter/↑/↓ -> search_step newer/older, PR #1244 @ 50bac952) but super+g / super+shift+g chords unbound on all legs — no global next/previous-match chord"
       ],
       "native_verdict": "NOT_RUN"
     },
