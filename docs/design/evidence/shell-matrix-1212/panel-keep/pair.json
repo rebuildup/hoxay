@@ -1,0 +1,26 @@
+{
+  "scenario": "panel-keep",
+  "gitSha": "7912f7ebc78650a2b2fac727e2a48dbf519db3b3",
+  "session": "ht3cpui-matrix-20261212-025115-31882",
+  "fixture": {
+    "workspaceA": "w7",
+    "paneA": "w7:p1",
+    "paneB": "w8:p1"
+  },
+  "uiStateSpec": "{\"herdr-t3:right-panel:v1\": {\"local\\nw7\": {\"isOpen\": false, \"activeSurfaceId\": \"machines\", \"surfaces\": [{\"id\": \"machines\", \"kind\": \"machines\"}, {\"id\": \"sessions\", \"kind\": \"sessions\"}]}}}}",
+  "surfaceGated": false,
+  "expectedSurface": null,
+  "cpui": {
+    "surface": null,
+    "status": "unobserved",
+    "reason": null,
+    "states": []
+  },
+  "electron": {
+    "surface": null,
+    "status": "absent",
+    "reason": null,
+    "settled": true
+  },
+  "verdict": "static"
+}

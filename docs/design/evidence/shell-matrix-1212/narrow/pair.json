@@ -1,0 +1,36 @@
+{
+  "scenario": "narrow",
+  "gitSha": "7912f7ebc78650a2b2fac727e2a48dbf519db3b3",
+  "session": "ht3cpui-matrix-20261212-025115-31882",
+  "fixture": {
+    "workspaceA": "wN",
+    "paneA": "wN:p1",
+    "paneB": "wP:p1"
+  },
+  "uiStateSpec": "{\"herdr-t3:right-panel:v1\": {\"local\\nwN\": {\"isOpen\": true, \"activeSurfaceId\": \"machines\", \"surfaces\": [{\"id\": \"machines\", \"kind\": \"machines\"}, {\"id\": \"sessions\", \"kind\": \"sessions\"}]}}}}",
+  "surfaceGated": true,
+  "expectedSurface": "machines",
+  "cpui": {
+    "surface": "machines",
+    "status": "content",
+    "reason": null,
+    "states": [
+      {
+        "surface": "machines",
+        "machine": "local",
+        "kind": "ready",
+        "reason": null,
+        "contract": "herdr-plugins.machines/v1",
+        "version": "0.1.0",
+        "observations": 30
+      }
+    ]
+  },
+  "electron": {
+    "surface": "machines",
+    "status": "content",
+    "reason": null,
+    "settled": true
+  },
+  "verdict": "valid-content"
+}

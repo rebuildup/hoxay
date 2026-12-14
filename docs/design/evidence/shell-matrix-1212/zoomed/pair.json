@@ -1,0 +1,26 @@
+{
+  "scenario": "zoomed",
+  "gitSha": "7912f7ebc78650a2b2fac727e2a48dbf519db3b3",
+  "session": "ht3cpui-matrix-20261212-025115-31882",
+  "fixture": {
+    "workspaceA": "wB",
+    "paneA": "wB:p1",
+    "paneB": "wC:p1"
+  },
+  "uiStateSpec": "{}}",
+  "surfaceGated": false,
+  "expectedSurface": null,
+  "cpui": {
+    "surface": null,
+    "status": "unobserved",
+    "reason": null,
+    "states": []
+  },
+  "electron": {
+    "surface": null,
+    "status": "absent",
+    "reason": null,
+    "settled": true
+  },
+  "verdict": "static"
+}
