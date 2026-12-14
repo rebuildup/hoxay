@@ -412,3 +412,11 @@ Windows 11 の同一機で `f864ffee` と交互に再測定した。隔離した
 `scripts/visual/rqn7x-fixture.py` は隔離した herdr 0.9.5 に通常の RPC で `dev`、`tests`、`git`、`shell` と、左60%・右40%の右列を上下等分した3ペインを用意する。4ワークスペースの working・blocked・done・idle、各行の Git branch・先行・遅延・変更件数、フォーカスも照合した。macOS の Unix ソケットと Windows 11 の名前付きパイプで各2回再現し、撮影側のスナップショット検査でも全4件を読めることと、隔離環境の回収を確認した。端末デモの全文と棚全件の組み合わせは実ウィンドウの比較ケースで別途扱う。
 
 ローカル統合候補 `e856c86c6972ecad0ef41538b989927df6314e09` は製品側 `c2566385` に、Pen の判定器・Windows の診断とこのフィクスチャを含む検証系列 `85c415e6` を統合した。製品ファイルは `c2566385` と一致し、統合 SHA で判定およびスコープ110テスト、Pen 18参照を照合した。最新 release `6cc835f7` の trusted-base 検査は367件で FAIL。統合前の製品候補と同じ指摘で、独立承認は未実施。統合 SHA の配布物、実ウィンドウ撮影・提示と操作の比較、Windows W5、正式な層受入が残る。証跡マニフェスト SHA-256 は `b13cf048ba279d9ac0f6d46ebb8c6769bcd51ad3c310149a55736d00e07d4ee4`。[Pen 正本の検証 #1309](https://github.com/rebuildup/hoxay/issues/1309)
+
+### 統合候補の管理更新と復旧
+
+統合候補 `e856c86c6972ecad0ef41538b989927df6314e09` を pc-setup `cd5394a08fadebad064b38fc6ef47e188b2d5797` の通常の管理更新でソースからビルドし、macOS arm64 と Windows 11 x64 の隔離先に導入した。実際に導入したバイト列を ZIP に保存し、展開後のファイルと `--diagnose` で同じソース SHA と CPUI・Ghostty・herdr の構成を照合した。macOS では展開後のバンドル署名、Windows では x64 EXE と Ghostty DLL、隔離 Start メニューのショートカットを確認した。
+
+両 OS で不正な ref の拒否後も選択済み候補と設定が保持された。通常のロールバックで macOS は `f864ffee` の実行ファイル、Windows は `e3bb3925` の EXE と DLL を更新前と同じ SHA-256 に戻した。Windows のショートカットも復元した。両 OS の隔離ランタイムを回収し、所有プロセスの残留は0件だった。
+
+ZIP の SHA-256 は macOS が `d271994e10704251f6eb51a3ba06e59b36513d3a5056dd4f5ff7b861e3112112`、Windows が `a72993b0c722adefd2a1afc9041134be55dadf2fcfd4610c72defa1429cd3bc3`。証跡マニフェスト SHA-256 は `c8c50b7155610fbccd3018dd27fd1a3f895690b3d6bc3f2b31eaf65a41e36c23`。プラグイン構成の収束と macOS の Launch Services 登録は試験範囲外。実ウィンドウの Pen 比較・操作・提示性能、Windows W5、独立スコープ承認、正式な層受入が残る。
