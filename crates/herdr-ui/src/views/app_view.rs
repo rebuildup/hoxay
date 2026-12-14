@@ -393,6 +393,10 @@ pub struct AppView {
     /// `cfg-N` `rpc_with_id` correlation consumed by `poll_bridge`.
     config_reload: ConfigReloadView,
     config_reload_id: Option<String>,
+    /// `equalize_splits` correlation (issue #1264) — `eqz-N` id →
+    /// `(machine, pane_id)`; the `layout.export` result walks the tree
+    /// and fans out `layout.set_split_ratio` calls.
+    equalize_pending: HashMap<String, (String, String)>,
     /// URLs `pane.link.activate` returned — `poll_bridge` has no `cx`,
     /// so the poll callers (`spawn_poll`, `poll_once`) drain this and
     /// open each through `App::open_url` (the TS `window.open`).
@@ -853,6 +857,10 @@ enum IntegrationPending {
 /// `rpc_result` id prefix for the integrations section — routed in
 /// `poll_bridge` ahead of the worktree index like `lnk-`/`plg-`.
 const INTEGRATION_PREFIX: &str = "intg-";
+
+/// `rpc_result` id prefix for pane equalize (issue #1264) — routed in
+/// `poll_bridge` ahead of the worktree index like `intg-`/`cfg-`.
+const EQUALIZE_PREFIX: &str = "eqz-";
 
 /// `server.reload_config` probe state (issue #1281) — the GPUI
 /// counterpart of the TS `ConfigReloadState` in `SettingsModal.tsx`.
@@ -1394,6 +1402,7 @@ impl AppView {
             link_resolve_pending: HashMap::new(),
             config_reload: ConfigReloadView::default(),
             config_reload_id: None,
+            equalize_pending: HashMap::new(),
             link_open_urls: Vec::new(),
             dialog_field: 0,
             pending_refocus: false,
@@ -3031,6 +3040,12 @@ impl AppView {
                 self.handle_config_reload_result(&result);
                 continue;
             }
+            // `equalize_splits` correlation (issue #1264): `eqz-`
+            // `layout.export` results fan out `set_split_ratio` calls.
+            if result.id.starts_with(EQUALIZE_PREFIX) {
+                self.handle_equalize_result(result);
+                continue;
+            }
             // Only `ok` results feed the worktree cache — failures are
             // already surfaced via `machine_errors` (non-git cwds are a
             // normal miss, matching the TS `.catch` parity).
@@ -3460,6 +3475,67 @@ impl AppView {
             ..ConfigReloadView::default()
         };
         cx.notify();
+    }
+
+    /// `pane.equalize` (issue #1264) — send a correlated
+    /// `layout.export`; `handle_equalize_result` walks the returned
+    /// tree and fans out `layout.set_split_ratio` per unbalanced split.
+    /// Fixture mounts record the same `eqz-N` envelope so tests can
+    /// assert the export request.
+    fn start_pane_equalize(&mut self, pane_id: &str) {
+        self.dialog_seq += 1;
+        let id = format!("{}{}", EQUALIZE_PREFIX, self.dialog_seq);
+        let machine = self.content_machine();
+        self.equalize_pending
+            .insert(id.clone(), (machine.clone(), pane_id.to_string()));
+        match &mut self.data {
+            DataSource::Live(bridge) => {
+                let _ = bridge.rpc_with_id(
+                    &machine,
+                    "layout.export",
+                    serde_json::json!({ "pane_id": pane_id }),
+                    &id,
+                );
+            }
+            DataSource::Fixture(f) => {
+                f.rpc_requests.push(serde_json::json!({
+                    "type": "rpc",
+                    "id": id,
+                    "method": "layout.export",
+                    "params": { "pane_id": pane_id },
+                    "machine": machine,
+                }));
+            }
+        }
+    }
+
+    /// Route one `eqz-N` `rpc_result`: on success walk the exported
+    /// layout and issue `layout.set_split_ratio` for every split whose
+    /// ratio differs from its equal leaf share (clamped to herdr's
+    /// [0.1, 0.9] like the TS `equalizePaneLayout`). Failures are a
+    /// designed no-op — the palette row simply does nothing, matching
+    /// the TS `.catch` → error notice parity gap noted on #1264.
+    fn handle_equalize_result(&mut self, result: crate::bridge_host::RpcResultFrame) {
+        let Some((machine, pane_id)) = self.equalize_pending.remove(&result.id) else {
+            return;
+        };
+        if !result.ok {
+            return;
+        }
+        let Some(payload) = result.result else {
+            return;
+        };
+        for target in state_projections::pane_layout::equalize_targets(&payload) {
+            self.bridge_rpc_mut(
+                &machine,
+                "layout.set_split_ratio",
+                serde_json::json!({
+                    "pane_id": pane_id,
+                    "path": target.path,
+                    "ratio": target.ratio,
+                }),
+            );
+        }
     }
 
     /// Route one `cfg-N` `rpc_result` into the Diagnostics probe state
@@ -7964,6 +8040,12 @@ impl AppView {
                         "direction": direction.as_str(),
                     }),
                 );
+            }
+            PaletteCommand::PaneEqualize { pane_id } => {
+                // Issue #1264 — synthesizes Ghostty equalize_splits:
+                // correlated `layout.export`, then per-split
+                // `layout.set_split_ratio` once the tree lands.
+                self.start_pane_equalize(pane_id);
             }
             PaletteCommand::FocusLastPane => {
                 self.jump_to_last_pane(cx);

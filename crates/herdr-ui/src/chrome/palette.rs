@@ -199,6 +199,9 @@ pub enum PaletteCommand {
         pane_id: String,
         direction: PaneDirection,
     },
+    /// `equalize_splits` synthesis (issue #1264) — `layout.export` +
+    /// per-split `layout.set_split_ratio`; herdr has no dedicated RPC.
+    PaneEqualize { pane_id: String },
     /// Last-pane jump (issue #1286) — resolves the session-tracked
     /// `previous_pane_id` at dispatch; no pane_id is bound here because
     /// the target lives in the bridge session, not the canvas model.
@@ -704,6 +707,21 @@ pub fn build_palette_actions(model: &ShellModel, has_last_pane: bool) -> Vec<Pal
                     resize.refocus_pane = true;
                     list.push(resize);
                 }
+                // Equalize synthesizes Ghostty equalize_splits
+                // (issue #1264): layout.export -> per-split
+                // layout.set_split_ratio. Same >1-pane gate as the
+                // resize rows.
+                let mut equalize = action(
+                    "pane-equalize",
+                    "Equalize pane sizes",
+                    PaletteGroup::Actions,
+                    "pane equalize balance split sizes even",
+                    PaletteCommand::PaneEqualize {
+                        pane_id: pane_id.clone(),
+                    },
+                );
+                equalize.refocus_pane = true;
+                list.push(equalize);
             }
         }
 
@@ -1165,6 +1183,7 @@ mod tests {
             "pane-resize-right",
             "pane-resize-up",
             "pane-resize-down",
+            "pane-equalize",
             "ws-local-w1",
             "ws-local-w2",
             "mc-local",

@@ -26,6 +26,8 @@ import {
 } from "~/lib/desktop/activity.ts";
 import { focusPaneTerminal } from "~/lib/client/handoff.ts";
 import { jumpToLastPane } from "~/lib/pane/previousFocus.ts";
+import { equalizePaneLayout } from "~/lib/model/paneLayout.ts";
+import { pushNotice } from "../notifications/notices.ts";
 import type { PaneInfo, PaneLayoutSnapshot } from "../../../shared/protocol.ts";
 import { useRouteWorkspace } from "../bridge/view.ts";
 import { openSurface } from "../panels/rightPanelStore.ts";
@@ -375,6 +377,19 @@ export function WorkspaceCanvas() {
       if (matched.action.id === "pane.resize") {
         event.preventDefault();
         void callRpc(machine, "pane.resize", { direction: matched.arg });
+        return;
+      }
+      // `pane.equalize` (issue #1264) — synthesizes Ghostty
+      // equalize_splits: layout.export -> per-split layout.set_split_ratio.
+      if (matched.action.id === "pane.equalize") {
+        event.preventDefault();
+        if (!focusedPaneId) return;
+        void equalizePaneLayout(
+          (method, params) => callRpc(machine, method, params),
+          focusedPaneId,
+        ).catch(() =>
+          pushNotice({ kind: "error", title: "Could not equalize pane sizes" }),
+        );
       }
     };
     window.addEventListener("keydown", onKeyDown, true);

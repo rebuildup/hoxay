@@ -525,6 +525,26 @@ impl App for ProductApp {
                     }
                 }
             }
+            if crate::shortcuts::pane_equalize_chord(s.key, &s.mods) {
+                // WorkspaceCanvas.tsx `pane.equalize` chord (issue
+                // #1264): synthesizes Ghostty equalize_splits — a
+                // correlated `layout.export` fans out per-split
+                // `layout.set_split_ratio` calls through the shell's
+                // `eqz-` passthrough. Same editable/overlay guards as
+                // the resize chord.
+                if !self.palette.open
+                    && !self.help.open
+                    && !self.focus_in_popup
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                {
+                    if let Some(bridge) = self.bridge.as_ref() {
+                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                            self.shell.pane_equalize.start(bridge, &machine, &pane_id);
+                            app_chord = true;
+                        }
+                    }
+                }
+            }
             if crate::shortcuts::last_pane_chord(s.key, &s.mods) {
                 // WorkspaceCanvas.tsx last-pane chord (issue #1286):
                 // `mod`+Backquote → herdr `LastPane` — jump to the

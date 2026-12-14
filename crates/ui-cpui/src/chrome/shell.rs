@@ -134,6 +134,12 @@ pub struct ShellView {
     /// feeds attention notice context lines today; header/goto/command
     /// surfaces read it as they port.
     worktrees: WorktreeIndex,
+    /// `equalize_splits` correlation host (issue #1264) — `eqz-`
+    /// `layout.export` results fan out `layout.set_split_ratio` calls;
+    /// frames arrive through the rpc_result passthrough partition
+    /// below, the `cpc-`/`wt-` pattern. `pub` — the app-level chord
+    /// dispatch in `product.rs` starts requests on it.
+    pub pane_equalize: crate::pane_equalize::PaneEqualize,
     /// Live canonical `WorkspaceSidebar` (issue #1015 re-acceptance) —
     /// replaces the interim Machines/Workspaces placeholder.
     sidebar_view: crate::sidebar::SidebarView,
@@ -537,6 +543,7 @@ impl ShellView {
             panel,
             toasts: ToastState::new(),
             worktrees: WorktreeIndex::new(),
+            pane_equalize: crate::pane_equalize::PaneEqualize::default(),
             sidebar_view,
             context_cards: crate::context_card::ContextCardStore::load(
                 crate::local_storage::LocalStorage::load(),
@@ -623,12 +630,19 @@ impl ShellView {
         let (wt_results, rest): (Vec<_>, Vec<_>) = passthrough
             .into_iter()
             .partition(|f| f.id.starts_with(WT_ID_PREFIX));
-        // `cpc-` frames belong to the PaneCopyDialog load; the rest
-        // (`lnk-` pane links, `ui-` fire-and-forget) route to the
-        // terminal host's `frame` pass below.
-        let (cpc_results, link_results): (Vec<_>, Vec<_>) = rest
+        // `cpc-` frames belong to the PaneCopyDialog load; `eqz-`
+        // frames belong to the pane-equalize fan-out (issue #1264);
+        // the rest (`lnk-` pane links, `ui-` fire-and-forget) route to
+        // the terminal host's `frame` pass below.
+        let (cpc_results, rest): (Vec<_>, Vec<_>) = rest
             .into_iter()
             .partition(|f| f.id.starts_with(crate::pane_copy::CPC_ID_PREFIX));
+        let (eqz_results, link_results): (Vec<_>, Vec<_>) = rest
+            .into_iter()
+            .partition(|f| f.id.starts_with(crate::pane_equalize::EQZ_ID_PREFIX));
+        for frame in eqz_results {
+            self.pane_equalize.handle_frame(&frame, bridge);
+        }
         for frame in cpc_results {
             let mut guard = bridge.copy_session.borrow_mut();
             if let Some(session) = guard.as_mut() {

@@ -197,6 +197,20 @@ pub fn pane_resize_chord(key: KeyCode, mods: &Mods) -> Option<&'static str> {
     }
 }
 
+/// `WorkspaceCanvas.tsx`/`CommandMenu.tsx` pane-equalize chord —
+/// registry `pane.equalize` (`=` with ⌃⌘ on macOS, Ctrl+Alt elsewhere;
+/// issue #1264). Same editable-target/overlay guard contract as
+/// [`pane_focus_chord`].
+pub fn pane_equalize_chord(key: KeyCode, mods: &Mods) -> bool {
+    action_matches("pane.equalize", "canvas", key, mods)
+}
+
+/// Display hint for the equalize chord — registry `pane.equalize`
+/// (`⌃⌘=` on macOS, `Ctrl+Alt+=` elsewhere).
+pub fn pane_equalize_hint() -> Option<String> {
+    keybinds::effective_action_hint("pane.equalize", LEG)
+}
+
 /// Registry `global`-context chord lookup for the tab/pane workspace
 /// actions (issue #1278 — Ghostty-parity `new_tab`/`close_tab`/
 /// `next_tab`/`goto_tab`/`new_split`/`close_surface`/`goto_split`/
@@ -403,6 +417,25 @@ mod tests {
             );
         }
         assert_eq!(pane_resize_chord(KeyCode::Char('x'), &cpui_mods(true, true, false, true)), None);
+    }
+
+    #[test]
+    fn pane_equalize_chord_matches_platform_rule() {
+        // Registry `pane.equalize` — ⌃⌘= macOS / Ctrl+Alt+= elsewhere
+        // (issue #1264).
+        let eq = KeyCode::Char('=');
+        if is_mac() {
+            assert!(pane_equalize_chord(eq, &cpui_mods(true, true, false, false)));
+            // Missing ctrl or adding shift falls through.
+            assert!(!pane_equalize_chord(eq, &cpui_mods(true, false, false, false)));
+            assert!(!pane_equalize_chord(eq, &cpui_mods(true, true, false, true)));
+            assert!(!pane_equalize_chord(eq, &cpui_mods(true, true, true, false)));
+        } else {
+            assert!(pane_equalize_chord(eq, &cpui_mods(false, true, true, false)));
+            assert!(!pane_equalize_chord(eq, &cpui_mods(false, true, false, false)));
+            assert!(!pane_equalize_chord(eq, &cpui_mods(true, true, true, false)));
+        }
+        assert!(!pane_equalize_chord(KeyCode::Char('x'), &cpui_mods(true, true, false, false)));
     }
 
     #[test]

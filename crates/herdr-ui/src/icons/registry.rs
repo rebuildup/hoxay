@@ -397,6 +397,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
         _ if id == "pane-focus-up" => ArrowUp,
         _ if id == "pane-focus-down" => ArrowDown,
         _ if id.starts_with("pane-resize-") => Scaling,
+        _ if id == "pane-equalize" => Scaling,
         _ if id.starts_with("ws-") || id.starts_with("mc-") => Monitor,
         _ => return None,
     })

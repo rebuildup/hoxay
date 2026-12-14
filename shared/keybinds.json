@@ -298,6 +298,32 @@
       ]
     },
     {
+      "id": "pane.equalize",
+      "label": "Equalize pane sizes",
+      "group": "panes",
+      "keywords": "equalize balance pane split sizes even",
+      "context": "canvas",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            {
+              "os": "macos",
+              "mods": { "meta": true, "ctrl": true, "alt": false, "shift": false },
+              "key": "="
+            },
+            {
+              "os": "other",
+              "mods": { "ctrl": true, "alt": true, "meta": false, "shift": false },
+              "key": "="
+            }
+          ],
+          "hint": { "mac": "⌃⌘=", "other": "Ctrl+Alt+=" }
+        }
+      ]
+    },
+    {
       "id": "pane.focus_direction",
       "label": "Focus pane in a direction",
       "group": "panes",

@@ -68,6 +68,7 @@ import { focusPaneTerminal } from "~/lib/client/handoff.ts";
 import { jumpToLastPane, lastPaneTarget } from "~/lib/pane/previousFocus.ts";
 import { openSurface, type RightPanelSurface } from "../panels/rightPanelStore.ts";
 import { workspaceTitle } from "~/lib/model/workspace.ts";
+import { equalizePaneLayout } from "~/lib/model/paneLayout.ts";
 import { navigate, settingsHash } from "../nav/router.ts";
 import {
   callRpc,
@@ -131,6 +132,12 @@ function paneResizeShortcut(direction: string): string {
 // Ctrl elsewhere, matching `matchShortcut(event, { key: "`", mod: true })`.
 function lastPaneShortcut(): string {
   return isMacPlatform() ? "⌘`" : "Ctrl+`";
+}
+
+// Pane-equalize chord (issue #1264): registry `pane.equalize` — ⌃⌘= on
+// macOS, Ctrl+Alt+= elsewhere.
+function paneEqualizeShortcut(): string {
+  return isMacPlatform() ? "⌃⌘=" : "Ctrl+Alt+=";
 }
 
 export function CommandMenu({
@@ -572,6 +579,30 @@ export function CommandMenu({
               void callRpc(machine, "pane.resize", { direction }),
           });
         }
+        // Equalize synthesizes Ghostty equalize_splits (issue #1264):
+        // layout.export -> per-split layout.set_split_ratio.
+        list.push({
+          id: "pane-equalize",
+          label: "Equalize pane sizes",
+          group: "Actions",
+          icon: <ScalingIcon className="size-4" />,
+          keywords: "pane equalize balance split sizes even",
+          shortcut: paneEqualizeShortcut(),
+          refocusPane: true,
+          run: () => {
+            const paneId = focusedPane?.pane_id;
+            if (!paneId) return;
+            void equalizePaneLayout(
+              (method, params) => callRpc(machine, method, params),
+              paneId,
+            ).catch(() =>
+              pushNotice({
+                kind: "error",
+                title: "Could not equalize pane sizes",
+              }),
+            );
+          },
+        });
       }
       // Last-pane jump (issue #1286): herdr's LastPane action — offered
       // only while a valid previous pane exists, like the action's own
