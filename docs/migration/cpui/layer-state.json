@@ -34387,6 +34387,151 @@
           "review": "#1015 L1b candidate 1ffaf370 independent scope review 2026-12-14"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "2ceb1930f0fdd7801362fdae15eecd4ea31256d5",
+      "hunkSha256": "6088fc7eda90dd447abaeb9e55c816005386eb98bfafe40dbff84f9fbab81f2a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+        "head": "09c2f802151a42e68633d9534bacdca80714efba",
+        "mergeBase": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+        "review": "issue #1264 pane.resize parity; canonical Electron keybind dispatch + registry"
+      },
+      "uses": [
+        {
+          "base": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+          "head": "09c2f802151a42e68633d9534bacdca80714efba",
+          "mergeBase": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+          "review": "issue #1264 pane.resize parity; canonical Electron keybind dispatch + registry"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "9714583d000998488d784b4f08735fcea3ad977d",
+      "hunkSha256": "ac544ea4f328354e57da72813d5e0cea74dd6bbb2255e9753051305a000665c4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "aa6f8cf14e27b409cf6b39f9e683d5eff8fd7ba67ddfae6ab487fb96914981a4"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "c956e83de64c5ea1984f3224e714962de00e0ebd4065f6e27e453b121a4fd023"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "8c74c0508cf31f0696e50be40cbc6606f408324e75fc28eb7f18c31ae5563549"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut handling: pane.resize chord predicate + platform rule tests mirroring WorkspaceCanvas.tsx registry dispatch (issue #1264)",
+      "provenance": {
+        "base": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+        "head": "09c2f802151a42e68633d9534bacdca80714efba",
+        "mergeBase": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+        "review": "issue #1264 pane.resize parity; canonical Electron keybind dispatch + registry"
+      },
+      "uses": [
+        {
+          "base": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+          "head": "09c2f802151a42e68633d9534bacdca80714efba",
+          "mergeBase": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+          "review": "issue #1264 pane.resize parity; canonical Electron keybind dispatch + registry"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shortcuts.rs",
+      "baseBlob": "9714583d000998488d784b4f08735fcea3ad977d",
+      "hunkSha256": "8b79ffd22439a8639ffca27de33430ceac6091841edcb898a8f523157899c05d",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/App.tsx",
+          "sha256": "aa6f8cf14e27b409cf6b39f9e683d5eff8fd7ba67ddfae6ab487fb96914981a4"
+        },
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/components/pane/terminal.tsx",
+          "sha256": "c956e83de64c5ea1984f3224e714962de00e0ebd4065f6e27e453b121a4fd023"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "8c74c0508cf31f0696e50be40cbc6606f408324e75fc28eb7f18c31ae5563549"
+        },
+        {
+          "path": "src/shell/overlays/SettingsModal.tsx",
+          "sha256": "69cfdccf171bc0e6138949f19fd56670f8221779eaa03ae487f198a757e2497b"
+        },
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shortcut handling: pane.resize chord predicate + platform rule tests mirroring WorkspaceCanvas.tsx registry dispatch (issue #1264)",
+      "provenance": {
+        "base": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+        "head": "09c2f802151a42e68633d9534bacdca80714efba",
+        "mergeBase": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+        "review": "issue #1264 pane.resize parity; canonical Electron keybind dispatch + registry"
+      },
+      "uses": [
+        {
+          "base": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+          "head": "09c2f802151a42e68633d9534bacdca80714efba",
+          "mergeBase": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+          "review": "issue #1264 pane.resize parity; canonical Electron keybind dispatch + registry"
+        }
+      ]
     }
   ],
   "quarantine": {
@@ -34820,6 +34965,33 @@
           "head": "1ffaf3708e15a7b5bc98334affd08de6bafb87b6",
           "mergeBase": "6cc835f703e7cd5dfb24ae047beb899256fcf5bc",
           "review": "#1015 L1b candidate 1ffaf370 independent scope review 2026-12-14"
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": "d4fcd4ba86cac1d6243047ba0fb6547f390c4876",
+      "headBlob": "b122633206eba35fb544a83a9cca83a7ebd52346",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shared keybinds registry data consumed by Electron/GPUI/CPUI legs; semantic canonical is the existing src/lib/prefs/shortcuts.ts contract (#1287); adds pane.resize canvas action (issue #1264)",
+      "provenance": {
+        "base": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+        "head": "09c2f802151a42e68633d9534bacdca80714efba",
+        "mergeBase": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+        "review": "issue #1264 pane.resize parity; canonical Electron keybind dispatch + registry"
+      },
+      "uses": [
+        {
+          "base": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+          "head": "09c2f802151a42e68633d9534bacdca80714efba",
+          "mergeBase": "42d141f33c7b532bb7964fa4a4240aac60d33e3d",
+          "review": "issue #1264 pane.resize parity; canonical Electron keybind dispatch + registry"
         }
       ]
     }
