@@ -59,6 +59,9 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
     let visible = clip.intersect(rect);
     if !ctx.based[i] {
         decorate(frame, style, rect, clip);
+        if let Some((depth, color)) = style.top_inset {
+            frame.top_inset(rect, style.radius, depth, color, clip);
+        }
     }
 
     let pad = style.padding;
@@ -281,7 +284,7 @@ fn decorate(frame: &mut Frame<'_>, style: &Style, rect: Rect, clip: Rect) {
     }
     let opaque = style.background.is_some_and(|c| c.a >= 1.0)
         && style.background_end.is_none_or(|c| c.a >= 1.0);
-    if let Some(s) = style.shadow {
+    for s in [style.ambient_shadow, style.shadow].into_iter().flatten() {
         // A shadow shows around the box only, whatever the box is filled with.
         let covered = Some(frame.covered(rect, radius));
         // CSS spread contracts (negative) or expands (positive) the

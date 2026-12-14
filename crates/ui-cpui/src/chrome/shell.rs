@@ -10,6 +10,9 @@
 //! Pane frames mount the live terminal inside their chrome. The host
 //! measures that body and owns input routing and PTY resize.
 
+#[path = "shell/pane_resize.rs"]
+mod pane_resize;
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -126,6 +129,7 @@ pub struct ShellView {
     /// right edge) reveals its 2px line on hover/drag only.
     sidebar_drag: Option<PanelDrag>,
     sidebar_rail_hover: bool,
+    pane_resize: Option<pane_resize::Drag>,
     /// `SidebarControl` trigger asked to toggle — set by the floating
     /// button's click (which can't reach `&mut self`), drained by `ui`
     /// into `toggle_sidebar`.
@@ -582,6 +586,7 @@ impl ShellView {
             sidebar_width_saved: sidebar_width,
             sidebar_drag: None,
             sidebar_rail_hover: false,
+            pane_resize: None,
             sidebar_toggle_pending: Rc::new(RefCell::new(false)),
             machine: "local".into(),
             panel,
@@ -941,6 +946,7 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    &mut self.pane_resize,
                     rendered.as_mut(),
                 );
             } else {
@@ -962,6 +968,7 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    &mut self.pane_resize,
                     rendered.as_mut(),
                 );
             }
@@ -1391,6 +1398,7 @@ fn content_region(
     router: &mut Router,
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
+    pane_resize: &mut Option<pane_resize::Drag>,
     mut rendered: Option<&mut CaptureShell>,
 ) {
     ui.row().w_fill().h_fill().children(|ui| {
@@ -1409,6 +1417,7 @@ fn content_region(
                 );
             }
             if is_settings {
+                *pane_resize = None;
                 if cfg!(windows) {
                     let panel_docked = panel.store.get(scope).is_open && !narrow_panel;
                     settings_window_header(ui, panel_docked);
@@ -1427,6 +1436,7 @@ fn content_region(
                     (frame_area_w, frame_area_h),
                     router,
                     &panel.cx,
+                    pane_resize,
                     rendered.as_deref_mut(),
                 );
             }
@@ -3506,8 +3516,10 @@ fn pane_grid(
     (frame_area_w, frame_area_h): (f32, f32),
     router: &mut Router,
     cx: &MountCx,
+    pane_resize: &mut Option<pane_resize::Drag>,
     mut rendered: Option<&mut CaptureShell>,
 ) {
+    let mut resize = pane_resize.take();
     let WorkspaceCtx {
         machine,
         snapshot,
@@ -3656,35 +3668,46 @@ fn pane_grid(
     // drag-swap state machine below.
     let mut pane_entries: Vec<(String, cpui::Rect)> = Vec::new();
     let can_drag = canvas.can_drag_panes;
-    let canvas_bg = crate::tokens::tokens(ui.theme().is_dark()).sidebar;
+    let tokens = crate::tokens::tokens(ui.theme().is_dark());
     ui.stack()
         .w_fill()
         .h_fill()
         .p(CANVAS_PAD)
-        .bg(canvas_bg)
+        .bg(tokens.sidebar)
         .overflow_hidden()
         .children(|ui| {
-            for pane_view in &canvas.panes {
-                let Some(frame) = pane_view.frame else {
-                    continue;
-                };
+            let frames = canvas.panes.iter().filter_map(|pane_view| {
+                let frame = pane_view.frame?;
+                let pid = pane_view.pane.pane_id.as_deref().filter(|id| !id.is_empty())?;
                 let (x, w) = pane_axis(frame.x, frame.width, frame_area_w);
                 let (y, h) = pane_axis(frame.y, frame.height, frame_area_h);
-                if w <= 0.0 || h <= 0.0 {
-                    continue;
-                }
-                let pid = pane_view.pane.pane_id.clone().unwrap_or_default();
+                (w > 0.0 && h > 0.0).then_some((pane_view, pid, cpui::Rect::new(x, y, w, h)))
+            });
+            // All shadows are below all panes, including at T-junctions.
+            if let Some(shadow) = pane_shadow_style(&tokens) {
+                ui.key("pane-shadow-decoration", |ui| {
+                    for (_, _, bounds) in frames.clone() {
+                        draw_pane_shadow(ui, shadow, bounds);
+                    }
+                });
+            }
+            for (pane_view, pid, bounds) in frames {
+                let cpui::Rect { x, y, w, h } = bounds;
                 let rect = pane_frame(
                     ui, bridge, machine, pane_view, x, y, w, h, host, can_drag, canvas.zoomed, cx,
                 );
-                if !pid.is_empty() {
-                    if pane_view.focused {
-                        if let Some(shell) = rendered.as_deref_mut() {
-                            shell.focused_pane_id = Some(pid.clone());
-                        }
+                if pane_view.focused {
+                    if let Some(shell) = rendered.as_deref_mut() {
+                        shell.focused_pane_id = Some(pid.to_owned());
                     }
-                    pane_entries.push((pid, rect));
                 }
+                pane_entries.push((pid.to_owned(), rect));
+            }
+            if let Some(layout) = view.layout.filter(|_| can_drag && host.pane_drag.is_none()) {
+                pane_resize::draw(ui, machine, layout, (frame_area_w, frame_area_h), &mut resize, |params| {
+                    let _ = bridge.rpc(machine, "layout.set_split_ratio", params);
+                });
+                *pane_resize = resize;
             }
         });
     if let Some(shell) = rendered {
@@ -3765,6 +3788,45 @@ fn pane_axis(start: f64, extent: f64, available: f32) -> (f32, f32) {
     )
 }
 
+fn pane_shadow_style(tokens: &crate::tokens::Tokens) -> Option<cpui::Style> {
+    let shadow = tokens.raised_shadow;
+    // The opaque canvas is already the shadow's color in the dark theme.
+    if shadow.alpha(1.0) == tokens.sidebar {
+        return None;
+    }
+    // Use the effective opacity observed in the Pen export, as with the inset highlight.
+    let remaining = 1.0 - shadow.a;
+    let color = shadow.alpha(1.0 - remaining * remaining);
+    Some(cpui::Style::stack()
+        .rounded(PANE_RADIUS)
+        .ambient_shadow(16.0, 6.0, color)
+        .shadow(2.0, 1.0, color))
+}
+
+fn draw_pane_shadow(ui: &mut Ui<'_>, style: cpui::Style, bounds: cpui::Rect) {
+    ui.container(style)
+        .offset(bounds.x, bounds.y)
+        .w(bounds.w)
+        .h(bounds.h)
+        .children(|_| {});
+}
+
+fn pane_frame_style(tokens: &crate::tokens::Tokens, border: cpui::Color, drop_target: bool) -> cpui::Style {
+    let style = cpui::Style::column()
+        .rounded(PANE_RADIUS)
+        .bg(tokens.card)
+        .border(if drop_target { 2.0 } else { 1.0 }, border)
+        .overflow_hidden();
+    if drop_target {
+        style
+    } else {
+        // The exported pane stroke has two source-over contributions from the Pen highlight.
+        let highlight = tokens.raised_highlight;
+        let remaining = 1.0 - highlight.a;
+        style.top_inset(1.0, highlight.alpha(1.0 - remaining * remaining))
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn pane_frame(
     ui: &mut Ui<'_>,
@@ -3808,14 +3870,10 @@ fn pane_frame(
     };
 
     let ((), frame) = ui
-        .column()
+        .container(pane_frame_style(&tokens, frame_color, drop_target))
         .w(w)
         .h(h)
         .offset(x, y)
-        .rounded(PANE_RADIUS)
-        .bg(tokens.card)
-        .border(if drop_target { 2.0 } else { 1.0 }, frame_color)
-        .overflow_hidden()
         .children_with_response(|ui| {
             let header = pane_title_bar(
                 ui,
@@ -6492,6 +6550,7 @@ mod tests {
     fn pen_pane_strokes_composite_over_the_card_fill() {
         struct PaneStroke {
             dark: bool,
+            highlight: bool,
         }
 
         impl cpui::App for PaneStroke {
@@ -6499,34 +6558,135 @@ mod tests {
                 let tokens = crate::tokens::tokens(self.dark);
                 ui.row().p(8.0).gap(8.0).children(|ui| {
                     for border in [tokens.pane_border_focused, tokens.raised_border] {
-                        ui.column()
-                            .w(32.0)
-                            .h(40.0)
-                            .bg(tokens.card)
-                            .border(1.0, border)
-                            .rounded(12.0)
-                            .children(|_| {});
+                        let mut style = pane_frame_style(&tokens, border, false);
+                        if !self.highlight {
+                            style.top_inset = None;
+                        }
+                        ui.container(style).w(32.0).h(40.0).children(|_| {});
                     }
                 });
             }
         }
 
-        for (dark, focused, unfocused, card) in [
-            (true, 0x535353, 0x2f2f2f, 0x0d0d0d),
-            (false, 0xdddddd, 0xe3e3e3, 0xffffff),
+        let evidence = std::env::var_os("HOXAY_CPUI_PANE_STROKE_EVIDENCE_DIR");
+        for (dark, focused, unfocused, card, top) in [
+            (true, 0x535353, 0x2f2f2f, 0x0d0d0d, [0x828282, 0x686868]),
+            (false, 0xdddddd, 0xe3e3e3, 0xffffff, [0xffffff, 0xffffff]),
         ] {
             for scale in [1usize, 2] {
-                let fonts = cpui::FontSet::default();
                 let mut target =
-                    cpui::Offscreen::with_fonts(96.0, 56.0, scale as f32, &fonts).unwrap();
+                    cpui::Offscreen::with_fonts(96.0, 56.0, scale as f32, &cpui::FontSet::default()).unwrap();
                 let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(dark));
-                ctx.frame(&mut target, &mut PaneStroke { dark });
+                let mut app = PaneStroke { dark, highlight: false };
+                ctx.frame(&mut target, &mut app);
+                let before = target.snapshot().pixels.to_vec();
 
-                let snapshot = target.snapshot();
-                let rgb = |x| snapshot.pixels[(28 * scale) * (96 * scale) + x * scale] & 0x00ff_ffff;
-                assert_eq!(rgb(8), focused, "focused edge at {scale}×, dark={dark}");
-                assert_eq!(rgb(48), unfocused, "unfocused edge at {scale}×, dark={dark}");
-                assert_eq!(rgb(24), card, "card fill at {scale}×, dark={dark}");
+                app.highlight = true;
+                ctx.frame(&mut target, &mut app);
+                let after = target.snapshot().pixels.to_vec();
+                let index = |x, y| (y * scale) * (96 * scale) + x * scale;
+                let rgb = |x, y| after[index(x, y)] & 0x00ff_ffff;
+                assert_eq!([rgb(24, 8), rgb(64, 8)], top, "top edge at {scale}×, dark={dark}");
+                assert_eq!(rgb(8, 28), focused);
+                assert_eq!(rgb(48, 28), unfocused);
+                assert_eq!(rgb(24, 9), card);
+                assert_eq!(after[index(8, 8)], before[index(8, 8)]);
+                assert_eq!(after[index(24, 47)], before[index(24, 47)]);
+
+                app.highlight = false;
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels.as_slice(), before.as_slice(), "removing the highlight restores the full frame");
+
+                if let Some(path) = &evidence {
+                    let theme = if dark { "dark" } else { "light" };
+                    for (state, pixels) in [("flat", &before), ("highlight", &after)] {
+                        let path = std::path::Path::new(path).join(format!("{theme}-{scale}x-{state}.png"));
+                        let file = std::fs::File::create(path).unwrap();
+                        let mut encoder = png::Encoder::new(file, (96 * scale) as u32, (56 * scale) as u32);
+                        encoder.set_color(png::ColorType::Rgb);
+                        let rgb: Vec<u8> = pixels.iter().flat_map(|pixel| {
+                            [(pixel >> 16) as u8, (pixel >> 8) as u8, *pixel as u8]
+                        }).collect();
+                        encoder.write_header().unwrap().write_image_data(&rgb).unwrap();
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn pen_pane_shadows_stay_under_the_cards_and_match_the_reference_gutter() {
+        struct PaneShadow {
+            dark: bool,
+            enabled: bool,
+        }
+
+        impl cpui::App for PaneShadow {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let tokens = crate::tokens::tokens(self.dark);
+                let bounds = [cpui::Rect::new(24.0, 24.0, 104.0, 64.0), cpui::Rect::new(136.0, 24.0, 32.0, 64.0)];
+                ui.stack().w_fill().h_fill().bg(tokens.sidebar).children(|ui| {
+                    if let Some(style) = pane_shadow_style(&tokens).filter(|_| self.enabled) {
+                        for rect in bounds {
+                            draw_pane_shadow(ui, style, rect);
+                        }
+                    }
+                    for rect in bounds {
+                        ui.container(pane_frame_style(&tokens, tokens.raised_border, false))
+                            .w(rect.w).h(rect.h).offset(rect.x, rect.y).children(|_| {});
+                    }
+                });
+            }
+        }
+
+        let evidence = std::env::var_os("HOXAY_CPUI_PANE_SHADOW_EVIDENCE_DIR");
+        for dark in [false, true] {
+            for scale in [1usize, 2] {
+                let mut target = cpui::Offscreen::with_fonts(192.0, 112.0, scale as f32, &cpui::FontSet::default()).unwrap();
+                let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                let mut app = PaneShadow { dark, enabled: false };
+                ctx.frame(&mut target, &mut app);
+                let flat = target.snapshot().pixels.to_vec();
+
+                app.enabled = true;
+                ctx.frame(&mut target, &mut app);
+                let shaded = target.snapshot().pixels.to_vec();
+                let index = |x, y| (y * scale) * (192 * scale) + x * scale;
+                if dark {
+                    assert_eq!(flat, shaded, "black shadows over the opaque black canvas are inert");
+                } else {
+                    for (y, reference) in (20..24).zip([240u8, 238, 235, 231]) {
+                        // Compare one logical pixel with the 1× Pen export.
+                        let mut sum = 0usize;
+                        for row in 0..scale {
+                            for column in 0..scale {
+                                sum += shaded[index(76, y) + row * 192 * scale + column] as u8 as usize;
+                            }
+                        }
+                        let value = ((sum + scale * scale / 2) / (scale * scale)) as u8;
+                        assert!(value.abs_diff(reference) <= 4, "gutter y={y}, {scale}×: {value} vs Pen {reference}");
+                    }
+                    for point in [(76, 24), (76, 25), (137, 50), (150, 50)] {
+                        assert_eq!(shaded[index(point.0, point.1)], flat[index(point.0, point.1)], "shadows do not tint either card");
+                    }
+                }
+                app.enabled = false;
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels.as_slice(), flat.as_slice(), "removing both layers restores the frame");
+
+                if let Some(path) = &evidence {
+                    let theme = if dark { "dark" } else { "light" };
+                    for (state, pixels) in [("flat", &flat), ("shadow", &shaded)] {
+                        let path = std::path::Path::new(path).join(format!("{theme}-{scale}x-{state}.png"));
+                        let file = std::fs::File::create(path).unwrap();
+                        let mut encoder = png::Encoder::new(file, (192 * scale) as u32, (112 * scale) as u32);
+                        encoder.set_color(png::ColorType::Rgb);
+                        let rgb: Vec<u8> = pixels.iter().flat_map(|pixel| {
+                            [(pixel >> 16) as u8, (pixel >> 8) as u8, *pixel as u8]
+                        }).collect();
+                        encoder.write_header().unwrap().write_image_data(&rgb).unwrap();
+                    }
+                }
             }
         }
     }
