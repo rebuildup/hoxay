@@ -280,6 +280,33 @@ impl Frame<'_> {
         self.canvas.rgba(area, rgba, opacity, clip);
     }
 
+    /// Copies opaque ARGB pixels when their physical dimensions match the destination.
+    /// Returns false when scaling or opacity requires the regular image drawing path.
+    /// The source pixels must already have alpha 255.
+    #[doc(hidden)]
+    pub fn try_copy_opaque_pixels(
+        &mut self,
+        rect: Rect,
+        width: usize,
+        height: usize,
+        pixels: &[u32],
+        clip: Rect,
+    ) -> bool {
+        let area = rect.to_pixels(self.scale);
+        if self.pixel_opacity() != 255
+            || area.is_empty()
+            || area.width() != width
+            || area.height() != height
+            || width.checked_mul(height).is_none_or(|count| pixels.len() < count)
+        {
+            return false;
+        }
+        let clip = clip.intersect(self.limit).to_pixels_outer(self.scale);
+        self.settle(area.intersect(clip));
+        self.canvas.copy_opaque_pixels(area, pixels, clip);
+        true
+    }
+
     /// Draws a non-premultiplied RGBA image scaled to `rect` (logical pixels), unfiltered.
     ///
     /// Nothing is drawn outside `clip`, or at all when `rgba` is shorter than `width * height * 4`

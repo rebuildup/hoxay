@@ -156,30 +156,19 @@ pub fn parse_font_spec(spec: &str, kind: FontKind) -> Option<ParsedFont> {
     let mut italic = false;
     let mut bold = false;
     let mut size: Option<f32> = None;
-    let mut family_start = None;
-    for (i, tok) in spec.split_whitespace().enumerate() {
+    for tok in spec.split_whitespace() {
         match tok {
             "italic" | "oblique" => italic = true,
             "bold" | "bolder" => bold = true,
             "lighter" | "normal" => {}
             t if t.ends_with("px") => {
                 size = t.trim_end_matches("px").parse::<f32>().ok();
-                family_start = Some(i + 1);
                 break;
             }
             _ => {}
         }
     }
     let size = size?;
-    // The family tail must be non-empty for the spec to be meaningful;
-    // the scene always emits one, but a bare "12px" falls back to the
-    // platform default rather than silently dropping the op.
-    let _family = family_start.map(|i| {
-        spec.split_whitespace()
-            .skip(i)
-            .collect::<Vec<_>>()
-            .join(" ")
-    });
     let mut font = Font::new(kind, size);
     if bold {
         font.weight = FontWeight(font.weight.0 + 300);
@@ -225,5 +214,10 @@ mod tests {
         let f = parse_font_spec("12px Menlo", FontKind::Mono).unwrap();
         assert!(!f.font.italic);
         assert!(parse_font_spec("bold Menlo", FontKind::Mono).is_none());
+        let bare = parse_font_spec("12px", FontKind::Mono).unwrap();
+        assert_eq!(bare.font, f.font);
+        let extra_family_words =
+            parse_font_spec("12px italic bold JetBrains Mono", FontKind::Mono).unwrap();
+        assert_eq!(extra_family_words.font, f.font);
     }
 }

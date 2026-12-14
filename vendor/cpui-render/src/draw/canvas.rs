@@ -1010,6 +1010,20 @@ impl Canvas<'_> {
         }
     }
 
+    /// Copies the visible part of an opaque, packed ARGB bitmap.
+    pub(crate) fn copy_opaque_pixels(&mut self, area: IRect, pixels: &[u32], clip: IRect) {
+        let Some(visible) = self.visible(area, clip) else {
+            return;
+        };
+        let width = area.width();
+        let columns = visible.width();
+        let source_column = (visible.x0 - area.x0) as usize;
+        for y in visible.y0..visible.y1 {
+            let start = (y - area.y0) as usize * width + source_column;
+            self.row(y, visible).copy_from_slice(&pixels[start..start + columns]);
+        }
+    }
+
     /// Scales a non-premultiplied RGBA bitmap of `size` into `area` by nearest neighbor.
     ///
     /// # Panics
