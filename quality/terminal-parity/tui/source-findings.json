@@ -247,10 +247,20 @@
         "herdr@2ecf19a9:src/api/schema.rs:167 PaneResize",
         "cpui:pane.resize declared shared/protocol.ts:619, zero callers"
       ],
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "APP_EQUIVALENT_PARTIAL",
       "verdict": "SOURCE_CONFIRMED_NOT_RUN",
-      "fix_state": "FILED_NOT_IMPLEMENTED",
-      "native_verdict": "NOT_RUN"
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": [
+        "PRs #1396 (layer-state approvals) + #1397 merged to release-0-9-0 @18bd07f9: pane.resize reachable on all three legs via keybinds + command palette",
+        "shared/keybinds.json: new pane.resize action (context canvas); macOS ⌃⌘⇧+Arrow, other platforms Ctrl+Alt+Shift+Arrow; each press = one herdr pane.resize step (default 0.05 ratio)",
+        "Electron: workspace.tsx pane.resize match -> callRpc pane.resize; CommandMenu 4 pane-resize-* palette rows (ScalingIcon) gated on focusedPane && tabPanes>1",
+        "GPUI (herdr-ui): PaletteCommand::PaneResize -> bridge_rpc pane.resize; ui-cpui product.rs dispatch arm + chrome/shortcuts.rs pane_resize_chord via effective_match_keybind registry",
+        "Verified: cargo test keybinds 17, ui-cpui 412, herdr-ui lib 436 PASS; bun test keybinds.test.ts 28 PASS; ./scripts/ci.sh all checks PASS; cpui-scope + integration-path CI PASS",
+        "REMAINING: ghostty.action.equalize_splits has no dedicated herdr RPC (would need pane.resize composition) and divider drag-boundary (mouse.rows) still MISSING_TRACKED — Issue #1264 stays open for those",
+        "NOT verified: real-herdr resize step observed end-to-end and layout result (native_verdict remains NOT_RUN)"
+      ],
+      "note": "Directional pane.resize delivered via PR #1397; equalize_splits and split-boundary drag remain unimplemented — see fix_evidence."
     },
     {
       "id": "plugin-git-project-metadata",
