@@ -8,7 +8,7 @@ use cpui_render::{Color, Font};
 use super::{Element, IconName, Kind, Response, Size, Ui, Widget};
 use crate::context::ImeTarget;
 use crate::edit::Cursor;
-use crate::element::Content;
+use crate::element::{CaretStyle, Content};
 use crate::input::CursorIcon;
 use crate::input::KeySet;
 use crate::style::{Sizing, Style};
@@ -52,7 +52,7 @@ pub struct TextInput<'v> {
     clear_size: Option<(f32, f32)>,
     text_font: Option<Font>,
     text_colors: Option<(Color, Color)>,
-    caret_color: Option<Color>,
+    caret_style: Option<CaretStyle>,
     /// Escape clears the text and keeps focus instead of blurring
     /// (hoxay #1015 patch — canonical search `onSearchKeyDown`).
     escape_clears: bool,
@@ -112,7 +112,7 @@ impl<'a> Ui<'a> {
             clear_size: None,
             text_font: None,
             text_colors: None,
-            caret_color: None,
+            caret_style: None,
             escape_clears: false,
             size: Size::Medium,
         };
@@ -397,9 +397,15 @@ impl Element<'_, '_, TextInput<'_>> {
         })
     }
 
-    /// Sets the caret ink. Otherwise the editor uses the theme accent.
-    pub fn caret_color(self, color: Color) -> Self {
-        self.with(|input| input.caret_color = Some(color))
+    /// Sets the caret color, height and gap after the caret before a focused placeholder.
+    pub fn caret_style(self, color: Color, height: f32, placeholder_gap: f32) -> Self {
+        self.with(|input| {
+            input.caret_style = Some(CaretStyle {
+                color,
+                height: height.max(1.0),
+                placeholder_gap: placeholder_gap.max(0.0),
+            });
+        })
     }
 
     /// Escape clears the text and keeps focus instead of blurring
@@ -440,7 +446,7 @@ impl Widget for TextInput<'_> {
             clear_size,
             text_font,
             text_colors,
-            caret_color,
+            caret_style,
             escape_clears,
             size: control,
         } = self;
@@ -630,13 +636,14 @@ impl Widget for TextInput<'_> {
         } else {
             framed(Style::default()).py(pad.1)
         };
-        let style = match min_h {
-            Some(px) => style.min_h(px),
-            None => style,
+        let style = match (min_h, caret_style) {
+            (min_h, Some(caret)) => style.min_h(min_h.unwrap_or(0.0).max(caret.height)),
+            (Some(px), None) => style.min_h(px),
+            (None, None) => style,
         };
         let colors = text_colors.unwrap_or((theme.foreground, theme.muted_foreground));
         let (element, text, placeholder_shown, caret) =
-            editor.element(ui, placeholder, focused, caret_point, scroll, (colors.0, colors.1, caret_color));
+            editor.element(ui, placeholder, focused, caret_point, scroll, (colors.0, colors.1, caret_style));
         let filled = !editor.value.is_empty();
         let muted = colors.1;
         let glyph = size + 2.0;

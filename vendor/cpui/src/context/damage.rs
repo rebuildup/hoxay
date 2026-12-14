@@ -233,7 +233,8 @@ impl Context {
                 focused,
                 font,
                 color,
-                caret_color,
+                caret_style,
+                placeholder_shown,
             } => {
                 2u8.hash(&mut h);
                 (
@@ -252,7 +253,12 @@ impl Context {
                 focused.hash(&mut h);
                 hash_font(*font, &mut h);
                 hash_color(Some(*color), &mut h);
-                hash_color(*caret_color, &mut h);
+                placeholder_shown.hash(&mut h);
+                hash_color(caret_style.map(|style| style.color), &mut h);
+                if let Some(style) = caret_style {
+                    style.height.to_bits().hash(&mut h);
+                    style.placeholder_gap.to_bits().hash(&mut h);
+                }
             }
             Content::Check {
                 checked,

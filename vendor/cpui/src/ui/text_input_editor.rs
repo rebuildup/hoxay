@@ -11,7 +11,7 @@ use unicode_segmentation::UnicodeSegmentation as _;
 use crate::context::Context;
 use crate::context::touch::{EditCommand, move_end};
 use crate::edit::{self, Affinity, Cursor};
-use crate::element::Content;
+use crate::element::{CaretStyle, Content};
 use crate::id::Id;
 use crate::input::Key;
 use crate::ui::{Response, Ui};
@@ -663,7 +663,7 @@ impl Editor<'_, '_> {
         focused: bool,
         caret_point: (f32, f32),
         scroll: (f32, f32),
-        (foreground, placeholder_color, caret_color): (Color, Color, Option<Color>),
+        (foreground, placeholder_color, caret_style): (Color, Color, Option<CaretStyle>),
     ) -> (Content, Range<u32>, bool, Rect) {
         let (value, password) = (self.value.as_str(), self.layout.password);
         let lines = std::mem::take(&mut self.lines);
@@ -732,7 +732,8 @@ impl Editor<'_, '_> {
         } else {
             (caret_point.0 - scroll.0, caret_point.1 - scroll.1)
         };
-        let caret_rect = Rect::new(caret_at.0, caret_at.1, 1.0, self.layout.advance);
+        let caret_height = caret_style.map_or(self.layout.advance, |style| style.height);
+        let caret_rect = Rect::new(caret_at.0, caret_at.1, 1.0, caret_height);
         let element = Content::Input {
             text: text.clone(),
             preedit,
@@ -746,7 +747,8 @@ impl Editor<'_, '_> {
             focused,
             font: self.layout.font,
             color: if placeholder_shown { placeholder_color } else { foreground },
-            caret_color,
+            caret_style,
+            placeholder_shown,
         };
         (element, text, placeholder_shown, caret_rect)
     }

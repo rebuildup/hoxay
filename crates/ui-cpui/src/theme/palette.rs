@@ -315,7 +315,7 @@ fn palette_input(ui: &mut Ui<'_>, tokens: Tokens, query: &mut String) -> cpui::R
             .unstyled()
             .placeholder("Type a command or search workspaces…")
             .text_style(cpui::Font::ui(13.0), tokens.foreground, tokens.muted_foreground)
-            .caret_color(tokens.foreground)
+            .caret_style(tokens.foreground, 18.0, 2.0)
             .autofocus()
             .response()
     })

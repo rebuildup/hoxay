@@ -532,8 +532,9 @@ keeps ownership of its own controls.
 `Ui::dialog_content` uses the same modal layers, Escape and scrim
 dismissal, and focus restoration as `Ui::dialog` with application-provided
 panel styling and an accessible name. The Pen command palette uses that
-path with an unstyled `TextInput`. Its `caret_color` overrides the default
-theme accent and participates in the damage key. `Ui::take_key_presses`
+path with an unstyled `TextInput`. Its `caret_style` sets the caret ink,
+height and gap before the focused placeholder. Those settings participate
+in the damage key. `Ui::take_key_presses`
 keeps command selection arrows out of the editor, and
 `Ui::request_rebuild` settles the card layout when the query changes its
 variant without replaying typing.

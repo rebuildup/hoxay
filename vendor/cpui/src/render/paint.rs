@@ -169,13 +169,21 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
             focused,
             font: face,
             color,
-            caret_color,
+            caret_style,
+            placeholder_shown,
         } => {
             let area = clip.intersect(inner);
             let face = *face;
             let color = *color;
             let m = frame.metrics(face);
             let line = (m.ascent + m.descent).ceil();
+            let caret_height = caret_style.map_or(line, |style| style.height);
+            let extra_height = ((caret_height - line) / 2.0).max(0.0);
+            let placeholder_offset = if *focused && *placeholder_shown {
+                caret_style.map_or(0.0, |style| 1.5 + style.placeholder_gap)
+            } else {
+                0.0
+            };
             let strings = &ctx.strings;
             let p = &strings[preedit.start as usize..preedit.end as usize];
             let lines = &ctx.input_lines[lines.start as usize..lines.end as usize];
@@ -190,7 +198,7 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
             // With preedit text, the line that draws it sets the caret.
             let mut caret_x = inner.x + caret_at.0;
             for (i, &(a, b)) in lines.iter().enumerate() {
-                let top = inner.y + i as f32 * advance - scroll.1;
+                let top = inner.y + extra_height + i as f32 * advance - scroll.1;
                 if top + line < area.y || top > area.bottom() {
                     continue;
                 }
@@ -238,13 +246,16 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
                     }
                     caret_x = x0 + frame.caret_x(face, &composed, dir, at.0 + to);
                 } else {
-                    frame.text_line(face, (x0, baseline), s, dir, color, area);
+                    frame.text_line(face, (x0 + placeholder_offset, baseline), s, dir, color, area);
                 }
             }
             if *focused {
-                let y = inner.y + caret_at.1;
-                let bar = Rect::new(caret_x, y + (line - m.ascent - m.descent) / 2.0, 1.5, line);
-                frame.rect_clipped(bar, 0.0, caret_color.unwrap_or(theme.accent), area);
+                let y = inner.y + extra_height + caret_at.1;
+                let line_gap = (line - m.ascent - m.descent) / 2.0;
+                let caret_y = y + line_gap + (line - caret_height) / 2.0;
+                let bar = Rect::new(caret_x, caret_y, 1.5, caret_height);
+                let ink = caret_style.map_or(theme.accent, |style| style.color);
+                frame.rect_clipped(bar, 0.0, ink, area);
             }
         }
         Content::Check {
