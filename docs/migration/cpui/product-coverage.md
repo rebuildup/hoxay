@@ -420,3 +420,9 @@ Windows 11 の同一機で `f864ffee` と交互に再測定した。隔離した
 両 OS で不正な ref の拒否後も選択済み候補と設定が保持された。通常のロールバックで macOS は `f864ffee` の実行ファイル、Windows は `e3bb3925` の EXE と DLL を更新前と同じ SHA-256 に戻した。Windows のショートカットも復元した。両 OS の隔離ランタイムを回収し、所有プロセスの残留は0件だった。
 
 ZIP の SHA-256 は macOS が `d271994e10704251f6eb51a3ba06e59b36513d3a5056dd4f5ff7b861e3112112`、Windows が `a72993b0c722adefd2a1afc9041134be55dadf2fcfd4610c72defa1429cd3bc3`。証跡マニフェスト SHA-256 は `c8c50b7155610fbccd3018dd27fd1a3f895690b3d6bc3f2b31eaf65a41e36c23`。プラグイン構成の収束と macOS の Launch Services 登録は試験範囲外。実ウィンドウの Pen 比較・操作・提示性能、Windows W5、独立スコープ承認、正式な層受入が残る。
+
+### Pen のシェル状態照合
+
+検証側の `8001169946d7579c58d29a3d5886c6c6b7cf3136` で、比較記録と実画面観測の両方に同じ誤状態を記録すると通過するケースを6フレームで再現し、判定を修正した。 `rQn7x`、`oEOh5`、`u67fpV`、`TPVUE`、`kFTd7`、`aP21x` の選択マシン、sidebar、right panel、pane 数と zoom、重なった一時メニューのうち、Pen が明示し製品が観測する条件を判定する。既存のメニュー試験も対応する Pen フレームとテーマを参照するよう修正した。
+
+判定・スコープの110テスト、型検査、Pen 18参照が通過した。trusted-base 検査の既存345件は修正前後で一致。証跡マニフェスト SHA-256 は `d90174194c6104b64b31b302783bec4f5fe076db1d99dd78dc7aa7ecd136d964`。製品バイナリは前節の `e856c86c`。実ウィンドウ撮影、`aP21x` の Thread Details の表示・内容を含む視覚レビュー、Windows W5、正式受入は未実施。
