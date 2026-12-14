@@ -27,7 +27,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { canonicalJson, capturePixelSize, isCaptureShell, isCaptureWindow, type CaptureObservation, type CaptureShell, type CaptureWindow } from "./capture-observation";
-import { loadVerifiedReference, type PenReference } from "./pen-manifest";
+import { loadVerifiedReference, penExportNodes, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review";
 export type RegionBasis = "pen-node" | "contract";
@@ -153,7 +153,9 @@ function validateInput(input: VerdictInput): string[] {
     if (seen.has(r.name)) errors.push(`duplicate region ${r.name}`);
     seen.add(r.name);
     if (!BASES.has(r.basis)) errors.push(`region ${r.name}: invalid basis`);
-    if (r.basis === "pen-node" && !r.penNode) errors.push(`region ${r.name}: pen-node basis requires penNode`);
+    if (r.basis === "pen-node" && (typeof r.penNode !== "string" || !r.penNode)) {
+      errors.push(`region ${r.name}: pen-node basis requires penNode`);
+    }
     if (!Array.isArray(r.axes) || r.axes.length === 0 || !r.axes.every((a) => AXES.has(a))) {
       errors.push(`region ${r.name}: axes must be a non-empty subset of ${[...AXES].join("/")}`);
     }
@@ -351,6 +353,20 @@ export async function verifyExportCapture(
       frame.width !== exported.width || frame.height !== exported.height) {
     return { verdict: "invalid-stale-reference", reasons: ["binding does not match the verified Pen export"] };
   }
+  let availableNodes: ReadonlySet<string>;
+  try {
+    availableNodes = penExportNodes(reference, exported.id);
+  } catch (error) {
+    return { verdict: "invalid-stale-reference", reasons: [String(error)] };
+  }
+  const penRegions = input.regions.filter((region) => region.basis === "pen-node");
+  const unbound = penRegions.find((region) => !region.penNode || !availableNodes.has(region.penNode));
+  if (unbound) {
+    return {
+      verdict: "invalid-spec",
+      reasons: [`region ${unbound.name}: Pen node ${unbound.penNode} does not belong to export ${exported.id}`],
+    };
+  }
   const viewport = exported.windowViewport;
   if (viewport && (input.expected.viewport.width !== viewport.width || input.expected.viewport.height !== viewport.height)) {
     return { verdict: "invalid-spec", reasons: ["reviewed viewport differs from the Pen Window frame"] };
@@ -426,7 +442,7 @@ export async function verifyExportCapture(
     }
   }
   if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
-      item.independentReview === true && input.regions.some((region) =>
+      item.independentReview === true && penRegions.some((region) =>
         region.name === item.region && region.axes.includes(item.axis)))) {
     return { verdict: "blocked-review", reasons: ["no matching independent review for a declared Pen comparison axis"] };
   }

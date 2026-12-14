@@ -253,11 +253,36 @@ describe("verifyExportCapture", () => {
     i.expected.frameNodeId = frame.id;
     i.expected.theme = i.candidate.theme = frame.theme;
     i.candidate.captureSha256 = createHash("sha256").update(capture).digest("hex");
+    if (frameId !== "rQn7x") {
+      for (const region of i.regions) region.penNode = frameId;
+    }
     return i;
   }
 
   test("accepts matching reference and candidate bytes with reviewed evidence", async () => {
     expect((await verifyExportCapture(boundInput(), reference, capture, candidateSha, observed)).verdict).toBe("accept");
+  });
+
+  test("regions bind to nodes in the exported Pen frame and its referenced components", async () => {
+    const i = boundInput();
+    i.regions[0]!.penNode = "g9rctj"; // The Sidebar component instantiated by k8KEr.
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("accept");
+    const stale = structuredClone(reference);
+    stale.pen.sha256 = "0".repeat(64);
+    expect((await verifyExportCapture(i, stale, capture, candidateSha, observed)).verdict).toBe("invalid-stale-reference");
+    for (const penNode of ["outside-mockup", "l4ophd", "NVin4"]) {
+      i.regions[0]!.penNode = penNode;
+      expect(await verifyExportCapture(i, reference, capture, candidateSha, observed)).toEqual({
+        verdict: "invalid-spec",
+        reasons: [`region sidebar: Pen node ${penNode} does not belong to export rQn7x`],
+      });
+    }
+  });
+
+  test("independent review must cover a declared regional axis tied to Pen", async () => {
+    const i = boundInput();
+    i.regions[1] = { name: "canvas", basis: "contract", axes: ["geometry", "image"] };
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("blocked-review");
   });
 
   test("enforces the Pen Window viewport even when the contract and capture agree on a different size", async () => {
@@ -322,11 +347,11 @@ describe("verifyExportCapture", () => {
   });
 
   test("a panel-only export keeps the independently reviewed host window viewport", async () => {
-    const i = boundInput();
+    const i = boundInput("JoPwB");
     const frame = reference.exports.find((item) => item.id === "JoPwB")!;
     expect(frame.windowViewport).toBeNull();
-    i.expected.frameNodeId = frame.id;
-    i.binding!.frame = { nodeId: frame.id, exportSha256: frame.sha256, width: frame.width, height: frame.height };
+    i.regions[0]!.penNode = "l4ophd";
+    i.regions[1]!.penNode = "dCxRX";
     expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("accept");
   });
 
@@ -449,10 +474,7 @@ describe("verifyExportCapture", () => {
       ["rN8DH", "macos", "fullscreen", true],
     ] as const;
     for (const [id, platform, mode, sidebarHeaderVisible] of cases) {
-      const frame = reference.exports.find((entry) => entry.id === id)!;
-      const i = boundInput();
-      i.binding!.frame = { nodeId: id, exportSha256: frame.sha256, width: frame.width, height: frame.height };
-      i.expected.frameNodeId = id;
+      const i = boundInput(id);
       const shell: CaptureShell = { ...SHELL, rightPanel: id === "B1BIYI" ? "docked" : "closed" };
       i.expected.shell = shell;
       const window = { platform, mode, sidebarHeaderVisible };
@@ -513,6 +535,7 @@ describe("verifyExportCapture", () => {
     const help: CaptureShell["overlays"][number] = { kind: "keyboard-help", machineId: null, targetId: null };
     for (const [frameId, required] of Object.entries(cases)) {
       const i = boundInput(frameId);
+      if (frameId === "d8olD") i.regions[1]!.penNode = "NVin4";
       const verify = async (overlays: CaptureShell["overlays"]) => {
         const shell = { ...SHELL, overlays };
         i.expected.shell = shell;
