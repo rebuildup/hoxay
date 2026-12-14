@@ -26,6 +26,11 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 pub mod notices;
+/// `equalize_splits` synthesis (issue #1264) — the `layout.export`
+/// tree walk shared by the GPUI and CPUI legs; mirrors
+/// `src/lib/model/paneLayout.ts` on the Electron leg.
+#[path = "pane_layout.rs"]
+pub mod pane_layout;
 /// Structured copy candidates (issue #429) — ported from
 /// `src/lib/clipboard/report.ts` for the GPUI/CPUI copy dialogs; shared
 /// between `herdr-ui` and `ui-cpui`.
@@ -352,11 +357,27 @@ pub struct CanvasPaneView<'a> {
     pub emphasis: PaneFrameEmphasis,
 }
 
+/// One draggable split boundary (`CanvasSplitView`, issue #1264):
+/// `frame` is the split node's normalized rect; the divider sits at
+/// `ratio` along the split axis (`right` → vertical line on x,
+/// `down` → horizontal on y). `path` decodes herdr's split id into
+/// the `layout.set_split_ratio` path — `None` marks a boundary that
+/// cannot be dragged.
+pub struct CanvasSplitView {
+    pub id: String,
+    pub direction: String,
+    pub ratio: f64,
+    pub path: Option<Vec<bool>>,
+    pub frame: PaneFrameGeometry,
+}
+
 /// `PaneCanvasView` — the whole canvas pane-frame model.
 pub struct PaneCanvasView<'a> {
     pub zoomed: bool,
     pub can_drag_panes: bool,
     pub panes: Vec<CanvasPaneView<'a>>,
+    /// Split boundaries for drag-resize; empty while zoomed.
+    pub splits: Vec<CanvasSplitView>,
 }
 
 fn rect_num(n: Option<&Number>) -> f64 {
@@ -424,10 +445,39 @@ pub fn pane_canvas_view<'a>(view: &WorkspaceView<'a>) -> PaneCanvasView<'a> {
             }
         })
         .collect();
+    let splits: Vec<CanvasSplitView> = if zoomed {
+        Vec::new()
+    } else {
+        view.layout
+            .and_then(|l| l.splits.as_deref())
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|s| {
+                let rect = s.rect.as_ref()?;
+                let ratio = s.ratio.as_ref()?.as_f64()?;
+                if !ratio.is_finite() {
+                    return None;
+                }
+                Some(CanvasSplitView {
+                    id: opt_str(&s.id).unwrap_or_default().to_string(),
+                    direction: opt_str(&s.direction).unwrap_or_default().to_string(),
+                    ratio,
+                    path: opt_str(&s.id).and_then(pane_layout::split_path_from_id),
+                    frame: PaneFrameGeometry {
+                        x: rect_num(rect.x.as_ref()) / aw,
+                        y: rect_num(rect.y.as_ref()) / ah,
+                        width: rect_num(rect.width.as_ref()) / aw,
+                        height: rect_num(rect.height.as_ref()) / ah,
+                    },
+                })
+            })
+            .collect()
+    };
     PaneCanvasView {
         zoomed,
         can_drag_panes: !zoomed && panes.len() > 1,
         panes,
+        splits,
     }
 }
 

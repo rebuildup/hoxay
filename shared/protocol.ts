@@ -674,6 +674,7 @@ export const RPC_METHODS = [
   "pane.scroll",
   "pane.clear",
   "pane.edit_scrollback",
+  "layout.export",
   "layout.set_split_ratio",
   "pane.send_text",
   "pane.send_input",
@@ -715,6 +716,7 @@ export const READ_ONLY_RPC_METHODS = [
   "agent.explain",
   "pane.process_info",
   "pane.link.resolve",
+  "layout.export",
   "worktree.list",
   "integration.list",
 ] as const;
