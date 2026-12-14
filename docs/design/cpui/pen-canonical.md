@@ -193,9 +193,22 @@ rounded corners and closing frame preserve the backdrop.
 | Active workspace row `uGgRo`/`q4pUGd` and agent row `a9anlI` | Same gradient, stroke and inset highlight, with outer shadows y=1/blur=1 and y=3/blur=8. | `chrome/sidebar.rs` uses `Raised::ListRow` on the active variants. |
 | Active tabs `WAF3x`/`PX3Sc`, panel controls `LpGF9`/`Sp3dO` and panel tabs `roFFx`/`rIVoG` | Same gradient, stroke and inset highlight, with outer shadows y=1/blur=1 and y=2/blur=4. | `chrome/shell.rs` uses `Raised::Tab` for active terminal tabs, panel controls and panel tabs. The panel tabs use the 26 px height and 13 px radius from the master. |
 | `HC7QF`, `Sno6l`, `mN2PG`, `ijNkL`, `sokjy` | `glass` (#0D0D0DE6 dark, #FFFFFFF2 light), inner 1 px `border`, radius 8, background blur 16, outer `overlay-shadow` at y=8/blur=24. | `floating_glass_style` in `components/overlays/menu.rs`. The menus and live hover card share the material. Stable hover and native interaction proof remain in #1404. |
-| `PDomE`, `iY5Ru`, `LrR8O` | `glass` and 1 px `border` in all three. Default: radius 16, background blur 16, outer `overlay-shadow` at y=24/blur=40. Query and empty: radius 12 and outer `overlay-shadow` at y=12/blur=32. | `theme/palette.rs`. Material selection follows the actual query; native visual checks must exercise default, nonempty results and no results. |
+| `PDomE`, `iY5Ru`, `LrR8O` | `glass` and 1 px `border` in all three. Default: radius 16, background blur 16, outer `overlay-shadow` at y=24/blur=40. Query and empty: radius 12 and outer `overlay-shadow` at y=12/blur=32. | `theme/palette.rs` selects material from the actual query and results. Native visual checks still cover all three states. |
 | `akjEC` | `glass`, 1 px `border`, radius 8, outer `overlay-shadow` at y=12/blur=32. | `chrome/shell.rs` add-surface launcher. Native local comparison remains pending. |
 | `kSzKl`, `r3zOvf`, `CTGL7` | `glass`, inner 1 px `border`, radius 16, background blur 12, outer `raised-shadow` at y=12/blur=32. | Thread Details density variants remain under their surface freeze. |
+
+The palette frame in `nuoTs/NnxDT` sits 90 px below the window top. Its
+master `PDomE` and the query master `iY5Ru` used by `a6rW7` measure
+576 × 500 px. The no-results frame `LrR8O` measures 576 × 420 px.
+`theme/palette.rs` follows the frame sizes and fits the card to small
+viewports. The input rows `y3M4ej`, `gbzNE` and `D73NQV` share the
+46 px height, 16 px search icon and 13 px text. Command Item `L7zyv`
+uses 28 px rows with a 4 px radius and `item-highlight` on the selected
+row. The live list uses the available actions and workspaces. Footer
+`riT87` uses filled keycaps, while `J9IiH` and `mjo5l` use the
+`Q0n6Z` outline variant with its 2 px bottom stroke. The empty footer
+`mjo5l` keeps only Esc. The product regression exercises these states
+with the palette shortcut, keyboard filtering, Enter and Escape.
 
 The Pen verdict CLI requires unmasked, independently reviewed local
 `material` and `component-state` comparisons for the affected reference

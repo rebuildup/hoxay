@@ -840,6 +840,104 @@ mod tests {
     }
 
     #[test]
+    fn command_palette_renders_pen_states_through_product_shortcuts() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                check_palette_states(dark, scale);
+            }
+        }
+    }
+
+    fn check_palette_states(dark: bool, scale: f32) {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(crate::bridge_host::BridgeHost::isolated_for_test());
+        let mut cx = Context::new(crate::story_app::cpui_theme(dark));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, scale, &fonts).unwrap();
+        cx.frame(&mut window, &mut app);
+        let bounds = |cx: &Context| {
+            cx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.role() == Role::Dialog && node.label() == Some("Command palette"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+        };
+        let capture = |window: &Offscreen, state: &str| {
+            if let Some(dir) = std::env::var_os("HOXAY_PALETTE_EVIDENCE_DIR") {
+                let frame = window.snapshot();
+                let scale = scale as u32;
+                let x0 = 384 * scale;
+                let y0 = 48 * scale;
+                let image = image::RgbaImage::from_fn(672 * scale, 624 * scale, |x, y| {
+                    let [a, r, g, b] =
+                        frame.pixels[((y + y0) * frame.width + x + x0) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                let theme = if dark { "dark" } else { "light" };
+                image.save(std::path::Path::new(&dir).join(format!("{theme}-{scale}x-{state}.png")))
+                    .expect("save palette capture");
+            }
+        };
+        let open = |cx: &mut Context| {
+            cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        };
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        capture(&window, "default");
+        let default = bounds(&cx).expect("palette opened from the product shortcut");
+        assert_eq!(
+            (default.x0, default.y0, default.x1, default.y1),
+            (432.0, 90.0, 1008.0, 590.0),
+            "nuoTs/NnxDT default position and size"
+        );
+
+        cx.inject_input(|input| input.text.push_str("terminal"));
+        cx.frame(&mut window, &mut app);
+        capture(&window, "query");
+        let query = bounds(&cx).expect("palette query");
+        assert_eq!(query, default, "filtered results retain the 500 px card");
+        assert!(cx.accessibility().nodes.iter().any(|(_, node)| {
+            node.role() == Role::ListBoxOption && node.label() == Some("Settings: terminal")
+        }));
+
+        cx.inject_input(|input| input.text.push_str("zzzz"));
+        cx.frame(&mut window, &mut app);
+        capture(&window, "empty");
+        let empty = bounds(&cx).expect("empty palette");
+        assert_eq!((empty.y0, empty.y1), (90.0, 510.0));
+        let tree = cx.accessibility();
+        assert!(tree.nodes.iter().any(|(_, node)| node.value() == Some("No results found.") || node.label() == Some("No results found.")));
+        assert!(!tree.nodes.iter().any(|(_, node)| {
+            matches!(node.value().or_else(|| node.label()), Some("Navigate" | "Select"))
+        }));
+
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(bounds(&cx), Some(empty), "Enter keeps the empty palette visible");
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        cx.frame(&mut window, &mut app);
+        assert!(bounds(&cx).is_none());
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(bounds(&cx), Some(default));
+        cx.inject_input(|input| input.text.push_str("settings"));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Down));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        assert!(bounds(&cx).is_none(), "Enter dispatches the selected action and closes");
+        assert_eq!(app.router.route(), &crate::router::ShellRoute::Settings {
+            section: Some("general".into()),
+        });
+    }
+
+    #[test]
     fn slash_focuses_sidebar_search_without_inserting_the_trigger() {
         let fonts = crate::tokens::product_fonts();
         let mut app = ProductApp::with_shell(

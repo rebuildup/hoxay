@@ -16,7 +16,9 @@
 use cpui::accesskit::Role;
 use cpui::{Key, Ui};
 
-use crate::components::overlay::{aria_row, glass_surface, surface as aria_surface};
+use crate::components::overlay::{aria_row, glass_surface};
+use crate::lucide::Icon;
+use crate::tokens::Tokens;
 use protocol_codec::SessionSnapshot;
 
 /// Palette UI state. `open` is public so the app can gate terminal
@@ -220,13 +222,13 @@ impl PaletteState {
     /// then clamp the index into range. Called once per render with
     /// the filtered length.
     pub fn settle_selection(&mut self, len: usize) {
+        let movement = std::mem::take(&mut self.nav_delta);
         if len == 0 {
             self.index = 0;
         } else {
-            if self.nav_delta != 0 {
-                let next = self.index as isize + self.nav_delta;
+            if movement != 0 {
+                let next = self.index as isize + movement;
                 self.index = next.rem_euclid(len as isize) as usize;
-                self.nav_delta = 0;
             }
             self.index = self.index.min(len - 1);
         }
@@ -275,33 +277,27 @@ pub fn run_action(action: &PaletteAction, bridge: &mut crate::bridge_host::Bridg
 
 /* ------------------------------- render ------------------------------- */
 
-/// Render the palette overlay. Call inside the root `ui.stack()` after
-/// the body — scrim first (click-to-close), then the centered card.
-/// Enter is resolved here against the filtered list; picks land in
-/// [`PaletteState::take_pending`] for the app to execute.
-/// Returns whether the overlay card was rendered on this pass.
+/// Render the palette over the product shell. Selection uses the filtered
+/// live actions, with picks delivered to the app after the render.
 pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[PaletteAction]) -> bool {
     if !palette.open {
         return false;
     }
-    let theme = ui.theme();
+
     let filtered = palette.filtered(actions);
     palette.settle_selection(filtered.len());
-
-    // Enter resolves against the row the selection currently points at.
     if palette.take_enter() {
         if let Some(action) = filtered.get(palette.index()) {
             palette.pick((*action).clone());
+            return false;
         }
-        return false;
     }
 
-    // Scrim — full-window translucent layer; a click outside the card
-    // closes. The card is a later stack sibling so its own responses
-    // win hit-testing inside its bounds.
+    let theme = ui.theme();
+    let tokens = crate::tokens::tokens(theme.is_dark());
     let (_, scrim) = ui
         .overlay(cpui::Place::Fill)
-        .bg(cpui::Color::hex(0x000000).alpha(0.45))
+        .bg(tokens.scrim)
         .children_with_response(|ui| {
             ui.column().w_fill().h_fill();
         });
@@ -311,120 +307,240 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
         return false;
     }
 
-    // Centered card — fixed width, content height capped by the list.
-    let row_h = 33.0_f32;
-    let list_h = (filtered.len() as f32 * row_h).clamp(40.0, 320.0);
-    let tokens = crate::tokens::tokens(theme.is_dark());
-    let width = 576.0_f32.min((ui.window_size().0 - 2.0 * cpui::FLOAT_GAP).max(0.0));
-    let glass = if palette.query().is_empty() {
-        // PDomE: default palette; the query and empty variants specify shadow only.
-        glass_surface(tokens, 16.0).backdrop_blur(16.0).shadow(40.0, 24.0, tokens.overlay_shadow)
+    let empty = filtered.is_empty();
+    let default = palette.query().is_empty();
+    let (window_width, window_height) = ui.window_size();
+    let width = 576.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let height = if empty { 420.0_f32 } else { 500.0_f32 }
+        .min((window_height - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let top = 90.0_f32.min((window_height - height) / 2.0);
+    let radius = if default { 16.0 } else { 12.0 };
+    let glass = if default {
+        glass_surface(tokens, radius).backdrop_blur(16.0).shadow(40.0, 24.0, tokens.overlay_shadow)
     } else {
-        glass_surface(tokens, 12.0).shadow(32.0, 12.0, tokens.overlay_shadow)
+        glass_surface(tokens, radius).shadow(32.0, 12.0, tokens.overlay_shadow)
     };
-    ui.overlay(cpui::Place::Center)
-        .style(glass.w(width).overflow_hidden())
-        .children(|ui| {
-            aria_surface(ui, Role::Dialog, "Command palette", true, false, |ui| {
-            ui.column().w_fill().children(|ui| {
-            // Query row.
-            ui.column().w_fill().children(|ui| {
-                ui.row()
-                    .w_fill()
-                    .px(14.0)
-                    .py(10.0)
-                    .gap(8.0)
-                    .items_center()
-                    .children(|ui| {
-                        ui.text("Search commands")
-                            .text_sm()
-                            .text_color(theme.muted_foreground);
-                        ui.text(if palette.query().is_empty() {
-                            "Type to filter…".to_string()
-                        } else {
-                            palette.query().to_string()
-                        })
-                        .text_sm()
-                        .when(!palette.query().is_empty(), |t| {
-                            t.text_color(theme.foreground)
-                        });
-                    });
-                ui.column().w_fill().h(1.0).bg(theme.border);
+    ui.overlay(cpui::Place::At((window_width - width) / 2.0, top)).children(|ui| {
+        ui.column()
+            .style(glass.w(width).h(height).overflow_hidden())
+            .aria_role(Role::Dialog)
+            .aria_label("Command palette")
+            .children(|ui| {
+                palette_input(ui, tokens, palette.query());
+                let list_height = (height - 2.0 - 46.0 - 40.0 - f32::from(default)).max(0.0);
+                palette_results(ui, tokens, palette, &filtered, default, list_height);
+                palette_footer(ui, tokens, empty, default, theme.is_dark(), (width - 2.0).max(0.0), radius - 1.0);
             });
+    });
+    true
+}
 
-            // Action list — scrolls once the filtered set outgrows the
-            // card cap (panel entries push the total past it).
-            ui.scroll()
+fn palette_input(ui: &mut Ui<'_>, tokens: Tokens, query: &str) {
+    let (text, color) = if query.is_empty() {
+        ("Type a command or search workspaces…", tokens.muted_foreground)
+    } else {
+        (query, tokens.foreground)
+    };
+    ui.row().w_fill().h(46.0).px(8.0).gap(16.0).items_center().children(|ui| {
+        palette_icon(ui, Icon::Search, 16.0, tokens.icon_muted);
+        ui.row().w_fill().gap(2.0).items_center().children(|ui| {
+            ui.column().w(1.5).h(18.0).bg(tokens.foreground).children(|_| {});
+            ui.text(text).w_fill().text_size(13.0).text_color(color).truncate();
+        });
+    });
+}
+
+const LIST_INSET: f32 = 8.0;
+const ROW_HEIGHT: f32 = 28.0;
+const GROUP_HEADING_HEIGHT: f32 = 26.0;
+const GROUP_GAP: f32 = 8.0;
+
+fn command_group(action: &PaletteAction) -> &'static str {
+    if matches!(action.run, PaletteRun::Workspace { .. }) {
+        "Workspaces"
+    } else {
+        "Actions"
+    }
+}
+
+// On open, stop the clipped scrolling area at the last complete row.
+// Preserve the full-height palette with the remainder under this area.
+fn palette_list_viewport(actions: &[&PaletteAction], available: f32) -> f32 {
+    let mut height = LIST_INSET;
+    let mut end_of_row = 0.0;
+    let mut previous = None;
+    for action in actions {
+        let group = command_group(action);
+        if previous != Some(group) {
+            height += GROUP_HEADING_HEIGHT;
+            if previous.is_some() {
+                height += GROUP_GAP;
+            }
+            previous = Some(group);
+        }
+        height += ROW_HEIGHT;
+        if height > available {
+            return if end_of_row == 0.0 { available } else { end_of_row };
+        }
+        end_of_row = height;
+    }
+    available
+}
+
+fn palette_results(
+    ui: &mut Ui<'_>,
+    tokens: Tokens,
+    palette: &mut PaletteState,
+    actions: &[&PaletteAction],
+    default: bool,
+    available: f32,
+) {
+    if actions.is_empty() {
+        ui.column().w_fill().h_fill().p(8.0).children(|ui| {
+            ui.text("No results found.")
                 .w_fill()
-                .h(list_h)
-                .p(6.0)
-                .gap(2.0)
-                .children(|ui| {
-                    aria_surface(ui, Role::ListBox, "Commands", true, false, |ui| {
-                    ui.column().w_fill().gap(2.0).children(|ui| {
-                    if filtered.is_empty() {
-                        ui.row().px(10.0).py(8.0).children(|ui| {
-                            ui.text("No matching commands")
-                                .text_sm()
-                                .text_color(theme.muted_foreground);
-                        });
-                    }
-                    for (i, action) in filtered.iter().enumerate() {
-                        let selected_row = i == palette.index();
-                        let action = (*action).clone();
-                        let opt_label = action.label.clone();
-                        let row = aria_row(ui, Role::ListBoxOption, &opt_label)
-                            .w_fill()
-                            .px(10.0)
-                            .py(7.0)
-                            .rounded(6.0)
-                            .items_center()
-                            .justify_between()
-                            // Canonical CommandItem: selected =
-                            // `bg-foreground/[0.09]`, hover = subtle
-                            // accent — `ui.theme().accent` is primary,
-                            // so use foreground alphas directly.
-                            .when(selected_row, |r| {
-                                r.bg(theme.foreground.alpha(0.09))
-                            })
-                            .hover(|s| s.bg(theme.foreground.alpha(0.04)));
-                        let (_, response) = row.children_with_response(|ui| {
-                            ui.text(action.label.clone()).text_sm();
-                            ui.text(action.hint.clone())
-                                .text_sm()
-                                .text_color(theme.muted_foreground);
-                        });
-                        if response.hovered() {
-                            ui.set_cursor(cpui::CursorIcon::Pointer);
-                        }
-                        if response.clicked() {
-                            palette.pick(action);
-                        }
-                    }
-                    });
-                    });
-                });
+                .text_align(cpui::Align::Center)
+                .text_size(12.0)
+                .text_color(tokens.muted_foreground);
+        });
+        return;
+    }
 
-            // Footer hints.
-            ui.column().w_fill().children(|ui| {
-                ui.column().w_fill().h(1.0).bg(theme.border);
-                ui.row()
-                    .w_fill()
-                    .px(14.0)
-                    .py(8.0)
-                    .gap(12.0)
-                    .children(|ui| {
-                        for hint in ["↑↓ navigate", "↵ select", "esc close"] {
-                            ui.text(hint)
-                                .text_sm()
-                                .text_color(theme.muted_foreground);
+    ui.column()
+        .w_fill()
+        .h_fill()
+        .aria_role(Role::ListBox)
+        .aria_label("Commands")
+        .children(|ui| {
+            ui.scroll().w_fill().h(palette_list_viewport(actions, available)).p(LIST_INSET).children(|ui| {
+                let mut previous_group = None;
+                for (index, action) in actions.iter().enumerate() {
+                    let group = command_group(action);
+                    if previous_group != Some(group) {
+                        if previous_group.is_some() {
+                            ui.column().h(GROUP_GAP).children(|_| {});
                         }
-                    });
-            });
-            });
+                        ui.row().w_fill().h(GROUP_HEADING_HEIGHT).px(8.0).items_center().children(|ui| {
+                            ui.text(group)
+                                .text_size(12.0)
+                                .text_color(tokens.muted_foreground)
+                                .when(default, |text| text.font_medium());
+                        });
+                        previous_group = Some(group);
+                    }
+
+                    let icon = match &action.run {
+                        PaletteRun::Workspace { .. } => Icon::Monitor,
+                        PaletteRun::Settings { .. } => Icon::Settings,
+                        PaletteRun::Help => Icon::Info,
+                        PaletteRun::Panel { surface } => crate::shell::surface_icon(surface.kind()),
+                    };
+                    let (_, response) = aria_row(ui, Role::ListBoxOption, &action.label)
+                        .w_fill()
+                        .h(ROW_HEIGHT)
+                        .px(8.0)
+                        .gap(8.0)
+                        .rounded(4.0)
+                        .items_center()
+                        .when(index == palette.index(), |row| row.bg(tokens.item_highlight))
+                        .hover(|style| style.bg(tokens.foreground.alpha(0.04)))
+                        .children_with_response(|ui| {
+                            palette_icon(ui, icon, 16.0, tokens.muted_foreground);
+                            ui.text(&action.label).w_fill().text_size(13.0).text_color(tokens.foreground).truncate();
+                            if matches!(action.run, PaletteRun::Help) && !action.hint.is_empty() {
+                                ui.text(&action.hint).text_size(12.0).font_medium()
+                                    .text_color(tokens.secondary_foreground);
+                            }
+                        });
+                    if response.hovered() {
+                        ui.set_cursor(cpui::CursorIcon::Pointer);
+                    }
+                    if response.clicked() {
+                        palette.pick((*action).clone());
+                    }
+                }
             });
         });
-    true
+}
+
+fn palette_footer(
+    ui: &mut Ui<'_>,
+    tokens: Tokens,
+    empty: bool,
+    default: bool,
+    dark: bool,
+    width: f32,
+    radius: f32,
+) {
+    if default {
+        ui.column().w_fill().h(1.0).bg(tokens.hairline).children(|_| {});
+    }
+    let fill = match (dark, default) {
+        (true, true) => cpui::Color::hex(0xffffff).alpha(10.0 / 255.0),
+        (true, false) => cpui::Color::hex(0xffffff).alpha(8.0 / 255.0),
+        (false, true) => tokens.item_highlight,
+        (false, false) => tokens.secondary,
+    };
+    ui.stack().w_fill().h(40.0).overflow_hidden().children(|ui| {
+        // Extend the rounded shape above the rectangular footer clip so
+        // only its lower corners follow the inside edge of the card.
+        ui.canvas(width, 40.0).paint(move |p| {
+            p.rounded(cpui::Rect::new(0.0, -radius, width, 40.0 + radius), radius, fill);
+        });
+        ui.row().w_fill().h(40.0).px(16.0).gap(12.0).items_center().children(|ui| {
+            if !empty {
+                ui.row().gap(4.0).items_center().children(|ui| {
+                    for (key, icon) in [("↑", Icon::ArrowUp), ("↓", Icon::ArrowDown)] {
+                        if default {
+                            palette_key(ui, tokens, true, |ui| {
+                                palette_icon(ui, icon, 12.0, tokens.foreground);
+                            });
+                        } else {
+                            palette_text_key(ui, tokens, false, key);
+                        }
+                    }
+                    ui.text("Navigate").text_size(13.0).text_color(tokens.muted_foreground);
+                });
+                palette_key_hint(ui, tokens, default, "Enter", "Select");
+                ui.spacer();
+            }
+            palette_key_hint(ui, tokens, default, "Esc", "Close");
+        });
+    });
+}
+
+fn palette_key_hint(ui: &mut Ui<'_>, tokens: Tokens, filled: bool, key: &str, label: &str) {
+    ui.row().gap(4.0).items_center().children(|ui| {
+        palette_text_key(ui, tokens, filled, key);
+        ui.text(label).text_size(13.0).text_color(tokens.muted_foreground);
+    });
+}
+
+fn palette_text_key(ui: &mut Ui<'_>, tokens: Tokens, filled: bool, key: &str) {
+    palette_key(ui, tokens, filled, |ui| {
+        ui.text(key).text_size(12.0).font_medium().text_color(tokens.foreground);
+    });
+}
+
+fn palette_key(ui: &mut Ui<'_>, tokens: Tokens, filled: bool, draw: impl FnOnce(&mut Ui<'_>)) {
+    let style = if filled {
+        cpui::Style::row().bg(tokens.kbd_bg).px(4.0)
+    } else {
+        cpui::Style::row().border(1.0, tokens.overlay_border).border_bottom(2.0).px(5.0)
+    };
+    ui.row()
+        .style(style)
+        .h(20.0)
+        .rounded(4.0)
+        .items_center()
+        .justify_center()
+        .children(draw);
+}
+
+
+fn palette_icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
+    let (strokes, width) = icon.strokes();
+    ui.stroke_icon(strokes, width, size, color);
 }
 
 #[cfg(test)]

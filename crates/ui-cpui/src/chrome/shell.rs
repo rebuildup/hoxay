@@ -1266,7 +1266,7 @@ fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
 
 /// Right-panel surface icon — canonical `RightPanelSurface.icon`
 /// (`SURFACE_ICONS` in `RightPanel.tsx`, and the "+" `AddAction` icons).
-fn surface_icon(kind: &str) -> Icon {
+pub(crate) fn surface_icon(kind: &str) -> Icon {
     match kind {
         "git" => Icon::FolderGit2,
         "agent-details" => Icon::Info,
