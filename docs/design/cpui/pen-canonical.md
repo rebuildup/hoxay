@@ -227,8 +227,16 @@ default 28 px Command Item variant with the monitor override and
 no trailing content. Choosing a machine uses the existing bridge
 session, connects on demand, and reads a fresh full snapshot before
 focusing its current or first workspace. Disabled, unavailable, and
-empty machines lead to Connections. `FJhFt` requires the product Go
-To drill-in.
+empty machines lead to Connections.
+
+`FJhFt` is the fourth action. `US6Yr` uses the 16 px square terminal
+glyph, and `jm6Oy` uses the 14 px chevron at 60% opacity. The drill-in
+keeps the modal editor active and uses the existing Go To row model and
+row body. The product groups live workspace, tab, and pane rows by
+machine and workspace. Status queries retain the matching pane's parent
+rows from the same machine. A jump checks a fresh session snapshot,
+waits for workspace focus before requesting tab or pane focus, and
+updates the route when the requested focus succeeds.
 
 The Pen verdict CLI requires unmasked, independently reviewed local
 `material` and `component-state` comparisons for the affected reference

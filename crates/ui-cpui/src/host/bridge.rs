@@ -778,6 +778,17 @@ impl BridgeHost {
         Ok(id)
     }
 
+    pub(crate) fn request_palette_focus(
+        &self,
+        machine: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<String, String> {
+        let id = format!("palette-focus-{}", uuidish());
+        self.rpc_with_id(machine, method, params, &id)?;
+        Ok(id)
+    }
+
     /// The machine the hub currently runs in full detail, if any.
     /// Whether the bridge has delivered its first `ready` frame — the
     /// signal behind the sidebar connection note (`Connecting to

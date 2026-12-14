@@ -13,7 +13,7 @@
 //! opening widget's focus when dismissed.
 
 use cpui::accesskit::Role;
-use std::time::{Duration, Instant};
+use std::{collections::HashMap, time::{Duration, Instant}};
 
 use cpui::{Key, Ui};
 
@@ -24,7 +24,7 @@ use crate::router::Router;
 use crate::tokens::Tokens;
 use crate::right_panel::RightPanelSurface;
 use crate::shell::ShellView;
-use state_projections::{machine_stale, workspace_title};
+use state_projections::{build_goto_rows, filter_goto_rows, machine_stale, workspace_title, GotoKind, GotoRow};
 
 /// Palette UI state. `open` is public so the app can gate terminal
 /// input. The dialog keeps the editor and result selection in sync.
@@ -33,6 +33,10 @@ pub struct PaletteState {
     pub open: bool,
     query: String,
     index: usize,
+    goto: bool,
+    goto_query: String,
+    goto_offset_to_selection: bool,
+    goto_pending: Option<GotoRow>,
     /// Action picked this frame — taken and executed by the app.
     pending: Option<PaletteAction>,
 }
@@ -53,6 +57,7 @@ pub struct PaletteAction {
 pub enum PaletteRun {
     NewWorkspace { machine: String },
     ToggleSidebar,
+    GoTo,
     /// `select_workspace` on the machine + `#/machine/ws` route — the
     /// same pair the sidebar row performs.
     Workspace { machine: String, workspace_id: String },
@@ -86,12 +91,21 @@ impl PaletteState {
     fn reset(&mut self) {
         self.query.clear();
         self.index = 0;
+        self.goto = false;
     }
 
     /// Consume a picked action (Enter resolution or row click). The
     /// app runs it after rendering via [`Self::take_pending`].
     pub fn take_pending(&mut self) -> Option<PaletteAction> {
         self.pending.take()
+    }
+
+    pub(crate) fn is_goto(&self) -> bool {
+        self.open && self.goto
+    }
+
+    pub(crate) fn take_goto(&mut self) -> Option<GotoRow> {
+        self.goto_pending.take()
     }
 
     /// Shell commands followed by workspaces from the live machine registry.
@@ -114,6 +128,12 @@ impl PaletteState {
                 keywords: "preferences".into(),
                 hint: String::new(),
                 run: PaletteRun::Settings { section: None },
+            },
+            PaletteAction {
+                label: "Go to workspace, tab or pane…".into(),
+                keywords: "jump navigate finder search agent pane tab workspace goto".into(),
+                hint: String::new(),
+                run: PaletteRun::GoTo,
             },
         ];
 
@@ -243,6 +263,12 @@ impl PaletteState {
 
     /// Set the pending action directly (row click path).
     pub fn pick(&mut self, action: PaletteAction) {
+        if matches!(action.run, PaletteRun::GoTo) {
+            self.goto = true;
+            self.goto_offset_to_selection = true;
+            self.index = 0;
+            return;
+        }
         self.pending = Some(action);
         self.open = false;
         self.reset();
@@ -284,6 +310,7 @@ pub fn run_action(
         // right-panel store + scope / help state, not the router.
         PaletteRun::Panel { .. }
         | PaletteRun::Help
+        | PaletteRun::GoTo
         | PaletteRun::ToggleSidebar
         | PaletteRun::Machine { .. } => {}
     }
@@ -300,31 +327,55 @@ fn jump_to_workspace(
     router.navigate(&Router::workspace_hash(machine, workspace));
 }
 
-/// One machine command waiting for a fresh, full snapshot from its own session.
+/// One palette jump waiting for a fresh, full snapshot from its target session.
 /// The existing canvas remains selected while a cold machine connects.
-pub(crate) struct MachineJump {
+pub(crate) struct PaletteJump {
     machine: String,
+    target: Option<GotoRow>,
     origin: String,
     deadline: Instant,
-    request: Option<String>,
+    request: Option<(JumpStage, String)>,
 }
 
-impl MachineJump {
+#[derive(Clone, Copy)]
+enum JumpStage {
+    Snapshot,
+    WorkspaceFocus,
+    TargetFocus,
+}
+
+impl PaletteJump {
     pub(crate) fn start(machine: String, bridge: &BridgeHost, router: &mut Router) -> Option<Self> {
-        let available = bridge.machines.iter().any(|info| {
-            info.id.as_deref() == Some(machine.as_str()) && info.enabled != Some(false)
-        });
-        if !available {
-            router.navigate(&Router::settings_hash(Some("connections")));
-            return None;
-        }
-        bridge.hub().ensure_session(&machine);
-        Some(Self {
+        Self::start_with(machine, None, bridge, router)
+    }
+
+    pub(crate) fn start_goto(target: GotoRow, bridge: &BridgeHost, router: &mut Router) -> Option<Self> {
+        Self::start_with(target.machine.clone(), Some(target), bridge, router)
+    }
+
+    fn start_with(machine: String, target: Option<GotoRow>, bridge: &BridgeHost, router: &mut Router) -> Option<Self> {
+        let jump = Self {
             machine,
+            target,
             origin: router.current_hash().to_owned(),
             deadline: Instant::now() + Duration::from_secs(45),
             request: None,
-        })
+        };
+        let available = bridge.machines.iter().any(|info| {
+            info.id.as_deref() == Some(jump.machine.as_str()) && info.enabled != Some(false)
+        });
+        if !available {
+            jump.unavailable(router);
+            return None;
+        }
+        bridge.hub().ensure_session(&jump.machine);
+        Some(jump)
+    }
+
+    fn unavailable(&self, router: &mut Router) {
+        if self.target.is_none() {
+            router.navigate(&Router::settings_hash(Some("connections")));
+        }
     }
 
     /// Advance before the shell drains RPC results. Returns true when settled.
@@ -344,17 +395,52 @@ impl MachineJump {
         let stopped = stale && !bridge.pending_machines().contains(&self.machine)
             && !bridge.has_session(&self.machine);
         if unavailable || stopped || Instant::now() >= self.deadline {
-            router.navigate(&Router::settings_hash(Some("connections")));
+            self.unavailable(router);
             return true;
         }
-        if let Some(id) = &self.request {
+        if let Some((stage, id)) = &self.request {
             let Some(reply) = bridge.take_rpc_result(id, &self.machine) else {
                 return false;
             };
+            if !reply.ok || stale || !bridge.has_session(&self.machine) {
+                self.unavailable(router);
+                return true;
+            }
+            match stage {
+                JumpStage::Snapshot => {}
+                JumpStage::WorkspaceFocus | JumpStage::TargetFocus => {
+                    let Some(target) = &self.target else { return true };
+                    let focus = match (stage, target.kind) {
+                        (JumpStage::WorkspaceFocus, GotoKind::Tab) =>
+                            Some(("tab.focus", serde_json::json!({ "tab_id": target.tab_id }))),
+                        (JumpStage::WorkspaceFocus, GotoKind::Pane) =>
+                            Some(("pane.focus", serde_json::json!({ "pane_id": target.pane_id }))),
+                        _ => None,
+                    };
+                    if let Some((method, params)) = focus {
+                        if let Ok(id) = bridge.request_palette_focus(&self.machine, method, params) {
+                            self.request = Some((JumpStage::TargetFocus, id));
+                            return false;
+                        }
+                        return true;
+                    }
+                    router.navigate(&Router::workspace_hash(&self.machine, &target.workspace_id));
+                    return true;
+                }
+            }
             let snapshot = reply.result.as_ref()
-                .filter(|_| reply.ok && !stale && bridge.has_session(&self.machine))
                 .and_then(|result| result.get("snapshot"))
                 .and_then(|result| protocol_codec::parse_session_snapshot(result).ok());
+            if let Some(target) = &self.target {
+                if snapshot.as_ref().is_some_and(|snapshot| goto_target_exists(target, snapshot)) {
+                    let params = serde_json::json!({ "workspace_id": target.workspace_id });
+                    if let Ok(id) = bridge.request_palette_focus(&self.machine, "workspace.focus", params) {
+                        self.request = Some((JumpStage::WorkspaceFocus, id));
+                        return false;
+                    }
+                }
+                return true;
+            }
             let workspace = snapshot.as_ref().and_then(|snapshot| {
                 let ids = snapshot.workspaces.as_ref()?.iter()
                     .filter_map(|workspace| workspace.workspace_id.as_deref())
@@ -366,15 +452,15 @@ impl MachineJump {
             if let Some(workspace) = workspace {
                 jump_to_workspace(&self.machine, workspace, current_machine, bridge, router);
             } else {
-                router.navigate(&Router::settings_hash(Some("connections")));
+                self.unavailable(router);
             }
             return true;
         }
         if bridge.has_session(&self.machine) {
             match bridge.request_machine_snapshot(&self.machine) {
-                Ok(id) => self.request = Some(id),
+                Ok(id) => self.request = Some((JumpStage::Snapshot, id)),
                 Err(_) => {
-                    router.navigate(&Router::settings_hash(Some("connections")));
+                    self.unavailable(router);
                     return true;
                 }
             }
@@ -383,13 +469,62 @@ impl MachineJump {
     }
 }
 
+fn goto_target_exists(row: &GotoRow, snapshot: &protocol_codec::SessionSnapshot) -> bool {
+    if !snapshot.workspaces.iter().flatten().any(|workspace| workspace.workspace_id.as_deref() == Some(&row.workspace_id)) {
+        return false;
+    }
+    if row.kind == GotoKind::Workspace {
+        return true;
+    }
+    let tab_matches = row.tab_id.as_ref().is_some_and(|tab| {
+        snapshot.tabs.iter().flatten().any(|entry| entry.tab_id.as_ref() == Some(tab)
+            && entry.workspace_id.as_deref() == Some(&row.workspace_id))
+    });
+    tab_matches && (row.kind == GotoKind::Tab || row.pane_id.as_ref().is_some_and(|pane| {
+        snapshot.panes.iter().flatten().any(|entry| entry.pane_id.as_ref() == Some(pane) && entry.tab_id == row.tab_id)
+    }))
+}
+
 /* ------------------------------- render ------------------------------- */
 
 const PALETTE_DIALOG: &str = "product-command-palette";
+const GOTO_PLACEHOLDER: &str = "Go to workspace, tab or pane — status: blocked/working/idle/done";
+
+#[derive(Default)]
+pub(crate) struct GotoTargets {
+    rows: Vec<GotoRow>,
+    multi_machine: bool,
+}
+
+pub(crate) fn goto_rows(bridge: &BridgeHost, shell: &ShellView) -> GotoTargets {
+    let machines = crate::sidebar::machine_list(bridge);
+    let mut branches = HashMap::new();
+    let mut live = Vec::new();
+    for machine in &machines {
+        let Some(id) = machine.id.as_deref().filter(|id| !id.is_empty()) else { continue };
+        if machine.enabled == Some(false) || machine_stale(machine.status.as_deref()) {
+            continue;
+        }
+        let Some(snapshot) = bridge.snapshots.get(id) else { continue };
+        for workspace in snapshot.workspaces.iter().flatten() {
+            if let Some(workspace) = workspace.workspace_id.as_deref() {
+                if let Some(branch) = shell.worktree_index().branch(id, workspace) {
+                    branches.insert(format!("{id}\n{workspace}"), branch.to_owned());
+                }
+            }
+        }
+        live.push((machine, snapshot));
+    }
+    let entries: Vec<_> = live.into_iter().map(|(machine, snapshot)| (machine, snapshot, &branches)).collect();
+    GotoTargets {
+        rows: build_goto_rows(&entries),
+        multi_machine: machines.len() > 1,
+    }
+}
 
 /// Render the palette over the product shell. Selection uses the filtered
 /// live actions, with picks delivered to the app after the render.
-pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[PaletteAction]) -> bool {
+pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[PaletteAction], targets: &GotoTargets) -> bool {
     if !palette.open {
         if ui.is_dialog_open(PALETTE_DIALOG) {
             ui.close_dialog(PALETTE_DIALOG);
@@ -398,6 +533,9 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
     }
     if !ui.is_dialog_open(PALETTE_DIALOG) {
         ui.open_dialog(PALETTE_DIALOG);
+    }
+    if palette.goto {
+        return goto_overlay(ui, palette, targets);
     }
 
     let theme = ui.theme();
@@ -423,17 +561,8 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
         glass.w(width).h(height).overflow_hidden(),
         tokens.scrim,
         |ui| {
-            let input = ui.input();
-            let composing = !input.preedit.is_empty();
-            let movement = if composing || input.shift || input.command || input.ctrl || input.alt {
-                0
-            } else {
-                ui.take_key_presses(&[Key::Up, Key::Down])
-                    .iter()
-                    .map(|key| if *key == Key::Up { -1 } else { 1 })
-                    .sum()
-            };
-            let editor = palette_input(ui, tokens, &mut palette.query);
+            let (composing, movement) = selection_input(ui);
+            let editor = palette_input(ui, tokens, &mut palette.query, "Type a command or search workspaces…");
             let filtered = palette.filtered(actions);
             if editor.changed() {
                 palette.index = 0;
@@ -445,13 +574,21 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
             if editor.submitted() && !composing {
                 if let Some(action) = filtered.get(palette.index()) {
                     palette.pick((*action).clone());
+                    ui.request_rebuild();
                     return;
                 }
             }
 
             let list_height = (height - 2.0 - 46.0 - 40.0 - f32::from(default)).max(0.0);
             palette_results(ui, tokens, palette, &filtered, default, list_height);
-            palette_footer(ui, tokens, filtered.is_empty(), default, theme.is_dark(), (width - 2.0).max(0.0), radius - 1.0);
+            let footer = if filtered.is_empty() {
+                FooterMode::Empty
+            } else if default {
+                FooterMode::Default
+            } else {
+                FooterMode::Query
+            };
+            palette_footer(ui, tokens, footer, theme.is_dark(), (width - 2.0).max(0.0), radius - 1.0);
         },
     );
     if shown.is_none() {
@@ -464,17 +601,165 @@ pub fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actions: &[P
     palette.open
 }
 
-fn palette_input(ui: &mut Ui<'_>, tokens: Tokens, query: &mut String) -> cpui::Response {
+fn selection_input(ui: &mut Ui<'_>) -> (bool, isize) {
+    let input = ui.input();
+    let composing = !input.preedit.is_empty();
+    let movement = if composing || input.shift || input.command || input.ctrl || input.alt {
+        0
+    } else {
+        ui.take_key_presses(&[Key::Up, Key::Down])
+            .iter()
+            .map(|key| if *key == Key::Up { -1 } else { 1 })
+            .sum()
+    };
+    (composing, movement)
+}
+
+fn palette_input(ui: &mut Ui<'_>, tokens: Tokens, query: &mut String, placeholder: &str) -> cpui::Response {
     ui.row().w_fill().h(46.0).px(8.0).gap(16.0).items_center().children(|ui| {
         palette_icon(ui, Icon::Search, 16.0, tokens.icon_muted);
         ui.text_input(query)
             .unstyled()
-            .placeholder("Type a command or search workspaces…")
+            .placeholder(placeholder)
             .text_style(cpui::Font::ui(13.0), tokens.foreground, tokens.muted_foreground)
             .caret_style(tokens.foreground, 18.0, 2.0)
             .autofocus()
             .response()
     })
+}
+
+fn goto_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, targets: &GotoTargets) -> bool {
+    let (window_width, window_height) = ui.window_size();
+    let width = 576.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let height = 500.0_f32.min((window_height - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let dark = ui.theme().is_dark();
+    let tokens = crate::tokens::tokens(dark);
+    let shown = ui.dialog_content(
+        PALETTE_DIALOG,
+        "Go to",
+        cpui::Place::At((window_width - width) / 2.0, 90.0_f32.min((window_height - height) / 2.0)),
+        glass_surface(tokens, 12.0).shadow(32.0, 12.0, tokens.overlay_shadow)
+            .w(width).h(height).overflow_hidden(),
+        tokens.scrim,
+        |ui| {
+            let (composing, movement) = selection_input(ui);
+            let editor = palette_input(ui, tokens, &mut palette.goto_query, GOTO_PLACEHOLDER);
+            if editor.changed() {
+                palette.index = 0;
+                palette.goto_offset_to_selection = true;
+            }
+            let matches: Vec<_> = targets.rows.chunk_by(|a, b| a.machine == b.machine)
+                .flat_map(|machine_rows| filter_goto_rows(machine_rows, &palette.goto_query))
+                .collect();
+            let prior = palette.index;
+            palette.settle_selection(matches.len(), movement);
+            palette.goto_offset_to_selection |= prior != palette.index;
+            let choice = matches.get(palette.index)
+                .filter(|_| editor.submitted() && !composing)
+                .or_else(|| {
+                    goto_results(ui, tokens, dark, palette, &matches, targets.multi_machine, (height - 88.0).max(0.0))
+                });
+            if let Some(row) = choice {
+                palette.goto_pending = Some(row.clone());
+                palette.open = false;
+                palette.reset();
+                return;
+            }
+            palette_footer(ui, tokens, FooterMode::GoTo, dark, (width - 2.0).max(0.0), 11.0);
+        },
+    );
+    if shown.is_none() || !palette.open {
+        palette.open = false;
+        palette.reset();
+        ui.close_dialog(PALETTE_DIALOG);
+        ui.request_rebuild();
+    }
+    palette.open
+}
+
+fn goto_results<'a>(
+    ui: &mut Ui<'_>, tokens: Tokens, dark: bool, palette: &mut PaletteState,
+    rows: &'a [GotoRow], multi_machine: bool, height: f32,
+) -> Option<&'a GotoRow> {
+    const GOTO_ROW_HEIGHT: f32 = 44.0;
+    let mut picked = None;
+    ui.column().w_fill().h(height).aria_role(Role::ListBox).aria_label("Jump targets").children(|ui| {
+        if rows.is_empty() {
+            palette.goto_offset_to_selection = true;
+            ui.text("No matches.").w_fill().text_align(cpui::Align::Center)
+                .text_size(12.0).text_color(tokens.muted_foreground);
+            return;
+        }
+        let mut cursor = LIST_INSET;
+        let mut prior = None;
+        let scheduled: Vec<_> = rows.iter().map(|row| {
+            let group = (&row.machine, &row.workspace_id);
+            let heading = prior != Some(group);
+            if heading {
+                cursor += GROUP_HEADING_HEIGHT + if prior.is_some() { GROUP_GAP } else { 0.0 };
+            }
+            prior = Some(group);
+            let top = cursor;
+            cursor += GOTO_ROW_HEIGHT;
+            (row, heading, top)
+        }).collect();
+        let handle = ui.scroll_handle();
+        let first_layout = ui.scroll_metrics(handle).is_none();
+        if palette.goto_offset_to_selection || first_layout {
+            let top = scheduled[palette.index].2;
+            let current = ui.scroll_metrics(handle).map_or(0.0, |metrics| metrics.offset);
+            let offset = if palette.index == 0 {
+                0.0
+            } else {
+                (top + GOTO_ROW_HEIGHT - height).max(0.0).min(top).max(current.min(top))
+            };
+            ui.set_scroll_offset(handle, offset);
+            palette.goto_offset_to_selection = false;
+        }
+        let mut mount = crate::mount::MountCx::new(tokens, dark);
+        ui.scroll_tracked(handle).w_fill().h(height).p(LIST_INSET).children(|ui| {
+            for (index, &(row, heading, _)) in scheduled.iter().enumerate() {
+                if heading {
+                    if index > 0 {
+                        ui.column().h(GROUP_GAP).children(|_| {});
+                    }
+                    let workspace = if row.kind == GotoKind::Workspace {
+                        row.label.as_str()
+                    } else {
+                        row.detail.as_deref().unwrap_or(&row.workspace_id)
+                    };
+                    let heading = if multi_machine {
+                        format!("{} · {workspace}", row.machine_label)
+                    } else {
+                        workspace.to_owned()
+                    };
+                    ui.row().w_fill().h(GROUP_HEADING_HEIGHT).px(8.0).items_center().children(|ui| {
+                        ui.text(heading)
+                            .truncate().text_size(12.0).text_color(tokens.muted_foreground);
+                    });
+                }
+                let props = serde_json::json!({
+                    "kind": row.kind.as_str(), "label": row.label, "meta": row.meta,
+                    "detail": row.detail, "current": row.current, "agentKind": row.agent_kind,
+                    "status": row.status,
+                });
+                let (_, response) = aria_row(ui, Role::ListBoxOption, &row.label)
+                    .w_fill().h(GOTO_ROW_HEIGHT).px(8.0).rounded(4.0).items_center()
+                    .when(index == palette.index, |style| style.bg(tokens.item_highlight))
+                    .hover(|style| style.bg(tokens.foreground.alpha(0.04)))
+                    .children_with_response(|ui| {
+                        crate::components::goto_picker::render_row_body(ui, &props, &[], &mut mount);
+                    });
+                if response.hovered() {
+                    ui.set_cursor(cpui::CursorIcon::Pointer);
+                }
+                if response.clicked() {
+                    picked = Some(row);
+                }
+            }
+        });
+    });
+    picked
 }
 
 const LIST_INSET: f32 = 8.0;
@@ -560,6 +845,7 @@ fn palette_results(
                         PaletteRun::Workspace { .. } | PaletteRun::Machine { .. } => Icon::Monitor,
                         PaletteRun::NewWorkspace { .. } => Icon::SquarePen,
                         PaletteRun::ToggleSidebar => Icon::PanelLeft,
+                        PaletteRun::GoTo => Icon::SquareTerminal,
                         PaletteRun::Settings { .. } => Icon::Settings,
                         PaletteRun::Help => Icon::Info,
                         PaletteRun::Panel { surface } => crate::shell::surface_icon(surface.kind()),
@@ -576,7 +862,9 @@ fn palette_results(
                         .children_with_response(|ui| {
                             palette_icon(ui, icon, 16.0, tokens.muted_foreground);
                             ui.text(&action.label).w_fill().text_size(13.0).text_color(tokens.foreground).truncate();
-                            if !action.hint.is_empty() {
+                            if matches!(action.run, PaletteRun::GoTo) {
+                                palette_icon(ui, Icon::ChevronRight, 14.0, tokens.muted_foreground.alpha(0.6));
+                            } else if !action.hint.is_empty() {
                                 ui.text(&action.hint).text_size(12.0).font_medium()
                                     .text_color(tokens.secondary_foreground);
                             }
@@ -586,21 +874,31 @@ fn palette_results(
                     }
                     if response.clicked() {
                         palette.pick((*action).clone());
+                        ui.request_rebuild();
                     }
                 }
             });
         });
 }
 
+enum FooterMode {
+    Default,
+    Query,
+    Empty,
+    GoTo,
+}
+
 fn palette_footer(
     ui: &mut Ui<'_>,
     tokens: Tokens,
-    empty: bool,
-    default: bool,
+    mode: FooterMode,
     dark: bool,
     width: f32,
     radius: f32,
 ) {
+    let empty = matches!(mode, FooterMode::Empty);
+    let default = matches!(mode, FooterMode::Default);
+    let goto = matches!(mode, FooterMode::GoTo);
     if default {
         ui.column().w_fill().h(1.0).bg(tokens.hairline).children(|_| {});
     }
@@ -630,8 +928,10 @@ fn palette_footer(
                     }
                     ui.text("Navigate").text_size(13.0).text_color(tokens.muted_foreground);
                 });
-                palette_key_hint(ui, tokens, default, "Enter", "Select");
-                ui.spacer();
+                palette_key_hint(ui, tokens, default, "Enter", if goto { "Jump" } else { "Select" });
+                if !goto {
+                    ui.spacer();
+                }
             }
             palette_key_hint(ui, tokens, default, "Esc", "Close");
         });

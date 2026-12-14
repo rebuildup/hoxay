@@ -192,6 +192,7 @@ pub(crate) enum CaptureOverlayKind {
     PaneMessage,
     PaneCopy,
     CommandPalette,
+    GoTo,
     KeyboardHelp,
 }
 

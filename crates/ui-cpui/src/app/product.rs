@@ -57,7 +57,7 @@ pub struct ProductApp {
     terminals: crate::terminal_host::TerminalHost,
     /// Command palette overlay state (#1006).
     palette: crate::palette::PaletteState,
-    palette_machine_jump: Option<crate::palette::MachineJump>,
+    palette_jump: Option<crate::palette::PaletteJump>,
     /// Keyboard-shortcut help overlay state (issue #1287).
     help: crate::help::HelpState,
     /// herdr-bridge host — started lazily on the first frame so
@@ -132,7 +132,7 @@ impl ProductApp {
             shell,
             terminals: crate::terminal_host::TerminalHost::new(fonts),
             palette: crate::palette::PaletteState::new(),
-            palette_machine_jump: None,
+            palette_jump: None,
             help: crate::help::HelpState::new(),
             bridge: None,
             forensics,
@@ -216,10 +216,10 @@ impl ProductApp {
             return;
         };
         let model_changed = bridge.poll();
-        if self.palette_machine_jump.as_mut().is_some_and(|jump| {
+        if self.palette_jump.as_mut().is_some_and(|jump| {
             jump.poll(bridge, &mut self.router, self.shell.machine())
         }) {
-            self.palette_machine_jump = None;
+            self.palette_jump = None;
         }
 
         // Frame-due marks bridge/poll work that should have rendered —
@@ -472,6 +472,7 @@ impl App for ProductApp {
                 // ⌘K swaps overlays — two modals never stack (the
                 // goto/palette rule extended to help, issue #1287).
                 self.help.open = false;
+                self.palette_jump = None;
                 self.palette.toggle();
                 app_chord = true;
             }
@@ -691,16 +692,27 @@ impl App for ProductApp {
 
             // Command palette overlay — actions come from the same
             // live snapshot the sidebar renders.
-            let actions = if self.palette.open {
+            let actions = if self.palette.open && !self.palette.is_goto() {
                 bridge.as_ref().map(|bridge| {
                     crate::palette::PaletteState::actions(bridge, &self.shell)
                 }).unwrap_or_default()
             } else {
                 Vec::new()
             };
-            let shown = crate::palette::palette_overlay(ui, &mut self.palette, &actions);
+            let rows = if self.palette.is_goto() {
+                bridge.as_ref().map(|bridge| crate::palette::goto_rows(bridge, &self.shell))
+                    .unwrap_or_default()
+            } else {
+                crate::palette::GotoTargets::default()
+            };
+            let shown = crate::palette::palette_overlay(ui, &mut self.palette, &actions, &rows);
             if let (true, Some(shell)) = (shown, &mut rendered) {
-                shell.overlay(crate::startup::CaptureOverlayKind::CommandPalette, None, None);
+                let kind = if self.palette.is_goto() {
+                    crate::startup::CaptureOverlayKind::GoTo
+                } else {
+                    crate::startup::CaptureOverlayKind::CommandPalette
+                };
+                shell.overlay(kind, None, None);
             }
 
             // Keyboard-shortcut help overlay (issue #1287) — same
@@ -716,10 +728,16 @@ impl App for ProductApp {
         // resolved it (route → sidebar pick → registry → `"local"`).
         self.declare_machine();
 
+        if let Some(target) = self.palette.take_goto() {
+            if let Some(bridge) = self.bridge.as_ref() {
+                self.palette_jump = crate::palette::PaletteJump::start_goto(target, bridge, &mut self.router);
+            }
+        }
+
         // Execute a picked palette action after render — navigate +
         // bridge call for routes, panel store for surfaces.
         if let Some(action) = self.palette.take_pending() {
-            self.palette_machine_jump = None;
+            self.palette_jump = None;
             match &action.run {
                 crate::palette::PaletteRun::Panel { surface } => {
                     if let Some(bridge) = self.bridge.as_mut() {
@@ -743,7 +761,7 @@ impl App for ProductApp {
                 crate::palette::PaletteRun::ToggleSidebar => self.shell.toggle_sidebar(),
                 crate::palette::PaletteRun::Machine { machine } => {
                     if let Some(bridge) = self.bridge.as_ref() {
-                        self.palette_machine_jump = crate::palette::MachineJump::start(
+                        self.palette_jump = crate::palette::PaletteJump::start(
                             machine.clone(), bridge, &mut self.router,
                         );
                     }
@@ -987,7 +1005,9 @@ mod tests {
         cx.frame(&mut window, &mut app);
         open(&mut cx);
         cx.frame(&mut window, &mut app);
-        assert_eq!(&options(&cx)[..3], ["New workspace", "Toggle sidebar", "Open settings"]);
+        assert_eq!(&options(&cx)[..4], [
+            "New workspace", "Toggle sidebar", "Open settings", "Go to workspace, tab or pane…",
+        ]);
 
         cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
         cx.frame(&mut window, &mut app);
@@ -1107,7 +1127,7 @@ mod tests {
             cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
             cx.frame(&mut window, &mut app);
             assert_eq!(app.router.current_hash(), origin);
-            assert!(app.palette_machine_jump.is_some());
+            assert!(app.palette_jump.is_some());
 
             let deadline = Instant::now() + Duration::from_secs(8);
             loop {
@@ -1127,12 +1147,153 @@ mod tests {
         assert_eq!(app.router.current_hash(), Router::workspace_hash(MACHINE, workspace));
         assert!(snapshot.workspaces.as_ref().unwrap().iter().any(|value|
             value.workspace_id.as_deref() == Some(workspace) && value.label.as_deref() == Some("Device menu workspace")));
-        let rpc = &forensics.lock().unwrap().perf_snapshot().rpc_totals;
+        let rpc = forensics.lock().unwrap().perf_snapshot().rpc_totals;
         assert_eq!(rpc.get("session.snapshot"), Some(&2));
         assert_eq!(rpc.get("workspace.focus"), Some(&2));
         assert_eq!(connections.load(Ordering::Relaxed), 1, "the second selection reuses the session");
         eprintln!("Machine: Lab → {} (two live reads, two focus requests, one connection)",
             app.router.current_hash());
+
+        for (index, (query, method)) in [
+            ("Earlier workspace", "workspace.focus"),
+            ("Jump tab", "tab.focus"),
+            ("Jump terminal", "pane.focus"),
+        ].into_iter().enumerate() {
+            let snapshot = &app.bridge.as_ref().unwrap().snapshots[MACHINE];
+            if method == "pane.focus" {
+                assert!(snapshot.panes.iter().flatten().any(|pane|
+                    pane.pane_id == snapshot.focused_pane_id && pane.label.as_deref() != Some(query)));
+            }
+            if method == "tab.focus" {
+                let active = snapshot.workspaces.iter().flatten()
+                    .find(|workspace| workspace.workspace_id.as_deref() == Some("w2"))
+                    .and_then(|workspace| workspace.active_tab_id.as_ref());
+                let target = snapshot.tabs.iter().flatten()
+                    .find(|tab| tab.label.as_deref() == Some(query))
+                    .and_then(|tab| tab.tab_id.as_ref());
+                assert!(active.is_some() && target.is_some() && active != target);
+            }
+            cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+            cx.frame(&mut window, &mut app);
+            cx.inject_input(|input| input.text.push_str("Go to workspace, tab"));
+            cx.frame(&mut window, &mut app);
+            cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+            cx.frame(&mut window, &mut app);
+            assert!(app.palette.is_goto());
+            if index > 0 {
+                cx.inject_input(|input| input.keys.push(cpui::Key::SelectAll));
+                cx.frame(&mut window, &mut app);
+            }
+            cx.inject_input(|input| input.text.push_str(query));
+            cx.frame(&mut window, &mut app);
+            let mut options: Vec<_> = cx.accessibility().nodes.into_iter().filter_map(|(_, node)| {
+                if node.role() != Role::ListBoxOption {
+                    return None;
+                }
+                Some((node.bounds()?.y0, node.label()?.to_owned()))
+            }).collect();
+            options.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let index_of_target = options.iter().position(|(_, label)| label.starts_with(query))
+                .unwrap_or_else(|| panic!("missing Go To result for {query}: {options:?}"));
+            for _ in 0..index_of_target {
+                cx.inject_input(|input| input.keys.push(cpui::Key::Down));
+                cx.frame(&mut window, &mut app);
+            }
+            cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+            cx.frame(&mut window, &mut app);
+            let expected_workspace_focus = 3 + index as u64;
+            let expected_workspace = if index == 0 { "w1" } else { "w2" };
+            let deadline = Instant::now() + Duration::from_secs(8);
+            loop {
+                cx.frame(&mut window, &mut app);
+                let rpc = forensics.lock().unwrap().perf_snapshot().rpc_totals;
+                let snapshot = &app.bridge.as_ref().unwrap().snapshots[MACHINE];
+                let focused = snapshot.focused_workspace_id.as_deref() == Some(expected_workspace)
+                    && match method {
+                        "tab.focus" => snapshot.tabs.iter().flatten().any(|tab|
+                            tab.tab_id == snapshot.focused_tab_id && tab.label.as_deref() == Some(query)),
+                        "pane.focus" => snapshot.panes.iter().flatten().any(|pane|
+                            pane.pane_id == snapshot.focused_pane_id && pane.label.as_deref() == Some(query)),
+                        _ => true,
+                    };
+                if rpc.get("workspace.focus") == Some(&expected_workspace_focus)
+                    && (method == "workspace.focus" || rpc.get(method) == Some(&1)) && focused {
+                    break;
+                }
+                assert!(Instant::now() < deadline, "Go To {query}: {} {rpc:?}", app.router.current_hash());
+                std::thread::sleep(Duration::from_millis(16));
+            }
+            assert_eq!(app.router.current_hash(), Router::workspace_hash(MACHINE, expected_workspace));
+            eprintln!("Go To {query} → {} ({method}, option {})", app.router.current_hash(), index_of_target + 1);
+        }
+    }
+
+    #[test]
+    fn command_palette_opens_goto_and_keeps_status_results_on_the_matching_machine() {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(), crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local", "status": "online" },
+            { "id": "lab", "label": "Lab", "status": "online" },
+            { "id": "archive", "label": "Archive", "status": "offline" }
+        ])).unwrap();
+        for (machine, workspace, tab, pane, status) in [
+            ("local", "Home", "Compile", "Fix client", "working"),
+            ("lab", "Lab workspace", "Build tab", "Fix renderer", "blocked"),
+            ("archive", "Archive", "Gone", "Fix legacy", "blocked"),
+        ] {
+            bridge.snapshots.insert(machine.into(), serde_json::from_value(json!({
+                "workspaces": [{ "workspace_id": "w1", "label": workspace }],
+                "tabs": [{ "workspace_id": "w1", "tab_id": "t1", "label": tab }],
+                "panes": [{ "workspace_id": "w1", "tab_id": "t1", "pane_id": "p1", "label": pane }],
+                "agents": [{ "workspace_id": "w1", "pane_id": "p1", "agent": "claude", "agent_status": status }],
+            })).unwrap());
+        }
+        app.bridge = Some(bridge);
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        cx.frame(&mut window, &mut app);
+        let open = |cx: &mut Context| cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        let press = |cx: &mut Context, key| cx.inject_input(|input| input.keys.push(key));
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        capture_palette_evidence(&window, "goto-entry", true, 1.0);
+        for _ in 0..3 {
+            press(&mut cx, cpui::Key::Down);
+            cx.frame(&mut window, &mut app);
+        }
+        press(&mut cx, cpui::Key::Enter);
+        cx.frame(&mut window, &mut app);
+        assert!(app.palette.is_goto());
+        assert!(cx.accessibility().nodes.iter().any(|(id, node)| {
+            *id == cx.accessibility().focus && node.role() == Role::TextInput
+                && node.placeholder().is_some_and(|value| value.starts_with("Go to workspace"))
+        }));
+        cx.inject_input(|input| input.text.push_str("blocked fix"));
+        cx.frame(&mut window, &mut app);
+        let mut options: Vec<_> = cx.accessibility().nodes.into_iter().filter_map(|(_, node)| {
+            (node.role() == Role::ListBoxOption).then(|| node.label().unwrap_or_default().to_owned())
+        }).collect();
+        options.sort();
+        assert_eq!(options, ["Build tab", "Fix renderer", "Lab workspace"]);
+        capture_palette_evidence(&window, "goto-status", true, 1.0);
+        cx.inject_input(|input| input.text.push_str(" nowhere"));
+        cx.frame(&mut window, &mut app);
+        press(&mut cx, cpui::Key::Enter);
+        cx.frame(&mut window, &mut app);
+        assert!(app.palette.is_goto());
+        assert!(cx.accessibility().nodes.iter().any(|(_, node)| {
+            node.value().or_else(|| node.label()) == Some("No matches.")
+        }));
+        press(&mut cx, cpui::Key::Escape);
+        cx.frame(&mut window, &mut app);
+        assert!(!app.palette.open);
+        assert!(app.palette_jump.is_none());
     }
 
     #[test]
