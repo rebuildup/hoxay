@@ -458,3 +458,11 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 検証コミット `ab12f8c85a1f569ef1cf5287d7790a6e80a4eee5` で、既存の CPUI 性能診断を単調時計による指定時間の計測に変更した。CPU 差分、実測の間隔、ワーキングセットとプライベートメモリを同じ採取点で記録する。候補の途中終了は計測未完了とし、負荷用のペイン不足も失敗にする。性能診断の herdr は専用プロファイルに配置し、呼び出し元のソケット指定を試験後に復元する。Windows でログのハンドル解放が遅れた場合は、期限を設けてプロファイル回収を再試行する。
 
 実子プロセスを使った指定1秒の計測は Windows 11 build 29716 で1.031秒、macOS で1.007秒。Windows で指定3秒の途中終了を0.577秒で検出した。Windows の隔離環境で実 herdr の3ペインと名前付きパイプのマーカーを確認し、外側のソケット指定と番兵ファイルを保持した。隔離領域を回収し、所有プロセスは0件。trusted-base の既存385件は変更前後で一致。証跡 SHA-256 は `a2801ad6397d098fe3525df0e73170768ab9d27661806d8f709b29975a13156d`。候補の製品ウィンドウによる性能測定と通常起動の W5 は未実施。[Windows W5](https://github.com/rebuildup/hoxay/issues/1202)
+
+### 管理導入で使う診断コマンドの読み取り専用性
+
+管理更新で生成した `e856c86c` の macOS arm64・Windows x64 配布物を展開し、起動診断を有効にした隔離プロファイルで `--diagnose` を実行した。両 OS で CPUI の識別 JSON に加えて stderr に起動マークが出力され、プロファイルにログが作成された。
+
+統合候補 `52c48cad3cd43131deee5a1bcba851b89777e76f` は診断用の引数を通常起動の初期化より先に処理する。macOS arm64 と Windows 11 build 29716 で同じコードの実行ファイルを用い、`--diagnose`、`--version`、`-V` が CPUI・Ghostty・herdr bridge の識別 JSON を返し、stderr とプロファイルへの書き込みがなく、不正なキーバインド設定も保持することを確認した。Windows の隔離領域を回収し、所有プロセスは0件。
+
+現行 release `6cc835f7` の trusted-base 検査は385件から387件となり、引き続き FAIL。診断差分で指摘が4件増え、変更前のハンクに紐づく2件が消えた。証跡マニフェスト SHA-256 は `641f0fec6b3dd92c6d7e0d587b55f5b0f3fa9fbaf9b57eba13378c0f56a85271`。今回の候補の通常管理導入・実ウィンドウ起動、Windows W5、Pen 比較、正式受入は未実施。[診断契約 #1182](https://github.com/rebuildup/hoxay/issues/1182)・[管理導入 #1007](https://github.com/rebuildup/hoxay/issues/1007)
