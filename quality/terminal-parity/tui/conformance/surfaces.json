@@ -99,13 +99,13 @@
       },
       {
         "surface": "pane scrollbar drag -> pane.scroll absolute offset (scroll position visibility)",
-        "cpui_status": "MISSING_TRACKED",
-        "electron_status": "MISSING_TRACKED",
+        "cpui_status": "IMPLEMENTED",
+        "electron_status": "IMPLEMENTED",
         "issue": 1398,
         "evidence": [
           "herdr mouse.rs:38-98 pane_scrollbar_offset/push_pane_scroll_offset/dispatch_pane_scroll_offset — per-pane scrollbar hit-test + drag -> Method::PaneScroll{offset} from ScrollMetrics thumb position",
-          "hoxay tracks scroll position internally (scrollInfo/HostScrollInfo/pane_scroll) and scrolls via wheel/keys/selection-autoscroll/pane.scroll RPC, but renders NO scrollbar widget on any leg (verified: no scrollbar element in src/components/pane/terminal.tsx, crates/terminal-view, crates/ui-cpui/src/terminal) — function reachable, affordance absent",
-          "filed as issue #1398 (P3) during 2026-12-14 mouse.rs gesture sweep; native_verdict NOT_RUN"
+          "hoxay PR #1408 (merged release-0-9-0 @ 5a565420, scope approvals PR #1407): per-pane scrollbar on all three legs — shared ScrollbarMetrics math (crates/state-projections/src/scrollbar.rs) + TS mirror (src/lib/model/scrollbar.ts); Electron strip in src/components/pane/terminal.tsx (hover/scroll-position/drag reveal), herdr-ui ScrollbarDrag + render_pane_scrollbar, ui-cpui ScrollDrag + pane_grid overlay; track press centers thumb, thumb drag preserves grab offset, pane.scroll streamed at 33ms throttle",
+          "native_verdict NOT_RUN — real-session scrollbar drag acceptance pending"
         ]
       },
       {

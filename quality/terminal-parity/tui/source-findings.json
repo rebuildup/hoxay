@@ -397,12 +397,12 @@
         "herdr@2ecf19a9:src/client/shell/mouse.rs:38-98 pane_scrollbar_offset/push_pane_scroll_offset/dispatch_pane_scroll_offset",
         "hoxay: scrollInfo/HostScrollInfo/pane_scroll tracked internally; no scrollbar widget in src/components/pane/terminal.tsx, crates/terminal-view, crates/ui-cpui/src/terminal"
       ],
-      "cpui_status": "MISSING_TRACKED",
-      "electron_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
       "verdict": "SOURCE_CONFIRMED_NOT_RUN",
-      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
       "native_verdict": "NOT_RUN",
-      "note": "Discovered 2026-12-14 during mouse.rs gesture inventory sweep — the pane scrollbar family was absent from the ledger. Function (scroll) is reachable via wheel/keys; the missing piece is the visible affordance + drag precision."
+      "note": "Discovered 2026-12-14 during mouse.rs gesture inventory sweep — the pane scrollbar family was absent from the ledger. Implemented 2026-12-14 on branch 1398 / PR #1408 (scope-state PR #1407): per-pane scrollbar strip on all three legs mirroring herdr scrollbar_thumb/scrollbar_offset_from_row semantics in track-fraction space (state-projections scrollbar.rs + TS src/lib/model/scrollbar.ts); Electron reveals on pane hover/scroll position/active drag, herdr-ui via ScrollbarDrag + canvas-recorded bounds, ui-cpui via ScrollDrag continuation + pane_grid overlay; all legs stream pane.scroll at 33ms throttle with dedupe. Evidence: bun test scrollbar.test.ts 8 pass; cargo test state-projections 35 / ui-cpui 415 / herdr-ui 436+65 pass; ./scripts/ci.sh PASS; PR #1408 checks check/build/cpui-scope/integration-path all pass, merged release-0-9-0 @ 5a565420. Native/real-session drag verification still pending."
     }
   ],
   "known_counterexample_controls": {
