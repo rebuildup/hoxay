@@ -373,3 +373,9 @@ Windows は両負荷で P95 が増え、6ペインでは予定枠の欠落も836
 同一 SHA の macOS arm64 / Windows 11 x64 の配布物を作成。macOS は pc-setup の処理で隔離先に配置して署名を検証し、両 OS で ZIP 展開後の実行ファイルと `--diagnose` の SHA・CPUI 構成を照合した。Windows の Ghostty DLL は試験時に読み込んだ DLL と同一。証跡マニフェスト SHA-256 は `03b690cbab0e0788a23e768f8b37ed9878aeb05d34f8a8f8405e417a944adbcc`。
 
 最新 release 上の独立レビュー用差分 `631c77e555763db79728fc3778c708910e9e30cc` は3ファイル・7ハンクで、trusted-base 検査は FAIL。この候補の通常導入・更新・ロールバック、実ウィンドウでの Pen 比較・操作・提示性能、Windows W5、独立スコープ承認と正式な層受入が残る。[#1236](https://github.com/rebuildup/hoxay/issues/1236)
+
+### `f864ffee` の管理更新と復旧
+
+macOS arm64 の隔離管理先で pc-setup `cd5394a0` の通常の更新・ロールバックを実行した。旧版 `e3bb3925` は既存の署名済み ZIP から用意し、更新前の実行ファイルのバイト一致を確認。更新先 `f864ffee` はソースから再ビルドし、署名と診断結果を照合した。不正な ref、存在しない SHA、実際にパッケージビルドを失敗させた隔離コミットの3件で選択済み候補と設定を保持し、ロールバックで旧版実行ファイルを更新前と同じ SHA-256 に戻した。更新で生成した実行ファイルと先に作成した ZIP ではソース SHA が一致し、実行ファイルの SHA-256 と Mach-O UUID が異なった。隔離環境を回収した。証跡マニフェスト SHA-256 は `76ec2fd5aee966180737955b162a0f8bee0716b563536e67ad524f22032143ef`。
+
+Windows の起動診断 `c8565770` は最初の UI フレームまでの測定を `startup_first_frame` として記録する。隔離デスクトップで得たフレーム・起動マークから通常起動時の操作可能状態を推定せず、隔離と stall の両レポートで W5 を `NOT_RUN` と出力する。PowerShell のオフライン回帰で以前の判定を再現し、修正後に構文と両レポートの出力契約を照合した。trusted-base 検査に新しい指摘は0件。証跡マニフェスト SHA-256 は `706f8dd61f1cae434dbf70631aa8256a0c14b61f3460fa982463e58a8c4b9aa2`。[Windows W5](https://github.com/rebuildup/hoxay/issues/1202)
