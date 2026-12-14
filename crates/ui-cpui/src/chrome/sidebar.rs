@@ -326,7 +326,7 @@ impl SidebarView {
                 );
             }
             ui.column().w_fill().h_fill().children(|ui| {
-                *toggle_requested = chrome_header(ui, self, bridge, router, active);
+                *toggle_requested = chrome_header(ui, router, self.cx.tokens);
                 search_block(ui, self, bridge);
                 body(
                     ui,
@@ -448,18 +448,9 @@ fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
 /// Pen `ESIWs`: the window controls, wordmark and raised sidebar controls.
 fn chrome_header(
     ui: &mut Ui<'_>,
-    view: &SidebarView,
-    bridge: &BridgeHost,
     router: &mut Router,
-    active: Option<(&str, &str)>,
+    tokens: crate::tokens::Tokens,
 ) -> bool {
-    let t = view.cx.tokens;
-    let machines = machine_list(bridge);
-    let pill = if machines.len() > 1 {
-        active.and_then(|(m, _)| machines.iter().find(|mi| mid(mi) == m).map(mlab))
-    } else {
-        None
-    };
     let mut toggle_requested = false;
     ui.row()
         .w_fill()
@@ -469,24 +460,10 @@ fn chrome_header(
         .gap(6.0)
         .window_drag()
         .children(|ui| {
-            header_capsule(ui, router, t);
+            header_capsule(ui, router, tokens);
             toggle_requested = sidebar_trigger(ui, true);
             history_button(ui, router, true);
             history_button(ui, router, false);
-            if let Some(label) = pill {
-                // `Badge variant="outline"` environment pill.
-                ui.row()
-                    .h(28.0)
-                    .px(8.0)
-                    .items_center()
-                    .rounded(6.0)
-                    .border(1.0, t.border)
-                    .children(|ui| {
-                        ui.text(label)
-                            .text_size(12.0)
-                            .text_color(t.muted_foreground);
-                    });
-            }
         });
     toggle_requested
 }

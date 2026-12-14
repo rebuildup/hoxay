@@ -259,6 +259,7 @@ pub(crate) enum Raised {
     Tab,
     ListRow,
     Surface,
+    StaleCanvas,
 }
 
 impl Raised {
@@ -267,6 +268,7 @@ impl Raised {
             Self::Tab => (1.0, 4.0, 2.0),
             Self::ListRow => (1.0, 8.0, 3.0),
             Self::Surface => (2.0, 16.0, 6.0),
+            Self::StaleCanvas => (2.0, 28.0, 10.0),
         };
         style
             .ambient_shadow(far_blur, far_offset, tokens.raised_shadow)

@@ -3407,6 +3407,49 @@ fn canvas_empty(
     clicked
 }
 
+/// Pen `f7u4Yw`, instantiated as the full stale canvas (`cUYa3`).
+fn stale_canvas(ui: &mut Ui<'_>, title: String, description: String) -> bool {
+    let t = tokens(ui.theme().is_dark());
+    let mut reconnect = false;
+    ui.column()
+        .style(Raised::StaleCanvas.effects(cpui::Style::column().bg(t.background).border(1.0, t.raised_border), t))
+        .w_fill()
+        .h_fill()
+        .p(8.0)
+        .rounded(PANE_RADIUS)
+        .overflow_hidden()
+        .items_center()
+        .justify_center()
+        .children(|ui| {
+            ui.column().w_fill().max_w(384.0).gap(16.0).items_center().children(|ui| {
+                ui.column().w_fill().gap(4.0).children(|ui| {
+                    ui.text(title).w_fill().text_align(cpui::Align::Center)
+                        .text_size(17.0).font_semibold().text_color(t.foreground);
+                    ui.text(description).w_fill().text_align(cpui::Align::Center)
+                        .text_size(13.0).text_color(t.muted_foreground);
+                });
+                let (_, button) = aria_row(ui, Role::Button, "Reconnect")
+                    .h(28.0)
+                    .px(9.0)
+                    .items_center()
+                    .gap(6.0)
+                    .rounded(6.0)
+                    .bg(t.control_bg)
+                    .border(1.0, t.input)
+                    .hover(|s| s.bg(t.muted))
+                    .children_with_response(|ui| {
+                        icon(ui, Icon::RefreshCw, 16.0, t.muted_foreground);
+                        ui.text("Reconnect").text_size(13.0).font_medium().text_color(t.foreground);
+                    });
+                if button.hovered() {
+                    ui.set_cursor(CursorIcon::Pointer);
+                }
+                reconnect = button.clicked();
+            });
+        });
+    reconnect
+}
+
 /// Pane frames for the active tab — herdr owns the layout: the shared
 /// `derive_workspace` + `pane_canvas_view` projections normalize
 /// `layouts[].panes[].rect` to 0..1 fractions (zoomed → focused pane
@@ -3477,11 +3520,10 @@ fn pane_grid(
             canvas_status(ui, text);
             return;
         }
-        CanvasSession::Stale | CanvasSession::Down => canvas_empty(
+        CanvasSession::Stale | CanvasSession::Down => stale_canvas(
             ui,
             format!("{machine_label} is {}", machine_status.replace('_', " ")),
             machine_detail.unwrap_or_else(|| "Reconnect to view live panes.".into()),
-            Some(("Reconnect", CanvasAction::EnsureMachine)),
         ),
         CanvasSession::Disabled => canvas_empty(
             ui,
@@ -5860,6 +5902,40 @@ mod tests {
     impl cpui::App for FixtureApp {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             self.shell.ui(ui, &mut self.bridge, &mut self.router, &mut self.terminal);
+        }
+    }
+
+    #[test]
+    fn stale_workspace_draws_the_canvas_edge_and_recovery_control() {
+        for dark in [true, false] {
+            for scale in [1usize, 2] {
+                let mut bridge = BridgeHost::isolated_for_test();
+                bridge.machines.push(serde_json::from_value(json!({
+                    "id": "lab", "label": "Lab", "status": "offline", "detail": "Fixture disconnected",
+                })).unwrap());
+                bridge.snapshots.insert("lab".into(), SessionSnapshot::default());
+                let mut shell = ShellView::new_for_test();
+                shell.capture = Some(CaptureFrame::for_test());
+                let mut router = Router::new_default();
+                router.navigate(&Router::workspace_hash("lab", "fixture-workspace"));
+                let fonts = crate::tokens::product_fonts();
+                let mut target = cpui::Offscreen::with_fonts(1000.0, 650.0, scale as f32, &fonts).unwrap();
+                let mut context = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+                context.frame(&mut target, &mut app);
+                let observation = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+                assert_eq!(observation.canvas, "stale");
+                assert!(observation.visible_pane_ids.is_empty());
+                let tree = context.accessibility();
+                assert!(tree.nodes.iter().any(|(_, node)| {
+                    node.role() == Role::Button && node.label() == Some("Reconnect") && !node.is_disabled()
+                }));
+
+                let snap = target.snapshot();
+                let pixel = |y: usize| snap.pixels[(y * scale) * snap.width as usize + 640 * scale];
+                assert_ne!(pixel(HEADER_HEIGHT as usize), pixel(HEADER_HEIGHT as usize + 6),
+                    "stale canvas inner edge in dark={dark} at {scale}×");
+            }
         }
     }
 
