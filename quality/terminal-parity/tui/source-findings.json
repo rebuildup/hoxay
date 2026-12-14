@@ -165,7 +165,7 @@
       "related_ledger_rows": [
         "ghostty.action.jump_to_prompt (NOT_ESTABLISHED: needs Ghostty shell integration; triggers collide with pane-focus chord)",
         "ghostty.action.write_screen_file (MISSING)",
-        "ghostty.action.paste_from_selection (MISSING)",
+        "ghostty.action.paste_from_selection (IMPLEMENTED: app-global OSC52-selection slot + chord/middle-click; native NOT_RUN)",
         "ghostty.action.text / esc readline helpers (PARTIAL/UNVERIFIED)"
       ],
       "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
@@ -173,8 +173,7 @@
       "fix_evidence": [
         "PR #1269 (#1255): SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; key-chords{,.mac} differential scenarios pass ts+rust",
         "PR #1274 (#1272, merged release-0-9-0 @ 6df7ed96; scope approvals PR #1409): macOS-scoped terminal.send_text registry bindings — alt+arrow ESC b/f, super+backspace \\x15; super+arrow \\x01/\\x05 recorded CONFLICT (pane.focus_direction claims Cmd+Arrow)",
-        "PR #1277 (#1275): PasteSelection chord — super+shift+v / shift+insert pastes surface selection via mode-aware paste path",
-        "Blocked: native chord delivery NOT_RUN; stacked diff #1277 still needs follow-up scope approvals (#1274's landed via PR #1409)"
+        "PR #1277 (#1275, merged release-0-9-0 @ 4c62248f, impl 8fa2ce66; scope approvals PR #1410 @ fd31142f): re-implemented on the #1360 registry path — terminal.paste_selection bindings (macOS super+shift+v, other shift+Insert) + middle-click primary-paste emit host-side selection_paste; app-global slot fed only by OSC 52 'selection' writes, delivered via deliverPanePaste / pane_send_input / paste_text(pane.send_input); read_only-gated; key-chords{,.mac} differential scenarios pass ts+rust"
       ]
     },
     {

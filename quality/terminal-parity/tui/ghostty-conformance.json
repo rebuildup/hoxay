@@ -325,9 +325,9 @@
         "super+shift+v"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1275 / PR #1277: SurfaceChord::PasteSelection pastes the surface's own selection via the mode-aware paste path (mac super+shift+v, non-mac shift+insert); empty selection still consumes; differential scenarios pass ts+rust; native chord delivery NOT_RUN"
+        "issue #1275 / PR #1277 (merged release-0-9-0 @ 4c62248f, impl 8fa2ce66; scope approvals PR #1410 @ fd31142f): terminal.paste_selection registry bindings — macOS super+shift+v, other shift+Insert — plus middle-click primary-paste emit a host-side selection_paste request; app-global selection slot fed only by OSC 52 'selection' writes (standard->platform clipboard, primary dropped), persists until overwritten, empty slot no-ops like Ghostty's UNAVAILABLE read; delivered via deliverPanePaste (Electron), pane_send_input (herdr-ui), paste_text/pane.send_input (ui-cpui); read_only gates both paths; differential scenarios key-chords{,.mac}.json pass ts+rust; native chord/middle-click delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1275
