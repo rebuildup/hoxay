@@ -502,3 +502,11 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 `verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `aP21x`、領域は Workspace Header `QNJRq` と Pane Grid `VkInI`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `aP21x` の Pen 要求（3ペイン・サイドバー折りたたみ・右パネル閉・非ズーム）の全検査を通過し、残件は canvas の独立視覚レビューのみ。探索的画素比較（キャプチャを 1440×900 に縮小し `aP21x.webp` のアプリ領域と比較）は平均絶対差 3.29/255 で、ペイン縦分割（x≈857-867）と横分割（y≈471-480）は参照と 1 px 以内、キャンバス左端 x=8 も一致した。`aP21x` 固有の Thread Details ドック（Pen `ahr0R`）は本候補では右パネル閉のため非描画であり、領域契約からは除外して別途差分として記録する。
 
 なお今回の撮影では AX raise が効かず window が off-screen（`present:false`）となったため、キャプチャ中に System Events で対象プロセスを frontmost 化する補助を併用した。これは撮影環境側の対処であり、製品コードと証跡契約には影響しない。独立レビューは `rQn7x` と同じく agent review クォータ回復（2026-12-15T11:28Z〜）待ち。フィクスチャ用 herdr サーバは稼働中で、回収は全フレーム撮影後に行う。
+
+### `oEOh5` の実ウィンドウ Pen 判定入力
+
+統合候補 `aec52af069f226e520f26e823d539074177f3d0e`（release-0-9-0 追従マージ込み）のバイナリを使い、稼働中の `pen-rqn7x` フィクスチャで `w1:t1` の `w1:p3` を `pane.close` して可視ペインを2枚にした。`CPUI_UI_STATE_JSON` で `herdr-t3:right-panel:v1` の scope `local\nw1` に `isOpen=true`・`git:w1:p1` surface を事前注入し、`scripts/capture22/cpui.sh` で 1440×900 @2×・暗テーマ・windowed の提示済み PNG を取得した。観測レコードは present・テーマ dark・シェル live/local・サイドバー開・右パネル docked・2ペイン表示・オーバーレイなし・macOS windowed を記録し、フィクスチャ snapshot digest は `459e008c9853474585bcb300293253f185ac30cbf2c32dc5d916210a2000160a`（3ペイン版 `6c9a7cd4…` からの変更分を含む）。
+
+`verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `oEOh5`、領域は Sidebar `fBzBt`・Workspace Header `G0jnH`・Canvas `g3iGmm`・Right Panel `N69q2W`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `oEOh5` の Pen 要求（2ペイン・サイドバー開・右パネル docked・非ズーム）の全検査を通過し、残件は canvas と right-panel の独立視覚レビューのみ。探索的画素比較（キャプチャを 1440×900 に縮小し `oEOh5.webp` のアプリ領域 y=24 以降と比較、平均絶対差 12.9/255）は、サイドバー右端 x=264-265・ヘッダ下端 y=60・キャンバス左端 x=8 が参照と一致し、ドック右パネルはタブバーとサーフェス host を描画する。パネルルート背景 #000 は canonical `bg-background` トークンどおりで、サーフェス本体は #1006 の plugin 配線待ち placeholder（git/agent-details 以外は実データ未接続）のため Pen の内容物とは差があるが、サーフェス内容は層別スコープとして記録する。
+
+撮影時の補足: `pane.close` でフィクスチャを変更したため、以降の3ペイン系フレーム撮影前に `w1:t1` へペインを再分割するか fixture を再シードする必要がある。また AX raise が再び off-screen 化したため、System Events の frontmost 対象プロセス名は `hoxay` ではなく `hoxay-cpui`（実行ファイル名）である必要があることを確認した。独立レビューは `rQn7x`/`aP21x` と同じく agent review クォータ回復（2026-12-15T11:28Z〜）待ち。
