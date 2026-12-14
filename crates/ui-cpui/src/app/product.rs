@@ -501,6 +501,30 @@ impl App for ProductApp {
                     }
                 }
             }
+            if let Some(direction) = crate::shortcuts::pane_resize_chord(s.key, &s.mods) {
+                // WorkspaceCanvas.tsx `pane.resize` chord (issue #1264):
+                // same editable/overlay guards as pane focus; each press
+                // is one herdr `pane.resize` step on the focused pane.
+                if !self.palette.open
+                    && !self.help.open
+                    && !self.focus_in_popup
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                {
+                    if let Some(bridge) = self.bridge.as_ref() {
+                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                            let _ = bridge.rpc(
+                                &machine,
+                                "pane.resize",
+                                serde_json::json!({
+                                    "pane_id": pane_id,
+                                    "direction": direction,
+                                }),
+                            );
+                            app_chord = true;
+                        }
+                    }
+                }
+            }
             if crate::shortcuts::last_pane_chord(s.key, &s.mods) {
                 // WorkspaceCanvas.tsx last-pane chord (issue #1286):
                 // `mod`+Backquote → herdr `LastPane` — jump to the
