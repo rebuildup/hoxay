@@ -298,10 +298,10 @@
         "super+backspace->\\x15"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "CONFLICT_RECORDED",
       "evidence": [
-        "issue #1272 / PR #1274: super+backspace -> \\x15 kill-line via SurfaceChord::SendBytes (Darwin-only, read_only gated) — 1 of 3 triggers implemented",
-        "super+arrow_left/right (\\x01/\\x05) remain UNREACHABLE: bare super+arrow_* is claimed by pane.focus_direction at the app layer (Electron capture phase, CPUI pane_focus_chord) before the surface sees it; conflict is unresolved — no alternative chord established, product decision tracked as issue #1291"
+        "issue #1272 / PR #1274 (merged release-0-9-0 @ 6df7ed96, impl 808433f4; scope approvals PR #1409): super+backspace -> \\x15 kill-line via macOS-scoped terminal.send_text registry binding (read_only gated through emit)",
+        "super+arrow_left/right (\\x01/\\x05) remain UNREACHABLE: bare super+arrow_* is claimed by pane.focus_direction at the app layer (Electron capture phase, CPUI pane_focus_chord) before the surface sees it; conflict resolution tracked as issue #1291 — same class as ghostty.action.clear_screen"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1291
@@ -313,9 +313,9 @@
         "alt+arrow_right->esc:f"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1272 / PR #1274: engine check confirmed the unbound encoder emits \\x1b[1;3D/C; the chord now sends ESC b/f (1b62/1b66) via SendBytes on mac only — non-mac keeps \\x1b[1;3D/C"
+        "issue #1272 / PR #1274 (merged release-0-9-0 @ 6df7ed96, impl 808433f4; scope approvals PR #1409): alt+ArrowLeft/Right -> ESC b/f (1b62/1b66) via macOS-scoped terminal.send_text registry bindings; non-mac keeps encoder \\x1b[1;3D/C. Rescue note: initial SendBytes-classifier implementation superseded by the #1360 terminal.send_text registry path"
       ],
       "native_verdict": "NOT_RUN"
     },

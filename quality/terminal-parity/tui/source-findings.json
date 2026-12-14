@@ -172,9 +172,9 @@
       "native_verdict": "NOT_RUN",
       "fix_evidence": [
         "PR #1269 (#1255): SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; key-chords{,.mac} differential scenarios pass ts+rust",
-        "PR #1274 (#1272): SendBytes chord — alt+arrow ESC b/f, super+backspace \\x15 (Darwin-only); super+arrow \\x01/\\x05 recorded CONFLICT (pane.focus_direction claims Cmd+Arrow)",
+        "PR #1274 (#1272, merged release-0-9-0 @ 6df7ed96; scope approvals PR #1409): macOS-scoped terminal.send_text registry bindings — alt+arrow ESC b/f, super+backspace \\x15; super+arrow \\x01/\\x05 recorded CONFLICT (pane.focus_direction claims Cmd+Arrow)",
         "PR #1277 (#1275): PasteSelection chord — super+shift+v / shift+insert pastes surface selection via mode-aware paste path",
-        "Blocked: cpui-scope needs scope-state PR #1270 merge (independent review); stacked diffs #1274/#1277 need follow-up scope approvals; native chord delivery NOT_RUN"
+        "Blocked: native chord delivery NOT_RUN; stacked diff #1277 still needs follow-up scope approvals (#1274's landed via PR #1409)"
       ]
     },
     {
