@@ -194,10 +194,11 @@
         "ghostty@83fb9562:src/Surface.zig:5842 writeScreenFile",
         "ghostty@83fb9562:src/config/Config.zig:6748-6760"
       ],
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "verdict": "SOURCE_CONFIRMED_NOT_RUN",
-      "fix_state": "FILED_NOT_IMPLEMENTED",
-      "native_verdict": "NOT_RUN"
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": "PR #1412 merged release-0-9-0 @ e3a54cb9 (impl 3858028f; scope approvals PR #1411 @ 9974242d): emit=copy implemented on all three legs via WriteFile chord -> write_file effect -> HostAction::CopyText; write_scrollback_file/write_selection_file registered unbound reachable via keybinds.json user overrides; emit paste/open/plain/vt/html modes remain unimplemented (no default bindings for those emits except super+shift+j/super+alt+shift+j which keep falling through)."
     },
     {
       "id": "app-tab-split-keyboard-chords",

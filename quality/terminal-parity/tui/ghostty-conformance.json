@@ -289,9 +289,9 @@
         "super+alt+shift+j"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1276: screen/scrollback/selection file-write family unimplemented; emit=copy minimal form proposed, scrollback dump path needs libghostty-vt dump API check"
+        "issue #1276 / PR #1412 (merged release-0-9-0 @ e3a54cb9, impl 3858028f; scope approvals PR #1411 @ 9974242d): emit=copy of the write_*_file family — terminal.write_screen_file bound to Ghostty's copy chord super+ctrl+shift+j (cross-platform); write_scrollback_file/write_selection_file registered unbound, reachable via keybinds.json user overrides (no Ghostty default exists); WriteFile chord resolves screen [scrollback,total) / scrollback [0,scrollback) / selection via canonical text_of and emits a write_file effect -> HostAction::CopyText clipboard write (ungated explicit copy, read_only-safe); empty dump/missing selection consumed like UNAVAILABLE; paste/open emits + vt/html formats unimplemented — super+shift+j keeps falling through; differential scenarios key-chords{,.mac}.json pass ts+rust; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1276
@@ -748,14 +748,16 @@
     {
       "id": "ghostty.action.write_scrollback_file",
       "effective_binding": null,
-      "cpui_status": "FAMILY_MISSING_DUMP",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "IMPLEMENTED",
+      "note": "No default binding in installed 1.4.0 — implemented emit=copy via PR #1412 (release-0-9-0 @ e3a54cb9): registry action exists unbound, reachable through keybinds.json user overrides on all three legs; dump via canonical text_of -> clipboard. Classified per #1250 comment 7645815827.",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.write_selection_file",
       "effective_binding": null,
-      "cpui_status": "FAMILY_MISSING_DUMP",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "IMPLEMENTED",
+      "note": "No default binding in installed 1.4.0 — implemented emit=copy via PR #1412 (release-0-9-0 @ e3a54cb9): registry action exists unbound, reachable through keybinds.json user overrides on all three legs; dump via canonical text_of -> clipboard. Classified per #1250 comment 7645815827.",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.move_tab",
