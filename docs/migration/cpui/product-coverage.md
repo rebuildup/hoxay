@@ -49,7 +49,7 @@ release `6cc835f7` のゲートで、両 OS の配布候補 `c4e03845`、端末�
 | `u67fpV` 明テーマ・複数機器・ズーム | `chrome/{shell,sidebar}.rs`、#1015/#1016 | #1214 のズームによる可視ペイン照合と旧比較。macOS light の実ウィンドウ撮影・判定入力は下記節どおり `blocked-review` まで到達。機器状態、ズーム解除の両 OS 走査が残る。 |
 | `TPVUE` 設定 overlay | `chrome/settings.rs`、`components/overlays/settings_modal.rs`、#1015/#1006 | #1214 の入り口の表示。設定カテゴリ・選択・保存・起動後復元は設定 surface 解禁後に検証。 |
 | `nuoTs` コマンドパレット | `chrome/shell.rs`、`components/overlays/command.rs`、#1015/#937 | overlay 観測あり。既定・検索・空、矢印、Enter、フォーカス復帰を表示中に確認。 |
-| `kFTd7` 機器オフライン | `chrome/{shell,sidebar}.rs`、`host/bridge.rs`、#1015/#938 | 状態分岐は製品経路にある。ssh トランスポートによる実リモート接続は確立（下記節）。`machine_disconnect` 起点の down/stale canvas 到達は context menu 項目の合成クリック不発（FO9PY と同系の overlay hit 問題、要調査）で未達。切断→復帰と入力ドラフトの非自動送信を状態つきで撮影。 |
+| `kFTd7` 機器オフライン | `chrome/{shell,sidebar}.rs`、`host/bridge.rs`、#1015/#938 | ssh トランスポート切断（server 停止＋wrapper 退避）で `canvas: stale`・可視ペイン0を撮影、`blocked-review`（下記節）。`machine_disconnect` 起点の到達は context menu 項目の合成クリック不発（FO9PY と同系の overlay hit 問題、要調査）で未検証。切断→復帰と入力ドラフトの非自動送信を状態つきで撮影。 |
 | `B1BIYI` Windows ウィンドウ＋ドック | `bin/hoxay-cpui.rs`、`chrome/window_state.rs`、#1014/#1015 | #1046 の実機証跡は別 SHA。現候補の提示中キャプチャ、caption、resize、dock が残る。 |
 | `IvaOi` Windows 最大化 | 同上、#1014 | 現候補の最大化・復元・DPI の実機提示が残る。 |
 | `Po1RF` Windows fullscreen | 同上、#1014 | 現候補の fullscreen 往復・メニュー/フォーカス挙動が残る。 |
@@ -563,8 +563,11 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 
 `u67fpV`/`kFTd7` が要求する実リモートマシン状態を、ssh localhost トランスポートで再現可能にした。`~/.ssh/hoxay_pen_lab` 専用鍵を生成し `Host localhost` stanza と `authorized_keys` へ追加（実機・実セッションには触れない）。`<XDG_STATE_HOME>/herdr/client/endpoints.json` に `target: localhost`・`session: pen-rmt` の ssh エンドポイント、`ssh-metadata/<id>.json` に `{"metadata":{"os":"macos","executable":"/tmp/hx-pen-remote-herdr.sh"}}` をシードした。POSIX の metadata executable は `resolve_herdr` でプローブなしに信頼され、wrapper が使い捨て herdr セッション `pen-rmt`（`fixture-remote.py`、rQn7x と同一シード）の env を export して実 herdr を exec するため、リモート側は完全に隔離された fixture セッションである。`ssh ... remote-api-bridge` の実コマンドが fixture snapshot を返すことを確認済み。
 
-`kFTd7`（offline remote canvas: `canvas: down|stale`、`machine !== local`、可視ペイン0）は未達。判明した事実:
+`kFTd7`（offline remote canvas: `canvas: down|stale`、`machine !== local`、可視ペイン0）は ssh トランスポート切断で到達・撮影済み。`verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `kFTd7`、領域は Sidebar `n4Upd4`・Workspace Header `vDGPR`・Canvas `HNsAI`・Canvas State `cUYa3`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態の全検査を通過し、残件は canvas と canvas-state の独立視覚レビューのみ。独立レビューは他フレームと同じく agent review クォータ回復待ち。
 
-- リモート fixture を kill しても machine status は `Online → Reconnecting` の自動再試行に留まり、held snapshot がある限り `resolve_canvas_session` は `Live` を返す（`live` 判定が `connecting` より先）。無限再試行のため kill だけでは stale/down に到達しない。
-- `machine_disconnect`（device menu の Disconnect → status `Offline`）が製品の正規切断経路だが、device-menu 項目への CGEvent 合成クリックは popup の `press_inside(panel)` が偽を返して dismiss のみになり発火しない。メニュー項目は視覚上 popup 内に描画されるが hit 領域が一致しない可能性があり、FO9PY の `agent-hover-card` flicker と同じ overlay hit-test 系の問題として要調査。キーボード（Down/Enter）でも不安定で、少なくとも1回は Disconnect が発火したが再現せず。
-- down/stale canvas 自体の描画経路（`CanvasSession::Down/Stale` → `canvas_empty`）は製品に存在し、到達できれば撮影可能。
+到達手順と判明した事実:
+
+- リモート fixture の `herdr server` daemon（socket owner を `lsof` で特定。`herdr --session pen-rmt server` の launcher を kill しても daemon は残り、自動再起動で復帰する）を停止し、さらに `/tmp/hx-pen-remote-herdr.sh` wrapper を退避させて ssh トランスポート自体を断った。wrapper 欠落による `ssh exited 127` は `classify_ssh_failure` で Error 系に分類され、machine status が `Online → Reconnecting → Error` と遷移して `machine_stale` に到達する。held snapshot があるため `resolve_canvas_session` は `Stale` を返し、canvas は `canvas_empty`（"pen-remote is error" + socket_error detail + Reconnect）を描画、`visiblePaneIds` は 0 になった。
+- server kill だけでは `Online → Reconnecting` の自動再試行に留まり `Live` が維持される（wrapper 生存時の失敗分類が stale 系に届かない）。また remote herdr は server 不在時に自動で `herdr server` を再起動し得るため、kill のみでは offline が持続しない。トランスポート断（wrapper 退避）が決定的な差分だった。
+- `machine_disconnect`（device menu の Disconnect → status `Offline`）は引き続き製品の正規切断経路だが、device-menu 項目への CGEvent 合成クリックは popup の `press_inside(panel)` が偽を返して dismiss のみになり発火しない。メニュー項目は視覚上 popup 内に描画されるが hit 領域が一致しない可能性があり、FO9PY の `agent-hover-card` flicker と同じ overlay hit-test 系の問題として要調査。キーボード（Down/Enter）でも不安定で、少なくとも1回は Disconnect が発火したが再現せず。
+- 補足: machine status の stale 遷移は session 内部の再試行失敗が `mark_failure` に届くまでのラグがあり、cpui.sh 既定の surface 待機（45s）では間に合わないことがある。本撮影は `CPUI_SURFACE_TIMEOUT_MS=90000` で待機を延ばして対応した。
