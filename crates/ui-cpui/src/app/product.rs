@@ -1399,12 +1399,14 @@ mod tests {
             (432.0, 90.0, 1008.0, 590.0),
             "nuoTs/NnxDT default position and size"
         );
+        assert_palette_stroke(&window, dark, scale);
 
         cx.inject_input(|input| input.text.push_str("terminal"));
         cx.frame(&mut window, &mut app);
         capture_palette_evidence(&window, "query", dark, scale);
         let query = bounds(&cx).expect("palette query");
         assert_eq!(query, default, "filtered results retain the 500 px card");
+        assert_palette_stroke(&window, dark, scale);
         assert!(cx.accessibility().nodes.iter().any(|(_, node)| {
             node.role() == Role::ListBoxOption && node.label() == Some("Settings: terminal")
         }));
@@ -1414,6 +1416,7 @@ mod tests {
         capture_palette_evidence(&window, "empty", dark, scale);
         let empty = bounds(&cx).expect("empty palette");
         assert_eq!((empty.y0, empty.y1), (90.0, 510.0));
+        assert_palette_stroke(&window, dark, scale);
         let tree = cx.accessibility();
         assert!(tree.nodes.iter().any(|(_, node)| node.value() == Some("No results found.") || node.label() == Some("No results found.")));
         assert!(!tree.nodes.iter().any(|(_, node)| {
@@ -1439,6 +1442,62 @@ mod tests {
         assert_eq!(app.router.route(), &crate::router::ShellRoute::Settings {
             section: Some("general".into()),
         });
+    }
+
+    fn assert_palette_stroke(window: &Offscreen, dark: bool, scale: f32) {
+        let frame = window.snapshot();
+        let boundary = (432.0 * scale) as usize;
+        let y = (160.0 * scale) as usize;
+        let sample = |x: usize| f32::from(frame.pixels[y * frame.width as usize + x].to_be_bytes()[1]);
+        let color = crate::tokens::tokens(dark).overlay_border;
+        let red = color.r * 255.0;
+        let coverage = scale / 2.0;
+        for (stroke, background) in [(boundary - 1, boundary - 3), (boundary, boundary + 3)] {
+            let under = sample(background);
+            let expected = under + (red - under) * color.a * coverage;
+            let actual = sample(stroke);
+            assert!((actual - expected).abs() <= 2.0,
+                "centered stroke at x={stroke}, {scale}×, dark={dark}: expected {expected}, got {actual}");
+        }
+    }
+
+    #[test]
+    fn centered_stroke_redraws_and_clears_both_sides_of_the_edge() {
+        struct StrokeFixture {
+            color: Option<cpui::Color>,
+        }
+        impl App for StrokeFixture {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().fill().bg(cpui::Color::hex(0x101010)).children(|_| {});
+                let card = cpui::Style::column().w(80.0).h(72.0).rounded(12.0)
+                    .bg(cpui::Color::hex(0x202020).alpha(0.75))
+                    .when_some(self.color, |style, color| style.centered_stroke(1.0, color));
+                ui.overlay(cpui::Place::At(60.0, 40.0)).style(card).children(|_| {});
+            }
+        }
+
+        let mut app = StrokeFixture { color: Some(cpui::Color::hex(0xffffff).alpha(0.4)) };
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::new(200.0, 160.0, 1.0).unwrap();
+        let sample = |target: &Offscreen| {
+            let frame = target.snapshot();
+            [frame.pixels[76 * 200 + 59], frame.pixels[76 * 200 + 60]]
+        };
+        cx.frame(&mut window, &mut app);
+        let bright = sample(&window);
+        app.color = Some(cpui::Color::hex(0xffffff).alpha(0.2));
+        cx.frame(&mut window, &mut app);
+        let dim = sample(&window);
+        app.color = None;
+        cx.frame(&mut window, &mut app);
+        let clear = sample(&window);
+        for ((bright, dim), clear) in bright.into_iter().zip(dim).zip(clear) {
+            assert!(bright > dim && dim > clear);
+        }
+        let partial = window.snapshot().pixels.to_vec();
+        window.invalidate();
+        cx.frame(&mut window, &mut app);
+        assert_eq!(window.snapshot().pixels, partial);
     }
 
     fn capture_palette_evidence(window: &Offscreen, state: &str, dark: bool, scale: f32) {

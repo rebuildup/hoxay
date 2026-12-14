@@ -62,6 +62,10 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
         if let Some((depth, color)) = style.top_inset {
             frame.top_inset(rect, style.radius, depth, color, clip);
         }
+        if let Some((width, color)) = style.centered_stroke {
+            let radius = style.radius.min(rect.w / 2.0).min(rect.h / 2.0);
+            frame.stroke(&Stroke::rounded_rect(rect, radius), width, color, clip);
+        }
     }
 
     let pad = style.padding;

@@ -5479,7 +5479,7 @@ fn panel_add_menu(
         // Pen akjEC specifies a 180px specimen. Longer live labels may widen it.
         aria_surface(ui, Role::Menu, "Add surface", true, false, |ui| {
         ui.container(
-            crate::components::overlay::glass_surface(t, 8.0)
+            crate::components::overlay::centered_glass_surface(t, 8.0)
                 .min_w(180.0)
                 .p(4.0)
                 .shadow(32.0, 12.0, t.overlay_shadow),

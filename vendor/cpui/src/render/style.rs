@@ -328,6 +328,8 @@ pub struct Style {
     pub border: Option<(f32, Color)>,
     /// Optional bottom width for an inner border.
     pub border_bottom: Option<f32>,
+    /// Width and color of a stroke centered on the box edge. Does not inset content.
+    pub centered_stroke: Option<(f32, Color)>,
     /// Depth and color of a sharp shadow inside the top edge.
     pub top_inset: Option<(f32, Color)>,
     /// Whether children are clipped to the node.
@@ -388,6 +390,7 @@ impl Default for Style {
             radius: 0.0,
             border: None,
             border_bottom: None,
+            centered_stroke: None,
             top_inset: None,
             clip: false,
             shadow: None,
@@ -1268,6 +1271,12 @@ impl Style {
         self
     }
 
+    /// Paints a stroke on both sides of the box edge without changing layout.
+    pub fn centered_stroke(mut self, width: impl Length, color: Color) -> Style {
+        self.centered_stroke = Some((width.px(), color));
+        self
+    }
+
     /// Paints an inset shadow down from the top edge without changing layout.
     pub fn top_inset(mut self, depth: impl Length, color: Color) -> Style {
         self.top_inset = Some((depth.px(), color));
@@ -1436,7 +1445,7 @@ impl Style {
         [self.ambient_shadow, self.shadow, self.halo]
     }
 
-    /// How far shadow, halo and ring extend past the node.
+    /// How far shadows and strokes extend past the node.
     pub(crate) fn outset(&self) -> f32 {
         let shadow = self.shadow_layers()
             .into_iter()
@@ -1444,7 +1453,8 @@ impl Style {
             .map(|s| s.blur + s.offset.abs() + s.spread.max(0.0))
             .fold(0.0, f32::max);
         let ring = self.ring.map_or(0.0, |(w, _)| w);
-        shadow.max(ring)
+        let centered = self.centered_stroke.map_or(0.0, |(width, _)| width / 2.0);
+        shadow.max(ring).max(centered)
     }
 }
 
@@ -1455,6 +1465,7 @@ pub(crate) struct Look {
     background_end: Option<Option<Color>>,
     border: Option<Option<(f32, Color)>>,
     border_bottom: Option<Option<f32>>,
+    centered_stroke: Option<Option<(f32, Color)>>,
     top_inset: Option<Option<(f32, Color)>>,
     radius: Option<f32>,
     shadow: Option<Option<Shadow>>,
@@ -1475,6 +1486,8 @@ impl Look {
             border: (changed.border != base.border).then_some(changed.border),
             border_bottom: (changed.border_bottom != base.border_bottom)
                 .then_some(changed.border_bottom),
+            centered_stroke: (changed.centered_stroke != base.centered_stroke)
+                .then_some(changed.centered_stroke),
             top_inset: (changed.top_inset != base.top_inset).then_some(changed.top_inset),
             radius: (changed.radius != base.radius).then_some(changed.radius),
             shadow: (changed.shadow != base.shadow).then_some(changed.shadow),
@@ -1509,6 +1522,9 @@ impl Look {
             let start = base.border_bottom.or(base.border.map(|(width, _)| width)).unwrap_or(0.0);
             let end = to.or(style.border.map(|(width, _)| width)).unwrap_or(0.0);
             style.border_bottom = if t >= 1.0 { to } else { Some(start + (end - start) * t) };
+        }
+        if let Some(to) = self.centered_stroke {
+            style.centered_stroke = blend_line(base.centered_stroke, to, t);
         }
         if let Some(to) = self.top_inset {
             style.top_inset = blend_line(base.top_inset, to, t);

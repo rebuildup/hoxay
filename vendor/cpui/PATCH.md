@@ -516,6 +516,13 @@ measurement, caret placement and rendering, and
 `TextInput::clear_button_size` for the independent clear target and glyph
 size.
 
+`Style::centered_stroke` paints a single rounded path on the box
+boundary without reserving layout space. It participates in interaction
+looks and extends the paint and damage bounds by half the stroke width.
+The command palette clips its contents separately from the glass
+decoration, so the outer half of the stroke and the shadow can paint
+outside the card.
+
 ## Fullscreen window chrome (#1403)
 
 The CPUI view publishes the host fullscreen state to layout.

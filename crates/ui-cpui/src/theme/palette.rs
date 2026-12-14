@@ -18,7 +18,7 @@ use std::{collections::HashMap, time::{Duration, Instant}};
 use cpui::{Key, Ui};
 
 use crate::bridge_host::BridgeHost;
-use crate::components::overlay::{aria_row, glass_surface};
+use crate::components::overlay::{aria_row, centered_glass_surface};
 use crate::lucide::Icon;
 use crate::router::Router;
 use crate::tokens::Tokens;
@@ -496,6 +496,10 @@ fn goto_target_exists(row: &GotoRow, snapshot: &protocol_codec::SessionSnapshot)
 const PALETTE_DIALOG: &str = "product-command-palette";
 const GOTO_PLACEHOLDER: &str = "Go to workspace, tab or pane — status: blocked/working/idle/done";
 
+fn palette_content<'a, R>(ui: &mut Ui<'a>, render: impl FnOnce(&mut Ui<'a>) -> R) -> R {
+    ui.column().w_fill().h_fill().overflow_hidden().children(render)
+}
+
 #[derive(Default)]
 pub(crate) struct GotoTargets {
     rows: Vec<GotoRow>,
@@ -555,18 +559,18 @@ pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actio
     let top = 90.0_f32.min((window_height - height) / 2.0);
     let radius = if default { 16.0 } else { 12.0 };
     let glass = if default {
-        glass_surface(tokens, radius).backdrop_blur(16.0).shadow(40.0, 24.0, tokens.overlay_shadow)
+        centered_glass_surface(tokens, radius).backdrop_blur(16.0).shadow(40.0, 24.0, tokens.overlay_shadow)
     } else {
-        glass_surface(tokens, radius).shadow(32.0, 12.0, tokens.overlay_shadow)
+        centered_glass_surface(tokens, radius).shadow(32.0, 12.0, tokens.overlay_shadow)
     };
 
     let shown = ui.dialog_content(
         PALETTE_DIALOG,
         "Command palette",
         cpui::Place::At((window_width - width) / 2.0, top),
-        glass.w(width).h(height).overflow_hidden(),
+        glass.w(width).h(height).p(GLASS_BORDER),
         tokens.scrim,
-        |ui| {
+        |ui| palette_content(ui, |ui| {
             let (composing, movement) = selection_input(ui);
             let editor = palette_input(ui, tokens, &mut palette.query, "Type a command or search workspaces…");
             let filtered = palette.filtered(actions);
@@ -596,7 +600,7 @@ pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actio
                 FooterMode::Query
             };
             palette_footer(ui, tokens, footer, theme.is_dark(), (width - 2.0).max(0.0), radius - 1.0);
-        },
+        }),
     );
     if shown.is_none() {
         palette.open = false;
@@ -645,10 +649,10 @@ fn goto_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, targets: &GotoTarge
         PALETTE_DIALOG,
         "Go to",
         cpui::Place::At((window_width - width) / 2.0, 90.0_f32.min((window_height - height) / 2.0)),
-        glass_surface(tokens, 12.0).shadow(32.0, 12.0, tokens.overlay_shadow)
-            .w(width).h(height).overflow_hidden(),
+        centered_glass_surface(tokens, 12.0).shadow(32.0, 12.0, tokens.overlay_shadow)
+            .w(width).h(height).p(GLASS_BORDER),
         tokens.scrim,
-        |ui| {
+        |ui| palette_content(ui, |ui| {
             let (composing, movement) = selection_input(ui);
             let editor = palette_input(ui, tokens, &mut palette.goto_query, GOTO_PLACEHOLDER);
             if editor.changed() {
@@ -670,7 +674,7 @@ fn goto_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, targets: &GotoTarge
                 return;
             }
             palette_footer(ui, tokens, FooterMode::GoTo, dark, (width - 2.0).max(0.0), 11.0);
-        },
+        }),
     );
     if shown.is_none() || !palette.open {
         palette.open = false;
@@ -745,7 +749,7 @@ const LIST_INSET: f32 = 8.0;
 const ROW_HEIGHT: f32 = 28.0;
 const GROUP_HEADING_HEIGHT: f32 = 26.0;
 const GROUP_GAP: f32 = 8.0;
-// Pen's stroke overlays the frame. CPUI's border already insets horizontal content.
+// Preserve the one-pixel inset used by the editor, list and footer clips.
 const GLASS_BORDER: f32 = 1.0;
 
 struct ResultPosition {

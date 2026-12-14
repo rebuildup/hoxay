@@ -174,9 +174,9 @@ impl Context {
         }
         hash_color(style.background, &mut h);
         hash_color(style.background_end, &mut h);
-        for (width, color) in [style.border, style.ring].into_iter().flatten() {
-            width.to_bits().hash(&mut h);
-            hash_color(Some(color), &mut h);
+        for stroke in [style.border, style.ring, style.centered_stroke] {
+            stroke.map(|(width, _)| width.to_bits()).hash(&mut h);
+            hash_color(stroke.map(|(_, color)| color), &mut h);
         }
         style.border_bottom.map(f32::to_bits).hash(&mut h);
         style.top_inset.map(|(depth, _)| depth.to_bits()).hash(&mut h);

@@ -375,6 +375,33 @@ fn panel_add_menu_open_and_dismiss() {
         during > before + 200,
         "add-surface menu did not paint (lit {before} -> {during})"
     );
+    let menu = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface"))
+            .then(|| node.bounds()).flatten()
+    }).expect("real add-surface menu bounds");
+    let x = menu.x0.round() as usize;
+    let y = (menu.y0 + 18.0).round() as usize;
+    let stroke = ui_cpui::tokens::tokens(true).overlay_border;
+    for (edge, background) in [(x - 1, x - 3), (x, x + 3)] {
+        let under = f32::from(rig.rgb(background, y).0);
+        let expected = under + (stroke.r * 255.0 - under) * stroke.a / 2.0;
+        let actual = f32::from(rig.rgb(edge, y).0);
+        assert!((actual - expected).abs() <= 3.0,
+            "add-surface stroke at x={edge}: expected {expected}, got {actual}");
+    }
+    if let Some(dir) = std::env::var_os("HOXAY_PALETTE_EVIDENCE_DIR") {
+        let snapshot = rig.off.snapshot();
+        let left = x.saturating_sub(36) as u32;
+        let top = (menu.y0.round() as u32).saturating_sub(20);
+        let right = (menu.x1.ceil() as u32 + 36).min(snapshot.width);
+        let bottom = (menu.y1.ceil() as u32 + 46).min(snapshot.height);
+        let image = image::RgbaImage::from_fn(right - left, bottom - top, |dx, dy| {
+            let [a, r, g, b] = snapshot.pixels[((top + dy) * snapshot.width + left + dx) as usize].to_be_bytes();
+            image::Rgba([r, g, b, a])
+        });
+        image.save(std::path::Path::new(&dir).join("dark-1x-add-surface.png"))
+            .expect("save add-surface capture");
+    }
 
     // Outside press on the canvas dismisses (canonical light-dismiss).
     rig.click(500.0, 400.0);
