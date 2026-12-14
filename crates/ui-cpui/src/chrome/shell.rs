@@ -10,6 +10,9 @@
 //! Pane frames mount the live terminal inside their chrome. The host
 //! measures that body and owns input routing and PTY resize.
 
+#[path = "shell/pane_resize.rs"]
+mod pane_resize;
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -126,6 +129,7 @@ pub struct ShellView {
     /// right edge) reveals its 2px line on hover/drag only.
     sidebar_drag: Option<PanelDrag>,
     sidebar_rail_hover: bool,
+    pane_resize: Option<pane_resize::Drag>,
     /// `SidebarControl` trigger asked to toggle — set by the floating
     /// button's click (which can't reach `&mut self`), drained by `ui`
     /// into `toggle_sidebar`.
@@ -582,6 +586,7 @@ impl ShellView {
             sidebar_width_saved: sidebar_width,
             sidebar_drag: None,
             sidebar_rail_hover: false,
+            pane_resize: None,
             sidebar_toggle_pending: Rc::new(RefCell::new(false)),
             machine: "local".into(),
             panel,
@@ -941,6 +946,7 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    &mut self.pane_resize,
                     rendered.as_mut(),
                 );
             } else {
@@ -962,6 +968,7 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    &mut self.pane_resize,
                     rendered.as_mut(),
                 );
             }
@@ -1391,6 +1398,7 @@ fn content_region(
     router: &mut Router,
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
+    pane_resize: &mut Option<pane_resize::Drag>,
     mut rendered: Option<&mut CaptureShell>,
 ) {
     ui.row().w_fill().h_fill().children(|ui| {
@@ -1409,6 +1417,7 @@ fn content_region(
                 );
             }
             if is_settings {
+                *pane_resize = None;
                 if cfg!(windows) {
                     let panel_docked = panel.store.get(scope).is_open && !narrow_panel;
                     settings_window_header(ui, panel_docked);
@@ -1427,6 +1436,7 @@ fn content_region(
                     (frame_area_w, frame_area_h),
                     router,
                     &panel.cx,
+                    pane_resize,
                     rendered.as_deref_mut(),
                 );
             }
@@ -3506,8 +3516,10 @@ fn pane_grid(
     (frame_area_w, frame_area_h): (f32, f32),
     router: &mut Router,
     cx: &MountCx,
+    pane_resize: &mut Option<pane_resize::Drag>,
     mut rendered: Option<&mut CaptureShell>,
 ) {
+    let mut resize = pane_resize.take();
     let WorkspaceCtx {
         machine,
         snapshot,
@@ -3685,6 +3697,12 @@ fn pane_grid(
                     }
                     pane_entries.push((pid, rect));
                 }
+            }
+            if let Some(layout) = view.layout.filter(|_| can_drag && host.pane_drag.is_none()) {
+                pane_resize::draw(ui, machine, layout, (frame_area_w, frame_area_h), &mut resize, |params| {
+                    let _ = bridge.rpc(machine, "layout.set_split_ratio", params);
+                });
+                *pane_resize = resize;
             }
         });
     if let Some(shell) = rendered {
