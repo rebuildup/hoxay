@@ -1394,216 +1394,215 @@ fn workspace_header(
                 // TabStrip — hairline + pill scroller + new-tab button.
                 ui.column().w(1.0).h(16.0).bg(theme.border.alpha(0.6));
                 tab_strip(ui, bridge, machine, ws_id, &view, cx);
-
-                // Focused pane summary — `max-w-48 text-xs`, hidden
-                // below `md` (768px) like `max-md:hidden`.
-                if win_w >= 768.0 {
-                    let focused_pane = view.focused_pane;
-                    let focused_title = focused_pane
-                        .map(pane_title)
-                        .unwrap_or_else(|| "pane".to_string());
-                    let agent_name = focused_pane
-                        .and_then(|p| p.agent.clone())
-                        .unwrap_or_default();
-                    let status = focused_pane
-                        .and_then(|p| p.agent_status.clone())
-                        .unwrap_or_default();
-                    let (_, summary_resp) = ui
-                        .row()
-                        .max_w(192.0)
-                        .items_center()
-                        .gap(8.0)
-                        .text_size(12.0)
-                        .text_color(theme.muted_foreground)
-                        .children_with_response(|ui| {
-                            // Canonical: title `min-w-0 truncate`,
-                            // agent `min-w-0 max-w-28 shrink truncate`
-                            // (agent metadata yields width first).
-                            ui.row()
-                                .min_w(0.0)
-                                .items_center()
-                                .gap(6.0)
-                                .children(|ui| {
+                // Canonical gap-2 group: focused-pane summary, zoomed
+                // toggle, split pair (gap-1), context card, overflow —
+                // nested under the outer gap-3 header row.
+                ui.row().min_w(0.0).gap(8.0).items_center().children(|ui| {
+                    // Focused pane summary — `max-w-48 text-xs`, hidden
+                    // below `md` (768px) like `max-md:hidden`.
+                    if win_w >= 768.0 {
+                        let focused_pane = view.focused_pane;
+                        let focused_title = focused_pane
+                            .map(pane_title)
+                            .unwrap_or_else(|| "pane".to_string());
+                        let agent_name = focused_pane
+                            .and_then(|p| p.agent.clone())
+                            .unwrap_or_default();
+                        let status = focused_pane
+                            .and_then(|p| p.agent_status.clone())
+                            .unwrap_or_default();
+                        let (_, summary_resp) = ui
+                            .row()
+                            .max_w(192.0)
+                            .items_center()
+                            .gap(8.0)
+                            .text_size(12.0)
+                            .text_color(theme.muted_foreground)
+                            .children_with_response(|ui| {
+                                // Canonical: title `min-w-0 truncate`,
+                                // agent `min-w-0 max-w-28 shrink truncate`
+                                // (agent metadata yields width first).
+                                ui.row().min_w(0.0).items_center().gap(6.0).children(|ui| {
                                     ui.text(focused_title).truncate();
                                     if !agent_name.is_empty() {
-                                        ui.row()
-                                            .max_w(112.0)
-                                            .overflow_hidden()
-                                            .children(|ui| {
-                                                ui.text(format!("· {agent_name}"))
-                                                    .truncate();
-                                            });
+                                        ui.row().max_w(112.0).overflow_hidden().children(|ui| {
+                                            ui.text(format!("· {agent_name}")).truncate();
+                                        });
                                     }
                                 });
-                            if focused_pane.is_some() && known_agent_status(&status) {
-                                crate::components::agent_status::render_badge(
-                                    ui,
-                                    &serde_json::json!({
-                                        "status": status,
-                                        "agent": agent_name,
-                                    }),
-                                    &[],
-                                    cx,
-                                );
+                                if focused_pane.is_some() && known_agent_status(&status) {
+                                    crate::components::agent_status::render_badge(
+                                        ui,
+                                        &serde_json::json!({
+                                            "status": status,
+                                            "agent": agent_name,
+                                        }),
+                                        &[],
+                                        cx,
+                                    );
+                                }
+                            });
+                        // `PaneStatusDetail` tooltip — canonical wraps the
+                        // summary in a `Tooltip` (`side="bottom"`,
+                        // `max-w-64`, text-xs): status label · agent,
+                        // display_agent when it differs, `state_labels`
+                        // entries, cwd. Immediate-show approximation (no
+                        // open delay), solid popover surface.
+                        if summary_resp.hovered() {
+                            if let Some(pane) = focused_pane {
+                                pane_status_tooltip(ui, summary_resp.rect(), pane);
                             }
-                        });
-                    // `PaneStatusDetail` tooltip — canonical wraps the
-                    // summary in a `Tooltip` (`side="bottom"`,
-                    // `max-w-64`, text-xs): status label · agent,
-                    // display_agent when it differs, `state_labels`
-                    // entries, cwd. Immediate-show approximation (no
-                    // open delay), solid popover surface.
-                    if summary_resp.hovered() {
-                        if let Some(pane) = focused_pane {
-                            pane_status_tooltip(ui, summary_resp.rect(), pane);
                         }
                     }
-                }
 
-                // Zoomed toggle — `Button variant="secondary"
-                // size="compact"`, only while the layout is zoomed.
-                if view.layout.and_then(|l| l.zoomed) == Some(true) {
-                    if let Some(pane) = view.focused_pane {
-                        let pane_id = pane.pane_id.clone().unwrap_or_default();
-                        let m = machine.to_string();
-                        let sec_fg = theme.secondary_foreground;
-                        header_button(
-                            ui,
-                            true,
-                            |ui| {
-                                let zoomed_now = view.layout.and_then(|l| l.zoomed) == Some(true);
-                                icon(
-                                    ui,
-                                    if zoomed_now {
-                                        Icon::Minimize2
-                                    } else {
-                                        Icon::Maximize2
-                                    },
-                                    14.0,
-                                    sec_fg,
-                                );
-                                if win_w >= 640.0 {
-                                    ui.text("Zoomed").text_size(12.0).text_color(sec_fg);
-                                }
-                            },
-                            move || {
-                                let _ = bridge.rpc(
-                                    &m,
-                                    "pane.zoom",
-                                    serde_json::json!({ "pane_id": pane_id }),
-                                );
-                            },
-                        );
+                    // Zoomed toggle — `Button variant="secondary"
+                    // size="compact"`, only while the layout is zoomed.
+                    if view.layout.and_then(|l| l.zoomed) == Some(true) {
+                        if let Some(pane) = view.focused_pane {
+                            let pane_id = pane.pane_id.clone().unwrap_or_default();
+                            let m = machine.to_string();
+                            let sec_fg = theme.secondary_foreground;
+                            header_button(
+                                ui,
+                                true,
+                                |ui| {
+                                    let zoomed_now =
+                                        view.layout.and_then(|l| l.zoomed) == Some(true);
+                                    icon(
+                                        ui,
+                                        if zoomed_now {
+                                            Icon::Minimize2
+                                        } else {
+                                            Icon::Maximize2
+                                        },
+                                        14.0,
+                                        sec_fg,
+                                    );
+                                    if win_w >= 640.0 {
+                                        ui.text("Zoomed").text_size(12.0).text_color(sec_fg);
+                                    }
+                                },
+                                move || {
+                                    let _ = bridge.rpc(
+                                        &m,
+                                        "pane.zoom",
+                                        serde_json::json!({ "pane_id": pane_id }),
+                                    );
+                                },
+                            );
+                        }
                     }
-                }
 
-                // Frequent pane actions — `hidden sm:flex` icon buttons.
-                // Canonical renders them `disabled` (not absent) with no
-                // focused pane; `HeaderIconButton` carries the bottom
-                // label tooltip.
-                if win_w >= 640.0 {
-                    // Canonical `WorkspaceHeader` split buttons.
-                    for (direction, icon_name, label) in [
-                        ("right", Icon::Columns2, "Split right"),
-                        ("down", Icon::Rows2, "Split down"),
-                    ] {
-                        let enabled = view.focused_pane.is_some();
-                        let pane_id = view
-                            .focused_pane
-                            .and_then(|p| p.pane_id.clone());
-                        let m = machine.to_string();
-                        let dir = direction.to_string();
-                        header_icon_button(ui, icon_name, label, enabled, move || {
-                            if let Some(pid) = pane_id {
-                                let _ = bridge.rpc(
-                                    &m,
-                                    "pane.split",
-                                    serde_json::json!({
-                                        "direction": dir,
-                                        "target_pane_id": pid,
-                                        "focus": true,
-                                    }),
-                                );
+                    // Frequent pane actions — `hidden sm:flex` icon buttons.
+                    // Canonical renders them `disabled` (not absent) with no
+                    // focused pane; `HeaderIconButton` carries the bottom
+                    // label tooltip.
+                    if win_w >= 640.0 {
+                        // Canonical `WorkspaceHeader` split buttons —
+                        // `hidden sm:flex gap-1` pair inside the gap-2
+                        // summary/actions group.
+                        ui.row().gap(4.0).items_center().children(|ui| {
+                            for (direction, icon_name, label) in [
+                                ("right", Icon::Columns2, "Split right"),
+                                ("down", Icon::Rows2, "Split down"),
+                            ] {
+                                let enabled = view.focused_pane.is_some();
+                                let pane_id = view.focused_pane.and_then(|p| p.pane_id.clone());
+                                let m = machine.to_string();
+                                let dir = direction.to_string();
+                                header_icon_button(ui, icon_name, label, enabled, move || {
+                                    if let Some(pid) = pane_id {
+                                        let _ = bridge.rpc(
+                                            &m,
+                                            "pane.split",
+                                            serde_json::json!({
+                                                "direction": dir,
+                                                "target_pane_id": pid,
+                                                "focus": true,
+                                            }),
+                                        );
+                                    }
+                                });
                             }
                         });
                     }
-                }
 
-                // `ContextCardTrigger` (issue #390) — canonical
-                // `Button size="icon-sm"` toggling the per-scope
-                // `contextCardStore` open flag; `variant` flips
-                // ghost → secondary while open, `disabled` without a
-                // focused pane. Always rendered (not `sm:`-gated).
-                // Canonical `TooltipPopup side="bottom"` "Context" —
-                // same `header_tooltip` as the sibling icon buttons.
-                {
-                    let card_scope = format!("{machine}\n{ws_id}");
-                    let card_open = context_cards.snapshot(&card_scope).open;
-                    let card_enabled = view.focused_pane.is_some();
-                    let card_row = ui
+                    // `ContextCardTrigger` (issue #390) — canonical
+                    // `Button size="icon-sm"` toggling the per-scope
+                    // `contextCardStore` open flag; `variant` flips
+                    // ghost → secondary while open, `disabled` without a
+                    // focused pane. Always rendered (not `sm:`-gated).
+                    // Canonical `TooltipPopup side="bottom"` "Context" —
+                    // same `header_tooltip` as the sibling icon buttons.
+                    {
+                        let card_scope = format!("{machine}\n{ws_id}");
+                        let card_open = context_cards.snapshot(&card_scope).open;
+                        let card_enabled = view.focused_pane.is_some();
+                        let card_row = ui
+                            .row()
+                            .w(TITLEBAR_CONTROL_PX)
+                            .h(TITLEBAR_CONTROL_PX)
+                            .items_center()
+                            .justify_center()
+                            .rounded(6.0)
+                            .when(card_open, |r| r.bg(theme.secondary))
+                            .when(card_enabled, |r| r.hover(|s| s.bg(theme.muted)))
+                            .when(!card_enabled, |r| r.opacity(0.5));
+                        let (_, card_resp) = card_row.children_with_response(|ui| {
+                            icon(ui, Icon::Info, 16.0, theme.muted_foreground);
+                        });
+                        if card_enabled && card_resp.hovered() {
+                            ui.set_cursor(CursorIcon::Pointer);
+                            header_tooltip(ui, card_resp.rect(), "Context");
+                        }
+                        if card_enabled && card_resp.clicked() {
+                            context_cards.toggle(&card_scope);
+                        }
+                    }
+
+                    // Overflow "⋯" trigger — canonical opens the pane-actions
+                    // DropdownMenu; menu contents are a recorded gap. Lucide
+                    // `ellipsis` replaces the former text "⋯" approximation.
+                    let (_, more) = ui
                         .row()
-                        .w(TITLEBAR_CONTROL_PX)
-                        .h(TITLEBAR_CONTROL_PX)
+                        .w(28.0)
+                        .h(28.0)
                         .items_center()
                         .justify_center()
                         .rounded(6.0)
-                        .when(card_open, |r| r.bg(theme.secondary))
-                        .when(card_enabled, |r| r.hover(|s| s.bg(theme.muted)))
-                        .when(!card_enabled, |r| r.opacity(0.5));
-                    let (_, card_resp) = card_row.children_with_response(|ui| {
-                        icon(ui, Icon::Info, 16.0, theme.muted_foreground);
-                    });
-                    if card_enabled && card_resp.hovered() {
+                        .hover(|s| s.bg(theme.muted))
+                        .children_with_response(|ui| {
+                            icon(ui, Icon::Ellipsis, 16.0, theme.muted_foreground);
+                        });
+                    if more.hovered() {
                         ui.set_cursor(CursorIcon::Pointer);
-                        header_tooltip(ui, card_resp.rect(), "Context");
                     }
-                    if card_enabled && card_resp.clicked() {
-                        context_cards.toggle(&card_scope);
+                    if more.clicked() {
+                        let mut pm = cx.pane_menu.borrow_mut();
+                        *pm = if pm.is_some() {
+                            None
+                        } else {
+                            Some(more.rect())
+                        };
                     }
-                }
-
-                // Overflow "⋯" trigger — canonical opens the pane-actions
-                // DropdownMenu; menu contents are a recorded gap. Lucide
-                // `ellipsis` replaces the former text "⋯" approximation.
-                let (_, more) = ui
-                    .row()
-                    .w(28.0)
-                    .h(28.0)
-                    .items_center()
-                    .justify_center()
-                    .rounded(6.0)
-                    .hover(|s| s.bg(theme.muted))
-                    .children_with_response(|ui| {
-                        icon(ui, Icon::Ellipsis, 16.0, theme.muted_foreground);
-                    });
-                if more.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if more.clicked() {
-                    let mut pm = cx.pane_menu.borrow_mut();
-                    *pm = if pm.is_some() {
-                        None
-                    } else {
-                        Some(more.rect())
-                    };
-                }
-                // Capture-scenario hook (#1015 §2.6): the
-                // `hoxay-cpui:capture-action` ui-state key fires the
-                // same open-state a click would, anchored at the real
-                // trigger rect — consumed once, then cleared.
-                if cx.pane_menu.borrow().is_none()
-                    && cx.capture_action.borrow().as_deref() == Some("pane-menu")
-                {
-                    // `Response::rect` is last frame's layout — empty in
-                    // the first frame. Keep the action pending until the
-                    // trigger reports real bounds or the anchored menu
-                    // pins to the window origin (#1015 §2.6 evidence).
-                    let r = more.rect();
-                    if r.w > 0.0 && r.h > 0.0 {
-                        *cx.pane_menu.borrow_mut() = Some(r);
-                        *cx.capture_action.borrow_mut() = None;
+                    // Capture-scenario hook (#1015 §2.6): the
+                    // `hoxay-cpui:capture-action` ui-state key fires the
+                    // same open-state a click would, anchored at the real
+                    // trigger rect — consumed once, then cleared.
+                    if cx.pane_menu.borrow().is_none()
+                        && cx.capture_action.borrow().as_deref() == Some("pane-menu")
+                    {
+                        // `Response::rect` is last frame's layout — empty in
+                        // the first frame. Keep the action pending until the
+                        // trigger reports real bounds or the anchored menu
+                        // pins to the window origin (#1015 §2.6 evidence).
+                        let r = more.rect();
+                        if r.w > 0.0 && r.h > 0.0 {
+                            *cx.pane_menu.borrow_mut() = Some(r);
+                            *cx.capture_action.borrow_mut() = None;
+                        }
                     }
-                }
+                });
             }
             // Windows caption buttons (ADR-0042): the hidden titlebar
             // (`HiddenOverlay`) leaves Windows drawing no min/max/close,
