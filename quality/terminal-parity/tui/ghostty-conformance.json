@@ -41,9 +41,13 @@
         "super++"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1251 / PR #1253: font_size_for_key + host re-measure; offscreen tests pass, native chord delivery NOT_RUN"
+        "issue #1251 / PR #1253 merged @ 5d874c1f: font_size_for_key + feed_input/feed_keys interception; host font-size-aware probes + tick_frame re-measure; scope approvals PR #1256",
+        "crates/ui-cpui/src/terminal/input.rs:178 font_size_for_key",
+        "crates/ui-cpui/src/terminal/surface.rs:839 feed_input interception, :916 feed_keys",
+        "crates/ui-cpui/src/host/terminal.rs:1072 font_probes(size), :2063 measurement key includes font_size",
+        "native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -53,9 +57,10 @@
         "super+-"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1251 / PR #1253"
+        "issue #1251 / PR #1253 merged @ 5d874c1f (same delivery as increase_font_size)",
+        "native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -65,9 +70,10 @@
         "super+0"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1251 / PR #1253: resets to initial surface size"
+        "issue #1251 / PR #1253 merged @ 5d874c1f: resets to initial SurfaceConfig.font_size via initial_font_size",
+        "native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },

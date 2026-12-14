@@ -98,12 +98,13 @@
         "ghostty@83fb9562:src/input/Binding.zig:388-407",
         "ghostty@83fb9562:src/config/Config.zig:6719-6743"
       ],
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "verdict": "OFFSCREEN_TESTS_PASS_NATIVE_NOT_RUN",
       "fix_evidence": [
-        "branch 1251: terminal/input.rs font_size_for_key maps Cmd/Ctrl + =/+/−/0 to pane-local font sizes (1-255, reset to initial)",
-        "terminal/surface.rs feed_key intercepts font chords before key_down; set_font schedules a repaint; host/terminal.rs re-measures with font-dependent probes and emits terminal_resize",
-        "WSL offscreen: cargo test -p ui-cpui --lib 402 PASS; --test terminal_pointer 10 PASS incl. pane-local persistence, overlay/IME suppression, saturation/reset, no terminal_input leakage",
+        "PR #1253 merged @ 5d874c1f (scope approvals PR #1256 @ 7eb995ef): re-implemented on current release — terminal/input.rs font_size_for_key maps Cmd/Ctrl + =/+/−/0 to pane-local font sizes (1-255, reset to initial)",
+        "terminal/surface.rs feed_input + feed_keys intercept font chords before key_down (committed text suppressed like PreventDefault); set_font schedules a repaint; scrollback copy mode and IME composition veto the chords",
+        "host/terminal.rs: measurement cache keys on font size, per-size probes, tick_frame re-measure emits terminal_resize; docs/design/cpui/rendering-input.md records the contract",
+        "macOS: cargo test -p ui-cpui 420 lib + 10 terminal_pointer PASS incl. pane-local persistence, overlay/IME suppression, saturation/reset, no terminal_input leakage; ./scripts/ci.sh all repository checks pass",
         "NOT verified: native macOS/Windows chord delivery, managed deployment, live PTY resize acceptance"
       ],
       "why_missed": "The previous denominator inventoried herdr RPC/bindings and fixed workflows, not the independent outer-terminal action contract. Pane zoom is not terminal font zoom.",
