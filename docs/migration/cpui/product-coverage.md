@@ -434,3 +434,9 @@ ZIP の SHA-256 は macOS が `d271994e10704251f6eb51a3ba06e59b36513d3a5056dd4f5
 release 上の独立レビュー候補 `13353ea234719c7f2ae44a2bea181e2b4d6ba4d3` で Rust 413件、`e856c86c` の性能変更を含む新しいローカル統合候補 `5fa0dac2648c413032f6c6a00084d59dc56271c3` で Rust 427件が通過した。両方とも macOS のオフスクリーン試験。統合候補の初回は共有 Cargo キャッシュから release のショートカット定義を参照して1件失敗し、`keybinds` を再ビルドして隔離プロファイルで再検証した。統合候補の Bun 110件、型検査、Pen 18参照を照合。trusted-base 検査は独立レビュー候補9件、統合候補372件で FAIL。証跡マニフェスト SHA-256 は `47b015d0716b7aa1c190d026de1fb886d4169f22c8e2391c2a43986f54aa960a`。
 
 `aP21x` の Thread Details は統合候補のヘッダーボタンが開閉状態を更新するところまで。カード描画とデータの既存実装 `582ad94e` は #939/#1006 の凍結対象として保全。新しい統合候補の配布物、実ウィンドウでの比較・操作・提示性能、Windows W5 と正式受入は未実施。
+
+### macOS の File メニューとウィンドウ終了
+
+ローカル候補 `4e8943b5f850c0922aaf460c2db7598a126ee50b` に Pen `z8LOn` の `File → Close Window` を追加した。AppKit の `performClose:` で標準の閉じるボタンと同じ winit の `CloseRequested` 経路に入り、製品の終了処理を通る。 `⌘W` は共通キー定義で `pane.close` に割り当て済みのため、File の項目にはキーを割り当てていない。Pen のショートカット表記との差は残る。 `View` の全画面項目名は `TLhNC` の `Toggle Full Screen` に合わせた。[AppKit の performClose](https://developer.apple.com/documentation/appkit/nswindow/performclose%28_%3A%29?language=objc)
+
+macOS のバイナリ回帰2件、ライブラリ427件、オフスクリーンのシェル操作14件が通過。差分は既存の #1014 / PR #1224 の head `2656c070` に適用可能と確認した。統合候補の trusted-base 検査は373件で FAIL。証跡マニフェスト SHA-256 は `6457ad741f6e5df9c7fdaa6c79bdd7793d0822fa139296dc7bf8e74bc351237e`。実メニューの提示と選択、再起動後の復帰、Windows の Alt メニュー、独立スコープ承認と L1a の正式受入が残る。
