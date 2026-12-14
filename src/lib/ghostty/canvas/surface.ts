@@ -87,6 +87,12 @@ export interface GhosttySurfaceOptions {
    * no-op like Ghostty's UNAVAILABLE clipboard read.
    */
   onSelectionPaste?(): void;
+  /**
+   * `write_*_file` emit=copy chord (issue #1276): the resolved
+   * screen/scrollback/selection dump text. The host writes it to the
+   * clipboard — an explicit user copy, ungated like a yank.
+   */
+  onWriteFile?(text: string): void;
   /** the local scroll position changed (rows above the bottom); 0 is the newest rows */
   onScroll?(rowsAboveBottom: number): void;
   /**
@@ -497,6 +503,9 @@ export class GhosttySurface {
           break;
         case "selection_paste":
           this.options.onSelectionPaste?.();
+          break;
+        case "write_file":
+          this.options.onWriteFile?.(effect.text);
           break;
         case "render_selection_fx":
           if (effect.kind === "cancel") {

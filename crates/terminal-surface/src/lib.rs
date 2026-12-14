@@ -133,6 +133,10 @@ pub enum SurfaceEffect {
     /// scrollback-mode yank: canonical selection text the host writes
     /// to the clipboard (issue #1265)
     ScrollbackYank { text: String },
+    /// `write_screen_file`/`write_scrollback_file`/`write_selection_file`
+    /// emit=copy (issue #1276): the dump text the host writes to the
+    /// clipboard — an explicit user copy, ungated like `ScrollbackYank`
+    WriteFile { text: String },
     /// renderer: repaint everything
     RenderInvalidate,
     /// renderer + painter: new cell metrics
@@ -257,6 +261,17 @@ enum SurfaceChord {
     AdjustSelection(SelectionAdjust),
     /// `paste_from_selection` — host resolves the selection clipboard
     PasteSelection,
+    /// `write_screen_file` / `write_scrollback_file` /
+    /// `write_selection_file` — emit=copy only (issue #1276)
+    WriteFile(WriteFileLoc),
+}
+
+/// Which kept region a `write_*_file` chord dumps (issue #1276).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WriteFileLoc {
+    Screen,
+    Scrollback,
+    Selection,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1450,6 +1465,57 @@ impl<P: SessionProvider> SurfaceCore<P> {
         void_result(effects)
     }
 
+    /// `write_screen_file`/`write_scrollback_file`/`write_selection_file`
+    /// emit=copy (issue #1276): resolve the dump's kept-row range and hand
+    /// the canonical `text_of` text to the host as a `WriteFile` effect.
+    /// Kept-row coordinates match `select_all`: scrollback rows precede
+    /// the screen rows, so the screen occupies `[scrollback, total)` and
+    /// the scrollback dump `[0, scrollback)`. An empty dump or a missing
+    /// selection emits nothing — like Ghostty's UNAVAILABLE read, the
+    /// chord stays consumed.
+    fn write_file_dump(&mut self, loc: WriteFileLoc, effects: &mut Vec<SurfaceEffect>) {
+        let text = match loc {
+            WriteFileLoc::Selection => {
+                let Some(sel) = self.selection else {
+                    return;
+                };
+                self.try_session(effects, |s| s.text_of(sel))
+            }
+            WriteFileLoc::Screen | WriteFileLoc::Scrollback => {
+                let Some(m) = self.metrics else {
+                    return;
+                };
+                let Some(hist) = self.try_session(effects, |s| s.history()) else {
+                    return;
+                };
+                let (start_y, end_y) = match loc {
+                    WriteFileLoc::Scrollback => (0u64, hist.scrollback as u64),
+                    _ => (hist.scrollback as u64, hist.total),
+                };
+                if end_y <= start_y {
+                    return;
+                }
+                let last_y = (end_y - 1).min(u32::MAX as u64) as u32;
+                let range = ScreenRange {
+                    start: ScreenPoint {
+                        x: 0,
+                        y: start_y.min(u32::MAX as u64) as u32,
+                    },
+                    end: ScreenPoint {
+                        x: (m.cols as u16).saturating_sub(1),
+                        y: last_y,
+                    },
+                };
+                self.try_session(effects, |s| s.text_of(range))
+            }
+        };
+        if let Some(text) = text {
+            if !text.is_empty() {
+                effects.push(SurfaceEffect::WriteFile { text });
+            }
+        }
+    }
+
     /// Ghostty `adjust_selection` directions (Selection.zig:380-492).
     /// The moving end (`selection_head`) advances; the other endpoint
     /// stays anchored. Returns `false` — host falls through to the pane —
@@ -2538,6 +2604,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
             "terminal.select_all" => Some(SurfaceChord::SelectAll),
             "terminal.adjust_selection" => direction(arg?).map(SurfaceChord::AdjustSelection),
             "terminal.paste_selection" => Some(SurfaceChord::PasteSelection),
+            "terminal.write_screen_file" => Some(SurfaceChord::WriteFile(WriteFileLoc::Screen)),
+            "terminal.write_scrollback_file" => {
+                Some(SurfaceChord::WriteFile(WriteFileLoc::Scrollback))
+            }
+            "terminal.write_selection_file" => {
+                Some(SurfaceChord::WriteFile(WriteFileLoc::Selection))
+            }
             _ => None,
         }
     }
@@ -2618,6 +2691,9 @@ impl<P: SessionProvider> SurfaceCore<P> {
                         }
                         SurfaceChord::PasteSelection => {
                             effects.push(SurfaceEffect::SelectionPaste);
+                        }
+                        SurfaceChord::WriteFile(loc) => {
+                            self.write_file_dump(loc, &mut effects);
                         }
                     }
                     if consumed {

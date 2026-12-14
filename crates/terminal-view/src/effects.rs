@@ -344,6 +344,11 @@ pub fn apply_effects<M: TextMetrics>(
             SurfaceEffect::ScrollbackYank { text } => {
                 out.push(HostAction::CopyText { text: text.clone() });
             }
+            SurfaceEffect::WriteFile { text } => {
+                // `write_*_file` emit=copy (issue #1276) — same ungated
+                // clipboard write as a scrollback yank
+                out.push(HostAction::CopyText { text: text.clone() });
+            }
             SurfaceEffect::RenderInvalidate => scene.invalidate(),
             SurfaceEffect::RenderSetMetrics { metrics } => {
                 let MetricsJson {
