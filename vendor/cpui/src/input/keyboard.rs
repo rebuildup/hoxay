@@ -535,6 +535,14 @@ impl Shortcut {
         }
     }
 
+    /// The platform Paste shortcut and macOS Paste and Match Style.
+    pub fn is_paste(self) -> bool {
+        self.key == KeyCode::Char('v')
+            && self.mods.command()
+            && ((!self.mods.alt && !self.mods.shift)
+                || (apple() && self.mods.alt && self.mods.shift))
+    }
+
     /// Shortcuts with Command exist only on Apple platforms.
     pub(crate) fn available(self) -> bool {
         apple() || !self.mods.cmd
@@ -647,6 +655,9 @@ pub struct Input {
     /// recoverable from the key event's own committed text). Empty when
     /// the key event produced no insertable text.
     pub key_text: Vec<String>,
+    /// Byte ranges in `text` produced by each shortcut. An empty range
+    /// locates a non-text key relative to independently committed text.
+    pub key_text_ranges: Vec<std::ops::Range<usize>>,
     /// Typed or committed text.
     pub text: String,
     /// Composing text of the input method.
@@ -698,6 +709,7 @@ impl Input {
         self.file_dialog = None;
         self.shortcuts.clear();
         self.key_text.clear();
+        self.key_text_ranges.clear();
         self.text.clear();
     }
 }

@@ -17,11 +17,22 @@ use super::touch::Touch;
 use super::{App, Appearance, Options, Waker};
 use crate::context::{Context, FrameOutput};
 use crate::id::Id;
-use crate::input::{CursorIcon, Key, KeyCode, Shortcut};
+use crate::input::{CursorIcon, Input, Key, KeyCode, Shortcut};
 use crate::locale::Locale;
 use crate::platform::{self, Instant, MOBILE, Native};
 use crate::theme::Theme;
 use crate::window::Window;
+
+fn append_clipboard_text(input: &mut Input) {
+    if let Some(text) = platform::clipboard_text() {
+        input.text.push_str(&text);
+        input
+            .key_text_ranges
+            .last_mut()
+            .expect("recorded paste shortcut")
+            .end = input.text.len();
+    }
+}
 
 /// Logical pixels per wheel line.
 const LINE_SCROLL: f32 = 40.0;
@@ -765,6 +776,8 @@ impl View {
                 key,
             };
             input.shortcuts.push(shortcut);
+            let text_start = input.text.len();
+            input.key_text_ranges.push(text_start..text_start);
             // hoxay patch: keep the key event's committed text
             // index-aligned with `shortcuts` — `KeyCode::Char` is the
             // unshifted char, so shifted symbols are unrecoverable
@@ -778,10 +791,8 @@ impl View {
                     .unwrap_or_default(),
             );
             editing = shortcut.editing();
-            if shortcut.mods.command() && key == KeyCode::Char('v') {
-                if let Some(text) = platform::clipboard_text() {
-                    input.text.push_str(&text);
-                }
+            if shortcut.is_paste() {
+                append_clipboard_text(input);
                 return;
             }
         }
@@ -797,6 +808,13 @@ impl View {
         {
             // IME composed text arrives through `Ime::Commit`.
             input.text.push_str(text);
+        }
+        if code.is_some() {
+            input
+                .key_text_ranges
+                .last_mut()
+                .expect("recorded shortcut")
+                .end = input.text.len();
         }
     }
 
