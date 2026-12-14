@@ -27,7 +27,7 @@ use serde_json::{Map, Number, Value};
 
 /// Mirror of `RPC_METHODS` in shared/protocol.ts — order and membership
 /// are part of the contract.
-pub const RPC_METHODS: [&str; 45] = [
+pub const RPC_METHODS: [&str; 46] = [
     "session.snapshot",
     "workspace.create",
     "workspace.focus",
@@ -51,6 +51,7 @@ pub const RPC_METHODS: [&str; 45] = [
     "pane.scroll",
     "pane.clear",
     "pane.edit_scrollback",
+    "layout.export",
     "layout.set_split_ratio",
     "pane.send_text",
     "pane.send_input",
@@ -83,13 +84,14 @@ pub fn is_rpc_method(method: &str) -> bool {
 /// methods that cannot mutate session state — a successful call never
 /// schedules a snapshot refetch. Unknown/future methods default to
 /// refreshing (conservative), matching the TS predicate.
-pub const READ_ONLY_RPC_METHODS: [&str; 8] = [
+pub const READ_ONLY_RPC_METHODS: [&str; 9] = [
     "session.snapshot",
     "agent.get",
     "agent.read",
     "agent.explain",
     "pane.process_info",
     "pane.link.resolve",
+    "layout.export",
     "worktree.list",
     "integration.list",
 ];

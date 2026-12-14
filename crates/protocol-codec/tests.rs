@@ -43,7 +43,7 @@ fn rpc_method_allow_list_matches_ts() {
     ] {
         assert!(!is_rpc_method(m), "{m} must stay refused");
     }
-    assert_eq!(protocol_codec::RPC_METHODS.len(), 45);
+    assert_eq!(protocol_codec::RPC_METHODS.len(), 46);
 }
 
 /* ------------------------- is_client_frame parity ---------------------- */

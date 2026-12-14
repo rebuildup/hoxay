@@ -26,6 +26,11 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 pub mod notices;
+/// `equalize_splits` synthesis (issue #1264) — the `layout.export`
+/// tree walk shared by the GPUI and CPUI legs; mirrors
+/// `src/lib/model/paneLayout.ts` on the Electron leg.
+#[path = "pane_layout.rs"]
+pub mod pane_layout;
 /// Structured copy candidates (issue #429) — ported from
 /// `src/lib/clipboard/report.ts` for the GPUI/CPUI copy dialogs; shared
 /// between `herdr-ui` and `ui-cpui`.
