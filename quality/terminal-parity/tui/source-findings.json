@@ -223,11 +223,18 @@
         "ghostty@83fb9562 installed +list-keybinds",
         "cpui:crates/ui-cpui/src/chrome/shortcuts.rs (only palette/sidebar/pane-focus/find chords)"
       ],
-      "cpui_status": "MISSING_TRACKED",
-      "electron_leg": "ALSO_MISSING",
+      "cpui_status": "APP_EQUIVALENT",
+      "electron_leg": "IMPLEMENTED",
       "verdict": "SOURCE_CONFIRMED_NOT_RUN",
-      "fix_state": "FILED_NOT_IMPLEMENTED",
-      "native_verdict": "NOT_RUN"
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": [
+        "PR #1342 merged release-0-9-0 @28607b49 (+ scope-state #1369, review-residual approvals #1373): app tab/pane chords via the canonical shared/keybinds.json registry on all legs",
+        "Delivered actions: tab.create/close/next/previous/goto/last, pane.split_right/down, pane.close, pane.zoom, pane.cycle, pane.last — Electron keydown + CommandMenu rows, herdr-ui palette, ui-cpui product.rs dispatch; explicit target_pane_id/pane_id params per review fix 0e4b6028",
+        "Chord assignment is product-chosen (not Ghostty-identical triggers); close_surface maps to pane.close/tab.close semantics — adjudicated APP_EQUIVALENT, not literal parity",
+        "Verified: cargo + bun suites PASS per PR; cpui-scope/integration-path CI PASS; native chord-to-RPC end-to-end NOT_RUN"
+      ],
+      "note": "App chord family delivered via canonical registry; per-issue #1278 CLOSED. Native acceptance pending."
     },
     {
       "id": "pane-resize-equalize",
@@ -305,11 +312,17 @@
         "ghostty@83fb9562:src/config/Config.zig keybind parsing",
         "cpui:chords are compile-time fixed (surfaceChord + 4 app chords)"
       ],
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "APP_EQUIVALENT_PARTIAL",
       "verdict": "SOURCE_CONFIRMED_NOT_RUN",
-      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
       "native_verdict": "NOT_RUN",
-      "note": "Real environment has zero custom keybinds (Ghostty config is appearance-only, herdr config has no [keys]) — capability gap, not active-env defect."
+      "note": "v1 override mechanism landed; arbitrary-command keybinds and Ghostty DSL remain out of scope.",
+      "fix_evidence": [
+        "#1279 v1 merged (PR #1361 family, issue CLOSED): <config_dir>/keybinds.json patch file over shared/keybinds.json — bind/unbind/remap of existing registry actions with platform/leg/context scoping",
+        "Shared crates/keybinds Rust port + src/lib/keybinds.ts produce identical effective bindings (shared/keybinds-overrides.fixture.json differential); user priority resolver, hint regeneration from effective triggers, IME/modal/repeat guards per #1360 review-residual fixes",
+        "OUT OF SCOPE by design: arbitrary user commands (shell/pane/popup/plugin), full Ghostty keybind DSL, settings UI, fs-watch reload — recorded as separate decisions, not defects",
+        "native_verdict remains NOT_RUN"
+      ]
     },
     {
       "id": "herdr-client-rpc-coverage",
@@ -332,9 +345,15 @@
       ],
       "cpui_status": "MISSING_TRACKED",
       "verdict": "SOURCE_CONFIRMED_NOT_RUN",
-      "fix_state": "FILED_NOT_IMPLEMENTED",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
       "native_verdict": "NOT_RUN",
-      "note": "client_shell.surface.set, product_announcement.dismiss, release_notes.dismiss, workspace.list(test-only), pane.copy_motion/copy_search(#1265) adjudicated NOT_APPLICABLE or covered."
+      "note": "Coverage adjudication complete as of audit-1250 @eb6b2699+; per-RPC product gaps remain tracked by their issues.",
+      "fix_evidence": [
+        "2026-12 ledger sweep: every rpc_surface row in conformance/surfaces.json re-adjudicated against release-0-9-0 — merged PRs recorded (pane.clear #1294, pane.edit_scrollback #1304, server.reload_config #1313, workspace.move_block #1300, integration.* #1310, help overlay #1317, copy mode #1349, app chords #1342, pane.resize #1397)",
+        "pane.copy_motion/copy_search adjudicated APP_EQUIVALENT — copy mode runs client-locally by design (#1265), RPCs intentionally unused",
+        "Remaining MISSING_TRACKED: pane.input.set (#1282, blocked on upstream herdrdev/herdr#6426 PaneInfo.right_click_passthrough), layout.set_split_ratio + split-drag + equalize_splits (#1264 remainder), worktree.create/open/remove on ui-cpui (#1006 freeze)",
+        "native_verdict remains NOT_RUN for all rows"
+      ]
     },
     {
       "id": "terminal-hyperlink-activation",
