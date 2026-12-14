@@ -38226,6 +38226,633 @@
           "mergeBase": "fe9bd06365caed6c826743e04b6f752bb0a2da2d"
         }
       ]
+    },
+    {
+      "path": "crates/state-projections/src/lib.rs",
+      "baseBlob": "d12fbc960fbea429bf510b40194814baf5c778e7",
+      "hunkSha256": "6dc38a674c07d3927e0e74810b33f6b2fbaedcb849c961b88b173665965261ea",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        },
+        {
+          "path": "docs/design/ux/report-copy.md",
+          "sha256": "e79740239fcd998a680b120ba86aed7b6c9045d050ec18e3bcb6516794a2eccb"
+        }
+      ],
+      "reason": "State/host foundation: ScrollbarMetrics thumb/offset math + TerminalAttach/TerminalHost scroll accessors for per-pane scrollbars (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/state-projections/src/scrollbar.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "304835849e77ef1dd5ce89e7f4a4894eb8bc2e4d1a4313c56ada625640b5b046",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        },
+        {
+          "path": "docs/design/ux/report-copy.md",
+          "sha256": "e79740239fcd998a680b120ba86aed7b6c9045d050ec18e3bcb6516794a2eccb"
+        }
+      ],
+      "reason": "State/host foundation: ScrollbarMetrics thumb/offset math + TerminalAttach/TerminalHost scroll accessors for per-pane scrollbars (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "5e488615dc2d505b62d44cf8a9cd78cae7e10e2cfea65b957c4fdde77579542c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "890b88cf23664115fd70d81e607f4135893840730b5fc449c7e651eeab61c9cd",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "bb0db804205853098cbcd6b97cc125c2295ce69c3fa9fb9adafb37ec91552fd4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "e60842e84db2214e8cae5f792cc37e611feb762fa13a4df36d99d8f81acb5841",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "3ecb657a2db56a3abb2fa784f7d4272288798a553002571edb074a9cf94fcb4f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "484c1d0c82652db7ea283618b4b949f9dc0b461b30d6663bbacd1cb25c443512",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "b20b415161ef0fe5887d9a3003ba703d1479190a6a6ea19cf2abbb43a217faef",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "7b7fe4ba866ae2c5cd80604dc8abdb971cb78954bf40eea2ad9a38bcb83d1ef1",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "0f5fcbfb336250a759f0f9b78f88a667330c3831abcd7529302f69f675639060",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "dc3e6bbb96b280f1c13adcd76e50011f96a82789",
+      "hunkSha256": "c1efa7ae750dcbd1184c41bda661d661f3435d29621e5c8ebe0aa5cd62f01146",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: multi-pane canvas scrollbar strip, press/drag continuation and overlay hit areas (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "f16b43ac77e7357a3aad6e7f766afc01fb69269d",
+      "hunkSha256": "41dffd0754983e12ec86f72f7ed2a439de6057400d7abc56586a9af4b51adb81",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "State/host foundation: ScrollbarMetrics thumb/offset math + TerminalAttach/TerminalHost scroll accessors for per-pane scrollbars (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "ed3bb29d424403d804d295f882b5453ba411e882",
+      "hunkSha256": "e2e1f2026c813a83b2f8a248d290c3d09efe9692ad81417584bc566634f07220",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "State/host foundation: ScrollbarMetrics thumb/offset math + TerminalAttach/TerminalHost scroll accessors for per-pane scrollbars (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "ed3bb29d424403d804d295f882b5453ba411e882",
+      "hunkSha256": "478feac1c272314a0426bcd8ce452af9fe11fe0965b403f49639b16470d3dc20",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "State/host foundation: ScrollbarMetrics thumb/offset math + TerminalAttach/TerminalHost scroll accessors for per-pane scrollbars (issue #1398)",
+      "provenance": {
+        "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+        "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+        "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+      },
+      "uses": [
+        {
+          "base": "20d7df0918254d9f258c77cf9fe7377f3ace3455",
+          "head": "dc7e3157df7d83535640e25277f3114d2382a0c1",
+          "mergeBase": "20d7df0918254d9f258c77cf9fe7377f3ace3455"
+        }
+      ]
     }
   ],
   "quarantine": {
