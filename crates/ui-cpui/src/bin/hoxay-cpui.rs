@@ -174,12 +174,6 @@ fn main() -> Result<(), cpui::Error> {
         return Ok(());
     }
 
-    // Issue #609 parity: anchor the startup clock at the earliest Rust
-    // point, then mark each phase so spawn→operable stays measurable on
-    // the CPUI shell like it is on Electron/GPUI.
-    startup::init();
-    startup::mark("app.init");
-
     // Issue #1182: this binary IS the CPUI product host — declare it so
     // identity consumers (startup log, --diagnose, forensics dump) report
     // the execution-path truth even though the packaged exe is named
@@ -188,8 +182,8 @@ fn main() -> Result<(), cpui::Error> {
 
     // Issue #1182: read-only runtime identity. `--version`/`--diagnose`
     // print the canonical identity JSON and exit before the instance
-    // guard, window or bridge — no session is touched, nothing is
-    // written but stdout.
+    // guard, window, bridge, or startup diagnostics. This keeps
+    // package verification independent of the user's profile.
     if cli_args
         .iter()
         .any(|a| a == "--version" || a == "-V" || a == "--diagnose")
@@ -197,6 +191,10 @@ fn main() -> Result<(), cpui::Error> {
         println!("{}", ui_cpui::identity::current());
         return Ok(());
     }
+
+    // Anchor the normal startup probe before loading product state.
+    startup::init();
+    startup::mark("app.init");
 
     // Same identity into the bounded startup log so post-hoc diagnosis
     // (and the forensics dump's `app` block) carries host/build/provider
