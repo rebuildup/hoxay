@@ -516,3 +516,9 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、`oEOh5` 用に閉じた `w1:p3` の代わりに `w1:p2` を下分割して `w1:p7` を作り、`w1:t1` を再び3ペインに戻した。`scripts/capture22/cpui.sh` の撮影中に CGEvent の右クリックを注入し、フォーカス中の `w1:p1` にペイン用コンテキストメニュー（`pane-menu` オーバーレイ、9項目）を開いた。観測レコードは present・テーマ dark・シェル live/local・サイドバー開・右パネル閉・3ペイン（`w1:p1`/`w1:p2`/`w1:p7`）・`pane-menu` オーバーレイを両ショットで記録し、フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`。
 
 `verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `CyyNH`、領域は Sidebar `FLWZ2`・Workspace Header `J4Kqpy`・Canvas `o3GF5Q`・Context Menu `uFYEd`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `CyyNH` の Pen 要求（`pane-menu` を最前面オーバーレイ）の全検査を通過し、残件は canvas と context-menu の独立視覚レビューのみ。サイドバー右端 x=264-265・ヘッダ下端 y=60 は参照と一致した。オーバーレイ注入は macOS の右クリック CGEvent による撮影環境側の対処であり、製品コードと証跡契約には影響しない。独立レビューは他フレームと同じく agent review クォータ回復待ち。
+
+### `d8olD` の実ウィンドウ Pen 判定入力
+
+統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、タブストリップ上の `w1:t1` タブへ CGEvent 右クリックを注入し、`tab-menu` オーバーレイ（5項目）を開いた。`scripts/capture22/cpui.sh` の提示済み PNG で、観測レコードは present・テーマ dark・シェル live/local・サイドバー開・右パネル閉・3ペイン・`tab-menu` オーバーレイを両ショットで記録した。フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`（`CyyNH` と同一の再シード状態）。
+
+`verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `d8olD`、領域は Sidebar `fWymu`・Workspace Header `eiyn6`・Canvas `gbhrc`・Context Menu `x9lDb`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測、シェル状態と `d8olD` の Pen 要求（`tab-menu` を最前面オーバーレイ）の全検査を通過し、残件は canvas と context-menu の独立視覚レビューのみ。独立レビューは他フレームと同じく agent review クォータ回復待ち。
