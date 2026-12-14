@@ -289,42 +289,45 @@ const PEN_WINDOW_STATES: ReadonlyMap<string, CaptureWindow> = new Map([
 ]);
 
 // Shell properties that the product already observes and the Pen exports fix.
+// Routed settings is a canvas state. It does not need a transient shell overlay.
 const PEN_SHELL_STATES: ReadonlyMap<string, { state: string; matches: (shell: CaptureShell) => boolean }> = new Map([
   ["rQn7x", {
-    state: "an unzoomed three-pane workspace with the sidebar open and right panel closed",
-    matches: (shell) => shell.canvas === "live" && shell.sidebarOpen && shell.rightPanel === "closed" &&
-      !shell.zoomed && shell.visiblePaneIds.length === 3,
+    state: "an unzoomed three-pane local workspace with the sidebar open and right panel closed",
+    matches: (shell) => shell.canvas === "live" && shell.machine === "local" && shell.sidebarOpen &&
+      shell.rightPanel === "closed" && !shell.zoomed && shell.visiblePaneIds.length === 3,
   }],
   ["oEOh5", {
-    state: "a live two-pane workspace with the right panel docked",
-    matches: (shell) => shell.canvas === "live" && shell.rightPanel === "docked" && shell.visiblePaneIds.length === 2,
+    state: "an unzoomed two-pane local workspace with the sidebar open and right panel docked",
+    matches: (shell) => shell.canvas === "live" && shell.machine === "local" && shell.sidebarOpen &&
+      shell.rightPanel === "docked" && !shell.zoomed && shell.visiblePaneIds.length === 2,
   }],
   ["u67fpV", {
-    state: "one visible zoomed pane on a remote machine with the sidebar open",
+    state: "one zoomed pane on a remote machine with the sidebar open and right panel closed",
     matches: (shell) => shell.canvas === "live" && shell.machine !== "local" && shell.sidebarOpen &&
-      shell.zoomed && shell.visiblePaneIds.length === 1,
+      shell.rightPanel === "closed" && shell.zoomed && shell.visiblePaneIds.length === 1,
   }],
   ["TPVUE", {
     state: "the routed settings surface",
     matches: (shell) => shell.canvas === "settings",
   }],
   ["kFTd7", {
-    state: "an offline remote canvas with the sidebar open and no visible terminal panes",
+    state: "an offline remote canvas with the sidebar open, right panel closed, and no visible panes",
     matches: (shell) => (shell.canvas === "down" || shell.canvas === "stale") && shell.machine !== "local" &&
-      shell.sidebarOpen && shell.visiblePaneIds.length === 0,
+      shell.sidebarOpen && shell.rightPanel === "closed" && shell.visiblePaneIds.length === 0,
   }],
   ["aP21x", {
-    state: "a live workspace with the sidebar collapsed",
-    matches: (shell) => shell.canvas === "live" && !shell.sidebarOpen,
+    state: "an unzoomed three-pane local workspace with the sidebar collapsed and right panel closed",
+    matches: (shell) => shell.canvas === "live" && shell.machine === "local" && !shell.sidebarOpen &&
+      shell.rightPanel === "closed" && !shell.zoomed && shell.visiblePaneIds.length === 3,
   }],
 ]);
 
 /** Reports the Pen shell requirement when the observed state contradicts it. */
 export function penShellStateMismatch(frameId: string, shell: CaptureShell): string | null {
   const requirement = PEN_SHELL_STATES.get(frameId);
-  return requirement && !requirement.matches(shell)
-    ? `Pen frame ${frameId} requires ${requirement.state}`
-    : null;
+  if (!requirement) return null;
+  if (shell.overlays.length !== 0) return `Pen frame ${frameId} does not show a transient shell overlay`;
+  return requirement.matches(shell) ? null : `Pen frame ${frameId} requires ${requirement.state}`;
 }
 
 // Foreground overlays specified by the Pen frames in pen-canonical.md §7.

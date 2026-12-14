@@ -500,13 +500,31 @@ describe("verifyExportCapture", () => {
   const settings: CaptureShell = { ...SHELL, canvas: "settings", visiblePaneIds: [], focusedPaneId: null };
   const offline: CaptureShell = { ...SHELL, machine: "lab", canvas: "down", visiblePaneIds: [], focusedPaneId: null };
   const collapsed: CaptureShell = { ...SHELL, sidebarOpen: false };
+  const unexpectedMenu: CaptureShell["overlays"] = [
+    { kind: "keyboard-help", machineId: null, targetId: null },
+  ];
   const shellCases: [string, CaptureShell, Partial<CaptureShell>[]][] = [
-    ["rQn7x", SHELL, [{ visiblePaneIds: ["p1", "p2"] }, { sidebarOpen: false }, { rightPanel: "docked" }]],
-    ["oEOh5", docked, [{ rightPanel: "closed" }, { rightPanel: "sheet" }, { visiblePaneIds: ["p1"] }]],
-    ["u67fpV", zoomed, [{ zoomed: false }, { machine: "local" }, { visiblePaneIds: ["p1", "p2"] }]],
-    ["TPVUE", settings, [{ canvas: "live" }]],
-    ["kFTd7", offline, [{ canvas: "live" }, { canvas: "error" }, { machine: "local" }, { visiblePaneIds: ["p1"] }]],
-    ["aP21x", collapsed, [{ sidebarOpen: true }]],
+    ["rQn7x", SHELL, [
+      { visiblePaneIds: ["p1", "p2"] }, { sidebarOpen: false }, { rightPanel: "docked" },
+      { machine: "lab" }, { overlays: unexpectedMenu },
+    ]],
+    ["oEOh5", docked, [
+      { rightPanel: "closed" }, { rightPanel: "sheet" }, { visiblePaneIds: ["p1"] },
+      { sidebarOpen: false }, { machine: "lab" }, { zoomed: true }, { overlays: unexpectedMenu },
+    ]],
+    ["u67fpV", zoomed, [
+      { zoomed: false }, { machine: "local" }, { visiblePaneIds: ["p1", "p2"] },
+      { rightPanel: "docked" }, { overlays: unexpectedMenu },
+    ]],
+    ["TPVUE", settings, [{ canvas: "live" }, { overlays: unexpectedMenu }]],
+    ["kFTd7", offline, [
+      { canvas: "live" }, { canvas: "error" }, { machine: "local" }, { visiblePaneIds: ["p1"] },
+      { rightPanel: "docked" }, { overlays: unexpectedMenu },
+    ]],
+    ["aP21x", collapsed, [
+      { sidebarOpen: true }, { visiblePaneIds: ["p1"] }, { zoomed: true }, { rightPanel: "docked" },
+      { machine: "lab" }, { overlays: unexpectedMenu },
+    ]],
   ];
   for (const [id, good, wrongStates] of shellCases) {
     test(`binds frame ${id} to its Pen shell state even when both records agree`, async () => {
@@ -610,7 +628,7 @@ describe("verifyExportCapture", () => {
   });
 
   test("compares rendered overlay kind, target and stacking order", async () => {
-    const i = boundInput();
+    const i = boundInput("nuoTs");
     const paneMenu = { kind: "pane-menu" as const, machineId: "local", targetId: "p2", paneItems: PANE_ITEMS };
     const palette = { kind: "command-palette" as const, machineId: null, targetId: null };
     i.expected.shell = { ...SHELL, overlays: [paneMenu, palette] };
@@ -624,19 +642,19 @@ describe("verifyExportCapture", () => {
   });
 
   test("requires the device add tooltip on the reviewed machine", async () => {
-    const i = boundInput();
+    const i = boundInput("hg349");
     const tooltip = { kind: "device-add-tooltip" as const, machineId: "remote", targetId: null };
     i.expected.shell = { ...SHELL, overlays: [tooltip] };
     recordIndependentReview(i);
-    expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell: i.expected.shell })).verdict).toBe("accept");
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: i.expected.theme, shell: i.expected.shell })).verdict).toBe("accept");
     for (const overlays of [[], [{ ...tooltip, machineId: "local" }]]) {
       const shell = { ...SHELL, overlays };
-      expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, shell })).verdict).toBe("invalid-state");
+      expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: i.expected.theme, shell })).verdict).toBe("invalid-state");
     }
   });
 
   test("binds the device menu's connection action and highlight", async () => {
-    const i = boundInput();
+    const i = boundInput("hNwFL");
     const menu: CaptureShell["overlays"][number] = {
       kind: "device-menu", machineId: "lab", targetId: null,
       deviceItems: [{ action: "disconnect", highlighted: true }, { action: "new-workspace", highlighted: false }],
@@ -644,7 +662,7 @@ describe("verifyExportCapture", () => {
     i.expected.shell = { ...SHELL, overlays: [menu] };
     recordIndependentReview(i);
     const observe = async (actual: CaptureShell["overlays"][number]) => (await verifyExportCapture(
-      i, reference, capture, candidateSha, { ...observed, shell: { ...SHELL, overlays: [actual] } },
+      i, reference, capture, candidateSha, { ...observed, theme: i.expected.theme, shell: { ...SHELL, overlays: [actual] } },
     )).verdict;
     expect(await observe(menu)).toBe("accept");
     expect(await observe({ ...menu, deviceItems: undefined })).toBe("invalid-missing-evidence");
@@ -653,7 +671,7 @@ describe("verifyExportCapture", () => {
   });
 
   test("binds the workspace menu target, action order and highlight", async () => {
-    const i = boundInput();
+    const i = boundInput("nhwoS");
     const workspaceItems = [
       { action: "focus", highlighted: false },
       { action: "rename", highlighted: true },
@@ -679,7 +697,7 @@ describe("verifyExportCapture", () => {
   });
 
   test("binds the pane menu zoom action and the highlighted item", async () => {
-    const i = boundInput();
+    const i = boundInput("CyyNH");
     const menu: CaptureShell["overlays"][number] = {
       kind: "pane-menu", machineId: "local", targetId: "p2", paneItems: PANE_ITEMS,
     };
@@ -697,7 +715,7 @@ describe("verifyExportCapture", () => {
   });
 
   test("requires the reviewed tab menu's disabled and highlighted variants", async () => {
-    const i = boundInput();
+    const i = boundInput("d8olD");
     const tabItems = [
       { action: "focus", enabled: false, highlighted: false },
       { action: "rename", enabled: true, highlighted: true },
