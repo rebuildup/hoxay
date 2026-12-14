@@ -56,6 +56,7 @@ impl Context {
             let ok = parent_ok
                 && node.float.is_none()
                 && style.top_inset.is_none()
+                && style.ambient_shadow.is_none()
                 && (style.background.is_none() || plain);
             self.chain.push(ok);
             let take = ok
@@ -178,9 +179,12 @@ impl Context {
         }
         style.top_inset.map(|(depth, _)| depth.to_bits()).hash(&mut h);
         hash_color(style.top_inset.map(|(_, color)| color), &mut h);
-        if let Some(s) = style.shadow {
-            (s.blur.to_bits(), s.offset.to_bits()).hash(&mut h);
-            hash_color(Some(s.color), &mut h);
+        for shadow in [style.shadow, style.ambient_shadow] {
+            shadow.is_some().hash(&mut h);
+            if let Some(s) = shadow {
+                (s.blur.to_bits(), s.offset.to_bits(), s.spread.to_bits()).hash(&mut h);
+                hash_color(Some(s.color), &mut h);
+            }
         }
         self.opacities[i].to_bits().hash(&mut h);
         self.based.get(i).hash(&mut h);

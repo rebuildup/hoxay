@@ -161,3 +161,9 @@ before the renderer uses the italic in terminal cells.
 `Frame::top_inset` paints the coverage difference between a rounded
 rectangle and the same mask shifted down. The renderer clips the top
 band to the redraw region and blends its flat middle as a span.
+
+## Drop shadow span blending (#1015)
+
+The center span of a drop-shadow row has a constant opacity after
+excluding the corner and blur margins. It uses the existing span
+blender; the remaining pixels keep the signed-distance calculation.

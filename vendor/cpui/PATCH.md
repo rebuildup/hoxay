@@ -540,3 +540,8 @@ Pane top inset highlight (#1015): `Style::top_inset` paints a sharp inset
 shadow after the fill and border without changing layout or hit testing.
 The decoration participates in style transitions and damage hashing and
 prevents the affected background from being hoisted into a flat base.
+
+Pane outer shadows (#1015): `Style::ambient_shadow` paints an outer
+effect underneath the primary drop shadow. Both layers participate in
+style transitions, damage and background hoisting. The pane canvas
+paints decoration-only shadow nodes before its interactive panes.

@@ -901,18 +901,27 @@ impl Canvas<'_> {
         let r = radius.min(area.max_radius()).max(0.0);
         let alpha = ((color >> 24) & 0xff) as f32;
 
-        // No per-pixel branch, to allow vectorizing; [`mix`] with alpha 0 changes nothing.
+        let opacity = |distance: f32| {
+            // Smoothstep: half strength at the edge.
+            let u = ((distance / blur + 1.0) / 2.0).clamp(0.0, 1.0);
+            (alpha * (1.0 - u * u * (3.0 - 2.0 * u))) as u32
+        };
+        let margin = r.max(blur).ceil() as i32;
         for y in v.y0..v.y1 {
             let py = y as f32 + 0.5;
+            let middle_alpha = opacity((area.y0 as f32 - py).max(py - area.y1 as f32));
 
             for (start, end) in uncovered(v, covered, y) {
-                for (i, p) in self.span(y, start, end).iter_mut().enumerate() {
-                    let d = rounded_distance(area, r, (start + i as i32) as f32 + 0.5, py);
-
-                    // Smoothstep: half strength at the edge.
-                    let u = ((d / blur + 1.0) / 2.0).clamp(0.0, 1.0);
-                    let a = (alpha * (1.0 - u * u * (3.0 - 2.0 * u))) as u32;
-                    *p = mix(*p, color, a);
+                let left = (area.x0 + margin).clamp(start, end);
+                let right = (area.x1 - margin).clamp(left, end);
+                if left < right && middle_alpha > 0 {
+                    wide::mix_span(self.span(y, left, right), color, middle_alpha);
+                }
+                for (x0, x1) in [(start, left), (right, end)] {
+                    for (i, p) in self.span(y, x0, x1).iter_mut().enumerate() {
+                        let px = (x0 + i as i32) as f32 + 0.5;
+                        *p = mix(*p, color, opacity(rounded_distance(area, r, px, py)));
+                    }
                 }
             }
         }

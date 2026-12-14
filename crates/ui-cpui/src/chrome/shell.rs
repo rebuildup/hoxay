@@ -3668,35 +3668,40 @@ fn pane_grid(
     // drag-swap state machine below.
     let mut pane_entries: Vec<(String, cpui::Rect)> = Vec::new();
     let can_drag = canvas.can_drag_panes;
-    let canvas_bg = crate::tokens::tokens(ui.theme().is_dark()).sidebar;
+    let tokens = crate::tokens::tokens(ui.theme().is_dark());
     ui.stack()
         .w_fill()
         .h_fill()
         .p(CANVAS_PAD)
-        .bg(canvas_bg)
+        .bg(tokens.sidebar)
         .overflow_hidden()
         .children(|ui| {
-            for pane_view in &canvas.panes {
-                let Some(frame) = pane_view.frame else {
-                    continue;
-                };
+            let frames = canvas.panes.iter().filter_map(|pane_view| {
+                let frame = pane_view.frame?;
+                let pid = pane_view.pane.pane_id.as_deref().filter(|id| !id.is_empty())?;
                 let (x, w) = pane_axis(frame.x, frame.width, frame_area_w);
                 let (y, h) = pane_axis(frame.y, frame.height, frame_area_h);
-                if w <= 0.0 || h <= 0.0 {
-                    continue;
-                }
-                let pid = pane_view.pane.pane_id.clone().unwrap_or_default();
+                (w > 0.0 && h > 0.0).then_some((pane_view, pid, cpui::Rect::new(x, y, w, h)))
+            });
+            // All shadows are below all panes, including at T-junctions.
+            if let Some(shadow) = pane_shadow_style(&tokens) {
+                ui.key("pane-shadow-decoration", |ui| {
+                    for (_, _, bounds) in frames.clone() {
+                        draw_pane_shadow(ui, shadow, bounds);
+                    }
+                });
+            }
+            for (pane_view, pid, bounds) in frames {
+                let cpui::Rect { x, y, w, h } = bounds;
                 let rect = pane_frame(
                     ui, bridge, machine, pane_view, x, y, w, h, host, can_drag, canvas.zoomed, cx,
                 );
-                if !pid.is_empty() {
-                    if pane_view.focused {
-                        if let Some(shell) = rendered.as_deref_mut() {
-                            shell.focused_pane_id = Some(pid.clone());
-                        }
+                if pane_view.focused {
+                    if let Some(shell) = rendered.as_deref_mut() {
+                        shell.focused_pane_id = Some(pid.to_owned());
                     }
-                    pane_entries.push((pid, rect));
                 }
+                pane_entries.push((pid.to_owned(), rect));
             }
             if let Some(layout) = view.layout.filter(|_| can_drag && host.pane_drag.is_none()) {
                 pane_resize::draw(ui, machine, layout, (frame_area_w, frame_area_h), &mut resize, |params| {
@@ -3781,6 +3786,29 @@ fn pane_axis(start: f64, extent: f64, available: f32) -> (f32, f32) {
         (start as f32 * available) + leading,
         extent as f32 * available - leading - trailing,
     )
+}
+
+fn pane_shadow_style(tokens: &crate::tokens::Tokens) -> Option<cpui::Style> {
+    let shadow = tokens.raised_shadow;
+    // The opaque canvas is already the shadow's color in the dark theme.
+    if shadow.alpha(1.0) == tokens.sidebar {
+        return None;
+    }
+    // Use the effective opacity observed in the Pen export, as with the inset highlight.
+    let remaining = 1.0 - shadow.a;
+    let color = shadow.alpha(1.0 - remaining * remaining);
+    Some(cpui::Style::stack()
+        .rounded(PANE_RADIUS)
+        .ambient_shadow(16.0, 6.0, color)
+        .shadow(2.0, 1.0, color))
+}
+
+fn draw_pane_shadow(ui: &mut Ui<'_>, style: cpui::Style, bounds: cpui::Rect) {
+    ui.container(style)
+        .offset(bounds.x, bounds.y)
+        .w(bounds.w)
+        .h(bounds.h)
+        .children(|_| {});
 }
 
 fn pane_frame_style(tokens: &crate::tokens::Tokens, border: cpui::Color, drop_target: bool) -> cpui::Style {
@@ -6575,6 +6603,83 @@ mod tests {
                         let path = std::path::Path::new(path).join(format!("{theme}-{scale}x-{state}.png"));
                         let file = std::fs::File::create(path).unwrap();
                         let mut encoder = png::Encoder::new(file, (96 * scale) as u32, (56 * scale) as u32);
+                        encoder.set_color(png::ColorType::Rgb);
+                        let rgb: Vec<u8> = pixels.iter().flat_map(|pixel| {
+                            [(pixel >> 16) as u8, (pixel >> 8) as u8, *pixel as u8]
+                        }).collect();
+                        encoder.write_header().unwrap().write_image_data(&rgb).unwrap();
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn pen_pane_shadows_stay_under_the_cards_and_match_the_reference_gutter() {
+        struct PaneShadow {
+            dark: bool,
+            enabled: bool,
+        }
+
+        impl cpui::App for PaneShadow {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let tokens = crate::tokens::tokens(self.dark);
+                let bounds = [cpui::Rect::new(24.0, 24.0, 104.0, 64.0), cpui::Rect::new(136.0, 24.0, 32.0, 64.0)];
+                ui.stack().w_fill().h_fill().bg(tokens.sidebar).children(|ui| {
+                    if let Some(style) = pane_shadow_style(&tokens).filter(|_| self.enabled) {
+                        for rect in bounds {
+                            draw_pane_shadow(ui, style, rect);
+                        }
+                    }
+                    for rect in bounds {
+                        ui.container(pane_frame_style(&tokens, tokens.raised_border, false))
+                            .w(rect.w).h(rect.h).offset(rect.x, rect.y).children(|_| {});
+                    }
+                });
+            }
+        }
+
+        let evidence = std::env::var_os("HOXAY_CPUI_PANE_SHADOW_EVIDENCE_DIR");
+        for dark in [false, true] {
+            for scale in [1usize, 2] {
+                let mut target = cpui::Offscreen::with_fonts(192.0, 112.0, scale as f32, &cpui::FontSet::default()).unwrap();
+                let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                let mut app = PaneShadow { dark, enabled: false };
+                ctx.frame(&mut target, &mut app);
+                let flat = target.snapshot().pixels.to_vec();
+
+                app.enabled = true;
+                ctx.frame(&mut target, &mut app);
+                let shaded = target.snapshot().pixels.to_vec();
+                let index = |x, y| (y * scale) * (192 * scale) + x * scale;
+                if dark {
+                    assert_eq!(flat, shaded, "black shadows over the opaque black canvas are inert");
+                } else {
+                    for (y, reference) in (20..24).zip([240u8, 238, 235, 231]) {
+                        // Compare one logical pixel with the 1× Pen export.
+                        let mut sum = 0usize;
+                        for row in 0..scale {
+                            for column in 0..scale {
+                                sum += shaded[index(76, y) + row * 192 * scale + column] as u8 as usize;
+                            }
+                        }
+                        let value = ((sum + scale * scale / 2) / (scale * scale)) as u8;
+                        assert!(value.abs_diff(reference) <= 4, "gutter y={y}, {scale}×: {value} vs Pen {reference}");
+                    }
+                    for point in [(76, 24), (76, 25), (137, 50), (150, 50)] {
+                        assert_eq!(shaded[index(point.0, point.1)], flat[index(point.0, point.1)], "shadows do not tint either card");
+                    }
+                }
+                app.enabled = false;
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels.as_slice(), flat.as_slice(), "removing both layers restores the frame");
+
+                if let Some(path) = &evidence {
+                    let theme = if dark { "dark" } else { "light" };
+                    for (state, pixels) in [("flat", &flat), ("shadow", &shaded)] {
+                        let path = std::path::Path::new(path).join(format!("{theme}-{scale}x-{state}.png"));
+                        let file = std::fs::File::create(path).unwrap();
+                        let mut encoder = png::Encoder::new(file, (192 * scale) as u32, (112 * scale) as u32);
                         encoder.set_color(png::ColorType::Rgb);
                         let rgb: Vec<u8> = pixels.iter().flat_map(|pixel| {
                             [(pixel >> 16) as u8, (pixel >> 8) as u8, *pixel as u8]

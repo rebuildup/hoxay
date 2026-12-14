@@ -334,6 +334,8 @@ pub struct Style {
     pub clip: bool,
     /// Shadow.
     pub shadow: Option<Shadow>,
+    /// Outer shadow painted beneath the primary shadow.
+    pub ambient_shadow: Option<Shadow>,
     /// Focus ring outside the border: width and color.
     pub ring: Option<(f32, Color)>,
     /// Subtree opacity, 0–1.
@@ -384,6 +386,7 @@ impl Default for Style {
             top_inset: None,
             clip: false,
             shadow: None,
+            ambient_shadow: None,
             ring: None,
             opacity: 1.0,
             wrap: false,
@@ -1299,6 +1302,17 @@ impl Style {
         self
     }
 
+    /// Sets the outer shadow painted beneath the primary shadow, without affecting layout.
+    pub fn ambient_shadow(mut self, blur: impl Length, offset: impl Length, color: Color) -> Style {
+        self.ambient_shadow = Some(Shadow {
+            blur: blur.px(),
+            offset: offset.px(),
+            spread: 0.0,
+            color,
+        });
+        self
+    }
+
     /// Sets the drop shadow with a CSS `box-shadow` spread radius.
     ///
     /// `spread` expands (positive) or contracts (negative) the shadow
@@ -1397,7 +1411,11 @@ impl Style {
 
     /// How far shadow and ring extend past the node.
     pub(crate) fn outset(&self) -> f32 {
-        let shadow = self.shadow.map_or(0.0, |s| s.blur + s.offset.abs());
+        let shadow = [self.shadow, self.ambient_shadow]
+            .into_iter()
+            .flatten()
+            .map(|s| s.blur + s.offset.abs() + s.spread.max(0.0))
+            .fold(0.0, f32::max);
         let ring = self.ring.map_or(0.0, |(w, _)| w);
         shadow.max(ring)
     }
@@ -1412,6 +1430,7 @@ pub(crate) struct Look {
     top_inset: Option<Option<(f32, Color)>>,
     radius: Option<f32>,
     shadow: Option<Option<Shadow>>,
+    ambient_shadow: Option<Option<Shadow>>,
     ring: Option<Option<(f32, Color)>>,
     opacity: Option<f32>,
 }
@@ -1428,6 +1447,7 @@ impl Look {
             top_inset: (changed.top_inset != base.top_inset).then_some(changed.top_inset),
             radius: (changed.radius != base.radius).then_some(changed.radius),
             shadow: (changed.shadow != base.shadow).then_some(changed.shadow),
+            ambient_shadow: (changed.ambient_shadow != base.ambient_shadow).then_some(changed.ambient_shadow),
             ring: (changed.ring != base.ring).then_some(changed.ring),
             opacity: (changed.opacity != base.opacity).then_some(changed.opacity),
         }
@@ -1461,6 +1481,9 @@ impl Look {
         }
         if let Some(to) = self.shadow {
             style.shadow = blend_shadow(base.shadow, to, t);
+        }
+        if let Some(to) = self.ambient_shadow {
+            style.ambient_shadow = blend_shadow(base.ambient_shadow, to, t);
         }
         if let Some(to) = self.ring {
             style.ring = blend_line(base.ring, to, t);
