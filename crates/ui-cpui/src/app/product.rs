@@ -57,6 +57,7 @@ pub struct ProductApp {
     terminals: crate::terminal_host::TerminalHost,
     /// Command palette overlay state (#1006).
     palette: crate::palette::PaletteState,
+    palette_machine_jump: Option<crate::palette::MachineJump>,
     /// Keyboard-shortcut help overlay state (issue #1287).
     help: crate::help::HelpState,
     /// herdr-bridge host — started lazily on the first frame so
@@ -131,6 +132,7 @@ impl ProductApp {
             shell,
             terminals: crate::terminal_host::TerminalHost::new(fonts),
             palette: crate::palette::PaletteState::new(),
+            palette_machine_jump: None,
             help: crate::help::HelpState::new(),
             bridge: None,
             forensics,
@@ -206,15 +208,19 @@ impl ProductApp {
 
     /// One UI-tick bridge pass — the `poll_bridge` analogue. Drains
     /// server frames into host state and feeds the probe's
-    /// render/heartbeat clocks. `rpc_result` frames are drained by
-    /// `surface_data` (the #1006 consumer) and terminal inbound by
-    /// `TerminalHost`, so this pass deliberately does not re-drain
-    /// them — a second drain would steal frames from those owners.
+    /// render/heartbeat clocks. The machine command takes only its
+    /// correlated reply before `surface_data` drains the other results.
+    /// `TerminalHost` owns the terminal inbound stream.
     fn poll_bridge(&mut self) {
         let Some(bridge) = self.bridge.as_mut() else {
             return;
         };
         let model_changed = bridge.poll();
+        if self.palette_machine_jump.as_mut().is_some_and(|jump| {
+            jump.poll(bridge, &mut self.router, self.shell.machine())
+        }) {
+            self.palette_machine_jump = None;
+        }
 
         // Frame-due marks bridge/poll work that should have rendered —
         // cleared by `note_render` below; a due that outlives
@@ -713,6 +719,7 @@ impl App for ProductApp {
         // Execute a picked palette action after render — navigate +
         // bridge call for routes, panel store for surfaces.
         if let Some(action) = self.palette.take_pending() {
+            self.palette_machine_jump = None;
             match &action.run {
                 crate::palette::PaletteRun::Panel { surface } => {
                     if let Some(bridge) = self.bridge.as_mut() {
@@ -734,6 +741,13 @@ impl App for ProductApp {
                     self.help.toggle();
                 }
                 crate::palette::PaletteRun::ToggleSidebar => self.shell.toggle_sidebar(),
+                crate::palette::PaletteRun::Machine { machine } => {
+                    if let Some(bridge) = self.bridge.as_ref() {
+                        self.palette_machine_jump = crate::palette::MachineJump::start(
+                            machine.clone(), bridge, &mut self.router,
+                        );
+                    }
+                }
                 _ => {
                     if let Some(bridge) = self.bridge.as_mut() {
                         crate::palette::run_action(&action, bridge, &mut self.router, self.shell.machine());
@@ -945,7 +959,7 @@ mod tests {
         bridge.machines = serde_json::from_value(json!([
             { "id": "local", "label": "Local", "status": "online" },
             { "id": "lab", "label": "Lab", "status": "online" },
-            { "id": "old", "label": "Old Lab", "status": "offline" }
+            { "id": "old", "label": "Archive", "status": "disabled", "enabled": false }
         ])).unwrap();
         let snapshot = |workspaces| serde_json::from_value(json!({ "workspaces": workspaces })).unwrap();
         bridge.snapshots.insert("lab".into(), snapshot(json!([
@@ -997,7 +1011,7 @@ mod tests {
         cx.frame(&mut window, &mut app);
         cx.inject_input(|input| input.text.push_str("lab"));
         cx.frame(&mut window, &mut app);
-        assert_eq!(options(&cx), ["herdr — Lab", "win-build — Lab"]);
+        assert_eq!(options(&cx), ["herdr — Lab", "win-build — Lab", "Machine: Lab"]);
         capture_palette_evidence(&window, "lab-results", true, 1.0);
         cx.inject_input(|input| input.keys.push(cpui::Key::Down));
         cx.frame(&mut window, &mut app);
@@ -1013,6 +1027,112 @@ mod tests {
             .map(|rpc| &rpc["peer"])
             .collect();
         assert_eq!(focus, [&json!("lab")]);
+
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.text.push_str("archive"));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(options(&cx), ["Machine: Archive"]);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(app.router.current_hash(), "#/settings/connections");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "requires an isolated herdr fixture declared in HOXAY_DEVICE_MENU_LIVE_SESSION"]
+    fn command_palette_connects_and_reads_a_live_machine() {
+        use herdr_bridge::client_session::{ClientSession, ConnectFactory, SessionHubOptions};
+        use herdr_bridge::io::SocketConnector;
+        use herdr_bridge::machines::SavedMachine;
+
+        const MACHINE: &str = "palette-lab";
+        let fixture = herdr_bridge::live_guard::admit_live_session("HOXAY_DEVICE_MENU_LIVE_SESSION")
+            .expect("isolated palette fixture admission")
+            .expect("set HOXAY_DEVICE_MENU_LIVE_SESSION");
+        for key in ["HERDR_SOCKET", "HERDR_SOCKET_PATH"] {
+            assert_eq!(std::env::var_os(key).as_deref(), Some(fixture.socket.as_os_str()));
+        }
+        let api = fixture.socket;
+        let client = fixture.session_dir.join("herdr-client.sock");
+        let connections = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let fixture_connections = connections.clone();
+        let connect: ConnectFactory = Arc::new(move |id, detail, send| {
+            if id != MACHINE {
+                return Err(herdr_bridge::HerdrError {
+                    code: "fixture_only".into(),
+                    message: "only the isolated fixture can connect".into(),
+                    fields: None,
+                });
+            }
+            fixture_connections.fetch_add(1, Ordering::Relaxed);
+            ClientSession::start(
+                Arc::new(SocketConnector::new(api.to_string_lossy().into_owned())),
+                Arc::new(SocketConnector::new(client.to_string_lossy().into_owned())),
+                id.to_string(), detail, send,
+            )
+        });
+        let machines = Arc::new(move || vec![SavedMachine {
+            id: MACHINE.into(), label: "Lab".into(), target: "fixture".into(),
+            session: fixture.session.clone(), enabled: true,
+        }]);
+        let mut bridge = crate::bridge_host::BridgeHost::with_test_hub(SessionHubOptions {
+            connect: Some(connect),
+            list_machines: Some(machines),
+            run_herdr: Some(Arc::new(|_, _| panic!("fixture cannot modify the registry"))),
+            ..Default::default()
+        });
+        let forensics = Arc::new(Mutex::new(Forensics::new(None)));
+        bridge.set_forensics(forensics.clone());
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(), crate::shell::ShellView::new_for_test(), forensics.clone(),
+        );
+        app.first_frame = true;
+        app.router.navigate("#/w/local/hold");
+        app.bridge = Some(bridge);
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        cx.frame(&mut window, &mut app);
+        assert!(!app.bridge.as_ref().unwrap().has_session(MACHINE));
+
+        for expected in [1, 2] {
+            let origin = app.router.current_hash().to_string();
+            cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+            cx.frame(&mut window, &mut app);
+            cx.inject_input(|input| input.text.push_str("Machine: Lab"));
+            cx.frame(&mut window, &mut app);
+            assert!(cx.accessibility().nodes.iter().any(|(_, node)|
+                node.role() == Role::ListBoxOption && node.label() == Some("Machine: Lab")));
+            cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+            cx.frame(&mut window, &mut app);
+            assert_eq!(app.router.current_hash(), origin);
+            assert!(app.palette_machine_jump.is_some());
+
+            let deadline = Instant::now() + Duration::from_secs(8);
+            loop {
+                cx.frame(&mut window, &mut app);
+                if forensics.lock().unwrap().perf_snapshot().rpc_totals.get("workspace.focus") == Some(&expected) {
+                    break;
+                }
+                assert!(Instant::now() < deadline, "route={} rpc={:?} errors={:?}",
+                    app.router.current_hash(), forensics.lock().unwrap().perf_snapshot().rpc_totals,
+                    app.bridge.as_ref().unwrap().machine_errors);
+                std::thread::sleep(Duration::from_millis(16));
+            }
+        }
+        let bridge = app.bridge.as_ref().unwrap();
+        let snapshot = &bridge.snapshots[MACHINE];
+        let workspace = snapshot.focused_workspace_id.as_deref().expect("live workspace id");
+        assert_eq!(app.router.current_hash(), Router::workspace_hash(MACHINE, workspace));
+        assert!(snapshot.workspaces.as_ref().unwrap().iter().any(|value|
+            value.workspace_id.as_deref() == Some(workspace) && value.label.as_deref() == Some("Device menu workspace")));
+        let rpc = &forensics.lock().unwrap().perf_snapshot().rpc_totals;
+        assert_eq!(rpc.get("session.snapshot"), Some(&2));
+        assert_eq!(rpc.get("workspace.focus"), Some(&2));
+        assert_eq!(connections.load(Ordering::Relaxed), 1, "the second selection reuses the session");
+        eprintln!("Machine: Lab → {} (two live reads, two focus requests, one connection)",
+            app.router.current_hash());
     }
 
     #[test]

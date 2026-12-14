@@ -1098,6 +1098,11 @@ impl SessionHub {
         self.ctx.inner.lock().unwrap().sessions.contains_key(machine)
     }
 
+    /// Open a session if needed without selecting it or restarting a live one.
+    pub fn ensure_session(&self, machine: &str) {
+        self.ctx.ensure_connect(machine);
+    }
+
     /// Real input intent on `pane_id` of `machine` (issue #584): grants
     /// the operator role — promotes the pane's live attach slot to
     /// writable via `negotiate_mode`, demoting the previous operator.

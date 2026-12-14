@@ -399,6 +399,20 @@ impl BridgeHost {
         }
     }
 
+    #[cfg(all(test, unix))]
+    pub(crate) fn with_test_hub(options: SessionHubOptions) -> Self {
+        let mut bridge = Self::isolated_for_test();
+        let (tx, frames) = sync_channel(BRIDGE_FRAME_QUEUE_MAX);
+        let dropped = bridge.frames_dropped.clone();
+        let send = Arc::new(move |frame| {
+            push_bridge_frame(&tx, &dropped, frame, BRIDGE_FRAME_SEND_TIMEOUT);
+        });
+        bridge.frames = frames;
+        bridge.hub = Arc::new(SessionHub::with_options(send, options));
+        bridge.hub.start();
+        bridge
+    }
+
     /// Create the host and start the hub on a worker thread: the
     /// initial registry refresh (endpoints.json + ssh-metadata reads,
     /// probe/connect worker spawns — issue #609) must not block the UI
@@ -748,6 +762,20 @@ impl BridgeHost {
     /// Drain queued `rpc_result` frames (once per poll tick).
     pub fn drain_rpc_results(&mut self) -> Vec<RpcResultFrame> {
         self.rpc_results.drain(..).collect()
+    }
+
+    pub(crate) fn take_rpc_result(&mut self, id: &str, machine: &str) -> Option<RpcResultFrame> {
+        let index = self.rpc_results.iter()
+            .position(|frame| frame.id == id && frame.machine == machine)?;
+        self.rpc_results.remove(index)
+    }
+
+    /// Read herdr's full snapshot through an installed session, independent of
+    /// the summary/probe snapshots that drive the sidebar.
+    pub(crate) fn request_machine_snapshot(&self, machine: &str) -> Result<String, String> {
+        let id = format!("palette-snapshot-{}", uuidish());
+        self.rpc_with_id(machine, "session.snapshot", json!({}), &id)?;
+        Ok(id)
     }
 
     /// The machine the hub currently runs in full detail, if any.

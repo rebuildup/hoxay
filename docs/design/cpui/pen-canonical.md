@@ -221,8 +221,14 @@ details surfaces when the live canvas has a focused pane. The
 `g34fbb` workspace group uses live snapshots across the machine
 registry. `A2SE1` and `BYr2z` use the shared workspace title and
 append the machine label when several devices are present. The
-`FJhFt` drill-in and the `mDMq2` machine-result action require
-the product Go To and machine-connection flows.
+`mDMq2` Machines group follows Workspaces with the 8 px list gap.
+`vgoBu/VFBSV` use the regular 12 px group label. `sDPmb` uses the
+default 28 px Command Item variant with the monitor override and
+no trailing content. Choosing a machine uses the existing bridge
+session, connects on demand, and reads a fresh full snapshot before
+focusing its current or first workspace. Disabled, unavailable, and
+empty machines lead to Connections. `FJhFt` requires the product Go
+To drill-in.
 
 The Pen verdict CLI requires unmasked, independently reviewed local
 `material` and `component-state` comparisons for the affected reference

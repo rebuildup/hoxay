@@ -13,11 +13,14 @@
 //! opening widget's focus when dismissed.
 
 use cpui::accesskit::Role;
+use std::time::{Duration, Instant};
+
 use cpui::{Key, Ui};
 
 use crate::bridge_host::BridgeHost;
 use crate::components::overlay::{aria_row, glass_surface};
 use crate::lucide::Icon;
+use crate::router::Router;
 use crate::tokens::Tokens;
 use crate::right_panel::RightPanelSurface;
 use crate::shell::ShellView;
@@ -53,6 +56,7 @@ pub enum PaletteRun {
     /// `select_workspace` on the machine + `#/machine/ws` route — the
     /// same pair the sidebar row performs.
     Workspace { machine: String, workspace_id: String },
+    Machine { machine: String },
     /// `#/settings[/section]` route.
     Settings { section: Option<String> },
     /// Open the keyboard-shortcut help overlay (issue #1287) —
@@ -183,6 +187,22 @@ impl PaletteState {
                 });
             }
         }
+        for machine in &machines {
+            let Some(id) = machine.id.as_deref().filter(|id| !id.is_empty()) else {
+                continue;
+            };
+            let label = machine.label.as_deref().unwrap_or(id);
+            actions.push(PaletteAction {
+                label: format!("Machine: {label}"),
+                keywords: format!(
+                    "{id} {} {}",
+                    machine.status.as_deref().unwrap_or_default(),
+                    machine.kind.as_deref().unwrap_or_default(),
+                ),
+                hint: String::new(),
+                run: PaletteRun::Machine { machine: id.to_string() },
+            });
+        }
         actions
     }
 
@@ -251,8 +271,7 @@ pub fn run_action(
             machine,
             workspace_id,
         } => {
-            bridge.select_workspace(machine, workspace_id, current_machine);
-            router.navigate(&crate::router::Router::workspace_hash(machine, workspace_id));
+            jump_to_workspace(machine, workspace_id, current_machine, bridge, router);
         }
         PaletteRun::NewWorkspace { machine } => {
             bridge.create_workspace(machine);
@@ -263,7 +282,104 @@ pub fn run_action(
         }
         // Panel/Help opens are executed by the app — they need the
         // right-panel store + scope / help state, not the router.
-        PaletteRun::Panel { .. } | PaletteRun::Help | PaletteRun::ToggleSidebar => {}
+        PaletteRun::Panel { .. }
+        | PaletteRun::Help
+        | PaletteRun::ToggleSidebar
+        | PaletteRun::Machine { .. } => {}
+    }
+}
+
+fn jump_to_workspace(
+    machine: &str,
+    workspace: &str,
+    current_machine: &str,
+    bridge: &BridgeHost,
+    router: &mut Router,
+) {
+    bridge.select_workspace(machine, workspace, current_machine);
+    router.navigate(&Router::workspace_hash(machine, workspace));
+}
+
+/// One machine command waiting for a fresh, full snapshot from its own session.
+/// The existing canvas remains selected while a cold machine connects.
+pub(crate) struct MachineJump {
+    machine: String,
+    origin: String,
+    deadline: Instant,
+    request: Option<String>,
+}
+
+impl MachineJump {
+    pub(crate) fn start(machine: String, bridge: &BridgeHost, router: &mut Router) -> Option<Self> {
+        let available = bridge.machines.iter().any(|info| {
+            info.id.as_deref() == Some(machine.as_str()) && info.enabled != Some(false)
+        });
+        if !available {
+            router.navigate(&Router::settings_hash(Some("connections")));
+            return None;
+        }
+        bridge.hub().ensure_session(&machine);
+        Some(Self {
+            machine,
+            origin: router.current_hash().to_owned(),
+            deadline: Instant::now() + Duration::from_secs(45),
+            request: None,
+        })
+    }
+
+    /// Advance before the shell drains RPC results. Returns true when settled.
+    pub(crate) fn poll(
+        &mut self,
+        bridge: &mut BridgeHost,
+        router: &mut Router,
+        current_machine: &str,
+    ) -> bool {
+        if router.current_hash() != self.origin {
+            return true;
+        }
+        let info = bridge.machines.iter()
+            .find(|info| info.id.as_deref() == Some(self.machine.as_str()));
+        let unavailable = info.is_none_or(|info| info.enabled == Some(false));
+        let stale = machine_stale(info.and_then(|info| info.status.as_deref()));
+        let stopped = stale && !bridge.pending_machines().contains(&self.machine)
+            && !bridge.has_session(&self.machine);
+        if unavailable || stopped || Instant::now() >= self.deadline {
+            router.navigate(&Router::settings_hash(Some("connections")));
+            return true;
+        }
+        if let Some(id) = &self.request {
+            let Some(reply) = bridge.take_rpc_result(id, &self.machine) else {
+                return false;
+            };
+            let snapshot = reply.result.as_ref()
+                .filter(|_| reply.ok && !stale && bridge.has_session(&self.machine))
+                .and_then(|result| result.get("snapshot"))
+                .and_then(|result| protocol_codec::parse_session_snapshot(result).ok());
+            let workspace = snapshot.as_ref().and_then(|snapshot| {
+                let ids = snapshot.workspaces.as_ref()?.iter()
+                    .filter_map(|workspace| workspace.workspace_id.as_deref())
+                    .filter(|id| !id.is_empty());
+                ids.clone()
+                    .find(|id| Some(*id) == snapshot.focused_workspace_id.as_deref())
+                    .or_else(|| ids.into_iter().next())
+            });
+            if let Some(workspace) = workspace {
+                jump_to_workspace(&self.machine, workspace, current_machine, bridge, router);
+            } else {
+                router.navigate(&Router::settings_hash(Some("connections")));
+            }
+            return true;
+        }
+        if bridge.has_session(&self.machine) {
+            match bridge.request_machine_snapshot(&self.machine) {
+                Ok(id) => self.request = Some(id),
+                Err(_) => {
+                    router.navigate(&Router::settings_hash(Some("connections")));
+                    return true;
+                }
+            }
+        }
+        false
     }
 }
 
@@ -367,10 +483,10 @@ const GROUP_HEADING_HEIGHT: f32 = 26.0;
 const GROUP_GAP: f32 = 8.0;
 
 fn command_group(action: &PaletteAction) -> &'static str {
-    if matches!(action.run, PaletteRun::Workspace { .. }) {
-        "Workspaces"
-    } else {
-        "Actions"
+    match action.run {
+        PaletteRun::Workspace { .. } => "Workspaces",
+        PaletteRun::Machine { .. } => "Machines",
+        _ => "Actions",
     }
 }
 
@@ -441,7 +557,7 @@ fn palette_results(
                     }
 
                     let icon = match &action.run {
-                        PaletteRun::Workspace { .. } => Icon::Monitor,
+                        PaletteRun::Workspace { .. } | PaletteRun::Machine { .. } => Icon::Monitor,
                         PaletteRun::NewWorkspace { .. } => Icon::SquarePen,
                         PaletteRun::ToggleSidebar => Icon::PanelLeft,
                         PaletteRun::Settings { .. } => Icon::Settings,
