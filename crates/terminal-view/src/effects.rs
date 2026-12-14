@@ -161,6 +161,10 @@ pub enum HostAction {
     SelectionChange { text: Option<String> },
     /// `onSelectionCommit` — user committed a non-empty local selection
     SelectionCommit { text: String },
+    /// `paste_from_selection` chord / middle-click `primary-paste`
+    /// (issue #1275): the host pastes its app-global selection
+    /// clipboard — the slot is host-owned, the view only requests
+    SelectionPaste,
     /// `onScroll` — rows above the bottom
     Scroll { rows: i64 },
     /// `onResize` — the cell grid changed
@@ -296,6 +300,7 @@ pub fn apply_effects<M: TextMetrics>(
             SurfaceEffect::SelectionCommit { text } => {
                 out.push(HostAction::SelectionCommit { text: text.clone() })
             }
+            SurfaceEffect::SelectionPaste => out.push(HostAction::SelectionPaste),
             SurfaceEffect::Scroll { rows } => out.push(HostAction::Scroll { rows: *rows }),
             SurfaceEffect::Resize { cols, rows } => out.push(HostAction::Resize {
                 cols: *cols,
@@ -337,6 +342,11 @@ pub fn apply_effects<M: TextMetrics>(
                 }
             }
             SurfaceEffect::ScrollbackYank { text } => {
+                out.push(HostAction::CopyText { text: text.clone() });
+            }
+            SurfaceEffect::WriteFile { text } => {
+                // `write_*_file` emit=copy (issue #1276) — same ungated
+                // clipboard write as a scrollback yank
                 out.push(HostAction::CopyText { text: text.clone() });
             }
             SurfaceEffect::RenderInvalidate => scene.invalidate(),

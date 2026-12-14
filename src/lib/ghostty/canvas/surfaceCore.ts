@@ -107,6 +107,13 @@ export type SurfaceEffect =
    */
   | { type: "selection_commit"; text: string }
   /**
+   * `paste_from_selection` chord (issue #1275): the host resolves its
+   * app-global selection clipboard — the slot is host-owned, the core
+   * only requests the paste. Consumed even when the slot is empty,
+   * like Ghostty's UNAVAILABLE clipboard read.
+   */
+  | { type: "selection_paste" }
+  /**
    * renderer: play a transient selection-overlay response (issue #441).
    * `enter` fires when a select drag's painted range first becomes
    * non-empty (re-fires when a reverse drag re-grows it); `commit` once
@@ -162,6 +169,10 @@ export type SurfaceEffect =
   /** scrollback-mode yank: canonical selection text the host writes to
    *  the clipboard (issue #1265) */
   | { type: "scrollback_yank"; text: string }
+  /** `write_*_file` emit=copy (issue #1276): the screen/scrollback/
+   *  selection dump the host writes to the clipboard — an explicit
+   *  user copy, ungated like `scrollback_yank` */
+  | { type: "write_file"; text: string }
   /** renderer: repaint everything (resize/theme/scroll jump) */
   | { type: "render_invalidate" }
   /** renderer + painter: new cell metrics */
@@ -321,7 +332,12 @@ type SurfaceChord =
   /** `select_all` */
   | { type: "select_all" }
   /** `adjust_selection` — selection-gated */
-  | { type: "adjust_selection"; direction: SelectionAdjustDirection };
+  | { type: "adjust_selection"; direction: SelectionAdjustDirection }
+  /** `paste_from_selection` — host resolves the selection clipboard */
+  | { type: "paste_selection" }
+  /** `write_screen_file` / `write_scrollback_file` /
+   *  `write_selection_file` — emit=copy only (issue #1276) */
+  | { type: "write_file"; loc: "screen" | "scrollback" | "selection" };
 
 /** pixel rect of the surface root, for client→cell conversion */
 export interface SurfaceRect {
@@ -936,6 +952,40 @@ export class SurfaceCore {
     effects.push({ type: "selection_change", text: text || null });
     this.schedule(effects);
     return ok(effects, undefined);
+  }
+
+  /** `write_screen_file`/`write_scrollback_file`/`write_selection_file`
+   *  emit=copy (issue #1276): resolve the dump's kept-row range and hand
+   *  the canonical `text_of` text to the host as a `write_file` effect.
+   *  Kept-row coordinates match `selectAll`: scrollback rows precede the
+   *  screen rows, so the screen occupies `[scrollback, total)` and the
+   *  scrollback dump `[0, scrollback)`. An empty dump or a missing
+   *  selection emits nothing — like Ghostty's UNAVAILABLE read, the
+   *  chord stays consumed. */
+  private writeFileDump(
+    loc: "screen" | "scrollback" | "selection",
+    effects: SurfaceEffect[],
+  ): void {
+    if (loc === "selection") {
+      const sel = this.selection;
+      if (!sel) return;
+      const text = this.trySession(effects, () => this.session.textOf(sel));
+      if (text) effects.push({ type: "write_file", text });
+      return;
+    }
+    const m = this.metrics;
+    if (!m) return;
+    const history = this.trySession(effects, () => this.session.history());
+    if (history === undefined) return;
+    const startY = loc === "scrollback" ? 0 : history.scrollback;
+    const endY = loc === "scrollback" ? history.scrollback : history.total;
+    if (endY <= startY) return;
+    const range: ScreenRange = {
+      start: { x: 0, y: startY },
+      end: { x: m.cols - 1, y: Math.min(endY - 1, 0xffffffff) },
+    };
+    const text = this.trySession(effects, () => this.session.textOf(range));
+    if (text) effects.push({ type: "write_file", text });
   }
 
   /** `adjust_selection` directions (Selection.zig:380-492). The moving
@@ -1807,6 +1857,10 @@ export class SurfaceCore {
         const d = direction(match.arg);
         return d === null ? null : { type: "adjust_selection", direction: d };
       }
+      case "terminal.paste_selection": return { type: "paste_selection" };
+      case "terminal.write_screen_file": return { type: "write_file", loc: "screen" };
+      case "terminal.write_scrollback_file": return { type: "write_file", loc: "scrollback" };
+      case "terminal.write_selection_file": return { type: "write_file", loc: "selection" };
       default: return null;
     }
   }
@@ -1848,7 +1902,11 @@ export class SurfaceCore {
           chord.type === "scroll_viewport_top" ||
           chord.type === "scroll_viewport_bottom" ||
           chord.type === "scroll_to_selection";
-        if (!(scrollOp && this.readOnly)) {
+        // `paste_selection` writes to the pane — gated like the wheel
+        // path; an empty selection slot stays consumed (Ghostty's
+        // UNAVAILABLE read never falls through to the encoder)
+        const paneOp = scrollOp || chord.type === "paste_selection";
+        if (!(paneOp && this.readOnly)) {
           let consumed = true;
           switch (chord.type) {
             case "scroll_page":
@@ -1875,6 +1933,12 @@ export class SurfaceCore {
               effects.push(...r.effects);
               break;
             }
+            case "paste_selection":
+              effects.push({ type: "selection_paste" });
+              break;
+            case "write_file":
+              this.writeFileDump(chord.loc, effects);
+              break;
           }
           if (consumed) {
             effects.push({ type: "prevent_default" });
@@ -1991,6 +2055,13 @@ export class SurfaceCore {
     if (!cell) return ok(effects, undefined);
     const button =
       input.button === 0 ? "left" : input.button === 1 ? "middle" : "right";
+    // middle-click `primary-paste` — Ghostty's default
+    // `middle_click_action` pastes the selection clipboard on every
+    // middle press as a side effect; the click itself still follows
+    // normal button handling below (issue #1275)
+    if (button === "middle" && !this.readOnly) {
+      effects.push({ type: "selection_paste" });
+    }
     const toMouse = pointerDragKind(
       input.shiftKey,
       this.mouseReporting(effects),
