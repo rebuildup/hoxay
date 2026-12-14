@@ -37,8 +37,13 @@ const TILE_LOGICAL: f32 = 256.0;
 /// leg's settled capture (`.tmp/reaccept-evidence-v2`).
 const ANCHOR: (f32, f32) = (2.0, 44.0);
 
-fn tile() -> &'static [u8] {
-    static TILE: OnceLock<Vec<u8>> = OnceLock::new();
+struct Tile {
+    rgba: Vec<u8>,
+    opaque: Option<Vec<u32>>,
+}
+
+fn tile() -> &'static Tile {
+    static TILE: OnceLock<Tile> = OnceLock::new();
     TILE.get_or_init(|| {
         let mut decoder = png::Decoder::new(Cursor::new(TILE_PNG));
         decoder.set_transformations(png::Transformations::normalize_to_color8());
@@ -47,7 +52,7 @@ fn tile() -> &'static [u8] {
         let mut buf = vec![0u8; size];
         let info = reader.next_frame(&mut buf).expect("surface-grain.png frame");
         buf.truncate(info.buffer_size());
-        match info.color_type {
+        let rgba = match info.color_type {
             png::ColorType::Rgba => buf,
             png::ColorType::Rgb => buf
                 .as_chunks::<3>()
@@ -67,7 +72,12 @@ fn tile() -> &'static [u8] {
             png::ColorType::Indexed => {
                 panic!("surface-grain.png must not be paletted")
             }
-        }
+        };
+        let samples = rgba.as_chunks::<4>().0;
+        let opaque = samples.iter().all(|pixel| pixel[3] == 255).then(|| {
+            samples.iter().map(|&[r, g, b, a]| u32::from_be_bytes([a, r, g, b])).collect()
+        });
+        Tile { rgba, opaque }
     })
 }
 
@@ -79,7 +89,7 @@ fn tile() -> &'static [u8] {
 /// keeps the per-pixel blend cost proportional to visible grain
 /// (issue #1180 — the blend dominated ambient-animation frames).
 pub fn paint(frame: &mut Frame<'_>, rect: Rect, occluders: &[Rect]) {
-    let rgba = tile();
+    let tile = tile();
     let x0 = ANCHOR.0 + ((rect.x - ANCHOR.0) / TILE_LOGICAL).floor() * TILE_LOGICAL;
     let y0 = ANCHOR.1 + ((rect.y - ANCHOR.1) / TILE_LOGICAL).floor() * TILE_LOGICAL;
     let (x1, y1) = (rect.x + rect.w, rect.y + rect.h);
@@ -94,7 +104,14 @@ pub fn paint(frame: &mut Frame<'_>, rect: Rect, occluders: &[Rect]) {
                     && o.right() >= tile_rect.right()
                     && o.bottom() >= tile_rect.bottom()
             }) {
-                frame.pixels_scaled(tile_rect, TILE_PX, TILE_PX, rgba, rect);
+                let copied = tile.opaque.as_ref().is_some_and(|pixels| {
+                    frame.try_copy_opaque_pixels(
+                        tile_rect, TILE_PX as usize, TILE_PX as usize, pixels, rect,
+                    )
+                });
+                if !copied {
+                    frame.pixels_scaled(tile_rect, TILE_PX, TILE_PX, &tile.rgba, rect);
+                }
             }
             tx += TILE_LOGICAL;
         }
