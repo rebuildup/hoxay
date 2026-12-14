@@ -284,6 +284,45 @@ const PEN_WINDOW_STATES: ReadonlyMap<string, CaptureWindow> = new Map([
   ["rN8DH", { platform: "macos", mode: "fullscreen", sidebarHeaderVisible: true }],
 ]);
 
+// Shell properties that the product already observes and the Pen exports fix.
+const PEN_SHELL_STATES: ReadonlyMap<string, { state: string; matches: (shell: CaptureShell) => boolean }> = new Map([
+  ["rQn7x", {
+    state: "an unzoomed three-pane workspace with the sidebar open and right panel closed",
+    matches: (shell) => shell.canvas === "live" && shell.sidebarOpen && shell.rightPanel === "closed" &&
+      !shell.zoomed && shell.visiblePaneIds.length === 3,
+  }],
+  ["oEOh5", {
+    state: "a live two-pane workspace with the right panel docked",
+    matches: (shell) => shell.canvas === "live" && shell.rightPanel === "docked" && shell.visiblePaneIds.length === 2,
+  }],
+  ["u67fpV", {
+    state: "one visible zoomed pane on a remote machine with the sidebar open",
+    matches: (shell) => shell.canvas === "live" && shell.machine !== "local" && shell.sidebarOpen &&
+      shell.zoomed && shell.visiblePaneIds.length === 1,
+  }],
+  ["TPVUE", {
+    state: "the routed settings surface",
+    matches: (shell) => shell.canvas === "settings",
+  }],
+  ["kFTd7", {
+    state: "an offline remote canvas with the sidebar open and no visible terminal panes",
+    matches: (shell) => (shell.canvas === "down" || shell.canvas === "stale") && shell.machine !== "local" &&
+      shell.sidebarOpen && shell.visiblePaneIds.length === 0,
+  }],
+  ["aP21x", {
+    state: "a live workspace with the sidebar collapsed",
+    matches: (shell) => shell.canvas === "live" && !shell.sidebarOpen,
+  }],
+]);
+
+/** Reports the Pen shell requirement when the observed state contradicts it. */
+export function penShellStateMismatch(frameId: string, shell: CaptureShell): string | null {
+  const requirement = PEN_SHELL_STATES.get(frameId);
+  return requirement && !requirement.matches(shell)
+    ? `Pen frame ${frameId} requires ${requirement.state}`
+    : null;
+}
+
 // Foreground overlays specified by the Pen frames in pen-canonical.md §7.
 const PEN_FOREGROUND_OVERLAYS: ReadonlyMap<string, CaptureShell["overlays"][number]["kind"]> = new Map([
   ["nuoTs", "command-palette"],
@@ -363,6 +402,8 @@ export async function verifyExportCapture(
   if (!isCaptureShell(input.expected.shell)) {
     return { verdict: "invalid-spec", reasons: ["reviewed scenario has no valid CPUI shell state"] };
   }
+  const shellMismatch = penShellStateMismatch(exported.id, input.expected.shell);
+  if (shellMismatch) return { verdict: "invalid-spec", reasons: [shellMismatch] };
   const foregroundOverlay = PEN_FOREGROUND_OVERLAYS.get(exported.id);
   if (foregroundOverlay && input.expected.shell.overlays.at(-1)?.kind !== foregroundOverlay) {
     return { verdict: "invalid-spec", reasons: [`Pen frame ${exported.id} requires ${foregroundOverlay} in the foreground`] };

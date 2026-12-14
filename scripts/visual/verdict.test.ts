@@ -57,7 +57,7 @@ const PANE_ITEMS = [
 
 const SHELL: CaptureShell = {
   machine: "local", canvas: "live", workspaceId: "w1", tabId: "t1",
-  focusedPaneId: "p1", visiblePaneIds: ["p1", "p2"], zoomed: false,
+  focusedPaneId: "p1", visiblePaneIds: ["p1", "p2", "p3"], zoomed: false,
   sidebarOpen: true, rightPanel: "closed", overlays: [],
 };
 
@@ -275,7 +275,9 @@ describe("verifyExportCapture", () => {
       .toEqual(["u67fpV", "hNwFL", "hg349"]);
     for (const id of ["rQn7x", "u67fpV"]) {
       const i = boundInput(id);
-      expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: i.expected.theme })).verdict)
+      const shell = id === "u67fpV" ? { ...SHELL, machine: "lab", zoomed: true, visiblePaneIds: ["p1"] } : SHELL;
+      i.expected.shell = shell;
+      expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: i.expected.theme, shell })).verdict)
         .toBe("accept");
       const wrongTheme = i.expected.theme === "dark" ? "light" : "dark";
       i.expected.theme = i.candidate.theme = wrongTheme;
@@ -391,6 +393,36 @@ describe("verifyExportCapture", () => {
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: null })).verdict).toBe("invalid-missing-evidence");
     expect((await verifyExportCapture(i, reference, capture, candidateSha, { ...observed, theme: "light" })).verdict).toBe("invalid-state");
   });
+
+  const docked: CaptureShell = { ...SHELL, rightPanel: "docked", visiblePaneIds: ["p1", "p2"] };
+  const zoomed: CaptureShell = { ...SHELL, machine: "lab", zoomed: true, visiblePaneIds: ["p1"] };
+  const settings: CaptureShell = { ...SHELL, canvas: "settings", visiblePaneIds: [], focusedPaneId: null };
+  const offline: CaptureShell = { ...SHELL, machine: "lab", canvas: "down", visiblePaneIds: [], focusedPaneId: null };
+  const collapsed: CaptureShell = { ...SHELL, sidebarOpen: false };
+  const shellCases: [string, CaptureShell, Partial<CaptureShell>[]][] = [
+    ["rQn7x", SHELL, [{ visiblePaneIds: ["p1", "p2"] }, { sidebarOpen: false }, { rightPanel: "docked" }]],
+    ["oEOh5", docked, [{ rightPanel: "closed" }, { rightPanel: "sheet" }, { visiblePaneIds: ["p1"] }]],
+    ["u67fpV", zoomed, [{ zoomed: false }, { machine: "local" }, { visiblePaneIds: ["p1", "p2"] }]],
+    ["TPVUE", settings, [{ canvas: "live" }]],
+    ["kFTd7", offline, [{ canvas: "live" }, { canvas: "error" }, { machine: "local" }, { visiblePaneIds: ["p1"] }]],
+    ["aP21x", collapsed, [{ sidebarOpen: true }]],
+  ];
+  for (const [id, good, wrongStates] of shellCases) {
+    test(`binds frame ${id} to its Pen shell state even when both records agree`, async () => {
+      const i = boundInput(id);
+      const verify = async (shell: CaptureShell) => {
+        i.expected.shell = shell;
+        return (await verifyExportCapture(i, reference, capture, candidateSha, {
+          ...observed, theme: i.expected.theme, shell,
+        })).verdict;
+      };
+      expect(await verify(good)).toBe("accept");
+      if (id === "kFTd7") expect(await verify({ ...good, canvas: "stale" })).toBe("accept");
+      for (const differing of wrongStates) {
+        expect(await verify({ ...good, ...differing })).toBe("invalid-spec");
+      }
+    });
+  }
 
   test("the same fixture and scenario label cannot hide a different rendered shell state", async () => {
     const i = boundInput();
