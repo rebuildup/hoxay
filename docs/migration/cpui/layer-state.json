@@ -40200,6 +40200,359 @@
           "mergeBase": "5d874c1feb6fc51c5d46139eb48dc403c7d0bbb1"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "f7cc885a910018e2f1bb6eec4eab129727d6edfc",
+      "hunkSha256": "27db365c200ba7463d8ce9873288fdf316aab0d79c5674fa67d4679f69f39682",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Product app chord dispatch: find chord opens the focused pane's find bar instead of only suppressing input (Electron setSearchOpen parity, issue #1243) — shell-grain composition within the canonical product shell",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "f6f08e84aa48582fd325578b4c5a74c0234f3ff3",
+      "hunkSha256": "b05f8568304714613dba155b578972e1272d6779ba6274d49bb40342fa608afc",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pane-frame find-bar overlay: non-modal top-right bar (needle input, match count, step/close) per Electron searchOpen contract (issue #1243) — pane canvas chrome within canonical shell regions",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "345b91133cf6a0145c1a92f4cad387e005b0d13d",
+      "hunkSha256": "269263aa2901aa56948a1981ec9195dbe03dca7c349a06eb54c72a7055c70b77",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host find-bar state: per-mount FindBar (needle Rc cell, applied query, match count), open/close/step lifecycle, per-frame needle diff re-query (issue #1243) — terminal host foundation on the canonical terminal-io contract",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "345b91133cf6a0145c1a92f4cad387e005b0d13d",
+      "hunkSha256": "2fd4feb18137b04d61ec0ab236cca0097e3b79395320175c05f76a53bca3f2f8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host find-bar state: per-mount FindBar (needle Rc cell, applied query, match count), open/close/step lifecycle, per-frame needle diff re-query (issue #1243) — terminal host foundation on the canonical terminal-io contract",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "345b91133cf6a0145c1a92f4cad387e005b0d13d",
+      "hunkSha256": "14242b206b15d1c8ef2e1c0f1f7c15bb7056034102a892aaaa48d9d38b7fc5ba",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host find-bar state: per-mount FindBar (needle Rc cell, applied query, match count), open/close/step lifecycle, per-frame needle diff re-query (issue #1243) — terminal host foundation on the canonical terminal-io contract",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "345b91133cf6a0145c1a92f4cad387e005b0d13d",
+      "hunkSha256": "4ae769cd7548833fc325624d50ba81d4df3d4cd426df2686c01bd91444ca6336",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host find-bar state: per-mount FindBar (needle Rc cell, applied query, match count), open/close/step lifecycle, per-frame needle diff re-query (issue #1243) — terminal host foundation on the canonical terminal-io contract",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "345b91133cf6a0145c1a92f4cad387e005b0d13d",
+      "hunkSha256": "ee5f20b5d4728fdaac7505b245b380161a03c816d5ea7e88afed2be85e287c5c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host find-bar state: per-mount FindBar (needle Rc cell, applied query, match count), open/close/step lifecycle, per-frame needle diff re-query (issue #1243) — terminal host foundation on the canonical terminal-io contract",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "345b91133cf6a0145c1a92f4cad387e005b0d13d",
+      "hunkSha256": "461b2ba95a43f9e504f442114ba60668abb0905856c696bc339864fcd73c2b1f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host find-bar state: per-mount FindBar (needle Rc cell, applied query, match count), open/close/step lifecycle, per-frame needle diff re-query (issue #1243) — terminal host foundation on the canonical terminal-io contract",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "a63a242306042944c1f2f23abde46ef146c086fe",
+      "hunkSha256": "89fef1c3d87f3a632f2ef6edf9f37243d2af25b605d8cf5d00ed179b345902f2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "TerminalSurface search/search_step/clear_search passthroughs to the core engine plus search contract test (issue #1243) — terminal attach/surface foundation on the canonical terminal-io contract",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "a63a242306042944c1f2f23abde46ef146c086fe",
+      "hunkSha256": "24ed93082a596a53b49f79d6b2db033dadea6153ea350ffc243b32679242405d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "TerminalSurface search/search_step/clear_search passthroughs to the core engine plus search contract test (issue #1243) — terminal attach/surface foundation on the canonical terminal-io contract",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "4fca66f82dda71bdc8757e3e05d5e26c672d6665",
+      "hunkSha256": "d744c138bc59ebe251a09435d4f0690fbbe3ff615cf0b74575013b1276172c3c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Find-bar host lifecycle rig test: open/edit/step/close/reopen needle persistence and match counting (issue #1243)",
+      "provenance": {
+        "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "head": "364a917560900117a98b9ee764a670a3582367e2",
+        "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+        "pr": 1244
+      },
+      "uses": [
+        {
+          "base": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "head": "364a917560900117a98b9ee764a670a3582367e2",
+          "mergeBase": "e3a54cb95131aa18e896eede734493e5ec1840b7",
+          "pr": 1244
+        }
+      ]
     }
   ],
   "quarantine": {
