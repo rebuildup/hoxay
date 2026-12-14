@@ -528,6 +528,11 @@ content and the centered stroke. The palette footer uses this fill to
 reach the inside of the lower stroke without clipping the stroke or
 painting over it.
 
+`Ui::anchored_menu_content` uses the same menu item traversal as
+`Ui::context_menu_content`, with a named menu and an anchor button.
+Escape and item activation restore focus to the button. hoxay's Add
+Surface menu uses this path and a scrollbar for short viewports.
+
 ## Fullscreen window chrome (#1403)
 
 The CPUI view publishes the host fullscreen state to layout.

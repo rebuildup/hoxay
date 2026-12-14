@@ -9,6 +9,7 @@ use super::scroll::ScrollHandle;
 use super::{Kind, Response, Ui};
 use crate::element::Content;
 use crate::id::Id;
+use crate::input::KeySet;
 use crate::layout::Place;
 use crate::style::{Edges, Length, Look, Sizing, Style};
 
@@ -50,6 +51,7 @@ pub struct Container<'u, 'a> {
     focus: Look,
     /// A primary press on the container's own area moves the OS window.
     window_drag: bool,
+    keyboard_button: bool,
     /// How it is described to assistive technology; not at all unless one of these is set.
     /// hoxay #1162 patch.
     role: Option<accesskit::Role>,
@@ -92,6 +94,7 @@ impl<'u, 'a> Container<'u, 'a> {
             active: Look::default(),
             focus: Look::default(),
             window_drag: false,
+            keyboard_button: false,
             role: None,
             label: None,
             value: None,
@@ -565,6 +568,14 @@ impl<'u, 'a> Container<'u, 'a> {
         self
     }
 
+    /// Makes this layout a button in the Tab order. Enter and Space report
+    /// a click on the same response as a pointer activation.
+    pub fn keyboard_button(mut self) -> Self {
+        self.keyboard_button = true;
+        self.role = Some(accesskit::Role::Button);
+        self
+    }
+
     /// The name assistive technology reads.
     ///
     /// # Examples
@@ -681,6 +692,12 @@ impl<'u, 'a> Container<'u, 'a> {
                 let id = ui.next_id(Kind::Container);
                 let disabled = ui.disabled;
                 let mut response = ui.respond(id);
+                if self.keyboard_button {
+                    let (focused, ring) = ui.take_focus(id, KeySet::ACTIVATE);
+                    response.focused = focused;
+                    response.clicked |= ui.activated(focused);
+                    self.style = self.style.focus_ring(&ui.ctx.theme, ring);
+                }
                 let node = ui.open(self.style, Content::Box);
                 // hoxay #1162 patch: describe the container's own element so an assistive
                 // action lands on this id — the one `response` reports `clicked` for.
@@ -701,7 +718,10 @@ impl<'u, 'a> Container<'u, 'a> {
                 let (widgets, focusables) = (ui.ctx.widgets.len(), ui.ctx.focusables.len());
                 // A drag region is also a widget hit so it wins `hot`
                 // over ancestor containers; it is not focusable.
-                if ((respond || states) && !disabled) || self.window_drag {
+                if self.keyboard_button && !disabled {
+                    ui.focus_order(id, node);
+                }
+                if ((respond || states || self.keyboard_button) && !disabled) || self.window_drag {
                     ui.ctx.widgets.push((id, node));
                 }
                 if self.window_drag {

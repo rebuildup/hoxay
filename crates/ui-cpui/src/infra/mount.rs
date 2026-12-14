@@ -172,10 +172,10 @@ pub struct MountCx {
     /// insert index (`target + (after ? 1 : 0)` — herdr `insert_index`
     /// is pre-removal). Plain field like `tab_hover`.
     pub tab_drag: Option<TabDragState>,
-    /// Right-panel "+" add-surface `Menu` anchor rect while open — the
+    /// Right-panel "+" add-surface `Menu` trigger while open — the
     /// `RightPanel` `MenuPopup` port (issue #1015). Set by the "+"
     /// trigger's click; cleared on item activation or outside press.
-    pub panel_add_menu: Rc<RefCell<Option<cpui::Rect>>>,
+    pub panel_add_menu: Rc<RefCell<Option<cpui::Response>>>,
     /// Pending capture-scenario action (#1015 §2.6 interaction legs) —
     /// seeded once from the `hoxay-cpui:capture-action` ui-state key.
     /// Trigger sites compare against it and fire the same open-state a

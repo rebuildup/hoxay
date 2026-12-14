@@ -379,6 +379,7 @@ fn panel_add_menu_open_and_dismiss() {
         (node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface"))
             .then(|| node.bounds()).flatten()
     }).expect("real add-surface menu bounds");
+    assert_eq!(menu.x1 - menu.x0, 180.0, "Pen akjEC has a 180 px popup");
     let x = menu.x0.round() as usize;
     let y = (menu.y0 + 18.0).round() as usize;
     let stroke = ui_cpui::tokens::tokens(true).overlay_border;
@@ -411,6 +412,107 @@ fn panel_add_menu_open_and_dismiss() {
         "outside press did not dismiss the menu (lit {during} -> {after})"
     );
     assert!(panel_is_open(&rig), "dismiss closed the panel itself");
+
+    rig.click(WIN_W - 46.0, 16.0);
+    let worktrees = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::MenuItem && node.label() == Some("Worktrees"))
+            .then(|| node.bounds()).flatten()
+    }).expect("Worktrees item");
+    rig.click(((worktrees.x0 + worktrees.x1) / 2.0) as f32,
+        ((worktrees.y0 + worktrees.y1) / 2.0) as f32);
+    assert_eq!(scope_state(&rig).surfaces.iter().filter(|surface| surface.kind() == "worktrees").count(), 1);
+    assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| node.role() == cpui::accesskit::Role::Menu));
+
+    rig.click(WIN_W - 46.0, 16.0);
+    rig.frame(Some(&|input| {
+        input.pointer = None;
+        input.keys.push(cpui::Key::Up);
+    }));
+    let tree = rig.ctx.accessibility();
+    assert!(tree.nodes.iter().any(|(id, node)| {
+        *id == tree.focus && node.role() == cpui::accesskit::Role::MenuItem
+            && node.label() == Some("Settings…")
+    }), "Up from the trigger reaches the Pen Settings action");
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+    rig.pump(2);
+    let tree = rig.ctx.accessibility();
+    assert!(!tree.nodes.iter().any(|(_, node)| node.role() == cpui::accesskit::Role::Menu));
+    assert!(tree.nodes.iter().any(|(id, node)| {
+        *id == tree.focus && node.role() == cpui::accesskit::Role::Button
+            && node.label() == Some("Add surface")
+    }), "Escape restores focus to the launcher");
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Enter)));
+    rig.pump(2);
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Up)));
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Enter)));
+    rig.pump(2);
+    assert!(matches!(rig.app.router.route(), ui_cpui::router::ShellRoute::Settings { section: None }));
+}
+
+#[test]
+fn short_add_surface_menu_reveals_keyboard_selection() {
+    let fonts = ui_cpui::tokens::product_fonts();
+    let mut rig = ShellRig::with_fonts(SCALE, fonts.clone());
+    rig.off = Offscreen::with_fonts(WIN_W, 360.0, SCALE, &fonts).unwrap();
+    let snapshot = rig.app.bridge.snapshots.get_mut(ui_cpui::bridge_host::LOCAL_MACHINE).unwrap();
+    snapshot.focused_pane_id = None;
+    snapshot.panes = Some(Vec::new());
+    snapshot.layouts = Some(Vec::new());
+    rig.pump(8);
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
+    rig.pump(4);
+    rig.click(WIN_W - 46.0, 16.0);
+    let tree = rig.ctx.accessibility();
+    let menu = tree.nodes.iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface"))
+            .then(|| node.bounds()).flatten()
+    }).expect("add-surface menu fits the short window");
+    assert!(menu.y0 >= 0.0 && menu.y1 <= 360.0);
+    for label in ["Source Control", "Agent details"] {
+        assert!(tree.nodes.iter().any(|(_, node)| {
+            node.role() == cpui::accesskit::Role::MenuItem && node.label() == Some(label)
+                && node.is_disabled()
+        }), "{label} is disabled without a pane");
+    }
+    rig.frame(Some(&|input| {
+        input.pointer = None;
+        input.keys.push(cpui::Key::Down);
+    }));
+    let tree = rig.ctx.accessibility();
+    assert!(tree.nodes.iter().any(|(id, node)| {
+        *id == tree.focus && node.label() == Some("Worktrees")
+    }), "keyboard selection skips the disabled pane actions");
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Up)));
+    rig.pump(3);
+    let tree = rig.ctx.accessibility();
+    let settings = tree.nodes.iter().find_map(|(id, node)| {
+        (*id == tree.focus && node.label() == Some("Settings…")).then(|| node.bounds()).flatten()
+    }).expect("Settings is focused");
+    assert!(settings.y0 >= menu.y0 && settings.y1 <= menu.y1, "selection scrolls into view");
+    let mut light = cpui_theme(false);
+    light.motion = 0.0;
+    rig.ctx.set_theme(light);
+    rig.pump(2);
+    let tree = rig.ctx.accessibility();
+    assert!(tree.nodes.iter().any(|(id, node)| {
+        *id == tree.focus && node.label() == Some("Settings…")
+    }), "an open menu retains its selection across appearance changes");
+    let (r, g, b) = rig.rgb((settings.x1 - 20.0) as usize, ((settings.y0 + settings.y1) / 2.0) as usize);
+    assert!(r > 230 && g > 230 && b > 230, "the selected row uses the light material");
+    if let Some(dir) = std::env::var_os("HOXAY_PALETTE_EVIDENCE_DIR") {
+        let frame = rig.off.snapshot();
+        let x0 = (menu.x0 as u32).saturating_sub(36);
+        let x1 = (menu.x1.ceil() as u32 + 36).min(frame.width);
+        image::RgbaImage::from_fn(x1 - x0, frame.height, |x, y| {
+            let [a, r, g, b] = frame.pixels[(y * frame.width + x0 + x) as usize].to_be_bytes();
+            image::Rgba([r, g, b, a])
+        }).save(std::path::Path::new(&dir).join("light-1x-short-add-surface.png"))
+            .expect("save short light Add Surface");
+    }
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Enter)));
+    rig.pump(2);
+    assert!(matches!(rig.app.router.route(), ui_cpui::router::ShellRoute::Settings { section: None }));
 }
 
 /// Panel edge drag resizes within the canonical clamps; the

@@ -312,9 +312,8 @@ impl PanelState {
 
     fn ensure_cx(&mut self, dark: bool) {
         if dark != self.cx_dark {
-            let capture_action = self.cx.capture_action.clone();
-            self.cx = MountCx::new(tokens(dark), dark);
-            self.cx.capture_action = capture_action;
+            self.cx.tokens = tokens(dark);
+            self.cx.dark = dark;
             self.cx_dark = dark;
         }
     }
@@ -722,6 +721,9 @@ impl ShellView {
         router: &mut Router,
         host: &mut TerminalHost,
     ) -> Option<CaptureShell> {
+        let dark = ui.theme().is_dark();
+        // The tab and pane action menus use the panel context even when the panel is closed.
+        self.panel.ensure_cx(dark);
         let (route_machine, route_workspace, is_settings) = match router.route() {
             ShellRoute::Workspace {
                 machine,
@@ -808,8 +810,6 @@ impl ShellView {
         if std::env::var("HOXAY_CPUI_SESSIONS_DRIVE").is_ok() {
             ui.request_repaint();
         }
-        let dark = ui.theme().is_dark();
-
         // Region metrics for the pane-area pixel math (#1015 contract
         // §4): the engine has no percent-offset, so herdr's 0..1 frame
         // fractions resolve against the canvas size derived from the
@@ -1065,8 +1065,8 @@ impl ShellView {
         }
         // Right-panel "+" add-surface menu — anchored below the trigger
         // inside the panel tab bar.
-        let panel_add_anchor = *panel.cx.panel_add_menu.borrow();
-        if let Some(anchor) = panel_add_anchor {
+        let panel_add_trigger = *panel.cx.panel_add_menu.borrow();
+        if let Some(trigger) = panel_add_trigger {
             // Canonical `RightPanel` `focusedPane`: layout-focused pane
             // across all snapshot panes, then the view model — no
             // `snapshot.focused_pane_id` fallback.
@@ -1075,7 +1075,7 @@ impl ShellView {
             if let Some(shell) = &mut rendered {
                 shell.overlay(CaptureOverlayKind::AddPanelSurface, Some(&machine), focused.as_deref());
             }
-            panel_add_menu(ui, panel, &scope, focused.as_deref(), anchor);
+            panel_add_menu(ui, panel, &scope, focused.as_deref(), trigger, router);
         }
         // Pending surface opens recorded by menu items (⋯ surface list,
         // Details…, pane context menu) drain into the scope's store —
@@ -4689,7 +4689,6 @@ fn right_panel(
     if !state.is_open {
         return;
     }
-    panel.ensure_cx(dark);
     let theme = ui.theme();
     let tokens = tokens(dark);
     let accent = tokens.accent;
@@ -5222,6 +5221,7 @@ fn right_panel(
                             // popup renders as an overlay anchored to this
                             // button's rect (`MountCx::panel_add_menu`).
                             let (_, add) = aria_row(ui, Role::Button, "Add surface")
+                                .keyboard_button()
                                 .w(24.0)
                                 .h(24.0)
                                 .items_center()
@@ -5236,7 +5236,9 @@ fn right_panel(
                             }
                             if add.clicked() {
                                 let mut pm = panel.cx.panel_add_menu.borrow_mut();
-                                *pm = if pm.is_some() { None } else { Some(add.rect()) };
+                                *pm = if pm.is_some() { None } else { Some(add) };
+                            } else if panel.cx.panel_add_menu.borrow().is_some() {
+                                *panel.cx.panel_add_menu.borrow_mut() = Some(add);
                             }
                             // Capture-scenario hook (#1015 §2.6): same
                             // open-state a click would, anchored at the real
@@ -5246,7 +5248,7 @@ fn right_panel(
                             {
                                 let r = add.rect();
                                 if r.w > 0.0 && r.h > 0.0 {
-                                    *panel.cx.panel_add_menu.borrow_mut() = Some(r);
+                                    *panel.cx.panel_add_menu.borrow_mut() = Some(add);
                                     *panel.cx.capture_action.borrow_mut() = None;
                                 }
                             }
@@ -5404,69 +5406,37 @@ fn right_panel(
     }
 }
 
-fn add_action_row(
+fn surface_launcher_row(
     ui: &mut Ui<'_>,
     store: &mut RightPanelStore,
     scope: &str,
     action: &SurfaceAction,
-    menu: bool,
-) -> bool {
+) {
     let theme = ui.theme();
-    // Canonical `hover:bg-accent/60` — T3 accent token, not the
-    // engine accent (= primary). Menu rows are `MenuItem`s: full
-    // `bg-accent` highlight instead.
     let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
-    let (h, pl, pr, gap, icon_size, text_size, radius) = if menu {
-        // `MenuItem`: `size-4 -mx-0.5` icon folds into pl(6)/gap(6).
-        (28.0, 6.0, 8.0, 6.0, 16.0, 14.0, 4.0)
-    } else {
-        (32.0, 10.0, 10.0, 10.0, 16.0, 14.0, 6.0)
-    };
-    let surface = action.surface.clone();
-    let enabled = action.enabled && surface.is_some();
-    let action_label = action.label.to_string();
-    let mut activated = false;
-    let icon_color = if menu {
-        theme.muted_foreground.alpha(0.8)
-    } else {
-        theme.muted_foreground
-    };
-    // `menu` rows live inside a `Role::Menu` surface — MenuItem; the
-    // launcher rows are plain Buttons.
-    let role = if menu { Role::MenuItem } else { Role::Button };
-    let (_, r) = aria_row(ui, role, &action_label)
-        .h(h)
+    let enabled = action.enabled && action.surface.is_some();
+    let (_, response) = aria_row(ui, Role::Button, action.label)
+        .h(32.0)
         .w_fill()
-        .pl(pl)
-        .pr(pr)
-        .gap(gap)
+        .px(10.0)
+        .gap(10.0)
         .items_center()
-        .rounded(radius)
-        .when(enabled, |x| {
-            if menu {
-                x.hover(|s| s.bg(accent))
-            } else {
-                x.hover(|s| s.bg(accent.alpha(0.6)))
-            }
-        })
+        .rounded(6.0)
+        .when(enabled, |x| x.hover(|s| s.bg(accent.alpha(0.6))))
         .when(!enabled, |x| x.opacity(0.5))
         .disabled(!enabled)
         .children_with_response(|ui| {
-            icon(ui, action.icon, icon_size, icon_color);
-            ui.text(action.label.to_string())
-                .text_size(text_size)
-                .text_color(theme.foreground);
+            icon(ui, action.icon, 16.0, theme.muted_foreground);
+            ui.text(action.label).text_size(14.0).text_color(theme.foreground);
         });
-    if enabled && r.hovered() {
+    if enabled && response.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
     }
-    if enabled && r.clicked() {
-        if let Some(surface) = surface {
+    if enabled && response.clicked() {
+        if let Some(surface) = action.surface.clone() {
             store.open_surface(scope, surface);
         }
-        activated = true;
     }
-    activated
 }
 
 /// `PanelEmptyState` (T3 `RightPanelEmptyState`) — zero open surfaces:
@@ -5505,7 +5475,7 @@ fn panel_empty_state(
                         .w_fill();
                     ui.column().w_fill().gap(2.0).children(|ui| {
                         for action in &actions {
-                            add_action_row(ui, &mut panel.store, scope, action, false);
+                            surface_launcher_row(ui, &mut panel.store, scope, action);
                         }
                     });
                 });
@@ -5513,55 +5483,107 @@ fn panel_empty_state(
     });
 }
 
-/// The "+" add-surface `Menu`/`MenuPopup` (`align="start"`,
-/// `side="bottom"`) — every `AddAction` as a `MenuItem` with icon +
-/// label; activation opens the surface through the scope's
-/// `RightPanelStore` directly (this popup owns `panel`). The canonical
-/// leg renders the popup flush against the trigger's right edge (the
-/// start-aligned request collides with the window edge and resolves
-/// right-aligned), so the CPUI port anchors `Align::End`.
+/// Pen `akjEC` launcher. The panel store remains the owner of surface actions.
 fn panel_add_menu(
     ui: &mut Ui<'_>,
     panel: &mut PanelState,
     scope: &str,
     focused_pane: Option<&str>,
-    anchor: cpui::Rect,
+    trigger: cpui::Response,
+    router: &mut Router,
 ) {
-    let t = crate::tokens::tokens(ui.theme().is_dark());
-    let menu_state = panel.cx.panel_add_menu.clone();
+    enum Choice {
+        Surface(RightPanelSurface),
+        Settings,
+    }
+    const ROW_HEIGHT: f32 = 28.0;
+    const INSET: f32 = 4.0;
+    const SEPARATOR_HEIGHT: f32 = 9.0;
+    const PEN_ORDER: [&str; 8] = [
+        "git", "agent-details", "worktrees", "checkpoints", "projects",
+        "automations", "conversations", "artifacts",
+    ];
 
-    // Light-dismiss layer under the popup (same as the other menus).
+    let mut actions = panel_add_actions(focused_pane);
+    actions.sort_by_key(|action| action.surface.as_ref().map_or(0, |surface| {
+        PEN_ORDER.iter().position(|kind| *kind == surface.kind()).unwrap_or(PEN_ORDER.len())
+    }));
+    let t = crate::tokens::tokens(ui.theme().is_dark());
+    let highlight = if ui.theme().is_dark() {
+        cpui::Color::hex(0xffffff).alpha(10.0 / 255.0)
+    } else {
+        t.accent
+    };
+    let (window_width, window_height) = ui.window_size();
+    let viewport_height = (window_height - 2.0 * (cpui::FLOAT_GAP + INSET)).max(0.0);
+    let menu_height = (ROW_HEIGHT * (actions.len() + 1) as f32 + SEPARATOR_HEIGHT).min(viewport_height);
+    let menu_width = 180.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let style = crate::components::overlay::centered_glass_surface(t, 8.0)
+        .w(menu_width)
+        .p(INSET)
+        .shadow(32.0, 12.0, t.overlay_shadow);
+
+    let item = |ui: &mut Ui<'_>, label, glyph, enabled| {
+        let (response, _) = ui.menu_item_content(
+            label,
+            enabled,
+            |highlighted| cpui::Style::row()
+                .w_fill().h(ROW_HEIGHT).px(8.0).gap(8.0).items_center().rounded(4.0)
+                .opacity(if enabled { 1.0 } else { 0.5 })
+                .bg(if highlighted { highlight } else { t.bg_clear }),
+            |ui, _| {
+                icon(ui, glyph, 16.0, t.muted_foreground);
+                ui.text(label).w_fill().truncate().text_size(13.0).text_color(t.foreground);
+            },
+        );
+        if enabled && response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        response.clicked()
+    };
+
+    // Keep the press that dismisses the popup away from the canvas and PTY.
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *menu_state.borrow_mut() = None;
+        let (_, backdrop) = ui.column().w_fill().h_fill().children_with_response(|_| {});
+        if backdrop.clicked() {
+            *panel.cx.panel_add_menu.borrow_mut() = None;
+            ui.focus(&trigger);
         }
     });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
+    if panel.cx.panel_add_menu.borrow().is_none() {
+        return;
+    }
+    let place = cpui::Place::Anchored {
+        anchor: trigger.rect(),
         side: cpui::Side::Bottom,
         align: cpui::Align::End,
-        // Canonical `MenuPopup sideOffset={6}` on the "+" trigger.
         gap: 6.0,
-    })
-    .children(|ui| {
-        // Pen akjEC specifies a 180px specimen. Longer live labels may widen it.
-        aria_surface(ui, Role::Menu, "Add surface", true, false, |ui| {
-        ui.container(
-            crate::components::overlay::centered_glass_surface(t, 8.0)
-                .min_w(180.0)
-                .p(4.0)
-                .shadow(32.0, 12.0, t.overlay_shadow),
-        )
-            .children(|ui| {
-                for action in panel_add_actions(focused_pane) {
-                    if add_action_row(ui, &mut panel.store, scope, &action, true) {
-                        *menu_state.borrow_mut() = None;
-                    }
+    };
+    let mut choice = None;
+    let result = ui.anchored_menu_content("Add surface", place, style, &trigger, |ui| {
+        ui.scroll().w_fill().h(menu_height).children(|ui| {
+            for action in actions {
+                let clicked = item(ui, action.label, action.icon, action.enabled && action.surface.is_some());
+                if let Some(surface) = action.surface.filter(|_| clicked) {
+                    choice = Some(Choice::Surface(surface));
                 }
+            }
+            ui.column().w_fill().py(4.0).children(|ui| {
+                ui.column().w_fill().h(1.0).bg(t.overlay_border);
             });
+            if item(ui, "Settings…", Icon::Settings, true) {
+                choice = Some(Choice::Settings);
+            }
         });
     });
+    if !matches!(result, Some(((), false))) {
+        *panel.cx.panel_add_menu.borrow_mut() = None;
+    }
+    match choice {
+        Some(Choice::Surface(surface)) => panel.store.open_surface(scope, surface),
+        Some(Choice::Settings) => router.navigate(&Router::settings_hash(None)),
+        None => {}
+    }
 }
 
 /// `machines.surface` — ensure data, build live props, render the
