@@ -338,7 +338,11 @@ describe("surface core: commit settle on release during scroll flush (issue #639
 import { configureKeybinds } from "../../keybinds.ts";
 import type { KeyInput } from "./surfaceCore.ts";
 
-function key(code: string, k: string, mods: Partial<Pick<KeyInput, "shiftKey" | "ctrlKey" | "metaKey">> = {}): KeyInput {
+function key(
+  code: string,
+  k: string,
+  mods: Partial<Pick<KeyInput, "shiftKey" | "ctrlKey" | "metaKey" | "altKey">> = {},
+): KeyInput {
   return {
     code,
     key: k,
@@ -346,7 +350,7 @@ function key(code: string, k: string, mods: Partial<Pick<KeyInput, "shiftKey" | 
     repeat: false,
     shiftKey: mods.shiftKey ?? false,
     ctrlKey: mods.ctrlKey ?? false,
-    altKey: false,
+    altKey: mods.altKey ?? false,
     metaKey: mods.metaKey ?? false,
     isComposing: false,
   };
@@ -534,5 +538,53 @@ describe("surface core: registry-driven terminal chords (issue #1360)", () => {
     } finally {
       configureKeybinds(null);
     }
+  });
+});
+
+describe("surface core: Ghostty Darwin send-text defaults (issue #1272)", () => {
+  async function makeMacCore(): Promise<{ core: SurfaceCore; session: GhosttySession }> {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+    });
+    core.write("l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    core.measure({ hostWidth: 200, hostHeight: 120, advance: 10, probeLineHeight: 20, dpr: 1 });
+    return { core, session };
+  }
+
+  it("alt+arrows send ESC b/f and super+backspace sends \\x15", async () => {
+    const { core, session } = await makeMacCore();
+    const left = core.keyDown(key("ArrowLeft", "ArrowLeft", { altKey: true }));
+    expect(prevented(left.effects)).toBe(true);
+    expect(inputs(left.effects)).toEqual(["1b62"]);
+    const right = core.keyDown(key("ArrowRight", "ArrowRight", { altKey: true }));
+    expect(inputs(right.effects)).toEqual(["1b66"]);
+    const kill = core.keyDown(key("Backspace", "Backspace", { metaKey: true }));
+    expect(inputs(kill.effects)).toEqual(["15"]);
+    session.dispose();
+  });
+
+  it("super+arrow stays unbound — cmd+arrow is claimed for pane focus", async () => {
+    const { core, session } = await makeMacCore();
+    const r = core.keyDown(key("ArrowLeft", "ArrowLeft", { metaKey: true }));
+    expect(inputs(r.effects)).toEqual([]);
+    expect(prevented(r.effects)).toBe(false);
+    session.dispose();
+  });
+
+  it("off-mac the same keys keep the encoder's modified-arrow output", async () => {
+    const { core, session } = await makeCore();
+    const left = core.keyDown(key("ArrowLeft", "ArrowLeft", { altKey: true }));
+    expect(inputs(left.effects)).toEqual(["1b5b313b3344"]);
+    const right = core.keyDown(key("ArrowRight", "ArrowRight", { altKey: true }));
+    expect(inputs(right.effects)).toEqual(["1b5b313b3343"]);
+    session.dispose();
   });
 });
