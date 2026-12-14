@@ -540,3 +540,9 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、撮影中に System Events 経由で Cmd+K を1回だけ注入し、`command-palette` オーバーレイを開いた。観測レコードは settled ショットで present・テーマ dark・シェル live/local・サイドバー開・右パネル閉・3ペイン・`command-palette` オーバーレイを記録し、フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`。初回は keystroke を4回送ったためトグルが偶数回で閉じてしまい frame 観測が null になった。奇数回（1回）への修正で palette が開いたまま settled ショットを取得できた。
 
 `verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `nuoTs`、領域は Sidebar `Plcd0`・Workspace Header `AfYcU`・Canvas `ikvNp`・Command Palette `NnxDT`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態と `nuoTs` の Pen 要求（`command-palette` を最前面オーバーレイ）の全検査を通過し、残件は canvas と command-palette の独立視覚レビューのみ。独立レビューは他フレームと同じく agent review クォータ回復待ち。
+
+### `TPVUE` の実ウィンドウ Pen 判定入力
+
+統合候補 `aec52af069f226e520f26e823d539074177f3d0e` のバイナリで、サイドバー左下フッタの Settings コントロール（28×28、フッタ行中央）へ CGEvent 左クリックを注入し、`#/settings` ルートへ遷移させた。観測レコードは両ショットで present・テーマ dark・`canvas: "settings"`・workspace/tab/pane 系フィールド null・可視ペイン0・サイドバー開・右パネル閉・オーバーレイなし・macOS windowed を記録し、フィクスチャ snapshot digest は `7422a17fa27e7b241fc52bdac90cb3d6eee9c140648ba7c86bc27a645f5a9bef`。設定画面はワークスペース canvas 上のルーティング済みサーフェスとして描画され、一時オーバーレイは持たない（`PEN_SHELL_STATES` の "routed settings surface" 要件どおり）。
+
+`verdict.ts` にレビュー済み契約（Pen blob `2145a837`、frame `TPVUE`、領域は Sidebar `ajZEa`・Workspace Header `gX74E`・Canvas `sPcRx`・Settings Modal `CGRyJ`）と計測エビデンスを渡した結果は `blocked-review`。Pen 参照との結合、候補 SHA、画像 digest、画素寸法、観測ビューポート/DPR/テーマ、フィクスチャ digest、シェル状態の全検査を通過し、残件は canvas と settings-modal の独立視覚レビューのみ。独立レビューは他フレームと同じく agent review クォータ回復待ち。
