@@ -38915,6 +38915,747 @@
           "pr": 1274
         }
       ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "38c2a11e935b7fb94daf4bf83e317941af469a01",
+      "hunkSha256": "a5c19726b3323f6ccfdb1a60df9dd4a3ca21cf2a3f362288efac92641237e6c5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "38c2a11e935b7fb94daf4bf83e317941af469a01",
+      "hunkSha256": "be3dc34af819492349e6a789491cc665a3bc10d1175d8c10ee7df57f371a06a6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "38c2a11e935b7fb94daf4bf83e317941af469a01",
+      "hunkSha256": "f994aaeebf28c313eef433dcd06ec0908dfe9c61c2c89bf6a124bae224e626eb",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "38c2a11e935b7fb94daf4bf83e317941af469a01",
+      "hunkSha256": "8249fc2edadb9e55c9e374b14c6c4c6e6c55aa6e7b8d73d89fb95c5aabbc4419",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "38c2a11e935b7fb94daf4bf83e317941af469a01",
+      "hunkSha256": "7b102bd99294884cad323d41672b700b58d1a5d9247d95efedb7b590786aad49",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/src/lib.rs",
+      "baseBlob": "38c2a11e935b7fb94daf4bf83e317941af469a01",
+      "hunkSha256": "a38efda5a3694b8e6431d82e66a0fc3cc9d8e87dc6887175f666dda5a4c6a0ca",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-surface/tests.rs",
+      "baseBlob": "5b2953459e9d0811c3781dff04fba7b87bd5bcd8",
+      "hunkSha256": "b2ebd5cf29d40f00f91a30073c59b4d64e02916e9d9e79d805a2a3c699de8441",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/effects.rs",
+      "baseBlob": "858d4396a51640ad4078fc14db0d395b0ba6fdca",
+      "hunkSha256": "5e56f87e9a5835a8befd887c8b3b3bcbdc432114f26466dafc1a7655eb80b99d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/effects.rs",
+      "baseBlob": "858d4396a51640ad4078fc14db0d395b0ba6fdca",
+      "hunkSha256": "3657f1f2f1be7dea0938820508da33d5a68faf3bdac333231fc162dcc929e0a2",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/view.rs",
+      "baseBlob": "e0f43b4f8409264f2f82269c7eb4618a9168e8ac",
+      "hunkSha256": "c693bd704ac55cc24f8cae2922365b2d23163fe781f8b67f9f9f9fff065fb65a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/view.rs",
+      "baseBlob": "e0f43b4f8409264f2f82269c7eb4618a9168e8ac",
+      "hunkSha256": "c120e9ffe3eb8a0ec8a7f55d4d682109eb23fec86f12b6758dbcdd88b9cfa30b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-view/src/view.rs",
+      "baseBlob": "e0f43b4f8409264f2f82269c7eb4618a9168e8ac",
+      "hunkSha256": "2459ec1a360efbf7a50fe7789a7475b7848e0c9ac55d0dbf7298ad76162cd2f1",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "e2dfa2e6d8326ec6e670646a115bd2308b5a1c16",
+      "hunkSha256": "6f1be5df276e9a53b3eff2dc53bd4c26e3961cb9a8ac51bbbb5a7da49e88064a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "e2dfa2e6d8326ec6e670646a115bd2308b5a1c16",
+      "hunkSha256": "2f375d98d78f1ad80a2d6f84a0f02b8423a8bb6293a800b6ba0c1dbd94c96ddf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "e2dfa2e6d8326ec6e670646a115bd2308b5a1c16",
+      "hunkSha256": "663a22e07d851fd03566f9c2f55ab143e9037e64a1588879c3edb0d4ac200872",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "e2dfa2e6d8326ec6e670646a115bd2308b5a1c16",
+      "hunkSha256": "d97fd6e39e257c3b7c666d2c6b7dbbd3d301d5494d35d5b5e2f4aad4216cc235",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "86ecca93015423b84d65c0966b5ccdf0ef785b394d432035caff490ea97e89df",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "9da33db80185e46895e388b1559045a7bfc5c9dd7b1e09d83405194cb7aa13dd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "f130c5e527444af6bb4d7efdc85e0993498f703cd64b11046628ae94b7fc9cbc",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "b7578332680b578b13f73cacb41593e0e6b8c8c69c4fbe29b6584520f9bf7f05",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "fc700e7a4b7d85930dd39294d305e632903b59d7834822a9f805c01503417aed",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "3d8255717a116c8a5c3976a1c2d00f885851f379a02ad4f23af8a7969e979119",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "327a37c12c12bc03fc6d17a41fb6d0cd505dff625623b819838af58b49e50525",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "c686a7d3a4c71c32b948c7fbeb04b1e82a8e81c66dc38adf7f3471327a3fff2d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "43bac85324c019053ac2d261e7a7b23e064cf6b42f544b2fe06a374ce2a46755",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "f293c7e0742bb2f782b44e2c4fe6ad6eced9636cef30d464c5c73a796943573e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/attach.rs",
+      "baseBlob": "85f6383caf8bc8bc1825b5fa76e24c7683893d19",
+      "hunkSha256": "7366ea95c18693628dd85e1a86a66c69e2e970fcfc7df4009d5a5c8c1aa3f647",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "bd6190f941e98b1520181678a2c1339ba5bdb199",
+      "hunkSha256": "9e74f808ed0e327b8c84414454e2dd0c9d11ed00e1d18ea0980fe9d7b8f00f1a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "bd6190f941e98b1520181678a2c1339ba5bdb199",
+      "hunkSha256": "ead7462386268b3c4e1087599eeb27dc3bd2cebc25ce64114f289b9b88674879",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+        }
+      ]
     }
   ],
   "quarantine": {
@@ -39451,6 +40192,31 @@
           "head": "987af9d692974967dc4a5cc1a6ca73d007d29688",
           "mergeBase": "5a565420f615e92a354ed96d1bb05d57c6ef98e4",
           "pr": 1274
+        }
+      ]
+    },
+    {
+      "path": "shared/keybinds.json",
+      "baseBlob": "f4927bcacf0c4870967ddd5bae05d1f6159ff699",
+      "headBlob": "aab56c50d3c0f4a6eec744a724f77b9c2eac2b1a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/lib/prefs/shortcuts.ts",
+          "sha256": "5c685f8d4b82271c99da20b55040bc08c9a4a829a40f1a0ec2b9adb05f32a628"
+        }
+      ],
+      "reason": "Shared keybind registry — new terminal.paste_selection action + macOS/other bindings extend the canonical shortcut contract consumed by every leg (issue #1275)",
+      "provenance": {
+        "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+        "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+        "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
+      },
+      "uses": [
+        {
+          "base": "6df7ed961672dcfece483fa3c4844bf6901cd494",
+          "head": "e95b74f7bbe5bc0774cdfdfdb0ad90a5f8bbccb0",
+          "mergeBase": "6df7ed961672dcfece483fa3c4844bf6901cd494"
         }
       ]
     }
