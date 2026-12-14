@@ -56,6 +56,11 @@ pub type ResizeHandler = Rc<dyn Fn(u32, u32)>;
 pub type SelectionChangeHandler = Rc<dyn Fn(Option<&str>)>;
 /// Committed selection text.
 pub type SelectionCommitHandler = Rc<dyn Fn(&str)>;
+/// `paste_from_selection` / middle-click `primary-paste` request
+/// (issue #1275): the host resolves its app-global selection
+/// clipboard and delivers the text itself — an empty slot is a no-op
+/// like Ghostty's UNAVAILABLE clipboard read.
+pub type SelectionPasteHandler = Rc<dyn Fn()>;
 /// Surface death notice.
 pub type DeadHandler = Rc<dyn Fn(&str)>;
 /// Named scroll request `(direction, lines)`.
@@ -85,6 +90,7 @@ pub struct SurfaceHandlers {
     pub on_resize: Option<ResizeHandler>,
     pub on_selection_change: Option<SelectionChangeHandler>,
     pub on_selection_commit: Option<SelectionCommitHandler>,
+    pub on_selection_paste: Option<SelectionPasteHandler>,
     pub on_dead: Option<DeadHandler>,
     pub on_scroll_request: Option<ScrollRequestHandler>,
     pub on_scroll_viewport: Option<ScrollViewportHandler>,
@@ -352,6 +358,11 @@ impl TerminalView {
             SurfaceEvent::Action(HostAction::SelectionCommit { text }) => {
                 if let Some(cb) = &self.handlers.on_selection_commit {
                     cb(text);
+                }
+            }
+            SurfaceEvent::Action(HostAction::SelectionPaste) => {
+                if let Some(cb) = &self.handlers.on_selection_paste {
+                    cb();
                 }
             }
             SurfaceEvent::Action(HostAction::Dead { message }) => {

@@ -590,6 +590,24 @@
           "send": { "text": "\u0015" }
         }
       ]
+    },
+    {
+      "id": "terminal.paste_selection",
+      "label": "Paste terminal selection",
+      "group": "terminal",
+      "keywords": "terminal paste selection clipboard",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "v", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true } },
+            { "key": "Insert", "os": "other", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⇧⌘V", "other": "Shift+Insert" }
+        }
+      ]
     }
   ]
 }

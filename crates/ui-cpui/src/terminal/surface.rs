@@ -140,6 +140,10 @@ pub enum HostAction {
     SelectionChange { text: Option<String> },
     /// `onSelectionCommit`
     SelectionCommit { text: String },
+    /// `paste_from_selection` chord / middle-click `primary-paste`
+    /// (issue #1275): the host resolves its app-global selection
+    /// clipboard — the slot is host-owned, the surface only requests
+    SelectionPaste,
     /// `onScroll` — rows above the bottom
     Scroll { rows: i64 },
     /// `onResize` — the cell grid changed
@@ -552,6 +556,9 @@ impl TerminalSurface {
             SurfaceEffect::SelectionCommit { text } => self
                 .pending_actions
                 .push(HostAction::SelectionCommit { text: text.clone() }),
+            SurfaceEffect::SelectionPaste => self
+                .pending_actions
+                .push(HostAction::SelectionPaste),
             SurfaceEffect::Scroll { rows } => self
                 .pending_actions
                 .push(HostAction::Scroll { rows: *rows }),

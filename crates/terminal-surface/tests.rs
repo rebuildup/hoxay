@@ -1427,3 +1427,72 @@ fn user_bind_rechords_and_unbind_releases_terminal_actions() {
     assert!(viewport_rows(&released.effects).is_empty());
     assert!(has_input(&released.effects));
 }
+
+/* ---------------- issue #1275: paste_from_selection ---------------- */
+
+#[test]
+fn paste_selection_chord_emits_selection_paste() {
+    // macOS super+shift+v and non-mac shift+Insert resolve through the
+    // registry to a host-side selection-clipboard request — the core
+    // carries no text and never falls through to the encoder.
+    let mut mac = core_platform(false, false, false, true);
+    mac.write(b"l0\r\nl1\r\nl2");
+    measure(&mut mac);
+    let r = mac.key_down(&key("KeyV", "v", true, false, true));
+    assert!(r
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::SelectionPaste)));
+    assert!(prevent_default(&r.effects));
+    assert!(input_hexes(&r.effects).is_empty());
+
+    let mut other = core(false, false, false);
+    other.write(b"l0\r\nl1\r\nl2");
+    measure(&mut other);
+    let r = other.key_down(&key("Insert", "Insert", true, false, false));
+    assert!(r
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::SelectionPaste)));
+    assert!(prevent_default(&r.effects));
+}
+
+#[test]
+fn paste_selection_respects_read_only() {
+    // read_only gates the pane write like every other pane op — the
+    // selection_paste request never reaches the host.
+    let mut c = core_platform(true, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyV", "v", true, false, true));
+    assert!(!r
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::SelectionPaste)));
+}
+
+fn selection_pastes(effects: &[SurfaceEffect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| matches!(e, SurfaceEffect::SelectionPaste))
+        .count()
+}
+
+#[test]
+fn middle_click_requests_a_selection_paste() {
+    // Ghostty's `middle_click_action` primary-paste side effect: every
+    // middle press on the grid requests the selection paste, gated by
+    // `read_only` like other pane-writing gestures.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.pointer_down(&pointer(1, 10.0, 25.0, 1000.0), rect());
+    assert_eq!(selection_pastes(&r.effects), 1);
+    assert!(input_hexes(&r.effects).is_empty());
+
+    let mut ro = core_platform(true, false, false, true);
+    ro.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut ro);
+    let gated = ro.pointer_down(&pointer(1, 10.0, 25.0, 1000.0), rect());
+    assert_eq!(selection_pastes(&gated.effects), 0);
+}
