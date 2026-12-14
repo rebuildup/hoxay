@@ -501,3 +501,7 @@ Both effects participate in interaction looks.
 `Style::halo` adds a centered outer glow above both drop shadows. It
 shares their rounded clipping and damage accounting, and can be applied
 through a focus look without changing the box geometry.
+
+An unstyled text input also drops its default focus frame and fill when
+it has a clear button or other accessories. The outer field provides
+the focus treatment while the input group retains its hit targets.

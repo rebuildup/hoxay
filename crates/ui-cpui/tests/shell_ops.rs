@@ -757,6 +757,8 @@ fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
             save(&rig, "focus");
             assert!(if dark { diff >= 3 } else { diff <= -3 }, "halo for dark={dark} scale={scale}: {diff}");
             assert_eq!(luma(&rig, 7.0), far, "halo must remain local");
+            let (r, _, b) = rig.rgb((center * scale) as usize, ((bounds.y0 as f32 - 3.0) * scale) as usize);
+            assert!(b.abs_diff(r) <= 8, "only the surrounding search field draws a focus frame");
             rig.off.invalidate();
             rig.frame(None);
             assert_eq!(luma(&rig, 3.0) - rest, diff, "partial redraw must match full redraw");
@@ -766,10 +768,17 @@ fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
                 .find(|(node_id, _)| *node_id == id).and_then(|(_, node)| node.value().map(str::to_owned));
             assert_eq!(input_value(&rig).as_deref(), Some("fixture"));
             save(&rig, "focus-filled");
+            let button = rig.ctx.accessibility().nodes.into_iter()
+                .find_map(|(_, node)| (node.role() == Role::Button && node.label() == Some("Clear")).then(|| node.bounds()).flatten())
+                .expect("clear button bounds");
+            rig.click(((button.x0 + button.x1) / 2.0) as f32, ((button.y0 + button.y1) / 2.0) as f32);
+            assert_eq!(input_value(&rig).as_deref(), Some(""));
+            assert_eq!(rig.ctx.accessibility().focus, id, "clicking Clear retains focus");
+            rig.frame(Some(&|input| input.text.push_str("fixture")));
             rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
             rig.pump(2);
-            assert_eq!(rig.ctx.accessibility().focus, id, "Escape clears the query and retains focus");
             assert_eq!(input_value(&rig).as_deref(), Some(""));
+            assert_eq!(rig.ctx.accessibility().focus, id, "Escape clears the query and retains focus");
             assert_eq!(luma(&rig, 3.0) - rest, diff);
             rig.click(WIN_W / 2.0, WIN_H / 2.0);
             assert_ne!(rig.ctx.accessibility().focus, id);

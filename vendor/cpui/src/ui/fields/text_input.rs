@@ -576,10 +576,11 @@ impl Widget for TextInput<'_> {
         let advance = editor.layout.advance;
         let height = line + advance * (rows.unwrap_or(1) - 1) as f32;
         let framed = |base: Style| {
-            base.w(width)
-                .h(height + 2.0 * pad.1)
-                .px(pad.0)
-                .rounded(theme.radius)
+            let base = base.w(width).h(height + 2.0 * pad.1).px(pad.0);
+            if unstyled {
+                return base;
+            }
+            base.rounded(theme.radius)
                 .bg(theme.surface)
                 .field_frame(&theme, (hover, ring, ring), invalid)
                 .dimmed(&theme, disabled)
