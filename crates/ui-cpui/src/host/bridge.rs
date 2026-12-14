@@ -411,6 +411,20 @@ impl BridgeHost {
         frames
     }
 
+    #[cfg(all(test, unix))]
+    pub(crate) fn with_test_hub(options: SessionHubOptions) -> Self {
+        let mut bridge = Self::isolated_for_test();
+        let (tx, frames) = sync_channel(BRIDGE_FRAME_QUEUE_MAX);
+        let dropped = bridge.frames_dropped.clone();
+        let send = Arc::new(move |frame| {
+            push_bridge_frame(&tx, &dropped, frame, BRIDGE_FRAME_SEND_TIMEOUT);
+        });
+        bridge.frames = frames;
+        bridge.hub = Arc::new(SessionHub::with_options(send, options));
+        bridge.hub.start();
+        bridge
+    }
+
     /// Create the host and start the hub on a worker thread: the
     /// initial registry refresh (endpoints.json + ssh-metadata reads,
     /// probe/connect worker spawns — issue #609) must not block the UI
@@ -1017,11 +1031,12 @@ impl BridgeHost {
                 let Some(snap_v) = v.get("snapshot") else {
                     return false;
                 };
-                // `detail: "summary"` marks a demand-driven idle session
-                // (issue #585): record it so the view never subscribes
-                // terminals for a machine that delivers no terminal
-                // stream. Full-detail frames clear the mark.
-                if v.get("detail").and_then(Value::as_str) == Some("summary") {
+                // A reachability probe (#212) or summary session (#585)
+                // has workspace data but no live terminal stream.
+                // Full-detail frames clear the mark.
+                if v.get("detail").and_then(Value::as_str) == Some("summary")
+                    || v.get("probe").and_then(Value::as_bool) == Some(true)
+                {
                     self.summary_machines.insert(machine.clone());
                 } else {
                     // A `ready` frame means a (re)started session — the
@@ -1542,6 +1557,22 @@ mod tests {
         // the upgrade revives the closed panes.
         h.handle_frame_value(&snapshot_frame(None));
         assert!(!closed(&h));
+    }
+
+    #[test]
+    fn reachability_probe_does_not_supply_a_live_canvas() {
+        let mut h = host();
+        let mut probe = snapshot_frame(None);
+        probe["machine"] = json!("lab");
+        probe["probe"] = json!(true);
+        assert!(h.handle_frame_value(&probe));
+        assert!(h.snapshots.contains_key("lab"));
+        assert!(h.is_summary("lab"));
+
+        let mut live = snapshot_frame(None);
+        live["machine"] = json!("lab");
+        assert!(h.handle_frame_value(&live));
+        assert!(!h.is_summary("lab"));
     }
 
     #[test]

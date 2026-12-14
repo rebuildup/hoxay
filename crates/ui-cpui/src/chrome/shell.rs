@@ -6184,7 +6184,7 @@ mod tests {
         };
         bridge.machines = serde_json::from_value(json!([
             { "id": "local", "label": "Local fixture", "status": "online" },
-            { "id": "lab", "label": "Lab fixture", "status": "online" },
+            { "id": "lab", "label": "Lab fixture", "status": "connecting" },
         ])).unwrap();
         let mut shell = ShellView::new_for_test();
         shell.capture = Some(CaptureFrame::for_test());
@@ -6264,8 +6264,8 @@ mod tests {
         assert!(observation(&app).is_none());
         assert_eq!(context.accessibility().focus, trigger);
 
-        // Feed the subsequent disconnected state in the isolated fixture.
-        app.bridge.machines[1].status = Some("offline".into());
+        // Reachability probes can mark a machine online without a session.
+        app.bridge.machines[1].status = Some("online".into());
         context.frame(&mut target, &mut app);
         context.inject_input(|input| {
             input.shift = true;
@@ -6283,6 +6283,185 @@ mod tests {
         assert!(observation(&app).is_none());
         assert_eq!(connection_actions(), [(false, "lab".to_string()), (true, "lab".to_string())]);
         assert_eq!(context.accessibility().focus, trigger);
+
+        app.bridge.machines[1].enabled = Some(false);
+        app.bridge.machines[1].status = Some("disabled".into());
+        context.inject_input(|input| {
+            input.pointer = Some(at);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let disabled = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Connect")).then_some(node)
+        }).expect("disabled device's Connect item");
+        assert!(disabled.is_disabled());
+        let bounds = disabled.bounds().unwrap();
+        let pointer = (((bounds.x0 + bounds.x1) / 2.0) as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32);
+        context.inject_input(|input| { input.pointer = Some(pointer); input.pressed = true; input.down = true; });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| { input.released = true; input.down = false; });
+        context.frame(&mut target, &mut app);
+        assert_eq!(connection_actions(), [(false, "lab".to_string()), (true, "lab".to_string())]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "requires an isolated herdr fixture declared in HOXAY_DEVICE_MENU_LIVE_SESSION"]
+    fn device_menu_disconnects_and_reconnects_a_live_session() {
+        use cpui::accesskit::Role;
+        use herdr_bridge::client_session::{ClientSession, ConnectFactory, SessionHubOptions};
+        use herdr_bridge::io::SocketConnector;
+        use herdr_bridge::machines::SavedMachine;
+        use protocol_codec::ClientFrame;
+        use std::sync::Arc;
+
+        const MACHINE: &str = "device-menu-fixture";
+        const LABEL: &str = "Device menu fixture";
+        const WORKSPACE: &str = "Device menu workspace";
+        let fixture = herdr_bridge::live_guard::admit_live_session("HOXAY_DEVICE_MENU_LIVE_SESSION")
+            .expect("isolated device menu fixture admission")
+            .expect("set HOXAY_DEVICE_MENU_LIVE_SESSION to an isolated fixture");
+        for key in ["HERDR_SOCKET", "HERDR_SOCKET_PATH"] {
+            assert_eq!(std::env::var_os(key).as_deref(), Some(fixture.socket.as_os_str()), "pin {key} to the fixture before running the test");
+        }
+        let api = fixture.socket;
+        let client = fixture.session_dir.join("herdr-client.sock");
+        assert!(client.symlink_metadata().is_ok_and(|meta| {
+            use std::os::unix::fs::FileTypeExt;
+            meta.file_type().is_socket()
+        }), "fixture's private client socket must exist");
+        let connect: ConnectFactory = Arc::new(move |id, detail, send| {
+            if id != MACHINE {
+                return Err(herdr_bridge::HerdrError {
+                    code: "fixture_only".into(), message: "only the fixture can connect".into(), fields: None,
+                });
+            }
+            ClientSession::start(
+                Arc::new(SocketConnector::new(api.to_string_lossy().into_owned())),
+                Arc::new(SocketConnector::new(client.to_string_lossy().into_owned())),
+                id.to_string(), detail, send,
+            )
+        });
+        let machines = Arc::new(move || vec![SavedMachine {
+            id: MACHINE.into(), label: LABEL.into(), target: "fixture".into(),
+            session: fixture.session.clone(), enabled: true,
+        }]);
+        let mut bridge = BridgeHost::with_test_hub(SessionHubOptions {
+            connect: Some(connect), list_machines: Some(machines),
+            run_herdr: Some(Arc::new(|_, _| panic!("fixture cannot modify the machine registry"))),
+            ..Default::default()
+        });
+        let actions = bridge.record_client_frames();
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let fonts = crate::tokens::product_fonts();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router: Router::new_default(), terminal: TerminalHost::new(fonts) };
+        let frame = |context: &mut cpui::Context, target: &mut cpui::Offscreen, app: &mut FixtureApp| {
+            app.bridge.poll();
+            context.frame(target, app);
+        };
+        let wait = |context: &mut cpui::Context, target: &mut cpui::Offscreen, app: &mut FixtureApp,
+                    phase: &str, settled: &dyn Fn(&FixtureApp) -> bool| {
+            let deadline = Instant::now() + Duration::from_secs(8);
+            loop {
+                frame(context, target, app);
+                if settled(app) { break; }
+                assert!(Instant::now() < deadline, "{phase}: {:?}", app.bridge.machine_errors);
+                std::thread::sleep(Duration::from_millis(16));
+            }
+        };
+        let state = |app: &FixtureApp| app.shell.capture.as_ref().unwrap().last_shell().unwrap().canvas;
+        let live = |app: &FixtureApp| app.bridge.has_session(MACHINE) && state(app) == "live";
+        let offline = |app: &FixtureApp| app.bridge.machines.iter()
+            .any(|m| m.id.as_deref() == Some(MACHINE) && m.status.as_deref() == Some("offline"));
+        let bounds = |context: &cpui::Context, role, label| context.accessibility().nodes.into_iter()
+            .find_map(|(_, n)| (n.role() == role && n.label() == Some(label)).then(|| n.bounds()).flatten())
+            .unwrap_or_else(|| panic!("missing {role:?} {label}"));
+        let center = |rect: cpui::accesskit::Rect| (((rect.x0 + rect.x1) / 2.0) as f32, ((rect.y0 + rect.y1) / 2.0) as f32);
+        let open_menu = |context: &mut cpui::Context, target: &mut cpui::Offscreen, app: &mut FixtureApp| {
+            let pointer = center(bounds(context, Role::Button, LABEL));
+            context.inject_input(|i| { i.pointer = Some(pointer); i.secondary = true; });
+            frame(context, target, app);
+        };
+        let press = |context: &mut cpui::Context, pointer| context.inject_input(|i| {
+            i.pointer = Some(pointer); i.pressed = true; i.down = true;
+        });
+        let release = |context: &mut cpui::Context| context.inject_input(|i| {
+            i.released = true; i.down = false;
+        });
+        let capture = |phase: &str, target: &cpui::Offscreen, app: &FixtureApp| {
+            let observation = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+            assert_eq!(observation.machine, MACHINE);
+            if let Some(dir) = std::env::var_os("HOXAY_DEVICE_MENU_EVIDENCE_DIR") {
+                let snapshot = target.snapshot();
+                let image = image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                    let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                image.save(std::path::Path::new(&dir).join(format!("{phase}.png")))
+                    .expect("save isolated device menu observation");
+            }
+            observation.visible_pane_ids.clone()
+        };
+
+        wait(&mut context, &mut target, &mut app, "registry", &offline);
+        open_menu(&mut context, &mut target, &mut app);
+        let connect_item = center(bounds(&context, Role::MenuItem, "Connect"));
+        press(&mut context, connect_item);
+        frame(&mut context, &mut target, &mut app);
+        release(&mut context);
+        wait(&mut context, &mut target, &mut app, "connect from menu", &|app| {
+            app.bridge.has_session(MACHINE) && app.bridge.snapshots.contains_key(MACHINE)
+        });
+        let workspace = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::Button && node.label().is_some_and(|label| {
+                label.strip_prefix(WORKSPACE).is_some_and(|rest| rest.starts_with(" — "))
+            })).then(|| node.bounds()).flatten()
+        }).expect("live fixture workspace row");
+        let workspace = center(workspace);
+        press(&mut context, workspace);
+        frame(&mut context, &mut target, &mut app);
+        release(&mut context);
+        wait(&mut context, &mut target, &mut app, "selected fixture canvas", &live);
+        let before = capture("before-disconnect", &target, &app);
+        assert!(!before.is_empty(), "the live fixture must expose a pane");
+        eprintln!("device-menu: initial Connect → live");
+
+        open_menu(&mut context, &mut target, &mut app);
+        let disconnect_item = center(bounds(&context, Role::MenuItem, "Disconnect"));
+        press(&mut context, disconnect_item);
+        frame(&mut context, &mut target, &mut app);
+        assert!(live(&app), "press must not close the live session");
+        release(&mut context);
+        wait(&mut context, &mut target, &mut app, "disconnect from menu", &|app| {
+            !app.bridge.has_session(MACHINE) && offline(app) && matches!(state(app), "stale" | "down")
+        });
+        eprintln!("device-menu: Disconnect release → {}", state(&app));
+        app.bridge.send_client_frame(json!({"type":"list_machines"})).unwrap();
+        frame(&mut context, &mut target, &mut app);
+        assert!(offline(&app), "machine list must not resurrect a closed session's status");
+        assert!(matches!(state(&app), "stale" | "down"));
+        assert!(capture("after-disconnect", &target, &app).is_empty());
+        let seq = app.bridge.snapshot_seq();
+
+        open_menu(&mut context, &mut target, &mut app);
+        bounds(&context, Role::MenuItem, "Connect");
+        context.inject_input(|i| { i.pointer = None; i.keys.push(Key::Down); });
+        frame(&mut context, &mut target, &mut app);
+        context.inject_input(|i| i.keys.push(Key::Enter));
+        wait(&mut context, &mut target, &mut app, "reconnect and receive fresh snapshot from menu", &|app| {
+            live(app) && app.bridge.snapshot_seq() > seq
+        });
+        assert_eq!(capture("after-reconnect", &target, &app), before);
+        let ledger: Vec<_> = actions.borrow().iter().filter_map(|f| match f {
+            ClientFrame::MachineConnect { machine, .. } if machine == MACHINE => Some("connect"),
+            ClientFrame::MachineDisconnect { machine, .. } if machine == MACHINE => Some("disconnect"),
+            _ => None,
+        }).collect();
+        assert_eq!(ledger, ["connect", "disconnect", "connect"]);
+        eprintln!("device-menu: Connect via keyboard → live; action ledger {ledger:?}");
     }
 
     #[test]

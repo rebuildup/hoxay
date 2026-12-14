@@ -1224,17 +1224,18 @@ fn folder_context_menu(
         return false;
     };
     let device = mid(machine);
-    let offline = !matches!(machine.status.as_deref(), Some("online" | "connecting"));
-    let (action, label, glyph) = if offline {
-        (DeviceMenuAction::Connect, "Connect", Icon::Plug)
-    } else {
+    let connected = bridge.has_session(device) || machine.status.as_deref() == Some("connecting");
+    let connection_enabled = device != crate::bridge_host::LOCAL_MACHINE && machine.enabled != Some(false);
+    let (action, label, glyph) = if connected {
         (DeviceMenuAction::Disconnect, "Disconnect", Icon::Unplug)
+    } else {
+        (DeviceMenuAction::Connect, "Connect", Icon::Plug)
     };
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
     let popup = ui.context_menu_content(menu.place, context_menu_style(tokens), &menu.trigger, |ui| {
-        let (connection, connection_highlighted) = context_action(ui, tokens, label, glyph, true, false);
+        let (connection, connection_highlighted) = context_action(ui, tokens, label, glyph, connection_enabled, false);
         let (new, new_highlighted) = context_action(ui, tokens, "New workspace here", Icon::SquarePen, true, false);
         let items = [
             CaptureDeviceMenuItem { action, highlighted: connection_highlighted },
@@ -1249,10 +1250,10 @@ fn folder_context_menu(
         shell.device_menu(device, items);
     }
     if connection {
-        if offline {
-            bridge.machine_connect(device);
-        } else {
+        if connected {
             bridge.machine_disconnect(device);
+        } else {
+            bridge.machine_connect(device);
         }
     } else if new {
         new_workspace(bridge, device);
