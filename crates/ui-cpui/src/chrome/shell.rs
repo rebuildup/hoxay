@@ -26,7 +26,7 @@ use state_projections::{
 };
 
 use crate::bridge_host::{BridgeHost, RenameTarget, WT_ID_PREFIX};
-use crate::components::menu::{context_action, context_menu_place, context_menu_style};
+use crate::components::menu::{context_action, context_menu_place, context_menu_separator, context_menu_style};
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{aria_row, surface as aria_surface};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
@@ -317,9 +317,8 @@ impl PanelState {
 
     fn ensure_cx(&mut self, dark: bool) {
         if dark != self.cx_dark {
-            let capture_action = self.cx.capture_action.clone();
-            self.cx = MountCx::new(tokens(dark), dark);
-            self.cx.capture_action = capture_action;
+            self.cx.tokens = tokens(dark);
+            self.cx.dark = dark;
             self.cx_dark = dark;
         }
     }
@@ -717,6 +716,9 @@ impl ShellView {
         router: &mut Router,
         host: &mut TerminalHost,
     ) -> Option<CaptureShell> {
+        let dark = ui.theme().is_dark();
+        // The tab and pane action menus use the panel context even when the panel is closed.
+        self.panel.ensure_cx(dark);
         let (route_machine, route_workspace, is_settings) = match router.route() {
             ShellRoute::Workspace {
                 machine,
@@ -807,8 +809,6 @@ impl ShellView {
         if std::env::var("HOXAY_CPUI_SESSIONS_DRIVE").is_ok() {
             ui.request_repaint();
         }
-        let dark = ui.theme().is_dark();
-
         // Region metrics for the pane-area pixel math (#1015 contract
         // §4): the engine has no percent-offset, so herdr's 0..1 frame
         // fractions resolve against the canvas size derived from the
@@ -2181,9 +2181,7 @@ fn tab_context_menu(
         for (action, label, glyph, enabled) in actions {
             let destructive = action == TabMenuAction::Close;
             if destructive {
-                ui.column().h(9.0).w_fill().justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.overlay_border);
-                });
+                context_menu_separator(ui, t);
             }
             let (response, highlighted) = context_action(ui, t, label, glyph, enabled, destructive);
             if response.clicked() {
@@ -2273,7 +2271,7 @@ fn pane_context_menu(
         ]
         .map(|(action, label, icon)| {
             if matches!(action, Action::Zoom | Action::Unzoom | Action::Clear) {
-                ui.menu_separator();
+                context_menu_separator(ui, t);
             }
             let destructive = matches!(action, Action::Clear | Action::Close);
             let (response, highlighted) = context_action(ui, t, label, icon, true, destructive);
@@ -4613,7 +4611,6 @@ fn right_panel(
     if !state.is_open {
         return;
     }
-    panel.ensure_cx(dark);
     let theme = ui.theme();
     // See `tab_strip`: canonical accent surfaces use the T3 token,
     // not the engine `accent` (= primary).
@@ -5997,6 +5994,27 @@ mod tests {
         }
     }
 
+    fn capture_context_menu(
+        target: &cpui::Offscreen,
+        bounds: cpui::accesskit::Rect,
+        name: &str,
+        scale: f32,
+    ) {
+        let Some(dir) = std::env::var_os("HOXAY_CONTEXT_MENU_EVIDENCE_DIR") else { return };
+        let frame = target.snapshot();
+        let pixel = |logical: f64| (logical * f64::from(scale)).round() as u32;
+        let x0 = pixel(bounds.x0 - 8.0);
+        let y0 = pixel(bounds.y0 - 8.0);
+        let width = pixel(bounds.x1 + 8.0).min(frame.width) - x0;
+        let height = pixel(bounds.y1 + 12.0).min(frame.height) - y0;
+        image::RgbaImage::from_fn(width, height, |x, y| {
+            let index = ((y0 + y) * frame.width + x0 + x) as usize;
+            let [a, r, g, b] = frame.pixels[index].to_be_bytes();
+            image::Rgba([r, g, b, a])
+        }).save(std::path::Path::new(&dir).join(format!("{name}-{scale}x.png")))
+            .expect("save highlighted menu evidence");
+    }
+
     #[test]
     fn capture_reports_the_route_workspace_and_only_the_rendered_zoomed_pane() {
         use protocol_codec::ClientFrame;
@@ -6025,7 +6043,7 @@ mod tests {
         shell.toggle_sidebar();
         let mut router = Router::new_default();
         router.navigate(&Router::workspace_hash("local", "w2"));
-        let fonts = cpui::FontSet::default();
+        let fonts = crate::tokens::product_fonts();
         let mut offscreen = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
         let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
         let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
@@ -6103,6 +6121,7 @@ mod tests {
         context.inject_input(|input| input.keys.push(Key::Down));
         context.frame(&mut offscreen, &mut app);
         assert!(pane_menu(&app).unwrap().pane_items.unwrap()[1].highlighted);
+        capture_context_menu(&offscreen, bounds, "pane-dark", 1.0);
 
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut offscreen, &mut app);
@@ -6332,7 +6351,7 @@ mod tests {
         ])).unwrap();
         let mut shell = ShellView::new_for_test();
         shell.capture = Some(CaptureFrame::for_test());
-        let fonts = cpui::FontSet::default();
+        let fonts = crate::tokens::product_fonts();
         let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
         let mut context = cpui::Context::new(crate::story_app::cpui_theme(false));
         let mut app = FixtureApp {
@@ -6373,6 +6392,7 @@ mod tests {
         });
         context.frame(&mut target, &mut app);
         assert!(observation(&app).unwrap().device_items.unwrap()[0].highlighted);
+        capture_context_menu(&target, menu_bounds, "device-light", 1.0);
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut target, &mut app);
         assert!(observation(&app).is_none());
@@ -6931,7 +6951,7 @@ mod tests {
         );
         let mut router = Router::new_default();
         router.navigate(&Router::workspace_hash("local", "w1"));
-        let fonts = cpui::FontSet::default();
+        let fonts = crate::tokens::product_fonts();
         let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
         let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
         let mut app = FixtureApp {
@@ -7011,6 +7031,7 @@ mod tests {
                 .unwrap()[1]
                 .highlighted
         );
+        capture_context_menu(&target, bounds, "workspace-dark", 1.0);
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut target, &mut app);
         {
@@ -7114,6 +7135,14 @@ mod tests {
 
     #[test]
     fn capture_binds_the_tab_menu_variants_through_pointer_and_keyboard() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                check_tab_menu_variants(dark, scale);
+            }
+        }
+    }
+
+    fn check_tab_menu_variants(dark: bool, scale: f32) {
         use cpui::accesskit::{Action, ActionRequest, Role, TreeId};
 
         let mut bridge = BridgeHost::isolated_for_test();
@@ -7132,8 +7161,8 @@ mod tests {
         let mut router = Router::new_default();
         router.navigate(&Router::workspace_hash("local", "w1"));
         let fonts = cpui::FontSet::default();
-        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
-        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, scale, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(dark));
         let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
         context.frame(&mut target, &mut app);
 
@@ -7163,6 +7192,14 @@ mod tests {
             initial.tab_items.iter().map(|item| item.enabled).collect::<Vec<_>>(),
             [false, true, false, true, true]
         );
+        let highlight_sample = |target: &cpui::Offscreen| {
+            let frame = target.snapshot();
+            let x = ((bounds.x1 - 24.0) * f64::from(scale)).round() as usize;
+            let y = ((bounds.y0 + 46.0) * f64::from(scale)).round() as usize;
+            let [_, r, g, b] = frame.pixels[y * frame.width as usize + x].to_be_bytes();
+            [r, g, b]
+        };
+        let rest = highlight_sample(&target);
 
         context.inject_input(|input| {
             input.pointer = None;
@@ -7174,6 +7211,39 @@ mod tests {
             focused.tab_items.iter().filter(|item| item.highlighted).map(|item| item.action).collect::<Vec<_>>(),
             [TabMenuAction::Rename]
         );
+        let first_item = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Focus tab"))
+                .then(|| node.bounds()).flatten()
+        }).expect("disabled tab item bounds");
+        let name = if dark { "tab-dark" } else { "tab-light" };
+        capture_context_menu(&target, bounds, name, scale);
+        assert_eq!(
+            (first_item.x0 - bounds.x0, first_item.y0 - bounds.y0, bounds.y1 - bounds.y0),
+            (4.0, 4.0, 157.0),
+            "Pen menu inset includes its inner stroke, with five 28 px rows and one 9 px separator",
+        );
+        for (index, value) in highlight_sample(&target).into_iter().enumerate() {
+            let expected = if dark {
+                let under = f32::from(rest[index]);
+                under + (255.0 - under) * (10.0 / 255.0)
+            } else {
+                f32::from([244_u8, 244, 245][index])
+            };
+            assert!(
+                (f32::from(value) - expected).abs() <= 2.0,
+                "Pen highlight over the glass at {scale}×, dark={dark}: expected {expected}, got {value}",
+            );
+        }
+        let mut changed_theme = crate::story_app::cpui_theme(!dark);
+        changed_theme.motion = 0.0;
+        context.set_theme(changed_theme);
+        context.frame(&mut target, &mut app);
+        let rethemed = recorded(&app).expect("theme change keeps the menu open");
+        assert_eq!(rethemed.target_id.as_deref(), Some("t1"));
+        assert!(rethemed.tab_items.iter().any(|item| item.action == TabMenuAction::Rename && item.highlighted));
+        let changed_fill = highlight_sample(&target)[0];
+        assert!(if dark { changed_fill > 230 } else { changed_fill < 40 },
+            "an open menu must reflect the new theme: {changed_fill}");
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut target, &mut app);
         assert!(recorded(&app).is_none());

@@ -47,7 +47,14 @@ pub(crate) fn floating_glass_style(tokens: Tokens) -> Style {
 
 /// Glass panel shared by the Pen device, workspace, tab and pane context-menu masters.
 pub(crate) fn context_menu_style(tokens: Tokens) -> Style {
-    floating_glass_style(tokens).w(216.0).p(4.0)
+    // The inner stroke contributes 1 px to the 4 px content inset.
+    floating_glass_style(tokens).w(216.0).p(3.0)
+}
+
+pub(crate) fn context_menu_separator(ui: &mut Ui<'_>, tokens: Tokens) {
+    ui.column().w_fill().py(4.0).children(|ui| {
+        ui.column().w_fill().h(1.0).bg(tokens.overlay_border);
+    });
 }
 
 pub(crate) fn context_menu_place(ui: &Ui<'_>, trigger: &Response) -> Option<Place> {
@@ -68,6 +75,11 @@ pub(crate) fn context_action(
     enabled: bool,
     destructive: bool,
 ) -> (Response, bool) {
+    let highlight = if ui.theme().is_dark() {
+        cpui::Color::hex(0xffffff).alpha(10.0 / 255.0)
+    } else {
+        tokens.accent
+    };
     let (response, highlighted) = ui.menu_item_content(
         label,
         enabled,
@@ -80,13 +92,11 @@ pub(crate) fn context_action(
                 .items_center()
                 .rounded(4.0)
                 .opacity(if enabled { 1.0 } else { 0.64 })
-                .bg(if highlighted { tokens.accent } else { tokens.accent.alpha(0.0) })
+                .bg(if highlighted { highlight } else { tokens.bg_clear })
         },
-        |ui, highlighted| {
+        |ui, _| {
             let (ink, icon_ink) = if destructive {
-                (tokens.destructive, tokens.destructive)
-            } else if highlighted {
-                (tokens.accent_foreground, tokens.accent_foreground)
+                (tokens.error_foreground, tokens.error_foreground)
             } else {
                 (tokens.foreground, tokens.muted_foreground)
             };

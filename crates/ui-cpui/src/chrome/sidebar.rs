@@ -15,7 +15,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::components::menu::{context_action, context_menu_place, context_menu_style, floating_glass_style};
+use crate::components::menu::{
+    context_action, context_menu_place, context_menu_separator, context_menu_style, floating_glass_style,
+};
 use crate::lucide::Icon;
 use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use protocol_codec::{MachineInfo, WorkspaceInfo};
@@ -1449,9 +1451,7 @@ impl SidebarView {
                 .map(|(action, label, glyph)| {
                     let destructive = action == Action::Close;
                     if destructive {
-                        ui.column().h(9.0).w_fill().justify_center().children(|ui| {
-                            ui.column().h(1.0).w_fill().bg(tokens.border);
-                        });
+                        context_menu_separator(ui, tokens);
                     }
                     let (response, highlighted) =
                         context_action(ui, tokens, label, glyph, true, destructive);
@@ -2071,7 +2071,7 @@ fn agent_context_menu(
                 continue;
             }
             if matches!(action, Action::CopyPane) || (!has_pane && matches!(action, Action::CopyWorkspace)) {
-                ui.menu_separator();
+                context_menu_separator(ui, tokens);
             }
             if context_action(ui, tokens, label, glyph, true, false).0.clicked() {
                 selected = Some(action);
