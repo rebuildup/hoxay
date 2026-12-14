@@ -617,6 +617,12 @@ impl TerminalSurface {
                 self.pending_actions
                     .push(HostAction::CopyText { text: text.clone() });
             }
+            SurfaceEffect::WriteFile { text } => {
+                // `write_*_file` emit=copy (issue #1276) — same ungated
+                // clipboard write as a scrollback yank
+                self.pending_actions
+                    .push(HostAction::CopyText { text: text.clone() });
+            }
             SurfaceEffect::RenderInvalidate => scene.invalidate(),
             SurfaceEffect::RenderSetMetrics { metrics } => {
                 let MetricsJson {

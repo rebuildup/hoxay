@@ -678,3 +678,84 @@ describe("surface core: paste_from_selection (issue #1275)", () => {
     gatedSession.dispose();
   });
 });
+
+describe("surface core: write_*_file emit=copy (issue #1276)", () => {
+  function writeFiles(effects: SurfaceEffect[]): string[] {
+    return effects.flatMap((e) => (e.type === "write_file" ? [e.text] : []));
+  }
+
+  it("super+ctrl+shift+j dumps the screen, never the scrollback", async () => {
+    const { core, session } = await makeCore();
+    const r = core.keyDown(
+      key("KeyJ", "j", { metaKey: true, ctrlKey: true, shiftKey: true }),
+    );
+    expect(prevented(r.effects)).toBe(true);
+    expect(inputs(r.effects)).toEqual([]);
+    const dumps = writeFiles(r.effects);
+    expect(dumps).toHaveLength(1);
+    // 10 rows on a 6-row screen: l0..l3 scrolled back, l4..l9 visible
+    expect(dumps[0]).toContain("l9");
+    expect(dumps[0]).not.toContain("l0");
+    session.dispose();
+  });
+
+  it("a user-bound write_scrollback_file dumps only the scrollback", async () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "terminal.write_scrollback_file",
+            op: "bind",
+            trigger: { key: "F13" },
+          },
+        ],
+      }),
+    );
+    try {
+      const { core, session } = await makeCore();
+      const r = core.keyDown(key("F13", "F13"));
+      expect(prevented(r.effects)).toBe(true);
+      const dumps = writeFiles(r.effects);
+      expect(dumps).toHaveLength(1);
+      expect(dumps[0]).toContain("l0");
+      expect(dumps[0]).toContain("l3");
+      expect(dumps[0]).not.toContain("l9");
+      session.dispose();
+    } finally {
+      configureKeybinds(null);
+    }
+  });
+
+  it("a user-bound write_selection_file dumps the selection; none emits nothing", async () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "terminal.write_selection_file",
+            op: "bind",
+            trigger: { key: "F13" },
+          },
+        ],
+      }),
+    );
+    try {
+      const { core, session } = await makeCore();
+      // no selection yet — Ghostty's UNAVAILABLE read: consumed, no dump
+      const empty = core.keyDown(key("F13", "F13"));
+      expect(prevented(empty.effects)).toBe(true);
+      expect(writeFiles(empty.effects)).toEqual([]);
+
+      core.selectAll();
+      const r = core.keyDown(key("F13", "F13"));
+      const dumps = writeFiles(r.effects);
+      expect(dumps).toHaveLength(1);
+      expect(dumps[0]).toContain("l0");
+      expect(dumps[0]).toContain("l9");
+      session.dispose();
+    } finally {
+      configureKeybinds(null);
+    }
+  });
+});

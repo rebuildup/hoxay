@@ -481,6 +481,12 @@ export function PaneTerminal({
             if (!writableRef.current) intentRef.current?.();
             deliverPanePaste(rpc, machine, paneId, text);
           },
+          onWriteFile: (text) => {
+            // `write_*_file` emit=copy (issue #1276): an explicit user
+            // copy — the same serialized ungated clipboard writer as
+            // copy-mode yank (`yankSelection` below).
+            yankSelection(text);
+          },
           onMouse: (event) =>
             egress.mouse(event.action, () => terminalMouse(machine, paneId, event)),
           onWheel: (event) => {

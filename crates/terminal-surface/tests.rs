@@ -1496,3 +1496,122 @@ fn middle_click_requests_a_selection_paste() {
     let gated = ro.pointer_down(&pointer(1, 10.0, 25.0, 1000.0), rect());
     assert_eq!(selection_pastes(&gated.effects), 0);
 }
+
+
+/* ------------- issue #1276: write_*_file emit=copy ------------- */
+
+fn write_file_texts(effects: &[SurfaceEffect]) -> Vec<String> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::WriteFile { text } => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn write_screen_file_chord_dumps_the_screen() {
+    // Ghostty `super+ctrl+shift+j` → `write_screen_file(copy,plain)`:
+    // the visible screen's canonical text reaches the host as a
+    // `WriteFile` effect — an explicit copy, never pane input.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyJ", "j", true, true, true));
+    assert!(prevent_default(&r.effects));
+    let texts = write_file_texts(&r.effects);
+    assert_eq!(texts.len(), 1);
+    assert!(texts[0].contains("l0"));
+    assert!(texts[0].contains("l2"));
+    assert!(input_hexes(&r.effects).is_empty());
+}
+
+#[test]
+fn write_screen_file_dumps_only_the_screen_not_the_scrollback() {
+    // 10 rows on a 6-row screen: l0..l3 scroll back, l4..l9 stay visible.
+    // The screen dump must exclude the kept scrollback rows.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyJ", "j", true, true, true));
+    let texts = write_file_texts(&r.effects);
+    assert_eq!(texts.len(), 1);
+    assert!(!texts[0].contains("l0"));
+    assert!(texts[0].contains("l9"));
+}
+
+#[test]
+fn write_scrollback_file_dumps_only_the_scrollback() {
+    // No default binding in Ghostty — reachable through a user keybind
+    // override like every unbound `write_*_file` action.
+    let registry = patched_registry(
+        r#"{"version":1,"bindings":[
+            {"action":"terminal.write_scrollback_file","op":"bind",
+             "trigger":{"key":"F13"}}
+        ]}"#,
+    );
+    let mut c = core_with_registry(registry);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.key_down(&key("F13", "F13", false, false, false));
+    assert!(prevent_default(&r.effects));
+    let texts = write_file_texts(&r.effects);
+    assert_eq!(texts.len(), 1);
+    assert!(texts[0].contains("l0"));
+    assert!(texts[0].contains("l3"));
+    assert!(!texts[0].contains("l9"));
+    assert!(input_hexes(&r.effects).is_empty());
+}
+
+#[test]
+fn write_selection_file_dumps_the_selection() {
+    let registry = patched_registry(
+        r#"{"version":1,"bindings":[
+            {"action":"terminal.write_selection_file","op":"bind",
+             "trigger":{"key":"F13"}}
+        ]}"#,
+    );
+    let mut c = core_with_registry(registry);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    // select_all (non-macOS Ctrl+Shift+A — `core_with_registry` is
+    // `is_mac: false`) then dump the selection
+    let sel = c.key_down(&key("KeyA", "a", true, true, false));
+    assert!(prevent_default(&sel.effects));
+    let r = c.key_down(&key("F13", "F13", false, false, false));
+    assert!(prevent_default(&r.effects));
+    let texts = write_file_texts(&r.effects);
+    assert_eq!(texts.len(), 1);
+    assert!(texts[0].contains("l0"));
+    assert!(texts[0].contains("l2"));
+}
+
+#[test]
+fn write_selection_file_without_a_selection_emits_nothing() {
+    // Ghostty's UNAVAILABLE read: the chord stays consumed but no dump
+    // reaches the host.
+    let registry = patched_registry(
+        r#"{"version":1,"bindings":[
+            {"action":"terminal.write_selection_file","op":"bind",
+             "trigger":{"key":"F13"}}
+        ]}"#,
+    );
+    let mut c = core_with_registry(registry);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let r = c.key_down(&key("F13", "F13", false, false, false));
+    assert!(prevent_default(&r.effects));
+    assert!(write_file_texts(&r.effects).is_empty());
+}
+
+#[test]
+fn write_file_dump_is_not_gated_by_read_only() {
+    // The dump is view state like pointer selection — read_only panes
+    // still copy their screen.
+    let mut c = core_platform(true, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyJ", "j", true, true, true));
+    assert_eq!(write_file_texts(&r.effects).len(), 1);
+}
