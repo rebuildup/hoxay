@@ -466,3 +466,13 @@ macOS の Rust ライブラリ427件・シェル操作14件、Windows 11 build 2
 統合候補 `52c48cad3cd43131deee5a1bcba851b89777e76f` は診断用の引数を通常起動の初期化より先に処理する。macOS arm64 と Windows 11 build 29716 で同じコードの実行ファイルを用い、`--diagnose`、`--version`、`-V` が CPUI・Ghostty・herdr bridge の識別 JSON を返し、stderr とプロファイルへの書き込みがなく、不正なキーバインド設定も保持することを確認した。Windows の隔離領域を回収し、所有プロセスは0件。
 
 現行 release `6cc835f7` の trusted-base 検査は385件から387件となり、引き続き FAIL。診断差分で指摘が4件増え、変更前のハンクに紐づく2件が消えた。証跡マニフェスト SHA-256 は `641f0fec6b3dd92c6d7e0d587b55f5b0f3fa9fbaf9b57eba13378c0f56a85271`。今回の候補の通常管理導入・実ウィンドウ起動、Windows W5、Pen 比較、正式受入は未実施。[診断契約 #1182](https://github.com/rebuildup/hoxay/issues/1182)・[管理導入 #1007](https://github.com/rebuildup/hoxay/issues/1007)
+
+### `5698fc03` の管理更新とロールバック
+
+`5698fc03ec33d45a38614dfe318154caa3141de8` を、pc-setup `cd5394a0` の管理更新で両 OS の隔離先に導入し、実際に導入したバイト列を macOS arm64 と Windows 11 x64 の ZIP に保存した。配布物の識別 JSON は同じ候補 SHA と CPUI・Ghostty・herdr bridge の構成を返した。macOS の `hoxay.app` は ZIP 展開後の署名を検証し、Windows の `hoxay.exe` と Ghostty DLL はアーカイブとのハッシュ一致、x64 PE、DLL 参照、隔離 Start メニューのショートカットを確認した。
+
+不正な更新指定の後も両 OS で候補と設定の番兵を保持した。ロールバックで macOS は `e856c86c` の実行ファイル、Windows は `e3bb3925` の EXE・DLL とショートカットを復元した。復元した実行ファイルと DLL は更新前のハッシュと一致。両 OS の隔離領域を回収し、所有プロセスは0件。macOS の直接ビルドと管理更新の再ビルドは同じソース SHA を報告し、実行ファイルのハッシュは異なった。配布 ZIP は管理更新で生成した方を採用した。
+
+起動スモーク `fb485e351a7513cbfbffbc0d79c81088b80ab20d` は、初回描画測定で継承した herdr ソケットを使わず、API・端末を隔離した未接続ソケットへ固定する。スタブ実行ファイルで旧スクリプトの環境変数継承を再現し、修正後にソケット指定、起動マーク検査、隔離プロファイルの回収を確認した。Pen の参照18件と判定・スコープ110テストが通過。trusted-base は前後とも同じ387件で FAIL。証跡マニフェスト SHA-256 は `1c7575ec6a9271b96fcb01b049e85024e664c78ece594d5549c90065ed272040`。
+
+今回の管理更新ではプラグインの収束、macOS の Launch Services 登録、実ウィンドウ起動を実施していない。候補の Pen 比較・提示中の操作と性能・Windows W5、正式受入が残る。[管理導入 #1007](https://github.com/rebuildup/hoxay/issues/1007)・[ウィンドウ基盤 #1014](https://github.com/rebuildup/hoxay/issues/1014)
