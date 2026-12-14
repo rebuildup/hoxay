@@ -59,6 +59,9 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
     let visible = clip.intersect(rect);
     if !ctx.based[i] {
         decorate(frame, style, rect, clip);
+        if let Some((depth, color)) = style.top_inset {
+            frame.top_inset(rect, style.radius, depth, color, clip);
+        }
     }
 
     let pad = style.padding;

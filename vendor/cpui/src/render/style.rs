@@ -326,6 +326,8 @@ pub struct Style {
     pub radius: f32,
     /// Border width and color.
     pub border: Option<(f32, Color)>,
+    /// Depth and color of a sharp shadow inside the top edge.
+    pub top_inset: Option<(f32, Color)>,
     /// Whether children are clipped to the node.
     ///
     /// For sizing, see [`overflow_hidden`](Style::overflow_hidden).
@@ -379,6 +381,7 @@ impl Default for Style {
             backdrop_blur: 0.0,
             radius: 0.0,
             border: None,
+            top_inset: None,
             clip: false,
             shadow: None,
             ring: None,
@@ -1250,6 +1253,12 @@ impl Style {
         self
     }
 
+    /// Paints an inset shadow down from the top edge without changing layout.
+    pub fn top_inset(mut self, depth: impl Length, color: Color) -> Style {
+        self.top_inset = Some((depth.px(), color));
+        self
+    }
+
     /// Clips children beyond the node's bounds.
     ///
     /// Along its layout direction the node then no longer grows with its content. Give it a size,
@@ -1400,6 +1409,7 @@ pub(crate) struct Look {
     background: Option<Option<Color>>,
     background_end: Option<Option<Color>>,
     border: Option<Option<(f32, Color)>>,
+    top_inset: Option<Option<(f32, Color)>>,
     radius: Option<f32>,
     shadow: Option<Option<Shadow>>,
     ring: Option<Option<(f32, Color)>>,
@@ -1415,6 +1425,7 @@ impl Look {
                     || changed.background != base.background))
                 .then_some(changed.background_end.or(changed.background)),
             border: (changed.border != base.border).then_some(changed.border),
+            top_inset: (changed.top_inset != base.top_inset).then_some(changed.top_inset),
             radius: (changed.radius != base.radius).then_some(changed.radius),
             shadow: (changed.shadow != base.shadow).then_some(changed.shadow),
             ring: (changed.ring != base.ring).then_some(changed.ring),
@@ -1441,6 +1452,9 @@ impl Look {
         }
         if let Some(to) = self.border {
             style.border = blend_line(base.border, to, t);
+        }
+        if let Some(to) = self.top_inset {
+            style.top_inset = blend_line(base.top_inset, to, t);
         }
         if let Some(to) = self.radius {
             style.radius = base.radius + (to - base.radius) * t;

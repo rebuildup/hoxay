@@ -3783,6 +3783,22 @@ fn pane_axis(start: f64, extent: f64, available: f32) -> (f32, f32) {
     )
 }
 
+fn pane_frame_style(tokens: &crate::tokens::Tokens, border: cpui::Color, drop_target: bool) -> cpui::Style {
+    let style = cpui::Style::column()
+        .rounded(PANE_RADIUS)
+        .bg(tokens.card)
+        .border(if drop_target { 2.0 } else { 1.0 }, border)
+        .overflow_hidden();
+    if drop_target {
+        style
+    } else {
+        // The exported pane stroke has two source-over contributions from the Pen highlight.
+        let highlight = tokens.raised_highlight;
+        let remaining = 1.0 - highlight.a;
+        style.top_inset(1.0, highlight.alpha(1.0 - remaining * remaining))
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn pane_frame(
     ui: &mut Ui<'_>,
@@ -3826,14 +3842,10 @@ fn pane_frame(
     };
 
     let ((), frame) = ui
-        .column()
+        .container(pane_frame_style(&tokens, frame_color, drop_target))
         .w(w)
         .h(h)
         .offset(x, y)
-        .rounded(PANE_RADIUS)
-        .bg(tokens.card)
-        .border(if drop_target { 2.0 } else { 1.0 }, frame_color)
-        .overflow_hidden()
         .children_with_response(|ui| {
             let header = pane_title_bar(
                 ui,
@@ -6510,6 +6522,7 @@ mod tests {
     fn pen_pane_strokes_composite_over_the_card_fill() {
         struct PaneStroke {
             dark: bool,
+            highlight: bool,
         }
 
         impl cpui::App for PaneStroke {
@@ -6517,34 +6530,58 @@ mod tests {
                 let tokens = crate::tokens::tokens(self.dark);
                 ui.row().p(8.0).gap(8.0).children(|ui| {
                     for border in [tokens.pane_border_focused, tokens.raised_border] {
-                        ui.column()
-                            .w(32.0)
-                            .h(40.0)
-                            .bg(tokens.card)
-                            .border(1.0, border)
-                            .rounded(12.0)
-                            .children(|_| {});
+                        let mut style = pane_frame_style(&tokens, border, false);
+                        if !self.highlight {
+                            style.top_inset = None;
+                        }
+                        ui.container(style).w(32.0).h(40.0).children(|_| {});
                     }
                 });
             }
         }
 
-        for (dark, focused, unfocused, card) in [
-            (true, 0x535353, 0x2f2f2f, 0x0d0d0d),
-            (false, 0xdddddd, 0xe3e3e3, 0xffffff),
+        let evidence = std::env::var_os("HOXAY_CPUI_PANE_STROKE_EVIDENCE_DIR");
+        for (dark, focused, unfocused, card, top) in [
+            (true, 0x535353, 0x2f2f2f, 0x0d0d0d, [0x828282, 0x686868]),
+            (false, 0xdddddd, 0xe3e3e3, 0xffffff, [0xffffff, 0xffffff]),
         ] {
             for scale in [1usize, 2] {
-                let fonts = cpui::FontSet::default();
                 let mut target =
-                    cpui::Offscreen::with_fonts(96.0, 56.0, scale as f32, &fonts).unwrap();
+                    cpui::Offscreen::with_fonts(96.0, 56.0, scale as f32, &cpui::FontSet::default()).unwrap();
                 let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(dark));
-                ctx.frame(&mut target, &mut PaneStroke { dark });
+                let mut app = PaneStroke { dark, highlight: false };
+                ctx.frame(&mut target, &mut app);
+                let before = target.snapshot().pixels.to_vec();
 
-                let snapshot = target.snapshot();
-                let rgb = |x| snapshot.pixels[(28 * scale) * (96 * scale) + x * scale] & 0x00ff_ffff;
-                assert_eq!(rgb(8), focused, "focused edge at {scale}×, dark={dark}");
-                assert_eq!(rgb(48), unfocused, "unfocused edge at {scale}×, dark={dark}");
-                assert_eq!(rgb(24), card, "card fill at {scale}×, dark={dark}");
+                app.highlight = true;
+                ctx.frame(&mut target, &mut app);
+                let after = target.snapshot().pixels.to_vec();
+                let index = |x, y| (y * scale) * (96 * scale) + x * scale;
+                let rgb = |x, y| after[index(x, y)] & 0x00ff_ffff;
+                assert_eq!([rgb(24, 8), rgb(64, 8)], top, "top edge at {scale}×, dark={dark}");
+                assert_eq!(rgb(8, 28), focused);
+                assert_eq!(rgb(48, 28), unfocused);
+                assert_eq!(rgb(24, 9), card);
+                assert_eq!(after[index(8, 8)], before[index(8, 8)]);
+                assert_eq!(after[index(24, 47)], before[index(24, 47)]);
+
+                app.highlight = false;
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels.as_slice(), before.as_slice(), "removing the highlight restores the full frame");
+
+                if let Some(path) = &evidence {
+                    let theme = if dark { "dark" } else { "light" };
+                    for (state, pixels) in [("flat", &before), ("highlight", &after)] {
+                        let path = std::path::Path::new(path).join(format!("{theme}-{scale}x-{state}.png"));
+                        let file = std::fs::File::create(path).unwrap();
+                        let mut encoder = png::Encoder::new(file, (96 * scale) as u32, (56 * scale) as u32);
+                        encoder.set_color(png::ColorType::Rgb);
+                        let rgb: Vec<u8> = pixels.iter().flat_map(|pixel| {
+                            [(pixel >> 16) as u8, (pixel >> 8) as u8, *pixel as u8]
+                        }).collect();
+                        encoder.write_header().unwrap().write_image_data(&rgb).unwrap();
+                    }
+                }
             }
         }
     }

@@ -48,11 +48,15 @@ impl Context {
                 && style.backdrop_blur == 0.0
                 && style.radius == 0.0
                 && style.border.is_none()
+                && style.top_inset.is_none()
                 && style.outset() == 0.0
                 && self.opacities[i] >= 1.0;
             let parent_ok = node.parent == NONE || self.chain[node.parent as usize];
             // Overlays draw last and cannot be a base.
-            let ok = parent_ok && node.float.is_none() && (style.background.is_none() || plain);
+            let ok = parent_ok
+                && node.float.is_none()
+                && style.top_inset.is_none()
+                && (style.background.is_none() || plain);
             self.chain.push(ok);
             let take = ok
                 && plain
@@ -172,6 +176,8 @@ impl Context {
             width.to_bits().hash(&mut h);
             hash_color(Some(color), &mut h);
         }
+        style.top_inset.map(|(depth, _)| depth.to_bits()).hash(&mut h);
+        hash_color(style.top_inset.map(|(_, color)| color), &mut h);
         if let Some(s) = style.shadow {
             (s.blur.to_bits(), s.offset.to_bits()).hash(&mut h);
             hash_color(Some(s.color), &mut h);

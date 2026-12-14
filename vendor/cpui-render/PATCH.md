@@ -155,3 +155,9 @@ frame's glass or text.
 For an embedded monospace primary, choose a same-family italic from its
 configured embedded font list. The existing advance check still applies
 before the renderer uses the italic in terminal cells.
+
+## Sharp top inset shadow (#1015)
+
+`Frame::top_inset` paints the coverage difference between a rounded
+rectangle and the same mask shifted down. The renderer clips the top
+band to the redraw region and blends its flat middle as a span.

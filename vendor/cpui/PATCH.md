@@ -535,3 +535,8 @@ as the operating system. `Ui::request_close_window` defers to
 `App::close_requested` after the frame, and a declined request redraws
 the window. `Ui::close_window` still closes directly when an app has
 already confirmed the operation.
+
+Pane top inset highlight (#1015): `Style::top_inset` paints a sharp inset
+shadow after the fill and border without changing layout or hit testing.
+The decoration participates in style transitions and damage hashing and
+prevents the affected background from being hoisted into a flat base.
