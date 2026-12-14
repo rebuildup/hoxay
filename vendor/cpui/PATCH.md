@@ -492,3 +492,9 @@ the Pen pane stroke and keeps the fill visible through the stroke.
 while using the same pointer-transparent layer as standard tooltips.
 The live agent hover card uses it to retain row hit ownership when
 viewport clamping places the card over the trigger (#1404).
+
+Custom tooltips also support visible keyboard focus. Escape or a pointer
+press dismisses the tooltip for the current hover/focus visit. Sidebar
+device-add controls stay available while their group owns keyboard focus.
+`Container::keyboard_button` opts these custom-layout buttons into the
+same Tab, focus ring, and Enter/Space behavior as regular CPUI buttons.

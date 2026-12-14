@@ -72,19 +72,39 @@ impl<'a> Ui<'a> {
         });
     }
 
-    /// Builds a custom tooltip with the same hover and dismissal behavior as
-    /// [`Self::tooltip`]. Returns whether the tooltip was built in this pass.
+    /// Builds a custom tooltip after the standard hover delay, or immediately
+    /// on visible keyboard focus. Returns whether it was built in this pass.
     pub fn tooltip_content(
         &mut self,
         target: &Response,
         style: Style,
         content: impl FnOnce(&mut Ui<'a>),
     ) -> bool {
-        if !self.tooltip_ready(target) {
+        if !self.tooltip_target_active(target)
+            || (!self.has_keyboard_focus(target) && !self.tooltip_ready(target))
+        {
             return false;
         }
         self.tooltip_at(Place::Below(target.last_rect), style, content);
         true
+    }
+
+    /// Whether the target is the visibly focused keyboard control.
+    pub fn has_keyboard_focus(&self, target: &Response) -> bool {
+        target.focused && self.ctx.focus_visible
+    }
+
+    /// Shared visibility state for informational overlays. Escape and pointer
+    /// presses hide an open tip until the target loses both hover and focus.
+    pub fn tooltip_target_active(&mut self, target: &Response) -> bool {
+        let active = target.hovered || self.has_keyboard_focus(target);
+        let input = &self.ctx.input;
+        let dismiss = input.pressed || input.secondary || input.keys.contains(&Key::Escape);
+        let held = input.down || input.secondary_down;
+        self.local_mut(("tooltip-dismissed", target.id), || false, |dismissed| {
+            *dismissed = active && (*dismissed || dismiss);
+            active && !held && !*dismissed
+        })
     }
 
     fn tooltip_ready(&mut self, target: &Response) -> bool {

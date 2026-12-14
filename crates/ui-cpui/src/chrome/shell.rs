@@ -5723,6 +5723,26 @@ mod tests {
         assert_eq!(context.accessibility().focus, trigger);
     }
 
+    fn tab_to(
+        context: &mut cpui::Context,
+        target: &mut cpui::Offscreen,
+        app: &mut FixtureApp,
+        control: cpui::accesskit::NodeId,
+    ) {
+        for _ in 0..64 {
+            context.inject_input(|input| input.keys.push(Key::Tab));
+            context.frame(target, app);
+            if context.accessibility().focus == control {
+                // Tab chooses the next widget after layout. Observe a new
+                // product pass with that focus before inspecting its tooltip.
+                context.frame(target, app);
+                assert_eq!(context.accessibility().focus, control);
+                return;
+            }
+        }
+        panic!("control {control:?} is unreachable by Tab");
+    }
+
     #[test]
     fn capture_binds_the_device_add_tooltip_after_the_hover_delay() {
         use cpui::accesskit::Role;
@@ -5793,14 +5813,46 @@ mod tests {
         });
         context.frame(&mut target, &mut app);
         assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+
+        let node_id = |context: &cpui::Context, label| {
+            context.accessibility().nodes.into_iter().find_map(|(id, node)| {
+                (node.role() == Role::Button && node.label() == Some(label)).then_some(id)
+            }).expect("device control")
+        };
+        let row_id = node_id(&context, "Remote fixture");
+        tab_to(&mut context, &mut target, &mut app, row_id);
+        context.frame(&mut target, &mut app);
+        let plus_id = node_id(&context, "New workspace on Remote fixture");
+        tab_to(&mut context, &mut target, &mut app, plus_id);
+        let tooltip_shown = |app: &FixtureApp| {
+            app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.iter()
+                .any(|overlay| overlay.kind == CaptureOverlayKind::DeviceAddTooltip
+                    && overlay.machine_id.as_deref() == Some("remote"))
+        };
+        assert!(tooltip_shown(&app));
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        for _ in 0..3 {
+            context.frame(&mut target, &mut app);
+            assert!(!tooltip_shown(&app));
+            assert_eq!(context.accessibility().focus, plus_id);
+        }
     }
 
     #[test]
     fn capture_binds_device_menu_state_and_keyboard_highlight() {
         use crate::startup::DeviceMenuAction;
-        use cpui::accesskit::{Action, ActionRequest, Role, TreeId};
+        use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
 
         let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
+        let connection_actions = || {
+            frames.borrow().iter().filter_map(|frame| match frame {
+                ClientFrame::MachineDisconnect { machine, .. } => Some((false, machine.clone())),
+                ClientFrame::MachineConnect { machine, .. } => Some((true, machine.clone())),
+                _ => None,
+            }).collect::<Vec<_>>()
+        };
         bridge.machines = serde_json::from_value(json!([
             { "id": "local", "label": "Local fixture", "status": "online" },
             { "id": "lab", "label": "Lab fixture", "status": "online" },
@@ -5853,11 +5905,39 @@ mod tests {
         assert!(observation(&app).is_none());
         assert_eq!(context.accessibility().focus, trigger);
 
+        assert!(connection_actions().is_empty());
+        context.inject_input(|input| {
+            input.pointer = Some(at);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let item = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Disconnect"))
+                .then(|| node.bounds())
+                .flatten()
+        }).expect("disconnect menu item");
+        let pointer = ((item.x0 + item.x1) as f32 / 2.0, (item.y0 + item.y1) as f32 / 2.0);
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observation(&app).is_some(), "press inside dismissed the menu");
+        assert!(connection_actions().is_empty(), "disconnect fired before release");
+        context.inject_input(|input| {
+            input.released = true;
+            input.down = false;
+        });
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        assert_eq!(connection_actions(), [(false, "lab".to_string())]);
+        assert!(observation(&app).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+
+        // Feed the subsequent disconnected state in the isolated fixture.
         app.bridge.machines[1].status = Some("offline".into());
         context.frame(&mut target, &mut app);
-        assert!(context.accessibility_action(ActionRequest {
-            action: Action::Focus, target_tree: TreeId::ROOT, target_node: trigger, data: None,
-        }));
         context.inject_input(|input| {
             input.shift = true;
             input.keys.push(Key::F10);
@@ -5872,6 +5952,7 @@ mod tests {
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut target, &mut app);
         assert!(observation(&app).is_none());
+        assert_eq!(connection_actions(), [(false, "lab".to_string()), (true, "lab".to_string())]);
         assert_eq!(context.accessibility().focus, trigger);
     }
 
@@ -5954,10 +6035,10 @@ mod tests {
             terminal: TerminalHost::new(fonts),
         };
         context.frame(&mut target, &mut app);
-        let anchor = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        let (anchor_id, anchor) = context.accessibility().nodes.into_iter().find_map(|(id, node)| {
             (node.role() == cpui::accesskit::Role::Button
                 && node.label().is_some_and(|label| label.starts_with("Review the layout changes")))
-                .then(|| node.bounds())
+                .then(|| node.bounds().map(|bounds| (id, bounds)))
                 .flatten()
         }).expect("agent row");
         let shown = |app: &FixtureApp| {
@@ -5973,11 +6054,24 @@ mod tests {
             assert!(context.accessibility().nodes.iter().any(|(_, node)| {
                 node.role() == cpui::accesskit::Role::Tooltip
             }));
-
         }
         context.inject_input(|input| input.pointer = None);
         context.frame(&mut target, &mut app);
         assert!(!shown(&app));
+
+        tab_to(&mut context, &mut target, &mut app, anchor_id);
+        assert!(shown(&app));
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        for _ in 0..3 {
+            context.frame(&mut target, &mut app);
+            assert!(!shown(&app));
+            assert_eq!(context.accessibility().focus, anchor_id);
+        }
+        context.inject_input(|input| input.keys.push(Key::Tab));
+        context.frame(&mut target, &mut app);
+        assert_ne!(context.accessibility().focus, anchor_id);
+        tab_to(&mut context, &mut target, &mut app, anchor_id);
+        assert!(shown(&app));
     }
 
     #[test]

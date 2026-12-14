@@ -217,6 +217,7 @@ pub struct SidebarView {
     shelf_limits: HashMap<String, usize>,
     /// Machine folder id under the pointer (hover-reveal "+" affordance).
     hovered_folder: Option<String>,
+    keyboard_focused_folder: Option<String>,
     /// In-flight workspace drag-reorder (canonical `WorkspaceSidebar`
     /// HTML5 drag, issue #111/#1015): press origin + machine + ws id,
     /// active past a 4px vertical threshold; `drop` is the live
@@ -269,6 +270,7 @@ impl SidebarView {
             shelves,
             shelf_limits,
             hovered_folder: None,
+            keyboard_focused_folder: None,
             ws_drag: None,
             shelves_dirty: false,
             ws_menu: None,
@@ -664,6 +666,7 @@ fn body(
     // clears the slot, so a non-hovered row never clobbers a sibling
     // and a stale Some never survives the pointer leaving.
     let folder_hover_frame = view.hovered_folder.take();
+    let folder_focus_frame = view.keyboard_focused_folder.take();
 
     // `workspacesByMachine` — stale machines show no rows.
     let mut workspaces_by_machine: HashMap<String, Vec<&WorkspaceInfo>> = HashMap::new();
@@ -782,7 +785,8 @@ fn body(
                                     let wss =
                                         workspaces_by_machine.get(&id).cloned().unwrap_or_default();
                                     let collapsed = view.collapsed.get(&id).copied().unwrap_or(false);
-                                    let revealed = folder_hover_frame.as_deref() == Some(mid(m));
+                                    let revealed = [folder_hover_frame.as_deref(), folder_focus_frame.as_deref()]
+                                        .contains(&Some(mid(m)));
                                     if let (true, Some(shell)) = (
                                         folder_header(
                                             ui, view, bridge, m, wss.len(), collapsed, revealed,
@@ -999,8 +1003,7 @@ fn body(
             }
             view.ws_drag = held_ws_drag;
         });
-        // Hover-card state is per-frame: the hovered `agent_row`
-        // re-sets it below; no row hovered → card hides.
+        // The hovered or keyboard-focused agent supplies this frame's card.
         view.hover_card = None;
         agents_dock(ui, view, bridge, router, machine, &model, &shelves, dock_h);
     });
@@ -1096,6 +1099,7 @@ fn folder_header(
     let mut tooltip_shown = false;
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
+            .keyboard_button()
             .w_fill()
             .h(32.0)
             .px(ROW_INSET)
@@ -1141,6 +1145,7 @@ fn folder_header(
                 }
             });
         let mut plus_hovered = false;
+        let mut keyboard_focus = ui.has_keyboard_focus(&response);
         let mut plus_clicked = false;
         if show_plus {
             // Stack the add control above the disclosure button as its sibling,
@@ -1155,6 +1160,7 @@ fn folder_header(
                 .children(|ui| {
                     let plus_label = format!("New workspace on {aria_label}");
                     let (_, plus) = aria_el(ui, Role::Button, &plus_label)
+                        .keyboard_button()
                         .w(24.0)
                         .h(24.0)
                         .items_center()
@@ -1165,6 +1171,7 @@ fn folder_header(
                             icon(ui, Icon::Plus, 14.0, t.sidebar_muted_foreground);
                         });
                     plus_hovered = plus.hovered();
+                    keyboard_focus |= ui.has_keyboard_focus(&plus);
                     plus_clicked = plus.clicked();
                     // Pen Tooltip master caKhI (device-add frame hg349).
                     let tooltip = cpui::Style::row()
@@ -1181,12 +1188,15 @@ fn folder_header(
         // a later/earlier sibling's Some (multi-machine ordering); the
         // per-frame reset in `body` clears stale state instead.
         let hovered = response.hovered() || plus_hovered;
-        if show_plus != hovered {
+        if show_plus != (hovered || keyboard_focus) {
             ui.request_repaint();
         }
         if hovered {
             view.hovered_folder = Some(id.clone());
             ui.set_cursor(CursorIcon::Pointer);
+        }
+        if keyboard_focus {
+            view.keyboard_focused_folder = Some(id.clone());
         }
         if plus_clicked {
             new_workspace(bridge, &id);
@@ -1907,6 +1917,7 @@ fn agent_row(
     }
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
+            .keyboard_button()
             .w_fill()
             .h(AGENT_ROW_H)
             .px(ROW_INSET - 1.0)
@@ -1953,11 +1964,9 @@ fn agent_row(
             *view.agent_menu.borrow_mut() =
                 Some((response.rect(), m.clone(), ws_id.clone(), pane_id.clone()));
         }
-        // `Tooltip`/`AgentHoverCard` — while the row is hovered, publish
-        // the card props + anchor for `render`'s overlay pass. Props are
-        // the JSON shape `render_agent_hover_card` consumes (same as the
-        // component-harness stories).
-        if response.hovered() {
+        // Hover takes precedence if a different row still has keyboard focus.
+        let tooltip_active = ui.tooltip_target_active(&response);
+        if tooltip_active && (response.hovered() || view.hover_card.is_none()) {
             view.hover_card = Some((
                 response.rect(),
                 json!({

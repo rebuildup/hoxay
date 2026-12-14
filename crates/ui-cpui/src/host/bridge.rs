@@ -305,6 +305,8 @@ pub struct BridgeHost {
     /// ledger the heartbeat/dump reads. `None` in tests that build a
     /// bare host.
     forensics: Option<Arc<Mutex<Forensics>>>,
+    #[cfg(test)]
+    observed_client_frames: Option<Rc<RefCell<Vec<ClientFrame>>>>,
     /// `bridge-status.json` writer (issue #1129) — the Electron
     /// `reportStatus()` parity external verify (`verify.sh --live`)
     /// reads. Fed from `handle_frame_value` on the same triggers.
@@ -386,6 +388,8 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            #[cfg(test)]
+            observed_client_frames: None,
             status: BridgeStatus::detached(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
@@ -398,6 +402,13 @@ impl BridgeHost {
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn record_client_frames(&mut self) -> Rc<RefCell<Vec<ClientFrame>>> {
+        let frames = Rc::new(RefCell::new(Vec::new()));
+        self.observed_client_frames = Some(frames.clone());
+        frames
     }
 
     /// Create the host and start the hub on a worker thread: the
@@ -508,6 +519,8 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            #[cfg(test)]
+            observed_client_frames: None,
             status: BridgeStatus::start(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
@@ -611,6 +624,10 @@ impl BridgeHost {
     /// ingress applies — then handed to the hub.
     pub fn send_client_frame(&self, frame_json: Value) -> Result<(), String> {
         let frame: ClientFrame = protocol_codec::decode_client_frame(&frame_json)?;
+        #[cfg(test)]
+        if let Some(frames) = &self.observed_client_frames {
+            frames.borrow_mut().push(frame.clone());
+        }
         self.hub.handle_frame(&frame);
         self.note_rpc_sent(&frame);
         Ok(())
@@ -928,6 +945,8 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            #[cfg(test)]
+            observed_client_frames: None,
             status: BridgeStatus::detached(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
