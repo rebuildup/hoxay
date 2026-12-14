@@ -26,7 +26,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import type { CaptureObservation } from "./capture-observation";
+import { capturePixelSize, type CaptureObservation } from "./capture-observation";
 import { loadVerifiedReference, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review";
@@ -274,13 +274,13 @@ export function classifyVerdict(input: VerdictInput): { verdict: Verdict; reason
 
 type VerdictResult = ReturnType<typeof classifyVerdict>;
 
-export function verifyExportCapture(
+export async function verifyExportCapture(
   input: VerdictInput,
   reference: PenReference,
   capture: Buffer,
   candidateSha: string,
   observed: CaptureObservation | null,
-): VerdictResult {
+): Promise<VerdictResult> {
   const result = classifyVerdict(input);
   if (result.verdict !== "accept") return result;
 
@@ -297,6 +297,14 @@ export function verifyExportCapture(
   const digest = createHash("sha256").update(capture).digest("hex");
   if (!capture.length || input.candidate.captureSha256 !== digest) {
     return { verdict: "invalid-missing-evidence", reasons: ["capture bytes do not match the recorded image digest"] };
+  }
+  const pixels = capturePixelSize(capture);
+  if (!pixels) {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture is not a complete PNG with valid chunk checksums"] };
+  }
+  const { width, height } = input.expected.viewport;
+  if (pixels.width !== width * input.expected.dpr || pixels.height !== height * input.expected.dpr) {
+    return { verdict: "invalid-state", reasons: ["capture pixel dimensions differ from the reviewed viewport and scale"] };
   }
   if (!observed || observed.captureSha256 !== digest) {
     return { verdict: "invalid-missing-evidence", reasons: ["missing observation for these capture bytes"] };
@@ -323,6 +331,12 @@ export function verifyExportCapture(
         region.name === item.region && region.axes.includes(item.axis)))) {
     return { verdict: "blocked-review", reasons: ["no matching independent review for a declared Pen comparison axis"] };
   }
+  try {
+    // Decode the pixels to reject broken image data even when all chunk checksums match.
+    await new Bun.Image(capture).resize(1, 1).png().bytes();
+  } catch {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture PNG pixel data could not be decoded"] };
+  }
   return result;
 }
 
@@ -339,7 +353,7 @@ if (import.meta.main) {
     const capture = readFileSync(capturePath);
     const observationPath = `${capturePath}.json`;
     const observed = existsSync(observationPath) ? JSON.parse(readFileSync(observationPath, "utf8")) : null;
-    result = verifyExportCapture(
+    result = await verifyExportCapture(
       { binding, candidate, evidence, expected, regions },
       loadVerifiedReference(),
       capture,
