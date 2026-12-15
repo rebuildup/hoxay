@@ -151,6 +151,118 @@ describe("CPUI freeze scope", () => {
     expect(errors.join()).toContain("SELF_ACCEPTANCE");
     expect(errors.join()).toContain("STATE_DEPENDENCY");
   });
+  test("a trusted acceptance record authorizes exactly its recorded transition", () => {
+    const base = contract();
+    const contractContent = "L0 evaluator contract";
+    const evidenceContent = "L0 review evidence";
+    const evidence = { path: "docs/migration/evidence/l0.json", sha256: digest(evidenceContent) };
+    base.acceptance = [{
+      layer: "L0", fromStatus: "partial", toStatus: "accepted",
+      contract: { path: "docs/migration/l0-contract.md", sha256: digest(contractContent) },
+      evidence: [evidence],
+      review: { reviewer: "independent-reviewer", date: "2026-12-20", pr: 1500 },
+    }];
+    const head = state();
+    head.layers.L0 = { status: "accepted", issue: head.layers.L0!.issue, evidence: [evidence] };
+    const contents: Record<string, string> = {
+      "docs/migration/l0-contract.md": contractContent,
+      "docs/migration/evidence/l0.json": evidenceContent,
+    };
+    const read = (p: string) => { if (!(p in contents)) throw new Error("absent"); return contents[p]!; };
+    expect(checkChanges(base, head, [], () => canonical, { readTrusted: read, readHead: read })).toEqual([]);
+    // The same record does not authorize a different target status.
+    const other = state();
+    other.layers.L0 = { status: "frozen", issue: other.layers.L0!.issue, evidence: [] };
+    expect(checkChanges(base, other, [], () => canonical, { readTrusted: read, readHead: read }).join()).toContain("SELF_ACCEPTANCE");
+    // Nor a transition of a different layer.
+    const otherLayer = state();
+    otherLayer.layers.L1a = { status: "accepted", issue: otherLayer.layers.L1a!.issue, evidence: [evidence] };
+    expect(checkChanges(base, otherLayer, [], () => canonical, { readTrusted: read, readHead: read }).join()).toContain("SELF_ACCEPTANCE");
+  });
+  test("acceptance records cannot self-authorize: candidate-side records are not consulted", () => {
+    const base = contract();
+    const head = state();
+    head.acceptance = [{
+      layer: "L0", fromStatus: "partial", toStatus: "accepted",
+      contract: { path: "docs/migration/l0-contract.md", sha256: digest("x") },
+      evidence: [{ path: "docs/migration/evidence/l0.json", sha256: digest("y") }],
+      review: { reviewer: "self", date: "2026-12-20" },
+    }];
+    head.layers.L0 = { status: "accepted", issue: head.layers.L0!.issue, evidence: head.acceptance[0]!.evidence };
+    expect(check(base, head, []).join()).toContain("SELF_ACCEPTANCE");
+  });
+  test("acceptance review basis drift and undeclared evidence fail closed", () => {
+    const base = contract();
+    const contractContent = "L0 evaluator contract";
+    const evidenceContent = "L0 review evidence";
+    const evidence = { path: "docs/migration/evidence/l0.json", sha256: digest(evidenceContent) };
+    base.acceptance = [{
+      layer: "L0", fromStatus: "partial", toStatus: "accepted",
+      contract: { path: "docs/migration/l0-contract.md", sha256: digest(contractContent) },
+      evidence: [evidence],
+      review: { reviewer: "independent-reviewer", date: "2026-12-20" },
+    }];
+    const head = state();
+    head.layers.L0 = { status: "accepted", issue: head.layers.L0!.issue, evidence: [evidence] };
+    const trustedContents: Record<string, string> = { "docs/migration/l0-contract.md": "drifted contract", "docs/migration/evidence/l0.json": evidenceContent };
+    const headContents: Record<string, string> = { "docs/migration/l0-contract.md": contractContent, "docs/migration/evidence/l0.json": evidenceContent };
+    const readT = (p: string) => { if (!(p in trustedContents)) throw new Error("absent"); return trustedContents[p]!; };
+    const readH = (p: string) => { if (!(p in headContents)) throw new Error("absent"); return headContents[p]!; };
+    expect(checkChanges(base, head, [], () => canonical, { readTrusted: readT, readHead: readH }).join()).toContain("ACCEPTANCE_CONTRACT_DRIFT");
+    // Transition that drops the reviewed evidence from the layer entry.
+    const bare = state();
+    bare.layers.L0 = { status: "accepted", issue: bare.layers.L0!.issue, evidence: [{ path: "docs/migration/other.json", sha256: digest("other") }] };
+    const headContents2: Record<string, string> = { ...headContents, "docs/migration/other.json": "other" };
+    const readH2 = (p: string) => { if (!(p in headContents2)) throw new Error("absent"); return headContents2[p]!; };
+    const errs = checkChanges(base, bare, [], () => canonical, { readTrusted: readH, readHead: readH2 }).join();
+    expect(errs).toContain("ACCEPTANCE_EVIDENCE");
+  });
+  test("evidence-only layer updates verify artifacts at the candidate head", () => {
+    const base = contract();
+    const head = state();
+    const evidence = { path: "docs/migration/evidence/l1c.json", sha256: digest("l1c evidence") };
+    head.layers.L1c = { status: "partial", issue: head.layers.L1c!.issue, evidence: [evidence] };
+    const readH = (p: string) => (p === evidence.path ? "l1c evidence" : (() => { throw new Error("absent"); })());
+    expect(checkChanges(base, head, [], () => canonical, { readHead: readH })).toEqual([]);
+    expect(checkChanges(base, head, [], () => canonical, { readHead: () => { throw new Error("absent"); } }).join()).toContain("STATE_EVIDENCE");
+    // Issue ownership never moves without a record.
+    const moved = state();
+    moved.layers.L1c = { status: "partial", issue: 9999, evidence: [] };
+    expect(check(base, moved, []).join()).toContain("SELF_ACCEPTANCE");
+  });
+  test("candidate-installed acceptance records verify pinned content at the head", () => {
+    const base = contract();
+    const head = state();
+    const rec = {
+      layer: "L0", fromStatus: "partial", toStatus: "accepted",
+      contract: { path: "docs/migration/l0-contract.md", sha256: digest("contract") },
+      evidence: [{ path: "docs/migration/evidence/l0.json", sha256: digest("evidence") }],
+      review: { reviewer: "independent-reviewer", date: "2026-12-20" },
+    };
+    head.acceptance = [rec];
+    // Layers unchanged: the record is only a proposal, but its pinned
+    // content must exist at the candidate head.
+    const readH = (p: string) => ({ "docs/migration/l0-contract.md": "contract", "docs/migration/evidence/l0.json": "evidence" } as Record<string, string>)[p] ?? (() => { throw new Error("absent"); })();
+    expect(checkChanges(base, head, [], () => canonical, { readHead: readH })).toEqual([]);
+    expect(checkChanges(base, head, [], () => canonical, { readHead: () => { throw new Error("absent"); } }).join()).toContain("ACCEPTANCE_EVIDENCE");
+    const drifted = { ...rec, contract: { path: "docs/migration/l0-contract.md", sha256: digest("other") } };
+    head.acceptance = [drifted];
+    expect(checkChanges(base, head, [], () => canonical, { readHead: readH }).join()).toContain("ACCEPTANCE_EVIDENCE");
+  });
+  test("acceptance record shape is validated", () => {
+    const s = state();
+    s.acceptance = [{
+      layer: "L0", fromStatus: "partial", toStatus: "accepted",
+      contract: { path: "docs/x.md", sha256: "not-a-hash" },
+      evidence: [],
+      review: { reviewer: "", date: "2026-12-20" },
+    } as never];
+    expect(validateState(s).join()).toContain("STATE_ACCEPTANCE");
+    const dup = state();
+    const rec = { layer: "L0", fromStatus: "partial", toStatus: "accepted", contract: { path: "docs/x.md", sha256: "a".repeat(64) }, evidence: [{ path: "docs/y.json", sha256: "b".repeat(64) }], review: { reviewer: "r", date: "2026-12-20" } };
+    dup.acceptance = [rec, { ...rec }];
+    expect(validateState(dup).join()).toContain("STATE_ACCEPTANCE");
+  });
   test("a removal label cannot authorize added implementation", () => {
     const base = contract();
     approve(base, layoutHunk, "frozen-removal");

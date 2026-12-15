@@ -394,8 +394,22 @@ records the CPUI-specific boundary.
   candidates keep independent approvals; product-input registrations
   upsert by path and are never dropped implicitly. A candidate cannot promote its own
   acceptance state or use gate edits, old PASS or port-ledger diffs to
-  unfreeze itself. Layer acceptance needs a separate reviewed procedure
-  with the #908 evidence; no automatic acceptance issuer exists.
+  unfreeze itself. Layer acceptance is a separate reviewed procedure
+  against the #908 evidence; no automatic acceptance issuer exists.
+  The executable contract is the `acceptance` record list in
+  `layer-state.json` (#1071): an independent review installs one
+  record pinning a single `(layer, fromStatus -> toStatus)` transition
+  plus content-hashed `contract` and `evidence` references; a later
+  candidate PR may then move exactly that layer/status pair, keep the
+  owning issue, and declare the reviewed evidence in the layer entry.
+  The gate re-verifies the record's contract and evidence against
+  trusted-base content (post-review drift stales the record) and every
+  declared layer evidence artifact against candidate-head content.
+  Status-preserving evidence updates are legitimate state edits and
+  pass the same head-content verification; issue ownership never
+  moves without a record. Records authorize only transitions already
+  trusted at the base — a candidate cannot mint a record that
+  authorizes its own diff.
 - **Verification precedes porting.** Product UI migration starts only
   after the shared story/fixture manifest (#911) runs on the Web
   runner (#912) and the CPUI native runner (#913), with the multi-axis
