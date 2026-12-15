@@ -166,6 +166,7 @@ const SURFACE_OPS = new Set([
   "surface_adjust_selection",
   "surface_host_scroll",
   "surface_cell_at",
+  "surface_hyperlink_uri_at",
   "surface_search",
   "surface_search_step",
   "surface_set_colors",
@@ -744,6 +745,10 @@ export function createTerminalAdapter(): Adapter {
               top: num(input, "rect_top"),
             });
             return ok({ effects: r.effects, value: r.value ?? null });
+          }
+          case "surface_hyperlink_uri_at": {
+            const uri = surfaceCore().hyperlinkUriAtViewportCell(num(input, "col"), num(input, "row"));
+            return ok({ effects: [], value: uri });
           }
           case "surface_search": {
             const r = surfaceCore().search(str(input, "needle"));

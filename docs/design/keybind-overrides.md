@@ -17,9 +17,12 @@ herdr/Ghostty の keybind カスタマイズ面に相当する、ユーザー定
 - `src/lib/keybinds.ts` — Electron レグの同等 resolver。
 - profile config dir — 全レグが同一の解決規則を持つ:
   `HERDR_T3_CONFIG_DIR` → macOS `~/Library/Application Support/herdr-t3` /
-  Windows `%APPDATA%` 相当(ui-cpui `infra/local_storage.rs`、
-  herdr-ui `persist::config_dir`、Electron `desktop/main.ts` も同じ
-  userData 配下)。
+  Windows `%APPDATA%` → `%LOCALAPPDATA%` → `~/AppData/Roaming` 相当 /
+  その他 `$XDG_CONFIG_HOME` → `~/.config`、いずれも `herdr-t3` 配下。
+  Rust レグは `keybinds::config_dir` 単一実装に集約し(persist /
+  ui-cpui startup / local_storage は委譲)、Electron は
+  `desktop/configDir.ts` が同じ規則をミラーする。userData(`hoxay`)
+  はこの解決には使わない。
 
 ## 2. 確定した fact
 
@@ -61,19 +64,20 @@ schema の部分集合を再利用し、新しい DSL は導入しない:
 
 - `trigger` の `key` / `mods` / `os` 意味論は registry と同一
   (`mod` 解決・`ctrlOrMeta`・os gate をそのまま使う)。
-- `hint` は override 時のみ有効。省略時は **trigger から導出**する
-  (#1360 — 旧実装の「直前の active binding の hint 継承」は、奪われた
-  binding の chord を広告する誤表示を生んでいた)。`os` gate 付き
-  trigger は他 platform 側を空にして、発火しない chord を help に
-  出さない。
+- `hint` は compat metadata — **表示 chord は常に実効 trigger・
+  引数・OS・leg・到達可能性から導出**する(#1360 review — 格納 hint が
+  実際に発火しない chord を広告する経路を断つ)。明示 `hint` は parse
+  互換のため保持されるが display には使われない。
 - `send` は `terminal.send_text` の bind に**必須**(`{text: "..."}` —
   pane の PTY input へ 1 回だけ配送される literal UTF-8)。他 action
   への `send` 指定と `send` 無しの `send_text` bind はその行を skip
   して warning を残す。
 - `keyArgs` を持つ action(`pane.focus_direction` /
-  `terminal.adjust_selection`)への `bind` は拒否する — handler が
-  `arg` を受け取れないため。方向の解除は `unbind` で行う
-  (§3.2-4)。
+  `terminal.adjust_selection`)への `bind` は、trigger の key が宣言済み
+  引数名を指す場合に限り許可する(#1360 review — handler の引数は
+  action の型付き契約で固定され、創作はしない)。keyless trigger +
+  `keyArgs` を持つ user binding を生成する。未知の引数名・複数引数に
+  またがる key はその行を skip して warning を残す。
 - action id は registry の `id`(`tab.close` 等)。未知 id・不正 trigger・
   不正 mods は**その行だけ skip** して warning を残す(Ghostty の
   per-binding寛容さに倣う)。ファイル自体の parse 失敗時は既定
@@ -88,16 +92,25 @@ schema の部分集合を再利用し、新しい DSL は導入しない:
    trigger 一致は key+mods+os の正規化比較(registry resolver と同じ
    正規化を使う)。`keyArgs` binding では、trigger の key が keyArgs
    の引数名を指し os+mods shell が keyless trigger と一致する場合、
-   **その引数だけ**を keyArgs から除去する(directional unbind —
-   例: `pane.focus_direction` の `ArrowLeft` だけを macos 側で解除)。
-   keyArgs は binding の全 trigger で共有されるため、解除はその
-   binding がカバーする全 platform に効く。
-2. `bind`: `action` の bindings に trigger を追加。**同一 action 内で
-   trigger が既に存在する場合は置換**(remap)。異なる action が同じ
-   trigger を要求した場合は**ファイル内の後勝ち** — 既定 binding との
-   衝突も user bind が優先され、奪われた既定 trigger はその action から
-   外れる(Ghostty の「明示 bind が既定を上書き」に相当)。
-   keyArgs の引数名を bind が claim した場合も同様にその引数を除去する。
+   **その trigger の keyArgs からだけ**その引数を除去する
+   (directional unbind — 例: `pane.focus_direction` の `ArrowLeft`
+   だけを macos 側で解除)。`keyArgs` は trigger 単位で保持されるため、
+   os gate された sibling trigger の引数は他 platform で生き残る
+   (#1360 review — 旧 binding 単位の共有 map は macos 向け unbind が
+   全 platform の chord を殺す欠陥があった)。
+2. `bind`: `action` の bindings 先頭に trigger を追加。奪取範囲は
+   **対象 action と dispatch context が同じで、かつ victim の全 leg が
+   対象の leg に含まれる action に限定**される(#1360/#1279 review —
+   app/global の chord が settings context や leg 非交差の action の
+   trigger を剥がしてはならず、leg が部分的にしか重ならない victim
+   (例: herdr-ui 専用 action が全 leg action の chord を bind)の
+   trigger を対象の届かない leg で消してもいけない)。範囲内では同一
+   trigger(identity = key+os+6 mod flags)と、keyless trigger の
+   `(os+mods shell, keyArgs key)` ペアを全て除去してから prepend する
+   ため、user bind は既定・先行 op に常に勝つ(Ghostty の「明示 bind
+   が既定を上書き」に相当)。leg 部分重複の victim は trigger を保持し、
+   共有 leg 上の優先順位は §3.2-3 の resolver が決着する。keyArgs
+   action への bind は §3.1 の型付き契約に従う。
 3. dispatch 優先順位 (#1360): 構造的 steal が拾えない**意味的重複**
    (例: user の修飾非固定 trigger と既定の修飾固定 trigger)は、
    resolver が `origin: "user"` binding を全ての既定より優先し、
@@ -156,7 +169,8 @@ v1 は**起動時 load のみ**。変更反映はアプリ再起動。fs watch /
   が dispatch に反映される(app context と terminal surface の両方)。
 - help overlay と palette hint が effective binding を表示する
   (override した chord が help に出て、外した chord が出ない)。
-  bind の hint は trigger から導出され、実際に発火する chord と一致する。
+  表示 chord は実効 trigger・引数・OS・leg・到達可能性から導出され、
+  実際に発火する chord と一致する(格納 hint は compat metadata)。
 - user binding は既定より優先され、user 同士は後の op が勝つ
   (意味的重複を含む)。
 - `terminal.send_text` が bind + `send.text` で pane へ 1 回配送され、

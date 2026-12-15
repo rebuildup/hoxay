@@ -203,6 +203,35 @@ fn selection_text_and_search() {
 }
 
 #[test]
+fn hyperlink_uri_at_resolves_osc8() {
+    // OSC 8 hyperlink refs surface through `grid_ref_hyperlink_uri`
+    // (issue #1374): the URI at link cells, `None` on plain cells.
+    let mut s = session(40, 5);
+    s.write(b"\x1b]8;;https://example.com\x1b\\link\x1b]8;;\x1b\\ plain")
+        .unwrap();
+    assert_eq!(
+        s.hyperlink_uri_at(ScreenPoint { x: 0, y: 0 })
+            .unwrap()
+            .as_deref(),
+        Some("https://example.com")
+    );
+    assert_eq!(
+        s.hyperlink_uri_at(ScreenPoint { x: 3, y: 0 })
+            .unwrap()
+            .as_deref(),
+        Some("https://example.com")
+    );
+    assert!(s
+        .hyperlink_uri_at(ScreenPoint { x: 5, y: 0 })
+        .unwrap()
+        .is_none());
+    assert!(s
+        .hyperlink_uri_at(ScreenPoint { x: 0, y: 4 })
+        .unwrap()
+        .is_none());
+}
+
+#[test]
 fn colors_and_palette_validation() {
     let mut s = session(10, 3);
     s.set_colors(&EngineColors {

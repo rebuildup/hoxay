@@ -178,6 +178,39 @@ pub fn pane_focus_chord(key: KeyCode, mods: &Mods) -> Option<&'static str> {
     }
 }
 
+/// `WorkspaceCanvas.tsx` pane-resize chord — registry `pane.resize`
+/// (`keyArgs` maps the arrow keys to the `direction` argument, issue
+/// #1264). Same editable-target/overlay guard contract as
+/// [`pane_focus_chord`].
+pub fn pane_resize_chord(key: KeyCode, mods: &Mods) -> Option<&'static str> {
+    let key = registry_key(key)?;
+    let m = keybinds::effective_match_keybind(&key, registry_mods(mods), "canvas", LEG)?;
+    if m.action_id != "pane.resize" {
+        return None;
+    }
+    match m.arg.as_deref() {
+        Some("left") => Some("left"),
+        Some("right") => Some("right"),
+        Some("up") => Some("up"),
+        Some("down") => Some("down"),
+        _ => None,
+    }
+}
+
+/// `WorkspaceCanvas.tsx`/`CommandMenu.tsx` pane-equalize chord —
+/// registry `pane.equalize` (`=` with ⌃⌘ on macOS, Ctrl+Alt elsewhere;
+/// issue #1264). Same editable-target/overlay guard contract as
+/// [`pane_focus_chord`].
+pub fn pane_equalize_chord(key: KeyCode, mods: &Mods) -> bool {
+    action_matches("pane.equalize", "canvas", key, mods)
+}
+
+/// Display hint for the equalize chord — registry `pane.equalize`
+/// (`⌃⌘=` on macOS, `Ctrl+Alt+=` elsewhere).
+pub fn pane_equalize_hint() -> Option<String> {
+    keybinds::effective_action_hint("pane.equalize", LEG)
+}
+
 /// Registry `global`-context chord lookup for the tab/pane workspace
 /// actions (issue #1278 — Ghostty-parity `new_tab`/`close_tab`/
 /// `next_tab`/`goto_tab`/`new_split`/`close_surface`/`goto_split`/
@@ -337,14 +370,72 @@ mod tests {
                 pane_focus_chord(left, &cpui_mods(false, true, false, false)),
                 None
             );
-            // shift is unconstrained.
+            // shift is unconstrained — but Ctrl+Alt+Shift+Arrow is the
+            // `pane.resize` chord (issue #1264), which precedes
+            // `pane.focus_direction` in registry order and claims it.
             assert_eq!(
                 pane_focus_chord(left, &cpui_mods(false, true, true, true)),
-                Some("left")
+                None
             );
         }
         assert_eq!(pane_focus_chord(KeyCode::Char('x'), &cpui_mods(true, false, false, false)), None);
         assert_eq!(pane_focus_chord(KeyCode::Named(Key::Enter), &cpui_mods(true, false, false, false)), None);
+    }
+
+    #[test]
+    fn pane_resize_chord_matches_platform_rule() {
+        let right = KeyCode::Named(Key::Right);
+        if is_mac() {
+            // ⌃⌘⇧+Arrow — Ghostty's secondary resize_split binding;
+            // plain ⌃⌘+Arrow stays clear of Mission Control.
+            assert_eq!(
+                pane_resize_chord(right, &cpui_mods(true, true, false, true)),
+                Some("right")
+            );
+            assert_eq!(
+                pane_resize_chord(KeyCode::Named(Key::Left), &cpui_mods(true, true, false, true)),
+                Some("left")
+            );
+            // Missing any of meta/ctrl/shift falls through to focus or
+            // nothing — resize never fires partially.
+            assert_eq!(
+                pane_resize_chord(right, &cpui_mods(true, false, false, true)),
+                None
+            );
+            assert_eq!(
+                pane_resize_chord(right, &cpui_mods(true, true, false, false)),
+                None
+            );
+        } else {
+            assert_eq!(
+                pane_resize_chord(right, &cpui_mods(false, true, true, true)),
+                Some("right")
+            );
+            assert_eq!(
+                pane_resize_chord(right, &cpui_mods(false, true, true, false)),
+                None
+            );
+        }
+        assert_eq!(pane_resize_chord(KeyCode::Char('x'), &cpui_mods(true, true, false, true)), None);
+    }
+
+    #[test]
+    fn pane_equalize_chord_matches_platform_rule() {
+        // Registry `pane.equalize` — ⌃⌘= macOS / Ctrl+Alt+= elsewhere
+        // (issue #1264).
+        let eq = KeyCode::Char('=');
+        if is_mac() {
+            assert!(pane_equalize_chord(eq, &cpui_mods(true, true, false, false)));
+            // Missing ctrl or adding shift falls through.
+            assert!(!pane_equalize_chord(eq, &cpui_mods(true, false, false, false)));
+            assert!(!pane_equalize_chord(eq, &cpui_mods(true, true, false, true)));
+            assert!(!pane_equalize_chord(eq, &cpui_mods(true, true, true, false)));
+        } else {
+            assert!(pane_equalize_chord(eq, &cpui_mods(false, true, true, false)));
+            assert!(!pane_equalize_chord(eq, &cpui_mods(false, true, false, false)));
+            assert!(!pane_equalize_chord(eq, &cpui_mods(true, true, true, false)));
+        }
+        assert!(!pane_equalize_chord(KeyCode::Char('x'), &cpui_mods(true, true, false, false)));
     }
 
     #[test]
@@ -366,9 +457,11 @@ mod tests {
 
     #[test]
     fn find_hint_matches_platform() {
+        // Derived hint joins every reachable trigger — both chords
+        // dispatch on every OS (#1360), so both are advertised.
         assert_eq!(
             find_hint().as_deref(),
-            Some(if is_mac() { "⌘F" } else { "Ctrl+Shift+F" })
+            Some(if is_mac() { "⌘F ⌃⇧F" } else { "Meta+F Ctrl+Shift+F" })
         );
     }
 

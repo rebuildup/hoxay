@@ -1118,6 +1118,20 @@ fn link_gesture_sends_focus_and_activate() {
     view.update(&mut vcx.cx, |v, _| {
         assert_eq!(v.take_link_urls(), vec!["https://example.com/x".to_string()]);
     });
+
+    // Non-http(s) activate URLs never reach `open_url` — herdr
+    // `safe_web_url` parity for raw OSC 8 URIs (issue #1374).
+    view.update(&mut vcx.cx, |v, cx| {
+        v.inject_link_result(
+            "lnk-act-unsafe",
+            true,
+            Some(json!({"url": "javascript:alert(1)", "handled": false})),
+            cx,
+        );
+    });
+    view.update(&mut vcx.cx, |v, _| {
+        assert!(v.take_link_urls().is_empty());
+    });
 }
 
 /* ---------------- issue #434: paste channel ------------------------ */

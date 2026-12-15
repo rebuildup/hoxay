@@ -84,6 +84,11 @@ pub enum SurfaceEffect {
     /// selection (issue #440); distinct from `SelectionChange`, which also
     /// fires for clears/invalidations
     SelectionCommit { text: String },
+    /// `paste_from_selection` chord (issue #1275): the host resolves its
+    /// app-global selection clipboard — the slot is host-owned, the core
+    /// only requests the paste. Emitted even when the slot is empty,
+    /// like Ghostty's UNAVAILABLE clipboard read.
+    SelectionPaste,
     /// `onScroll` — rows above the bottom
     Scroll { rows: i64 },
     /// host should move its authoritative viewport to `rows` rows above
@@ -128,6 +133,17 @@ pub enum SurfaceEffect {
     /// scrollback-mode yank: canonical selection text the host writes
     /// to the clipboard (issue #1265)
     ScrollbackYank { text: String },
+    /// `write_screen_file`/`write_scrollback_file`/`write_selection_file`
+    /// emit=copy (issue #1276): the dump text the host writes to the
+    /// clipboard — an explicit user copy, ungated like `ScrollbackYank`
+    WriteFile { text: String },
+    /// `search_selection` chord (issue #1414): the resolved selection
+    /// text the host seeds its find bar with — Ghostty's
+    /// `start_search{needle}` apprt action
+    SearchSelection { text: String },
+    /// `end_search` chord (issue #1414): the host closes its find bar —
+    /// Ghostty's `end_search` apprt action
+    EndSearch,
     /// renderer: repaint everything
     RenderInvalidate,
     /// renderer + painter: new cell metrics
@@ -250,6 +266,27 @@ enum SurfaceChord {
     SelectAll,
     /// `adjust_selection` — selection-gated
     AdjustSelection(SelectionAdjust),
+    /// `paste_from_selection` — host resolves the selection clipboard
+    PasteSelection,
+    /// `write_screen_file` / `write_scrollback_file` /
+    /// `write_selection_file` — emit=copy only (issue #1276)
+    WriteFile(WriteFileLoc),
+    /// `search_selection` — selection-gated (issue #1414)
+    SearchSelection,
+    /// `navigate_search` — search-active-gated (issue #1414)
+    NavigateSearch {
+        toward: &'static str,
+    },
+    /// `end_search` — search-active-gated (issue #1414)
+    EndSearch,
+}
+
+/// Which kept region a `write_*_file` chord dumps (issue #1276).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WriteFileLoc {
+    Screen,
+    Scrollback,
+    Selection,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -784,6 +821,11 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     cursor_phase: bool,
     host_scroll: Option<HostScroll>,
     highlight_ranges: Vec<ScreenRange>,
+    /// Ghostty `self.search != null` analogue (issue #1414): a non-empty
+    /// [`Self::search`] arms it, `search("")`/`end_search` clears it —
+    /// gates `navigate_search`/`end_search` fall-through like
+    /// `performable`
+    search_active: bool,
     /// monotonic counter bumped by every viewport-affecting update —
     /// `host_scroll_changed` and local `scroll_to` changes (issue #639)
     viewport_version: u64,
@@ -796,6 +838,11 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     /// selection/mouse reports exactly like the TS wrapper's
     /// `preventDefault`/`stopPropagation` on `onLinkPointerDown`.
     link_regions: Vec<LinkRegion>,
+    /// OSC 8 hyperlink under the last hover probe — host-installed from
+    /// the local engine's own refs (`pane.link.resolve` excludes OSC 8
+    /// by design, issue #1374); joins `link_regions` in
+    /// [`Self::link_hover_active`].
+    link_hover_local: bool,
     /// Viewport cell of an in-flight link press — `Some` between the
     /// suppressed `pointer_down` and its `pointer_up` (release on the
     /// same cell emits `LinkActivate`).
@@ -852,12 +899,14 @@ impl<P: SessionProvider> SurfaceCore<P> {
             cursor_phase: true,
             host_scroll: None,
             highlight_ranges: Vec::new(),
+            search_active: false,
             viewport_version: 0,
             disposed: false,
             dead: false,
             dead_message: None,
             blink_timer_armed: false,
             link_regions: Vec::new(),
+            link_hover_local: false,
             link_gesture: None,
             scrollback: scrollback_mode::ScrollbackMode::new(),
         };
@@ -1437,6 +1486,57 @@ impl<P: SessionProvider> SurfaceCore<P> {
         void_result(effects)
     }
 
+    /// `write_screen_file`/`write_scrollback_file`/`write_selection_file`
+    /// emit=copy (issue #1276): resolve the dump's kept-row range and hand
+    /// the canonical `text_of` text to the host as a `WriteFile` effect.
+    /// Kept-row coordinates match `select_all`: scrollback rows precede
+    /// the screen rows, so the screen occupies `[scrollback, total)` and
+    /// the scrollback dump `[0, scrollback)`. An empty dump or a missing
+    /// selection emits nothing — like Ghostty's UNAVAILABLE read, the
+    /// chord stays consumed.
+    fn write_file_dump(&mut self, loc: WriteFileLoc, effects: &mut Vec<SurfaceEffect>) {
+        let text = match loc {
+            WriteFileLoc::Selection => {
+                let Some(sel) = self.selection else {
+                    return;
+                };
+                self.try_session(effects, |s| s.text_of(sel))
+            }
+            WriteFileLoc::Screen | WriteFileLoc::Scrollback => {
+                let Some(m) = self.metrics else {
+                    return;
+                };
+                let Some(hist) = self.try_session(effects, |s| s.history()) else {
+                    return;
+                };
+                let (start_y, end_y) = match loc {
+                    WriteFileLoc::Scrollback => (0u64, hist.scrollback as u64),
+                    _ => (hist.scrollback as u64, hist.total),
+                };
+                if end_y <= start_y {
+                    return;
+                }
+                let last_y = (end_y - 1).min(u32::MAX as u64) as u32;
+                let range = ScreenRange {
+                    start: ScreenPoint {
+                        x: 0,
+                        y: start_y.min(u32::MAX as u64) as u32,
+                    },
+                    end: ScreenPoint {
+                        x: (m.cols as u16).saturating_sub(1),
+                        y: last_y,
+                    },
+                };
+                self.try_session(effects, |s| s.text_of(range))
+            }
+        };
+        if let Some(text) = text {
+            if !text.is_empty() {
+                effects.push(SurfaceEffect::WriteFile { text });
+            }
+        }
+    }
+
     /// Ghostty `adjust_selection` directions (Selection.zig:380-492).
     /// The moving end (`selection_head`) advances; the other endpoint
     /// stays anchored. Returns `false` — host falls through to the pane —
@@ -1735,6 +1835,41 @@ impl<P: SessionProvider> SurfaceCore<P> {
         }
     }
 
+    /// The OSC 8 hyperlink URI under a visible-viewport cell — the local
+    /// engine's own hyperlink refs (issue #1374). `pane.link.resolve`
+    /// deliberately excludes OSC 8 regions, so hover detection is
+    /// client-side; activation still goes through `pane.link.activate`
+    /// so the server stays the URL authority.
+    pub fn hyperlink_uri_at_viewport(&mut self, col: i64, row: i64) -> CoreResult {
+        let mut effects = Vec::new();
+        let value = match self.hyperlink_uri_at_viewport_inner(col, row, &mut effects) {
+            Some(uri) => Value::String(uri),
+            None => Value::Null,
+        };
+        result(effects, value)
+    }
+
+    /// shared OSC 8 lookup for the public query and the press predicate —
+    /// `None` on a plain cell, an unmeasured surface, or a dead session.
+    fn hyperlink_uri_at_viewport_inner(
+        &mut self,
+        col: i64,
+        row: i64,
+        effects: &mut Vec<SurfaceEffect>,
+    ) -> Option<String> {
+        let m = self.metrics?;
+        if col < 0 || col >= m.cols as i64 || row < 0 || row >= m.rows as i64 {
+            return None;
+        }
+        let top = self.effective_viewport_top(effects)?;
+        let point = ScreenPoint {
+            x: col.min(u16::MAX as i64) as u16,
+            y: (top + row).max(0) as u32,
+        };
+        self.try_session(effects, |s| s.hyperlink_uri_at(point))
+            .flatten()
+    }
+
     // ---- pane links (issue #751) ------------------------------------------------
 
     /// Install the regions the host's `pane.link.resolve` returned for
@@ -1753,11 +1888,22 @@ impl<P: SessionProvider> SurfaceCore<P> {
             .any(|r| r.row == row && col >= r.start_col && col <= r.end_col)
     }
 
+    /// Install the host's OSC 8 hover verdict for the probed cell —
+    /// `pane.link.resolve` excludes OSC 8 regions by design, so the
+    /// host reads the local engine's hyperlink refs itself (issue
+    /// #1374). The value reports whether the flag changed.
+    pub fn set_link_hover_local(&mut self, on: bool) -> CoreResult {
+        let changed = self.link_hover_local != on;
+        self.link_hover_local = on;
+        result(Vec::new(), Value::Bool(changed))
+    }
+
     /// Link-hover affordance for the host's cursor styling — the TS
     /// `setLinkHover` flag, derived: on while any resolved region is
-    /// installed (the host clears them when the probe finds nothing).
+    /// installed (the host clears them when the probe finds nothing)
+    /// or the probed cell carries an OSC 8 hyperlink.
     pub fn link_hover_active(&self) -> bool {
-        !self.link_regions.is_empty()
+        !self.link_regions.is_empty() || self.link_hover_local
     }
 
     /// A link press is mid-gesture (down seen, up pending) — the host
@@ -1792,6 +1938,10 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// find matches of `needle`; an empty needle clears them
     pub fn search(&mut self, needle: &str) -> CoreResult {
         let mut effects = Vec::new();
+        // Ghostty `Surface.search` (Surface.zig:5095): empty text stops
+        // the search — the `self.search != null` gate for the
+        // navigate/end chords (issue #1414)
+        self.search_active = !needle.is_empty();
         let matches = self
             .try_session(&mut effects, |s| s.search(needle))
             .unwrap_or_default();
@@ -2478,6 +2628,24 @@ impl<P: SessionProvider> SurfaceCore<P> {
             "terminal.scroll_to_selection" => Some(SurfaceChord::ScrollToSelection),
             "terminal.select_all" => Some(SurfaceChord::SelectAll),
             "terminal.adjust_selection" => direction(arg?).map(SurfaceChord::AdjustSelection),
+            "terminal.paste_selection" => Some(SurfaceChord::PasteSelection),
+            "terminal.write_screen_file" => Some(SurfaceChord::WriteFile(WriteFileLoc::Screen)),
+            "terminal.write_scrollback_file" => {
+                Some(SurfaceChord::WriteFile(WriteFileLoc::Scrollback))
+            }
+            "terminal.write_selection_file" => {
+                Some(SurfaceChord::WriteFile(WriteFileLoc::Selection))
+            }
+            "terminal.search_selection" => Some(SurfaceChord::SearchSelection),
+            "terminal.navigate_search" => match arg? {
+                // Ghostty `navigate_search` argument (Surface.zig:5148):
+                // `.next` selects newest→oldest (`ScreenSearch.Select.next`)
+                // = toward older rows; `.previous` = toward newer rows
+                "next" => Some(SurfaceChord::NavigateSearch { toward: "older" }),
+                "previous" => Some(SurfaceChord::NavigateSearch { toward: "newer" }),
+                _ => None,
+            },
+            "terminal.end_search" => Some(SurfaceChord::EndSearch),
             _ => None,
         }
     }
@@ -2527,7 +2695,11 @@ impl<P: SessionProvider> SurfaceCore<P> {
                         | SurfaceChord::ScrollViewportBottom
                         | SurfaceChord::ScrollToSelection
                 );
-                if !(scroll_op && self.read_only) {
+                // `PasteSelection` writes to the pane — gated like the
+                // wheel path; an empty selection slot stays consumed
+                // (Ghostty's UNAVAILABLE read never falls through)
+                let pane_op = scroll_op || matches!(chord, SurfaceChord::PasteSelection);
+                if !(pane_op && self.read_only) {
                     let mut consumed = true;
                     match chord {
                         SurfaceChord::ScrollPage { up } => {
@@ -2551,6 +2723,49 @@ impl<P: SessionProvider> SurfaceCore<P> {
                             let r = self.adjust_selection(dir);
                             consumed = r.value == Value::Bool(true);
                             effects.extend(r.effects);
+                        }
+                        SurfaceChord::PasteSelection => {
+                            effects.push(SurfaceEffect::SelectionPaste);
+                        }
+                        SurfaceChord::WriteFile(loc) => {
+                            self.write_file_dump(loc, &mut effects);
+                        }
+                        SurfaceChord::SearchSelection => {
+                            // Ghostty `search_selection` (Surface.zig:5070):
+                            // resolve the selection text and hand it to the
+                            // host as a `start_search{needle}`; no selection
+                            // → `return false` fall-through like `performable`
+                            let text = self
+                                .selection
+                                .and_then(|sel| self.try_session(&mut effects, |s| s.text_of(sel)));
+                            match text {
+                                Some(text) if !text.is_empty() => {
+                                    effects.push(SurfaceEffect::SearchSelection { text });
+                                }
+                                _ => consumed = false,
+                            }
+                        }
+                        SurfaceChord::NavigateSearch { toward } => {
+                            // Ghostty `navigate_search` (Surface.zig:5148):
+                            // only runs while a search is active, else
+                            // `return false`
+                            if !self.search_active {
+                                consumed = false;
+                            } else {
+                                let r = self.search_step(toward);
+                                effects.extend(r.effects);
+                            }
+                        }
+                        SurfaceChord::EndSearch => {
+                            // Ghostty `end_search` (Surface.zig:5083):
+                            // `performed` is `self.search != null` —
+                            // inactive searches fall through
+                            if !self.search_active {
+                                consumed = false;
+                            } else {
+                                self.search_active = false;
+                                effects.push(SurfaceEffect::EndSearch);
+                            }
                         }
                     }
                     if consumed {
@@ -2687,7 +2902,12 @@ impl<P: SessionProvider> SurfaceCore<P> {
             if let Some((col, row)) =
                 self.viewport_cell_at_client_point(input.client_x, input.client_y, rect)
             {
-                if self.in_link_region(col, row) {
+                // OSC 8 cells carry no `pane.link.resolve` regions by
+                // design — the local engine's hyperlink refs stand in
+                // for `in_link_region` here (issue #1374).
+                let linked = self.in_link_region(col, row)
+                    || self.hyperlink_uri_at_viewport_inner(col, row, &mut effects).is_some();
+                if linked {
                     self.link_gesture = Some((col, row));
                     effects.push(SurfaceEffect::LinkPress { col, row });
                     effects.push(SurfaceEffect::PointerCapture);
@@ -2703,6 +2923,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
             1 => MouseButton::Middle,
             _ => MouseButton::Right,
         };
+        // middle-click `primary-paste` — Ghostty's default
+        // `middle_click_action` pastes the selection clipboard on every
+        // middle press as a side effect; the click itself still follows
+        // normal button handling below (issue #1275)
+        if button == MouseButton::Middle && !self.read_only {
+            effects.push(SurfaceEffect::SelectionPaste);
+        }
         // shift+drag always selects; otherwise a program that asked for the
         // mouse gets it
         let mut mfx = Vec::new();
@@ -3396,6 +3623,10 @@ pub fn run_op(
             req_f64(input, "client_x")?,
             req_f64(input, "client_y")?,
             req_rect(input)?,
+        ),
+        "surface_hyperlink_uri_at" => core.hyperlink_uri_at_viewport(
+            req(input, "col")?.as_i64().ok_or("col must be an integer")?,
+            req(input, "row")?.as_i64().ok_or("row must be an integer")?,
         ),
         "surface_search" => core.search(&req_string(input, "needle")?),
         "surface_search_step" => core.search_step(&req_string(input, "toward")?),

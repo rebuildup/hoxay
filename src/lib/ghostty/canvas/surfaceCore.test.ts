@@ -338,7 +338,11 @@ describe("surface core: commit settle on release during scroll flush (issue #639
 import { configureKeybinds } from "../../keybinds.ts";
 import type { KeyInput } from "./surfaceCore.ts";
 
-function key(code: string, k: string, mods: Partial<Pick<KeyInput, "shiftKey" | "ctrlKey" | "metaKey">> = {}): KeyInput {
+function key(
+  code: string,
+  k: string,
+  mods: Partial<Pick<KeyInput, "shiftKey" | "ctrlKey" | "metaKey" | "altKey">> = {},
+): KeyInput {
   return {
     code,
     key: k,
@@ -346,7 +350,7 @@ function key(code: string, k: string, mods: Partial<Pick<KeyInput, "shiftKey" | 
     repeat: false,
     shiftKey: mods.shiftKey ?? false,
     ctrlKey: mods.ctrlKey ?? false,
-    altKey: false,
+    altKey: mods.altKey ?? false,
     metaKey: mods.metaKey ?? false,
     isComposing: false,
   };
@@ -534,5 +538,291 @@ describe("surface core: registry-driven terminal chords (issue #1360)", () => {
     } finally {
       configureKeybinds(null);
     }
+  });
+});
+
+describe("surface core: Ghostty Darwin send-text defaults (issue #1272)", () => {
+  async function makeMacCore(): Promise<{ core: SurfaceCore; session: GhosttySession }> {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+    });
+    core.write("l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    core.measure({ hostWidth: 200, hostHeight: 120, advance: 10, probeLineHeight: 20, dpr: 1 });
+    return { core, session };
+  }
+
+  it("alt+arrows send ESC b/f and super+backspace sends \\x15", async () => {
+    const { core, session } = await makeMacCore();
+    const left = core.keyDown(key("ArrowLeft", "ArrowLeft", { altKey: true }));
+    expect(prevented(left.effects)).toBe(true);
+    expect(inputs(left.effects)).toEqual(["1b62"]);
+    const right = core.keyDown(key("ArrowRight", "ArrowRight", { altKey: true }));
+    expect(inputs(right.effects)).toEqual(["1b66"]);
+    const kill = core.keyDown(key("Backspace", "Backspace", { metaKey: true }));
+    expect(inputs(kill.effects)).toEqual(["15"]);
+    session.dispose();
+  });
+
+  it("super+arrow stays unbound — cmd+arrow is claimed for pane focus", async () => {
+    const { core, session } = await makeMacCore();
+    const r = core.keyDown(key("ArrowLeft", "ArrowLeft", { metaKey: true }));
+    expect(inputs(r.effects)).toEqual([]);
+    expect(prevented(r.effects)).toBe(false);
+    session.dispose();
+  });
+
+  it("off-mac the same keys keep the encoder's modified-arrow output", async () => {
+    const { core, session } = await makeCore();
+    const left = core.keyDown(key("ArrowLeft", "ArrowLeft", { altKey: true }));
+    expect(inputs(left.effects)).toEqual(["1b5b313b3344"]);
+    const right = core.keyDown(key("ArrowRight", "ArrowRight", { altKey: true }));
+    expect(inputs(right.effects)).toEqual(["1b5b313b3343"]);
+    session.dispose();
+  });
+});
+
+describe("surface core: paste_from_selection (issue #1275)", () => {
+  function selectionPastes(effects: SurfaceEffect[]): number {
+    return effects.filter((e) => e.type === "selection_paste").length;
+  }
+
+  it("macOS super+shift+v emits selection_paste and prevents default", async () => {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+    });
+    const r = core.keyDown(key("KeyV", "v", { metaKey: true, shiftKey: true }));
+    expect(selectionPastes(r.effects)).toBe(1);
+    expect(prevented(r.effects)).toBe(true);
+    // the chord never reaches the encoder — no input bytes
+    expect(inputs(r.effects)).toEqual([]);
+    session.dispose();
+  });
+
+  it("non-mac shift+Insert emits selection_paste", async () => {
+    const { core, session } = await makeCore();
+    const r = core.keyDown(key("Insert", "Insert", { shiftKey: true }));
+    expect(selectionPastes(r.effects)).toBe(1);
+    expect(prevented(r.effects)).toBe(true);
+    session.dispose();
+  });
+
+  it("read_only suppresses the pane write", async () => {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+      readOnly: true,
+    });
+    const r = core.keyDown(key("KeyV", "v", { metaKey: true, shiftKey: true }));
+    // gated pane op falls through like an unencodable chord — the
+    // meta early-return swallows it without prevent_default
+    expect(selectionPastes(r.effects)).toBe(0);
+    session.dispose();
+  });
+
+  it("middle-click requests a selection paste; read_only suppresses it", async () => {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+    });
+    core.write("l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    core.measure({ hostWidth: 200, hostHeight: 120, advance: 10, probeLineHeight: 20, dpr: 1 });
+    const down = core.pointerDown({ ...pointer(10, 10), button: 1 }, RECT);
+    expect(selectionPastes(down.effects)).toBe(1);
+    core.pointerUp({ ...pointer(10, 10), button: 1, at: 0 }, RECT);
+    session.dispose();
+
+    const gatedSession = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 50,
+    });
+    const ro = new SurfaceCore(gatedSession, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+      isMac: true,
+      readOnly: true,
+    });
+    const gated = ro.pointerDown({ ...pointer(10, 10), button: 1 }, RECT);
+    expect(selectionPastes(gated.effects)).toBe(0);
+    gatedSession.dispose();
+  });
+});
+
+describe("surface core: write_*_file emit=copy (issue #1276)", () => {
+  function writeFiles(effects: SurfaceEffect[]): string[] {
+    return effects.flatMap((e) => (e.type === "write_file" ? [e.text] : []));
+  }
+
+  it("super+ctrl+shift+j dumps the screen, never the scrollback", async () => {
+    const { core, session } = await makeCore();
+    const r = core.keyDown(
+      key("KeyJ", "j", { metaKey: true, ctrlKey: true, shiftKey: true }),
+    );
+    expect(prevented(r.effects)).toBe(true);
+    expect(inputs(r.effects)).toEqual([]);
+    const dumps = writeFiles(r.effects);
+    expect(dumps).toHaveLength(1);
+    // 10 rows on a 6-row screen: l0..l3 scrolled back, l4..l9 visible
+    expect(dumps[0]).toContain("l9");
+    expect(dumps[0]).not.toContain("l0");
+    session.dispose();
+  });
+
+  it("a user-bound write_scrollback_file dumps only the scrollback", async () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "terminal.write_scrollback_file",
+            op: "bind",
+            trigger: { key: "F13" },
+          },
+        ],
+      }),
+    );
+    try {
+      const { core, session } = await makeCore();
+      const r = core.keyDown(key("F13", "F13"));
+      expect(prevented(r.effects)).toBe(true);
+      const dumps = writeFiles(r.effects);
+      expect(dumps).toHaveLength(1);
+      expect(dumps[0]).toContain("l0");
+      expect(dumps[0]).toContain("l3");
+      expect(dumps[0]).not.toContain("l9");
+      session.dispose();
+    } finally {
+      configureKeybinds(null);
+    }
+  });
+
+  it("a user-bound write_selection_file dumps the selection; none emits nothing", async () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "terminal.write_selection_file",
+            op: "bind",
+            trigger: { key: "F13" },
+          },
+        ],
+      }),
+    );
+    try {
+      const { core, session } = await makeCore();
+      // no selection yet — Ghostty's UNAVAILABLE read: consumed, no dump
+      const empty = core.keyDown(key("F13", "F13"));
+      expect(prevented(empty.effects)).toBe(true);
+      expect(writeFiles(empty.effects)).toEqual([]);
+
+      core.selectAll();
+      const r = core.keyDown(key("F13", "F13"));
+      const dumps = writeFiles(r.effects);
+      expect(dumps).toHaveLength(1);
+      expect(dumps[0]).toContain("l0");
+      expect(dumps[0]).toContain("l9");
+      session.dispose();
+    } finally {
+      configureKeybinds(null);
+    }
+  });
+});
+
+describe("surface core: search chords (issue #1414)", () => {
+  function searchSelections(effects: SurfaceEffect[]): string[] {
+    return effects.flatMap((e) => (e.type === "search_selection" ? [e.text] : []));
+  }
+  function endSearches(effects: SurfaceEffect[]): number {
+    return effects.filter((e) => e.type === "end_search").length;
+  }
+
+  it("super+e emits the selection text as search_selection", async () => {
+    const { core, session } = await makeCore();
+    core.selectAll();
+    const text = core.getSelectionText().value;
+    expect(text.length).toBeGreaterThan(0);
+    const r = core.keyDown(key("KeyE", "e", { metaKey: true }));
+    expect(prevented(r.effects)).toBe(true);
+    expect(inputs(r.effects)).toEqual([]);
+    expect(searchSelections(r.effects)).toEqual([text]);
+    session.dispose();
+  });
+
+  it("super+e without a selection falls through like Ghostty's return false", async () => {
+    const { core, session } = await makeCore();
+    const r = core.keyDown(key("KeyE", "e", { metaKey: true }));
+    expect(searchSelections(r.effects)).toEqual([]);
+    expect(prevented(r.effects)).toBe(false);
+    session.dispose();
+  });
+
+  it("navigate_search steps matches only while a search is active", async () => {
+    const { core, session } = await makeCore();
+    // no active search — super+g falls through (Ghostty self.search == null)
+    const idle = core.keyDown(key("KeyG", "g", { metaKey: true }));
+    expect(prevented(idle.effects)).toBe(false);
+
+    core.search("l5");
+    const next = core.keyDown(key("KeyG", "g", { metaKey: true }));
+    expect(prevented(next.effects)).toBe(true);
+    expect(next.effects.some((e) => e.type === "render_set_selection")).toBe(true);
+    const prev = core.keyDown(key("KeyG", "G", { metaKey: true, shiftKey: true }));
+    expect(prevented(prev.effects)).toBe(true);
+
+    // clearing the query disarms the gate — Ghostty search("") stops it
+    core.search("");
+    const after = core.keyDown(key("KeyG", "g", { metaKey: true }));
+    expect(prevented(after.effects)).toBe(false);
+    session.dispose();
+  });
+
+  it("end_search emits end_search only while a search is active", async () => {
+    const { core, session } = await makeCore();
+    const idle = core.keyDown(key("KeyF", "F", { metaKey: true, shiftKey: true }));
+    expect(endSearches(idle.effects)).toBe(0);
+    expect(prevented(idle.effects)).toBe(false);
+
+    core.search("l5");
+    const r = core.keyDown(key("KeyF", "F", { metaKey: true, shiftKey: true }));
+    expect(endSearches(r.effects)).toBe(1);
+    expect(prevented(r.effects)).toBe(true);
+
+    // consumed once — a second press finds no active search
+    const again = core.keyDown(key("KeyF", "F", { metaKey: true, shiftKey: true }));
+    expect(endSearches(again.effects)).toBe(0);
+    expect(prevented(again.effects)).toBe(false);
+    session.dispose();
   });
 });

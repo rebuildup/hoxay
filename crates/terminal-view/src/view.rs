@@ -56,6 +56,11 @@ pub type ResizeHandler = Rc<dyn Fn(u32, u32)>;
 pub type SelectionChangeHandler = Rc<dyn Fn(Option<&str>)>;
 /// Committed selection text.
 pub type SelectionCommitHandler = Rc<dyn Fn(&str)>;
+/// `paste_from_selection` / middle-click `primary-paste` request
+/// (issue #1275): the host resolves its app-global selection
+/// clipboard and delivers the text itself — an empty slot is a no-op
+/// like Ghostty's UNAVAILABLE clipboard read.
+pub type SelectionPasteHandler = Rc<dyn Fn()>;
 /// Surface death notice.
 pub type DeadHandler = Rc<dyn Fn(&str)>;
 /// Named scroll request `(direction, lines)`.
@@ -85,6 +90,7 @@ pub struct SurfaceHandlers {
     pub on_resize: Option<ResizeHandler>,
     pub on_selection_change: Option<SelectionChangeHandler>,
     pub on_selection_commit: Option<SelectionCommitHandler>,
+    pub on_selection_paste: Option<SelectionPasteHandler>,
     pub on_dead: Option<DeadHandler>,
     pub on_scroll_request: Option<ScrollRequestHandler>,
     pub on_scroll_viewport: Option<ScrollViewportHandler>,
@@ -352,6 +358,11 @@ impl TerminalView {
             SurfaceEvent::Action(HostAction::SelectionCommit { text }) => {
                 if let Some(cb) = &self.handlers.on_selection_commit {
                     cb(text);
+                }
+            }
+            SurfaceEvent::Action(HostAction::SelectionPaste) => {
+                if let Some(cb) = &self.handlers.on_selection_paste {
+                    cb();
                 }
             }
             SurfaceEvent::Action(HostAction::Dead { message }) => {
@@ -956,8 +967,28 @@ impl Render for TerminalView {
                 // pane-link hover probe (issue #751): the TS host's
                 // `pointermove` → debounced `pane.link.resolve`. Fires
                 // on every move — the host dedupes cells and debounces.
+                let cell = view.link_probe_cell(x, y);
                 if let Some(cb) = view.handlers.on_link_probe.clone() {
-                    cb(view.link_probe_cell(x, y));
+                    cb(cell);
+                }
+                // OSC 8 hover (issue #1374): `pane.link.resolve`
+                // excludes OSC 8 regions by design, so the local
+                // engine's own hyperlink refs drive the same
+                // pointer-cursor affordance via `link_hover_active`.
+                let uri = cell.and_then(|(c, r)| {
+                    view.surface
+                        .borrow_mut()
+                        .hyperlink_uri_at_viewport(c, r)
+                        .ok()
+                        .and_then(|v| v.as_str().map(str::to_string))
+                });
+                let changed = view
+                    .surface
+                    .borrow_mut()
+                    .set_link_hover_local(uri.is_some())
+                    .unwrap_or(false);
+                if changed {
+                    cx.notify();
                 }
             }))
             // a link press released outside the grid still ends the
@@ -1005,9 +1036,13 @@ impl Render for TerminalView {
         // unavailable; the imperative `Interactivity` hook takes a
         // plain closure — the probe callback is already an `Rc`.
         if let Some(cb) = self.handlers.on_link_probe.clone() {
+            let surface = Rc::clone(&self.surface);
             root.interactivity().on_hover(move |hovered, _window, _cx| {
                 if !*hovered {
                     cb(None);
+                    // OSC 8 hover flag clears with the probe (issue
+                    // #1374) — `link_hover_active` feeds the cursor.
+                    let _ = surface.borrow_mut().set_link_hover_local(false);
                 }
             });
         }

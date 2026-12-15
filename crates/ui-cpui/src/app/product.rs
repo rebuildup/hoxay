@@ -501,6 +501,50 @@ impl App for ProductApp {
                     }
                 }
             }
+            if let Some(direction) = crate::shortcuts::pane_resize_chord(s.key, &s.mods) {
+                // WorkspaceCanvas.tsx `pane.resize` chord (issue #1264):
+                // same editable/overlay guards as pane focus; each press
+                // is one herdr `pane.resize` step on the focused pane.
+                if !self.palette.open
+                    && !self.help.open
+                    && !self.focus_in_popup
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                {
+                    if let Some(bridge) = self.bridge.as_ref() {
+                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                            let _ = bridge.rpc(
+                                &machine,
+                                "pane.resize",
+                                serde_json::json!({
+                                    "pane_id": pane_id,
+                                    "direction": direction,
+                                }),
+                            );
+                            app_chord = true;
+                        }
+                    }
+                }
+            }
+            if crate::shortcuts::pane_equalize_chord(s.key, &s.mods) {
+                // WorkspaceCanvas.tsx `pane.equalize` chord (issue
+                // #1264): synthesizes Ghostty equalize_splits — a
+                // correlated `layout.export` fans out per-split
+                // `layout.set_split_ratio` calls through the shell's
+                // `eqz-` passthrough. Same editable/overlay guards as
+                // the resize chord.
+                if !self.palette.open
+                    && !self.help.open
+                    && !self.focus_in_popup
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                {
+                    if let Some(bridge) = self.bridge.as_ref() {
+                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                            self.shell.pane_equalize.start(bridge, &machine, &pane_id);
+                            app_chord = true;
+                        }
+                    }
+                }
+            }
             if crate::shortcuts::last_pane_chord(s.key, &s.mods) {
                 // WorkspaceCanvas.tsx last-pane chord (issue #1286):
                 // `mod`+Backquote → herdr `LastPane` — jump to the
@@ -528,11 +572,17 @@ impl App for ProductApp {
                 }
             }
             if crate::shortcuts::find_chord(s.key, &s.mods) {
-                // The find chord belongs to the focused pane's
-                // terminal find bar — suppressing keeps the chord out
-                // of the pty like the Electron preventDefault; the
-                // find UI itself is terminal-surface scope.
+                // The find chord opens the focused pane's find bar
+                // (Electron `setSearchOpen(true)`, issue #1243) and
+                // stays out of the pty like the DOM preventDefault.
                 app_chord = true;
+                if let Some(bridge) = self.bridge.as_ref() {
+                    if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                        let pane_key =
+                            crate::terminal_host::TerminalHost::pane_key(&machine, &pane_id);
+                        self.terminals.open_find(&pane_key);
+                    }
+                }
             }
             if let Some(m) = crate::shortcuts::app_chord(s.key, &s.mods) {
                 // Registry tab/pane workspace chords (issue #1278) —
@@ -677,8 +727,13 @@ impl App for ProductApp {
 
         // Capture this frame's focus classification for next frame's
         // chord guard — the `editables`/`menu_items`/`modal` registries
-        // only fill while the widgets above painted.
-        self.focus_target = if ui.focused_text() {
+        // only fill while the widgets above painted. The same latch
+        // feeds `TerminalHost`: its `frame` pass runs mid-render before
+        // the find bar's input re-registers, so the live
+        // `Ui::focused_text` there can never see it (issue #1016).
+        let focused_text = ui.focused_text();
+        self.terminals.set_focused_text(focused_text);
+        self.focus_target = if focused_text {
             crate::shortcuts::FocusTarget::EditableText
         } else if self.terminals.focused().is_some() {
             crate::shortcuts::FocusTarget::Terminal

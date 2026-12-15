@@ -1,9 +1,9 @@
 {
   "format": "herdr-t3/recorded-manifest",
   "version": 1,
-  "recorded_at": "2026-11-29T08:41:42.311Z",
+  "recorded_at": "2026-12-14T23:12:10.426Z",
   "bun": "1.4.4",
-  "git": "053aa43b67929fd8de9d5eb6d403c340a834c843",
+  "git": "50bac9527f67dcead36111b23d4813ab89b5fcde",
   "scenarios": [
     {
       "id": "bridge.detach-releases-grants",
@@ -156,6 +156,11 @@
       "input_sha256": "c6fc3f3bd0b31b10efb41bca2eb56c864afef53a46f97d15cb933b7813e7f244"
     },
     {
+      "id": "terminal.surface-hyperlink",
+      "path": "scenarios/terminal/surface/hyperlink.json",
+      "input_sha256": "6d0ff4d14dd8c18cd6c1c7946d74e09bd2018ba776c046f9728902499a4e04b4"
+    },
+    {
       "id": "terminal.surface-scrollback-mode",
       "path": "scenarios/terminal/surface/scrollback-mode.json",
       "input_sha256": "719f90be3c63a13e3ea43b7487ec5171ac1aec9eb2b05d6276a8ca8d0c138a32"
@@ -174,6 +179,16 @@
       "id": "terminal.wide-chars",
       "path": "scenarios/terminal/wide-chars.json",
       "input_sha256": "6cbf34fea5bac97db276b6dbe590028ef412b87966562e7f5cfe177a9eb6b78e"
+    },
+    {
+      "id": "terminal.surface-key-chords",
+      "path": "scenarios/terminal/surface/key-chords.json",
+      "input_sha256": "8603a36091cdb07af978e38e2e842461196abe95f2ef3c2928db58264bcda5f1"
+    },
+    {
+      "id": "terminal.surface-key-chords-mac",
+      "path": "scenarios/terminal/surface/key-chords.mac.json",
+      "input_sha256": "74b3bc7b6d6f7bb1af8a5548575b3de4b4f8881edb24952d86cb04ab5d8274d7"
     }
   ]
 }

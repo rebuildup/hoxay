@@ -55,6 +55,29 @@ issue acceptance, and an old PASS or recorded diff cannot lift a freeze.
 | Port ledger + icon ledger | exists, enforced in CI | `port-ledger.json`, `icon-ledger.json`, `scripts/ledger/check-port.ts` |
 | Evidence corpus | 500+ pairs | `docs/design/evidence/*/summary.json` |
 
+### Pen capture evidence (ADR-0043 / #1309)
+
+Use the [Pen canonical contract](../design/cpui/pen-canonical.md#10-verification-mechanism-new-basis)
+for visual acceptance. The older corpus below remains regression evidence.
+For any of the 18 committed Pen exports, run the verdict against the
+independently reviewed scenario (`expected`, `regions`), the capture
+record (`binding`, `candidate`, `evidence`), and the actual candidate
+image. Take the candidate SHA from the integration or PR ref under review.
+
+```sh
+bun scripts/visual/verdict.ts evidence.json scenario.json capture.png "$candidate_sha" verdict.json
+```
+
+Only `accept` exits successfully. Keep `capture.png.json` beside the
+PNG. The macOS capture harness records the running binary's build
+identity, the same WindowServer window on either side of capture,
+logical size, pixel scale and image digest. The verdict uses this
+observation to reject offscreen or unstable windows and mismatched
+builds or dimensions, even when the submitted review claims a match.
+The reviewer still verifies the fixture, visible product state and
+regional comparisons. Library states outside the 18-export set
+require a verified reference and a scenario of their own.
+
 **Verdict: PARTIAL — mechanisms exist; full #908 acceptance is not issued.**
 The #936 font-metrics cascade is resolved — the
 vendored cpui-render stack (#984) loads the SF Pro variable font with
@@ -170,8 +193,8 @@ Child issue: L1c rendering/input foundation (PR #1021).
 | Requirement | State | Evidence / gap |
 | --- | --- | --- |
 | cell-grid render + input/IME/selection/mouse/attach code | established | `terminal-{core,render,surface}`, `terminal/attach.rs`; 12 `terminal.*` capabilities ledgered |
-| Real pty attach in product window | established | `TerminalHost` mounts per visible pane; live run verified subscribe → `terminal_data` inbound → `terminal_resize` on offscreen resize (11/11 checks, below) |
-| Isolated-session live evidence | **established** | `crates/ui-cpui/tests/terminal_live.rs` (`HERDR_UI_LIVE_SESSION`-gated, `pane_ops_live` precedent): real `ProductApp` + `Offscreen` + `inject_input` against an isolated herdr session's real PTY — **11/11 checks**: attach lifecycle, cell-grid pixels (lit_px 1369, FillText ops), click focus, keys→pty, paste via `pane.send_input`, primary-drag selection text, `link.hover-activate` (echoed URL → pointer hover → debounced `pane.link.resolve` → `link_regions_active` → press/release same cell → `pane.link.activate` → `HOXAY_CPUI_URL_OPENER` recorder fired with the URL — full #751 chain on the real path), wheel scroll vs server `offset_from_bottom`, window resize→`terminal_resize`, and `ime.preedit` (injected `Input.preedit` → `composition_start`/marked-text overlay latched with cell-grid anchor `x=103.85,y=56.53`, `ime_draws` delta > 0). Evidence: `docs/design/evidence/938-live/` (JSON + PNG + replayable `attach-stream.bin`). **Root-caused + fixed a real defect**: `GhosttyScene::render()` emits delta rows for retained canvases; cpui's `ui.custom` framebuffer clears each frame, so `TerminalSurface` now renders `render_full()` — every frame repaints the whole grid. Run: `HERDR_UI_LIVE_SESSION=<isolated> cargo test -p ui-cpui --test terminal_live`. **Windows leg verified on real hardware** (UUU devnode, Win11, isolated session `hox938win`): same 10/10 PASS — evidence `docs/design/evidence/938-live/windows-*`; the resize check's server-side winsize probe is platform-conditional (`stty size` on Unix, `[Console]::WindowWidth`/`WindowHeight` on Windows conpty). The `link.hover-activate` check is platform-portable and **verified on the Windows leg too**: 11/11 PASS on UUU (Win11, isolated `hox938win`, real conpty) — the opener routes `cmd.exe /c link-opener.bat` through `HOXAY_CPUI_URL_OPENER_ARGS` and recorded the URL (`windows-link-opened.txt`) |
+| Real pty attach in product window | established | `TerminalHost` mounts per visible pane; live run verified subscribe → `terminal_data` inbound → `terminal_resize` on offscreen resize (13/13 checks, below) |
+| Isolated-session live evidence | **established** | `crates/ui-cpui/tests/terminal_live.rs` (`HERDR_UI_LIVE_SESSION`-gated, `pane_ops_live` precedent): real `ProductApp` + `Offscreen` + `inject_input` against an isolated herdr session's real PTY — **13/13 checks**: attach lifecycle, cell-grid pixels (lit_px 1369, FillText ops), click focus, keys→pty, paste via `pane.send_input`, primary-drag selection text, `link.hover-activate` (echoed URL → pointer hover → debounced `pane.link.resolve` → `link_regions_active` → press/release same cell → `pane.link.activate` → `HOXAY_CPUI_URL_OPENER` recorder fired with the URL — full #751 chain on the real path), wheel scroll vs server `offset_from_bottom`, window resize→`terminal_resize`, and `ime.preedit` (injected `Input.preedit` → `composition_start`/marked-text overlay latched with cell-grid anchor `x=103.85,y=56.53`, `ime_draws` delta > 0), plus `kitty.draw_image.upstream_gap` and `focus_reporting.upstream_gap` — gap-signature probes that pass only while the known upstream attach-client gaps hold (herdrdev/herdr#6453: TerminalAttach clients never receive Kitty graphics; herdrdev/herdr#6452: no mode state or focus events) and fail loudly once either gap closes — and `attach.inbound` data-flow forensics. Evidence: `docs/design/evidence/938-live/` (JSON + PNG + replayable `attach-stream.bin`). **Root-caused + fixed a real defect**: `GhosttyScene::render()` emits delta rows for retained canvases; cpui's `ui.custom` framebuffer clears each frame, so `TerminalSurface` now renders `render_full()` — every frame repaints the whole grid. Run: `HERDR_UI_LIVE_SESSION=<isolated> cargo test -p ui-cpui --test terminal_live`. **Windows leg verified on real hardware** (UUU devnode, Win11, isolated session `hox938win`): same 10/10 PASS — evidence `docs/design/evidence/938-live/windows-*`; the resize check's server-side winsize probe is platform-conditional (`stty size` on Unix, `[Console]::WindowWidth`/`WindowHeight` on Windows conpty). The `link.hover-activate` check is platform-portable and **verified on the Windows leg too**: 11/11 PASS on UUU (Win11, isolated `hox938win`, real conpty) — the opener routes `cmd.exe /c link-opener.bat` through `HOXAY_CPUI_URL_OPENER_ARGS` and recorded the URL (`windows-link-opened.txt`) |
 | IME view/anchor host surface | **established; device check passed on macOS + Windows** | marked-text overlay + cell-grid caret anchor ported (#1037); `terminal.input-ime.view-wiring` diff records the port. Real-OS composition verified on both targets: macOS Kotoeri RomajiTyping (`scripts/cpui_ime_verify.swift`) and Windows 11 MS-IME (`scripts/cpui_ime_verify.ps1`, UUU interactive session) — preedit→marked-text overlay→commit→pty echo on each; evidence `docs/design/evidence/938-ime/{macos,windows}/` |
 | Pointer capture / frame-clock bell-dot / clipboard sink / link gestures | established | pointer capture latch + `ui.grab` (#1016-era), OSC 52 + selection clipboard sink (#1031), bell-dot 900 ms indicator (#1031), `pane.link.resolve` hover probe → `set_link_regions` → click-open with is-link cursor (#1035) — all `terminal.*` diffs resolved |
 | Windows real-machine attach | established | device-lab-win (Win11 26320, managed hardware) instrumented run root-caused **#1047**: the duplicated pipe handle's pending synchronous `ReadFile` serialized the concurrent `WriteFile`, so `TerminalHello` never left and attach stalled at `attach_stale` with 0 bytes; fixed with `FILE_FLAG_OVERLAPPED` + per-call `OVERLAPPED` events (`7379e718`, PR #1054). Verified end-to-end: `link.tx_done` → `link.welcome` → observe-mode attach → `client resize 168×62` → 10,992-byte first `Terminal` frame → rendered colored output (server log: `terminal observe client connected`); no `event_loop_stall` forensics after the fix |

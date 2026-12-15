@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "Canonical effective keybinding registry (#1287/#1278/#1279/#1360). Single source for dispatch predicates, help-overlay rows and palette hints on every leg (Electron src/, herdr-ui GPUI, ui-cpui) — including the terminal surface's scroll/selection/send-text chords (`context: \"terminal\"`, resolved inside the surface core). `legs` records where dispatch actually exists today — an action must never be advertised on a leg that cannot reach it. Modifier semantics: absent key = unconstrained; `mod` = platform-resolved (meta on macOS, ctrl elsewhere); `ctrlOrMeta` = ctrl OR meta (the palette exception); `os` gates a trigger to macos|other. `keyArgs` maps a trigger key to the handler argument (e.g. arrow -> direction). `status` reserves unbound/disabled/conflicting for #1279 user bindings. Action order is dispatch precedence within a context — `terminal.adjust_selection` must stay last so the scroll chords shadow its page/home/end keys off-macOS (Ghostty `put` overwrite order).",
+  "comment": "Canonical effective keybinding registry (#1287/#1278/#1279/#1360). Single source for dispatch predicates, help-overlay rows and palette hints on every leg (Electron src/, herdr-ui GPUI, ui-cpui) — including the terminal surface's scroll/selection/send-text chords (`context: \"terminal\"`, resolved inside the surface core). `legs` records where dispatch actually exists today — an action must never be advertised on a leg that cannot reach it. Modifier semantics: absent key = unconstrained; `mod` = platform-resolved (meta on macOS, ctrl elsewhere); `ctrlOrMeta` = ctrl OR meta (the palette exception); `os` gates a trigger to macos|other. `keyArgs` on a trigger maps a pressed key to the handler argument (e.g. arrow -> direction) — it lives on the trigger so directional unbinds stay platform-scoped. `status` reserves unbound/disabled/conflicting for #1279 user bindings. Action order is dispatch precedence within a context — `terminal.adjust_selection` must stay last so the scroll chords shadow its page/home/end keys off-macOS (Ghostty `put` overwrite order).",
   "groups": [
     { "id": "general", "label": "General" },
     { "id": "navigation", "label": "Navigation" },
@@ -160,12 +160,9 @@
       "bindings": [
         {
           "status": "active",
-          "keyArgs": {
-            "1": "1", "2": "2", "3": "3", "4": "4",
-            "5": "5", "6": "6", "7": "7", "8": "8"
-          },
           "triggers": [
-            { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+            { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false },
+              "keyArgs": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8" } }
           ],
           "hint": { "mac": "⌘1…⌘8", "other": "" }
         }
@@ -266,11 +263,63 @@
       "bindings": [
         {
           "status": "active",
-          "keyArgs": { "[": "previous", "]": "next" },
           "triggers": [
-            { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+            { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false },
+              "keyArgs": { "[": "previous", "]": "next" } }
           ],
           "hint": { "mac": "⌘[ ⌘]", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "pane.resize",
+      "label": "Resize pane in a direction",
+      "group": "panes",
+      "keywords": "arrow resize pane split boundary size",
+      "context": "canvas",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            {
+              "os": "macos",
+              "mods": { "meta": true, "ctrl": true, "alt": false, "shift": true },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            },
+            {
+              "os": "other",
+              "mods": { "ctrl": true, "alt": true, "meta": false, "shift": true },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            }
+          ],
+          "hint": { "mac": "⌃⌘⇧← ⌃⌘⇧→ ⌃⌘⇧↑ ⌃⌘⇧↓", "other": "Ctrl+Alt+Shift+← Ctrl+Alt+Shift+→ Ctrl+Alt+Shift+↑ Ctrl+Alt+Shift+↓" }
+        }
+      ]
+    },
+    {
+      "id": "pane.equalize",
+      "label": "Equalize pane sizes",
+      "group": "panes",
+      "keywords": "equalize balance pane split sizes even",
+      "context": "canvas",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            {
+              "os": "macos",
+              "mods": { "meta": true, "ctrl": true, "alt": false, "shift": false },
+              "key": "="
+            },
+            {
+              "os": "other",
+              "mods": { "ctrl": true, "alt": true, "meta": false, "shift": false },
+              "key": "="
+            }
+          ],
+          "hint": { "mac": "⌃⌘=", "other": "Ctrl+Alt+=" }
         }
       ]
     },
@@ -284,16 +333,22 @@
       "bindings": [
         {
           "status": "active",
-          "keyArgs": {
-            "ArrowLeft": "left",
-            "ArrowRight": "right",
-            "ArrowUp": "up",
-            "ArrowDown": "down"
-          },
           "triggers": [
-            { "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false } },
-            { "os": "macos", "mods": { "meta": true, "alt": true, "ctrl": false, "shift": false } },
-            { "os": "other", "mods": { "ctrl": true, "alt": true, "meta": false } }
+            {
+              "os": "macos",
+              "mods": { "meta": true, "ctrl": false, "alt": false },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            },
+            {
+              "os": "macos",
+              "mods": { "meta": true, "alt": true, "ctrl": false, "shift": false },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            },
+            {
+              "os": "other",
+              "mods": { "ctrl": true, "alt": true, "meta": false },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            }
           ],
           "hint": { "mac": "⌘← ⌘→ ⌘↑ ⌘↓ ⌘⌥← ⌘⌥→ ⌘⌥↑ ⌘⌥↓", "other": "Ctrl+Alt+← Ctrl+Alt+→ Ctrl+Alt+↑ Ctrl+Alt+↓" }
         }
@@ -486,18 +541,20 @@
       "bindings": [
         {
           "status": "active",
-          "keyArgs": {
-            "ArrowLeft": "left",
-            "ArrowRight": "right",
-            "ArrowUp": "up",
-            "ArrowDown": "down",
-            "PageUp": "page_up",
-            "PageDown": "page_down",
-            "Home": "home",
-            "End": "end"
-          },
           "triggers": [
-            { "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+            {
+              "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true },
+              "keyArgs": {
+                "ArrowLeft": "left",
+                "ArrowRight": "right",
+                "ArrowUp": "up",
+                "ArrowDown": "down",
+                "PageUp": "page_up",
+                "PageDown": "page_down",
+                "Home": "home",
+                "End": "end"
+              }
+            }
           ],
           "hint": { "mac": "⇧← ⇧→ ⇧↑ ⇧↓ ⇧PageUp ⇧PageDown ⇧Home ⇧End", "other": "Shift+← Shift+→ Shift+↑ Shift+↓" }
         }
@@ -510,7 +567,134 @@
       "keywords": "terminal send text bytes escape",
       "context": "terminal",
       "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "ArrowLeft", "os": "macos", "mods": { "meta": false, "ctrl": false, "alt": true, "shift": false } }
+          ],
+          "send": { "text": "\u001bb" }
+        },
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "ArrowRight", "os": "macos", "mods": { "meta": false, "ctrl": false, "alt": true, "shift": false } }
+          ],
+          "send": { "text": "\u001bf" }
+        },
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "Backspace", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "send": { "text": "\u0015" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.paste_selection",
+      "label": "Paste terminal selection",
+      "group": "terminal",
+      "keywords": "terminal paste selection clipboard",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "v", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true } },
+            { "key": "Insert", "os": "other", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⇧⌘V", "other": "Shift+Insert" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.write_screen_file",
+      "label": "Copy terminal screen",
+      "group": "terminal",
+      "keywords": "terminal screen dump copy file write scrollback",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "j", "mods": { "meta": true, "ctrl": true, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⌃⇧⌘J", "other": "Ctrl+Shift+Super+J" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.write_scrollback_file",
+      "label": "Copy terminal scrollback",
+      "group": "terminal",
+      "keywords": "terminal scrollback dump copy file write history",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
       "bindings": []
+    },
+    {
+      "id": "terminal.write_selection_file",
+      "label": "Copy terminal selection",
+      "group": "terminal",
+      "keywords": "terminal selection dump copy file write",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": []
+    },
+    {
+      "id": "terminal.search_selection",
+      "label": "Find selection in terminal",
+      "group": "terminal",
+      "keywords": "terminal find search selection text",
+      "context": "terminal",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "e", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘E", "other": "Super+E" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.navigate_search",
+      "label": "Navigate terminal search matches",
+      "group": "terminal",
+      "keywords": "terminal find search next previous match",
+      "context": "terminal",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true }, "keyArgs": { "g": "previous" } },
+            { "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false }, "keyArgs": { "g": "next" } }
+          ],
+          "hint": { "mac": "⇧⌘G ⌘G", "other": "Shift+Super+G Super+G" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.end_search",
+      "label": "Close terminal find",
+      "group": "terminal",
+      "keywords": "terminal find search close end",
+      "context": "terminal",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "f", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⇧⌘F", "other": "Shift+Super+F" }
+        }
+      ]
     }
   ]
 }

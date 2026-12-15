@@ -38,6 +38,14 @@ interface Trigger {
   key?: string;
   os?: "macos" | "other";
   mods?: ModsSpec;
+  /**
+   * Key -> handler argument map for keyless triggers (arrow ->
+   * direction). Lives on the trigger — not the binding — so a
+   * directional unbind removes the argument only from the trigger
+   * shells it names (#1360 review: the shared binding-level map made
+   * a macOS-only unbind kill the chord on every platform).
+   */
+  keyArgs?: Record<string, string>;
 }
 
 interface BindingSend {
@@ -48,7 +56,12 @@ interface BindingSend {
 interface Binding {
   status: string;
   triggers: Trigger[];
-  keyArgs?: Record<string, string>;
+  /**
+   * Compat metadata only (#1360 review): display chords are always
+   * derived from the effective triggers + args + reachability, so a
+   * stale or contradictory hint can never advertise a chord that
+   * does not fire. Kept parseable for patch compatibility.
+   */
   hint?: { mac: string; other: string };
   /** `terminal.send_text` payload — bytes sent to the pane on match. */
   send?: BindingSend;
@@ -289,34 +302,83 @@ export function hintFromTrigger(trigger: KeybindOverrideTrigger | Trigger): {
 /** The only action whose dispatch consumes a `send` payload. */
 const SEND_TEXT_ACTION = "terminal.send_text";
 
-/**
- * Whether the action's dispatch contract needs a `keyArgs` argument —
- * decided from the *default* registry so unbinding every trigger
- * cannot make an explicit-key bind look arg-free. Such binds are
- * rejected: the handler would receive `arg === undefined`.
- */
-function actionNeedsArgs(
+/** Every `keyArgs` key an action declares across its triggers,
+ *  lowercased -> the set of handler args it maps to. Decided from the
+ *  *default* registry so unbinding every trigger cannot make an
+ *  explicit-key bind look arg-free. */
+function actionArgTable(
   defaults: KeybindAction[],
   actionId: string,
-): boolean {
+): Map<string, Set<string>> {
+  const table = new Map<string, Set<string>>();
   const action = defaults.find((a) => a.id === actionId);
-  return action?.bindings.some((b) => b.keyArgs !== undefined) ?? false;
+  for (const binding of action?.bindings ?? []) {
+    for (const trigger of binding.triggers) {
+      for (const [key, arg] of Object.entries(trigger.keyArgs ?? {})) {
+        const k = key.toLowerCase();
+        const args = table.get(k) ?? new Set<string>();
+        args.add(arg);
+        table.set(k, args);
+      }
+    }
+  }
+  return table;
 }
 
-/** A binding is dispatchable when it has an explicit-key trigger or
- *  a populated `keyArgs` map (keyless trigger + args). */
-function bindingLive(binding: Binding): boolean {
-  if (binding.triggers.length === 0) return false;
-  if (binding.triggers.some((t) => t.key !== undefined)) return true;
-  return binding.keyArgs !== undefined && Object.keys(binding.keyArgs).length > 0;
+/** A trigger is dispatchable when it names an explicit key or
+ *  carries a populated `keyArgs` map (keyless trigger + args). */
+function triggerLive(trigger: Trigger): boolean {
+  if (trigger.key !== undefined) return true;
+  return trigger.keyArgs !== undefined && Object.keys(trigger.keyArgs).length > 0;
+}
+
+/**
+ * Remove `key` (case-insensitive) from a trigger's `keyArgs` when its
+ * os+mods shell matches `shell`. Returns the updated trigger, or
+ * `null` when nothing was removed / the trigger died.
+ */
+function stripTriggerArg(
+  trigger: Trigger,
+  keyLower: string,
+  shell: string,
+): Trigger | null {
+  if (trigger.keyArgs === undefined) return trigger;
+  if (triggerShellKey(trigger) !== shell) return trigger;
+  if (!Object.keys(trigger.keyArgs).some((k) => k.toLowerCase() === keyLower)) {
+    return trigger;
+  }
+  const keyArgs = { ...trigger.keyArgs };
+  for (const k of Object.keys(keyArgs)) {
+    if (k.toLowerCase() === keyLower) delete keyArgs[k];
+  }
+  if (Object.keys(keyArgs).length === 0) return null;
+  return { ...trigger, keyArgs };
+}
+
+/**
+ * Whether `a`'s matching trigger may be stripped outright for `bind`
+ * (#1360/#1279): same dispatch context AND every leg `a` serves is
+ * also served by the target — wherever `a` could fire the chord the
+ * target's user binding wins by precedence, so removal loses
+ * nothing. A leg-partial overlap keeps the victim's trigger: the
+ * per-leg resolver arbitrates the shared legs (the user binding
+ * beats the default there) while the victim's own legs retain the
+ * chord — an herdr-ui-only bind must not delete an all-leg action's
+ * trigger on electron/ui-cpui.
+ */
+function stealStrips(target: KeybindAction) {
+  return (a: KeybindAction): boolean =>
+    a.context === target.context &&
+    a.legs.every((l) => target.legs.includes(l));
 }
 
 /**
  * Apply override ops to a copy of the default actions. Pure — the
- * input is not mutated. Bindings left undispatchable are dropped so
- * they cannot leave phantom help rows. `seq` records the op index so
- * dispatch can apply user-bind priority (any user binding beats a
- * default; among user bindings the later op wins).
+ * input (including every `keyArgs` map) is not mutated; repeated
+ * application and reset are regression-tested on both legs.
+ * `seq` records the op index so dispatch can apply user-bind
+ * priority (any user binding beats a default; among user bindings
+ * the later op wins).
  */
 export function applyKeybindOverrides(
   actions: KeybindAction[],
@@ -324,50 +386,48 @@ export function applyKeybindOverrides(
 ): { actions: KeybindAction[]; warnings: string[] } {
   const out = actions.map((a) => ({
     ...a,
-    bindings: a.bindings.map((b) => ({ ...b, triggers: [...b.triggers] })),
+    bindings: a.bindings.map((b) => ({
+      ...b,
+      triggers: b.triggers.map((t) => ({
+        ...t,
+        ...(t.keyArgs ? { keyArgs: { ...t.keyArgs } } : {}),
+      })),
+    })),
   }));
   const warnings: string[] = [];
   ops.forEach((o, i) => {
     const at = `bindings[${i}]`;
-    const action = out.find((a) => a.id === o.action);
-    if (!action) {
+    const target = out.find((a) => a.id === o.action);
+    if (!target) {
       warnings.push(`keybinds.json: ${at} unknown action "${o.action}" — skipped`);
       return;
     }
     const tk = triggerKey(o.trigger);
+    const argKey = o.trigger.key.toLowerCase();
+    const shell = triggerShellKey(o.trigger);
     if (o.op === "unbind") {
-      // Directional unbind (#1360): when the trigger key names a
-      // `keyArgs` entry and its os+mods shell matches one of the
-      // binding's keyless triggers, remove that argument — the
-      // grouped chord loses one direction on every platform it
-      // covers (keyArgs is shared across the binding's triggers).
-      const argKey = o.trigger.key.toLowerCase();
-      const shell = triggerShellKey(o.trigger);
-      for (const binding of action.bindings) {
-        binding.triggers = binding.triggers.filter((t) => triggerKey(t) !== tk);
-        if (binding.keyArgs) {
-          const shellMatch = binding.triggers.some(
-            (t) => t.key === undefined && triggerShellKey(t) === shell,
-          );
-          if (shellMatch) {
-            for (const k of Object.keys(binding.keyArgs)) {
-              if (k.toLowerCase() === argKey) delete binding.keyArgs[k];
-            }
+      // Directional unbind (#1360): the trigger key names a `keyArgs`
+      // entry and its os+mods shell matches a keyless trigger — that
+      // argument alone is removed from *that trigger only*, so the
+      // chord dies on the platforms the op names and survives
+      // elsewhere (per-trigger `keyArgs` is what makes this
+      // expressible).
+      for (const binding of target.bindings) {
+        binding.triggers = binding.triggers.flatMap((t) => {
+          if (triggerKey(t) === tk) return [];
+          if (t.key === undefined) {
+            const stripped = stripTriggerArg(t, argKey, shell);
+            if (stripped === null) return [];
+            if (stripped !== t) return [stripped];
           }
-        }
+          return [t];
+        });
       }
-      action.bindings = action.bindings.filter(bindingLive);
+      target.bindings = target.bindings.filter((b) => b.triggers.length > 0);
       return;
     }
-    // bind guards (#1360): arg'd actions cannot take an explicit-key
-    // binding (the handler would get no argument), and `send` is only
-    // meaningful — and required — for `terminal.send_text`.
-    if (actionNeedsArgs(actions, o.action)) {
-      warnings.push(
-        `keybinds.json: ${at} action "${o.action}" requires key arguments — bind unsupported, use unbind`,
-      );
-      return;
-    }
+    // bind guards (#1360): `send` is only meaningful — and required —
+    // for `terminal.send_text`.
     if (o.action === SEND_TEXT_ACTION && o.send === undefined) {
       warnings.push(
         `keybinds.json: ${at} action "${o.action}" requires send.text — skipped`,
@@ -380,35 +440,76 @@ export function applyKeybindOverrides(
       );
       return;
     }
-    // bind: the trigger is claimed exclusively — strip it from every
-    // action (defaults and earlier user binds alike), then prepend a
-    // fresh binding so the override wins within the action's own order.
-    for (const a of out) {
-      for (const binding of a.bindings) {
-        binding.triggers = binding.triggers.filter((t) => triggerKey(t) !== tk);
-        if (binding.keyArgs) {
-          // A bind claiming a keyArgs key removes that argument too —
-          // the new binding owns the chord outright.
-          for (const k of Object.keys(binding.keyArgs)) {
-            if (k.toLowerCase() === o.trigger.key.toLowerCase()) {
-              // Only when the shell also matches — otherwise this is
-              // an unrelated chord that merely shares the key name.
-              const shell = triggerShellKey(o.trigger);
-              if (binding.triggers.length === 0 || binding.triggers.some(
-                (t) => t.key === undefined && triggerShellKey(t) === shell,
-              )) {
-                delete binding.keyArgs[k];
-              }
-            }
-          }
-        }
+    // Arg'd actions take a bind only when the trigger key names a
+    // declared `keyArgs` entry — the handler argument is fixed by the
+    // action's typed contract, never invented (#1360 review: the
+    // original blanket rejection left "bind/remap arg'd actions"
+    // unimplemented).
+    const argTable = actionArgTable(actions, o.action);
+    let argBind: { key: string; arg: string } | null = null;
+    if (argTable.size > 0) {
+      const args = argTable.get(argKey);
+      if (args === undefined) {
+        warnings.push(
+          `keybinds.json: ${at} action "${o.action}" has no key argument "${o.trigger.key}" — skipped`,
+        );
+        return;
       }
-      a.bindings = a.bindings.filter(bindingLive);
+      if (args.size > 1) {
+        warnings.push(
+          `keybinds.json: ${at} key argument "${o.trigger.key}" maps to multiple args — skipped`,
+        );
+        return;
+      }
+      // Canonical `keyArgs` spelling comes from the defaults.
+      const canonicalKey =
+        actions
+          .find((a) => a.id === o.action)
+          ?.bindings.flatMap((b) => b.triggers)
+          .flatMap((t) => Object.keys(t.keyArgs ?? {}))
+          .find((k) => k.toLowerCase() === argKey) ?? o.trigger.key;
+      argBind = { key: canonicalKey, arg: [...args][0]! };
     }
-    action.bindings.unshift({
+    // bind: the chord is claimed exclusively where the steal is
+    // total — strip it from every fully-covered in-scope action
+    // (defaults and earlier user binds alike), then prepend a fresh
+    // binding so the override wins within the action's own order.
+    // Leg-partial victims keep their trigger; per-leg dispatch
+    // precedence resolves the shared legs (#1279).
+    const strips = stealStrips(target);
+    for (const a of out) {
+      if (!strips(a)) continue;
+      for (const binding of a.bindings) {
+        binding.triggers = binding.triggers.flatMap((t) => {
+          if (triggerKey(t) === tk) return [];
+          if (t.key === undefined) {
+            // A keyless trigger loses the claimed (shell, key) pair —
+            // the new binding owns that chord outright.
+            const stripped = stripTriggerArg(t, argKey, shell);
+            if (stripped === null) return [];
+            if (stripped !== t) return [stripped];
+          }
+          return [t];
+        });
+      }
+      a.bindings = a.bindings.filter((b) => b.triggers.some(triggerLive));
+    }
+    target.bindings.unshift({
       status: "active",
-      triggers: [o.trigger],
-      ...(o.hint ? { hint: o.hint } : { hint: hintFromTrigger(o.trigger) }),
+      triggers: [
+        argBind
+          ? {
+              ...(o.trigger.os !== undefined ? { os: o.trigger.os } : {}),
+              ...(o.trigger.mods !== undefined ? { mods: o.trigger.mods } : {}),
+              keyArgs: { [argBind.key]: argBind.arg },
+            }
+          : {
+              key: o.trigger.key,
+              ...(o.trigger.os !== undefined ? { os: o.trigger.os } : {}),
+              ...(o.trigger.mods !== undefined ? { mods: o.trigger.mods } : {}),
+            },
+      ],
+      ...(o.hint ? { hint: o.hint } : {}),
       ...(o.send ? { send: { text: o.send.text } } : {}),
       origin: "user",
       seq: i,
@@ -529,12 +630,14 @@ export function matchKeybindStroke(
         if (trigger.os !== undefined && trigger.os !== os) continue;
         if (!modsMatch(trigger.mods, mods, os)) continue;
         // A trigger either names its key explicitly or delegates the
-        // key set to `keyArgs` (arrow -> direction style bindings).
+        // key set to its own `keyArgs` (arrow -> direction style
+        // bindings) — the map lives on the trigger so os-gated
+        // siblings can carry different argument sets.
         let arg: string | undefined;
         if (trigger.key !== undefined) {
           if (trigger.key.toLowerCase() !== lowered) continue;
-        } else if (binding.keyArgs) {
-          arg = binding.keyArgs[key] ?? binding.keyArgs[lowered];
+        } else if (trigger.keyArgs) {
+          arg = trigger.keyArgs[key] ?? trigger.keyArgs[lowered];
           if (arg === undefined) continue;
         } else {
           continue;
@@ -575,11 +678,88 @@ export function matchKeybind(
   );
 }
 
-/** Platform-resolved display hint for a binding (`⌘K`, `Ctrl+/` …). */
-export function keybindHint(binding: Binding): string {
-  const hint = binding.hint;
-  if (!hint) return "";
-  return isMacPlatform() ? hint.mac : hint.other;
+/**
+ * Minimal concrete modifier set satisfying a `ModsSpec` on `os` —
+ * absent fields mean "do not press", `mod`/`ctrlOrMeta` resolve to the
+ * platform key. The result is only a probe: reachability is decided
+ * by an actual `matchKeybindStroke`, so contradictory specs simply
+ * produce no chord.
+ */
+function concreteMods(spec: ModsSpec | undefined, os: "macos" | "other"): KeyModsLike {
+  const mods: KeyModsLike = { meta: false, ctrl: false, alt: false, shift: false };
+  if (!spec) return mods;
+  mods.ctrl = spec.ctrl ?? false;
+  mods.alt = spec.alt ?? false;
+  mods.shift = spec.shift ?? false;
+  mods.meta = spec.meta ?? false;
+  if (spec.ctrlOrMeta !== undefined) {
+    if (spec.ctrlOrMeta) {
+      if (os === "macos") mods.meta = true;
+      else mods.ctrl = true;
+    } else {
+      mods.ctrl = false;
+      mods.meta = false;
+    }
+  }
+  if (spec.mod !== undefined) {
+    if (os === "macos") mods.meta = spec.mod;
+    else mods.ctrl = spec.mod;
+  }
+  return mods;
+}
+
+/** One chord unit — `⌥⌘B` on macOS, `Ctrl+Alt+B` elsewhere. */
+function renderChordUnit(key: string, mods: KeyModsLike, os: "macos" | "other"): string {
+  const k = displayKey(key);
+  if (os === "macos") {
+    return (
+      (mods.ctrl ? "⌃" : "") +
+      (mods.alt ? "⌥" : "") +
+      (mods.shift ? "⇧" : "") +
+      (mods.meta ? "⌘" : "") +
+      k
+    );
+  }
+  const parts: string[] = [];
+  if (mods.ctrl) parts.push("Ctrl");
+  if (mods.alt) parts.push("Alt");
+  if (mods.shift) parts.push("Shift");
+  if (mods.meta) parts.push("Meta");
+  return (parts.length > 0 ? parts.join("+") + "+" : "") + k;
+}
+
+/**
+ * Display chord for one binding, derived from the *effective*
+ * registry (#1360 review): every trigger reachable on `os` is
+ * rendered, and a `keyArgs` entry is advertised only when dispatching
+ * that exact keystroke in the action's context/leg actually resolves
+ * back to this binding — so help can never show a chord a higher-
+ * precedence binding stole, nor a platform-gated trigger that cannot
+ * fire. The stored `binding.hint` is compat metadata and is ignored.
+ */
+export function keybindChord(
+  action: KeybindAction,
+  binding: Binding,
+  leg: KeybindLeg = "electron",
+  osOverride?: "macos" | "other",
+): string {
+  const os = osOverride ?? currentOs();
+  const units = new Set<string>();
+  for (const trigger of binding.triggers) {
+    if (trigger.os !== undefined && trigger.os !== os) continue;
+    const mods = concreteMods(trigger.mods, os);
+    const candidates: [string, string | undefined][] =
+      trigger.key !== undefined
+        ? [[trigger.key, undefined]]
+        : Object.entries(trigger.keyArgs ?? {});
+    for (const [key, arg] of candidates) {
+      const match = matchKeybindStroke(key, mods, action.context, leg, os);
+      if (match?.action !== action || match.binding !== binding) continue;
+      if (arg !== undefined && match.arg !== arg) continue;
+      units.add(renderChordUnit(key, mods, os));
+    }
+  }
+  return [...units].join(" ");
 }
 
 export interface HelpRow {
@@ -602,21 +782,27 @@ export function helpRows(leg: KeybindLeg = "electron", query = ""): HelpRow[] {
   const groupLabel = new Map(KEYBIND_GROUPS.map((g) => [g.id, g.label]));
   const rows: HelpRow[] = [];
   for (const action of keybindActions(leg)) {
+    // One row per action: an action may carry several bindings (e.g.
+    // `terminal.send_text` has one payload per Ghostty-default chord),
+    // and the help overlay lists actions, not bindings.
+    const chords = new Set<string>();
     for (const binding of action.bindings) {
       if (binding.status !== "active") continue;
-      const chord = keybindHint(binding);
-      if (!chord) continue;
-      const haystack = `${action.label} ${action.keywords} ${chord}`.toLowerCase();
-      if (q && !haystack.includes(q)) continue;
-      rows.push({
-        id: action.id,
-        group: action.group,
-        groupLabel: groupLabel.get(action.group) ?? action.group,
-        label: action.label,
-        chord,
-        keywords: action.keywords,
-      });
+      const chord = keybindChord(action, binding, leg);
+      if (chord) chords.add(chord);
     }
+    if (chords.size === 0) continue;
+    const chord = [...chords].join(" ");
+    const haystack = `${action.label} ${action.keywords} ${chord}`.toLowerCase();
+    if (q && !haystack.includes(q)) continue;
+    rows.push({
+      id: action.id,
+      group: action.group,
+      groupLabel: groupLabel.get(action.group) ?? action.group,
+      label: action.label,
+      chord,
+      keywords: action.keywords,
+    });
   }
   return rows;
 }

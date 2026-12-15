@@ -22,10 +22,12 @@
 //! - `legs` records where dispatch exists — help rows are filtered
 //!   per leg so a chord is never advertised where it cannot fire.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::fmt;
 use std::sync::OnceLock;
 
-use serde::Deserialize;
+use serde::de::{MapAccess, Visitor};
+use serde::{Deserialize, Deserializer};
 
 const REGISTRY_JSON: &str = include_str!("../../../shared/keybinds.json");
 
@@ -57,8 +59,11 @@ struct Binding {
     status: String,
     #[serde(default)]
     triggers: Vec<Trigger>,
-    #[serde(default, rename = "keyArgs")]
-    key_args: HashMap<String, String>,
+    /// Compat metadata (#1360 review): display chords are derived
+    /// from effective triggers + reachability, so a stale hint can
+    /// never advertise a chord that does not fire. Parsed for patch
+    /// compatibility and asserted by the differential fixture.
+    #[allow(dead_code)]
     #[serde(default)]
     hint: Option<Hint>,
     /// `terminal.send_text` payload — bytes sent to the pane on match.
@@ -85,6 +90,63 @@ struct Trigger {
     os: Option<String>,
     #[serde(default)]
     mods: ModsSpec,
+    /// Key -> handler argument map for keyless triggers (arrow ->
+    /// direction). Lives on the trigger — not the binding — so a
+    /// directional unbind removes the argument only from the trigger
+    /// shells it names (#1360 review).
+    #[serde(default, rename = "keyArgs")]
+    key_args: KeyArgs,
+}
+
+/// Ordered `key -> arg` map. `HashMap` would lose the registry's
+/// declaration order, but chord derivation must emit `keyArgs` units
+/// in the same order `Object.entries` does in `keybinds.ts` — the
+/// differential fixture pins the strings byte-for-byte.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct KeyArgs(Vec<(String, String)>);
+
+impl KeyArgs {
+    fn get_exact(&self, key: &str) -> Option<&str> {
+        self.0
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    }
+
+    /// `keyArgs[key] ?? keyArgs[key.toLowerCase()]` — mirrors TS
+    /// exactly: exact key first, then the lowercased key (no
+    /// case-insensitive scan).
+    fn get(&self, key: &str, lowered: &str) -> Option<&str> {
+        self.get_exact(key).or_else(|| self.get_exact(lowered))
+    }
+
+    fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    fn iter(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.0.iter().map(|(k, v)| (k, v))
+    }
+}
+
+impl<'de> Deserialize<'de> for KeyArgs {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct KeyArgsVisitor;
+        impl<'de> Visitor<'de> for KeyArgsVisitor {
+            type Value = KeyArgs;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a keyArgs object")
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<KeyArgs, A::Error> {
+                let mut entries = Vec::new();
+                while let Some((k, v)) = map.next_entry::<String, String>()? {
+                    entries.push((k, v));
+                }
+                Ok(KeyArgs(entries))
+            }
+        }
+        deserializer.deserialize_map(KeyArgsVisitor)
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -106,6 +168,7 @@ struct ModsSpec {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[allow(dead_code)]
 struct Hint {
     mac: String,
     other: String,
@@ -216,12 +279,32 @@ pub fn match_keybind_os(
     leg: &str,
     os: &str,
 ) -> Option<KeybindMatch> {
+    let (action, binding, arg) = first_match(reg, key, mods, context, leg, os)?;
+    Some(KeybindMatch {
+        action_id: action.id.clone(),
+        arg,
+        send_text: binding.send.as_ref().map(|s| s.text.clone()),
+    })
+}
+
+/// The winning `(action, binding, arg)` triple — binding identity is
+/// what `binding_chord` needs to prove a probed keystroke resolves
+/// back to *this* binding, not merely the same action.
+fn first_match<'a>(
+    reg: &'a RegistryFile,
+    key: &str,
+    mods: KeyMods,
+    context: &str,
+    leg: &str,
+    os: &str,
+) -> Option<(&'a Action, &'a Binding, Option<String>)> {
     let lowered = key.to_lowercase();
     // Precedence (#1360): user bindings (`origin == "user"`) beat
     // every default; among user bindings the later patch op (`seq`)
     // wins; otherwise the first active binding in registry order.
-    let mut user_best: Option<(u64, KeybindMatch)> = None;
-    let mut fallback: Option<KeybindMatch> = None;
+    type Match<'a> = (&'a Action, &'a Binding, Option<String>);
+    let mut user_best: Option<(u64, Match<'a>)> = None;
+    let mut fallback: Option<Match<'a>> = None;
     for action in &reg.actions {
         if !action.legs.iter().any(|l| l == leg) || action.context != context {
             continue;
@@ -243,6 +326,10 @@ pub fn match_keybind_os(
                 if !mods_match(&trigger.mods, &mods, os) {
                     continue;
                 }
+                // A trigger either names its key explicitly or
+                // delegates the key set to its own `keyArgs` — the map
+                // lives on the trigger so os-gated siblings can carry
+                // different argument sets (#1360 review).
                 let arg = if let Some(trigger_key) = &trigger.key {
                     if !trigger_key.eq_ignore_ascii_case(key)
                         && trigger_key.to_lowercase() != lowered
@@ -250,23 +337,15 @@ pub fn match_keybind_os(
                         continue;
                     }
                     None
-                } else if !binding.key_args.is_empty() {
-                    match binding
-                        .key_args
-                        .get(key)
-                        .or_else(|| binding.key_args.get(&lowered))
-                    {
-                        Some(arg) => Some(arg.clone()),
+                } else if !trigger.key_args.is_empty() {
+                    match trigger.key_args.get(key, &lowered) {
+                        Some(arg) => Some(arg.to_string()),
                         None => continue,
                     }
                 } else {
                     continue;
                 };
-                let m = KeybindMatch {
-                    action_id: action.id.clone(),
-                    arg,
-                    send_text: binding.send.as_ref().map(|s| s.text.clone()),
-                };
+                let m = (action, binding, arg);
                 if is_user {
                     let seq = binding.seq.unwrap_or(0);
                     if user_best.as_ref().is_none_or(|(s, _)| seq > *s) {
@@ -311,6 +390,124 @@ pub fn matches_action_with(
         .unwrap_or(false)
 }
 
+/// Minimal concrete modifier set satisfying a `ModsSpec` on `os` —
+/// mirrors `concreteMods` in `keybinds.ts`. The result is only a
+/// probe: reachability is decided by an actual `first_match`, so
+/// contradictory specs simply produce no chord.
+fn concrete_mods(spec: &ModsSpec, os: &str) -> KeyMods {
+    let mut m = KeyMods {
+        ctrl: spec.ctrl.unwrap_or(false),
+        alt: spec.alt.unwrap_or(false),
+        shift: spec.shift.unwrap_or(false),
+        meta: spec.meta.unwrap_or(false),
+    };
+    if let Some(v) = spec.ctrl_or_meta {
+        if v {
+            if os == "macos" {
+                m.meta = true;
+            } else {
+                m.ctrl = true;
+            }
+        } else {
+            m.ctrl = false;
+            m.meta = false;
+        }
+    }
+    if let Some(v) = spec.modifier {
+        if os == "macos" {
+            m.meta = v;
+        } else {
+            m.ctrl = v;
+        }
+    }
+    m
+}
+
+/// One chord unit — `⌥⌘B` on macOS, `Ctrl+Alt+B` elsewhere. Mirrors
+/// `renderChordUnit` in `keybinds.ts`.
+fn render_chord_unit(key: &str, mods: &KeyMods, os: &str) -> String {
+    let k = key_display(key);
+    if os == "macos" {
+        return format!(
+            "{}{}{}{}{}",
+            if mods.ctrl { "⌃" } else { "" },
+            if mods.alt { "⌥" } else { "" },
+            if mods.shift { "⇧" } else { "" },
+            if mods.meta { "⌘" } else { "" },
+            k
+        );
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    if mods.ctrl {
+        parts.push("Ctrl");
+    }
+    if mods.alt {
+        parts.push("Alt");
+    }
+    if mods.shift {
+        parts.push("Shift");
+    }
+    if mods.meta {
+        parts.push("Meta");
+    }
+    if parts.is_empty() {
+        k
+    } else {
+        format!("{}+{}", parts.join("+"), k)
+    }
+}
+
+/// `keybindChord` — display chord for one binding, derived from the
+/// *effective* registry (#1360 review): every trigger reachable on
+/// `os` is rendered, and a `keyArgs` entry is advertised only when
+/// dispatching that exact keystroke in the action's context/leg
+/// actually resolves back to this binding — so help can never show a
+/// chord a higher-precedence binding stole, nor a platform-gated
+/// trigger that cannot fire. The stored `binding.hint` is compat
+/// metadata and is ignored.
+fn binding_chord(reg: &RegistryFile, action: &Action, binding: &Binding, leg: &str, os: &str) -> String {
+    let mut units: Vec<String> = Vec::new();
+    for trigger in &binding.triggers {
+        if let Some(trigger_os) = &trigger.os {
+            if trigger_os != os {
+                continue;
+            }
+        }
+        let mods = concrete_mods(&trigger.mods, os);
+        // `keyArgs` keeps registry declaration order — identical to
+        // `Object.entries` order in `keybinds.ts`.
+        let candidates: Vec<(String, Option<String>)> = if let Some(key) = &trigger.key {
+            vec![(key.clone(), None)]
+        } else {
+            trigger
+                .key_args
+                .iter()
+                .map(|(k, v)| (k.clone(), Some(v.clone())))
+                .collect()
+        };
+        for (key, arg) in candidates {
+            let Some((matched_action, matched_binding, matched_arg)) =
+                first_match(reg, &key, mods, &action.context, leg, os)
+            else {
+                continue;
+            };
+            if !std::ptr::eq(matched_action, action) || !std::ptr::eq(matched_binding, binding) {
+                continue;
+            }
+            if let Some(expected) = &arg {
+                if matched_arg.as_deref() != Some(expected.as_str()) {
+                    continue;
+                }
+            }
+            let unit = render_chord_unit(&key, &mods, os);
+            if !units.contains(&unit) {
+                units.push(unit);
+            }
+        }
+    }
+    units.join(" ")
+}
+
 /// Platform-resolved display hint for an action's first active
 /// binding (`⌘K`, `Ctrl+/` …). `None` when the leg cannot reach the
 /// action or no binding advertises a chord on this OS.
@@ -320,18 +517,20 @@ pub fn action_hint(action_id: &str, leg: &str) -> Option<String> {
 
 /// `action_hint` against an explicit registry (#1279 effective set).
 pub fn action_hint_with(reg: &RegistryFile, action_id: &str, leg: &str) -> Option<String> {
+    let os = if is_mac() { "macos" } else { "other" };
+    action_hint_os(reg, action_id, leg, os)
+}
+
+/// `action_hint_with` with an explicit platform — the differential
+/// fixture asserts both OS projections deterministically.
+pub fn action_hint_os(reg: &RegistryFile, action_id: &str, leg: &str, os: &str) -> Option<String> {
     let action = reg
         .actions
         .iter()
         .find(|a| a.id == action_id && a.legs.iter().any(|l| l == leg))?;
-    let hint = action
-        .bindings
-        .iter()
-        .find(|b| b.status == "active")?
-        .hint
-        .as_ref()?;
-    let resolved = if is_mac() { &hint.mac } else { &hint.other };
-    (!resolved.is_empty()).then(|| resolved.clone())
+    let binding = action.bindings.iter().find(|b| b.status == "active")?;
+    let chord = binding_chord(reg, action, binding, leg, os);
+    (!chord.is_empty()).then_some(chord)
 }
 
 /// One help-overlay row — `HelpRow` from `keybinds.ts`.
@@ -363,34 +562,45 @@ pub fn help_rows_with(reg: &RegistryFile, leg: &str, query: &str) -> Vec<HelpRow
             .map(|g| g.label.clone())
             .unwrap_or_else(|| id.to_string())
     };
+    let os = if is_mac() { "macos" } else { "other" };
     let mut rows = Vec::new();
     for action in &reg.actions {
         if !action.legs.iter().any(|l| l == leg) {
             continue;
         }
+        // One row per action: an action may carry several bindings
+        // (e.g. `terminal.send_text` has one payload per
+        // Ghostty-default chord), and the help overlay lists actions,
+        // not bindings.
+        let mut chords: Vec<String> = Vec::new();
         for binding in &action.bindings {
             if binding.status != "active" {
                 continue;
             }
-            let Some(hint) = &binding.hint else { continue };
-            let chord = if is_mac() { &hint.mac } else { &hint.other };
-            if chord.is_empty() {
-                continue;
+            // The chord is derived from the effective triggers — the
+            // stored `hint` is compat metadata and never displayed.
+            let chord = binding_chord(reg, action, binding, leg, os);
+            if !chord.is_empty() && !chords.contains(&chord) {
+                chords.push(chord);
             }
-            let haystack = format!("{} {} {}", action.label, action.keywords, chord)
-                .to_lowercase();
-            if !q.is_empty() && !haystack.contains(&q) {
-                continue;
-            }
-            rows.push(HelpRow {
-                id: action.id.clone(),
-                group: action.group.clone(),
-                group_label: group_label(&action.group),
-                label: action.label.clone(),
-                chord: chord.clone(),
-                keywords: action.keywords.clone(),
-            });
         }
+        if chords.is_empty() {
+            continue;
+        }
+        let chord = chords.join(" ");
+        let haystack = format!("{} {} {}", action.label, action.keywords, chord)
+            .to_lowercase();
+        if !q.is_empty() && !haystack.contains(&q) {
+            continue;
+        }
+        rows.push(HelpRow {
+            id: action.id.clone(),
+            group: action.group.clone(),
+            group_label: group_label(&action.group),
+            label: action.label.clone(),
+            chord,
+            keywords: action.keywords.clone(),
+        });
     }
     rows
 }
@@ -625,111 +835,90 @@ fn key_display(key: &str) -> String {
     key.to_string()
 }
 
-/// Derive the help/palette chord text for a user trigger (#1360) —
-/// mirrors `hintFromTrigger` in `keybinds.ts`. `os`-gated triggers
-/// leave the other platform's side empty.
-fn hint_from_trigger(os: Option<&str>, key: &str, mods: &ModsSpec) -> Hint {
-    let render = |platform: &str| {
-        let mut parts: Vec<&str> = Vec::new();
-        let resolved_mod = mods.modifier.or(mods.ctrl_or_meta);
-        if platform == "macos" {
-            if mods.ctrl == Some(true) {
-                parts.push("⌃");
-            }
-            if mods.alt == Some(true) {
-                parts.push("⌥");
-            }
-            if mods.shift == Some(true) {
-                parts.push("⇧");
-            }
-            if mods.meta == Some(true) || resolved_mod == Some(true) {
-                parts.push("⌘");
-            }
-            format!("{}{}", parts.concat(), key_display(key))
-        } else {
-            if mods.ctrl == Some(true) || (resolved_mod == Some(true) && mods.meta != Some(true)) {
-                parts.push("Ctrl");
-            }
-            if mods.alt == Some(true) {
-                parts.push("Alt");
-            }
-            if mods.shift == Some(true) {
-                parts.push("Shift");
-            }
-            if mods.meta == Some(true) && resolved_mod != Some(true) {
-                parts.push("Meta");
-            }
-            let prefix = if parts.is_empty() {
-                String::new()
-            } else {
-                format!("{}+", parts.join("+"))
-            };
-            format!("{}{}", prefix, key_display(key))
-        }
-    };
-    match os {
-        Some("macos") => Hint {
-            mac: render("macos"),
-            other: String::new(),
-        },
-        Some("other") => Hint {
-            mac: String::new(),
-            other: render("other"),
-        },
-        _ => Hint {
-            mac: render("macos"),
-            other: render("other"),
-        },
-    }
-}
-
 /// The only action whose dispatch consumes a `send` payload.
 const SEND_TEXT_ACTION: &str = "terminal.send_text";
 
-/// Whether the action's dispatch contract needs a `keyArgs` argument —
-/// decided from the *default* registry so unbinding every trigger
-/// cannot make an explicit-key bind look arg-free.
-fn action_needs_args(base: &RegistryFile, action_id: &str) -> bool {
-    base.actions
-        .iter()
-        .find(|a| a.id == action_id)
-        .is_some_and(|a| a.bindings.iter().any(|b| !b.key_args.is_empty()))
+/// Every `keyArgs` key an action declares across its triggers,
+/// lowercased -> the set of handler args it maps to. Decided from the
+/// *default* registry so unbinding every trigger cannot make an
+/// explicit-key bind look arg-free. Mirrors `actionArgTable` in
+/// `keybinds.ts`.
+fn action_arg_table(base: &RegistryFile, action_id: &str) -> HashMap<String, HashSet<String>> {
+    let mut table: HashMap<String, HashSet<String>> = HashMap::new();
+    let Some(action) = base.actions.iter().find(|a| a.id == action_id) else {
+        return table;
+    };
+    for binding in &action.bindings {
+        for trigger in &binding.triggers {
+            for (key, arg) in trigger.key_args.iter() {
+                table
+                    .entry(key.to_lowercase())
+                    .or_default()
+                    .insert(arg.clone());
+            }
+        }
+    }
+    table
 }
 
-/// A binding is dispatchable when it has an explicit-key trigger or
-/// a populated `keyArgs` map (keyless trigger + args).
-fn binding_live(binding: &Binding) -> bool {
-    if binding.triggers.is_empty() {
-        return false;
-    }
-    if binding.triggers.iter().any(|t| t.key.is_some()) {
-        return true;
-    }
-    !binding.key_args.is_empty()
+/// A trigger is dispatchable when it names an explicit key or
+/// carries a populated `keyArgs` map (keyless trigger + args).
+fn trigger_live(trigger: &Trigger) -> bool {
+    trigger.key.is_some() || !trigger.key_args.is_empty()
 }
 
-/// Remove `key` from every `keyArgs` map whose binding has a keyless
-/// trigger matching `shell` — shared by the unbind (directional
-/// removal) and bind (chord steal) paths.
-fn strip_key_arg(binding: &mut Binding, key_lower: &str, shell: &str) {
-    if binding.key_args.is_empty() {
-        return;
+/// Remove `key_lower` (case-insensitive) from a keyless trigger's
+/// `keyArgs` when its os+mods shell matches `shell`. Returns the
+/// updated trigger, or `None` when the `keyArgs` map emptied and the
+/// trigger died. Mirrors `stripTriggerArg` in `keybinds.ts`.
+fn strip_trigger_arg(trigger: &Trigger, key_lower: &str, shell: &str) -> Option<Trigger> {
+    if trigger.key.is_some() || trigger.key_args.is_empty() {
+        return Some(trigger.clone());
     }
-    let shell_match = binding
-        .triggers
+    if trigger_shell_key(trigger.os.as_deref(), &trigger.mods) != shell {
+        return Some(trigger.clone());
+    }
+    if !trigger
+        .key_args
         .iter()
-        .any(|t| t.key.is_none() && trigger_shell_key(t.os.as_deref(), &t.mods) == shell);
-    if !shell_match {
-        return;
+        .any(|(k, _)| k.to_lowercase() == key_lower)
+    {
+        return Some(trigger.clone());
     }
-    binding.key_args.retain(|k, _| k.to_lowercase() != key_lower);
+    let mut stripped = trigger.clone();
+    stripped
+        .key_args
+        .0
+        .retain(|(k, _)| k.to_lowercase() != key_lower);
+    if stripped.key_args.is_empty() {
+        None
+    } else {
+        Some(stripped)
+    }
+}
+
+/// Whether `a`'s matching trigger may be stripped outright for
+/// `bind` (#1360/#1279): same dispatch context AND every leg `a`
+/// serves is also served by the target — wherever `a` could fire the
+/// chord the target's user binding wins by precedence, so removal
+/// loses nothing. A leg-partial overlap keeps the victim's trigger:
+/// the per-leg resolver arbitrates the shared legs (the user binding
+/// beats the default there) while the victim's own legs retain the
+/// chord. Mirrors `stealStrips` in `keybinds.ts`.
+fn steal_strips(target: &Action, a: &Action) -> bool {
+    a.context == target.context
+        && a
+            .legs
+            .iter()
+            .all(|l| target.legs.iter().any(|t| t == l))
 }
 
 /// Apply override ops to a copy of `base`. Bindings left
 /// undispatchable are dropped so they cannot leave phantom help rows.
 /// Created bindings carry `origin`/`seq` so dispatch can apply
 /// user-bind priority (any user binding beats a default; among user
-/// bindings the later op wins).
+/// bindings the later op wins). Mirrors `applyKeybindOverrides` in
+/// `keybinds.ts` — `shared/keybinds-overrides.fixture.json` pins both.
 pub fn merge_overrides(base: &RegistryFile, ops: &[OverrideOp]) -> (RegistryFile, Vec<String>) {
     let mut out = base.clone();
     let mut warnings = Vec::new();
@@ -743,32 +932,37 @@ pub fn merge_overrides(base: &RegistryFile, ops: &[OverrideOp]) -> (RegistryFile
             continue;
         };
         let tk = override_trigger_key(o);
+        let arg_key = o.trigger.key.to_lowercase();
+        let shell = override_shell_key(o);
         if o.op == "unbind" {
+            // Directional unbind (#1360): the trigger key names a
+            // `keyArgs` entry and its os+mods shell matches a keyless
+            // trigger — that argument alone is removed from *that
+            // trigger only*, so the chord dies on the platforms the
+            // op names and survives elsewhere.
             let action = &mut out.actions[idx];
-            let arg_key = o.trigger.key.to_lowercase();
-            let shell = override_shell_key(o);
             for binding in &mut action.bindings {
-                binding
+                binding.triggers = binding
                     .triggers
-                    .retain(|t| trigger_key(t.key.as_deref(), t.os.as_deref(), &t.mods) != tk);
-                // Directional unbind (#1360): a trigger key naming a
-                // `keyArgs` entry removes that argument when its
-                // os+mods shell matches a keyless trigger.
-                strip_key_arg(binding, &arg_key, &shell);
+                    .drain(..)
+                    .flat_map(|t| {
+                        if trigger_key(t.key.as_deref(), t.os.as_deref(), &t.mods) == tk {
+                            return Vec::new();
+                        }
+                        if t.key.is_none() {
+                            return strip_trigger_arg(&t, &arg_key, &shell)
+                                .into_iter()
+                                .collect();
+                        }
+                        vec![t]
+                    })
+                    .collect();
             }
-            action.bindings.retain(binding_live);
+            action.bindings.retain(|b| !b.triggers.is_empty());
             continue;
         }
-        // bind guards (#1360): arg'd actions cannot take an
-        // explicit-key binding, and `send` is only meaningful — and
+        // bind guards (#1360): `send` is only meaningful — and
         // required — for `terminal.send_text`.
-        if action_needs_args(base, &o.action) {
-            warnings.push(format!(
-                "keybinds.json: {at} action \"{}\" requires key arguments — bind unsupported, use unbind",
-                o.action
-            ));
-            continue;
-        }
         if o.action == SEND_TEXT_ACTION && o.send.is_none() {
             warnings.push(format!(
                 "keybinds.json: {at} action \"{}\" requires send.text — skipped",
@@ -782,44 +976,102 @@ pub fn merge_overrides(base: &RegistryFile, ops: &[OverrideOp]) -> (RegistryFile
             ));
             continue;
         }
-        // bind: the trigger is claimed exclusively — strip it from
-        // every action (defaults and earlier user binds alike), then
-        // prepend a fresh binding so the override wins within the
-        // action's own order.
-        let arg_key = o.trigger.key.to_lowercase();
-        let shell = override_shell_key(o);
-        for action in &mut out.actions {
-            for binding in &mut action.bindings {
-                binding
-                    .triggers
-                    .retain(|t| trigger_key(t.key.as_deref(), t.os.as_deref(), &t.mods) != tk);
-                // A bind claiming a keyArgs key removes that argument
-                // too — the new binding owns the chord outright.
-                strip_key_arg(binding, &arg_key, &shell);
+        // Arg'd actions take a bind only when the trigger key names a
+        // declared `keyArgs` entry — the handler argument is fixed by
+        // the action's typed contract, never invented.
+        let arg_table = action_arg_table(base, &o.action);
+        let mut arg_bind: Option<(String, String)> = None;
+        if !arg_table.is_empty() {
+            let Some(args) = arg_table.get(&arg_key) else {
+                warnings.push(format!(
+                    "keybinds.json: {at} action \"{}\" has no key argument \"{}\" — skipped",
+                    o.action, o.trigger.key
+                ));
+                continue;
+            };
+            if args.len() > 1 {
+                warnings.push(format!(
+                    "keybinds.json: {at} key argument \"{}\" maps to multiple args — skipped",
+                    o.trigger.key
+                ));
+                continue;
             }
-            action.bindings.retain(binding_live);
+            // Canonical `keyArgs` spelling comes from the defaults.
+            let canonical = base
+                .actions
+                .iter()
+                .find(|a| a.id == o.action)
+                .into_iter()
+                .flat_map(|a| &a.bindings)
+                .flat_map(|b| &b.triggers)
+                .flat_map(|t| t.key_args.iter())
+                .map(|(k, _)| k)
+                .find(|k| k.to_lowercase() == arg_key)
+                .cloned()
+                .unwrap_or_else(|| o.trigger.key.clone());
+            arg_bind = Some((canonical, args.iter().next().unwrap().clone()));
+        }
+        // bind: the chord is claimed exclusively where the steal is
+        // total — strip it from every fully-covered in-scope action
+        // (defaults and earlier user binds alike), then prepend a
+        // fresh binding so the override wins within the action's own
+        // order. Leg-partial victims keep their trigger; per-leg
+        // dispatch precedence resolves the shared legs (#1279).
+        for ai in 0..out.actions.len() {
+            let strips = {
+                let target = &out.actions[idx];
+                steal_strips(target, &out.actions[ai])
+            };
+            if !strips {
+                continue;
+            }
+            let action = &mut out.actions[ai];
+            for binding in &mut action.bindings {
+                binding.triggers = binding
+                    .triggers
+                    .drain(..)
+                    .flat_map(|t| {
+                        if trigger_key(t.key.as_deref(), t.os.as_deref(), &t.mods) == tk {
+                            return Vec::new();
+                        }
+                        if t.key.is_none() {
+                            return strip_trigger_arg(&t, &arg_key, &shell)
+                                .into_iter()
+                                .collect();
+                        }
+                        vec![t]
+                    })
+                    .collect();
+            }
+            action
+                .bindings
+                .retain(|b| b.triggers.iter().any(trigger_live));
         }
         let action = &mut out.actions[idx];
         let mods = mods_spec_from_override(&o.trigger.mods);
-        let hint = o
-            .hint
-            .as_ref()
-            .map(|h| Hint {
-                mac: h.mac.clone(),
-                other: h.other.clone(),
-            })
-            .unwrap_or_else(|| hint_from_trigger(o.trigger.os.as_deref(), &o.trigger.key, &mods));
+        let trigger = match &arg_bind {
+            Some((canonical, arg)) => Trigger {
+                key: None,
+                os: o.trigger.os.clone(),
+                mods,
+                key_args: KeyArgs(vec![(canonical.clone(), arg.clone())]),
+            },
+            None => Trigger {
+                key: Some(o.trigger.key.clone()),
+                os: o.trigger.os.clone(),
+                mods,
+                key_args: KeyArgs::default(),
+            },
+        };
         action.bindings.insert(
             0,
             Binding {
                 status: "active".to_string(),
-                triggers: vec![Trigger {
-                    key: Some(o.trigger.key.clone()),
-                    os: o.trigger.os.clone(),
-                    mods,
-                }],
-                key_args: HashMap::new(),
-                hint: Some(hint),
+                triggers: vec![trigger],
+                hint: o.hint.as_ref().map(|h| Hint {
+                    mac: h.mac.clone(),
+                    other: h.other.clone(),
+                }),
                 send: o.send.as_ref().map(|s| BindingSend {
                     text: s.text.clone(),
                 }),
@@ -859,43 +1111,60 @@ fn effective_inner() -> &'static (RegistryFile, Vec<String>) {
     })
 }
 
-/// Profile config dir — same resolution as `herdr-ui`'s
-/// `persist::config_dir` / `ui-cpui`'s `chrome::startup::config_dir`:
+/// Profile config dir — the single resolver every Rust leg shares
+/// (#1279 review: the rule was previously copied into `persist`,
+/// `ui-cpui`'s `startup` and `local_storage`, and the copies had
+/// drifted — the ui-cpui ones ignored `XDG_CONFIG_HOME`).
 /// `HERDR_T3_CONFIG_DIR` (non-empty) wins, else the platform
 /// `herdr-t3` dir.
-fn config_dir() -> Option<std::path::PathBuf> {
-    if let Ok(dir) = std::env::var("HERDR_T3_CONFIG_DIR") {
-        let trimmed = dir.trim();
-        if !trimmed.is_empty() {
-            return Some(std::path::PathBuf::from(trimmed));
-        }
+pub fn config_dir() -> Option<std::path::PathBuf> {
+    let platform = if cfg!(target_os = "macos") {
+        "macos"
+    } else if cfg!(target_os = "windows") {
+        "windows"
+    } else {
+        "other"
+    };
+    resolve_config_dir(platform, |key| std::env::var_os(key))
+}
+
+/// Pure form of [`config_dir`] — `platform` is `"macos"`,
+/// `"windows"` or `"other"` (the registry's `os` vocabulary) so every
+/// branch is testable on any host; `env` supplies raw variable values.
+fn resolve_config_dir(
+    platform: &str,
+    env: impl Fn(&str) -> Option<std::ffi::OsString>,
+) -> Option<std::path::PathBuf> {
+    if let Some(dir) = env("HERDR_T3_CONFIG_DIR")
+        .and_then(|v| v.into_string().ok())
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+    {
+        return Some(std::path::PathBuf::from(dir));
     }
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
+    let home = env("HOME")
+        .or_else(|| env("USERPROFILE"))
         .map(std::path::PathBuf::from)?;
-    #[cfg(target_os = "macos")]
-    {
-        Some(home.join("Library").join("Application Support").join("herdr-t3"))
-    }
-    #[cfg(target_os = "windows")]
-    {
-        if let Some(appdata) = std::env::var_os("APPDATA") {
-            return Some(std::path::PathBuf::from(appdata).join("herdr-t3"));
-        }
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            return Some(std::path::PathBuf::from(local).join("herdr-t3"));
-        }
-        Some(home.join("AppData").join("Roaming").join("herdr-t3"))
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
-            let xdg = std::path::PathBuf::from(xdg);
-            if !xdg.as_os_str().is_empty() {
-                return Some(xdg.join("herdr-t3"));
+    match platform {
+        "macos" => Some(home.join("Library").join("Application Support").join("herdr-t3")),
+        "windows" => {
+            if let Some(appdata) = env("APPDATA") {
+                return Some(std::path::PathBuf::from(appdata).join("herdr-t3"));
             }
+            if let Some(local) = env("LOCALAPPDATA") {
+                return Some(std::path::PathBuf::from(local).join("herdr-t3"));
+            }
+            Some(home.join("AppData").join("Roaming").join("herdr-t3"))
         }
-        Some(home.join(".config").join("herdr-t3"))
+        _ => {
+            if let Some(xdg) = env("XDG_CONFIG_HOME") {
+                let xdg = std::path::PathBuf::from(xdg);
+                if !xdg.as_os_str().is_empty() {
+                    return Some(xdg.join("herdr-t3"));
+                }
+            }
+            Some(home.join(".config").join("herdr-t3"))
+        }
     }
 }
 
@@ -1315,16 +1584,8 @@ mod tests {
             }
         }
 
-        for (id, expected) in fixture["expect"]["hints"].as_object().unwrap() {
-            assert_eq!(
-                action_hint_with(&merged, id, "electron").as_deref(),
-                expected.as_str(),
-                "hint for {id}"
-            );
-        }
-
-        // `hintsRaw` pins the unresolved {mac, other} pair so
-        // platform-divergent chords stay platform-independent.
+        // `hintsRaw` pins the stored compat `hint` pair (explicit user
+        // hints only — derived chords live in `chords`).
         for (id, expected) in fixture["expect"]["hintsRaw"]
             .as_object()
             .map(|o| o.iter().collect::<Vec<_>>())
@@ -1340,9 +1601,37 @@ mod tests {
                 .iter()
                 .find(|b| b.status == "active")
                 .unwrap_or_else(|| panic!("no active binding for {id}"));
-            let hint = binding.hint.as_ref().expect("binding hint");
-            assert_eq!(hint.mac, expected["mac"].as_str().unwrap(), "{id} mac hint");
-            assert_eq!(hint.other, expected["other"].as_str().unwrap(), "{id} other hint");
+            match expected {
+                serde_json::Value::Null => assert!(
+                    binding.hint.is_none(),
+                    "{id} stored hint should be absent"
+                ),
+                pair => {
+                    let hint = binding.hint.as_ref().expect("binding hint");
+                    assert_eq!(hint.mac, pair["mac"].as_str().unwrap(), "{id} mac hint");
+                    assert_eq!(hint.other, pair["other"].as_str().unwrap(), "{id} other hint");
+                }
+            }
+        }
+
+        // `chords` pins the *derived* display chord of each action's
+        // first active binding on both platforms — identical to the
+        // TS `keybindChord` assertions.
+        for (id, per_os) in fixture["expect"]["chords"]
+            .as_object()
+            .map(|o| o.iter().collect::<Vec<_>>())
+            .unwrap_or_default()
+        {
+            for os in ["macos", "other"] {
+                // Empty string in the fixture means "no reachable
+                // chord" — `action_hint_os` reports that as `None`.
+                let expected = per_os[os].as_str().filter(|s| !s.is_empty());
+                assert_eq!(
+                    action_hint_os(&merged, id, "electron", os).as_deref(),
+                    expected,
+                    "chord for {id} on {os}"
+                );
+            }
         }
     }
 
@@ -1418,6 +1707,394 @@ mod tests {
         assert_eq!(
             warnings,
             vec!["keybinds.json: missing bindings array — using default bindings"]
+        );
+    }
+
+    // ---- #1360 review counterexamples -------------------------------
+    // Each mirrors a TS test in src/lib/keybinds.test.ts: directional
+    // unbind scoped to the named platform, context-scoped steal,
+    // typed-arg binds, and merge purity.
+
+    #[test]
+    fn directional_unbind_removes_arg_only_on_named_platform() {
+        let (ops, warnings) = parse_overrides(
+            r#"{"version":1,"bindings":[
+                {"action":"pane.focus_direction","op":"unbind","trigger":{"key":"ArrowLeft","os":"macos","mods":{"meta":true,"ctrl":false,"alt":false}}}
+            ]}"#,
+        );
+        assert!(warnings.is_empty());
+        let (merged, _) = merge_overrides(&default_registry(), &ops);
+        let bare = KeyMods::default();
+        // macOS: ⌘← is gone, ⌘→ survives.
+        assert!(match_keybind_os(
+            &merged,
+            "ArrowLeft",
+            KeyMods { meta: true, ..bare },
+            "canvas",
+            "electron",
+            "macos"
+        )
+        .is_none());
+        assert_eq!(
+            match_keybind_os(
+                &merged,
+                "ArrowRight",
+                KeyMods { meta: true, ..bare },
+                "canvas",
+                "electron",
+                "macos",
+            )
+            .and_then(|m| m.arg)
+            .as_deref(),
+            Some("right")
+        );
+        // other: Ctrl+Alt+← MUST still fire — the old binding-level
+        // keyArgs removal killed the argument on every platform.
+        assert_eq!(
+            match_keybind_os(
+                &merged,
+                "ArrowLeft",
+                KeyMods { ctrl: true, alt: true, ..bare },
+                "canvas",
+                "electron",
+                "other",
+            )
+            .and_then(|m| m.arg)
+            .as_deref(),
+            Some("left")
+        );
+    }
+
+    #[test]
+    fn bind_steals_trigger_only_inside_target_context() {
+        let (ops, warnings) = parse_overrides(
+            r#"{"version":1,"bindings":[
+                {"action":"app.help","op":"bind","trigger":{"key":"/","mods":{"ctrl":false,"alt":false,"meta":false}}}
+            ]}"#,
+        );
+        assert!(warnings.is_empty());
+        let (merged, _) = merge_overrides(&default_registry(), &ops);
+        // settings.search keeps its "/" — a different dispatch
+        // context can never collide with a global chord.
+        assert_eq!(
+            match_keybind_os(
+                &merged,
+                "/",
+                KeyMods::default(),
+                "settings",
+                "electron",
+                "macos",
+            )
+            .map(|m| m.action_id)
+            .as_deref(),
+            Some("settings.search")
+        );
+        assert_eq!(
+            match_keybind_os(
+                &merged,
+                "/",
+                KeyMods::default(),
+                "global",
+                "electron",
+                "macos",
+            )
+            .map(|m| m.action_id)
+            .as_deref(),
+            Some("app.help")
+        );
+    }
+
+    #[test]
+    fn bind_on_keyargs_action_creates_typed_arg_user_binding() {
+        let (ops, warnings) = parse_overrides(
+            r#"{"version":1,"bindings":[
+                {"action":"pane.focus_direction","op":"bind","trigger":{"key":"ArrowLeft","os":"other","mods":{"ctrl":true,"alt":true}}}
+            ]}"#,
+        );
+        assert!(warnings.is_empty());
+        let (merged, _) = merge_overrides(&default_registry(), &ops);
+        let m = match_keybind_os(
+            &merged,
+            "ArrowLeft",
+            KeyMods { ctrl: true, alt: true, ..KeyMods::default() },
+            "canvas",
+            "electron",
+            "other",
+        )
+        .expect("arg'd bind must dispatch");
+        assert_eq!(m.action_id, "pane.focus_direction");
+        assert_eq!(m.arg.as_deref(), Some("left"));
+        // The produced binding is user-origin — verify via registry.
+        let action = merged
+            .actions
+            .iter()
+            .find(|a| a.id == "pane.focus_direction")
+            .unwrap();
+        assert_eq!(action.bindings[0].origin.as_deref(), Some("user"));
+        assert!(action.bindings[0].triggers[0].key.is_none());
+        assert_eq!(
+            action.bindings[0].triggers[0]
+                .key_args
+                .get("ArrowLeft", "arrowleft"),
+            Some("left")
+        );
+        // The macOS default trigger is untouched — os-scoped steal.
+        assert_eq!(
+            match_keybind_os(
+                &merged,
+                "ArrowLeft",
+                KeyMods { meta: true, ..KeyMods::default() },
+                "canvas",
+                "electron",
+                "macos",
+            )
+            .and_then(|m| m.arg)
+            .as_deref(),
+            Some("left")
+        );
+        // A key naming no declared argument is rejected.
+        let (ops, _) = parse_overrides(
+            r#"{"version":1,"bindings":[
+                {"action":"pane.focus_direction","op":"bind","trigger":{"key":"F16"}}
+            ]}"#,
+        );
+        let (_, warnings) = merge_overrides(&default_registry(), &ops);
+        assert_eq!(
+            warnings,
+            vec![
+                "keybinds.json: bindings[0] action \"pane.focus_direction\" has no key argument \"F16\" — skipped"
+                    .to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn merged_keyargs_maps_are_deep_copies() {
+        let base = default_registry();
+        let before = format!("{:?}", base.actions);
+        let (ops, _) = parse_overrides(
+            r#"{"version":1,"bindings":[
+                {"action":"pane.focus_direction","op":"unbind","trigger":{"key":"ArrowLeft","os":"macos","mods":{"meta":true,"ctrl":false,"alt":false}}}
+            ]}"#,
+        );
+        let (merged, _) = merge_overrides(&base, &ops);
+        // The merged macOS trigger lost only ArrowLeft.
+        let focus = merged
+            .actions
+            .iter()
+            .find(|a| a.id == "pane.focus_direction")
+            .unwrap();
+        let mac_trigger = focus.bindings[0]
+            .triggers
+            .iter()
+            .find(|t| t.os.as_deref() == Some("macos"))
+            .unwrap();
+        assert!(mac_trigger.key_args.get("ArrowLeft", "arrowleft").is_none());
+        assert_eq!(
+            mac_trigger.key_args.get("ArrowRight", "arrowright"),
+            Some("right")
+        );
+        // Re-merging from the untouched base reproduces pristine args.
+        let (again, _) = merge_overrides(&base, &[]);
+        let pristine = again
+            .actions
+            .iter()
+            .find(|a| a.id == "pane.focus_direction")
+            .unwrap()
+            .bindings[0]
+            .triggers
+            .iter()
+            .find(|t| t.os.as_deref() == Some("macos"))
+            .unwrap();
+        assert_eq!(
+            pristine.key_args.get("ArrowRight", "arrowright"),
+            Some("right")
+        );
+        assert_eq!(format!("{:?}", base.actions), before);
+    }
+
+    /*
+     * #1279 acceptance counterexample — mirrors the TS test in
+     * src/lib/keybinds.test.ts: a `bind` on a leg-partial action must
+     * not delete the victim's trigger on legs the target cannot
+     * reach. `app.right_panel` exists only on herdr-ui; stealing
+     * ⌘K/Ctrl+K from all-leg `app.palette` is arbitrated per leg by
+     * dispatch precedence, not by a global structural strip.
+     */
+    #[test]
+    fn leg_partial_steal_keeps_victim_chord_on_unreachable_legs() {
+        let (ops, warnings) = parse_overrides(
+            r#"{"version":1,"bindings":[
+                {"action":"app.right_panel","op":"bind","trigger":{"key":"k","mods":{"ctrlOrMeta":true}}}
+            ]}"#,
+        );
+        assert!(warnings.is_empty());
+        let (merged, _) = merge_overrides(&default_registry(), &ops);
+        let bare = KeyMods::default();
+        for os in ["macos", "other"] {
+            let chord_mods = if os == "macos" {
+                KeyMods { meta: true, ..bare }
+            } else {
+                KeyMods { ctrl: true, ..bare }
+            };
+            // herdr-ui: the user binding wins the chord.
+            assert_eq!(
+                match_keybind_os(&merged, "k", chord_mods, "global", "herdr-ui", os)
+                    .map(|m| m.action_id)
+                    .as_deref(),
+                Some("app.right_panel"),
+                "herdr-ui {os}"
+            );
+            // electron / ui-cpui: palette keeps dispatch.
+            for leg in ["electron", "ui-cpui"] {
+                assert_eq!(
+                    match_keybind_os(&merged, "k", chord_mods, "global", leg, os)
+                        .map(|m| m.action_id)
+                        .as_deref(),
+                    Some("app.palette"),
+                    "{leg} {os}"
+                );
+            }
+        }
+        // Display follows dispatch per leg.
+        assert_eq!(
+            action_hint_os(&merged, "app.palette", "electron", "macos").as_deref(),
+            Some("⌘K")
+        );
+        assert_eq!(
+            action_hint_os(&merged, "app.palette", "ui-cpui", "other").as_deref(),
+            Some("Ctrl+K")
+        );
+        assert_eq!(
+            action_hint_os(&merged, "app.palette", "herdr-ui", "macos"),
+            None
+        );
+        assert_eq!(
+            action_hint_os(&merged, "app.right_panel", "herdr-ui", "macos").as_deref(),
+            Some("⌘K")
+        );
+        assert_eq!(
+            action_hint_os(&merged, "app.right_panel", "electron", "macos"),
+            None
+        );
+        // The victim binding keeps its trigger — the steal is resolved
+        // by per-leg precedence, not a global strip.
+        let palette = merged
+            .actions
+            .iter()
+            .find(|a| a.id == "app.palette")
+            .unwrap();
+        assert!(palette
+            .bindings
+            .iter()
+            .any(|b| b.triggers.iter().any(|t| t.key.as_deref() == Some("k"))));
+        // Help rows mirror the same per-leg projection.
+        let herdr_rows = help_rows_with(&merged, "herdr-ui", "");
+        assert!(herdr_rows.iter().any(|r| r.id == "app.right_panel"));
+        assert!(!herdr_rows.iter().any(|r| r.id == "app.palette"));
+        let electron_rows = help_rows_with(&merged, "electron", "");
+        assert!(electron_rows.iter().any(|r| r.id == "app.palette"));
+        assert!(!electron_rows.iter().any(|r| r.id == "app.right_panel"));
+    }
+
+    // ---- profile config dir (#1279) -------------------------------
+
+    /// `resolve_config_dir` is the single resolver every Rust leg
+    /// delegates to; `desktop/configDir.test.ts` pins the same cases
+    /// for the Electron leg — keep the two matrices in sync.
+    fn env_of(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<std::ffi::OsString> {
+        let map: std::collections::HashMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        move |key| map.get(key).map(std::ffi::OsString::from)
+    }
+
+    #[test]
+    fn config_dir_env_override_wins_on_every_platform() {
+        for platform in ["macos", "windows", "other"] {
+            assert_eq!(
+                resolve_config_dir(platform, env_of(&[("HERDR_T3_CONFIG_DIR", "/tmp/cfg")])),
+                Some(std::path::PathBuf::from("/tmp/cfg")),
+                "platform {platform}"
+            );
+        }
+    }
+
+    #[test]
+    fn config_dir_blank_override_falls_through() {
+        assert_eq!(
+            resolve_config_dir(
+                "macos",
+                env_of(&[
+                    ("HERDR_T3_CONFIG_DIR", "   "),
+                    ("HOME", "/home/u"),
+                ]),
+            ),
+            Some(std::path::PathBuf::from(
+                "/home/u/Library/Application Support/herdr-t3"
+            )),
+        );
+    }
+
+    #[test]
+    fn config_dir_platform_fallbacks() {
+        let home = env_of(&[("HOME", "/home/u")]);
+        assert_eq!(
+            resolve_config_dir("macos", &home),
+            Some(std::path::PathBuf::from(
+                "/home/u/Library/Application Support/herdr-t3"
+            )),
+        );
+        assert_eq!(
+            resolve_config_dir("windows", &home),
+            Some(std::path::PathBuf::from("/home/u/AppData/Roaming/herdr-t3")),
+        );
+        assert_eq!(
+            resolve_config_dir("other", &home),
+            Some(std::path::PathBuf::from("/home/u/.config/herdr-t3")),
+        );
+        // APPDATA beats LOCALAPPDATA beats ~/AppData/Roaming.
+        let appdata = env_of(&[
+            ("HOME", "/home/u"),
+            ("APPDATA", "C:/AppData/Roaming"),
+            ("LOCALAPPDATA", "C:/AppData/Local"),
+        ]);
+        assert_eq!(
+            resolve_config_dir("windows", &appdata),
+            Some(std::path::PathBuf::from("C:/AppData/Roaming/herdr-t3")),
+        );
+        let local = env_of(&[
+            ("HOME", "/home/u"),
+            ("LOCALAPPDATA", "C:/AppData/Local"),
+        ]);
+        assert_eq!(
+            resolve_config_dir("windows", &local),
+            Some(std::path::PathBuf::from("C:/AppData/Local/herdr-t3")),
+        );
+        // XDG_CONFIG_HOME wins on "other"; empty falls through.
+        let xdg = env_of(&[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "/xdg")]);
+        assert_eq!(
+            resolve_config_dir("other", &xdg),
+            Some(std::path::PathBuf::from("/xdg/herdr-t3")),
+        );
+        let xdg_empty = env_of(&[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "")]);
+        assert_eq!(
+            resolve_config_dir("other", &xdg_empty),
+            Some(std::path::PathBuf::from("/home/u/.config/herdr-t3")),
+        );
+    }
+
+    #[test]
+    fn config_dir_no_home_is_none() {
+        assert_eq!(resolve_config_dir("macos", env_of(&[])), None);
+        // USERPROFILE alone satisfies the home lookup.
+        let profile = env_of(&[("USERPROFILE", "C:/Users/u")]);
+        assert_eq!(
+            resolve_config_dir("windows", &profile),
+            Some(std::path::PathBuf::from(
+                "C:/Users/u/AppData/Roaming/herdr-t3"
+            )),
         );
     }
 }

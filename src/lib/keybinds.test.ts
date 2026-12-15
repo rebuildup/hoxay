@@ -14,7 +14,7 @@ import {
   configureKeybinds,
   helpRows,
   keybindActions,
-  keybindHint,
+  keybindChord,
   matchKeybind,
   matchKeybindStroke,
   parseKeybindOverrides,
@@ -178,7 +178,10 @@ describe("helpRows — the help overlay is the dispatch registry projected", () 
     expect(mac.get("app.help")).toBe("⌘/");
     expect(mac.get("app.sidebar")).toBe("⌘B");
     expect(mac.get("pane.focus_direction")).toContain("⌘←");
-    expect(mac.get("pane.find")).toBe("⌘F");
+    // ⌃⇧F genuinely dispatches on macOS (ungated second trigger) —
+    // the derived chord advertises every reachable trigger, unlike
+    // the old static hint which showed only ⌘F.
+    expect(mac.get("pane.find")).toBe("⌘F ⌃⇧F");
 
     setPlatform("Win32");
     const other = new Map(helpRows("electron").map((r) => [r.id, r.chord]));
@@ -186,7 +189,8 @@ describe("helpRows — the help overlay is the dispatch registry projected", () 
     expect(other.get("app.help")).toBe("Ctrl+/");
     expect(other.has("app.sidebar")).toBe(false);
     expect(other.get("pane.focus_direction")).toContain("Ctrl+Alt+←");
-    expect(other.get("pane.find")).toBe("Ctrl+Shift+F");
+    // Meta+F (Win/Super+F) also dispatches off-macOS — derived, not hidden.
+    expect(other.get("pane.find")).toBe("Meta+F Ctrl+Shift+F");
   });
 
   test("filter is a substring match over label, keywords and chord", () => {
@@ -217,7 +221,7 @@ describe("registry integrity", () => {
         );
         if (!reachable) continue;
         expect(binding.triggers.length).toBeGreaterThan(0);
-        expect(keybindHint(binding).length).toBeGreaterThan(0);
+        expect(keybindChord(action, binding, "electron").length).toBeGreaterThan(0);
       }
     }
   });
@@ -246,8 +250,8 @@ const fixture = fixtureJson as unknown as {
   expect: {
     warnings: string[];
     matches: FixtureMatch[];
-    hints: Record<string, string | null>;
     hintsRaw?: Record<string, { mac: string; other: string } | null>;
+    chords?: Record<string, { macos: string; other: string }>;
   };
 };
 
@@ -267,18 +271,21 @@ describe("user keybind overrides (#1279)", () => {
       if (m.arg !== undefined) expect(got?.arg ?? null).toBe(m.arg);
       if (m.send !== undefined) expect(got?.binding.send?.text ?? null).toBe(m.send);
     }
-    const isMac = /mac/i.test(navigator.platform);
-    for (const [id, expected] of Object.entries(fixture.expect.hints)) {
-      const action = keybindActions("electron").find((a) => a.id === id);
-      const binding = action?.bindings.find((b) => b.status === "active");
-      const hint = binding?.hint;
-      const resolved = hint ? (isMac ? hint.mac : hint.other) || null : null;
-      expect(resolved).toBe(expected);
-    }
     for (const [id, expected] of Object.entries(fixture.expect.hintsRaw ?? {})) {
       const action = keybindActions("electron").find((a) => a.id === id);
       const binding = action?.bindings.find((b) => b.status === "active");
       expect(binding?.hint ?? null).toEqual(expected);
+    }
+    // `chords` pins the *derived* display chord of each action's first
+    // active binding on both platforms — the same values the Rust
+    // port must produce (defect: hints must reflect effective
+    // triggers/args/reachability, not stored metadata).
+    for (const [id, perOs] of Object.entries(fixture.expect.chords ?? {})) {
+      const action = keybindActions("electron").find((a) => a.id === id);
+      const binding = action?.bindings.find((b) => b.status === "active");
+      expect(binding).toBeDefined();
+      expect(keybindChord(action!, binding!, "electron", "macos")).toBe(perOs.macos);
+      expect(keybindChord(action!, binding!, "electron", "other")).toBe(perOs.other);
     }
   });
 
@@ -297,12 +304,27 @@ describe("user keybind overrides (#1279)", () => {
     const palette = merged.find((a) => a.id === "app.palette");
     expect(palette?.bindings ?? []).toEqual([]);
     expect(paletteBefore?.bindings.length).toBe(1);
-    // help gained a prepended binding whose hint is derived from the
-    // trigger itself (#1360) — never inherited from the displaced
-    // binding, which used to advertise the wrong chord.
+    // help gained a prepended binding; its displayed chord is derived
+    // from the effective trigger (#1360) — never inherited from the
+    // displaced binding, which used to advertise the wrong chord.
     const help = merged.find((a) => a.id === "app.help");
     expect(help?.bindings[0]?.triggers[0]?.key).toBe("k");
-    expect(help?.bindings[0]?.hint).toEqual({ mac: "⌘K", other: "Ctrl+K" });
+    // `keybindChord` probes the installed effective set, so install
+    // the same patch and read the chord back per platform.
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          { action: "app.help", op: "bind", trigger: { key: "k", mods: { ctrlOrMeta: true } } },
+        ],
+      }),
+    );
+    const installed = keybindActions("electron").find((a) => a.id === "app.help");
+    const userBinding = installed?.bindings.find((b) => b.origin === "user");
+    expect(userBinding).toBeDefined();
+    expect(keybindChord(installed!, userBinding!, "electron", "macos")).toBe("⌘K");
+    expect(keybindChord(installed!, userBinding!, "electron", "other")).toBe("Ctrl+K");
+    configureKeybinds(null);
   });
 
   test("unbind removes only the matching trigger and drops emptied bindings", () => {
@@ -377,5 +399,213 @@ describe("user keybind overrides (#1279)", () => {
       { action: "app.palette", op: "unbind", trigger: { key: "k", mods: { ctrlOrMeta: true } } },
     ]);
     expect(JSON.stringify(keybindActions("electron"))).toBe(before);
+  });
+
+  /*
+   * #1360 review counterexamples — each fails on the pre-fix merge
+   * (binding-level `keyArgs`, unscoped steal, stored hints) and passes
+   * on the trigger-level scoped implementation. The Rust port asserts
+   * the same cases differentially.
+   */
+
+  test("directional unbind removes the arg only on the named platform", () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "pane.focus_direction",
+            op: "unbind",
+            trigger: {
+              key: "ArrowLeft",
+              os: "macos",
+              mods: { meta: true, ctrl: false, alt: false },
+            },
+          },
+        ],
+      }),
+    );
+    const bare = { meta: false, ctrl: false, alt: false, shift: false };
+    // macOS: ⌘← is gone, ⌘→ survives.
+    expect(
+      matchKeybindStroke("ArrowLeft", { ...bare, meta: true }, "canvas", "electron", "macos"),
+    ).toBeNull();
+    expect(
+      matchKeybindStroke("ArrowRight", { ...bare, meta: true }, "canvas", "electron", "macos")?.arg,
+    ).toBe("right");
+    // other: Ctrl+Alt+← MUST still fire — the old binding-level
+    // keyArgs removal killed the argument on every platform.
+    expect(
+      matchKeybindStroke(
+        "ArrowLeft",
+        { ...bare, ctrl: true, alt: true },
+        "canvas",
+        "electron",
+        "other",
+      )?.arg,
+    ).toBe("left");
+  });
+
+  test("bind steals the trigger only inside the target's context", () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "app.help",
+            op: "bind",
+            trigger: { key: "/", mods: { ctrl: false, alt: false, meta: false } },
+          },
+        ],
+      }),
+    );
+    const bare = { meta: false, ctrl: false, alt: false, shift: false };
+    // settings.search keeps its "/" — a different dispatch context
+    // can never collide with a global chord.
+    expect(matchKeybindStroke("/", bare, "settings", "electron", "macos")?.action.id).toBe(
+      "settings.search",
+    );
+    expect(matchKeybindStroke("/", bare, "global", "electron", "macos")?.action.id).toBe(
+      "app.help",
+    );
+  });
+
+  test("bind on a keyArgs action creates a typed-arg user binding", () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "pane.focus_direction",
+            op: "bind",
+            trigger: { key: "ArrowLeft", os: "other", mods: { ctrl: true, alt: true } },
+          },
+        ],
+      }),
+    );
+    const m = matchKeybindStroke(
+      "ArrowLeft",
+      { meta: false, ctrl: true, alt: true, shift: false },
+      "canvas",
+      "electron",
+      "other",
+    );
+    expect(m?.action.id).toBe("pane.focus_direction");
+    expect(m?.arg).toBe("left");
+    expect(m?.binding.origin).toBe("user");
+    // The macOS default trigger is untouched — os-scoped steal.
+    expect(
+      matchKeybindStroke(
+        "ArrowLeft",
+        { meta: true, ctrl: false, alt: false, shift: false },
+        "canvas",
+        "electron",
+        "macos",
+      )?.arg,
+    ).toBe("left");
+    // A key that names no declared argument is still rejected.
+    expect(
+      configureKeybinds(
+        JSON.stringify({
+          version: 1,
+          bindings: [
+            { action: "pane.focus_direction", op: "bind", trigger: { key: "F16" } },
+          ],
+        }),
+      ),
+    ).toEqual([
+      'keybinds.json: bindings[0] action "pane.focus_direction" has no key argument "F16" — skipped',
+    ]);
+  });
+
+  /*
+   * #1279 acceptance counterexample — a `bind` on a leg-partial
+   * action must not delete the victim's trigger on legs the target
+   * cannot reach. `app.right_panel` exists only on herdr-ui; stealing
+   * ⌘K/Ctrl+K from all-leg `app.palette` is arbitrated per leg by
+   * dispatch precedence, not by a global structural strip.
+   */
+  test("leg-partial steal keeps the victim's chord on unreachable legs", () => {
+    configureKeybinds(
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          {
+            action: "app.right_panel",
+            op: "bind",
+            trigger: { key: "k", mods: { ctrlOrMeta: true } },
+          },
+        ],
+      }),
+    );
+    const bare = { meta: false, ctrl: false, alt: false, shift: false };
+    // herdr-ui: the user binding wins the chord for right_panel.
+    for (const [os, m] of [
+      ["macos", { ...bare, meta: true }],
+      ["other", { ...bare, ctrl: true }],
+    ] as const) {
+      expect(matchKeybindStroke("k", m, "global", "herdr-ui", os)?.action.id).toBe(
+        "app.right_panel",
+      );
+    }
+    // electron / ui-cpui: palette keeps dispatch AND display.
+    for (const leg of ["electron", "ui-cpui"] as const) {
+      for (const [os, m] of [
+        ["macos", { ...bare, meta: true }],
+        ["other", { ...bare, ctrl: true }],
+      ] as const) {
+        expect(matchKeybindStroke("k", m, "global", leg, os)?.action.id).toBe(
+          "app.palette",
+        );
+      }
+      const palette = keybindActions(leg).find((a) => a.id === "app.palette");
+      const binding = palette?.bindings.find((b) => b.status === "active");
+      expect(keybindChord(palette!, binding!, leg, "macos")).toBe("⌘K");
+      expect(keybindChord(palette!, binding!, leg, "other")).toBe("Ctrl+K");
+      expect(helpRows(leg).some((r) => r.id === "app.right_panel")).toBe(false);
+    }
+    // herdr-ui display: right_panel advertises the chord; palette's
+    // stolen chord resolves to right_panel and is not shown.
+    const rp = keybindActions("herdr-ui").find((a) => a.id === "app.right_panel");
+    const rpBinding = rp?.bindings.find((b) => b.origin === "user");
+    expect(keybindChord(rp!, rpBinding!, "herdr-ui", "macos")).toBe("⌘K");
+    expect(keybindChord(rp!, rpBinding!, "herdr-ui", "other")).toBe("Ctrl+K");
+    const paletteHu = keybindActions("herdr-ui").find((a) => a.id === "app.palette");
+    const paletteHuBinding = paletteHu?.bindings.find((b) => b.status === "active");
+    expect(paletteHuBinding?.triggers.some((t) => t.key === "k")).toBe(true);
+    expect(keybindChord(paletteHu!, paletteHuBinding!, "herdr-ui", "macos")).toBe("");
+    expect(keybindChord(paletteHu!, paletteHuBinding!, "herdr-ui", "other")).toBe("");
+    const rows = helpRows("herdr-ui");
+    expect(rows.some((r) => r.id === "app.right_panel")).toBe(true);
+    expect(rows.find((r) => r.id === "app.palette")?.chord ?? "").not.toContain("K");
+  });
+
+  test("merged keyArgs maps are deep copies — reapply and reset stay pure", () => {
+    const defaults = keybindActions("electron");
+    const snapshot = JSON.stringify(defaults);
+    const { actions: merged } = applyKeybindOverrides(defaults as never, [
+      {
+        action: "pane.focus_direction",
+        op: "unbind",
+        trigger: {
+          key: "ArrowLeft",
+          os: "macos",
+          mods: { meta: true, ctrl: false, alt: false },
+        },
+      },
+    ]);
+    const focus = merged.find((a) => a.id === "pane.focus_direction");
+    const macTrigger = focus?.bindings[0]?.triggers.find((t) => t.os === "macos");
+    expect(macTrigger?.keyArgs?.ArrowLeft).toBeUndefined();
+    expect(macTrigger?.keyArgs?.ArrowRight).toBe("right");
+    // Mutating the merged map must not reach the defaults.
+    if (macTrigger?.keyArgs) macTrigger.keyArgs.ArrowRight = "CORRUPTED";
+    const again = applyKeybindOverrides(defaults as never, []);
+    const pristine = again.actions
+      .find((a) => a.id === "pane.focus_direction")
+      ?.bindings[0]?.triggers.find((t) => t.os === "macos");
+    expect(pristine?.keyArgs?.ArrowRight).toBe("right");
+    expect(JSON.stringify(keybindActions("electron"))).toBe(snapshot);
+    configureKeybinds(null);
   });
 });

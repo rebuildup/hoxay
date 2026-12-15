@@ -277,7 +277,7 @@
         "meta": true,
         "is_composing": false
       },
-      "note": "super+shift+j is write_screen_file — outside this ticket's subset, stays a platform shortcut",
+      "note": "super+shift+j is write_screen_file's paste emit — emit modes beyond copy stay unimplemented (#1276), falls through as a platform shortcut",
       "expect": {
         "ok": true,
         "value": {
@@ -335,6 +335,498 @@
               "type": "prevent_default"
             }
           ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "ArrowLeft",
+        "key": "ArrowLeft",
+        "key_code": 37,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": true,
+        "meta": false,
+        "is_composing": false
+      },
+      "note": "issue #1272: alt+arrow_left sends ESC b (readline backward-word) via terminal.send_text",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "input",
+              "hex": "1b62"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "ArrowRight",
+        "key": "ArrowRight",
+        "key_code": 39,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": true,
+        "meta": false,
+        "is_composing": false
+      },
+      "note": "issue #1272: alt+arrow_right sends ESC f (readline forward-word)",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "input",
+              "hex": "1b66"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "Backspace",
+        "key": "Backspace",
+        "key_code": 8,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "issue #1272: super+backspace sends \\x15 kill-line",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "input",
+              "hex": "15"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "ArrowLeft",
+        "key": "ArrowLeft",
+        "key_code": 37,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "issue #1272: super+arrow stays unbound — hoxay claims cmd+arrow for pane.focus_direction before the surface (recorded conflict)",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "note": "issue #1275: super+shift+v -> paste_from_selection — emits the host selection_paste request, no pane bytes",
+      "input": {
+        "code": "KeyV",
+        "key": "v",
+        "key_code": 86,
+        "repeat": false,
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "selection_paste"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyJ",
+        "key": "j",
+        "key_code": 74,
+        "repeat": false,
+        "shift": true,
+        "ctrl": true,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "issue #1276: super+ctrl+shift+j -> write_screen_file(copy,plain) — emits the screen dump as a host write_file effect",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "write_file",
+              "text": "l4\nl5\nl6\nl7\nl8\nl9"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyA",
+        "key": "a",
+        "key_code": 65,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "issue #1414: select_all so search_selection has text",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 0
+                },
+                "end": {
+                  "x": 19,
+                  "y": 9
+                }
+              }
+            },
+            {
+              "type": "selection_change",
+              "text": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyE",
+        "key": "e",
+        "key_code": 69,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "super+e -> search_selection: emits the selection text for the host find bar",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "search_selection",
+              "text": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_search",
+      "input": {
+        "needle": "l5"
+      },
+      "note": "arm the search so navigate_search/end_search are active",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_highlights",
+              "ranges": [
+                {
+                  "start": {
+                    "x": 0,
+                    "y": 5
+                  },
+                  "end": {
+                    "x": 1,
+                    "y": 5
+                  }
+                }
+              ]
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": [
+            {
+              "start": {
+                "x": 0,
+                "y": 5
+              },
+              "end": {
+                "x": 1,
+                "y": 5
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyG",
+        "key": "g",
+        "key_code": 71,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "super+g -> navigate_search newer",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 1,
+                  "y": 5
+                }
+              }
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyG",
+        "key": "G",
+        "key_code": 71,
+        "repeat": false,
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "super+shift+g -> navigate_search older",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 1,
+                  "y": 5
+                }
+              }
+            },
+            {
+              "type": "render_invalidate"
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyF",
+        "key": "F",
+        "key_code": 70,
+        "repeat": false,
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "super+shift+f -> end_search while active",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "end_search"
+            },
+            {
+              "type": "prevent_default"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyF",
+        "key": "F",
+        "key_code": 70,
+        "repeat": false,
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "end_search again: search inactive -> falls through",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_clear_selection",
+      "input": {},
+      "note": "clear the selection for the fall-through case",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "selection_change",
+              "text": null
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "clear",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 1,
+                  "y": 5
+                }
+              }
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_key_down",
+      "input": {
+        "code": "KeyE",
+        "key": "e",
+        "key_code": 69,
+        "repeat": false,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "meta": true,
+        "is_composing": false
+      },
+      "note": "super+e without a selection -> falls through like Ghostty",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
           "value": null
         }
       }

@@ -213,7 +213,7 @@ fn write_line(end: &mut MemEnd, frame: &Value) {
 #[derive(Debug, Clone, PartialEq)]
 enum Op {
     Input(Vec<u8>),
-    Resize(u16, u16),
+    Resize(u16, u16, u32, u32),
     Scroll(ScrollDirection, u16),
 }
 
@@ -239,8 +239,11 @@ impl TerminalLink for FakeLink {
     fn write(&self, data: &[u8]) {
         self.ops.lock().unwrap().push(Op::Input(data.to_vec()));
     }
-    fn resize(&self, cols: u16, rows: u16) {
-        self.ops.lock().unwrap().push(Op::Resize(cols, rows));
+    fn resize(&self, cols: u16, rows: u16, cell_width_px: u32, cell_height_px: u32) {
+        self.ops
+            .lock()
+            .unwrap()
+            .push(Op::Resize(cols, rows, cell_width_px, cell_height_px));
     }
     fn scroll(
         &self,
@@ -412,7 +415,7 @@ fn session_emits_ready_then_routes_subscribe_input_promote_demote_detach() {
     session
         .handle_json(r#"{"type":"terminal_resize","paneId":"p1","cols":120,"rows":40}"#)
         .unwrap();
-    assert_eq!(observe.ops(), vec![Op::Resize(120, 40)]);
+    assert_eq!(observe.ops(), vec![Op::Resize(120, 40, 0, 0)]);
 
     // terminal_data flows from the link to the wire base64-encoded.
     factory.emit(

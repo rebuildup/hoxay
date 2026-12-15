@@ -1167,6 +1167,7 @@ mod tests {
             tabs,
             active_tab_id: None,
             canvas: Vec::new(),
+            splits: Vec::new(),
             zoomed: false,
             can_drag_panes: false,
             unavailable: Vec::new(),
