@@ -425,6 +425,128 @@ export function WorkspaceCanvas() {
   });
   const machineLabel = machineInfo?.label ?? machine;
 
+  // Pane-frame model (issue #324): visible panes, normalized geometry,
+  // focus and hairline emphasis — shared with the GPUI port via
+  // state-projections; the React layer only maps it to DOM.
+  // `paneCanvasView` is total over empty/degenerate inputs, so it is
+  // computed before the session-state early returns below.
+  const canvas = paneCanvasView(tabPanes, layout, focusedPane ?? null);
+  const { zoomed, canDragPanes } = canvas;
+
+  // Split-boundary drag (issue #1264): herdr's TUI hit-tests thin
+  // divider strips and streams `layout.set_split_ratio` while the
+  // pointer moves. The snapshot's `splits` carry the same boundaries —
+  // `id` decodes to the set_split_ratio path, `ratio` places the
+  // divider inside the split node's rect. Drag state lives in a ref;
+  // the latest layout scope is mirrored so a tab/split change mid-drag
+  // cancels instead of writing into the wrong tree (herdr's
+  // topology-signature guard, mouse.rs `pane_split_target_is_current`).
+  // Declared before the early returns below so hook order stays stable
+  // across renders (issue #1438).
+  const splitDragRef = useRef<{
+    splitId: string;
+    path: boolean[];
+    tabId: string;
+    scope: string;
+    axis: "x" | "y";
+    origin: number;
+    length: number;
+    grabOffset: number;
+    lastSentAt: number;
+  } | null>(null);
+  const layoutScopeRef = useRef({ tabId: "", scope: "", splitIds: new Set<string>() });
+  useEffect(() => {
+    layoutScopeRef.current = {
+      tabId: layout?.tab_id ?? "",
+      scope: `${machine}:${workspace?.workspace_id ?? ""}:${layout?.tab_id ?? ""}`,
+      splitIds: new Set(canvas.splits.map((s) => s.id)),
+    };
+  });
+  const [splitDragActive, setSplitDragActive] = useState(false);
+  const clearSplitDragStyles = () => {
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
+  };
+  useEffect(() => {
+    if (!splitDragActive) return;
+    const onMove = (event: PointerEvent) => {
+      const drag = splitDragRef.current;
+      const area = canvasAreaRef.current;
+      if (!drag || !area) return;
+      const current = layoutScopeRef.current;
+      if (current.scope !== drag.scope || current.tabId !== drag.tabId || !current.splitIds.has(drag.splitId)) {
+        splitDragRef.current = null;
+        setSplitDragActive(false);
+        clearSplitDragStyles();
+        return;
+      }
+      const rect = area.getBoundingClientRect();
+      const span = drag.axis === "x" ? rect.width : rect.height;
+      if (!(span > 0)) return;
+      const pointer =
+        ((drag.axis === "x" ? event.clientX - rect.left : event.clientY - rect.top) / span);
+      const ratio = splitDragRatio(drag.origin, drag.length, pointer, drag.grabOffset);
+      const now = Date.now();
+      // herdr throttles split-ratio writes to ~30fps (mouse.rs 33ms).
+      if (now - drag.lastSentAt < 33) return;
+      drag.lastSentAt = now;
+      void callRpc(machine, "layout.set_split_ratio", {
+        tab_id: drag.tabId,
+        path: drag.path,
+        ratio,
+      });
+    };
+    const onUp = () => {
+      splitDragRef.current = null;
+      setSplitDragActive(false);
+      clearSplitDragStyles();
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [splitDragActive, machine]);
+  const beginSplitDrag = (split: CanvasSplitView, event: ReactPointerEvent) => {
+    if (event.button !== 0 || split.path === null) return;
+    const area = canvasAreaRef.current;
+    if (!area || !layout?.tab_id) return;
+    const rect = area.getBoundingClientRect();
+    const horizontal = split.direction === "right";
+    if (split.direction !== "right" && split.direction !== "down") return;
+    const span = horizontal ? rect.width : rect.height;
+    if (!(span > 0)) return;
+    const pointer =
+      ((horizontal ? event.clientX - rect.left : event.clientY - rect.top) / span);
+    const origin = horizontal ? split.frame.x : split.frame.y;
+    const length = horizontal ? split.frame.width : split.frame.height;
+    // Divider position along the axis: herdr lays the first child out at
+    // round(area * ratio), so pos ≈ origin + length * ratio (layout.rs
+    // split_rect). grabOffset absorbs the press offset like the TUI.
+    const pos = origin + length * split.ratio;
+    splitDragRef.current = {
+      splitId: split.id,
+      path: split.path,
+      tabId: layout.tab_id,
+      scope: `${machine}:${workspace?.workspace_id ?? ""}:${layout.tab_id}`,
+      axis: horizontal ? "x" : "y",
+      origin,
+      length,
+      grabOffset: pos - pointer,
+      lastSentAt: 0,
+    };
+    setSplitDragActive(true);
+    document.body.style.cursor = horizontal ? "col-resize" : "row-resize";
+    document.body.style.userSelect = "none";
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  // Unmount mid-drag (route change, session drop): restore page styles.
+  useEffect(() => clearSplitDragStyles, []);
+
   if (session.kind === "bridge") {
     return (
       <div
@@ -548,124 +670,6 @@ export function WorkspaceCanvas() {
       </div>
     );
   }
-
-  // Pane-frame model (issue #324): visible panes, normalized geometry,
-  // focus and hairline emphasis — shared with the GPUI port via
-  // state-projections; the React layer only maps it to DOM.
-  const canvas = paneCanvasView(tabPanes, layout, focusedPane ?? null);
-  const { zoomed, canDragPanes } = canvas;
-
-  // Split-boundary drag (issue #1264): herdr's TUI hit-tests thin
-  // divider strips and streams `layout.set_split_ratio` while the
-  // pointer moves. The snapshot's `splits` carry the same boundaries —
-  // `id` decodes to the set_split_ratio path, `ratio` places the
-  // divider inside the split node's rect. Drag state lives in a ref;
-  // the latest layout scope is mirrored so a tab/split change mid-drag
-  // cancels instead of writing into the wrong tree (herdr's
-  // topology-signature guard, mouse.rs `pane_split_target_is_current`).
-  const splitDragRef = useRef<{
-    splitId: string;
-    path: boolean[];
-    tabId: string;
-    scope: string;
-    axis: "x" | "y";
-    origin: number;
-    length: number;
-    grabOffset: number;
-    lastSentAt: number;
-  } | null>(null);
-  const layoutScopeRef = useRef({ tabId: "", scope: "", splitIds: new Set<string>() });
-  useEffect(() => {
-    layoutScopeRef.current = {
-      tabId: layout?.tab_id ?? "",
-      scope: `${machine}:${workspace?.workspace_id ?? ""}:${layout?.tab_id ?? ""}`,
-      splitIds: new Set(canvas.splits.map((s) => s.id)),
-    };
-  });
-  const [splitDragActive, setSplitDragActive] = useState(false);
-  const clearSplitDragStyles = () => {
-    document.body.style.cursor = "";
-    document.body.style.userSelect = "";
-  };
-  useEffect(() => {
-    if (!splitDragActive) return;
-    const onMove = (event: PointerEvent) => {
-      const drag = splitDragRef.current;
-      const area = canvasAreaRef.current;
-      if (!drag || !area) return;
-      const current = layoutScopeRef.current;
-      if (current.scope !== drag.scope || current.tabId !== drag.tabId || !current.splitIds.has(drag.splitId)) {
-        splitDragRef.current = null;
-        setSplitDragActive(false);
-        clearSplitDragStyles();
-        return;
-      }
-      const rect = area.getBoundingClientRect();
-      const span = drag.axis === "x" ? rect.width : rect.height;
-      if (!(span > 0)) return;
-      const pointer =
-        ((drag.axis === "x" ? event.clientX - rect.left : event.clientY - rect.top) / span);
-      const ratio = splitDragRatio(drag.origin, drag.length, pointer, drag.grabOffset);
-      const now = Date.now();
-      // herdr throttles split-ratio writes to ~30fps (mouse.rs 33ms).
-      if (now - drag.lastSentAt < 33) return;
-      drag.lastSentAt = now;
-      void callRpc(machine, "layout.set_split_ratio", {
-        tab_id: drag.tabId,
-        path: drag.path,
-        ratio,
-      });
-    };
-    const onUp = () => {
-      splitDragRef.current = null;
-      setSplitDragActive(false);
-      clearSplitDragStyles();
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-  }, [splitDragActive, machine]);
-  const beginSplitDrag = (split: CanvasSplitView, event: ReactPointerEvent) => {
-    if (event.button !== 0 || split.path === null) return;
-    const area = canvasAreaRef.current;
-    if (!area || !layout?.tab_id) return;
-    const rect = area.getBoundingClientRect();
-    const horizontal = split.direction === "right";
-    if (split.direction !== "right" && split.direction !== "down") return;
-    const span = horizontal ? rect.width : rect.height;
-    if (!(span > 0)) return;
-    const pointer =
-      ((horizontal ? event.clientX - rect.left : event.clientY - rect.top) / span);
-    const origin = horizontal ? split.frame.x : split.frame.y;
-    const length = horizontal ? split.frame.width : split.frame.height;
-    // Divider position along the axis: herdr lays the first child out at
-    // round(area * ratio), so pos ≈ origin + length * ratio (layout.rs
-    // split_rect). grabOffset absorbs the press offset like the TUI.
-    const pos = origin + length * split.ratio;
-    splitDragRef.current = {
-      splitId: split.id,
-      path: split.path,
-      tabId: layout.tab_id,
-      scope: `${machine}:${workspace?.workspace_id ?? ""}:${layout.tab_id}`,
-      axis: horizontal ? "x" : "y",
-      origin,
-      length,
-      grabOffset: pos - pointer,
-      lastSentAt: 0,
-    };
-    setSplitDragActive(true);
-    document.body.style.cursor = horizontal ? "col-resize" : "row-resize";
-    document.body.style.userSelect = "none";
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  // Unmount mid-drag (route change, session drop): restore page styles.
-  useEffect(() => clearSplitDragStyles, []);
 
   // Pane drag-swap (issue #111): dragging one pane onto another issues
   // herdr `pane.swap {source_pane_id, target_pane_id}`, exchanging their
