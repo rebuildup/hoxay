@@ -4260,6 +4260,7 @@ fn pane_frame(
             }
         });
     }
+
     frame.rect()
 }
 
