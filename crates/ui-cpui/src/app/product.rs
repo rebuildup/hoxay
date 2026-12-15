@@ -738,8 +738,13 @@ impl App for ProductApp {
 
         // Capture this frame's focus classification for next frame's
         // chord guard — the `editables`/`menu_items`/`modal` registries
-        // only fill while the widgets above painted.
-        self.focus_target = if ui.focused_text() {
+        // only fill while the widgets above painted. The same latch
+        // feeds `TerminalHost`: its `frame` pass runs mid-render before
+        // the find bar's input re-registers, so the live
+        // `Ui::focused_text` there can never see it (issue #1016).
+        let focused_text = ui.focused_text();
+        self.terminals.set_focused_text(focused_text);
+        self.focus_target = if focused_text {
             crate::shortcuts::FocusTarget::EditableText
         } else if self.terminals.focused().is_some() {
             crate::shortcuts::FocusTarget::Terminal

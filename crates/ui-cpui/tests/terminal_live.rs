@@ -1292,6 +1292,171 @@ fn live_terminal_foundation_acceptance() {
         )),
     }
 
+    // Pure-red pixel count inside the mount rect — the kitty test
+    // image is a solid 32x24 RGBA red block; the dark terminal
+    // background never produces r>200 && g<60 && b<60.
+    let red_px_in_mount = |rig: &mut Rig| -> Option<u64> {
+        let probe = rig.app.terminals_mut().probe(&pane_key)?;
+        let rect = probe.rect?;
+        let snap = rig.off.snapshot();
+        let (x0, y0) = ((rect.x * SCALE) as u32, (rect.y * SCALE) as u32);
+        let (x1, y1) = (
+            ((rect.x + rect.w) * SCALE) as u32,
+            ((rect.y + rect.h) * SCALE) as u32,
+        );
+        let sw = snap.width as usize;
+        let mut red = 0u64;
+        for y in y0..y1.min(snap.height) {
+            for x in x0..x1.min(snap.width) {
+                let px = snap.pixels[y as usize * sw + x as usize];
+                let (r, g, b) = ((px >> 16) & 0xff, (px >> 8) & 0xff, px & 0xff);
+                if r > 200 && g < 60 && b < 60 {
+                    red += 1;
+                }
+            }
+        }
+        Some(red)
+    };
+
+    // ---- (ix) kitty DrawImage: APC image → painted pixels (#1419) --
+    // The shell emits a kitty graphics transmission (`f=24` raw RGB,
+    // 32x24 solid red, single chunk — `m=1` would promise more chunks
+    // and the image would never complete; the payload is base64 per
+    // the protocol). The scene stores it under `ImageRef::Kitty` and
+    // the painter blits `DrawImage`. Before the #1419 wiring the
+    // surface had no `ImageSource`, so every image op was counted in
+    // `images_skipped` and never reached the frame.
+    //
+    // KNOWN UPSTREAM GAP (herdrdev/herdr#6453): TerminalAttach clients
+    // never receive Kitty graphics — `FrameData.graphics` is never
+    // populated for the TerminalAnsi render path and
+    // `ServerMessage::Graphics` is never sent to non-shell clients.
+    // This check therefore asserts the gap signature: the APC never
+    // appears in the server→client stream and nothing paints. If
+    // either changes the upstream gap closed — fail so the check can
+    // be rewritten against the real contract.
+    let kitty = {
+        let before = red_px_in_mount(&mut rig).unwrap_or(0);
+        // Kitty APC data is base64 *text* — the engine decodes it — so
+        // the on-the-wire sequence is pure ASCII: header + base64(RGB)
+        // + ST. That whole ASCII blob is itself base64-encoded for the
+        // shell trip and reassembled through a temp file in <1 KB
+        // lines (a single typed line that size overruns the pty input
+        // queue). `f=24` = raw RGB (3 bytes/px), `t=d` direct medium,
+        // `a=T` transmit-and-display; 32x24 solid red.
+        let mut apc = b"\x1b_Ga=T,t=d,f=24,s=32,v=24,q=2;".to_vec();
+        let px = [255u8, 0, 0];
+        let mut rgb = Vec::with_capacity(3 * 32 * 24);
+        for _ in 0..32 * 24 {
+            rgb.extend_from_slice(&px);
+        }
+        apc.extend_from_slice(herdr_bridge::base64_encode(&rgb).as_bytes());
+        apc.extend_from_slice(b"\x1b\\");
+        let b64 = herdr_bridge::base64_encode(&apc);
+        let path = "/tmp/hx938-kitty.b64";
+        // 128-char chunks: 700-char lines left zsh in PS2 continuation
+        // (an unterminated quote swallowed the decode commands).
+        for (i, chunk) in b64.as_bytes().chunks(128).enumerate() {
+            let op = if i == 0 { ">" } else { ">>" };
+            let command = format!("printf '%s' '{}' {op} {path}", String::from_utf8_lossy(chunk));
+            rig.frame(Some(&|input: &mut cpui::Input| {
+                input.text.push_str(&command);
+            }));
+            rig.frame(Some(&|input: &mut cpui::Input| {
+                input.keys.push(Key::Enter);
+                input.shortcuts.push(Shortcut {
+                    key: KeyCode::Named(Key::Enter),
+                    mods: Mods::default(),
+                });
+            }));
+            rig.pump(4);
+        }
+        // Verify assembly landed intact before decoding — `wc -c`
+        // output stays on screen (the APC itself is invisible).
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.text.push_str(&format!("wc -c < {path}"));
+        }));
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.keys.push(Key::Enter);
+            input.shortcuts.push(Shortcut {
+                key: KeyCode::Named(Key::Enter),
+                mods: Mods::default(),
+            });
+        }));
+        rig.pump(6);
+        let assembled: Option<usize> = pane_read(&env, &pane_id, 12)
+            .lines()
+            .rev()
+            .take(8)
+            .filter_map(|l| l.trim().parse::<usize>().ok())
+            .next();
+        // Decode to stdout — the APC bytes go straight to the pty.
+        // macOS `base64` reads stdin only; a file argument prints usage.
+        for command in [
+            format!("cat {path} | base64 -d"),
+            format!("rm -f {path}"),
+        ] {
+            rig.frame(Some(&|input: &mut cpui::Input| {
+                input.text.push_str(&command);
+            }));
+            rig.frame(Some(&|input: &mut cpui::Input| {
+                input.keys.push(Key::Enter);
+                input.shortcuts.push(Shortcut {
+                    key: KeyCode::Named(Key::Enter),
+                    mods: Mods::default(),
+                });
+            }));
+            rig.pump(4);
+        }
+        // Wait for the APC to cross the bridge and a repaint to land.
+        let painted = rig.pump_until(10, "kitty image pixels", |rig| {
+            red_px_in_mount(rig).is_some_and(|n| n > 500)
+        });
+        let after = red_px_in_mount(&mut rig).unwrap_or(0);
+        // Gap signature: the APC introducer never reached the client
+        // and nothing painted. If herdr starts forwarding Kitty
+        // graphics to attach clients this fails — rewrite the check
+        // against the delivered contract then.
+        let apc_in_stream = rig
+            .probe(&pane_key)
+            .map(|p| {
+                p.data_log
+                    .windows(3)
+                    .any(|w| w == b"\x1b_G")
+            })
+            .unwrap_or(false);
+        let tail: Vec<String> = pane_read(&env, &pane_id, 10)
+            .lines()
+            .rev()
+            .take(6)
+            .map(str::to_string)
+            .collect();
+        Some((
+            !apc_in_stream && !painted && after <= 500,
+            json!({
+                "red_px_before": before,
+                "red_px_after": after,
+                "painted_wait": painted,
+                "apc_in_stream": apc_in_stream,
+                "assembled_b64_bytes": assembled,
+                "expected_b64_bytes": b64.len(),
+                "pane_tail": tail,
+                "upstream_gap": "herdrdev/herdr#6453 — TerminalAttach clients never receive Kitty graphics",
+            }),
+        ))
+    };
+    match kitty {
+        Some((ok, detail)) => checks.push(if ok {
+            Check::pass("kitty.draw_image.upstream_gap", detail)
+        } else {
+            Check::fail("kitty.draw_image.upstream_gap", detail)
+        }),
+        None => checks.push(Check::fail(
+            "kitty.draw_image.upstream_gap",
+            json!({"reason": "no probe rect for mount"}),
+        )),
+    }
+
     // ---- (iv) scroll: wheel up over scrollback, verify server-side ---
     // Seed scrollback through the server (setup, like seedFixture —
     // the scroll gesture itself goes through the client).
@@ -1479,6 +1644,195 @@ fn live_terminal_foundation_acceptance() {
         )
     });
 
+    // ---- (x) DECSET 1004 focus reporting — upstream gap probe ------
+    // Runs after resize so the `cat` below cannot swallow later
+    // scroll-seeding input. `printf` enables mode 1004 in the pane
+    // emulator, then `cat` echoes whatever the surface reports back.
+    //
+    // KNOWN UPSTREAM GAP (herdrdev/herdr#6452, hoxay#1016): herdr
+    // consumes `?1004h` into the pane's InputState and `render_ansi`
+    // only re-emits visual cells, so the mode never reaches this
+    // surface; focus events are also routed only to ClientShell
+    // clients, not TerminalAttach. The client-side report path
+    // (#1418, `TerminalSurface::report_focus`) is covered by rig
+    // tests but cannot engage through the bridge today.
+    //
+    // This check therefore asserts the gap signature — mode stays
+    // invisible and no CSI I/O is emitted — so the suite stays green
+    // while recording the boundary. When upstream lands a fix the
+    // signature breaks and this check fails loudly, prompting the
+    // real-report assertion to be restored.
+    let focus_reports = {
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.text.push_str("printf '\\033[?1004h'; cat");
+        }));
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.keys.push(Key::Enter);
+            input.shortcuts.push(Shortcut {
+                key: KeyCode::Named(Key::Enter),
+                mods: Mods::default(),
+            });
+        }));
+        std::thread::sleep(Duration::from_millis(500));
+        rig.pump(6);
+        // Mode probe before the find chord: distinguishes "DECSET never
+        // reached the surface" from "report path broken".
+        let probe_cat = rig.probe(&pane_key);
+        let mode_after_cat = probe_cat
+            .as_ref()
+            .map(|p| p.focus_reports)
+            .unwrap_or(false);
+        let decset_in_log = probe_cat
+            .as_ref()
+            .map(|p| {
+                p.data_log
+                    .windows(8)
+                    .any(|w| w == b"\x1b[?1004h")
+            })
+            .unwrap_or(false);
+        // `pane.find` chord — ⌘F on macOS, Ctrl+Shift+F elsewhere.
+        let (cmd, ctrl, shift) = if cfg!(target_os = "macos") {
+            (true, false, false)
+        } else {
+            (false, true, true)
+        };
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.shortcuts.push(Shortcut {
+                key: KeyCode::Char('f'),
+                mods: Mods {
+                    cmd,
+                    ctrl,
+                    shift,
+                    ..Mods::default()
+                },
+            });
+        }));
+        let find_wait = rig.pump_until(10, "find bar open", |rig| {
+            rig.app.terminals_mut().find_open(&pane_key)
+        });
+        let find_open_after_chord = rig.app.terminals_mut().find_open(&pane_key);
+        let probe_open = rig.probe(&pane_key);
+        let focus_reports_open = probe_open.as_ref().map(|p| p.focus_reports);
+        let out_after_open = probe_open
+            .as_ref()
+            .map(|p| input_frames_contain(p, "\u{1b}[O"))
+            .unwrap_or(0);
+        // Let the bar's autofocus land before Escape — the close is
+        // gated on the input holding focus (`resp.focused()`).
+        rig.pump(4);
+        // Close the find bar — Escape is handled by its focused input.
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.keys.push(Key::Escape);
+            input.shortcuts.push(Shortcut {
+                key: KeyCode::Named(Key::Escape),
+                mods: Mods::default(),
+            });
+        }));
+        rig.pump(8);
+        let probe_closed = rig.probe(&pane_key);
+        let out_total = probe_closed
+            .as_ref()
+            .map(|p| input_frames_contain(p, "\u{1b}[O"))
+            .unwrap_or(0);
+        let inn = probe_closed
+            .as_ref()
+            .map(|p| input_frames_contain(p, "\u{1b}[I"))
+            .unwrap_or(0);
+        // Diagnostics: how many terminal_input frames exist at all and
+        // how many carry any ESC byte — distinguishes "reports never
+        // emitted" from "needle mismatch".
+        let (ti_total, ti_esc, esc_payloads, ti_payloads, tail) = probe_closed
+            .as_ref()
+            .map(|p| {
+                let mut total = 0usize;
+                let mut esc = 0usize;
+                let mut payloads = Vec::new();
+                let mut all_payloads = Vec::new();
+                for f in &p.outbox {
+                    if f.get("type").and_then(Value::as_str) != Some("terminal_input") {
+                        continue;
+                    }
+                    total += 1;
+                    if let Some(bytes) = f
+                        .get("data")
+                        .and_then(Value::as_str)
+                        .and_then(herdr_bridge::base64_decode)
+                    {
+                        all_payloads.push(
+                            bytes[..bytes.len().min(16)]
+                                .iter()
+                                .map(|b| format!("{b:02x}"))
+                                .collect::<String>(),
+                        );
+                        if bytes.contains(&0x1b) {
+                            esc += 1;
+                            payloads.push(
+                                bytes[..bytes.len().min(24)]
+                                    .iter()
+                                    .map(|b| format!("{b:02x}"))
+                                    .collect::<String>(),
+                            );
+                        }
+                    }
+                }
+                let tail: Vec<String> = pane_read(&env, &pane_id, 15)
+                    .lines()
+                    .rev()
+                    .take(8)
+                    .map(str::to_string)
+                    .collect();
+                (total, esc, payloads, all_payloads, tail)
+            })
+            .unwrap_or((0, 0, Vec::new(), Vec::new(), Vec::new()));
+        // Gap signature: the DECSET never became visible to the surface
+        // and no focus reports were emitted. If either changes, the
+        // upstream gap closed (or a regression appeared) — fail so the
+        // check can be rewritten against the real contract.
+        let gap_holds = !mode_after_cat
+            && focus_reports_open != Some(true)
+            && !probe_closed
+                .as_ref()
+                .map(|p| p.focus_reports)
+                .unwrap_or(false)
+            && out_total == 0
+            && inn == 0;
+        Some((
+            gap_holds,
+            json!({
+                "csi_o_frames": out_total,
+                "csi_i_frames": inn,
+                "csi_o_at_find_open": out_after_open,
+                "terminal_input_frames": ti_total,
+                "terminal_input_esc_frames": ti_esc,
+                "esc_payloads": esc_payloads,
+                "ti_payloads_head": ti_payloads.iter().take(24).collect::<Vec<_>>(),
+                "pane_tail": tail,
+                "find_wait": find_wait,
+                "find_open_after_chord": find_open_after_chord,
+                "focus_reports_mode_open": focus_reports_open,
+                "focus_reports_mode_after_cat": mode_after_cat,
+                "decset_1004_in_data_log": decset_in_log,
+                "focus_reports_mode_closed": probe_closed.as_ref().map(|p| p.focus_reports),
+                "find_open_after_escape": rig
+                    .app
+                    .terminals_mut()
+                    .find_open(&pane_key),
+                "upstream_gap": "herdrdev/herdr#6452 — TerminalAttach clients get no mode state or focus events",
+            }),
+        ))
+    };
+    match focus_reports {
+        Some((ok, detail)) => checks.push(if ok {
+            Check::pass("focus_reporting.upstream_gap", detail)
+        } else {
+            Check::fail("focus_reporting.upstream_gap", detail)
+        }),
+        None => checks.push(Check::fail(
+            "focus_reporting.upstream_gap",
+            json!({"reason": "no probe for mount"}),
+        )),
+    }
+
     // ---- forensics counters: inbound data flowed --------------------
     let dump = rig.app.forensics().lock().unwrap().dump_json("terminal_live");
     let term_data = dump
@@ -1556,7 +1910,7 @@ fn live_terminal_foundation_acceptance() {
 
     let dir = evidence_dir();
     std::fs::create_dir_all(&dir).ok();
-    let path = dir.join("terminal-live.json");
+    let path = dir.join("terminal.json");
     std::fs::write(&path, serde_json::to_string_pretty(&record).unwrap() + "\n")
         .expect("write evidence");
     eprintln!(
