@@ -59104,6 +59104,109 @@
       ]
     },
     {
+      "path": "crates/ui-cpui/src/components/layout/theme_tiles.rs",
+      "baseBlob": "73c463ba3087f3fa1e45c1109bb41a477c9f1749",
+      "hunkSha256": "fd77b0d4e58b37b6a58791aa0d506469886c6a9dcf8aac3faf59021319143a98",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ThemeModeTiles.tsx",
+          "sha256": "8a77bec207faaf223ddcc181e5e55039e84b6a1ac15007e95a6c232ae0922b59"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Theme mode tiles mirror src/components/ThemeModeTiles.tsx; surface_value carries the painted System/Light/Dark label through aria_value so the AX text channel matches Web innerText (#1258)",
+      "provenance": {
+        "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+        "head": "5dcec34bcb3a5882dd85afbb1e5813e5761cda7e",
+        "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+      },
+      "uses": [
+        {
+          "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+          "head": "5dcec34bcb3a5882dd85afbb1e5813e5761cda7e",
+          "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/layout/theme_tiles.rs",
+      "baseBlob": "73c463ba3087f3fa1e45c1109bb41a477c9f1749",
+      "hunkSha256": "11650dba4c51e919213061e40d3faa41b6de5b6dec8d66f4017765d6e17355cb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ThemeModeTiles.tsx",
+          "sha256": "8a77bec207faaf223ddcc181e5e55039e84b6a1ac15007e95a6c232ae0922b59"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Theme mode tiles mirror src/components/ThemeModeTiles.tsx; surface_value carries the painted System/Light/Dark label through aria_value so the AX text channel matches Web innerText (#1258)",
+      "provenance": {
+        "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+        "head": "5dcec34bcb3a5882dd85afbb1e5813e5761cda7e",
+        "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+      },
+      "uses": [
+        {
+          "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+          "head": "5dcec34bcb3a5882dd85afbb1e5813e5761cda7e",
+          "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "67b5352bf1cb4a5b9edcefc53a341512a31cb383",
+      "hunkSha256": "a146f603257201fb224f1305b33bc7746ad3f3db92c6c600704c8498bba10ca6",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/dialog.tsx",
+          "sha256": "f43ef274e3243d122bab04fd672370df5abccd5486dc47867d75d138bc872fdb"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Shared ARIA surface helpers mirror canonical Web overlay semantics in src/components/ui/overlays/*; surface_value is the aria_value-carrying variant of surface (#1258), classification follows the #1162 overlay.rs precedent",
+      "provenance": {
+        "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+        "head": "5dcec34bcb3a5882dd85afbb1e5813e5761cda7e",
+        "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+      },
+      "uses": [
+        {
+          "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+          "head": "5dcec34bcb3a5882dd85afbb1e5813e5761cda7e",
+          "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+        }
+      ]
+    },
+    {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
       "baseBlob": "9dcc3fc2d895b3c31447ebcb0360f7e299a53a80",
       "hunkSha256": "212158965895675f9c4e54827955a52df1d69d4e49f4a2900072673db03c7a63",
