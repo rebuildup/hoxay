@@ -430,6 +430,31 @@
       "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
       "native_verdict": "NOT_RUN",
       "fix_evidence": "PR #1421 merged release-0-9-0 @ c3a48e67 (impl 6c30593e; scope approvals PR #1420 @ 4f413fcd, 12 foundation hunks bound to docs/design/terminal-io.md): TerminalSurface::new attaches KittyImageSource unconditionally so kitty-store fetches and host-decoded background pixels reach the painter; painter DrawImage repeat==Some(true) runs a dst-anchored tile loop over the op clip intersected with frame bounds via pixels_scaled, matching the GPUI leg's CSS background-repeat semantics; PaintStats.repeat_skipped removed. Tests: painter render_tests::repeat_image_tiles_across_clip (Offscreen pixel assertions for tile placement and clip exclusion) + surface new_surface_resolves_draw_image_ops wiring guard. cargo test -p ui-cpui 426+12+3+1 pass; ./scripts/ci.sh repository checks pass (herdr-ui chrome checkpoints_diff_compare_issues_sides flake passed on isolated rerun); PR checks check 7m33s / build 14m11s / cpui-scope / integration-path all pass."
+    },
+    {
+      "id": "terminal-cell-size-not-propagated",
+      "kind": "PRODUCT_GAP",
+      "issue": 1423,
+      "priority": "P1",
+      "operations": [
+        "kitty graphics protocol forwarding (herdr headless cell_size gate)",
+        "SGR pixel mouse reporting (1016) enablement",
+        "terminal cell pixel dimensions across subscribe/resize"
+      ],
+      "precondition": "A pane program emits kitty graphics (APC) or enables SGR pixel mouse mode, on any hoxay leg attached through the herdr bridge.",
+      "action": "Render the terminal surface / move the mouse with pixel reporting requested.",
+      "observable_outcome": "herdr headless.rs gates kitty graphics forwarding and pixel-mouse encoding on client.cell_size.is_known(); subscribe_terminal/terminal_resize carried no cell pixel dimensions so TerminalHello/ClientMessage::Resize always encoded cell_width_px=0/cell_height_px=0 and the gate never opened — kitty images and pixel mouse were silently dropped on every leg.",
+      "source": [
+        "herdr@2ecf19a9:src/server/headless.rs cell_size.is_known() gates graphics + SGR pixel mouse",
+        "hoxay: crates/protocol-codec SubscribeTerminal/TerminalResize lacked cellWidthPx/cellHeightPx; herdr-bridge attach/link/session dropped them; ui-cpui attach.rs never measured SurfaceMetrics cell px; server/client/link.ts + server/bridge/core.ts + terminal.tsx lacked the fields end-to-end"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "why_missed": "Discovered 2026-12-15 while extending the #938 terminal_live acceptance test for #1419: kitty.draw_image painted 0 red pixels live despite the offscreen pipeline passing; tracing showed the herdr-side cell_size gate could never open because no layer propagated measured cell pixels.",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": "PR #1425 merged release-0-9-0 @ 3802ff6d (impl b8a599e1; scope approvals PR #1424 @ ca2f4405, 54 foundation hunks + 1 product input, protocol-codec hunks classified foundation canonical docs/design/parity/herdr.md): optional cellWidthPx/cellHeightPx on SubscribeTerminal + TerminalResize ClientFrames (opt_non_neg_safe_int validation); herdr-bridge carries them through ClientTerminalFrame/AttachRequest/AttachParams/SlotOp::Resize into TerminalHello/ClientMessage::Resize cell_width_px/cell_height_px with slot-value preservation across negotiate_mode/flip_slot_mode; ui-cpui attach.rs measures SurfaceMetrics cell_w/cell_h and sends px on subscribe/resize; TS leg shared/protocol.ts + server/client/link.ts + server/bridge/core.ts + terminal.tsx plumb measured cell size; adapter/harness send 0,0 preserving prior unknown-size behavior. Tests: protocol-codec codec cases, herdr-bridge attach/session/link suites, ui-cpui attach test asserting cellWidthPx==7/cellHeightPx==14 on terminal_resize, bun test link/core suites. cargo test + bun test all pass; ./scripts/ci.sh repository checks pass; PR checks check 10m1s (one ETXTBSY fake-ssh flake passed on rerun) / build 8m25s / cpui-scope / integration-path all pass."
     }
   ],
   "known_counterexample_controls": {
