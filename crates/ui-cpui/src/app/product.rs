@@ -57,6 +57,7 @@ pub struct ProductApp {
     terminals: crate::terminal_host::TerminalHost,
     /// Command palette overlay state (#1006).
     palette: crate::palette::PaletteState,
+    palette_jump: Option<crate::palette::PaletteJump>,
     /// Keyboard-shortcut help overlay state (issue #1287).
     help: crate::help::HelpState,
     /// herdr-bridge host — started lazily on the first frame so
@@ -77,10 +78,9 @@ pub struct ProductApp {
     /// fill during the pass) and read by the chord guard next frame.
     /// One frame of lag, same as the IME target claim.
     focus_target: crate::shortcuts::FocusTarget,
-    /// Last frame's popup-focus probe (`Ui::focused_in_popup`) — the
-    /// `[role="dialog"],[role="menu"]` half of the Web pane-focus
-    /// chord guard.
-    focus_in_popup: bool,
+    /// Popup ownership from the last render, including pointer-opened
+    /// menus before an item has keyboard focus.
+    popup_owns_input: bool,
     first_frame: bool,
     /// Stop flag for the UI-tick waker thread; `Some` once the first
     /// `ui()` pass captured the waker.
@@ -106,6 +106,11 @@ fn opt_pane_id(p: &PaneInfo) -> Option<&str> {
 
 impl ProductApp {
     pub fn new() -> Self {
+        Self::with_fonts(crate::tokens::product_fonts())
+    }
+
+    /// Uses the window's font set for terminal metrics and cell layout.
+    pub fn with_fonts(fonts: cpui::FontSet) -> Self {
         // Forensics dump log mirrors the GPUI host: `<config>/logs/
         // diag.jsonl` under the shared `herdr-t3` profile dir
         // (`startup::config_dir` — `HERDR_T3_CONFIG_DIR` wins). `None`
@@ -114,17 +119,26 @@ impl ProductApp {
             crate::startup::config_dir()
                 .map(|d| d.join("logs").join(forensics::DIAG_LOG_FILE)),
         )));
+        Self::with_shell(fonts, crate::shell::ShellView::new(), forensics)
+    }
+
+    fn with_shell(
+        fonts: cpui::FontSet,
+        shell: crate::shell::ShellView,
+        forensics: Arc<Mutex<Forensics>>,
+    ) -> Self {
         ProductApp {
             router: Router::new_default(),
-            shell: crate::shell::ShellView::new(),
-            terminals: crate::terminal_host::TerminalHost::new(cpui::FontSet::default()),
+            shell,
+            terminals: crate::terminal_host::TerminalHost::new(fonts),
             palette: crate::palette::PaletteState::new(),
+            palette_jump: None,
             help: crate::help::HelpState::new(),
             bridge: None,
             forensics,
             declared_machine: None,
             focus_target: crate::shortcuts::FocusTarget::Other,
-            focus_in_popup: false,
+            popup_owns_input: false,
             first_frame: false,
             ticker: None,
             last_heartbeat: Instant::now(),
@@ -194,15 +208,19 @@ impl ProductApp {
 
     /// One UI-tick bridge pass — the `poll_bridge` analogue. Drains
     /// server frames into host state and feeds the probe's
-    /// render/heartbeat clocks. `rpc_result` frames are drained by
-    /// `surface_data` (the #1006 consumer) and terminal inbound by
-    /// `TerminalHost`, so this pass deliberately does not re-drain
-    /// them — a second drain would steal frames from those owners.
+    /// render/heartbeat clocks. The machine command takes only its
+    /// correlated reply before `surface_data` drains the other results.
+    /// `TerminalHost` owns the terminal inbound stream.
     fn poll_bridge(&mut self) {
         let Some(bridge) = self.bridge.as_mut() else {
             return;
         };
         let model_changed = bridge.poll();
+        if self.palette_jump.as_mut().is_some_and(|jump| {
+            jump.poll(bridge, &mut self.router, self.shell.machine())
+        }) {
+            self.palette_jump = None;
+        }
 
         // Frame-due marks bridge/poll work that should have rendered —
         // cleared by `note_render` below; a due that outlives
@@ -388,12 +406,6 @@ impl ProductApp {
     }
 }
 
-impl Default for ProductApp {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl App for ProductApp {
     /// `ui.custom` paint dispatch — terminal surfaces paint here on
     /// their host-assigned tags (issue #1006).
@@ -460,6 +472,7 @@ impl App for ProductApp {
                 // ⌘K swaps overlays — two modals never stack (the
                 // goto/palette rule extended to help, issue #1287).
                 self.help.open = false;
+                self.palette_jump = None;
                 self.palette.toggle();
                 app_chord = true;
             }
@@ -483,7 +496,7 @@ impl App for ProductApp {
                 // previous frame's focus probes are those guards here.
                 if !self.palette.open
                     && !self.help.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
@@ -507,7 +520,7 @@ impl App for ProductApp {
                 // is one herdr `pane.resize` step on the focused pane.
                 if !self.palette.open
                     && !self.help.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
@@ -534,7 +547,7 @@ impl App for ProductApp {
                 // the resize chord.
                 if !self.palette.open
                     && !self.help.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
@@ -552,7 +565,7 @@ impl App for ProductApp {
                 // overlay guards as the direction chords; a missing
                 // target falls through like herdr's no-op.
                 if !self.palette.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
@@ -599,7 +612,7 @@ impl App for ProductApp {
                 // documents the same gap).
                 if !self.palette.open
                     && !self.help.open
-                    && !self.focus_in_popup
+                    && !self.popup_owns_input
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                     && preedit.is_empty()
                 {
@@ -613,14 +626,28 @@ impl App for ProductApp {
         // leak into the focused terminal on the same frame — the same
         // frame-start rule `overlay_open` applies to the pointer.
         let overlay_open = self.palette.open || self.help.open;
-        self.palette.handle_input(&keys, &text);
+        if !overlay_open
+            && !app_chord
+            && !self.popup_owns_input
+            && !ui.input().pressed
+            && preedit.is_empty()
+            && self.bridge.is_some()
+            && shortcuts.iter().any(|s| {
+                crate::shortcuts::sidebar_search_chord(s.key, &s.mods, self.focus_target)
+            })
+        {
+            self.shell.focus_sidebar_search();
+        }
         self.help.handle_input(&keys, &text);
         self.terminals.suppress_input =
             overlay_open || self.palette.open || self.help.open || app_chord;
+        self.terminals.modal_owns_input = overlay_open || self.palette.open || self.help.open;
 
+        self.terminals.apply_window_appearance(ui, self.shell.appearance_mode());
         let theme = ui.theme();
         self.scrim_color = theme.background.alpha(0.60);
         let mut bridge = self.bridge.as_mut();
+        let mut rendered = None;
 
         // Root stack: body first, palette overlay last so it paints
         // and hit-tests on top. No full-width topbar — the contract's
@@ -637,23 +664,22 @@ impl App for ProductApp {
                 .bg(theme.background)
                 .text_color(theme.foreground)
                 .children(|ui| {
-                    ui.custom(
-                        crate::grain::CONTENT_TAG,
-                        cpui::Sizing::FILL,
-                        cpui::Sizing::FILL,
-                        // The tile is static; theme/size changes already
-                        // force a full redraw, so a constant revision
-                        // keeps ambient frames from damaging the whole
-                        // window (issue #1180).
-                        cpui::CustomOptions::new().revision(0),
-                    );
+                    if theme.is_dark() {
+                        ui.custom(
+                            crate::grain::CONTENT_TAG,
+                            cpui::Sizing::FILL,
+                            cpui::Sizing::FILL,
+                            // The tile is static; theme and size changes already redraw it.
+                            cpui::CustomOptions::new().revision(0),
+                        );
+                    }
                     ui.column().fill().children(|ui| {
                     // Body: composed shell (#1006) — sidebar + canvas
                     // driven by live bridge snapshots once the host is
                     // up; honest empty states before the first snapshot.
                     match bridge.as_mut() {
                         Some(bridge) => {
-                            self.shell.ui(
+                            rendered = self.shell.render(
                                 ui,
                                 bridge,
                                 &mut self.router,
@@ -673,30 +699,58 @@ impl App for ProductApp {
 
             // Command palette overlay — actions come from the same
             // live snapshot the sidebar renders.
-            if self.palette.open {
-                if let Some(bridge) = bridge.as_mut() {
-                    let machine = self.shell.machine().to_string();
-                    let snapshot = bridge.snapshots.get(&machine);
-                    let actions =
-                        crate::palette::PaletteState::actions(&machine, snapshot);
-                    crate::palette::palette_overlay(ui, &mut self.palette, &actions);
-                }
-            }
-
-            // Keyboard-shortcut help overlay (issue #1287) — same
-            // scrim+card mechanism, painted after the palette.
-            if self.help.open {
+            let actions = if self.palette.open && !self.palette.is_goto() {
+                bridge.as_ref().map(|bridge| {
+                    crate::palette::PaletteState::actions(bridge, &self.shell)
+                }).unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            let rows = if self.palette.is_goto() {
+                bridge.as_ref().map(|bridge| crate::palette::goto_rows(bridge, &self.shell))
+                    .unwrap_or_default()
+            } else {
+                crate::palette::GotoTargets::default()
+            };
+            // Release a closing help dialog before opening the palette,
+            // so the new dialog saves the underlying control as its
+            // return target rather than the outgoing help editor.
+            if !self.help.open {
                 crate::help::help_overlay(ui, &mut self.help);
             }
+            let shown = crate::palette::palette_overlay(ui, &mut self.palette, &actions, &rows);
+            if let (true, Some(shell)) = (shown, &mut rendered) {
+                let kind = if self.palette.is_goto() {
+                    crate::startup::CaptureOverlayKind::GoTo
+                } else {
+                    crate::startup::CaptureOverlayKind::CommandPalette
+                };
+                shell.overlay(kind, None, None);
+            }
+
+            // Palette teardown precedes opening help for the reverse
+            // transition, preserving the same underlying focus target.
+            let shown = self.help.open && crate::help::help_overlay(ui, &mut self.help);
+            if let (true, Some(shell)) = (shown, &mut rendered) {
+                shell.overlay(crate::startup::CaptureOverlayKind::KeyboardHelp, None, None);
+            }
         });
+        self.shell.finish_capture(theme.is_dark(), rendered);
 
         // Declare this frame's effective machine — after `shell.ui`
         // resolved it (route → sidebar pick → registry → `"local"`).
         self.declare_machine();
 
+        if let Some(target) = self.palette.take_goto() {
+            if let Some(bridge) = self.bridge.as_ref() {
+                self.palette_jump = crate::palette::PaletteJump::start_goto(target, bridge, &mut self.router);
+            }
+        }
+
         // Execute a picked palette action after render — navigate +
         // bridge call for routes, panel store for surfaces.
         if let Some(action) = self.palette.take_pending() {
+            self.palette_jump = None;
             match &action.run {
                 crate::palette::PaletteRun::Panel { surface } => {
                     if let Some(bridge) = self.bridge.as_mut() {
@@ -717,9 +771,17 @@ impl App for ProductApp {
                 crate::palette::PaletteRun::Help => {
                     self.help.toggle();
                 }
+                crate::palette::PaletteRun::ToggleSidebar => self.shell.toggle_sidebar(),
+                crate::palette::PaletteRun::Machine { machine } => {
+                    if let Some(bridge) = self.bridge.as_ref() {
+                        self.palette_jump = crate::palette::PaletteJump::start(
+                            machine.clone(), bridge, &mut self.router,
+                        );
+                    }
+                }
                 _ => {
                     if let Some(bridge) = self.bridge.as_mut() {
-                        crate::palette::run_action(&action, bridge, &mut self.router);
+                        crate::palette::run_action(&action, bridge, &mut self.router, self.shell.machine());
                     }
                 }
             }
@@ -740,7 +802,7 @@ impl App for ProductApp {
         } else {
             crate::shortcuts::FocusTarget::Other
         };
-        self.focus_in_popup = ui.focused_in_popup();
+        self.popup_owns_input = ui.focused_in_popup() || self.terminals.overlay_open;
     }
 
     /// Stop the UI-tick waker thread when the window closes — `App`
@@ -750,5 +812,863 @@ impl App for ProductApp {
             flag.store(false, Ordering::Relaxed);
         }
         true
+    }
+}
+
+impl Default for ProductApp {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cpui::accesskit::Role;
+    use cpui::{Context, Offscreen, Shortcut};
+
+    #[test]
+    fn tab_menu_blocks_sidebar_search_until_dismissed() {
+        let fonts = crate::tokens::product_fonts();
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "active_tab_id": "t1" }],
+            "tabs": [{ "workspace_id": "w1", "tab_id": "t1", "label": "Fixture tab" }],
+            "panes": [{ "pane_id": "p1", "tab_id": "t1", "focused": true }]
+        })).unwrap();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(bridge);
+        app.router.navigate(&Router::workspace_hash("local", "w1"));
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+        cx.frame(&mut window, &mut app);
+
+        let tree = cx.accessibility();
+        let (search_id, _) = tree.nodes.iter()
+            .find(|(_, node)| node.role() == Role::TextInput && node.placeholder() == Some("Search"))
+            .expect("sidebar search");
+        let tab = tree.nodes.iter()
+            .find(|(_, node)| node.role() == Role::Button && node.label() == Some("Fixture tab"))
+            .expect("workspace tab").1.bounds().unwrap();
+        cx.inject_input(|input| {
+            input.pointer = Some((tab.x0 as f32 + 4.0, tab.y0 as f32 + 4.0));
+            input.secondary = true;
+        });
+        cx.frame(&mut window, &mut app);
+        let menu_open = |cx: &Context| cx.accessibility().nodes.iter()
+            .any(|(_, node)| node.role() == Role::Menu);
+        assert!(menu_open(&cx));
+        assert_eq!(app.focus_target, crate::shortcuts::FocusTarget::Other);
+        let tree_after_open = cx.accessibility();
+        assert!(!tree_after_open.nodes.iter().any(|(id, node)| {
+            *id == tree_after_open.focus && node.role() == Role::MenuItem
+        }));
+
+        let slash = |cx: &mut Context| cx.inject_input(|input| {
+            input.shortcuts.push(Shortcut::new('/'));
+            input.text.push('/');
+        });
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert!(menu_open(&cx));
+        assert_ne!(cx.accessibility().focus, *search_id, "search must not take focus from an open tab menu");
+
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        cx.frame(&mut window, &mut app);
+        assert!(!menu_open(&cx));
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, *search_id, "search is available after dismissing the menu");
+    }
+
+    #[test]
+    fn command_palette_owns_the_editor_and_restores_sidebar_focus() {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(crate::bridge_host::BridgeHost::isolated_for_test());
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+
+        for _ in 0..3 {
+            cx.frame(&mut window, &mut app);
+        }
+        let sidebar = cx.accessibility().nodes.into_iter()
+            .find_map(|(id, node)| (node.role() == Role::TextInput && node.placeholder() == Some("Search")).then_some(id))
+            .expect("sidebar query");
+        cx.inject_input(|input| {
+            input.shortcuts.push(Shortcut::new('/'));
+            input.text.push('/');
+        });
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, sidebar);
+        cx.inject_input(|input| input.text.push_str("kept"));
+        cx.frame(&mut window, &mut app);
+        let sidebar_value = |cx: &Context| {
+            cx.accessibility().nodes.into_iter().find_map(|(id, node)| {
+                (id == sidebar && node.role() == Role::TextInput)
+                    .then(|| node.value().unwrap_or("").to_owned())
+            })
+        };
+        assert_eq!(sidebar_value(&cx).as_deref(), Some("kept"));
+
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.text.push_str("termina"));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert!(sidebar_value(&cx).is_none(), "the modal excludes the background editor");
+
+        let editor = cx.accessibility().focus;
+        assert_ne!(editor, sidebar, "the palette owns the keyboard focus");
+        let query_value = |cx: &Context| {
+            cx.accessibility().nodes.into_iter().find_map(|(id, node)| {
+                (id == editor && node.role() == Role::TextInput)
+                    .then(|| node.value().unwrap_or("").to_owned())
+            })
+        };
+        assert_eq!(query_value(&cx).as_deref(), Some("termina"));
+        cx.inject_input(|input| input.keys.push(cpui::Key::Left));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Up));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.preedit.push('補'));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(query_value(&cx).as_deref(), Some("termina"), "preedit does not replace the committed query");
+        cx.inject_input(|input| {
+            input.preedit.clear();
+            input.text.push('x');
+        });
+        cx.frame(&mut window, &mut app);
+        assert_eq!(query_value(&cx).as_deref(), Some("terminxa"), "navigation arrows leave the editing caret in place");
+
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, sidebar);
+        assert_eq!(sidebar_value(&cx).as_deref(), Some("kept"), "palette typing never reaches the sidebar");
+
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        cx.frame(&mut window, &mut app);
+        assert_ne!(cx.accessibility().focus, sidebar);
+        cx.inject_input(|input| {
+            input.pointer = Some((5.0, 150.0));
+            input.pressed = true;
+            input.down = true;
+        });
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| {
+            input.released = true;
+            input.down = false;
+        });
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, sidebar, "the scrim also restores focus");
+        assert_eq!(sidebar_value(&cx).as_deref(), Some("kept"));
+    }
+
+    #[test]
+    fn command_palette_lists_shell_actions_and_live_remote_workspaces() {
+        let fonts = crate::tokens::product_fonts();
+        let forensics = Arc::new(Mutex::new(Forensics::new(None)));
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            forensics.clone(),
+        );
+        app.first_frame = true;
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        bridge.set_forensics(forensics.clone());
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local", "status": "online" },
+            { "id": "lab", "label": "Lab", "status": "online" },
+            { "id": "old", "label": "Archive", "status": "disabled", "enabled": false }
+        ])).unwrap();
+        let snapshot = |workspaces| serde_json::from_value(json!({ "workspaces": workspaces })).unwrap();
+        bridge.snapshots.insert("lab".into(), snapshot(json!([
+            { "workspace_id": "herdr", "label": "herdr" },
+            { "workspace_id": "win-build", "label": "win-build" }
+        ])));
+        bridge.snapshots.insert("old".into(), snapshot(json!([
+            { "workspace_id": "stale", "label": "Stale workspace" }
+        ])));
+        app.bridge = Some(bridge);
+
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let open = |cx: &mut Context| cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        let options = |cx: &Context| {
+            let mut rows: Vec<_> = cx.accessibility().nodes.into_iter().filter_map(|(_, node)| {
+                if node.role() != Role::ListBoxOption {
+                    return None;
+                }
+                Some((node.bounds()?.y0, node.label()?.to_owned()))
+            }).collect();
+            rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+            rows.into_iter().map(|(_, label)| label).collect::<Vec<_>>()
+        };
+        cx.frame(&mut window, &mut app);
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(&options(&cx)[..4], [
+            "New workspace", "Toggle sidebar", "Open settings", "Go to workspace, tab or pane…",
+        ]);
+
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        let requests = forensics.lock().unwrap().dump_json("palette");
+        let creates: Vec<_> = requests["pendingRpcs"].as_array().unwrap().iter()
+            .filter(|rpc| rpc["method"] == "workspace.create")
+            .map(|rpc| &rpc["peer"])
+            .collect();
+        assert_eq!(creates, [&json!("local")]);
+
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Down));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert!(!cx.accessibility().nodes.iter().any(|(_, node)| node.placeholder() == Some("Search")));
+
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.text.push_str("lab"));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(options(&cx), ["herdr — Lab", "win-build — Lab", "Machine: Lab"]);
+        capture_palette_evidence(&window, "lab-results", true, 1.0);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Down));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(app.router.route(), &crate::router::ShellRoute::Workspace {
+            machine: Some("lab".into()),
+            workspace_id: Some("win-build".into()),
+        });
+        let requests = forensics.lock().unwrap().dump_json("palette");
+        let focus: Vec<_> = requests["pendingRpcs"].as_array().unwrap().iter()
+            .filter(|rpc| rpc["method"] == "workspace.focus")
+            .map(|rpc| &rpc["peer"])
+            .collect();
+        assert_eq!(focus, [&json!("lab")]);
+
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.text.push_str("archive"));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(options(&cx), ["Machine: Archive"]);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(app.router.current_hash(), "#/settings/connections");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "requires an isolated herdr fixture declared in HOXAY_DEVICE_MENU_LIVE_SESSION"]
+    fn command_palette_connects_and_reads_a_live_machine() {
+        use herdr_bridge::client_session::{ClientSession, ConnectFactory, SessionHubOptions};
+        use herdr_bridge::io::SocketConnector;
+        use herdr_bridge::machines::SavedMachine;
+
+        const MACHINE: &str = "palette-lab";
+        let fixture = herdr_bridge::live_guard::admit_live_session("HOXAY_DEVICE_MENU_LIVE_SESSION")
+            .expect("isolated palette fixture admission")
+            .expect("set HOXAY_DEVICE_MENU_LIVE_SESSION");
+        for key in ["HERDR_SOCKET", "HERDR_SOCKET_PATH"] {
+            assert_eq!(std::env::var_os(key).as_deref(), Some(fixture.socket.as_os_str()));
+        }
+        let api = fixture.socket;
+        let client = fixture.session_dir.join("herdr-client.sock");
+        let connections = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let fixture_connections = connections.clone();
+        let connect: ConnectFactory = Arc::new(move |id, detail, send| {
+            if id != MACHINE {
+                return Err(herdr_bridge::HerdrError {
+                    code: "fixture_only".into(),
+                    message: "only the isolated fixture can connect".into(),
+                    fields: None,
+                });
+            }
+            fixture_connections.fetch_add(1, Ordering::Relaxed);
+            ClientSession::start(
+                Arc::new(SocketConnector::new(api.to_string_lossy().into_owned())),
+                Arc::new(SocketConnector::new(client.to_string_lossy().into_owned())),
+                id.to_string(), detail, send,
+            )
+        });
+        let machines = Arc::new(move || vec![SavedMachine {
+            id: MACHINE.into(), label: "Lab".into(), target: "fixture".into(),
+            session: fixture.session.clone(), enabled: true,
+        }]);
+        let mut bridge = crate::bridge_host::BridgeHost::with_test_hub(SessionHubOptions {
+            connect: Some(connect),
+            list_machines: Some(machines),
+            run_herdr: Some(Arc::new(|_, _| panic!("fixture cannot modify the registry"))),
+            ..Default::default()
+        });
+        let forensics = Arc::new(Mutex::new(Forensics::new(None)));
+        bridge.set_forensics(forensics.clone());
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(), crate::shell::ShellView::new_for_test(), forensics.clone(),
+        );
+        app.first_frame = true;
+        app.router.navigate("#/w/local/hold");
+        app.bridge = Some(bridge);
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        cx.frame(&mut window, &mut app);
+        assert!(!app.bridge.as_ref().unwrap().has_session(MACHINE));
+
+        for expected in [1, 2] {
+            let origin = app.router.current_hash().to_string();
+            cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+            cx.frame(&mut window, &mut app);
+            cx.inject_input(|input| input.text.push_str("Machine: Lab"));
+            cx.frame(&mut window, &mut app);
+            assert!(cx.accessibility().nodes.iter().any(|(_, node)|
+                node.role() == Role::ListBoxOption && node.label() == Some("Machine: Lab")));
+            cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+            cx.frame(&mut window, &mut app);
+            assert_eq!(app.router.current_hash(), origin);
+            assert!(app.palette_jump.is_some());
+
+            let deadline = Instant::now() + Duration::from_secs(8);
+            loop {
+                cx.frame(&mut window, &mut app);
+                if forensics.lock().unwrap().perf_snapshot().rpc_totals.get("workspace.focus") == Some(&expected) {
+                    break;
+                }
+                assert!(Instant::now() < deadline, "route={} rpc={:?} errors={:?}",
+                    app.router.current_hash(), forensics.lock().unwrap().perf_snapshot().rpc_totals,
+                    app.bridge.as_ref().unwrap().machine_errors);
+                std::thread::sleep(Duration::from_millis(16));
+            }
+        }
+        let bridge = app.bridge.as_ref().unwrap();
+        let snapshot = &bridge.snapshots[MACHINE];
+        let workspace = snapshot.focused_workspace_id.as_deref().expect("live workspace id");
+        assert_eq!(app.router.current_hash(), Router::workspace_hash(MACHINE, workspace));
+        assert!(snapshot.workspaces.as_ref().unwrap().iter().any(|value|
+            value.workspace_id.as_deref() == Some(workspace) && value.label.as_deref() == Some("Device menu workspace")));
+        let rpc = forensics.lock().unwrap().perf_snapshot().rpc_totals;
+        assert_eq!(rpc.get("session.snapshot"), Some(&2));
+        assert_eq!(rpc.get("workspace.focus"), Some(&2));
+        assert_eq!(connections.load(Ordering::Relaxed), 1, "the second selection reuses the session");
+        eprintln!("Machine: Lab → {} (two live reads, two focus requests, one connection)",
+            app.router.current_hash());
+
+        for (index, (query, method)) in [
+            ("Earlier workspace", "workspace.focus"),
+            ("Jump tab", "tab.focus"),
+            ("Jump terminal", "pane.focus"),
+        ].into_iter().enumerate() {
+            let snapshot = &app.bridge.as_ref().unwrap().snapshots[MACHINE];
+            if method == "pane.focus" {
+                assert!(snapshot.panes.iter().flatten().any(|pane|
+                    pane.pane_id == snapshot.focused_pane_id && pane.label.as_deref() != Some(query)));
+            }
+            if method == "tab.focus" {
+                let active = snapshot.workspaces.iter().flatten()
+                    .find(|workspace| workspace.workspace_id.as_deref() == Some("w2"))
+                    .and_then(|workspace| workspace.active_tab_id.as_ref());
+                let target = snapshot.tabs.iter().flatten()
+                    .find(|tab| tab.label.as_deref() == Some(query))
+                    .and_then(|tab| tab.tab_id.as_ref());
+                assert!(active.is_some() && target.is_some() && active != target);
+            }
+            cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+            cx.frame(&mut window, &mut app);
+            cx.inject_input(|input| input.text.push_str("Go to workspace, tab"));
+            cx.frame(&mut window, &mut app);
+            cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+            cx.frame(&mut window, &mut app);
+            assert!(app.palette.is_goto());
+            if index > 0 {
+                cx.inject_input(|input| input.keys.push(cpui::Key::SelectAll));
+                cx.frame(&mut window, &mut app);
+            }
+            cx.inject_input(|input| input.text.push_str(query));
+            cx.frame(&mut window, &mut app);
+            let mut options: Vec<_> = cx.accessibility().nodes.into_iter().filter_map(|(_, node)| {
+                if node.role() != Role::ListBoxOption {
+                    return None;
+                }
+                Some((node.bounds()?.y0, node.label()?.to_owned()))
+            }).collect();
+            options.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let index_of_target = options.iter().position(|(_, label)| label.starts_with(query))
+                .unwrap_or_else(|| panic!("missing Go To result for {query}: {options:?}"));
+            for _ in 0..index_of_target {
+                cx.inject_input(|input| input.keys.push(cpui::Key::Down));
+                cx.frame(&mut window, &mut app);
+            }
+            cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+            cx.frame(&mut window, &mut app);
+            let expected_workspace_focus = 3 + index as u64;
+            let expected_workspace = if index == 0 { "w1" } else { "w2" };
+            let deadline = Instant::now() + Duration::from_secs(8);
+            loop {
+                cx.frame(&mut window, &mut app);
+                let rpc = forensics.lock().unwrap().perf_snapshot().rpc_totals;
+                let snapshot = &app.bridge.as_ref().unwrap().snapshots[MACHINE];
+                let focused = snapshot.focused_workspace_id.as_deref() == Some(expected_workspace)
+                    && match method {
+                        "tab.focus" => snapshot.tabs.iter().flatten().any(|tab|
+                            tab.tab_id == snapshot.focused_tab_id && tab.label.as_deref() == Some(query)),
+                        "pane.focus" => snapshot.panes.iter().flatten().any(|pane|
+                            pane.pane_id == snapshot.focused_pane_id && pane.label.as_deref() == Some(query)),
+                        _ => true,
+                    };
+                if rpc.get("workspace.focus") == Some(&expected_workspace_focus)
+                    && (method == "workspace.focus" || rpc.get(method) == Some(&1)) && focused {
+                    break;
+                }
+                assert!(Instant::now() < deadline, "Go To {query}: {} {rpc:?}", app.router.current_hash());
+                std::thread::sleep(Duration::from_millis(16));
+            }
+            assert_eq!(app.router.current_hash(), Router::workspace_hash(MACHINE, expected_workspace));
+            eprintln!("Go To {query} → {} ({method}, option {})", app.router.current_hash(), index_of_target + 1);
+        }
+    }
+
+    #[test]
+    fn command_palette_opens_goto_and_keeps_status_results_on_the_matching_machine() {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(), crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local", "status": "online" },
+            { "id": "lab", "label": "Lab", "status": "online" },
+            { "id": "archive", "label": "Archive", "status": "offline" }
+        ])).unwrap();
+        for (machine, workspace, tab, pane, status) in [
+            ("local", "Home", "Compile", "Fix client", "working"),
+            ("lab", "Lab workspace", "Build tab", "Fix renderer", "blocked"),
+            ("archive", "Archive", "Gone", "Fix legacy", "blocked"),
+        ] {
+            bridge.snapshots.insert(machine.into(), serde_json::from_value(json!({
+                "workspaces": [{ "workspace_id": "w1", "label": workspace }],
+                "tabs": [{ "workspace_id": "w1", "tab_id": "t1", "label": tab }],
+                "panes": [{ "workspace_id": "w1", "tab_id": "t1", "pane_id": "p1", "label": pane }],
+                "agents": [{ "workspace_id": "w1", "pane_id": "p1", "agent": "claude", "agent_status": status }],
+            })).unwrap());
+        }
+        app.bridge = Some(bridge);
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        cx.frame(&mut window, &mut app);
+        let open = |cx: &mut Context| cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        let press = |cx: &mut Context, key| cx.inject_input(|input| input.keys.push(key));
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        capture_palette_evidence(&window, "goto-entry", true, 1.0);
+        for _ in 0..3 {
+            press(&mut cx, cpui::Key::Down);
+            cx.frame(&mut window, &mut app);
+        }
+        press(&mut cx, cpui::Key::Enter);
+        cx.frame(&mut window, &mut app);
+        assert!(app.palette.is_goto());
+        assert!(cx.accessibility().nodes.iter().any(|(id, node)| {
+            *id == cx.accessibility().focus && node.role() == Role::TextInput
+                && node.placeholder().is_some_and(|value| value.starts_with("Go to workspace"))
+        }));
+        cx.inject_input(|input| input.text.push_str("blocked fix"));
+        cx.frame(&mut window, &mut app);
+        let mut options: Vec<_> = cx.accessibility().nodes.into_iter().filter_map(|(_, node)| {
+            (node.role() == Role::ListBoxOption).then(|| node.label().unwrap_or_default().to_owned())
+        }).collect();
+        options.sort();
+        assert_eq!(options, ["Build tab", "Fix renderer", "Lab workspace"]);
+        capture_palette_evidence(&window, "goto-status", true, 1.0);
+        cx.inject_input(|input| input.text.push_str(" nowhere"));
+        cx.frame(&mut window, &mut app);
+        press(&mut cx, cpui::Key::Enter);
+        cx.frame(&mut window, &mut app);
+        assert!(app.palette.is_goto());
+        assert!(cx.accessibility().nodes.iter().any(|(_, node)| {
+            node.value().or_else(|| node.label()) == Some("No matches.")
+        }));
+        press(&mut cx, cpui::Key::Escape);
+        cx.frame(&mut window, &mut app);
+        assert!(!app.palette.open);
+        assert!(app.palette_jump.is_none());
+    }
+
+    #[test]
+    fn command_palette_reveals_keyboard_selection_in_a_long_result_list() {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(), crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local", "status": "online" }
+        ])).unwrap();
+        let workspaces: Vec<_> = (1..=30).map(|n| json!({
+            "workspace_id": format!("w{n}"), "label": format!("Fixture Project {n:02}"),
+        })).collect();
+        bridge.snapshots.insert("local".into(), serde_json::from_value(json!({
+            "workspaces": workspaces,
+        })).unwrap());
+        app.bridge = Some(bridge);
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let open = |cx: &mut Context| cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        let press = |cx: &mut Context, key| cx.inject_input(|input| input.keys.push(key));
+        let row = |cx: &Context, label: &str| cx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::ListBoxOption && node.label() == Some(label)).then(|| node.bounds()).flatten()
+        });
+        let visible = |cx: &Context, label: &str| {
+            row(cx, label).is_some_and(|bounds| bounds.y0 >= 137.0 && bounds.y1 <= 549.0)
+        };
+        cx.frame(&mut window, &mut app);
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        press(&mut cx, cpui::Key::Up);
+        cx.frame(&mut window, &mut app);
+        capture_palette_evidence(&window, "scroll-default-wrap", true, 1.0);
+        assert!(visible(&cx, "Machine: Local"), "the wrapped default selection is visible");
+
+        cx.inject_input(|input| input.text.push_str("Fixture Project"));
+        cx.frame(&mut window, &mut app);
+        assert!(visible(&cx, "Fixture Project 01"), "editing reveals the new first result");
+        for _ in 0..15 {
+            press(&mut cx, cpui::Key::Down);
+            cx.frame(&mut window, &mut app);
+        }
+        capture_palette_evidence(&window, "scroll-query-selection", true, 1.0);
+        assert!(visible(&cx, "Fixture Project 16"), "arrow navigation reveals the selected result beyond the first viewport");
+        press(&mut cx, cpui::Key::Enter);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(app.router.current_hash(), "#/w/local/w16");
+
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert!(visible(&cx, "New workspace"), "a new palette starts at the top");
+        cx.inject_input(|input| input.text.push_str("Fixture Project"));
+        cx.frame(&mut window, &mut app);
+        press(&mut cx, cpui::Key::Up);
+        cx.frame(&mut window, &mut app);
+        assert!(visible(&cx, "Fixture Project 30"), "the wrapped query selection is visible");
+        press(&mut cx, cpui::Key::Down);
+        cx.frame(&mut window, &mut app);
+        assert!(visible(&cx, "Fixture Project 01"), "wrapping forward reveals the group heading and first item");
+    }
+
+    #[test]
+    fn command_palette_renders_pen_states_through_product_shortcuts() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                check_palette_states(dark, scale);
+            }
+        }
+    }
+
+    fn check_palette_states(dark: bool, scale: f32) {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(crate::bridge_host::BridgeHost::isolated_for_test());
+        let mut cx = Context::new(crate::story_app::cpui_theme(dark));
+        let mut window = Offscreen::with_fonts(1440.0, 900.0, scale, &fonts).unwrap();
+        cx.frame(&mut window, &mut app);
+        let bounds = |cx: &Context| {
+            cx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.role() == Role::Dialog && node.label() == Some("Command palette"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+        };
+        let open = |cx: &mut Context| {
+            cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        };
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        capture_palette_evidence(&window, "default", dark, scale);
+        let default = bounds(&cx).expect("palette opened from the product shortcut");
+        assert_eq!(
+            (default.x0, default.y0, default.x1, default.y1),
+            (432.0, 90.0, 1008.0, 590.0),
+            "nuoTs/NnxDT default position and size"
+        );
+        assert_palette_stroke(&window, dark, scale, default.y1);
+        assert_palette_footer_divider(&window, dark, scale, default.y1);
+
+        cx.inject_input(|input| input.text.push_str("terminal"));
+        cx.frame(&mut window, &mut app);
+        capture_palette_evidence(&window, "query", dark, scale);
+        let query = bounds(&cx).expect("palette query");
+        assert_eq!(query, default, "filtered results retain the 500 px card");
+        assert_palette_stroke(&window, dark, scale, query.y1);
+        assert!(cx.accessibility().nodes.iter().any(|(_, node)| {
+            node.role() == Role::ListBoxOption && node.label() == Some("Settings: terminal")
+        }));
+
+        cx.inject_input(|input| input.text.push_str("zzzz"));
+        cx.frame(&mut window, &mut app);
+        capture_palette_evidence(&window, "empty", dark, scale);
+        let empty = bounds(&cx).expect("empty palette");
+        assert_eq!((empty.y0, empty.y1), (90.0, 510.0));
+        assert_palette_stroke(&window, dark, scale, empty.y1);
+        let tree = cx.accessibility();
+        assert!(tree.nodes.iter().any(|(_, node)| node.value() == Some("No results found.") || node.label() == Some("No results found.")));
+        assert!(!tree.nodes.iter().any(|(_, node)| {
+            matches!(node.value().or_else(|| node.label()), Some("Navigate" | "Select"))
+        }));
+
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        assert_eq!(bounds(&cx), Some(empty), "Enter keeps the empty palette visible");
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        cx.frame(&mut window, &mut app);
+        assert!(bounds(&cx).is_none());
+        open(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(bounds(&cx), Some(default));
+        cx.inject_input(|input| input.text.push_str("settings"));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Down));
+        cx.frame(&mut window, &mut app);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
+        cx.frame(&mut window, &mut app);
+        assert!(bounds(&cx).is_none(), "Enter dispatches the selected action and closes");
+        assert_eq!(app.router.route(), &crate::router::ShellRoute::Settings {
+            section: Some("general".into()),
+        });
+    }
+
+    fn assert_palette_stroke(window: &Offscreen, dark: bool, scale: f32, bottom: f64) {
+        let frame = window.snapshot();
+        let left = (432.0 * scale) as usize;
+        let bottom = (bottom * f64::from(scale)) as usize;
+        let y = (160.0 * scale) as usize;
+        let x = (720.0 * scale) as usize;
+        let sample = |x: usize, y: usize| f32::from(frame.pixels[y * frame.width as usize + x].to_be_bytes()[1]);
+        let color = crate::tokens::tokens(dark).overlay_border;
+        let red = color.r * 255.0;
+        let coverage = scale / 2.0;
+        for (edge, under) in [
+            ((left - 1, y), (left - 3, y)),
+            ((left, y), (left + 3, y)),
+            ((x, bottom - 1), (x, bottom - 4)),
+            ((x, bottom), (x, bottom + 3)),
+        ] {
+            let under = sample(under.0, under.1);
+            let expected = under + (red - under) * color.a * coverage;
+            let actual = sample(edge.0, edge.1);
+            assert!((actual - expected).abs() <= 2.0,
+                "centered stroke at {edge:?}, {scale}×, dark={dark}: expected {expected}, got {actual}");
+        }
+    }
+
+    fn assert_palette_footer_divider(window: &Offscreen, dark: bool, scale: f32, bottom: f64) {
+        let frame = window.snapshot();
+        let x = (714.0 * scale) as usize;
+        let divider = ((bottom - 40.0) * f64::from(scale)) as usize;
+        let sample = |y: usize| f32::from(frame.pixels[y * frame.width as usize + x].to_be_bytes()[1]);
+        let color = crate::tokens::tokens(dark).hairline;
+        for (edge, under) in [(divider - 1, divider - 3), (divider, divider + 3)] {
+            let under = sample(under);
+            let expected = under + (color.r * 255.0 - under) * color.a * scale / 2.0;
+            let actual = sample(edge);
+            assert!((actual - expected).abs() <= 2.0,
+                "footer divider at {edge}, {scale}×, dark={dark}: expected {expected}, got {actual}");
+        }
+    }
+
+    #[test]
+    fn centered_stroke_redraws_and_clears_both_sides_of_the_edge() {
+        struct StrokeFixture {
+            color: Option<cpui::Color>,
+        }
+        impl App for StrokeFixture {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().fill().bg(cpui::Color::hex(0x101010)).children(|_| {});
+                let card = cpui::Style::column().w(80.0).h(72.0).rounded(12.0)
+                    .bg(cpui::Color::hex(0x202020).alpha(0.75))
+                    .when_some(self.color, |style, color| style.centered_stroke(1.0, color));
+                ui.overlay(cpui::Place::At(60.0, 40.0)).style(card).children(|_| {});
+            }
+        }
+
+        let mut app = StrokeFixture { color: Some(cpui::Color::hex(0xffffff).alpha(0.4)) };
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::new(200.0, 160.0, 1.0).unwrap();
+        let sample = |target: &Offscreen| {
+            let frame = target.snapshot();
+            [frame.pixels[76 * 200 + 59], frame.pixels[76 * 200 + 60]]
+        };
+        cx.frame(&mut window, &mut app);
+        let bright = sample(&window);
+        app.color = Some(cpui::Color::hex(0xffffff).alpha(0.2));
+        cx.frame(&mut window, &mut app);
+        let dim = sample(&window);
+        app.color = None;
+        cx.frame(&mut window, &mut app);
+        let clear = sample(&window);
+        for ((bright, dim), clear) in bright.into_iter().zip(dim).zip(clear) {
+            assert!(bright > dim && dim > clear);
+        }
+        let partial = window.snapshot().pixels.to_vec();
+        window.invalidate();
+        cx.frame(&mut window, &mut app);
+        assert_eq!(window.snapshot().pixels, partial);
+    }
+
+    fn capture_palette_evidence(window: &Offscreen, state: &str, dark: bool, scale: f32) {
+        if let Some(dir) = std::env::var_os("HOXAY_PALETTE_EVIDENCE_DIR") {
+            let frame = window.snapshot();
+            let scale = scale as u32;
+            let x0 = 384 * scale;
+            let y0 = 48 * scale;
+            let image = image::RgbaImage::from_fn(672 * scale, 624 * scale, |x, y| {
+                let [a, r, g, b] =
+                    frame.pixels[((y + y0) * frame.width + x + x0) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            });
+            let theme = if dark { "dark" } else { "light" };
+            image.save(std::path::Path::new(&dir).join(format!("{theme}-{scale}x-{state}.png")))
+                .expect("save palette capture");
+        }
+    }
+
+    #[test]
+    fn keyboard_help_contains_focus_and_preserves_shelf_state() {
+        let fonts = crate::tokens::product_fonts();
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "active_tab_id": "t1" }],
+            "tabs": [{ "workspace_id": "w1", "tab_id": "t1" }],
+            "panes": [{ "pane_id": "p1", "tab_id": "t1", "focused": true }],
+            "agents": [{ "agent": "claude", "name": "blocked-agent", "pane_id": "p1",
+                         "workspace_id": "w1", "tab_id": "t1", "agent_status": "blocked" }]
+        })).unwrap();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut app = ProductApp::with_shell(fonts.clone(), crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))));
+        app.first_frame = true;
+        app.bridge = Some(bridge);
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+        for _ in 0..4 { cx.frame(&mut window, &mut app); }
+        let shelf = |cx: &Context| cx.accessibility().nodes.into_iter().find_map(|(id, node)| {
+            (node.label() == Some("Attention, 1")).then(|| (id, node.is_expanded()))
+        }).expect("attention shelf");
+        let (shelf_id, state) = shelf(&cx);
+        assert_eq!(state, Some(true));
+        for _ in 0..80 {
+            if cx.accessibility().focus == shelf_id { break; }
+            cx.inject_input(|input| input.keys.push(cpui::Key::Tab));
+            cx.frame(&mut window, &mut app);
+        }
+        assert_eq!(cx.accessibility().focus, shelf_id);
+        app.help.open = true;
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        let search = cx.accessibility().nodes.into_iter().find_map(|(id, node)| {
+            (node.placeholder() == Some("Search shortcuts")).then_some(id)
+        }).expect("help search");
+        for reverse in [false, true, false] {
+            cx.inject_input(|input| { input.shift = reverse; input.keys.push(cpui::Key::Tab); });
+            cx.frame(&mut window, &mut app);
+            assert_eq!(cx.accessibility().focus, search, "Tab stays in keyboard help");
+        }
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert!(!app.help.open);
+        assert_eq!(shelf(&cx).1, Some(true), "help did not toggle the shelf behind it");
+        assert_eq!(cx.accessibility().focus, shelf_id, "closing help restores focus");
+
+        app.help.open = true;
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert!(app.palette.open && !app.help.open);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert_eq!(cx.accessibility().focus, shelf_id, "Help → palette → close restores shelf focus");
+
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('/')));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert!(app.help.open && !app.palette.open);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert_eq!(cx.accessibility().focus, shelf_id, "palette → Help → close restores shelf focus");
+    }
+
+    #[test]
+    fn slash_focuses_sidebar_search_without_inserting_the_trigger() {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(crate::bridge_host::BridgeHost::isolated_for_test());
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+        for _ in 0..3 {
+            cx.frame(&mut window, &mut app);
+        }
+        let (id, _) = cx.accessibility().nodes.into_iter()
+            .find(|(_, node)| node.role() == Role::TextInput && node.placeholder() == Some("Search"))
+            .expect("sidebar search input");
+        let value = |cx: &Context| {
+            cx.accessibility().nodes.into_iter().find_map(|(node_id, node)| {
+                (node_id == id).then(|| node.value().map(str::to_owned)).flatten()
+            })
+        };
+        assert_ne!(cx.accessibility().focus, id);
+
+        let slash = |cx: &mut Context| {
+            cx.inject_input(|input| {
+                input.shortcuts.push(Shortcut::new('/'));
+                input.text.push('/');
+            });
+        };
+        app.focus_target = crate::shortcuts::FocusTarget::Terminal;
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_ne!(cx.accessibility().focus, id, "terminal focus keeps slash");
+        assert!(!app.terminals.suppress_input, "slash stays available to the terminal");
+
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(cx.accessibility().focus, id);
+        assert_eq!(value(&cx).as_deref(), Some(""));
+
+        slash(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert_eq!(value(&cx).as_deref(), Some("/"), "editing keeps slash as text");
     }
 }

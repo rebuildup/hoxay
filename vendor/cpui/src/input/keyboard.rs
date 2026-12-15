@@ -53,6 +53,8 @@ pub enum Key {
     Space,
     /// Escape.
     Escape,
+    /// The dedicated context menu key.
+    ContextMenu,
     /// Page Up.
     PageUp,
     /// Page Down.
@@ -374,6 +376,7 @@ fn key_label(key: Key) -> &'static str {
         Key::F10 => ("F10", "F10"),
         Key::F11 => ("F11", "F11"),
         Key::F12 => ("F12", "F12"),
+        Key::ContextMenu => ("Menu", "Menu"),
     };
     if self::apple() { apple } else { other }
 }

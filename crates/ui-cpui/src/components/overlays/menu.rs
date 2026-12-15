@@ -20,15 +20,16 @@
 //! already-rendered children — recorded diffs.
 
 use cpui::accesskit::Role;
-use cpui::{Place, Rect, Sizing, Ui};
+use cpui::{Key, Place, Rect, Response, Sizing, Style, Ui};
 use crate::lucide::Icon;
 use serde_json::Value;
 
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
+use crate::tokens::Tokens;
 
 pub use super::dialog::render_passthrough;
-use super::overlay::{child_text, label_of, prop_bool, prop_str, surface};
+use super::overlay::{child_text, glass_surface, label_of, prop_bool, prop_str, surface};
 
 pub use render_passthrough as render_root;
 pub use render_passthrough as render_trigger;
@@ -36,6 +37,69 @@ pub use render_passthrough as render_sub;
 pub use render_passthrough as render_search_input;
 pub use render_passthrough as render_context_root;
 pub use render_passthrough as render_context_sub;
+
+/// Pen material for the four context menus and the agent hover card.
+pub(crate) fn floating_glass_style(tokens: Tokens) -> Style {
+    glass_surface(tokens, 8.0)
+        .backdrop_blur(16.0)
+        .shadow(24.0, 8.0, tokens.overlay_shadow)
+}
+
+/// Glass panel shared by the Pen device, workspace, tab and pane context-menu masters.
+pub(crate) fn context_menu_style(tokens: Tokens) -> Style {
+    floating_glass_style(tokens).w(216.0).p(4.0)
+}
+
+pub(crate) fn context_menu_place(ui: &Ui<'_>, trigger: &Response) -> Option<Place> {
+    if trigger.secondary_clicked() {
+        return ui.input().pointer.map(|(x, y)| Place::At(x, y));
+    }
+    let keyboard = ui.key_pressed_on(trigger, Key::ContextMenu)
+        || (ui.input().shift && ui.key_pressed_on(trigger, Key::F10));
+    keyboard.then(|| Place::Below(trigger.rect()))
+}
+
+/// Pen NVin4 action row with native menu focus and activation.
+pub(crate) fn context_action(
+    ui: &mut Ui<'_>,
+    tokens: Tokens,
+    label: &str,
+    glyph: Icon,
+    enabled: bool,
+    destructive: bool,
+) -> (Response, bool) {
+    let (response, highlighted) = ui.menu_item_content(
+        label,
+        enabled,
+        |highlighted| {
+            Style::row()
+                .w_fill()
+                .min_h(28.0)
+                .px(8.0)
+                .gap(8.0)
+                .items_center()
+                .rounded(4.0)
+                .opacity(if enabled { 1.0 } else { 0.64 })
+                .bg(if highlighted { tokens.accent } else { tokens.accent.alpha(0.0) })
+        },
+        |ui, highlighted| {
+            let (ink, icon_ink) = if destructive {
+                (tokens.destructive, tokens.destructive)
+            } else if highlighted {
+                (tokens.accent_foreground, tokens.accent_foreground)
+            } else {
+                (tokens.foreground, tokens.muted_foreground)
+            };
+            let (data, width) = glyph.strokes();
+            ui.stroke_icon(data, width, 16.0, icon_ink);
+            ui.text(label).text_size(14.0).text_color(ink);
+        },
+    );
+    if enabled && response.hovered() {
+        ui.set_cursor(cpui::CursorIcon::Pointer);
+    }
+    (response, highlighted)
+}
 
 /// Shared popup surface for `MenuPopup`, `MenuSubPopup` and the
 /// context-menu contents: `dropdown-glass rounded-lg` + `p-1` inner,

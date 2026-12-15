@@ -4,8 +4,7 @@
 //! the CPUI shell. Rows are derived, never hand-listed, so the
 //! overlay can never advertise a chord this host does not dispatch.
 //!
-//! Rendering reuses the palette overlay mechanism (`ui.overlay`
-//! scrim + centered card) — same slice-D mechanism, same honesty
+//! Rendering reuses the palette's modal dialog mechanism — same honesty
 //! rules: no fixture rows, the registry is the only content.
 
 use cpui::accesskit::Role;
@@ -108,38 +107,28 @@ impl HelpState {
 
 /// Render the help overlay — scrim (click-to-close) + centered card,
 /// the `HelpOverlay.tsx` `CommandDialog` analogue.
-pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) {
+/// Returns whether the overlay card was rendered on this pass.
+pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) -> bool {
+    const DIALOG: &str = "keyboard-shortcuts-help";
     if !help.open {
-        return;
+        if ui.is_dialog_open(DIALOG) {
+            ui.close_dialog(DIALOG);
+        }
+        return false;
+    }
+    if !ui.is_dialog_open(DIALOG) {
+        ui.open_dialog(DIALOG);
     }
     let theme = ui.theme();
     let groups = help.groups();
     let total: usize = groups.iter().map(|(_, items)| items.len()).sum();
 
-    // Scrim — full-window translucent layer; a click outside the card
-    // closes (same as `palette_overlay`).
-    let (_, scrim) = ui
-        .overlay(cpui::Place::Fill)
-        .bg(cpui::Color::hex(0x000000).alpha(0.45))
-        .children_with_response(|ui| {
-            ui.column().w_fill().h_fill();
-        });
-    if scrim.clicked() {
-        help.open = false;
-        help.query.clear();
-        return;
-    }
-
     let row_h = 33.0_f32;
     let list_h = (total as f32 * row_h).clamp(40.0, 320.0);
-    ui.overlay(cpui::Place::Center)
-        .w(560.0)
-        .rounded(10.0)
-        .border(1.0, theme.border)
-        .bg(theme.surface)
-        .shadow_md()
-        .children(|ui| {
-            aria_surface(ui, Role::Dialog, "Keyboard shortcuts", true, false, |ui| {
+    let style = cpui::Style::column().w(560.0).rounded(10.0)
+        .border(1.0, theme.border).bg(theme.surface).shadow(12.0, 2.0, theme.shadow);
+    let shown = ui.dialog_content(DIALOG, "Keyboard shortcuts", cpui::Place::Center,
+        style, cpui::Color::hex(0x000000).alpha(0.45), |ui| {
             ui.column().w_fill().children(|ui| {
             // Query row — a real `ui.text_input` editor (IME,
             // selection, paste, focus and viewport come from the
@@ -225,8 +214,12 @@ pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) {
                     });
             });
             });
-            });
         });
+    if shown.is_none() {
+        help.open = false;
+        help.query.clear();
+    }
+    help.open
 }
 
 #[cfg(test)]

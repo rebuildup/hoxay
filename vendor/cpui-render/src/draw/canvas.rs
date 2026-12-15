@@ -4,6 +4,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
+use crate::Color;
 use crate::geometry::pixel;
 use crate::parallel;
 
@@ -13,6 +14,20 @@ mod wall;
 mod wide;
 
 pub(crate) use wall::{Tinted, Wall};
+
+/// A left-to-right text opacity ramp in physical pixels.
+#[derive(Clone, Copy)]
+pub(crate) struct TextFade {
+    pub(crate) start: f32,
+    pub(crate) end: f32,
+}
+
+impl TextFade {
+    fn coverage_at(self, x: i32) -> u32 {
+        let remaining = (self.end - (x as f32 + 0.5)) / (self.end - self.start);
+        (remaining.clamp(0.0, 1.0) * 255.0).round() as u32
+    }
+}
 
 /// A rectangle in physical pixels, half-open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -695,14 +710,115 @@ impl Canvas<'_> {
         covered: Option<Covered>,
         tint: Option<Tinted<'_>>,
     ) {
-        let limit = area.max_radius();
-        let radii = radii.map(|r| r.clamp(0.0, limit));
-
-        if radii.iter().all(|&r| r <= 0.5) {
+        if radii.iter().all(|&r| r.min(area.max_radius()) <= 0.5) {
             self.rect(area, color, clip, covered, tint);
             return;
         }
+        self.rounded_rows(area, radii, clip, covered, tint, |_| color);
+    }
 
+    pub(crate) fn inner_border(
+        &mut self,
+        area: IRect,
+        radius: f32,
+        width: f32,
+        bottom: f32,
+        color: u32,
+        clip: IRect,
+    ) {
+        let Some(visible) = self.visible(area, clip) else {
+            return;
+        };
+        let left = area.x0 as f32 + width;
+        let right = area.x1 as f32 - width;
+        let top = area.y0 as f32 + width;
+        let bottom_edge = area.y1 as f32 - bottom;
+        let inner_rx = (radius - width).max(0.0);
+        let inner_bottom_ry = (radius - bottom).max(0.0);
+        for y in visible.y0..visible.y1 {
+            let py = y as f32 + 0.5;
+            for (i, pixel) in self.span(y, visible.x0, visible.x1).iter_mut().enumerate() {
+                let px = (visible.x0 + i as i32) as f32 + 0.5;
+                let outer = (0.5 - rounded_distance(area, radius, px, py)).clamp(0.0, 1.0);
+                let inner = if left < right && top < bottom_edge {
+                    let side = (left - px).max(px - right);
+                    let vertical = (top - py).max(py - bottom_edge);
+                    let ry = if py > (top + bottom_edge) / 2.0 { inner_bottom_ry } else { inner_rx };
+                    let distance = if inner_rx > 0.0 && ry > 0.0 && side > -inner_rx && vertical > -ry {
+                        let x = 1.0 + side / inner_rx;
+                        let y = 1.0 + vertical / ry;
+                        ((x * x + y * y).sqrt() - 1.0) * inner_rx.min(ry)
+                    } else {
+                        side.max(vertical)
+                    };
+                    (0.5 - distance).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                *pixel = blend(*pixel, color, ((outer - inner).max(0.0) * 255.0).round() as u32);
+            }
+        }
+    }
+
+    pub(crate) fn top_inset(
+        &mut self,
+        area: IRect,
+        radius: f32,
+        depth: f32,
+        color: u32,
+        clip: IRect,
+    ) {
+        let Some(visible) = self.visible(area, clip) else {
+            return;
+        };
+        let corner = radius.ceil() as i32;
+        let middle_left = (area.x0 + corner).clamp(visible.x0, visible.x1);
+        let middle_right = (area.x1 - corner).clamp(middle_left, visible.x1);
+        for y in visible.y0..visible.y1 {
+            let coverage = (depth - (y - area.y0) as f32).clamp(0.0, 1.0);
+            if coverage > 0.0 {
+                let alpha = div255((color >> 24) * (coverage * 255.0).round() as u32);
+                wide::mix_span(self.span(y, middle_left, middle_right), color, alpha);
+            }
+            let py = y as f32 + 0.5;
+            for (start, end) in [(visible.x0, middle_left), (middle_right, visible.x1)] {
+                for (i, pixel) in self.span(y, start, end).iter_mut().enumerate() {
+                    let px = (start + i as i32) as f32 + 0.5;
+                    let outer = (0.5 - rounded_distance(area, radius, px, py)).clamp(0.0, 1.0);
+                    let shifted =
+                        (0.5 - rounded_distance(area, radius, px, py - depth)).clamp(0.0, 1.0);
+                    let coverage = ((outer - shifted).max(0.0) * 255.0).round() as u32;
+                    *pixel = blend(*pixel, color, coverage);
+                }
+            }
+        }
+    }
+
+    pub(crate) fn vertical_gradient(
+        &mut self,
+        area: IRect,
+        radius: f32,
+        top: Color,
+        bottom: Color,
+        clip: IRect,
+    ) {
+        let height = (area.y1 - area.y0) as f32;
+        self.rounded_rows(area, [radius; 4], clip, None, None, |y| {
+            top.mix(bottom, ((y - area.y0) as f32 + 0.5) / height).argb()
+        });
+    }
+
+    fn rounded_rows(
+        &mut self,
+        area: IRect,
+        radii: [f32; 4],
+        clip: IRect,
+        covered: Option<Covered>,
+        tint: Option<Tinted<'_>>,
+        row_color: impl Fn(i32) -> u32,
+    ) {
+        let limit = area.max_radius();
+        let radii = radii.map(|r| r.clamp(0.0, limit));
         let Some(v) = self.visible(area, clip) else {
             return;
         };
@@ -710,11 +826,12 @@ impl Canvas<'_> {
             (area.x0 + area.x1) as f32 / 2.0,
             (area.y0 + area.y1) as f32 / 2.0,
         );
-        let opaque = color >> 24 == 0xff;
         // Only the corners need distances to an arc.
         let r_max = radii.iter().copied().fold(0.0, f32::max).ceil() as i32;
 
         for y in v.y0..v.y1 {
+            let color = row_color(y);
+            let opaque = color >> 24 == 0xff;
             let py = y as f32 + 0.5;
             let (solid0, solid1) = if y >= area.y0 + r_max && y < area.y1 - r_max {
                 (i32::MIN, i32::MAX)
@@ -827,18 +944,27 @@ impl Canvas<'_> {
         let r = radius.min(area.max_radius()).max(0.0);
         let alpha = ((color >> 24) & 0xff) as f32;
 
-        // No per-pixel branch, to allow vectorizing; [`mix`] with alpha 0 changes nothing.
+        let opacity = |distance: f32| {
+            // Smoothstep: half strength at the edge.
+            let u = ((distance / blur + 1.0) / 2.0).clamp(0.0, 1.0);
+            (alpha * (1.0 - u * u * (3.0 - 2.0 * u))) as u32
+        };
+        let margin = r.max(blur).ceil() as i32;
         for y in v.y0..v.y1 {
             let py = y as f32 + 0.5;
+            let middle_alpha = opacity((area.y0 as f32 - py).max(py - area.y1 as f32));
 
             for (start, end) in uncovered(v, covered, y) {
-                for (i, p) in self.span(y, start, end).iter_mut().enumerate() {
-                    let d = rounded_distance(area, r, (start + i as i32) as f32 + 0.5, py);
-
-                    // Smoothstep: half strength at the edge.
-                    let u = ((d / blur + 1.0) / 2.0).clamp(0.0, 1.0);
-                    let a = (alpha * (1.0 - u * u * (3.0 - 2.0 * u))) as u32;
-                    *p = mix(*p, color, a);
+                let left = (area.x0 + margin).clamp(start, end);
+                let right = (area.x1 - margin).clamp(left, end);
+                if left < right && middle_alpha > 0 {
+                    wide::mix_span(self.span(y, left, right), color, middle_alpha);
+                }
+                for (x0, x1) in [(start, left), (right, end)] {
+                    for (i, p) in self.span(y, x0, x1).iter_mut().enumerate() {
+                        let px = (x0 + i as i32) as f32 + 0.5;
+                        *p = mix(*p, color, opacity(rounded_distance(area, r, px, py)));
+                    }
                 }
             }
         }
@@ -895,6 +1021,52 @@ impl Canvas<'_> {
             } else {
                 for (p, &m) in pixels {
                     *p = mix(*p, color, div255(alpha * u32::from(m)));
+                }
+            }
+        }
+    }
+
+    /// Draws a monochrome or color glyph with optional horizontal alpha.
+    pub(crate) fn glyph(
+        &mut self,
+        area: IRect,
+        data: &[u8],
+        color: u32,
+        clip: IRect,
+        rgba: bool,
+        fade: Option<TextFade>,
+    ) {
+        let Some(fade) = fade.filter(|fade| area.x1 as f32 > fade.start) else {
+            if rgba {
+                self.rgba(area, data, color, clip);
+            } else {
+                self.coverage(area, data, color, clip);
+            }
+            return;
+        };
+        if area.x0 as f32 >= fade.end {
+            return;
+        }
+        let Some(v) = self.visible(area, clip) else {
+            return;
+        };
+        let width = area.width();
+        let columns = v.width();
+        for y in v.y0..v.y1 {
+            let src = (y - area.y0) as usize * width + (v.x0 - area.x0) as usize;
+            let row = self.row(y, v);
+            if rgba {
+                let samples = data[src * 4..(src + columns) * 4].as_chunks::<4>().0;
+                for (index, (dst, sample)) in row.iter_mut().zip(samples).enumerate() {
+                    let [r, g, b, a] = sample.map(u32::from);
+                    let alpha = div255(color * fade.coverage_at(v.x0 + index as i32));
+                    *dst = blend(*dst, (a << 24) | (r << 16) | (g << 8) | b, alpha);
+                }
+            } else {
+                let alpha = color >> 24;
+                for (index, (dst, &sample)) in row.iter_mut().zip(&data[src..src + columns]).enumerate() {
+                    let coverage = div255(u32::from(sample) * fade.coverage_at(v.x0 + index as i32));
+                    *dst = mix(*dst, color, div255(alpha * coverage));
                 }
             }
         }

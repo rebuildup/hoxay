@@ -7,17 +7,17 @@
 //! activation goes through the same bridge calls the Electron client
 //! makes (`select_workspace`, `focus_tab`, `focus_pane`).
 //!
-//! Terminal pixels are not rendered yet: pane cells show identity +
-//! status chrome and reserve the interior for the `TerminalAttach`
-//! mount that lands with the terminal slice of #1006.
+//! Pane frames mount the live terminal inside their chrome. The host
+//! measures that body and owns input routing and PTY resize.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use cpui::{accesskit::Role, CursorIcon, Key, Sizing, Ui};
 use crate::lucide::Icon;
-use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot, TabInfo};
+use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot};
 use serde_json::{Number, Value};
 use state_projections::notices::{AttentionTracker, NoticeStore};
 use state_projections::{
@@ -26,15 +26,20 @@ use state_projections::{
 };
 
 use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
+use crate::components::menu::{context_action, context_menu_place, context_menu_style};
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{aria_row, surface as aria_surface};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
-use crate::mount::MountCx;
+use crate::mount::{MountCx, TabMenu};
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
 use crate::router::{Router, ShellRoute};
+use crate::startup::{
+    CaptureFrame, CaptureOverlayKind, CapturePaneMenuItem, CaptureShell, CaptureTabMenuItem,
+    PaneMenuAction, TabMenuAction,
+};
 use crate::surface_data::{SessionsTarget, SurfaceDataHost};
-use crate::terminal_host::TerminalHost;
-use crate::tokens::tokens;
+use crate::terminal_host::{PaneMenu, TerminalHost};
+use crate::tokens::{tokens, Raised};
 use crate::worktrees::WorktreeIndex;
 
 /// Workspace-view context shared by the shell's grid/menu/panel
@@ -46,12 +51,12 @@ pub struct WorkspaceCtx<'a> {
     pub workspace_id: Option<&'a str>,
 }
 
-/// Panel chrome parameters shared by `right_panel` and
-/// `narrow_panel_sheet` — `(scope, dark, max_w)` as one unit.
+/// Panel chrome parameters shared by `right_panel` and `narrow_panel_sheet`.
 pub struct PanelChrome<'a> {
     pub scope: &'a str,
     pub dark: bool,
     pub max_w: f32,
+    pub caption_visible: bool,
 }
 
 /// Toast-frame environment — router/current-machine for action
@@ -72,11 +77,13 @@ struct ToastFrameEnv<'a> {
 const SIDEBAR_DEFAULT_WIDTH: f32 = 256.0; // 16rem
 const SIDEBAR_MIN_WIDTH: f32 = 208.0; // 13 * 16
 const MAIN_CONTENT_MIN_WIDTH: f32 = 640.0; // 40 * 16
-const HEADER_HEIGHT: f32 = 52.0; // --workspace-topbar-height
-/// `--workspace-titlebar-control-size` (1.75rem) — SidebarControl and
-/// header icon buttons.
-const TITLEBAR_CONTROL_PX: f32 = 28.0;
-const CANVAS_PAD: f32 = 8.0; // canvas `p-2`
+const HEADER_HEIGHT: f32 = crate::window_state::PRODUCT_TOPBAR_HEIGHT;
+// Pen VkInI and Q4slM. These are shell dimensions in logical pixels.
+const CANVAS_PAD: f32 = 8.0;
+const PANE_GAP: f32 = 8.0;
+const PANE_RADIUS: f32 = 12.0;
+const PANE_HEADER_H: f32 = 28.0;
+const PANE_BODY_INSET: f32 = 10.0;
 const PANEL_DEFAULT_WIDTH: f32 = 540.0;
 const PANEL_MIN_WIDTH: f32 = 360.0;
 const PANEL_MAX_FRACTION: f32 = 0.7;
@@ -107,6 +114,8 @@ pub struct ShellView {
     /// Sidebar visibility — the Electron `SidebarProvider` open flag,
     /// persisted under `herdr-t3:sidebar-open`.
     sidebar_open: bool,
+    /// The Windows caption stays reachable while the pointer crosses the revealed top row.
+    fullscreen_header_revealed: bool,
     /// Resizable sidebar width in logical px (`herdr-t3:sidebar-width`).
     sidebar_width: f32,
     /// Last persisted width — writes happen when the value settles
@@ -125,10 +134,6 @@ pub struct ShellView {
     /// scrollbar strip's thumb press, streamed by `pane_grid` while
     /// the primary button stays down.
     scroll_drag: Option<ScrollDrag>,
-    /// `SidebarControl` trigger asked to toggle — set by the floating
-    /// button's click (which can't reach `&mut self`), drained by `ui`
-    /// into `toggle_sidebar`.
-    sidebar_toggle_pending: Rc<RefCell<bool>>,
     /// Effective machine resolved on the last `ui` pass — the palette
     /// reads it for workspace actions without re-deriving the route.
     machine: String,
@@ -156,6 +161,7 @@ pub struct ShellView {
     /// for the workspace `ContextCardTrigger`/card, persisted under
     /// `herdr-t3:context-card:v1`.
     context_cards: crate::context_card::ContextCardStore,
+    capture: Option<CaptureFrame>,
 }
 
 /// Right-panel composition state — the Electron `RightPanel` docked
@@ -193,6 +199,20 @@ pub struct PanelState {
     /// the same one-frame lag.
     panel_handle_hover: bool,
     panel_handle_focus: bool,
+
+    /// In-flight chip drag-reorder (canonical HTML5 drag): press
+    /// origin + surface id; `active` once the pointer passes the 4px
+    /// threshold, `drop` is the live insert index.
+    panel_chip_drag: Option<PanelChipDrag>,
+}
+
+/// In-flight right-panel chip drag: surface id + press origin,
+/// activation threshold, and the live drop-insert index.
+struct PanelChipDrag {
+    id: String,
+    start_x: f32,
+    active: bool,
+    drop: Option<usize>,
 }
 
 /// In-flight right-panel edge drag: pointer origin + width at grab.
@@ -241,7 +261,11 @@ struct ScrollDrag {
 
 impl PanelState {
     fn new() -> Self {
-        let mut store = RightPanelStore::load(crate::local_storage::LocalStorage::load());
+        Self::with_storage(crate::local_storage::LocalStorage::load())
+    }
+
+    fn with_storage(storage: crate::local_storage::LocalStorage) -> Self {
+        let mut store = RightPanelStore::load(storage);
         let storage = store.storage_mut();
         let panel_width = storage
             .get_json(PANEL_WIDTH_KEY)
@@ -266,6 +290,7 @@ impl PanelState {
             panel_chip_hover: None,
             panel_handle_hover: false,
             panel_handle_focus: false,
+            panel_chip_drag: None,
         };
         // §2.6 capture hook — `hoxay-cpui:capture-action` names an
         // interaction state the matrix legs photograph (menus/dialogs
@@ -287,9 +312,8 @@ impl PanelState {
 
     fn ensure_cx(&mut self, dark: bool) {
         if dark != self.cx_dark {
-            let capture_action = self.cx.capture_action.clone();
-            self.cx = MountCx::new(tokens(dark), dark);
-            self.cx.capture_action = capture_action;
+            self.cx.tokens = tokens(dark);
+            self.cx.dark = dark;
             self.cx_dark = dark;
         }
     }
@@ -564,7 +588,23 @@ fn toast_position(
 
 impl ShellView {
     pub fn new() -> Self {
-        let mut panel = PanelState::new();
+        Self::build(
+            PanelState::new(),
+            crate::local_storage::LocalStorage::load(),
+        )
+    }
+
+    /// Test constructor — every persisted store is in-memory so
+    /// parallel test rigs never share the user's UI-state document
+    /// (same isolation contract as `BridgeHost::for_test`).
+    pub fn new_for_test() -> Self {
+        Self::build(
+            PanelState::with_storage(crate::local_storage::LocalStorage::in_memory()),
+            crate::local_storage::LocalStorage::in_memory(),
+        )
+    }
+
+    fn build(mut panel: PanelState, cards_storage: crate::local_storage::LocalStorage) -> Self {
         let storage = panel.store.storage_mut();
         let sidebar_open = storage
             .get_json(SIDEBAR_OPEN_KEY)
@@ -581,22 +621,21 @@ impl ShellView {
         Self {
             picked_machine: None,
             sidebar_open,
+            fullscreen_header_revealed: false,
             sidebar_width,
             sidebar_width_saved: sidebar_width,
             sidebar_drag: None,
             sidebar_rail_hover: false,
             split_drag: None,
             scroll_drag: None,
-            sidebar_toggle_pending: Rc::new(RefCell::new(false)),
             machine: "local".into(),
             panel,
             toasts: ToastState::new(),
             worktrees: WorktreeIndex::new(),
             pane_equalize: crate::pane_equalize::PaneEqualize::default(),
             sidebar_view,
-            context_cards: crate::context_card::ContextCardStore::load(
-                crate::local_storage::LocalStorage::load(),
-            ),
+            context_cards: crate::context_card::ContextCardStore::load(cards_storage),
+            capture: CaptureFrame::from_env(),
         }
     }
 
@@ -604,10 +643,19 @@ impl ShellView {
     /// persisted like the Electron `SidebarProvider` open flag.
     pub fn toggle_sidebar(&mut self) {
         self.sidebar_open = !self.sidebar_open;
+        if !self.sidebar_open {
+            self.sidebar_view.close_context_menus();
+        }
         self.panel
             .store
             .storage_mut()
             .set_json(SIDEBAR_OPEN_KEY, serde_json::Value::Bool(self.sidebar_open));
+    }
+
+    pub(crate) fn focus_sidebar_search(&mut self) {
+        if self.sidebar_open && !self.sidebar_view.owns_menu_input() {
+            self.sidebar_view.request_search_focus();
+        }
     }
 
     /// Persist the settled sidebar width — called when no pointer
@@ -640,6 +688,14 @@ impl ShellView {
         Some((self.machine.clone(), pane_id))
     }
 
+    pub(crate) fn worktree_index(&self) -> &WorktreeIndex {
+        &self.worktrees
+    }
+
+    pub(crate) fn appearance_mode(&self) -> crate::appearance::AppearanceMode {
+        crate::appearance::mode_from_storage(self.panel.store.storage())
+    }
+
     /// Render the whole shell below the topbar.
     pub fn ui(
         &mut self,
@@ -648,6 +704,26 @@ impl ShellView {
         router: &mut Router,
         host: &mut TerminalHost,
     ) {
+        let rendered = self.render(ui, bridge, router, host);
+        self.finish_capture(ui.theme().is_dark(), rendered);
+    }
+
+    pub(crate) fn finish_capture(&mut self, dark: bool, rendered: Option<CaptureShell>) {
+        if let (Some(capture), Some(rendered)) = (&mut self.capture, rendered) {
+            capture.observe(dark, rendered);
+        }
+    }
+
+    pub(crate) fn render(
+        &mut self,
+        ui: &mut Ui<'_>,
+        bridge: &mut BridgeHost,
+        router: &mut Router,
+        host: &mut TerminalHost,
+    ) -> Option<CaptureShell> {
+        let dark = ui.theme().is_dark();
+        // The tab and pane action menus use the panel context even when the panel is closed.
+        self.panel.ensure_cx(dark);
         let (route_machine, route_workspace, is_settings) = match router.route() {
             ShellRoute::Workspace {
                 machine,
@@ -661,10 +737,6 @@ impl ShellView {
         };
         let machine = self.effective_machine(bridge, &route).to_string();
         self.machine = machine.clone();
-        // The ⌘B chord is dispatched by the app-level registry path
-        // (`product.rs` → `sidebar_chord`, `shared/keybinds.json`
-        // `app.sidebar`); `sidebar_toggle_pending` below only carries
-        // the SidebarControl button click into `toggle_sidebar`.
         // Surface data pump — rpc_result correlation advances each
         // open surface's store before render reads it. Unclaimed
         // frames split by owner prefix: `wt-` feeds the worktree
@@ -738,8 +810,6 @@ impl ShellView {
         if std::env::var("HOXAY_CPUI_SESSIONS_DRIVE").is_ok() {
             ui.request_repaint();
         }
-        let dark = ui.theme().is_dark();
-
         // Region metrics for the pane-area pixel math (#1015 contract
         // §4): the engine has no percent-offset, so herdr's 0..1 frame
         // fractions resolve against the canvas size derived from the
@@ -785,10 +855,29 @@ impl ShellView {
             0.0
         };
         let content_w = (win_w - sidebar_block - panel_block).max(0.0);
-        // Content column = 52px header + canvas; the canvas pads 8px,
+        // Content column = workspace header + canvas; the canvas pads 8px,
         // so the frame area is what remains.
         let frame_area_w = (content_w - 2.0 * CANVAS_PAD).max(0.0);
         let frame_area_h = (win_h - HEADER_HEIGHT - 2.0 * CANVAS_PAD).max(0.0);
+        let sidebar_probe_width = if self.sidebar_open {
+            sidebar_shown
+        } else {
+            SIDEBAR_MIN_WIDTH
+        };
+        let fullscreen = ui.is_fullscreen();
+        let sidebar_header_visible = if fullscreen && cfg!(any(target_os = "macos", windows)) {
+            let width = if cfg!(windows) && self.fullscreen_header_revealed {
+                win_w
+            } else {
+                sidebar_probe_width
+            };
+            ui.window_active()
+                && ui.pointer_in_region(cpui::Rect::new(0.0, 0.0, width, HEADER_HEIGHT))
+        } else {
+            true
+        };
+        self.fullscreen_header_revealed = fullscreen && sidebar_header_visible;
+        let caption_visible = cfg!(windows) && sidebar_header_visible;
 
         // Overlay ownership snapshot (issue #1181): whether a menu,
         // dialog or sheet already owned the pointer when this frame
@@ -798,13 +887,15 @@ impl ShellView {
         // edges, so an overlay that *opens* during this pass (e.g. the
         // pane context menu on a right-press) does not swallow the
         // gesture that opened it.
-        let overlay_open_at_start = host.ctx_menu.borrow().is_some()
-            || bridge.rename.borrow().is_some()
+        let rename_open_at_start = bridge.rename.borrow().is_some();
+        let overlay_open_at_start = host.ctx_menu.is_some()
+            || rename_open_at_start
             || bridge.message.borrow().is_some()
             || bridge.tab_rename.borrow().is_some()
             || bridge.copy_session.borrow().is_some()
             || self.panel.cx.pane_menu.borrow().is_some()
             || self.panel.cx.tab_menu.is_some()
+            || (self.sidebar_open && self.sidebar_view.owns_menu_input())
             || self.panel.cx.panel_add_menu.borrow().is_some()
             || (panel_open && narrow_panel);
         let ShellView {
@@ -816,8 +907,21 @@ impl ShellView {
             scroll_drag,
             panel,
             context_cards,
+            capture,
             ..
         } = self;
+        let mut rendered = capture.as_ref().map(|_| CaptureShell {
+            machine: machine.clone(),
+            canvas: if is_settings { "settings" } else { "loading" },
+            workspace_id: None,
+            tab_id: None,
+            focused_pane_id: None,
+            visible_pane_ids: Vec::new(),
+            zoomed: false,
+            sidebar_open: *sidebar_open,
+            right_panel: "closed",
+            overlays: Vec::new(),
+        });
         // Route-selected `(machine, workspace)` for sidebar row/shelf
         // active state. Canonical `WorkspaceSidebar` reads the same
         // `deriveWorkspace` fallback the header/canvas use, so the
@@ -826,6 +930,7 @@ impl ShellView {
             .workspace
             .and_then(|ws| ws.workspace_id.as_deref());
         let active_route = active_workspace.map(|ws| (machine.as_str(), ws));
+        let mut sidebar_toggle_requested = false;
         ui.row().w_fill().h_fill().children(|ui| {
             if *sidebar_open {
                 // Settings → General "Confirm before closing workspace"
@@ -855,6 +960,9 @@ impl ShellView {
                             active_route,
                             &self.worktrees,
                             confirm_close_ws,
+                            sidebar_header_visible,
+                            &mut sidebar_toggle_requested,
+                            rendered.as_mut(),
                         );
                     });
                 sidebar_resize_rail(
@@ -879,6 +987,7 @@ impl ShellView {
                     dark,
                     panel_max_w,
                     narrow_panel,
+                    caption_visible,
                     frame_area_w,
                     frame_area_h,
                     sidebar_block,
@@ -887,6 +996,7 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    rendered.as_mut(),
                 );
             } else {
                 content_region(
@@ -902,6 +1012,7 @@ impl ShellView {
                     dark,
                     panel_max_w,
                     narrow_panel,
+                    caption_visible,
                     frame_area_w,
                     frame_area_h,
                     sidebar_block,
@@ -910,6 +1021,7 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    rendered.as_mut(),
                 );
             }
         });
@@ -920,6 +1032,9 @@ impl ShellView {
         // sequential (NLL).
         let pane_menu_anchor = *panel.cx.pane_menu.borrow();
         if let Some(anchor) = pane_menu_anchor {
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::PaneActions, Some(&machine), None);
+            }
             pane_actions_menu(
                 ui,
                 bridge,
@@ -930,9 +1045,11 @@ impl ShellView {
                 &mut panel.cx,
             );
         }
-        // Tab context menu — same transient-state channel, anchored at
-        // the right-clicked pill.
-        if let Some((anchor, tab_id)) = panel.cx.tab_menu.clone() {
+        // The tab strip owns the menu, including its trigger for focus restore.
+        if is_settings {
+            panel.cx.tab_menu = None;
+        }
+        if let Some(menu) = panel.cx.tab_menu.clone() {
             tab_context_menu(
                 ui,
                 bridge,
@@ -941,21 +1058,27 @@ impl ShellView {
                     snapshot,
                     workspace_id: route_workspace.as_deref(),
                 },
-                anchor,
-                &tab_id,
+                &menu,
                 &mut panel.cx,
+                rendered.as_mut(),
             );
         }
         // Right-panel "+" add-surface menu — anchored below the trigger
         // inside the panel tab bar.
-        let panel_add_anchor = *panel.cx.panel_add_menu.borrow();
-        if let Some(anchor) = panel_add_anchor {
+        if !panel.store.get(&scope).is_open {
+            *panel.cx.panel_add_menu.borrow_mut() = None;
+        }
+        let panel_add_trigger = *panel.cx.panel_add_menu.borrow();
+        if let Some(trigger) = panel_add_trigger {
             // Canonical `RightPanel` `focusedPane`: layout-focused pane
             // across all snapshot panes, then the view model — no
             // `snapshot.focused_pane_id` fallback.
             let focused = panel_focused_pane(snapshot, route_workspace.as_deref())
                 .and_then(|p| p.pane_id.clone());
-            panel_add_menu(ui, panel, &scope, focused.as_deref(), anchor);
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::AddPanelSurface, Some(&machine), focused.as_deref());
+            }
+            panel_add_menu(ui, panel, &scope, focused.as_deref(), trigger, router);
         }
         // Pending surface opens recorded by menu items (⋯ surface list,
         // Details…, pane context menu) drain into the scope's store —
@@ -964,40 +1087,40 @@ impl ShellView {
         if let Some(surface) = pending_surface {
             panel.store.open_surface(&scope, surface);
         }
-        // Pane context menu — `TerminalHost::ctx_menu` set by a cell's
-        // secondary click; drained with the Focus item's activate. The
-        // `RefCell` borrows are taken into locals first so `host`'s
-        // mutable borrow stays sequential for `host.activate` below.
-        let ctx_menu_state = host.ctx_menu.borrow().clone();
-        if let Some((anchor, pane_id)) = ctx_menu_state {
-            pane_context_menu(
-                ui,
-                bridge,
-                WorkspaceCtx {
-                    machine: &machine,
-                    snapshot,
-                    workspace_id: route_workspace.as_deref(),
-                },
-                anchor,
-                &pane_id,
-                host.ctx_menu.clone(),
-                host.pending_activate.clone(),
-            );
-        }
-        let pending_act = host.pending_activate.borrow_mut().take();
-        if let Some((pm, pid)) = pending_act {
-            host.activate(bridge, &pm, &pid);
+        let pane_menu_opened_with_keyboard = host.ctx_menu.is_some()
+            && !overlay_open_at_start
+            && (ui.input().keys.contains(&Key::ContextMenu)
+                || (ui.input().shift && ui.input().keys.contains(&Key::F10)));
+        if let Some(menu) = host.ctx_menu.take() {
+            let view = derive_workspace(snapshot, route_workspace.as_deref());
+            let zoomed = view.layout.and_then(|layout| layout.zoomed) == Some(true);
+            let target_visible = if zoomed {
+                view.focused_pane.and_then(|pane| pane.pane_id.as_deref()) == Some(&menu.pane)
+            } else {
+                view.tab_panes.iter().any(|pane| pane.pane_id.as_deref() == Some(&menu.pane))
+            };
+            if !is_settings && menu.machine == machine && target_visible
+                && pane_context_menu(ui, bridge, &menu, host, zoomed, rendered.as_mut())
+            {
+                host.ctx_menu = Some(menu);
+            }
         }
         // Rename dialog — `RenameDialog` port; `bridge.rename` set by a
         // menu's Rename… item, cleared on submit/cancel.
         let rename_target = bridge.rename.borrow().clone();
         if let Some((kind, id, label, machine)) = rename_target {
-            rename_dialog(ui, bridge, &kind, &id, &label, &machine);
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::Rename, Some(&machine), Some(&id));
+            }
+            rename_dialog(ui, bridge, &kind, &id, &label, &machine, rename_open_at_start);
         }
         // Pane-message dialog — `PaneMessageDialog` port; `bridge.message`
         // set by the ⋯ menu's Prompt agent…/Send text to pane… item.
         let message_target = bridge.message.borrow().clone();
         if let Some((pane_id, is_agent, agent, machine)) = message_target {
+            if let Some(shell) = &mut rendered {
+                shell.overlay(CaptureOverlayKind::PaneMessage, Some(&machine), Some(&pane_id));
+            }
             pane_message_dialog(ui, bridge, &pane_id, is_agent, &agent, &machine);
         }
         // PaneCopyDialog — `bridge.copy_pane` request (context-menu
@@ -1028,54 +1151,28 @@ impl ShellView {
                 crate::pane_copy::persist_patterns(panel.store.storage_mut(), &mut session.dialog);
             }
         }
-        if bridge.copy_session.borrow().is_some() {
+        let copy_open = {
+            let session = bridge.copy_session.borrow();
+            if let (Some(shell), Some(session)) = (&mut rendered, session.as_ref()) {
+                shell.overlay(CaptureOverlayKind::PaneCopy, Some(&session.dialog.machine), Some(&session.dialog.pane_id));
+            }
+            session.is_some()
+        };
+        if copy_open {
             crate::pane_copy::render_overlay(ui, &bridge.copy_session);
         }
-        // `SidebarControl` — floating ghost trigger at
-        // `left: --workspace-controls-left; top: --workspace-controls-top`
-        // inside a `--workspace-topbar-height` row (`items-center`),
-        // `ml-px`. The icon mirrors `SidebarTrigger`: `PanelLeftClose`
-        // while open, `PanelLeft` while closed. Rendered as an overlay
-        // so it floats over sidebar/content; chrome geometry stays the
-        // recorded macOS approximation until WindowChrome is wired.
-        {
-            let pending = self.sidebar_toggle_pending.clone();
-            let sidebar_open = self.sidebar_open;
-            let hover_bg = ui.theme().muted;
-            let icon_fg = ui.theme().muted_foreground;
-            // controls-left ≈ traffic-light inset (90) on macOS,
-            // safe-area+12 elsewhere; +1 for `ml-px`. y centers the
-            // 28px control in the 52px topbar row.
+        // The expanded sidebar places its trigger beside the Capsule.
+        // Keep a trigger in the window chrome when the sidebar is closed.
+        if sidebar_header_visible && !self.sidebar_open {
             let controls_left = if cfg!(target_os = "macos") { 90.0 } else { 12.0 };
             let trigger_x = controls_left + 1.0;
-            let trigger_y = (HEADER_HEIGHT - TITLEBAR_CONTROL_PX) / 2.0;
+            let size = crate::sidebar::header_control_size();
+            let trigger_y = (HEADER_HEIGHT - size) / 2.0;
             ui.overlay(cpui::Place::At(trigger_x, trigger_y)).children(|ui| {
-                let (_, r) = aria_row(ui, Role::Button, "Toggle sidebar")
-                    .w(TITLEBAR_CONTROL_PX)
-                    .h(TITLEBAR_CONTROL_PX)
-                    .items_center()
-                    .justify_center()
-                    .rounded(6.0)
-                    .hover(move |s| s.bg(hover_bg))
-                    .children_with_response(|ui| {
-                        let name = if sidebar_open {
-                            Icon::PanelLeftClose
-                        } else {
-                            Icon::PanelLeft
-                        };
-                        icon(ui, name, 16.0, icon_fg);
-                    });
-                if r.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if r.clicked() {
-                    *pending.borrow_mut() = true;
-                }
+                sidebar_toggle_requested = crate::sidebar::sidebar_trigger(ui, false);
             });
         }
-        // Drain the SidebarControl toggle request into `toggle_sidebar`.
-        if *self.sidebar_toggle_pending.borrow() {
-            *self.sidebar_toggle_pending.borrow_mut() = false;
+        if sidebar_toggle_requested {
             self.toggle_sidebar();
         }
         // Sidebar shelf-expansion writes persist through the single
@@ -1097,9 +1194,7 @@ impl ShellView {
         // persisted appearance mode feeds the host's Ghostty sync
         // (issue #1097) — read through the shared `LocalStorage` each
         // frame so a settings write applies live, like `toast_position`.
-        host.set_appearance_mode(crate::appearance::mode_from_storage(
-            self.panel.store.storage(),
-        ));
+        host.set_appearance_mode(self.appearance_mode());
         // `copyOnSelect` — same live settings read; the attach gates
         // selection-commit clipboard writes on it (issue #440/#1181).
         host.set_copy_on_select(
@@ -1111,7 +1206,7 @@ impl ShellView {
                 .map(|m| crate::settings::parse_terminal_settings(&m).copy_on_select)
                 .unwrap_or(false),
         );
-        host.overlay_open = overlay_open_at_start;
+        host.overlay_open = overlay_open_at_start || pane_menu_opened_with_keyboard;
         host.frame(ui, bridge, link_results);
 
         // Toast overlay last — window-absolute `Place::At` positions
@@ -1131,6 +1226,7 @@ impl ShellView {
                 position: toast_position,
             },
         );
+        rendered
     }
 
     /// Effective machine: route machine → sidebar pick → first registry
@@ -1171,15 +1267,13 @@ fn number_label(n: Option<&Number>) -> Option<String> {
 /// (#1015: cpui-icons approximations replaced by the generated
 /// lucide tables; see `lucide.rs`).
 fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
-    ui.canvas(size, size).paint(move |p| {
-        let (data, width) = icon.strokes();
-        p.icon_strokes(data, width, cpui::Rect::new(0.0, 0.0, size, size), color);
-    });
+    let (data, width) = icon.strokes();
+    ui.stroke_icon(data, width, size, color);
 }
 
 /// Right-panel surface icon — canonical `RightPanelSurface.icon`
 /// (`SURFACE_ICONS` in `RightPanel.tsx`, and the "+" `AddAction` icons).
-fn surface_icon(kind: &str) -> Icon {
+pub(crate) fn surface_icon(kind: &str) -> Icon {
     match kind {
         "git" => Icon::FolderGit2,
         "agent-details" => Icon::Info,
@@ -1298,7 +1392,7 @@ fn panel_add_actions(focused_pane: Option<&str>) -> Vec<SurfaceAction> {
 
 /* ------------------------------ main canvas --------------------------- */
 
-/// Content region: workspace column (52px header + canvas) beside the
+/// Content region: workspace header and canvas beside the
 /// docked right panel with its resize handle — the Electron
 /// `SidebarInset` + `RightPanel` row (issue #333: the panel docks
 /// beside the whole content column, header included).
@@ -1316,6 +1410,7 @@ fn content_region(
     dark: bool,
     panel_max_w: f32,
     narrow_panel: bool,
+    caption_visible: bool,
     frame_area_w: f32,
     frame_area_h: f32,
     // Window x of the content column — the canvas content box (inside
@@ -1329,7 +1424,9 @@ fn content_region(
     router: &mut Router,
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
+    mut rendered: Option<&mut CaptureShell>,
 ) {
+    let docked_panel = panel.store.get(scope).is_open && !narrow_panel;
     ui.row().w_fill().h_fill().children(|ui| {
         ui.column().w_fill().h_fill().children(|ui| {
             if !is_settings {
@@ -1341,7 +1438,9 @@ fn content_region(
                     workspace_id,
                     worktrees,
                     context_cards,
-                    &mut panel.cx,
+                    panel,
+                    scope,
+                    caption_visible && !docked_panel,
                 );
             }
             if is_settings {
@@ -1362,6 +1461,8 @@ fn content_region(
                     split_drag,
                     scroll_drag,
                     router,
+                    &panel.cx,
+                    rendered.as_deref_mut(),
                 );
             }
         });
@@ -1371,6 +1472,9 @@ fn content_region(
         // Canonical: render whenever `is_open` — an empty surface list
         // shows the "Open a surface" launcher (RightPanelEmptyState).
         if state.is_open {
+            if let Some(shell) = rendered {
+                shell.right_panel = if narrow_panel { "sheet" } else { "docked" };
+            }
             if narrow_panel {
                 narrow_panel_sheet(
                     ui,
@@ -1385,6 +1489,7 @@ fn content_region(
                         scope,
                         dark,
                         max_w: panel_max_w,
+                        caption_visible: false,
                     },
                     router,
                 );
@@ -1402,6 +1507,7 @@ fn content_region(
                         scope,
                         dark,
                         max_w: panel_max_w,
+                        caption_visible: caption_visible && docked_panel,
                     },
                     router,
                     None,
@@ -1434,22 +1540,8 @@ fn settings_panel(ui: &mut Ui<'_>) {
     });
 }
 
-/// Workspace content header — the Electron `WorkspaceHeader` 52px row
-/// (issue #1015 re-acceptance): `WorkspaceBreadcrumb`
-/// (machine › `workspaceTitle · branch`), `TabStrip` (hairline +
-/// scrollable pills with `AgentIdentityIcon sm`, close affordance on
-/// the active tab, trailing "+" new-tab), focused-pane summary
-/// (`paneTitle · agent` + `AgentStatusBadge`), "Zoomed" secondary
-/// button, split right/down `HeaderIconButton`s, overflow "⋯" trigger,
-/// and the Windows caption strip. Empty drag row while no workspace or
-/// active tab resolves, matching the TS early return.
-///
-/// Recorded gaps (interaction layer): tab drag-reorder/inline
-/// rename/context menu, tab-close hover reveal on inactive tabs,
-/// overflow-edge fade/chevrons, `⋯` DropdownMenu contents,
-/// `PaneStatusDetail` tooltip. `ContextCardTrigger` renders and
-/// toggles the persisted open flag; the card body itself
-/// (`WorkspaceContextCard`/`PaneContextCard`) is a recorded gap.
+/// Pen QNJRq workspace chrome: breadcrumb and tab switch on the
+/// left and the two panel controls on the right.
 #[allow(clippy::too_many_arguments)]
 fn workspace_header(
     ui: &mut Ui<'_>,
@@ -1459,13 +1551,17 @@ fn workspace_header(
     workspace_id: Option<&str>,
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
-    cx: &mut MountCx,
+    panel: &mut PanelState,
+    scope: &str,
+    caption_visible: bool,
 ) {
     let theme = ui.theme();
+    let fullscreen = ui.is_fullscreen();
     let view = derive_workspace(snapshot, workspace_id);
     let (win_w, _) = ui.window_size();
-    // Electron `px-3 sm:px-5`, `sm:`/`md:` breakpoints on window width.
-    let px = if win_w >= 640.0 { 20.0 } else { 12.0 };
+    let t = crate::tokens::tokens(theme.is_dark());
+    let panel_open = panel.store.get(scope).is_open;
+    let cx = &mut panel.cx;
     let machine_label = bridge
         .machines
         .iter()
@@ -1476,261 +1572,125 @@ fn workspace_header(
     ui.row()
         .w_fill()
         .h(HEADER_HEIGHT)
-        .px(px)
+        .bg(t.sidebar)
+        .pl(CANVAS_PAD)
+        .pr(if caption_visible { 0.0 } else { CANVAS_PAD })
         .gap(12.0)
         .items_center()
         // Window-drag region: empty header areas move the window;
         // widgets inside keep their presses.
-        .window_drag()
+        .when(!fullscreen, |row| row.window_drag())
         .children(|ui| {
             if let (Some(ws), Some(_active_tab)) = (view.workspace, view.active_tab) {
                 // WorkspaceBreadcrumb — machine › wsDisplay.
                 let ws_id = ws.workspace_id.as_deref().unwrap_or("");
                 let branch = worktrees.branch(machine, ws_id);
-                let ws_title = workspace_title(ws, branch);
-                let ws_display = match branch {
-                    Some(b) if !b.is_empty() && ws_title != b => {
-                        format!("{ws_title} · {b}")
-                    }
-                    _ => ws_title,
-                };
-                ui.row().gap(12.0).items_center().children(|ui| {
-                    ui.text(machine_label.clone())
-                        .text_sm()
-                        .font_medium()
-                        .text_color(theme.muted_foreground);
-                    ui.text("/")
-                        .text_sm()
-                        .font_medium()
-                        .text_color(theme.muted_foreground);
-                    ui.text(ws_display)
-                        .text_sm()
-                        .font_medium()
-                        .text_color(theme.foreground);
-                });
-
-                // TabStrip — hairline + pill scroller + new-tab button.
-                ui.column().w(1.0).h(16.0).bg(theme.border.alpha(0.6));
-                tab_strip(ui, bridge, machine, ws_id, &view, cx);
-
-                // Focused pane summary — `max-w-48 text-xs`, hidden
-                // below `md` (768px) like `max-md:hidden`.
-                if win_w >= 768.0 {
-                    let focused_pane = view.focused_pane;
-                    let focused_title = focused_pane
-                        .map(pane_title)
-                        .unwrap_or_else(|| "pane".to_string());
-                    let agent_name = focused_pane
-                        .and_then(|p| p.agent.clone())
-                        .unwrap_or_default();
-                    let status = focused_pane
-                        .and_then(|p| p.agent_status.clone())
-                        .unwrap_or_default();
-                    let (_, summary_resp) = ui
-                        .row()
-                        .max_w(192.0)
-                        .items_center()
-                        .gap(8.0)
-                        .text_size(12.0)
-                        .text_color(theme.muted_foreground)
-                        .children_with_response(|ui| {
-                            // Canonical: title `min-w-0 truncate`,
-                            // agent `min-w-0 max-w-28 shrink truncate`
-                            // (agent metadata yields width first).
-                            ui.row()
-                                .min_w(0.0)
-                                .items_center()
-                                .gap(6.0)
-                                .children(|ui| {
-                                    ui.text(focused_title).truncate();
-                                    if !agent_name.is_empty() {
-                                        ui.row()
-                                            .max_w(112.0)
-                                            .overflow_hidden()
-                                            .children(|ui| {
-                                                ui.text(format!("· {agent_name}"))
-                                                    .truncate();
-                                            });
-                                    }
-                                });
-                            if focused_pane.is_some() && known_agent_status(&status) {
-                                crate::components::agent_status::render_badge(
-                                    ui,
-                                    &serde_json::json!({
-                                        "status": status,
-                                        "agent": agent_name,
-                                    }),
-                                    &[],
-                                    cx,
-                                );
-                            }
-                        });
-                    // `PaneStatusDetail` tooltip — canonical wraps the
-                    // summary in a `Tooltip` (`side="bottom"`,
-                    // `max-w-64`, text-xs): status label · agent,
-                    // display_agent when it differs, `state_labels`
-                    // entries, cwd. Immediate-show approximation (no
-                    // open delay), solid popover surface.
-                    if summary_resp.hovered() {
-                        if let Some(pane) = focused_pane {
-                            pane_status_tooltip(ui, summary_resp.rect(), pane);
-                        }
-                    }
-                }
-
-                // Zoomed toggle — `Button variant="secondary"
-                // size="compact"`, only while the layout is zoomed.
-                if view.layout.and_then(|l| l.zoomed) == Some(true) {
-                    if let Some(pane) = view.focused_pane {
-                        let pane_id = pane.pane_id.clone().unwrap_or_default();
-                        let m = machine.to_string();
-                        let sec_fg = theme.secondary_foreground;
-                        header_button(
-                            ui,
-                            true,
-                            "Toggle zoom",
-                            |ui| {
-                                let zoomed_now = view.layout.and_then(|l| l.zoomed) == Some(true);
-                                icon(
-                                    ui,
-                                    if zoomed_now {
-                                        Icon::Minimize2
-                                    } else {
-                                        Icon::Maximize2
-                                    },
-                                    14.0,
-                                    sec_fg,
-                                );
-                                if win_w >= 640.0 {
-                                    ui.text("Zoomed").text_size(12.0).text_color(sec_fg);
-                                }
-                            },
-                            move || {
-                                let _ = bridge.rpc(
-                                    &m,
-                                    "pane.zoom",
-                                    serde_json::json!({ "pane_id": pane_id }),
-                                );
-                            },
-                        );
-                    }
-                }
-
-                // Frequent pane actions — `hidden sm:flex` icon buttons.
-                // Canonical renders them `disabled` (not absent) with no
-                // focused pane; `HeaderIconButton` carries the bottom
-                // label tooltip.
-                if win_w >= 640.0 {
-                    // Canonical `WorkspaceHeader` split buttons.
-                    for (direction, icon_name, label) in [
-                        ("right", Icon::Columns2, "Split right"),
-                        ("down", Icon::Rows2, "Split down"),
-                    ] {
-                        let enabled = view.focused_pane.is_some();
-                        let pane_id = view
-                            .focused_pane
-                            .and_then(|p| p.pane_id.clone());
-                        let m = machine.to_string();
-                        let dir = direction.to_string();
-                        header_icon_button(ui, icon_name, label, enabled, move || {
-                            if let Some(pid) = pane_id {
-                                let _ = bridge.rpc(
-                                    &m,
-                                    "pane.split",
-                                    serde_json::json!({
-                                        "direction": dir,
-                                        "target_pane_id": pid,
-                                        "focus": true,
-                                    }),
-                                );
-                            }
-                        });
-                    }
-                }
-
-                // `ContextCardTrigger` (issue #390) — canonical
-                // `Button size="icon-sm"` toggling the per-scope
-                // `contextCardStore` open flag; `variant` flips
-                // ghost → secondary while open, `disabled` without a
-                // focused pane. Always rendered (not `sm:`-gated).
-                // Canonical `TooltipPopup side="bottom"` "Context" —
-                // same `header_tooltip` as the sibling icon buttons.
-                let card_scope = format!("{machine}\n{ws_id}");
-                let card_open = context_cards.snapshot(&card_scope).open;
-                let card_enabled = view.focused_pane.is_some();
-                let card_row = aria_row(ui, Role::Button, "Context")
-                    .w(TITLEBAR_CONTROL_PX)
-                    .h(TITLEBAR_CONTROL_PX)
+                let ws_display = workspace_title(ws, branch);
+                ui.row()
+                    .h(32.0)
+                    .px(12.0)
+                    .gap(8.0)
+                    .max_w(if win_w >= 768.0 { 256.0 } else { 144.0 })
                     .items_center()
-                    .justify_center()
-                    .rounded(6.0)
-                    .when(card_open, |r| r.bg(theme.secondary))
-                    .when(card_enabled, |r| r.hover(|s| s.bg(theme.muted)))
-                    .when(!card_enabled, |r| r.opacity(0.5))
-                    .disabled(!card_enabled);
-                let (_, card_resp) = card_row.children_with_response(|ui| {
-                    icon(ui, Icon::Info, 16.0, theme.muted_foreground);
-                });
-                if card_enabled && card_resp.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                    header_tooltip(ui, card_resp.rect(), "Context");
-                }
-                if card_enabled && card_resp.clicked() {
-                    context_cards.toggle(&card_scope);
-                }
-
-                // Overflow "⋯" trigger — canonical opens the pane-actions
-                // DropdownMenu; menu contents are a recorded gap. Lucide
-                // `ellipsis` replaces the former text "⋯" approximation.
-                let (_, more) = aria_row(ui, Role::Button, "Pane actions")
-                    .w(28.0)
-                    .h(28.0)
-                    .items_center()
-                    .justify_center()
-                    .rounded(6.0)
-                    .hover(|s| s.bg(theme.muted))
-                    .children_with_response(|ui| {
-                        icon(ui, Icon::Ellipsis, 16.0, theme.muted_foreground);
+                    .rounded(16.0)
+                    .bg(t.control_bg)
+                    .border(1.0, t.border)
+                    .overflow_hidden()
+                    .children(|ui| {
+                        ui.text(machine_label.clone())
+                            .text_size(13.0)
+                            .font_medium()
+                            .text_color(theme.muted_foreground);
+                        ui.text("/")
+                            .text_size(13.0)
+                            .font_medium()
+                            .text_color(theme.muted_foreground);
+                        ui.text(ws_display)
+                            .truncate()
+                            .text_size(13.0)
+                            .font_medium()
+                            .text_color(theme.foreground);
                     });
-                if more.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if more.clicked() {
-                    let mut pm = cx.pane_menu.borrow_mut();
-                    *pm = if pm.is_some() {
-                        None
-                    } else {
-                        Some(more.rect())
-                    };
-                }
-                // Capture-scenario hook (#1015 §2.6): the
-                // `hoxay-cpui:capture-action` ui-state key fires the
-                // same open-state a click would, anchored at the real
-                // trigger rect — consumed once, then cleared.
-                if cx.pane_menu.borrow().is_none()
-                    && cx.capture_action.borrow().as_deref() == Some("pane-menu")
-                {
-                    // `Response::rect` is last frame's layout — empty in
-                    // the first frame. Keep the action pending until the
-                    // trigger reports real bounds or the anchored menu
-                    // pins to the window origin (#1015 §2.6 evidence).
-                    let r = more.rect();
-                    if r.w > 0.0 && r.h > 0.0 {
-                        *cx.pane_menu.borrow_mut() = Some(r);
-                        *cx.capture_action.borrow_mut() = None;
-                    }
-                }
+
+                // Keep the switch content-fit inside the flexible header slot.
+                ui.row().w_fill().min_w(0.0).items_center().children(|ui| {
+                    tab_strip(ui, bridge, machine, ws_id, &view, cx);
+                });
+
+                ui.row()
+                    .h(32.0)
+                    .p(2.0)
+                    .gap(2.0)
+                    .rounded(16.0)
+                    .bg(t.control_bg)
+                    .border(1.0, t.border)
+                    .items_center()
+                    .children(|ui| {
+                        // `ContextCardTrigger` (issue #390) — canonical
+                        // `Button size="icon-sm"` toggling the per-scope
+                        // `contextCardStore` open flag; `variant` flips
+                        // ghost → secondary while open, `disabled` without a
+                        // focused pane. Always rendered (not `sm:`-gated).
+                        // Canonical `TooltipPopup side="bottom"` "Context" —
+                        // same `header_tooltip` as the sibling icon buttons.
+                        let card_scope = format!("{machine}\n{ws_id}");
+                        let card_open = context_cards.snapshot(&card_scope).open;
+                        let card_enabled = view.focused_pane.is_some();
+                        let card_row = aria_row(ui, Role::Button, "Context")
+                            .when(card_open, |row| {
+                                row.style(Raised::Tab.surface(cpui::Style::row(), t))
+                            })
+                            .w(26.0)
+                            .h(26.0)
+                            .items_center()
+                            .justify_center()
+                            .rounded(13.0)
+                            .when(card_enabled && !card_open, |r| r.hover(|s| s.bg(theme.muted)))
+                            .when(!card_enabled, |r| r.opacity(0.5))
+                            .disabled(!card_enabled);
+                        let (_, card_resp) = card_row.children_with_response(|ui| {
+                            icon(ui, Icon::MessageSquareText, 16.0, theme.muted_foreground);
+                        });
+                        if card_enabled && card_resp.hovered() {
+                            ui.set_cursor(CursorIcon::Pointer);
+                            header_tooltip(ui, card_resp.rect(), "Context");
+                        }
+                        if card_enabled && card_resp.clicked() {
+                            context_cards.toggle(&card_scope);
+                        }
+
+                        let (_, panel_button) = aria_row(ui, Role::Button, "Toggle right panel")
+                            .when(panel_open, |row| {
+                                row.style(Raised::Tab.surface(cpui::Style::row(), t))
+                            })
+                            .w(26.0)
+                            .h(26.0)
+                            .items_center()
+                            .justify_center()
+                            .rounded(13.0)
+                            .when(!panel_open, |row| row.hover(|style| style.bg(t.accent)))
+                            .children_with_response(|ui| {
+                                icon(ui, Icon::PanelRight, 16.0, theme.muted_foreground)
+                            });
+                        if panel_button.hovered() {
+                            ui.set_cursor(CursorIcon::Pointer);
+                        }
+                        ui.tooltip(&panel_button, "Toggle right panel");
+                        if panel_button.clicked() {
+                            panel.store.set_panel_open(scope, !panel_open);
+                            ui.request_repaint();
+                        }
+                    });
+            } else if caption_visible {
+                ui.row().w_fill().min_w(0.0);
             }
-            // Windows caption buttons (ADR-0042): the hidden titlebar
-            // (`HiddenOverlay`) leaves Windows drawing no min/max/close,
-            // so the shell renders them at the band's right edge.
-            #[cfg(windows)]
-            caption_buttons(ui);
+            if caption_visible {
+                caption_buttons(ui);
+            }
         });
 }
 
-/// `⋯` pane-actions `DropdownMenu` — canonical `WorkspaceHeader`
-/// overflow order: splits/swap/focus-next/close/zoom/rename/message/
+/// Focused pane overflow order: splits/swap/focus-next/close/zoom/rename/message/
 /// Details…/panel surfaces/Close tab. Anchored `side=Bottom,
 /// align=End` below the trigger rect.
 fn pane_actions_menu(
@@ -1748,6 +1708,9 @@ fn pane_actions_menu(
     let zoomed = view.layout.and_then(|l| l.zoomed) == Some(true);
     let m = machine.to_string();
     let t = cx.tokens;
+    let space_above = anchor.y;
+    let space_below = ui.window_size().1 - anchor.y - anchor.h;
+    let menu_max_h = (space_above.max(space_below) - 2.0 * cpui::FLOAT_GAP).max(0.0);
 
     // Outside-press dismissal: a full-window layer under the menu swallows
     // the first press anywhere off the panel and closes the dropdown —
@@ -1768,7 +1731,8 @@ fn pane_actions_menu(
         // Canonical `DropdownMenuContent width="content"` — `w-max
         // min-w-0`: shrink to the widest item, no floor.
         aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
-        ui.column()
+        ui.scroll()
+            .max_h(menu_max_h)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
@@ -2176,337 +2140,187 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
     });
 }
 
-/// Tab `ContextMenu` — right-click on a `TabStrip` pill (issue #152
-/// parity). Items: Focus tab, Rename…, Move left/right, Close tab
-/// (destructive). Anchored below the pill, `align=Start` like a
-/// context menu.
+/// Pen tab context menu mN2PG. Mouse and keyboard share the same action list.
 fn tab_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
     ctx: WorkspaceCtx<'_>,
-    anchor: cpui::Rect,
-    tab_id: &str,
+    menu: &TabMenu,
     cx: &mut MountCx,
+    rendered: Option<&mut CaptureShell>,
 ) {
-    let WorkspaceCtx {
-        machine,
-        snapshot,
-        workspace_id,
-    } = ctx;
-    let view = derive_workspace(snapshot, workspace_id);
-    let active_tab_id = view
-        .active_tab
-        .and_then(|t| t.tab_id.as_deref())
-        .unwrap_or("");
-    let index = view
+    let view = derive_workspace(ctx.snapshot, ctx.workspace_id);
+    let Some(index) = view
         .tabs
         .iter()
-        .position(|t| t.tab_id.as_deref() == Some(tab_id));
-    let last = index.map(|i| i + 1 >= view.tabs.len()).unwrap_or(false);
-    let selected = tab_id == active_tab_id;
-    let m = machine.to_string();
-    let tid = tab_id.to_string();
+        .position(|tab| tab.tab_id.as_deref() == Some(menu.tab.as_str()))
+        .filter(|_| menu.machine == ctx.machine)
+    else {
+        cx.tab_menu = None;
+        return;
+    };
+    let selected = view.active_tab.and_then(|tab| tab.tab_id.as_deref()) == Some(menu.tab.as_str());
     let t = cx.tokens;
-
-    // Light-dismiss layer under the menu (same as pane_actions_menu).
+    let style = context_menu_style(t);
+    // Outside presses dismiss the menu without reaching a pane.
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            cx.tab_menu = None;
+        ui.column().w_fill().h_fill().children_with_response(|_| {});
+    });
+    let actions = [
+        (TabMenuAction::Focus, "Focus tab", Icon::MousePointerClick, !selected),
+        (TabMenuAction::Rename, "Rename…", Icon::Pencil, true),
+        (TabMenuAction::MoveLeft, "Move left", Icon::ChevronLeft, index > 0),
+        (TabMenuAction::MoveRight, "Move right", Icon::ChevronRight, index + 1 < view.tabs.len()),
+        (TabMenuAction::Close, "Close tab", Icon::X, true),
+    ];
+    let mut items = Vec::new();
+    let popup = ui.context_menu_content(menu.place, style, &menu.trigger, |ui| {
+        let mut chosen = None;
+        for (action, label, glyph, enabled) in actions {
+            let destructive = action == TabMenuAction::Close;
+            if destructive {
+                ui.column().h(9.0).w_fill().justify_center().children(|ui| {
+                    ui.column().h(1.0).w_fill().bg(t.overlay_border);
+                });
+            }
+            let (response, highlighted) = context_action(ui, t, label, glyph, enabled, destructive);
+            if response.clicked() {
+                chosen = Some(action);
+            }
+            if rendered.is_some() {
+                items.push(CaptureTabMenuItem { action, enabled, highlighted });
+            }
         }
+        chosen
     });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        // Canonical `ContextMenuContent` — `w-max min-w-40`: content
-        // width with a 160px floor.
-        aria_surface(ui, Role::Menu, "Tab actions", true, false, |ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                let mut item =
-                    |ui: &mut Ui<'_>,
-                     icon_name: Option<Icon>,
-                     label: &str,
-                     enabled: bool,
-                     destructive: bool,
-                     on_click: Option<Box<dyn FnOnce()>>| {
-                        let fg = if destructive {
-                            t.destructive
-                        } else {
-                            t.foreground
-                        };
-                        let has_icon = icon_name.is_some();
-                        let icon_color =
-                            (if destructive { t.destructive } else { t.muted_foreground })
-                                .alpha(0.8);
-                        let (_, r) = aria_row(ui, Role::MenuItem, label)
-                            .min_h(28.0)
-                            .w_fill()
-                            .items_center()
-                            .rounded(4.0)
-                            .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                            .when(!has_icon, |x| x.px(8.0))
-                            .when(enabled, |x| x.hover(|s| s.bg(t.accent)))
-                            .when(!enabled, |x| x.opacity(0.5))
-                            .disabled(!enabled)
-                            .children_with_response(|ui| {
-                                if let Some(name) = icon_name {
-                                    icon(ui, name, 16.0, icon_color);
-                                }
-                                ui.text(label.to_string()).text_size(14.0).text_color(fg);
-                            });
-                        if enabled && r.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        if enabled && r.clicked() {
-                            if let Some(f) = on_click {
-                                f();
-                            }
-                            cx.tab_menu = None;
-                        }
-                    };
-                let rpc = |method: &str, params: serde_json::Value| {
-                    let (m, method, params) = (m.clone(), method.to_string(), params);
-                    Box::new(move || {
-                        let _ = bridge.rpc(&m, &method, params);
-                    }) as Box<dyn FnOnce()>
-                };
-
-                // Focus tab — disabled on the already-selected tab.
-                item(ui, Some(Icon::MousePointerClick), "Focus tab", !selected, false, {
-                    let (m2, tid2) = (m.clone(), tid.clone());
-                    Some(Box::new(move || {
-                        bridge.focus_tab(&m2, &tid2);
-                    }))
-                });
-                // Rename… — opens the shared `RenameDialog` via
-                // `bridge.rename` (label from the tab's own info).
-                item(ui, Some(Icon::Pencil), "Rename…", true, false, {
-                    let tab_label = view
-                        .tabs
-                        .iter()
-                        .find(|t| t.tab_id.as_deref() == Some(tab_id))
-                        .and_then(|t| t.label.clone())
-                        .unwrap_or_default();
-                    let rn = bridge.rename.clone();
-                    let (m3, t3, l3) = (m.clone(), tid.clone(), tab_label);
-                    Some(Box::new(move || {
-                        *rn.borrow_mut() = Some(("tab".to_string(), t3, l3, m3));
-                    }))
-                });
-                // Move left/right — `tab.move` pre-removal insert_index.
-                let idx = index.unwrap_or(0);
-                item(ui, Some(Icon::ChevronLeft), "Move left", idx > 0, false, {
-                    let p = serde_json::json!({"tab_id":tid,"insert_index":idx.saturating_sub(1)});
-                    Some(rpc("tab.move", p))
-                });
-                item(ui, Some(Icon::ChevronRight), "Move right", index.is_some() && !last, false, {
-                    let p = serde_json::json!({"tab_id":tid,"insert_index":idx + 2});
-                    Some(rpc("tab.move", p))
-                });
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
-                item(ui, Some(Icon::X), "Close tab", true, true, {
-                    let p = serde_json::json!({"tab_id":tid});
-                    Some(rpc("tab.close", p))
-                });
-            });
-        });
-    });
+    let Some((chosen, closed)) = popup else {
+        cx.tab_menu = None;
+        return;
+    };
+    if let Some(shell) = rendered {
+        shell.tab_menu(&menu.machine, &menu.tab, items);
+    }
+    let tab = &menu.tab;
+    let machine = &menu.machine;
+    match chosen {
+        Some(TabMenuAction::Focus) => bridge.focus_tab(machine, tab),
+        Some(TabMenuAction::Rename) => {
+            let label = view.tabs[index].label.clone().unwrap_or_default();
+            *bridge.rename.borrow_mut() = Some(("tab".into(), tab.clone(), label, machine.clone()));
+        }
+        Some(TabMenuAction::MoveLeft | TabMenuAction::MoveRight) => {
+            let insert_index = if chosen == Some(TabMenuAction::MoveLeft) {
+                index - 1
+            } else {
+                index + 2
+            };
+            let _ = bridge.rpc(
+                machine,
+                "tab.move",
+                serde_json::json!({ "tab_id": tab, "insert_index": insert_index }),
+            );
+        }
+        Some(TabMenuAction::Close) => {
+            let _ = bridge.rpc(machine, "tab.close", serde_json::json!({ "tab_id": tab }));
+        }
+        None => {}
+    }
+    if closed {
+        cx.tab_menu = None;
+    }
 }
 
-/// Pane `ContextMenu` — right-click on a `WorkspaceCanvas` pane cell
-/// (issue #113 parity). Items: Focus, Split right/down, Zoom/Unzoom,
-/// Details…, Copy output…, Close pane (destructive). Anchored below
-/// the cell, `align=Start`, light-dismiss overlay.
+/// Pen ijNkL pane menu with the existing scrollback and clear actions.
 fn pane_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    ctx: WorkspaceCtx<'_>,
-    anchor: cpui::Rect,
-    pane_id: &str,
-    ctx_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
-    pending_activate: Rc<RefCell<Option<(String, String)>>>,
-) {
-    let WorkspaceCtx {
-        machine,
-        snapshot,
-        workspace_id,
-    } = ctx;
-    let view = derive_workspace(snapshot, workspace_id);
-    let zoomed = view.layout.and_then(|l| l.zoomed) == Some(true);
-    let t = crate::tokens::tokens(ui.theme().is_dark());
-    let m = machine.to_string();
-    let pid = pane_id.to_string();
+    menu: &PaneMenu,
+    host: &mut TerminalHost,
+    zoomed: bool,
+    rendered: Option<&mut CaptureShell>,
+) -> bool {
+    use PaneMenuAction as Action;
 
-    let cm = ctx_menu.clone();
+    let t = tokens(ui.theme().is_dark());
+    let zoom = if zoomed {
+        (Action::Unzoom, "Unzoom", Icon::Minimize2)
+    } else {
+        (Action::Zoom, "Zoom", Icon::Maximize2)
+    };
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *cm.borrow_mut() = None;
-        }
+        ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        // Canonical `ContextMenuContent` — `w-max min-w-40`: content
-        // width with a 160px floor.
-        aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                let cm2 = ctx_menu.clone();
-                let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<Icon>,
-                            label: &str,
-                            destructive: bool,
-                            on_click: Option<Box<dyn FnOnce()>>| {
-                    let fg = if destructive {
-                        t.destructive
-                    } else {
-                        t.foreground
-                    };
-                    let has_icon = icon_name.is_some();
-                    let icon_color =
-                        (if destructive { t.destructive } else { t.muted_foreground })
-                            .alpha(0.8);
-                    let (_, r) = aria_row(ui, Role::MenuItem, label)
-                        .min_h(28.0)
-                        .w_fill()
-                        .items_center()
-                        .rounded(4.0)
-                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                        .when(!has_icon, |x| x.px(8.0))
-                        .hover(|s| s.bg(t.accent))
-                        .children_with_response(|ui| {
-                            if let Some(name) = icon_name {
-                                icon(ui, name, 16.0, icon_color);
-                            }
-                            ui.text(label.to_string())
-                                .text_size(14.0)
-                                .text_color(fg);
-                        });
-                    if r.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if r.clicked() {
-                        if let Some(f) = on_click {
-                            f();
-                        }
-                        *cm2.borrow_mut() = None;
-                    }
-                };
-                let rpc = |method: &str, params: serde_json::Value| {
-                    let (m, method, params) = (m.clone(), method.to_string(), params);
-                    Box::new(move || {
-                        let _ = bridge.rpc(&m, &method, params);
-                    }) as Box<dyn FnOnce()>
-                };
-
-                // Focus — deferred activate drained by the shell.
-                item(ui, Some(Icon::MousePointerClick), "Focus", false, {
-                    let (m2, p2) = (m.clone(), pid.clone());
-                    let pa = pending_activate.clone();
-                    Some(Box::new(move || {
-                        *pa.borrow_mut() = Some((m2, p2));
-                    }))
-                });
-                item(ui, Some(Icon::Columns2), "Split right", false, {
-                    let p =
-                        serde_json::json!({"direction":"right","target_pane_id":pid,"focus":true});
-                    Some(rpc("pane.split", p))
-                });
-                item(ui, Some(Icon::Rows2), "Split down", false, {
-                    let p =
-                        serde_json::json!({"direction":"down","target_pane_id":pid,"focus":true});
-                    Some(rpc("pane.split", p))
-                });
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
-                item(
-                    ui,
-                    Some(Icon::Maximize2),
-                    if zoomed { "Unzoom" } else { "Zoom" },
-                    false,
-                    {
-                        let p = serde_json::json!({"pane_id":pid});
-                        Some(rpc("pane.zoom", p))
-                    },
-                );
-                // Details… — opens the docked `agent-details` surface in
-                // the right panel (issue #922), not a dialog. The open
-                // is recorded on `bridge.open_surface` and drained by
-                // the shell into the scope's `RightPanelStore`.
-                item(ui, Some(Icon::Info), "Details…", false, {
-                    let surf = bridge.open_surface.clone();
-                    let p2 = pid.clone();
-                    Some(Box::new(move || {
-                        *surf.borrow_mut() = Some(RightPanelSurface::agent_details(&p2));
-                    }))
-                });
-                // Copy output… — opens `PaneCopyDialog` (range-candidate
-                // copy of the pane's transcript/scrollback).
-                item(ui, Some(Icon::Copy), "Copy output…", false, {
-                    let cp = bridge.copy_pane.clone();
-                    let (m2, p2) = (m.clone(), pid.clone());
-                    Some(Box::new(move || {
-                        *cp.borrow_mut() = Some((m2, p2));
-                    }))
-                });
-                // Edit scrollback (issue #1280) — the server only opens
-                // the editor for the workspace's focused pane
-                // (`stale_pane_target` otherwise), and this menu acts on
-                // the clicked pane, so focus it first. Bridge frames go
-                // out in order, matching the TS leg's focus-then-edit
-                // chain.
-                item(ui, Some(Icon::ScrollText), "Edit scrollback", false, {
-                    let (m2, p2) = (m.clone(), pid.clone());
-                    Some(Box::new(move || {
-                        let _ = bridge.rpc(
-                            &m2,
-                            "pane.focus",
-                            serde_json::json!({"pane_id": p2}),
-                        );
-                        let _ = bridge.rpc(
-                            &m2,
-                            "pane.edit_scrollback",
-                            serde_json::json!({"pane_id": p2}),
-                        );
-                    }))
-                });
-                ui.column().h(9.0).w_fill().px(8.0).justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.border);
-                });
-                item(ui, Some(Icon::Eraser), "Clear pane", true, {
-                    let p = serde_json::json!({"pane_id":pid});
-                    Some(rpc("pane.clear", p))
-                });
-                item(ui, Some(Icon::X), "Close pane", true, {
-                    let p = serde_json::json!({"pane_id":pid});
-                    Some(rpc("pane.close", p))
-                });
-            });
+    let popup = ui.context_menu_content(menu.place, context_menu_style(t), &menu.trigger, |ui| {
+        let mut selected = None;
+        let items = [
+            (Action::Focus, "Focus", Icon::MousePointerClick),
+            (Action::SplitRight, "Split right", Icon::Columns2),
+            (Action::SplitDown, "Split down", Icon::Rows2),
+            zoom,
+            (Action::Details, "Details…", Icon::Info),
+            (Action::CopyOutput, "Copy output…", Icon::Copy),
+            (Action::EditScrollback, "Edit scrollback", Icon::ScrollText),
+            (Action::Clear, "Clear pane", Icon::Eraser),
+            (Action::Close, "Close pane", Icon::X),
+        ]
+        .map(|(action, label, icon)| {
+            if matches!(action, Action::Zoom | Action::Unzoom | Action::Clear) {
+                ui.menu_separator();
+            }
+            let destructive = matches!(action, Action::Clear | Action::Close);
+            let (response, highlighted) = context_action(ui, t, label, icon, true, destructive);
+            if response.clicked() {
+                selected = Some(action);
+            }
+            CapturePaneMenuItem {
+                action,
+                highlighted,
+            }
         });
+        (selected, items)
     });
+    let Some(((selected, items), closed)) = popup else {
+        return false;
+    };
+    let machine = &menu.machine;
+    let pane = &menu.pane;
+    if let Some(shell) = rendered {
+        shell.pane_menu(machine, pane, items);
+    }
+    let target = || serde_json::json!({"pane_id": pane});
+    let rpc = |method| {
+        let _ = bridge.rpc(machine, method, target());
+    };
+    match selected {
+        Some(Action::Focus) => host.activate(bridge, machine, pane),
+        Some(Action::SplitRight | Action::SplitDown) => {
+            let direction = if selected == Some(Action::SplitRight) {
+                "right"
+            } else {
+                "down"
+            };
+            let _ = bridge.rpc(
+                machine,
+                "pane.split",
+                serde_json::json!({"direction": direction, "target_pane_id": pane, "focus": true}),
+            );
+        }
+        Some(Action::Zoom | Action::Unzoom) => rpc("pane.zoom"),
+        Some(Action::Details) => {
+            *bridge.open_surface.borrow_mut() = Some(RightPanelSurface::agent_details(pane));
+        }
+        Some(Action::CopyOutput) => {
+            *bridge.copy_pane.borrow_mut() = Some((machine.clone(), pane.clone()));
+        }
+        Some(Action::EditScrollback) => {
+            rpc("pane.focus");
+            rpc("pane.edit_scrollback");
+        }
+        Some(Action::Clear) => rpc("pane.clear"),
+        Some(Action::Close) => rpc("pane.close"),
+        None => {}
+    }
+    !closed
 }
 
 /// `RenameDialog` — centered modal for workspace/tab/pane rename
@@ -2520,6 +2334,7 @@ fn rename_dialog(
     id: &str,
     label: &str,
     machine: &str,
+    open_at_start: bool,
 ) {
     let t = crate::tokens::tokens(ui.theme().is_dark());
     let (win_w, win_h) = ui.window_size();
@@ -2565,18 +2380,30 @@ fn rename_dialog(
                             .text_color(t.muted_foreground);
                         // Editable draft via rename_draft RefCell —
                         // scoped borrow_mut + drop (git_surface pattern).
-                        {
+                        // Canonical focuses (and selects) the input on
+                        // open — claim focus once per dialog session;
+                        // the select-all tail is a recorded gap (cpui
+                        // has no programmatic selection).
+                        let input_resp = {
                             let mut value = bridge.rename_draft.borrow_mut();
-                            let el = ui.text_input(&mut value).w_fill().placeholder("Name");
-                            drop(el);
+                            ui.text_input(&mut value).w_fill().placeholder("Name").response()
+                        };
+                        let claimed = ui.local(
+                            ("rename-dialog-autofocus", kind, id),
+                            || false,
+                        );
+                        if !claimed && !input_resp.focused() {
+                            ui.focus(&input_resp);
                         }
-                        // Enter submits, Escape cancels.
-                        let pressed = ui.input().keys.clone();
-                        if pressed.contains(&Key::Enter) {
-                            submitted = true;
-                        }
-                        if pressed.contains(&Key::Escape) {
-                            cancelled = true;
+                        ui.local_mut(
+                            ("rename-dialog-autofocus", kind, id),
+                            || false,
+                            |v| *v = true,
+                        );
+                        // Do not submit on the Enter that opened this dialog.
+                        if open_at_start {
+                            submitted = ui.input().keys.contains(&Key::Enter);
+                            cancelled = ui.input().keys.contains(&Key::Escape);
                         }
                         ui.row().justify_end().gap(8.0).children(|ui| {
                             let mut btn = |ui: &mut Ui<'_>,
@@ -2788,41 +2615,6 @@ fn pane_message_dialog(
     });
 }
 
-/// `isKnownAgentStatus` — the badge renders only for statuses in the
-/// canonical LABELS table (`AgentStatusBadge.tsx`).
-fn known_agent_status(status: &str) -> bool {
-    matches!(status, "idle" | "working" | "blocked" | "done")
-}
-
-/// Compact secondary button (Zoomed toggle): `h-7 px-2 rounded-md
-/// bg-secondary text-secondary-foreground text-xs gap-1`.
-fn header_button(
-    ui: &mut Ui<'_>,
-    secondary: bool,
-    label: &str,
-    content: impl FnOnce(&mut Ui<'_>),
-    on_click: impl FnOnce(),
-) {
-    let theme = ui.theme();
-    let row = aria_row(ui, Role::Button, label)
-        .h(28.0)
-        .px(8.0)
-        .items_center()
-        .gap(4.0)
-        .rounded(6.0)
-        .when(secondary, |r| r.bg(theme.secondary))
-        .hover(|s| s.bg(theme.muted));
-    let (_, response) = row.children_with_response(|ui| {
-        content(ui);
-    });
-    if response.hovered() {
-        ui.set_cursor(CursorIcon::Pointer);
-    }
-    if response.clicked() {
-        on_click();
-    }
-}
-
 /// `HeaderIconButton`/`ContextCardTrigger` bottom tooltip — canonical
 /// `TooltipPopup side="bottom"` default variant (opaque `bg-popover` +
 /// `border`, `text-xs`, viewport `px-2 py-1`, `align="center"`,
@@ -2853,48 +2645,122 @@ fn header_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, label: &str) {
     });
 }
 
-/// `HeaderIconButton` — 28px ghost icon button (`size-7` equivalent)
-/// with the canonical bottom `Tooltip`; `enabled=false` renders the
-/// canonical `disabled:opacity-50` treatment with no hover/click.
-fn header_icon_button(
+/// New-tab icon button inside the compact tab switch (Pen iNmHW).
+fn new_tab_button(
     ui: &mut Ui<'_>,
-    icon_name: Icon,
-    label: &str,
-    enabled: bool,
     on_click: impl FnOnce(),
 ) {
     let theme = ui.theme();
+    let label = "New tab";
     let row = aria_row(ui, Role::Button, label)
-        .w(28.0)
-        .h(28.0)
+        .w(24.0)
+        .h(24.0)
         .items_center()
         .justify_center()
         .rounded(6.0)
-        .when(enabled, |x| x.hover(|s| s.bg(theme.muted)))
-        .when(!enabled, |x| x.opacity(0.5))
-        .disabled(!enabled);
+        .hover(|s| s.bg(theme.muted));
     let (_, response) = row.children_with_response(|ui| {
-        icon(ui, icon_name, 16.0, theme.muted_foreground);
+        icon(ui, Icon::Plus, 14.0, theme.muted_foreground);
     });
     // Canonical `HeaderIconButton` wraps the ghost button in a bottom
     // `Tooltip`; a disabled button emits no hover events, so the
     // tooltip is gated on `enabled` the same way.
-    if enabled && response.hovered() {
+    if response.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
         header_tooltip(ui, response.rect(), label);
     }
-    if enabled && response.clicked() {
+    if response.clicked() {
         on_click();
     }
+    ui.tooltip(&response, label);
 }
 
-/// `TabStrip` — hairline-separated scroller of workspace tab pills:
+/// `TabStrip` — scrollable Pen tab switch:
 /// `AgentIdentityIcon sm` + label, selected = accent fill + medium +
 /// ring, hover-reveal close ×, trailing "+" new-tab button.
 /// Drag-reorder, inline rename (double-click), context menus and
 /// overflow fade/chevrons are recorded gaps; the × close reveals on
 /// the active tab always and on hover for inactive tabs via
 /// `MountCx::tab_hover` (one-frame lag, recorded approximation).
+fn pane_icon_status(has_agent: bool, status: Option<&str>) -> Option<&str> {
+    (has_agent || matches!(status, Some("blocked" | "working" | "done")))
+        .then_some(status.unwrap_or("idle"))
+}
+
+/// Pen lQR6N stacks at most three 16px symbols, 4px apart, in one passive drawing.
+fn pane_icon(ui: &mut Ui<'_>, panes: u64, agent_status: Option<&str>, selected: bool) {
+    let t = tokens(ui.theme().is_dark());
+    let count = panes.clamp(1, 3) as usize;
+    let opacity = [1.0, 0.5, 0.3];
+    let (terminal, terminal_width) = Icon::Terminal.strokes();
+    let inactive_alpha = if selected { 1.0 } else { 0.6 };
+    ui.decorative_drawing(16.0 + 4.0 * (count - 1) as f32, 16.0, |p| {
+        for (index, &alpha) in opacity[..count].iter().enumerate().rev() {
+            let x = 4.0 * index as f32;
+            let alpha = alpha * inactive_alpha;
+            if let Some(status) = agent_status {
+                let status = if index == 0 { status } else { "idle" };
+                tab_agent_glyph(p, x, alpha, status, t);
+            } else {
+                p.icon_strokes(
+                    terminal,
+                    terminal_width,
+                    cpui::Rect::new(x, 0.0, 16.0, 16.0),
+                    t.foreground.alpha(alpha),
+                );
+            }
+        }
+    });
+}
+
+/// Pen xTBxW small status glyph, including the neutral treatment of status rings.
+fn tab_agent_glyph(
+    p: &mut cpui::Painter<'_>,
+    x: f32,
+    alpha: f32,
+    status: &str,
+    t: crate::tokens::Tokens,
+) {
+    use std::f32::consts::{FRAC_PI_2, PI, TAU};
+
+    let center = (x + 8.0, 8.0);
+    let foreground = t.foreground.alpha(alpha);
+    let muted = t.muted_foreground.alpha(alpha);
+    let background = t.background.alpha(alpha);
+    let (mark, mark_width) = Icon::Bot.strokes();
+    match status {
+        "working" => p.arc(center, 7.0, (-FRAC_PI_2, PI), 1.25, foreground),
+        "blocked" => p.circle(center, 7.0, 1.6, foreground),
+        "idle" | "done" => p.circle(center, 7.0, 1.25, muted),
+        _ => {
+            for index in 0..8 {
+                let start = -FRAC_PI_2 + index as f32 * TAU / 8.0;
+                p.arc(center, 7.0, (start, start + 0.54), 1.25, muted);
+            }
+        }
+    }
+    if status != "blocked" {
+        let color = if status == "working" { foreground } else { muted };
+        p.icon_strokes(mark, mark_width, cpui::Rect::new(x + 3.0, 3.0, 10.0, 10.0), color);
+    }
+    match status {
+        "blocked" => {
+            p.rounded(cpui::Rect::new(x + 2.0, 2.0, 12.0, 12.0), 6.0, foreground);
+            p.text(cpui::Font::ui(8.0).bold(), (x + 6.6, 3.3), "!", background);
+        }
+        "done" => {
+            p.rounded(cpui::Rect::new(x + 8.0, 8.0, 8.0, 8.0), 4.0, foreground);
+            let (check, width) = Icon::Check.strokes();
+            p.icon_strokes(check, width, cpui::Rect::new(x + 9.5, 9.5, 5.0, 5.0), background);
+        }
+        "working" | "idle" => {}
+        _ => {
+            p.rounded(cpui::Rect::new(x + 8.0, 8.0, 8.0, 8.0), 4.0, muted);
+            p.text(cpui::Font::ui(6.0).bold(), (x + 10.3, 8.1), "?", background);
+        }
+    }
+}
+
 fn tab_strip(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
@@ -2907,12 +2773,26 @@ fn tab_strip(
     // `ui.theme().accent` is mapped to `primary` for framework widgets;
     // canonical selected/hover surfaces use the subtle T3 `accent`
     // token (tokens.rs), not the engine accent.
-    let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
+    let t = crate::tokens::tokens(theme.is_dark());
     let active_tab_id = view
         .active_tab
         .and_then(|t| t.tab_id.as_deref())
         .unwrap_or("");
-    let tabs: Vec<&TabInfo> = view.tabs.clone();
+    let mut tab_panes: HashMap<&str, (u64, bool)> = HashMap::new();
+    if let Some(snapshot) = bridge.snapshots.get(machine) {
+        for pane in snapshot.panes.as_deref().unwrap_or(&[]) {
+            if let Some(tab_id) = pane.tab_id.as_deref() {
+                let (count, has_agent) = tab_panes.entry(tab_id).or_default();
+                *count += 1;
+                *has_agent |= pane.agent.as_deref().is_some_and(|kind| !kind.is_empty());
+            }
+        }
+        for agent in snapshot.agents.as_deref().unwrap_or(&[]) {
+            if let Some(tab_id) = agent.tab_id.as_deref() {
+                tab_panes.entry(tab_id).or_default().1 = true;
+            }
+        }
+    }
     // Inline-rename target (`TabStrip` double-click → `ui.text_input`
     // swap). Read once per frame; `tab_id` match drives the swap.
     let renaming_tab = bridge.tab_rename.borrow().clone();
@@ -2920,14 +2800,18 @@ fn tab_strip(
     // equivalent) — `take` resets so a pointer leaving all pills
     // clears it; each pill re-publishes below when hovered.
     let hovered_tab = cx.tab_hover.take();
-    // Canonical TabStrip root is `flex-1` — it absorbs the header's
-    // free width so the focused-pane summary and ⋯/split action cluster
-    // sit at the right edge, not packed against the tabs.
+    let slot_w = ui.available_width();
     ui.row()
-        .w_fill()
-        .min_w(44.0)
+        .w(Sizing::Fit)
+        .min_w(32.0)
+        .max_w(slot_w)
+        .h(32.0)
+        .p(2.0)
         .items_center()
-        .gap(4.0)
+        .gap(2.0)
+        .rounded(16.0)
+        .bg(t.control_bg)
+        .border(1.0, t.border)
         .overflow_hidden()
         .children(|ui| {
             // Canonical `overflow-x-auto` scroller (hidden scrollbar +
@@ -2940,79 +2824,149 @@ fn tab_strip(
             // is content-fit up to the row remainder (canonical
             // `flex-0 1 auto` + `min-w-0`), so "+" follows the tabs
             // instead of pinning to the strip's right edge.
-            let tabs_max_w = (ui.available_width() - 36.0).max(44.0);
+            let tabs_max_w = (slot_w - 36.0).max(0.0);
             let tabs_handle = ui.scroll_handle();
+            // Drag-reorder render state (canonical `TabStrip` HTML5
+            // drag): dragged pill at `opacity-50`, 2px primary insert
+            // bar at the live insert index. `drop` is already the
+            // canonical pre-removal insert index, so before/after
+            // collapse onto the same gap except at the strip end.
+            let drag_render = cx
+                .tab_drag
+                .as_ref()
+                .and_then(|d| if d.active { Some((d.id.clone(), d.drop)) } else { None });
+            let mut rects: Vec<(String, cpui::Rect)> = Vec::new();
             ui.scroll_tracked(tabs_handle)
                 .flex_row()
                 .w(Sizing::Fit)
                 .max_w(tabs_max_w)
-                .h(32.0)
+                .h(26.0)
                 .items_center()
-                .gap(4.0)
+                .gap(2.0)
                 .children(|ui| {
-                    for tab in tabs {
+                    // Visible-pill counter — insert indexes count
+                    // rendered pills only (empty-id tabs skip).
+                    let mut vidx = 0usize;
+                    for &tab in &view.tabs {
                         let tab_id = tab.tab_id.clone().unwrap_or_default();
                         if tab_id.is_empty() {
                             continue;
                         }
+                        let index = vidx;
+                        vidx += 1;
+                        let is_dragged = drag_render
+                            .as_ref()
+                            .map(|(id, _)| id == &tab_id)
+                            .unwrap_or(false);
+                        let insert_before = drag_render
+                            .as_ref()
+                            .and_then(|(_, d)| *d)
+                            .map(|d| d == index)
+                            .unwrap_or(false);
                         let label = tab
                             .label
                             .clone()
                             .or_else(|| number_label(tab.number.as_ref()))
                             .unwrap_or_else(|| "tab".into());
-                        let status = tab.agent_status.clone().unwrap_or_default();
+                        let (pane_count, has_agent) = tab_panes
+                            .get(tab_id.as_str())
+                            .copied()
+                            .unwrap_or_default();
+                        let pane_count = tab.pane_count.as_ref().and_then(Number::as_u64).unwrap_or(pane_count);
+                        let status = pane_icon_status(has_agent, tab.agent_status.as_deref());
                         let selected = tab_id == active_tab_id;
                         let m = machine.to_string();
                         let tid = tab_id.clone();
                         let is_renaming = renaming_tab.as_deref() == Some(tab_id.as_str());
                         let pill_label = label.clone();
                         aria_surface(ui, Role::ListItem, &pill_label, false, false, |ui| {
-                        // Pill: `relative flex min-w-0 shrink-0 items-center
-                        // gap-1.5 rounded-md px-2 py-1 pe-7 text-sm`.
                         // The activate region and the close affordance are
                         // sibling buttons: a Button node speaks for its
                         // children, so a close nested inside would be
                         // unreachable to assistive tech (#1162).
                         let pill = ui
                             .row()
+                            .style(if selected {
+                                Raised::Tab.surface(cpui::Style::row(), t)
+                            } else {
+                                cpui::Style::row().border(1.0, t.bg_clear)
+                            })
                             .items_center()
                             .gap(6.0)
-                            .px(8.0)
-                            .py(4.0)
-                            .pr(8.0)
-                            .rounded(6.0)
-                            .border(
-                                1.0,
-                                if selected {
-                                    theme.border
-                                } else {
-                                    theme.border.alpha(0.0)
-                                },
-                            )
-                            .when(selected, |r| r.bg(accent))
-                            .when(!selected, |r| r.hover(|s| s.bg(theme.muted)));
+                            .px(9.0)
+                            .h(26.0)
+                            .rounded(13.0)
+                            .when(!selected, |r| r.hover(|s| s.bg(theme.muted)))
+                            .when(is_dragged, |r| r.opacity(0.5));
                         let mut pill_hovered = false;
-                        let (_, pill_hit) = pill.children_with_response(|ui| {
+                        let (pill_response, pill_hit) = pill.children_with_response(|ui| {
                         let (_, pill_response) = aria_row(ui, Role::Button, &pill_label)
                             .items_center()
                             .gap(6.0)
                             .min_w(0.0)
                             .children_with_response(|ui| {
+                                // Drop-insert bar — canonical `absolute
+                                // -left-0.5 w-0.5 bg-primary` on the
+                                // target pill: zero-width slot +
+                                // negative offset overlays the pill's
+                                // left edge (border 1 + pl 8 → child x
+                                // is pill.x+9; bar covers x-2..x).
+                                if insert_before {
+                                    ui.row()
+                                        .w(0.0)
+                                        .h(24.0)
+                                        .children(|ui| {
+                                            ui.container(
+                                                cpui::Style::default()
+                                                    .w(2.0)
+                                                    .h(cpui::Sizing::FILL),
+                                            )
+                                            .offset(-11.0, 0.0)
+                                            .bg(crate::tokens::tokens(theme.is_dark()).primary)
+                                            .children(|_| {});
+                                        });
+                                }
                                 if is_renaming {
                                     // Canonical inline rename: the pill's
                                     // button content swaps for a `w-24`
-                                    // input; Enter commits `tab.rename`,
-                                    // Escape cancels (blur-commit is a
-                                    // recorded gap — CPUI has no blur
-                                    // hook on `ui.text_input` yet).
-                                    {
+                                    // autoFocus input; Enter commits
+                                    // `tab.rename`, blur commits too
+                                    // (`onBlur={() => onRenameCommit(t)}`),
+                                    // Escape cancels. Focus edges ride
+                                    // `ui.local` keyed slots — they drop
+                                    // with the input when the session
+                                    // ends, so no reset wiring is needed.
+                                    let rename_resp = {
                                         let mut value = bridge.tab_rename_draft.borrow_mut();
-                                        let el = ui.text_input(&mut value).w(96.0);
-                                        drop(el);
+                                        ui.text_input(&mut value).w(96.0).response()
+                                    };
+                                    // `autoFocus` — claim focus once per
+                                    // session, never wrestle it back.
+                                    let autofocused = ui.local(
+                                        ("rename-autofocus", tab_id.as_str()),
+                                        || false,
+                                    );
+                                    if !autofocused && !rename_resp.focused() {
+                                        ui.focus(&rename_resp);
                                     }
+                                    ui.local_mut(
+                                        ("rename-autofocus", tab_id.as_str()),
+                                        || false,
+                                        |v| *v = true,
+                                    );
+                                    let was_focused = ui.local(
+                                        ("rename-focus", tab_id.as_str()),
+                                        || false,
+                                    );
+                                    let blurred = was_focused && !rename_resp.focused();
+                                    ui.local_mut(
+                                        ("rename-focus", tab_id.as_str()),
+                                        || false,
+                                        |v| *v = rename_resp.focused(),
+                                    );
                                     let pressed = ui.input().keys.clone();
-                                    let commit = pressed.contains(&Key::Enter);
-                                    let cancel = pressed.contains(&Key::Escape);
+                                    let commit = pressed.contains(&Key::Enter) || blurred;
+                                    let cancel = pressed.contains(&Key::Escape) && !blurred;
                                     if commit || cancel {
                                         let new_label = bridge.tab_rename_draft.borrow().trim().to_string();
                                         if commit && !new_label.is_empty() {
@@ -3027,18 +2981,9 @@ fn tab_strip(
                                     }
                                     return;
                                 }
-                                crate::components::agent_status::render_identity(
-                                    ui,
-                                    &serde_json::json!({
-                                        "agent": "",
-                                        "status": status,
-                                        "size": "sm",
-                                    }),
-                                    &[],
-                                    cx,
-                                );
+                                pane_icon(ui, pane_count, status, selected);
                                 ui.text(label.as_str())
-                                    .text_size(14.0)
+                                    .text_size(13.0)
                                     .when(selected, |x| x.font_medium())
                                     .text_color(if selected {
                                         theme.foreground
@@ -3046,18 +2991,14 @@ fn tab_strip(
                                         theme.muted_foreground
                                     });
                             });
-                        // Close affordance — canonical reveals on the
-                        // active tab always and on hover for inactive
-                        // tabs; the 24px slot stays mounted (spacer when
-                        // hidden) so pill width doesn't jump. Sibling of
-                        // the activate button, not a child (#1162).
+                        // Pen's hovered pill adds the separate close button.
                         let show_close =
-                            selected || hovered_tab.as_deref() == Some(tab_id.as_str());
+                            hovered_tab.as_deref() == Some(tab_id.as_str());
                         if show_close {
                             let close_label = format!("Close {label}");
                             let (_, close) = aria_row(ui, Role::Button, &close_label)
-                                .w(24.0)
-                                .h(24.0)
+                                .w(14.0)
+                                .h(14.0)
                                 .items_center()
                                 .justify_center()
                                 .rounded(4.0)
@@ -3075,21 +3016,43 @@ fn tab_strip(
                                     serde_json::json!({ "tab_id": tid }),
                                 );
                             }
-                        } else {
-                            ui.row().w(24.0).h(24.0);
                         }
                         if pill_response.hovered() {
                             ui.set_cursor(CursorIcon::Pointer);
                         }
-                        if pill_response.clicked() {
+                        // Press begins a potential drag (canonical
+                        // `draggable` — suppressed while renaming);
+                        // the click-focus below is suppressed once
+                        // the drag passes its threshold.
+                        if pill_response.pressed() && ui.input().pressed && !is_renaming {
+                            if let Some((x, _)) = ui.input().pointer {
+                                cx.tab_drag = Some(crate::mount::TabDragState {
+                                    id: tab_id.clone(),
+                                    start_x: x,
+                                    active: false,
+                                    drop: None,
+                                });
+                            }
+                        }
+                        let dragging = cx
+                            .tab_drag
+                            .as_ref()
+                            .map(|d| d.active)
+                            .unwrap_or(false);
+                        if pill_response.clicked() && !dragging {
                             bridge.focus_tab(machine, &tab_id);
                         }
                         // `ContextMenuTrigger` — right-click opens the
                         // tab context menu anchored at the pill (issue
                         // #152 parity). `tab_id` rides along for the
                         // items' RPC dispatch.
-                        if pill_response.secondary_clicked() {
-                            cx.tab_menu = Some((pill_response.rect(), tab_id.clone()));
+                        if let Some(place) = context_menu_place(ui, &pill_response) {
+                            cx.tab_menu = Some(TabMenu {
+                                machine: machine.to_owned(),
+                                tab: tab_id.clone(),
+                                place,
+                                trigger: pill_response,
+                            });
                         }
                         // `onDoubleClick` → inline rename: seed the draft
                         // from the current label and mark this tab.
@@ -3098,6 +3061,7 @@ fn tab_strip(
                             *bridge.tab_rename.borrow_mut() = Some(tab_id.clone());
                         }
                         pill_hovered = pill_response.hovered();
+                        pill_response
                         });
                         // `pill_hit` covers the pill's padding and the
                         // close slot; `pill_response` the label region.
@@ -3107,19 +3071,133 @@ fn tab_strip(
                         if pill_hit.hovered() {
                             ui.set_cursor(CursorIcon::Pointer);
                         }
-                        if pill_hit.clicked() {
+                        // Padding/close-slot presses start the same
+                        // potential drag the label region does.
+                        if pill_hit.pressed() && ui.input().pressed && !is_renaming {
+                            if let Some((x, _)) = ui.input().pointer {
+                                cx.tab_drag = Some(crate::mount::TabDragState {
+                                    id: tab_id.clone(),
+                                    start_x: x,
+                                    active: false,
+                                    drop: None,
+                                });
+                            }
+                        }
+                        let tab_dragging = cx
+                            .tab_drag
+                            .as_ref()
+                            .map(|d| d.active)
+                            .unwrap_or(false);
+                        if pill_hit.clicked() && !tab_dragging {
                             bridge.focus_tab(machine, &tab_id);
                         }
-                        if pill_hit.secondary_clicked() {
-                            cx.tab_menu = Some((pill_hit.rect(), tab_id.clone()));
+                        if let Some(place) = context_menu_place(ui, &pill_hit) {
+                            cx.tab_menu = Some(TabMenu {
+                                machine: machine.to_owned(),
+                                tab: tab_id.clone(),
+                                place,
+                                trigger: pill_response,
+                            });
                         }
                         if pill_hit.double_clicked() {
                             *bridge.tab_rename_draft.borrow_mut() = label.clone();
                             *bridge.tab_rename.borrow_mut() = Some(tab_id.clone());
                         }
+                        // Full-pill rect for the drag state machine —
+                        // `pill_hit` covers padding + close slot, the
+                        // union the canonical `draggable` row occupies.
+                        rects.push((tab_id.clone(), pill_hit.rect()));
                         });
                     }
+                    // Strip-end insert bar (insert == visible count —
+                    // the after-half of the last pill).
+                    if drag_render
+                        .as_ref()
+                        .and_then(|(_, d)| *d)
+                        .map(|d| d == vidx)
+                        .unwrap_or(false)
+                    {
+                        ui.row()
+                            .w(0.0)
+                            .h(24.0)
+                            .children(|ui| {
+                                ui.container(
+                                    cpui::Style::default()
+                                        .w(2.0)
+                                        .h(cpui::Sizing::FILL),
+                                )
+                                .offset(-1.0, 0.0)
+                                .bg(crate::tokens::tokens(theme.is_dark()).primary)
+                                .children(|_| {});
+                            });
+                    }
                 });
+            // Tab drag state machine — one pass per frame: 4px
+            // threshold activation, live insert index from the
+            // pointer's pill midpoint (no update over the dragged
+            // pill, like the canonical dragover guard), release
+            // commit via `tab.move` — herdr `insert_index` is
+            // pre-removal and adjacent drops are no-ops
+            // (`moveInsertIndex`, verified against herdr 0.9.5).
+            // Dropping back on the dragged pill cancels.
+            let mut held_tab_drag = cx.tab_drag.take();
+            if let Some(drag) = held_tab_drag.as_mut() {
+                if ui.input().down {
+                    if let Some((x, _)) = ui.input().pointer {
+                        if !drag.active && (x - drag.start_x).abs() > 4.0 {
+                            drag.active = true;
+                        }
+                        if drag.active {
+                            for (idx, (id, r)) in rects.iter().enumerate() {
+                                if *id == drag.id {
+                                    continue;
+                                }
+                                if x >= r.x && x < r.x + r.w {
+                                    drag.drop = Some(
+                                        if x < r.x + r.w / 2.0 { idx } else { idx + 1 },
+                                    );
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    let commit = drag.active.then(|| (drag.id.clone(), drag.drop));
+                    held_tab_drag = None;
+                    if let Some((drag_id, drop)) = commit {
+                        // Canonical fires the move only when the drop
+                        // lands on a non-dragged pill — releasing
+                        // outside the strip or back on the dragged
+                        // pill is a dragend-only cancel.
+                        let over_target = ui
+                            .input()
+                            .pointer
+                            .map(|(x, _)| {
+                                rects.iter().any(|(id, r)| {
+                                    *id != drag_id && x >= r.x && x < r.x + r.w
+                                })
+                            })
+                            .unwrap_or(false);
+                        if let (Some(to), true) = (drop, over_target) {
+                            if let Some(from) =
+                                rects.iter().position(|(id, _)| *id == drag_id)
+                            {
+                                if to != from && to != from + 1 {
+                                    let _ = bridge.rpc(
+                                        machine,
+                                        "tab.move",
+                                        serde_json::json!({
+                                            "tab_id": drag_id,
+                                            "insert_index": to,
+                                        }),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            cx.tab_drag = held_tab_drag;
             // Canonical scroll-edge fade (`mask-image` last 2rem →
             // transparent when `scrollWidth > clientWidth + 1`): cpui
             // has no mask, so stepped `background`-alpha strips paint
@@ -3132,17 +3210,17 @@ fn tab_strip(
                 .unwrap_or(false);
             ui.row()
                 .w(0.0)
-                .h(32.0)
-                .offset(-32.0, 0.0)
+                .h(26.0)
+                .offset(-24.0, 0.0)
                 .children(|ui| {
                     if tabs_overflow {
                         for i in 0..8 {
                             ui.container(
                                 cpui::Style::default()
-                                    .w(4.0)
+                                    .w(3.0)
                                     .h(cpui::Sizing::FILL),
                             )
-                            .bg(theme.background.alpha((i as f32 + 0.5) / 8.0))
+                            .bg(t.control_bg.alpha((i as f32 + 0.5) / 8.0))
                             .children(|_| {});
                         }
                     }
@@ -3152,7 +3230,7 @@ fn tab_strip(
             if !workspace_id.is_empty() {
                 let ws = workspace_id.to_string();
                 let m = machine.to_string();
-                header_icon_button(ui, Icon::Plus, "New tab", true, move || {
+                new_tab_button(ui, move || {
                     let _ = bridge.rpc(
                         &m,
                         "tab.create",
@@ -3161,51 +3239,91 @@ fn tab_strip(
                 });
             }
         });
+    if cx.tab_hover != hovered_tab {
+        ui.request_repaint();
+    }
 }
 
-/// Windows-only min/max/restore/close for the hidden titlebar
-/// (ADR-0042). macOS keeps the native traffic lights under
-/// `HiddenInset`, so nothing is drawn there.
-#[cfg(windows)]
+/// Pen wcOq9: Windows caption controls for the client-drawn titlebar.
 fn caption_buttons(ui: &mut Ui<'_>) {
+    let fullscreen = ui.is_fullscreen();
     let maximized = ui.is_maximized();
-    caption_button(ui, "–", "Minimize", CaptionAction::Minimize);
-    caption_button(
-        ui,
-        if maximized { "❐" } else { "□" },
-        if maximized { "Restore" } else { "Maximize" },
-        CaptionAction::ToggleMaximize,
-    );
-    caption_button(ui, "×", "Close", CaptionAction::Close);
+    let middle = if fullscreen || maximized {
+        CaptionAction::Restore
+    } else {
+        CaptionAction::Maximize
+    };
+    ui.row().h(32.0).children(|ui| {
+        for action in [CaptionAction::Minimize, middle, CaptionAction::Close] {
+            caption_button(ui, action, fullscreen);
+        }
+    });
 }
 
-#[cfg(windows)]
 #[derive(Clone, Copy)]
 enum CaptionAction {
     Minimize,
-    ToggleMaximize,
+    Maximize,
+    Restore,
     Close,
 }
 
-/// One caption-button hit target: 44×32 like the Windows caption
-/// button metrics, hover surface, pointer cursor.
-#[cfg(windows)]
-fn caption_button(
-    ui: &mut Ui<'_>,
-    glyph: &'static str,
-    label: &'static str,
-    action: CaptionAction,
-) {
+fn caption_button(ui: &mut Ui<'_>, action: CaptionAction, fullscreen: bool) {
+    let label = match action {
+        CaptionAction::Minimize => "Minimize",
+        CaptionAction::Maximize => "Maximize",
+        CaptionAction::Restore => "Restore",
+        CaptionAction::Close => "Close",
+    };
     let theme = ui.theme();
     let (_, response) = aria_row(ui, Role::Button, label)
-        .w(44.0)
+        .w(46.0)
         .h(32.0)
         .items_center()
         .justify_center()
-        .rounded(4.0)
-        .hover(|s| s.bg(theme.muted))
+        .hover(|style| style.bg(theme.muted))
         .children_with_response(|ui| {
-            ui.text(glyph).text_sm();
+            let side = if matches!(action, CaptionAction::Restore) {
+                12.0
+            } else {
+                10.0
+            };
+            ui.decorative_drawing(side, side, |painter| {
+                let color = theme.foreground;
+                match action {
+                    CaptionAction::Minimize => {
+                        painter.rect(cpui::Rect::new(0.0, 4.5, 10.0, 1.0), color);
+                    }
+                    CaptionAction::Maximize => {
+                        for (x, y, w, h) in [
+                            (0.0, 0.0, 10.0, 1.0),
+                            (0.0, 9.0, 10.0, 1.0),
+                            (0.0, 1.0, 1.0, 8.0),
+                            (9.0, 1.0, 1.0, 8.0),
+                        ] {
+                            painter.rect(cpui::Rect::new(x, y, w, h), color);
+                        }
+                    }
+                    CaptionAction::Restore => {
+                        for (from, to) in [
+                            ((8.0, 0.0), (0.0, 0.0)),
+                            ((0.0, 0.0), (0.0, 8.0)),
+                            ((0.0, 8.0), (4.0, 8.0)),
+                            ((8.0, 0.0), (8.0, 4.0)),
+                            ((4.0, 4.0), (12.0, 4.0)),
+                            ((12.0, 4.0), (12.0, 12.0)),
+                            ((12.0, 12.0), (4.0, 12.0)),
+                            ((4.0, 12.0), (4.0, 4.0)),
+                        ] {
+                            painter.line(from, to, 1.0, color);
+                        }
+                    }
+                    CaptionAction::Close => {
+                        painter.line((0.0, 0.0), (10.0, 10.0), 1.0, color);
+                        painter.line((10.0, 0.0), (0.0, 10.0), 1.0, color);
+                    }
+                }
+            });
         });
     if response.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
@@ -3213,7 +3331,8 @@ fn caption_button(
     if response.clicked() {
         match action {
             CaptionAction::Minimize => ui.minimize_window(),
-            CaptionAction::ToggleMaximize => ui.toggle_maximized(),
+            CaptionAction::Restore if fullscreen => ui.set_fullscreen(false),
+            CaptionAction::Maximize | CaptionAction::Restore => ui.toggle_maximized(),
             CaptionAction::Close => ui.close_window(),
         }
     }
@@ -3372,6 +3491,49 @@ fn canvas_empty(
     clicked
 }
 
+/// Pen `f7u4Yw`, instantiated as the full stale canvas (`cUYa3`).
+fn stale_canvas(ui: &mut Ui<'_>, title: String, description: String) -> bool {
+    let t = tokens(ui.theme().is_dark());
+    let mut reconnect = false;
+    ui.column()
+        .style(Raised::StaleCanvas.effects(cpui::Style::column().bg(t.background).border(1.0, t.raised_border), t))
+        .w_fill()
+        .h_fill()
+        .p(8.0)
+        .rounded(PANE_RADIUS)
+        .overflow_hidden()
+        .items_center()
+        .justify_center()
+        .children(|ui| {
+            ui.column().w_fill().max_w(384.0).gap(16.0).items_center().children(|ui| {
+                ui.column().w_fill().gap(4.0).children(|ui| {
+                    ui.text(title).w_fill().text_align(cpui::Align::Center)
+                        .text_size(17.0).font_semibold().text_color(t.foreground);
+                    ui.text(description).w_fill().text_align(cpui::Align::Center)
+                        .text_size(13.0).text_color(t.muted_foreground);
+                });
+                let (_, button) = aria_row(ui, Role::Button, "Reconnect")
+                    .h(28.0)
+                    .px(9.0)
+                    .items_center()
+                    .gap(6.0)
+                    .rounded(6.0)
+                    .bg(t.control_bg)
+                    .border(1.0, t.input)
+                    .hover(|s| s.bg(t.muted))
+                    .children_with_response(|ui| {
+                        icon(ui, Icon::RefreshCw, 16.0, t.muted_foreground);
+                        ui.text("Reconnect").text_size(13.0).font_medium().text_color(t.foreground);
+                    });
+                if button.hovered() {
+                    ui.set_cursor(CursorIcon::Pointer);
+                }
+                reconnect = button.clicked();
+            });
+        });
+    reconnect
+}
+
 /// Pane frames for the active tab — herdr owns the layout: the shared
 /// `derive_workspace` + `pane_canvas_view` projections normalize
 /// `layouts[].panes[].rect` to 0..1 fractions (zoomed → focused pane
@@ -3394,6 +3556,8 @@ fn pane_grid(
     split_drag: &mut Option<SplitDrag>,
     scroll_drag: &mut Option<ScrollDrag>,
     router: &mut Router,
+    cx: &MountCx,
+    mut rendered: Option<&mut CaptureShell>,
 ) {
     let WorkspaceCtx {
         machine,
@@ -3419,6 +3583,17 @@ fn pane_grid(
         .and_then(|m| m.detail.clone());
 
     let session = resolve_canvas_session(bridge, machine, snapshot);
+    if let Some(shell) = rendered.as_deref_mut() {
+        shell.canvas = match &session {
+            CanvasSession::Stale => "stale",
+            CanvasSession::Down => "down",
+            CanvasSession::Disabled => "disabled",
+            CanvasSession::Error(_) => "error",
+            CanvasSession::Connecting => "connecting",
+            CanvasSession::Loading => "loading",
+            CanvasSession::Live => "live",
+        };
+    }
     let action = match &session {
         CanvasSession::Connecting | CanvasSession::Loading => {
             let text = if matches!(session, CanvasSession::Connecting) {
@@ -3429,11 +3604,10 @@ fn pane_grid(
             canvas_status(ui, text);
             return;
         }
-        CanvasSession::Stale | CanvasSession::Down => canvas_empty(
+        CanvasSession::Stale | CanvasSession::Down => stale_canvas(
             ui,
             format!("{machine_label} is {}", machine_status.replace('_', " ")),
             machine_detail.unwrap_or_else(|| "Reconnect to view live panes.".into()),
-            Some(("Reconnect", CanvasAction::EnsureMachine)),
         ),
         CanvasSession::Disabled => canvas_empty(
             ui,
@@ -3465,11 +3639,15 @@ fn pane_grid(
             router.navigate(&Router::settings_hash(Some("connections")));
         }
         Some(CanvasAction::NewWorkspace) => {
+            // Canonical `newWorkspace`: ensure then create, then back
+            // to the default route so the herdr-focused workspace shows.
+            ensure_machine(bridge, machine);
             let _ = bridge.rpc(
                 machine,
                 "workspace.create",
                 serde_json::json!({ "focus": true }),
             );
+            router.navigate("#/");
         }
         _ => {}
     }
@@ -3478,34 +3656,49 @@ fn pane_grid(
     }
     let Some(snapshot) = snapshot else { return };
     let view = derive_workspace(Some(snapshot), workspace_id);
+    if let Some(shell) = rendered.as_deref_mut() {
+        shell.workspace_id = view.workspace.and_then(|ws| ws.workspace_id.clone());
+        shell.tab_id = view.active_tab.and_then(|tab| tab.tab_id.clone());
+    }
 
     // Live session, resolved workspace — `!workspace` is a genuine
     // herdr state (session survives its last workspace) with a
     // recovery action.
     if view.workspace.is_none() {
+        if let Some(shell) = rendered {
+            shell.canvas = "empty-workspace";
+        }
         if canvas_empty(
             ui,
             "No workspaces".into(),
             format!("{machine_label} has no workspaces in this herdr session."),
             Some(("New workspace", CanvasAction::NewWorkspace)),
         ) {
+            ensure_machine(bridge, machine);
             let _ = bridge.rpc(
                 machine,
                 "workspace.create",
                 serde_json::json!({ "focus": true }),
             );
+            router.navigate("#/");
         }
         return;
     }
     // herdr never persists a pane-less tab or tab-less workspace —
     // anomalous/mid-transition snapshot: report plainly.
     if view.active_tab.is_none() || view.tab_panes.is_empty() {
+        if let Some(shell) = rendered {
+            shell.canvas = "empty-pane";
+        }
         canvas_status(ui, "No panes in this tab.".into());
         return;
     }
 
     let canvas = pane_canvas_view(&view);
     if canvas.panes.is_empty() {
+        if let Some(shell) = rendered {
+            shell.canvas = "empty-pane";
+        }
         canvas_status(ui, "No panes in this tab.".into());
         return;
     }
@@ -3565,6 +3758,12 @@ fn pane_grid(
         }
     }
 
+    // Visible pane frames this frame — `(pane_id, rect)` feeding the
+    // drag-swap state machine below.
+    let mut pane_entries: Vec<(String, cpui::Rect)> = Vec::new();
+    let can_drag = canvas.can_drag_panes;
+    let canvas_bg = crate::tokens::tokens(ui.theme().is_dark()).sidebar;
+
     // Pane-scrollbar thumb drag (issue #1398): while the primary
     // button stays down, stream throttled absolute `pane.scroll`
     // offsets at herdr's 33ms cadence — `push_pane_scroll_offset` /
@@ -3599,28 +3798,30 @@ fn pane_grid(
         .w_fill()
         .h_fill()
         .p(CANVAS_PAD)
+        .bg(canvas_bg)
         .overflow_hidden()
         .children(|ui| {
             for pane_view in &canvas.panes {
                 let Some(frame) = pane_view.frame else {
                     continue;
                 };
-                let w = (frame.width * frame_area_w as f64) as f32;
-                let h = (frame.height * frame_area_h as f64) as f32;
+                let (x, w) = pane_axis(frame.x, frame.width, frame_area_w);
+                let (y, h) = pane_axis(frame.y, frame.height, frame_area_h);
                 if w <= 0.0 || h <= 0.0 {
                     continue;
                 }
-                pane_frame(
-                    ui,
-                    bridge,
-                    machine,
-                    pane_view,
-                    (frame.x * frame_area_w as f64) as f32,
-                    (frame.y * frame_area_h as f64) as f32,
-                    w,
-                    h,
-                    host,
+                let pid = pane_view.pane.pane_id.clone().unwrap_or_default();
+                let rect = pane_frame(
+                    ui, bridge, machine, pane_view, x, y, w, h, host, can_drag, canvas.zoomed, cx,
                 );
+                if !pid.is_empty() {
+                    if pane_view.focused {
+                        if let Some(shell) = rendered.as_deref_mut() {
+                            shell.focused_pane_id = Some(pid.clone());
+                        }
+                    }
+                    pane_entries.push((pid, rect));
+                }
             }
             // Split-boundary drag handles (issue #1264): a ~9px strip
             // centered on each draggable divider — herdr's `PaneSplit`
@@ -3778,12 +3979,84 @@ fn pane_grid(
                 }
             }
         });
+    if let Some(shell) = rendered {
+        shell.zoomed = canvas.zoomed;
+        shell.visible_pane_ids = pane_entries.iter().map(|(id, _)| id.clone()).collect();
+    }
+    let hovered_frame = ui.input().pointer.and_then(|(x, y)| {
+        pane_entries.iter().find(|(_, rect)| {
+            x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h
+        }).map(|(pane, _)| TerminalHost::pane_key(machine, pane))
+    });
+    if host.hovered_pane_frame != hovered_frame {
+        host.hovered_pane_frame = hovered_frame;
+        ui.request_repaint();
+    }
+    // Pane drag-swap state machine (issue #111 parity) — the simplest
+    // of the three canvas drag machines: no insert index, the drop
+    // target is simply the *other* pane under the pointer (canonical
+    // `dragover` guards exclude the dragged pane), release over a drop
+    // target commits `pane.swap {source_pane_id, target_pane_id}`;
+    // release anywhere else cancels (`dragend` semantics).
+    let mut held_pane_drag = host.pane_drag.take();
+    if let Some(drag) = held_pane_drag.as_mut() {
+        if ui.input().down {
+            if let Some((px, py)) = ui.input().pointer {
+                if !drag.active
+                    && (px - drag.start.0).abs() + (py - drag.start.1).abs() > 4.0
+                {
+                    drag.active = true;
+                }
+                if drag.active {
+                    drag.drop = pane_entries
+                        .iter()
+                        .find(|(id, r)| {
+                            *id != drag.id
+                                && px >= r.x
+                                && px < r.x + r.w
+                                && py >= r.y
+                                && py < r.y + r.h
+                        })
+                        .map(|(id, _)| id.clone());
+                }
+            }
+        } else {
+            let commit = drag
+                .active
+                .then(|| (drag.id.clone(), drag.drop.clone()));
+            held_pane_drag = None;
+            if let Some((source, Some(target))) = commit {
+                if source != target {
+                    let _ = bridge.rpc(
+                        machine,
+                        "pane.swap",
+                        serde_json::json!({
+                            "source_pane_id": source,
+                            "target_pane_id": target,
+                        }),
+                    );
+                }
+            }
+        }
+    }
+    host.pane_drag = held_pane_drag;
 }
 
-/// One pane frame at its herdr rect — hairline emphasis border per
-/// `PaneFrameEmphasis` (interaction.md §1: focused gets the stronger
-/// hairline, never a full frame; single-pane/zoomed get none),
-/// `overflow-hidden`, terminal attach filling the interior.
+// The outer canvas already includes its inset. Each internal edge
+// contributes half the gap, keeping shared splits aligned at T-junctions.
+fn pane_axis(start: f64, extent: f64, available: f32) -> (f32, f32) {
+    let leading = if start > 1e-6 { PANE_GAP / 2.0 } else { 0.0 };
+    let trailing = if start + extent < 1.0 - 1e-6 {
+        PANE_GAP / 2.0
+    } else {
+        0.0
+    };
+    (
+        (start as f32 * available) + leading,
+        extent as f32 * available - leading - trailing,
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 fn pane_frame(
     ui: &mut Ui<'_>,
@@ -3795,106 +4068,132 @@ fn pane_frame(
     w: f32,
     h: f32,
     host: &mut TerminalHost,
-) {
-    use state_projections::PaneFrameEmphasis as Emphasis;
+    can_drag: bool,
+    zoomed: bool,
+    cx: &MountCx,
+) -> cpui::Rect {
     let theme = ui.theme();
+    let tokens = crate::tokens::tokens(theme.is_dark());
     let pane = pane_view.pane;
-    let pane_id = pane.pane_id.clone().unwrap_or_default();
-    if pane_id.is_empty() {
-        return;
-    }
-    let cwd = pane.cwd.clone().unwrap_or_default();
-
-    let pane_key = TerminalHost::pane_key(machine, &pane_id);
-    host.ensure(bridge, machine, &pane_id);
+    let Some(pane_id) = pane.pane_id.as_deref().filter(|id| !id.is_empty()) else {
+        return cpui::Rect::default();
+    };
+    let pane_key = TerminalHost::pane_key(machine, pane_id);
+    let hovered = host.hovered_pane_frame.as_deref() == Some(pane_key.as_str());
+    let show_overflow = pane_view.focused
+        && (hovered
+            || cx.pane_menu.borrow().is_some()
+            || cx.capture_action.borrow().as_deref() == Some("pane-menu"));
+    host.ensure(bridge, machine, pane_id);
     let dead = host.is_dead(&pane_key);
     let dead_reason = host.dead_reason(&pane_key);
-    let dark = ui.theme().is_dark();
 
-    // interaction.md §1 / issue #432 hairlines: none → border-0,
-    // focused → foreground/15 (dark /30), unfocused → border/40.
-    let hairline = match pane_view.emphasis {
-        Emphasis::None => None,
-        Emphasis::Focused => Some(theme.foreground.alpha(if dark { 0.30 } else { 0.15 })),
-        Emphasis::Unfocused => Some(theme.border.alpha(0.4)),
+    let drag = host.pane_drag.as_ref().filter(|drag| drag.active);
+    let drop_target = drag.is_some_and(|drag| drag.drop.as_deref() == Some(pane_id));
+    let drag_active = drag.is_some();
+    let frame_color = if drop_target {
+        tokens.primary
+    } else if pane_view.focused {
+        tokens.pane_border_focused
+    } else {
+        tokens.raised_border
     };
 
-    let cell = ui
+    let ((), frame) = ui
         .column()
         .w(w)
         .h(h)
         .offset(x, y)
+        .rounded(PANE_RADIUS)
+        .bg(tokens.card)
+        .border(if drop_target { 2.0 } else { 1.0 }, frame_color)
         .overflow_hidden()
-        .when_some(hairline, |c, color| c.border(1.0, color));
-    let pane_label = format!("{} pane", pane_title(pane));
-    let (_, response) = cell.children_with_response(|ui| {
-        // `surface()`'s stack+canvas cannot wrap the offset-positioned
-        // cell itself, so the ARIA node rides as a same-bounds canvas
-        // sibling inside the cell (#1159 — terminal content AX remains
-        // a separate gap).
-        ui.stack().w_fill().h_fill().children(|ui| {
-        if dead {
-            ui.column()
+        .children_with_response(|ui| {
+            let header = pane_title_bar(
+                ui,
+                bridge,
+                machine,
+                pane_id,
+                pane,
+                &pane_view.title,
+                pane_view.focused || hovered,
+                zoomed,
+                show_overflow.then_some(cx),
+            );
+            let (_, body) = ui
+                .column()
                 .w_fill()
                 .h_fill()
-                .p(8.0)
-                .gap(4.0)
-                .children(|ui| {
-                    if !cwd.is_empty() {
-                        ui.text(cwd.clone())
-                            .text_sm()
-                            .text_color(theme.muted_foreground);
-                    }
-                    ui.text(format!(
-                        "terminal closed{}",
-                        dead_reason.map(|r| format!(": {r}")).unwrap_or_default()
-                    ))
-                    .text_sm()
-                    .text_color(theme.muted_foreground);
+                .min_h(0.0)
+                .px(PANE_BODY_INSET)
+                .pb(PANE_BODY_INSET)
+                .children_with_response(|ui| {
+                    ui.stack().w_fill().h_fill().min_h(0.0).children(|ui| {
+                        if dead {
+                            ui.column().w_fill().h_fill().gap(4.0).children(|ui| {
+                                if let Some(cwd) =
+                                    pane.cwd.as_deref().filter(|path| !path.is_empty())
+                                {
+                                    ui.text(cwd).text_sm().text_color(theme.muted_foreground);
+                                }
+                                ui.text(format!(
+                                    "terminal closed{}",
+                                    dead_reason.map(|r| format!(": {r}")).unwrap_or_default(),
+                                ))
+                                .text_sm()
+                                .text_color(theme.muted_foreground);
+                            });
+                        } else {
+                            // Measured bounds of the live terminal still drive the PTY size.
+                            host.mount_element(ui, &pane_key);
+                        }
+                        // Keep the terminal AX hit region inside the body. The title
+                        // bar's controls must receive their own primary click.
+                        let hit = ui
+                            .canvas(Sizing::FILL, Sizing::FILL)
+                            .aria_role(Role::Button)
+                            .aria_label(format!("{} pane", pane_view.title))
+                            .paint(|_| {});
+                        if hit.clicked() && !drag_active {
+                            host.activate(bridge, machine, pane_id);
+                        }
+                        if let Some(place) = context_menu_place(ui, &hit) {
+                            host.ctx_menu = Some(PaneMenu {
+                                machine: machine.to_owned(),
+                                pane: pane_id.to_owned(),
+                                place,
+                                trigger: hit,
+                            });
+                        }
+                    });
                 });
-        } else {
-            // The live terminal surface — painted via `App::paint`
-            // on the host-assigned custom tag; its bounds drive
-            // `measure_host` → the attach-link pty resize.
-            ui.column().w_fill().h_fill().children(|ui| {
-                let element = host.mount_element(ui, &pane_key);
-                if element.clicked() {
-                    host.activate(bridge, machine, &pane_id);
+            if (header.iter().any(cpui::Response::clicked) || body.clicked()) && !drag_active {
+                host.activate(bridge, machine, pane_id);
+            }
+            for hit in header.iter().chain([&body]) {
+                if let Some(place) = context_menu_place(ui, hit) {
+                    host.ctx_menu = Some(PaneMenu {
+                        machine: machine.to_owned(),
+                        pane: pane_id.to_owned(),
+                        place,
+                        trigger: *hit,
+                    });
+                    break;
                 }
-            });
-        }
-        // The ARIA canvas is painted last inside the stack, so it is
-        // the topmost hit target across the whole cell — the cell's
-        // own response (and the mount element's) never see pointer
-        // edges. Its `Response` is therefore the interaction source
-        // for activate/context-menu (issue #1181: right-click was
-        // dead because `response.secondary_clicked()` could never be
-        // true while this sibling shadowed the cell).
-        let aria = ui
-            .canvas(w, h)
-            .aria_role(Role::Button)
-            .aria_label(pane_label.clone())
-            .paint(|_| {});
-        if aria.clicked() {
-            host.activate(bridge, machine, &pane_id);
-        }
-        // `ContextMenuTrigger` — right-click opens the pane context menu
-        // anchored at the cell (issue #113 parity). `pane_id` rides along
-        // for the items' RPC dispatch.
-        if aria.secondary_clicked() {
-            *host.ctx_menu.borrow_mut() = Some((aria.rect(), pane_id.clone()));
-        }
+            }
+            // Use the title bar as the drag handle so terminal selection and
+            // pointer reporting in the body keep their existing input stream.
+            if can_drag && ui.input().pressed && header.iter().any(cpui::Response::pressed) {
+                if let Some(p) = ui.input().pointer {
+                    host.pane_drag = Some(crate::terminal_host::PaneDragState {
+                        id: pane_id.to_string(),
+                        start: p,
+                        active: false,
+                        drop: None,
+                    });
+                }
+            }
         });
-    });
-    if response.clicked() {
-        host.activate(bridge, machine, &pane_id);
-    }
-    // `ContextMenuTrigger` — right-click opens the pane context menu
-    // anchored at the cell (issue #113 parity). `pane_id` rides along
-    // for the items' RPC dispatch.
-    if response.secondary_clicked() {
-        *host.ctx_menu.borrow_mut() = Some((response.rect(), pane_id.clone()));
-    }
 
     // Find bar (Electron `searchOpen` overlay, issue #1243): ⌘F opens
     // it on this pane; non-modal top-right — the terminal stays live
@@ -3902,7 +4201,7 @@ fn pane_frame(
     // focus (`input.pressed && !focus_claimed` → `ctx.focus = None`),
     // handing keys back to the pty while the bar stays open.
     if !dead && host.find_open(&pane_key) {
-        let rect = response.rect();
+        let rect = frame.rect();
         let bar_w = 300.0_f32;
         let bar_x = (rect.x + rect.w - bar_w - 8.0).max(rect.x + 8.0);
         let bar_y = rect.y + 8.0;
@@ -3963,6 +4262,139 @@ fn pane_frame(
             }
         });
     }
+    frame.rect()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn pane_title_bar(
+    ui: &mut Ui<'_>,
+    bridge: &BridgeHost,
+    machine: &str,
+    pane_id: &str,
+    pane: &PaneInfo,
+    title: &str,
+    show_controls: bool,
+    zoomed: bool,
+    overflow: Option<&MountCx>,
+) -> [cpui::Response; 2] {
+    let theme = ui.theme();
+    let (title_response, response) = ui
+        .row()
+        .w_fill()
+        .h(PANE_HEADER_H)
+        .pl(PANE_BODY_INSET)
+        .pr(6.0)
+        .items_center()
+        .gap(6.0)
+        .children_with_response(|ui| {
+            let status = pane_icon_status(
+                pane.agent.as_deref().is_some_and(|kind| !kind.is_empty()),
+                pane.agent_status.as_deref(),
+            );
+            pane_icon(ui, 1, status, true);
+            let (_, title_hit) = ui
+                .row()
+                .w_fill()
+                .min_w(0.0)
+                .overflow_hidden()
+                .children_with_response(|ui| {
+                    ui.text(title)
+                        .text_size(12.0)
+                        .font_medium()
+                        .text_color(theme.muted_foreground)
+                        .truncate();
+                });
+            if title_hit.hovered() && pane.agent.is_some() {
+                pane_status_tooltip(ui, title_hit.rect(), pane);
+            }
+            if !show_controls {
+                return title_hit;
+            }
+            ui.row().gap(2.0).items_center().children(|ui| {
+                for (glyph, label, method, direction) in [
+                    (
+                        Icon::Columns2,
+                        "Split pane right",
+                        "pane.split",
+                        Some("right"),
+                    ),
+                    (Icon::Rows2, "Split pane down", "pane.split", Some("down")),
+                    (
+                        if zoomed {
+                            Icon::Minimize2
+                        } else {
+                            Icon::Maximize2
+                        },
+                        "Toggle pane zoom",
+                        "pane.zoom",
+                        None,
+                    ),
+                    (Icon::X, "Close pane", "pane.close", None),
+                ] {
+                    let (_, button) = aria_row(ui, Role::Button, label)
+                        .w(20.0)
+                        .h(20.0)
+                        .rounded(4.0)
+                        .items_center()
+                        .justify_center()
+                        .hover(|s| s.bg(theme.muted))
+                        .children_with_response(|ui| icon(ui, glyph, 12.0, theme.muted_foreground));
+                    if button.hovered() {
+                        ui.set_cursor(CursorIcon::Pointer);
+                    }
+                    ui.tooltip(&button, label);
+                    if button.clicked() {
+                        let params = match direction {
+                            Some(direction) => serde_json::json!({
+                                "direction": direction,
+                                "target_pane_id": pane_id,
+                                "focus": true,
+                            }),
+                            None => serde_json::json!({ "pane_id": pane_id }),
+                        };
+                        let _ = bridge.rpc(machine, method, params);
+                    }
+                }
+                if let Some(cx) = overflow {
+                    pane_overflow_button(ui, cx);
+                }
+            });
+            title_hit
+        });
+    [title_response, response]
+}
+
+fn pane_overflow_button(ui: &mut Ui<'_>, cx: &MountCx) {
+    let theme = ui.theme();
+    let (_, button) = aria_row(ui, Role::Button, "Pane actions")
+        .w(20.0)
+        .h(20.0)
+        .rounded(4.0)
+        .items_center()
+        .justify_center()
+        .hover(|s| s.bg(theme.muted))
+        .children_with_response(|ui| icon(ui, Icon::Ellipsis, 12.0, theme.muted_foreground));
+    if button.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    ui.tooltip(&button, "Pane actions");
+    if button.clicked() {
+        let mut anchor = cx.pane_menu.borrow_mut();
+        *anchor = anchor.is_none().then(|| button.rect());
+        ui.request_repaint();
+    }
+    // Capture uses the same dropdown state and waits for real trigger bounds.
+    if cx.pane_menu.borrow().is_none()
+        && cx.capture_action.borrow().as_deref() == Some("pane-menu")
+    {
+        let rect = button.rect();
+        if rect.w > 0.0 && rect.h > 0.0 {
+            *cx.pane_menu.borrow_mut() = Some(rect);
+            *cx.capture_action.borrow_mut() = None;
+        }
+        ui.request_repaint();
+    }
+
 }
 
 /* ------------------------------ right panel --------------------------- */
@@ -4076,10 +4508,14 @@ fn sidebar_resize_rail(
     let show_line = *hover || drag.is_some();
     // `Place::Exact` — `At` clamps floats FLOAT_GAP inside the window,
     // which would inset a full-height strip; the rail spans `inset-y-0`.
-    let ((), response) = ui
+    // The response must live on the inner stack, not the overlay
+    // container: `Overlay`-mode responses only match `hot == overlay_id`
+    // exactly, and the ARIA `canvas` child always wins the hit — the
+    // rail could never report hovered/pressed (#1015 real-op proof).
+    let response = ui
         .overlay(cpui::Place::Exact(shown - 8.0, 0.0))
-        .children_with_response(|ui| {
-            ui.stack().w(16.0).h(win_h).children(|ui| {
+        .children(|ui| {
+            let (_, response) = ui.stack().w(16.0).h(win_h).children_with_response(|ui| {
                 ui.column().w_fill().h_fill().children(|ui| {
                     ui.column()
                         .w_fill()
@@ -4097,6 +4533,7 @@ fn sidebar_resize_rail(
                     .aria_label("Resize sidebar".to_string())
                     .paint(|_| {});
             });
+            response
         });
     *hover = response.hovered();
     if response.hovered() {
@@ -4150,6 +4587,7 @@ fn narrow_panel_sheet(
         scope,
         dark,
         max_w: panel_max_w,
+        ..
     } = chrome;
     let (win_w, win_h) = ui.window_size();
     let sheet_w = narrow_sheet_width(win_w);
@@ -4190,6 +4628,7 @@ fn narrow_panel_sheet(
                         scope,
                         dark,
                         max_w: panel_max_w,
+                        caption_visible: false,
                     },
                     router,
                     Some(sheet_w),
@@ -4245,6 +4684,7 @@ fn right_panel(
         scope,
         dark,
         max_w,
+        caption_visible,
     } = chrome;
     let state = panel.store.get(scope);
     // Canonical renders the column whenever `isOpen`, including with
@@ -4252,11 +4692,10 @@ fn right_panel(
     if !state.is_open {
         return;
     }
-    panel.ensure_cx(dark);
     let theme = ui.theme();
-    // See `tab_strip`: canonical accent surfaces use the T3 token,
-    // not the engine `accent` (= primary).
-    let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
+    let tokens = tokens(dark);
+    let accent = tokens.accent;
+    let primary = tokens.primary;
     let active_id = state
         .active_surface_id
         .clone()
@@ -4301,6 +4740,7 @@ fn right_panel(
     } else {
         theme.background
     };
+    let fullscreen = ui.is_fullscreen();
     ui.stack().h_fill().children(|ui| {
         ui.row().h_fill().children(|ui| {
             // Canonical `border-l border-border`: 1px inside the
@@ -4347,77 +4787,116 @@ fn right_panel(
                             });
                         ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
                     }
-                    // Tab bar — canonical 52px row (`--workspace-topbar-height`,
-                    // border-b border-border/60): scrollable chip tabs (surface
+                    // Tab bar — native topbar height in the dock, 52px in sheets,
+                    // with a bottom rule and scrollable chip tabs (surface
                     // icon + title, active accent+ring, hover ×), "+" add
                     // `Menu`, "Hide panel" button. On Electron the inline panel
                     // owns the desktop titlebar (`ownsDesktopTitleBar`) — the
                     // CPUI window's drag regions mark the same strip.
                     ui.row()
                         .w_fill()
-                        .h(52.0)
+                        .h(if sheet_w.is_none() { HEADER_HEIGHT } else { 52.0 })
                         .pl(8.0)
-                        .pr(6.0)
+                        .pr(if caption_visible { 0.0 } else { 6.0 })
                         .gap(4.0)
                         .items_center()
                         .overflow_hidden()
-                        .window_drag()
+                        .when(!fullscreen, |row| row.window_drag())
                         .children(|ui| {
-                            // Canonical `ScrollArea` — the chip strip scrolls
-                            // horizontally (cpui scroll areas go horizontal
-                            // after `.flex_row()`); chevron buttons,
-                            // scrollIntoView and drag-reorder stay unported
-                            // (no public scroll-offset API).
-                            ui.scroll()
+                            // Canonical `ScrollArea` + chevron group (issue
+                            // #417): the chip strip scrolls horizontally; while
+                            // it overflows, ghost icon-xs chevrons page it by
+                            // `max(120, viewport * 0.75)` and the active chip
+                            // stays scrolled into view (`scrollIntoView`
+                            // nearest). `scroll_tracked` exposes the offset
+                            // metrics the canonical `tabScrollState` reads.
+                            let tabs_handle = ui.scroll_handle();
+                            let (chip_rects, strip) = ui
+                                .scroll_tracked(tabs_handle)
                                 .flex_row()
                                 .w_fill()
                                 .h(28.0)
                                 .items_center()
                                 .gap(4.0)
-                                .children(|ui| {
-                            for surface in &state.surfaces {
+                                .children_with_response(|ui| {
+                            let mut rects = Vec::new();
+                            // Drag-reorder render state (canonical HTML5 drag):
+                            // dragged chip at `opacity-50`, 2px primary insert
+                            // bar at the drop index's chip edge.
+                            let drag_render = panel
+                                .panel_chip_drag
+                                .as_ref()
+                                .and_then(|d| {
+                                    if d.active {
+                                        Some((d.id.clone(), d.drop))
+                                    } else {
+                                        None
+                                    }
+                                });
+                            for (index, surface) in state.surfaces.iter().enumerate() {
                                 let sid = surface.id().to_string();
                                 let is_active = active_id.as_deref() == Some(sid.as_str());
+                                let is_dragged = drag_render
+                                    .as_ref()
+                                    .map(|(id, _)| id == &sid)
+                                    .unwrap_or(false);
+                                let insert_before = drag_render
+                                    .as_ref()
+                                    .and_then(|(_, d)| *d)
+                                    .map(|d| d == index)
+                                    .unwrap_or(false);
                                 let title = surface_tab_title(surface, snapshot);
                                 let chip_label = title.clone();
                                 aria_surface(ui, Role::ListItem, &chip_label, false, false, |ui| {
-                                // Chip — canonical `h-6 min-w-0 shrink-0
-                                // items-center gap-0.5 rounded-md pl-1 pr-1.5
-                                // text-xs`: active = `bg-accent` + inset-ring
-                                // (1px border approx) + foreground; inactive =
-                                // muted, `hover:bg-accent/60`. Activate
-                                // region and close are sibling buttons — a
-                                // Button node speaks for its children, so a
-                                // nested close would be unreachable (#1162).
+                                // Pen roFFx / rIVoG: the active tab keeps its raised
+                                // material when hovered. Activate and close remain
+                                // sibling controls with distinct hit targets.
                                 let chip = ui
                                     .row()
-                                    .h(24.0)
+                                    .style(if is_active {
+                                        Raised::Tab.surface(cpui::Style::row(), tokens)
+                                    } else {
+                                        cpui::Style::row().border(1.0, tokens.bg_clear)
+                                    })
+                                    .h(26.0)
                                     .items_center()
                                     .gap(2.0)
                                     .pl(4.0)
                                     .pr(6.0)
-                                    .rounded(6.0)
-                                    .border(
-                                        1.0,
-                                        if is_active {
-                                            theme.border
-                                        } else {
-                                            theme.border.alpha(0.0)
-                                        },
-                                    )
-                                    .when(is_active, |r| r.bg(accent))
-                                    .when(
-                                        !is_active,
-                                        |r| r.hover(|s| s.bg(accent.alpha(0.6))),
-                                    );
+                                    .rounded(13.0)
+                                    .when(!is_active, |row| row.hover(|style| style.bg(accent)))
+                                    .when(is_dragged, |row| row.opacity(0.5));
                                 let mut chip_hovered = false;
                                 let (_, chip_hit) = chip.children_with_response(|ui| {
                                 let (_, chip_resp) = aria_row(ui, Role::Button, &chip_label)
-                                    .h(24.0)
+                                    .h(26.0)
                                     .items_center()
                                     .gap(2.0)
                                     .min_w(0.0)
                                     .children_with_response(|ui| {
+                                        // Drop-insert indicator — canonical
+                                        // `absolute -left-0.5 w-0.5 h-full
+                                        // bg-primary`: zero-width slot +
+                                        // negative offset overlays the chip's
+                                        // left edge without layout space (the
+                                        // before/after forms coincide except
+                                        // at the strip end, which follows the
+                                        // loop below).
+                                        if insert_before {
+                                            ui.row()
+                                                .w(0.0)
+                                                .h(26.0)
+                                                .children(|ui| {
+                                                    ui.container(
+                                                        cpui::Style::default()
+                                                            .w(2.0)
+                                                            .h(cpui::Sizing::FILL),
+                                                    )
+                                                    .offset(-7.0, 0.0)
+                                                    .bg(primary)
+                                                    .children(|_| {});
+                                                });
+                                        }
                                         // Inner tab `<button>` — `flex
                                         // min-w-0 items-center gap-1.5 px-1.5
                                         // py-0.5`: icon size-3.5 + `max-w-36
@@ -4493,7 +4972,25 @@ fn right_panel(
                                 if chip_resp.hovered() {
                                     ui.set_cursor(CursorIcon::Pointer);
                                 }
-                                if chip_resp.clicked() {
+                                // Press begins a potential drag; the click
+                                // activate below is suppressed once the drag
+                                // passes its threshold.
+                                if chip_resp.pressed() {
+                                    if let Some((x, _)) = ui.input().pointer {
+                                        panel.panel_chip_drag = Some(PanelChipDrag {
+                                            id: sid.clone(),
+                                            start_x: x,
+                                            active: false,
+                                            drop: None,
+                                        });
+                                    }
+                                }
+                                let dragging = panel
+                                    .panel_chip_drag
+                                    .as_ref()
+                                    .map(|d| d.active)
+                                    .unwrap_or(false);
+                                if chip_resp.clicked() && !dragging {
                                     panel.store.activate_surface(scope, &sid);
                                 }
                                 chip_hovered = chip_resp.hovered();
@@ -4508,17 +5005,226 @@ fn right_panel(
                                 if chip_hit.hovered() {
                                     ui.set_cursor(CursorIcon::Pointer);
                                 }
-                                if chip_hit.clicked() {
+                                // Padding/close-slot presses start the
+                                // same potential drag the label region
+                                // does.
+                                if chip_hit.pressed() {
+                                    if let Some((x, _)) = ui.input().pointer {
+                                        panel.panel_chip_drag = Some(PanelChipDrag {
+                                            id: sid.clone(),
+                                            start_x: x,
+                                            active: false,
+                                            drop: None,
+                                        });
+                                    }
+                                }
+                                let chip_dragging = panel
+                                    .panel_chip_drag
+                                    .as_ref()
+                                    .map(|d| d.active)
+                                    .unwrap_or(false);
+                                if chip_hit.clicked() && !chip_dragging {
                                     panel.store.activate_surface(scope, &sid);
                                 }
+                                // Full-chip rect for the drag state
+                                // machine — `chip_hit` covers padding +
+                                // close slot, the union the canonical
+                                // `draggable` chip occupies.
+                                rects.push((sid.clone(), chip_hit.rect()));
                                 });
                             }
+                            // Strip-end insert bar (`insertAfter` on the last
+                            // chip has no next sibling to coincide with).
+                            if drag_render
+                                .as_ref()
+                                .and_then(|(_, d)| *d)
+                                .map(|d| d == state.surfaces.len())
+                                .unwrap_or(false)
+                            {
+                                ui.row()
+                                    .w(0.0)
+                                    .h(24.0)
+                                    .children(|ui| {
+                                        ui.container(
+                                            cpui::Style::default()
+                                                .w(2.0)
+                                                .h(cpui::Sizing::FILL),
+                                        )
+                                        .offset(-1.0, 0.0)
+                                        .bg(primary)
+                                        .children(|_| {});
+                                    });
+                            }
+                            rects
                                 });
+                            let strip_rect = strip.rect();
+                            let metrics = ui.scroll_metrics(tabs_handle);
+                            let (overflow, can_left, can_right) = metrics
+                                .map(|m| {
+                                    (
+                                        m.overflow,
+                                        m.offset > 1.0,
+                                        m.offset < (m.extent - m.viewport) - 1.0,
+                                    )
+                                })
+                                .unwrap_or((false, false, false));
+                            panel.panel_tab_rects = chip_rects.into_iter().collect();
+                            // Chip drag state machine — one pass per frame:
+                            // 4px threshold activation, live insert index from
+                            // the pointer's chip (canonical midpoint rule; no
+                            // update over the dragged chip itself), release
+                            // commit via `moveSurface` with the canonical
+                            // post-removal index adjustment. Dropping back on
+                            // the dragged chip is a no-op, as is the canonical
+                            // `drag === surface.id` guard.
+                            let mut held_drag = panel.panel_chip_drag.take();
+                            if let Some(drag) = held_drag.as_mut() {
+                                if ui.input().down {
+                                    if let Some((x, _)) = ui.input().pointer {
+                                        if !drag.active && (x - drag.start_x).abs() > 4.0 {
+                                            drag.active = true;
+                                        }
+                                        if drag.active {
+                                            for (idx, surface) in state.surfaces.iter().enumerate() {
+                                                let id = surface.id().to_string();
+                                                if id == drag.id {
+                                                    continue;
+                                                }
+                                                if let Some(r) = panel.panel_tab_rects.get(&id) {
+                                                    if x >= r.x && x < r.x + r.w {
+                                                        drag.drop = Some(
+                                                            if x < r.x + r.w / 2.0 {
+                                                                idx
+                                                            } else {
+                                                                idx + 1
+                                                            },
+                                                        );
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    let commit = drag.active.then(|| (drag.id.clone(), drag.drop));
+                                    held_drag = None;
+                                    if let Some((drag_id, drop)) = commit {
+                                        // Canonical fires the move only when
+                                        // the drop lands on a non-dragged chip
+                                        // — releasing outside the strip or
+                                        // back on the dragged chip cancels.
+                                        let over_target = ui
+                                            .input()
+                                            .pointer
+                                            .map(|(x, _)| {
+                                                panel.panel_tab_rects.iter().any(|(id, r)| {
+                                                    *id != drag_id && x >= r.x && x < r.x + r.w
+                                                })
+                                            })
+                                            .unwrap_or(false);
+                                        if let (Some(insert), true) = (drop, over_target) {
+                                            let from = state
+                                                .surfaces
+                                                .iter()
+                                                .position(|s| s.id() == drag_id);
+                                            if let Some(from) = from {
+                                                let adjusted =
+                                                    if insert > from { insert - 1 } else { insert };
+                                                panel.store.move_surface(scope, &drag_id, adjusted);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            panel.panel_chip_drag = held_drag;
+                            // `scrollIntoView` nearest — the canonical effect
+                            // re-runs on `activeSurfaceId` change and when the
+                            // strip starts overflowing; last frame's chip rects
+                            // + metrics give the minimal delta.
+                            if active_id != panel.panel_last_active
+                                || (overflow && !panel.panel_had_overflow)
+                            {
+                                panel.panel_scroll_reveal = active_id.clone();
+                            }
+                            panel.panel_last_active = active_id.clone();
+                            panel.panel_had_overflow = overflow;
+                            if let Some(aid) = panel.panel_scroll_reveal.clone() {
+                                if let (Some(m), Some(chip)) =
+                                    (metrics, panel.panel_tab_rects.get(&aid).copied())
+                                {
+                                    let before = chip.x - strip_rect.x;
+                                    let after = (chip.x + chip.w) - (strip_rect.x + strip_rect.w);
+                                    let delta = if before < 0.0 {
+                                        before
+                                    } else if after > 0.0 {
+                                        after
+                                    } else {
+                                        0.0
+                                    };
+                                    if delta != 0.0 {
+                                        let max = (m.extent - m.viewport).max(0.0);
+                                        ui.set_scroll_offset(
+                                            tabs_handle,
+                                            (m.offset + delta).clamp(0.0, max),
+                                        );
+                                    }
+                                    panel.panel_scroll_reveal = None;
+                                }
+                            }
+                            // Overflow chevron group — canonical renders it
+                            // only while the strip overflows; each ghost
+                            // icon-xs button pages `max(120, viewport * 0.75)`
+                            // and disables at its edge (`TAB_SCROLL_EDGE_
+                            // TOLERANCE = 1`).
+                            if overflow {
+                                for (dir, enabled, glyph, chev_label) in [
+                                    (-1.0_f32, can_left, Icon::ChevronLeft, "Scroll tabs left"),
+                                    (1.0_f32, can_right, Icon::ChevronRight, "Scroll tabs right"),
+                                ] {
+                                    let (_, chev) = ui
+                                        .row()
+                                        .w(24.0)
+                                        .h(24.0)
+                                        .items_center()
+                                        .justify_center()
+                                        .rounded(6.0)
+                                        .when(enabled, |r| {
+                                            r.hover(|s| s.bg(theme.muted))
+                                        })
+                                        .children_with_response(|ui| {
+                                            icon(
+                                                ui,
+                                                glyph,
+                                                14.0,
+                                                if enabled {
+                                                    theme.muted_foreground
+                                                } else {
+                                                    theme.muted_foreground.alpha(0.5)
+                                                },
+                                            );
+                                        });
+                                    if chev.hovered() && enabled {
+                                        ui.set_cursor(CursorIcon::Pointer);
+                                    }
+                                    if enabled && chev.clicked() {
+                                        if let Some(m) = metrics {
+                                            let step = (m.viewport * 0.75).max(120.0) * dir;
+                                            let max = (m.extent - m.viewport).max(0.0);
+                                            ui.set_scroll_offset(
+                                                tabs_handle,
+                                                (m.offset + step).clamp(0.0, max),
+                                            );
+                                        }
+                                    }
+                                    ui.tooltip(&chev, chev_label);
+                                }
+                            }
                             // "+" add-surface — canonical `Menu`/`MenuPopup
                             // align="start"` listing every `AddAction`; the
                             // popup renders as an overlay anchored to this
                             // button's rect (`MountCx::panel_add_menu`).
                             let (_, add) = aria_row(ui, Role::Button, "Add surface")
+                                .keyboard_button()
                                 .w(24.0)
                                 .h(24.0)
                                 .items_center()
@@ -4533,7 +5239,9 @@ fn right_panel(
                             }
                             if add.clicked() {
                                 let mut pm = panel.cx.panel_add_menu.borrow_mut();
-                                *pm = if pm.is_some() { None } else { Some(add.rect()) };
+                                *pm = if pm.is_some() { None } else { Some(add) };
+                            } else if panel.cx.panel_add_menu.borrow().is_some() {
+                                *panel.cx.panel_add_menu.borrow_mut() = Some(add);
                             }
                             // Capture-scenario hook (#1015 §2.6): same
                             // open-state a click would, anchored at the real
@@ -4543,7 +5251,7 @@ fn right_panel(
                             {
                                 let r = add.rect();
                                 if r.w > 0.0 && r.h > 0.0 {
-                                    *panel.cx.panel_add_menu.borrow_mut() = Some(r);
+                                    *panel.cx.panel_add_menu.borrow_mut() = Some(add);
                                     *panel.cx.capture_action.borrow_mut() = None;
                                 }
                             }
@@ -4558,6 +5266,7 @@ fn right_panel(
                                 .hover(|s| s.bg(theme.muted))
                                 .children_with_response(|ui| {
                                     // `PanelLeftCloseIcon` size-3.5 — same
+                                    // `PanelLeftCloseIcon` size-3.5 — same
                                     // `Icon::PanelLeftClose` approximation
                                     // as the SidebarControl open state.
                                     icon(ui, Icon::PanelLeftClose, 14.0, theme.muted_foreground);
@@ -4567,6 +5276,10 @@ fn right_panel(
                             }
                             if hide.clicked() {
                                 panel.store.set_panel_open(scope, false);
+                            }
+                            ui.tooltip(&hide, "Hide panel");
+                            if caption_visible {
+                                caption_buttons(ui);
                             }
                         });
                     ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
@@ -4696,73 +5409,37 @@ fn right_panel(
     }
 }
 
-/// Shared `AddAction` row chrome — the `PanelEmptyState` launcher row
-/// and the "+" `MenuItem` differ only in metrics (`h-8 px-2.5 text-sm`
-/// vs menu `min-h-7 px-2 text-[13px]`). Returns `true` when the row
-/// was activated so callers can close their popup.
-fn add_action_row(
+fn surface_launcher_row(
     ui: &mut Ui<'_>,
     store: &mut RightPanelStore,
     scope: &str,
     action: &SurfaceAction,
-    menu: bool,
-) -> bool {
+) {
     let theme = ui.theme();
-    // Canonical `hover:bg-accent/60` — T3 accent token, not the
-    // engine accent (= primary). Menu rows are `MenuItem`s: full
-    // `bg-accent` highlight instead.
     let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
-    let (h, pl, pr, gap, icon_size, text_size, radius) = if menu {
-        // `MenuItem`: `size-4 -mx-0.5` icon folds into pl(6)/gap(6).
-        (28.0, 6.0, 8.0, 6.0, 16.0, 14.0, 4.0)
-    } else {
-        (32.0, 10.0, 10.0, 10.0, 16.0, 14.0, 6.0)
-    };
-    let surface = action.surface.clone();
-    let enabled = action.enabled && surface.is_some();
-    let action_label = action.label.to_string();
-    let mut activated = false;
-    let icon_color = if menu {
-        theme.muted_foreground.alpha(0.8)
-    } else {
-        theme.muted_foreground
-    };
-    // `menu` rows live inside a `Role::Menu` surface — MenuItem; the
-    // launcher rows are plain Buttons.
-    let role = if menu { Role::MenuItem } else { Role::Button };
-    let (_, r) = aria_row(ui, role, &action_label)
-        .h(h)
+    let enabled = action.enabled && action.surface.is_some();
+    let (_, response) = aria_row(ui, Role::Button, action.label)
+        .h(32.0)
         .w_fill()
-        .pl(pl)
-        .pr(pr)
-        .gap(gap)
+        .px(10.0)
+        .gap(10.0)
         .items_center()
-        .rounded(radius)
-        .when(enabled, |x| {
-            if menu {
-                x.hover(|s| s.bg(accent))
-            } else {
-                x.hover(|s| s.bg(accent.alpha(0.6)))
-            }
-        })
+        .rounded(6.0)
+        .when(enabled, |x| x.hover(|s| s.bg(accent.alpha(0.6))))
         .when(!enabled, |x| x.opacity(0.5))
         .disabled(!enabled)
         .children_with_response(|ui| {
-            icon(ui, action.icon, icon_size, icon_color);
-            ui.text(action.label.to_string())
-                .text_size(text_size)
-                .text_color(theme.foreground);
+            icon(ui, action.icon, 16.0, theme.muted_foreground);
+            ui.text(action.label).text_size(14.0).text_color(theme.foreground);
         });
-    if enabled && r.hovered() {
+    if enabled && response.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
     }
-    if enabled && r.clicked() {
-        if let Some(surface) = surface {
+    if enabled && response.clicked() {
+        if let Some(surface) = action.surface.clone() {
             store.open_surface(scope, surface);
         }
-        activated = true;
     }
-    activated
 }
 
 /// `PanelEmptyState` (T3 `RightPanelEmptyState`) — zero open surfaces:
@@ -4801,7 +5478,7 @@ fn panel_empty_state(
                         .w_fill();
                     ui.column().w_fill().gap(2.0).children(|ui| {
                         for action in &actions {
-                            add_action_row(ui, &mut panel.store, scope, action, false);
+                            surface_launcher_row(ui, &mut panel.store, scope, action);
                         }
                     });
                 });
@@ -4809,56 +5486,107 @@ fn panel_empty_state(
     });
 }
 
-/// The "+" add-surface `Menu`/`MenuPopup` (`align="start"`,
-/// `side="bottom"`) — every `AddAction` as a `MenuItem` with icon +
-/// label; activation opens the surface through the scope's
-/// `RightPanelStore` directly (this popup owns `panel`). The canonical
-/// leg renders the popup flush against the trigger's right edge (the
-/// start-aligned request collides with the window edge and resolves
-/// right-aligned), so the CPUI port anchors `Align::End`.
+/// Pen `akjEC` launcher. The panel store remains the owner of surface actions.
 fn panel_add_menu(
     ui: &mut Ui<'_>,
     panel: &mut PanelState,
     scope: &str,
     focused_pane: Option<&str>,
-    anchor: cpui::Rect,
+    trigger: cpui::Response,
+    router: &mut Router,
 ) {
-    let t = crate::tokens::tokens(ui.theme().is_dark());
-    let menu_state = panel.cx.panel_add_menu.clone();
+    enum Choice {
+        Surface(RightPanelSurface),
+        Settings,
+    }
+    const ROW_HEIGHT: f32 = 28.0;
+    const INSET: f32 = 4.0;
+    const SEPARATOR_HEIGHT: f32 = 9.0;
+    const PEN_ORDER: [&str; 8] = [
+        "git", "agent-details", "worktrees", "checkpoints", "projects",
+        "automations", "conversations", "artifacts",
+    ];
 
-    // Light-dismiss layer under the popup (same as the other menus).
+    let mut actions = panel_add_actions(focused_pane);
+    actions.sort_by_key(|action| action.surface.as_ref().map_or(0, |surface| {
+        PEN_ORDER.iter().position(|kind| *kind == surface.kind()).unwrap_or(PEN_ORDER.len())
+    }));
+    let t = crate::tokens::tokens(ui.theme().is_dark());
+    let highlight = if ui.theme().is_dark() {
+        cpui::Color::hex(0xffffff).alpha(10.0 / 255.0)
+    } else {
+        t.accent
+    };
+    let (window_width, window_height) = ui.window_size();
+    let viewport_height = (window_height - 2.0 * (cpui::FLOAT_GAP + INSET)).max(0.0);
+    let menu_height = (ROW_HEIGHT * (actions.len() + 1) as f32 + SEPARATOR_HEIGHT).min(viewport_height);
+    let menu_width = 180.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let style = crate::components::overlay::centered_glass_surface(t, 8.0)
+        .w(menu_width)
+        .p(INSET)
+        .shadow(32.0, 12.0, t.overlay_shadow);
+
+    let item = |ui: &mut Ui<'_>, label, glyph, enabled| {
+        let (response, _) = ui.menu_item_content(
+            label,
+            enabled,
+            |highlighted| cpui::Style::row()
+                .w_fill().h(ROW_HEIGHT).px(8.0).gap(8.0).items_center().rounded(4.0)
+                .opacity(if enabled { 1.0 } else { 0.5 })
+                .bg(if highlighted { highlight } else { t.bg_clear }),
+            |ui, _| {
+                icon(ui, glyph, 16.0, t.muted_foreground);
+                ui.text(label).w_fill().truncate().text_size(13.0).text_color(t.foreground);
+            },
+        );
+        if enabled && response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        response.clicked()
+    };
+
+    // Keep the press that dismisses the popup away from the canvas and PTY.
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *menu_state.borrow_mut() = None;
+        let (_, backdrop) = ui.column().w_fill().h_fill().children_with_response(|_| {});
+        if backdrop.clicked() {
+            *panel.cx.panel_add_menu.borrow_mut() = None;
+            ui.focus(&trigger);
         }
     });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
+    if panel.cx.panel_add_menu.borrow().is_none() {
+        return;
+    }
+    let place = cpui::Place::Anchored {
+        anchor: trigger.rect(),
         side: cpui::Side::Bottom,
         align: cpui::Align::End,
-        // Canonical `MenuPopup sideOffset={6}` on the "+" trigger.
         gap: 6.0,
-    })
-    .children(|ui| {
-        // Canonical `MenuPopup` default width — `min-w-[min(10rem,…)]`:
-        // content width with a 160px floor.
-        aria_surface(ui, Role::Menu, "Add surface", true, false, |ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                for action in panel_add_actions(focused_pane) {
-                    if add_action_row(ui, &mut panel.store, scope, &action, true) {
-                        *menu_state.borrow_mut() = None;
-                    }
+    };
+    let mut choice = None;
+    let result = ui.anchored_menu_content("Add surface", place, style, &trigger, |ui| {
+        ui.scroll().w_fill().h(menu_height).children(|ui| {
+            for action in actions {
+                let clicked = item(ui, action.label, action.icon, action.enabled && action.surface.is_some());
+                if let Some(surface) = action.surface.filter(|_| clicked) {
+                    choice = Some(Choice::Surface(surface));
                 }
+            }
+            ui.column().w_fill().py(4.0).children(|ui| {
+                ui.column().w_fill().h(1.0).bg(t.overlay_border);
             });
+            if item(ui, "Settings…", Icon::Settings, true) {
+                choice = Some(Choice::Settings);
+            }
         });
     });
+    if !matches!(result, Some(((), false))) {
+        *panel.cx.panel_add_menu.borrow_mut() = None;
+    }
+    match choice {
+        Some(Choice::Surface(surface)) => panel.store.open_surface(scope, surface),
+        Some(Choice::Settings) => router.navigate(&Router::settings_hash(None)),
+        None => {}
+    }
 }
 
 /// `machines.surface` — ensure data, build live props, render the
@@ -5345,6 +6073,757 @@ mod tests {
     use crate::local_storage::LocalStorage;
     use crate::settings::NotificationPosition;
     use serde_json::json;
+
+    struct FixtureApp {
+        shell: ShellView,
+        bridge: BridgeHost,
+        router: Router,
+        terminal: TerminalHost,
+    }
+
+    impl cpui::App for FixtureApp {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            self.shell.ui(ui, &mut self.bridge, &mut self.router, &mut self.terminal);
+        }
+    }
+
+    #[test]
+    fn windows_caption_draws_pen_targets_and_dispatches_window_operations() {
+        struct CaptionApp;
+        impl cpui::App for CaptionApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                caption_buttons(ui);
+            }
+        }
+
+        let mut offscreen =
+            cpui::Offscreen::with_fonts(138.0, 40.0, 1.0, &cpui::FontSet::default()).unwrap();
+        let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = CaptionApp;
+        let bounds = |ctx: &cpui::Context, label: &str| {
+            ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.label() == Some(label)).then(|| node.bounds()).flatten()
+            })
+        };
+        ctx.frame(&mut offscreen, &mut app);
+        for (index, label) in ["Minimize", "Maximize", "Close"].into_iter().enumerate() {
+            let rect = bounds(&ctx, label).expect("windowed caption control");
+            assert_eq!((rect.x0, rect.x1 - rect.x0, rect.y1 - rect.y0), (46.0 * index as f64, 46.0, 32.0));
+        }
+
+        let click = |ctx: &mut cpui::Context, offscreen: &mut cpui::Offscreen, app: &mut CaptionApp, x| {
+            ctx.inject_input(|input| {
+                input.pointer = Some((x, 16.0));
+                input.pressed = true;
+                input.down = true;
+            });
+            ctx.frame(offscreen, app);
+            ctx.inject_input(|input| {
+                input.released = true;
+                input.down = false;
+            });
+            ctx.frame(offscreen, app)
+        };
+        assert!(click(&mut ctx, &mut offscreen, &mut app, 23.0).minimize_window);
+        assert!(click(&mut ctx, &mut offscreen, &mut app, 69.0).toggle_maximized);
+        assert!(click(&mut ctx, &mut offscreen, &mut app, 115.0).close_window);
+
+        ctx.set_window_fullscreen(true);
+        ctx.frame(&mut offscreen, &mut app);
+        assert!(bounds(&ctx, "Maximize").is_none());
+        assert!(bounds(&ctx, "Restore").is_some());
+        let output = click(&mut ctx, &mut offscreen, &mut app, 69.0);
+        assert_eq!(output.fullscreen, Some(false));
+        assert!(!output.toggle_maximized);
+    }
+
+    #[test]
+    fn stale_workspace_draws_the_canvas_edge_and_recovery_control() {
+        for dark in [true, false] {
+            for scale in [1usize, 2] {
+                let mut bridge = BridgeHost::isolated_for_test();
+                bridge.machines.push(serde_json::from_value(json!({
+                    "id": "lab", "label": "Lab", "status": "offline", "detail": "Fixture disconnected",
+                })).unwrap());
+                bridge.snapshots.insert("lab".into(), SessionSnapshot::default());
+                let mut shell = ShellView::new_for_test();
+                shell.capture = Some(CaptureFrame::for_test());
+                let mut router = Router::new_default();
+                router.navigate(&Router::workspace_hash("lab", "fixture-workspace"));
+                let fonts = crate::tokens::product_fonts();
+                let mut target = cpui::Offscreen::with_fonts(1000.0, 650.0, scale as f32, &fonts).unwrap();
+                let mut context = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+                context.frame(&mut target, &mut app);
+                let observation = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+                assert_eq!(observation.canvas, "stale");
+                assert!(observation.visible_pane_ids.is_empty());
+                let tree = context.accessibility();
+                assert!(tree.nodes.iter().any(|(_, node)| {
+                    node.role() == Role::Button && node.label() == Some("Reconnect") && !node.is_disabled()
+                }));
+
+                let snap = target.snapshot();
+                let pixel = |y: usize| snap.pixels[(y * scale) * snap.width as usize + 640 * scale];
+                assert_ne!(pixel(HEADER_HEIGHT as usize), pixel(HEADER_HEIGHT as usize + 6),
+                    "stale canvas inner edge in dark={dark} at {scale}×");
+            }
+        }
+    }
+
+    #[test]
+    fn capture_reports_the_route_workspace_and_only_the_rendered_zoomed_pane() {
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1" },
+                { "workspace_id": "w2", "active_tab_id": "t2" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1" },
+                { "workspace_id": "w2", "tab_id": "t2" }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t2" },
+                { "pane_id": "p2", "tab_id": "t2", "focused": true }
+            ],
+            "layouts": [{ "workspace_id": "w2", "tab_id": "t2", "zoomed": true, "focused_pane_id": "p2" }]
+        })).unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        shell.toggle_sidebar();
+        let mut router = Router::new_default();
+        router.navigate(&Router::workspace_hash("local", "w2"));
+        let fonts = cpui::FontSet::default();
+        let mut offscreen = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+        context.frame(&mut offscreen, &mut app);
+
+        let observation = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+        assert_eq!(observation.canvas, "live");
+        assert_eq!(observation.workspace_id.as_deref(), Some("w2"));
+        assert_eq!(observation.tab_id.as_deref(), Some("t2"));
+        assert_eq!(observation.focused_pane_id.as_deref(), Some("p2"));
+        assert_eq!(observation.visible_pane_ids, ["p2"]);
+        assert!(observation.zoomed);
+        assert!(!observation.sidebar_open);
+        assert!(observation.overlays.is_empty());
+
+        use cpui::accesskit::Role;
+
+        let (trigger, node) = context
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, node)| node.role() == Role::Button && node.label() == Some("p2 pane"))
+            .expect("focused terminal cell");
+        let bounds = node.bounds().unwrap();
+        let pointer = (bounds.x0 as f32 + 10.0, bounds.y0 as f32 + 10.0);
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
+        context.frame(&mut offscreen, &mut app);
+        let menu_node = context
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, node)| node.role() == Role::Menu)
+            .expect("pane menu")
+            .1;
+        let bounds = menu_node.bounds().unwrap();
+        assert_eq!((bounds.x0 as f32, bounds.y0 as f32), pointer);
+
+        let pane_menu = |app: &FixtureApp| {
+            app.shell
+                .capture
+                .as_ref()
+                .unwrap()
+                .last_shell()
+                .unwrap()
+                .overlays
+                .iter()
+                .find(|overlay| overlay.kind == CaptureOverlayKind::PaneMenu)
+                .cloned()
+        };
+        let recorded = pane_menu(&app).expect("recorded pane menu");
+        assert_eq!(recorded.machine_id.as_deref(), Some("local"));
+        assert_eq!(recorded.target_id.as_deref(), Some("p2"));
+        assert_eq!(
+            recorded.pane_items.unwrap().map(|item| item.action),
+            [
+                PaneMenuAction::Focus,
+                PaneMenuAction::SplitRight,
+                PaneMenuAction::SplitDown,
+                PaneMenuAction::Unzoom,
+                PaneMenuAction::Details,
+                PaneMenuAction::CopyOutput,
+                PaneMenuAction::EditScrollback,
+                PaneMenuAction::Clear,
+                PaneMenuAction::Close,
+            ]
+        );
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut offscreen, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut offscreen, &mut app);
+        assert!(pane_menu(&app).unwrap().pane_items.unwrap()[1].highlighted);
+
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut offscreen, &mut app);
+        assert!(pane_menu(&app).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+        context.inject_input(|input| {
+            input.shift = true;
+            input.keys.push(Key::F10);
+        });
+        context.frame(&mut offscreen, &mut app);
+        assert_eq!(pane_menu(&app).unwrap().target_id.as_deref(), Some("p2"));
+        assert!(app.terminal.overlay_open);
+        context.inject_input(|input| {
+            input.shift = false;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut offscreen, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut offscreen, &mut app);
+        assert!(app.terminal.ctx_menu.is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+    }
+
+    #[test]
+    fn capture_binds_the_device_add_tooltip_after_the_hover_delay() {
+        use cpui::accesskit::Role;
+        use std::time::{Duration, Instant};
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local fixture", "status": "online" },
+            { "id": "remote", "label": "Remote fixture", "status": "online" }
+        ])).unwrap();
+        bridge.snapshots.insert("local".into(), Default::default());
+        bridge.snapshots.insert("remote".into(), Default::default());
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router: Router::new_default(),
+            terminal: TerminalHost::new(fonts),
+        };
+        let center = |ctx: &cpui::Context, label: &str| {
+            let rect = ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some(label))
+                    .then(|| node.bounds())
+                    .flatten()
+            }).unwrap_or_else(|| panic!("button {label} was not laid out"));
+            (((rect.x0 + rect.x1) / 2.0) as f32, ((rect.y0 + rect.y1) / 2.0) as f32)
+        };
+        let now = Instant::now();
+        context.inject_input(|input| input.time = Some(now));
+        context.frame(&mut target, &mut app);
+        let row = center(&context, "Remote fixture");
+        context.inject_input(|input| input.pointer = Some(row));
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+
+        let plus = center(&context, "New workspace on Remote fixture");
+        context.inject_input(|input| {
+            input.time = Some(now + Duration::from_millis(16));
+            input.pointer = Some(plus);
+        });
+        context.frame(&mut target, &mut app);
+        assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+
+        context.inject_input(|input| input.time = Some(now + Duration::from_millis(116)));
+        context.frame(&mut target, &mut app);
+        let overlays = &app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays;
+        assert_eq!(overlays.len(), 1);
+        assert_eq!(overlays[0].kind, CaptureOverlayKind::DeviceAddTooltip);
+        assert_eq!(overlays[0].machine_id.as_deref(), Some("remote"));
+        assert!(context.accessibility().nodes.iter().any(|(_, node)| node.role() == Role::Tooltip));
+
+        context.inject_input(|input| {
+            input.time = Some(now + Duration::from_millis(132));
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+
+        context.inject_input(|input| {
+            input.time = Some(now + Duration::from_millis(148));
+            input.down = false;
+            input.pointer = None;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+    }
+
+    #[test]
+    fn capture_binds_device_menu_state_and_keyboard_highlight() {
+        use crate::startup::DeviceMenuAction;
+        use cpui::accesskit::{Action, ActionRequest, Role, TreeId};
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local fixture", "status": "online" },
+            { "id": "lab", "label": "Lab fixture", "status": "online" },
+        ])).unwrap();
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(false));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router: Router::new_default(),
+            terminal: TerminalHost::new(fonts),
+        };
+        context.frame(&mut target, &mut app);
+        let (trigger, node) = context.accessibility().nodes.into_iter().find(|(_, node)| {
+            node.role() == Role::Button && node.label() == Some("Lab fixture")
+        }).expect("device row");
+        let bounds = node.bounds().unwrap();
+        let at = (bounds.x0 as f32 + 15.0, bounds.y0 as f32 + 15.0);
+        context.inject_input(|input| {
+            input.pointer = Some(at);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let menu = context.accessibility().nodes.into_iter()
+            .find(|(_, node)| node.role() == Role::Menu).expect("device menu").1;
+        let menu_bounds = menu.bounds().unwrap();
+        assert_eq!((menu_bounds.x0 as f32, menu_bounds.y0 as f32), at);
+
+        let observation = |app: &FixtureApp| {
+            let shell = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+            shell.overlays.iter().find(|o| o.kind == CaptureOverlayKind::DeviceMenu).cloned()
+        };
+        let device = observation(&app).unwrap();
+        assert_eq!(device.machine_id.as_deref(), Some("lab"));
+        let items = device.device_items.unwrap();
+        assert_eq!(items[0].action, DeviceMenuAction::Disconnect);
+        assert_eq!(items[1].action, DeviceMenuAction::NewWorkspace);
+
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observation(&app).unwrap().device_items.unwrap()[0].highlighted);
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        assert!(observation(&app).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+
+        app.bridge.machines[1].status = Some("offline".into());
+        context.frame(&mut target, &mut app);
+        assert!(context.accessibility_action(ActionRequest {
+            action: Action::Focus, target_tree: TreeId::ROOT, target_node: trigger, data: None,
+        }));
+        context.inject_input(|input| {
+            input.shift = true;
+            input.keys.push(Key::F10);
+        });
+        context.frame(&mut target, &mut app);
+        assert_eq!(observation(&app).unwrap().device_items.unwrap()[0].action, DeviceMenuAction::Connect);
+        context.inject_input(|input| {
+            input.shift = false;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        assert!(observation(&app).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+    }
+
+    #[test]
+    fn capture_binds_workspace_menu_actions_to_the_target_row() {
+        use crate::startup::WorkspaceMenuAction;
+        use cpui::accesskit::Role;
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert(
+            "local".into(),
+            serde_json::from_value(json!({
+                "focused_workspace_id": "w1",
+                "workspaces": [
+                    { "workspace_id": "w1", "label": "First fixture", "pane_count": 1 },
+                    { "workspace_id": "w2", "label": "Second fixture", "pane_count": 1 }
+                ]
+            }))
+            .unwrap(),
+        );
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        shell.panel.store.storage_mut().set_json(
+            crate::settings::GENERAL_KEY,
+            json!({ "confirmCloseWorkspace": true }),
+        );
+        let mut router = Router::new_default();
+        router.navigate(&Router::workspace_hash("local", "w1"));
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router,
+            terminal: TerminalHost::new(fonts),
+        };
+        context.frame(&mut target, &mut app);
+
+        let (trigger, row) = context
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, node)| {
+                node.role() == Role::Button
+                    && node
+                        .label()
+                        .is_some_and(|label| label.starts_with("Second fixture —"))
+            })
+            .expect("second workspace row");
+        let bounds = row.bounds().unwrap();
+        let pointer = (bounds.x0 as f32 + 12.0, bounds.y0 as f32 + 12.0);
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let menu = context
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, node)| node.role() == Role::Menu)
+            .expect("workspace menu")
+            .1;
+        let bounds = menu.bounds().unwrap();
+        assert_eq!((bounds.x0 as f32, bounds.y0 as f32), pointer);
+
+        let observe = |app: &FixtureApp, kind| {
+            app.shell
+                .capture
+                .as_ref()
+                .unwrap()
+                .last_shell()
+                .unwrap()
+                .overlays
+                .iter()
+                .find(|overlay| overlay.kind == kind)
+                .cloned()
+        };
+        let workspace_menu = CaptureOverlayKind::WorkspaceMenu;
+        let recorded = observe(&app, workspace_menu).unwrap();
+        assert_eq!(recorded.machine_id.as_deref(), Some("local"));
+        assert_eq!(recorded.target_id.as_deref(), Some("w2"));
+        assert_eq!(
+            recorded.workspace_items.unwrap().map(|item| item.action),
+            [
+                WorkspaceMenuAction::Focus,
+                WorkspaceMenuAction::Rename,
+                WorkspaceMenuAction::NewWorkspace,
+                WorkspaceMenuAction::CopyId,
+                WorkspaceMenuAction::Close,
+            ]
+        );
+
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut target, &mut app);
+        assert!(
+            observe(&app, workspace_menu)
+                .unwrap()
+                .workspace_items
+                .unwrap()[1]
+                .highlighted
+        );
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        {
+            let rename = app.bridge.rename.borrow();
+            let (kind, workspace, label, machine) = rename.as_ref().expect("rename opened");
+            assert_eq!(
+                (
+                    kind.as_str(),
+                    workspace.as_str(),
+                    label.as_str(),
+                    machine.as_str()
+                ),
+                ("workspace", "w2", "Second fixture", "local")
+            );
+        }
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        assert!(app.bridge.rename.borrow().is_none());
+
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Escape);
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observe(&app, workspace_menu).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+
+        context.inject_input(|input| {
+            input.shift = true;
+            input.keys.push(Key::F10);
+        });
+        context.frame(&mut target, &mut app);
+        assert_eq!(
+            observe(&app, workspace_menu).unwrap().target_id.as_deref(),
+            Some("w2")
+        );
+        context.inject_input(|input| {
+            input.shift = false;
+            input.keys.push(Key::Up);
+        });
+        context.frame(&mut target, &mut app);
+        assert!(
+            observe(&app, workspace_menu)
+                .unwrap()
+                .workspace_items
+                .unwrap()[4]
+                .highlighted
+        );
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        let dialog = CaptureOverlayKind::CloseWorkspace;
+        assert_eq!(
+            observe(&app, dialog).unwrap().target_id.as_deref(),
+            Some("w2")
+        );
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        assert!(observe(&app, dialog).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+    }
+
+    #[test]
+    fn capture_binds_the_tab_menu_variants_through_pointer_and_keyboard() {
+        use cpui::accesskit::{Action, ActionRequest, Role, TreeId};
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "active_tab_id": "t1" }],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1", "label": "First fixture tab" },
+                { "workspace_id": "w1", "tab_id": "t2", "label": "Second fixture tab" }
+            ],
+            "panes": [{ "pane_id": "p1", "tab_id": "t1", "focused": true }]
+        })).unwrap();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let mut router = Router::new_default();
+        router.navigate(&Router::workspace_hash("local", "w1"));
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+        context.frame(&mut target, &mut app);
+
+        let (tab, node) = context.accessibility().nodes.into_iter().find(|(_, node)| {
+            node.role() == Role::Button && node.label() == Some("First fixture tab")
+        }).expect("tab button");
+        let rect = node.bounds().unwrap();
+        let pointer = (rect.x0 as f32 + 4.0, rect.y0 as f32 + 4.0);
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+
+        let menu = context.accessibility().nodes.into_iter()
+            .find(|(_, node)| node.role() == Role::Menu).expect("tab menu").1;
+        let bounds = menu.bounds().unwrap();
+        assert_eq!((bounds.x0 as f32, bounds.y0 as f32), pointer);
+        assert_eq!(bounds.x1 - bounds.x0, 216.0);
+        let recorded = |app: &FixtureApp| {
+            let overlays = &app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays;
+            overlays.iter().find(|overlay| overlay.kind == CaptureOverlayKind::TabMenu).cloned()
+        };
+        let initial = recorded(&app).expect("recorded tab menu");
+        assert_eq!(initial.target_id.as_deref(), Some("t1"));
+        assert_eq!(
+            initial.tab_items.iter().map(|item| item.enabled).collect::<Vec<_>>(),
+            [false, true, false, true, true]
+        );
+
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.keys.push(Key::Down);
+        });
+        context.frame(&mut target, &mut app);
+        let focused = recorded(&app).unwrap();
+        assert_eq!(
+            focused.tab_items.iter().filter(|item| item.highlighted).map(|item| item.action).collect::<Vec<_>>(),
+            [TabMenuAction::Rename]
+        );
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        assert!(recorded(&app).is_none());
+        assert_eq!(context.accessibility().focus, tab);
+
+        assert!(context.accessibility_action(ActionRequest {
+            action: Action::Focus, target_tree: TreeId::ROOT, target_node: tab, data: None,
+        }));
+        context.inject_input(|input| input.keys.push(Key::ContextMenu));
+        context.frame(&mut target, &mut app);
+        assert_eq!(recorded(&app).unwrap().target_id.as_deref(), Some("t1"));
+        context.inject_input(|input| {
+            input.pointer = Some((900.0, 640.0));
+            input.pressed = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(recorded(&app).is_none());
+        assert!(context.accessibility_action(ActionRequest {
+            action: Action::Focus, target_tree: TreeId::ROOT, target_node: tab, data: None,
+        }));
+        context.inject_input(|input| {
+            input.pointer = None;
+            input.shift = true;
+            input.keys.push(Key::F10);
+        });
+        context.frame(&mut target, &mut app);
+        assert_eq!(recorded(&app).unwrap().target_id.as_deref(), Some("t1"));
+        context.inject_input(|input| input.shift = false);
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        assert!(recorded(&app).is_none());
+        assert_eq!(app.bridge.rename.borrow().as_ref().map(|rename| rename.1.as_str()), Some("t1"));
+    }
+
+    #[test]
+    fn pen_pane_strokes_composite_over_the_card_fill() {
+        struct PaneStroke {
+            dark: bool,
+        }
+
+        impl cpui::App for PaneStroke {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let tokens = crate::tokens::tokens(self.dark);
+                ui.row().p(8.0).gap(8.0).children(|ui| {
+                    for border in [tokens.pane_border_focused, tokens.raised_border] {
+                        ui.column()
+                            .w(32.0)
+                            .h(40.0)
+                            .bg(tokens.card)
+                            .border(1.0, border)
+                            .rounded(12.0)
+                            .children(|_| {});
+                    }
+                });
+            }
+        }
+
+        for (dark, focused, unfocused, card) in [
+            (true, 0x535353, 0x2f2f2f, 0x0d0d0d),
+            (false, 0xdddddd, 0xe3e3e3, 0xffffff),
+        ] {
+            for scale in [1usize, 2] {
+                let fonts = cpui::FontSet::default();
+                let mut target =
+                    cpui::Offscreen::with_fonts(96.0, 56.0, scale as f32, &fonts).unwrap();
+                let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                ctx.frame(&mut target, &mut PaneStroke { dark });
+
+                let snapshot = target.snapshot();
+                let rgb = |x| snapshot.pixels[(28 * scale) * (96 * scale) + x * scale] & 0x00ff_ffff;
+                assert_eq!(rgb(8), focused, "focused edge at {scale}×, dark={dark}");
+                assert_eq!(rgb(48), unfocused, "unfocused edge at {scale}×, dark={dark}");
+                assert_eq!(rgb(24), card, "card fill at {scale}×, dark={dark}");
+            }
+        }
+    }
+
+    #[test]
+    fn pen_menu_backdrop_blur_preserves_corners_and_matches_full_redraw() {
+        use cpui::{Color, Place, Style};
+
+        struct BackdropFixture {
+            stripe: Color,
+            menu: Option<Style>,
+        }
+        impl cpui::App for BackdropFixture {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.row().w_fill().h_fill().children(|ui| {
+                    ui.column().w(62.0).h_fill().bg(self.stripe);
+                    ui.column().w_fill().h_fill().bg(Color::hex(0x0000ff));
+                });
+                if let Some(menu) = self.menu {
+                    ui.overlay(Place::At(64.0, 40.0)).style(menu).children(|_| {});
+                }
+            }
+        }
+        for dark in [true, false] {
+            for scale in [1usize, 2] {
+                let fonts = crate::tokens::product_fonts();
+                let mut target = cpui::Offscreen::with_fonts(480.0, 240.0, scale as f32, &fonts).unwrap();
+                let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                let menu = context_menu_style(tokens(dark)).h(56.0);
+                let mut app = BackdropFixture {
+                    stripe: Color::hex(0xff0000),
+                    menu: Some(menu.backdrop_blur(0.0)),
+                };
+                let x = |x, y| (y * scale) * (480 * scale) + (x * scale);
+                ctx.frame(&mut target, &mut app);
+                let corner = target.snapshot().pixels[x(64, 40)];
+                let outside = target.snapshot().pixels[x(63, 64)];
+                let sample = x(66, 64);
+                let flat = target.snapshot().pixels[sample];
+
+                app.menu = Some(menu);
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels[x(64, 40)], corner);
+                assert_eq!(target.snapshot().pixels[x(63, 64)], outside);
+                let blurred = target.snapshot().pixels[sample];
+                assert_ne!(blurred, flat, "the menu must blur the edge in dark={dark} at {scale}×");
+
+                // The changed stripe never reaches the menu footprint.
+                app.stripe = Color::hex(0x00ff00);
+                ctx.frame(&mut target, &mut app);
+                let partial = target.snapshot().pixels.to_vec();
+                assert_ne!(partial[sample], blurred);
+                target.invalidate();
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels, partial);
+
+                app.menu = None;
+                ctx.frame(&mut target, &mut app);
+                let closed = target.snapshot().pixels.to_vec();
+                target.invalidate();
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels, closed);
+                assert_eq!(closed[sample] & 0x00ff_ffff, 0x0000ff);
+            }
+        }
+    }
 
     /// `toast_position` — absent/malformed keys fall back to the
     /// `parseNotificationsSettings` default; a persisted position wins.

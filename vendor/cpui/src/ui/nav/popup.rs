@@ -54,31 +54,62 @@ impl<'a> Ui<'a> {
         text: Range<u32>,
         key: Option<Shortcut>,
     ) {
-        let ctx = &mut *self.ctx;
-        if !target.hovered || ctx.input.down || ctx.tooltip_pressed {
+        if !self.tooltip_ready(target) {
             return;
         }
-        let Some(since) = ctx.hot_since else { return };
-        let (now, at) = (ctx.now(), since + TOOLTIP_DELAY);
-        let warm = ctx.tooltip_at.is_some_and(|shown| now < shown + TOOLTIP_WARM);
-        if now < at && !warm {
-            ctx.wake_at(at);
-            return;
-        }
-        ctx.tooltip_at = Some(now);
-        let t = ctx.theme;
+        let t = self.ctx.theme;
         let style = Style::row()
             .gap(8)
             .padding(Edges::xy(8.0, 4.0))
             .bg(t.tooltip)
             .rounded(t.radius_sm);
-        let (_, id, node) = self.float_layer(Place::Below(target.last_rect), style, false, |ui| {
+        self.build_tooltip(target, style, |ui| {
             ui.text_from(text).text_sm().text_color(t.tooltip_foreground);
             if let Some(key) = key {
                 let color = t.tooltip_foreground.alpha(0.6);
                 ui.text(key).text_sm().text_color(color);
             }
         });
+    }
+
+    /// Builds a custom tooltip with the same hover and dismissal behavior as
+    /// [`Self::tooltip`]. Returns whether the tooltip was built in this pass.
+    pub fn tooltip_content(
+        &mut self,
+        target: &Response,
+        style: Style,
+        content: impl FnOnce(&mut Ui<'a>),
+    ) -> bool {
+        if !self.tooltip_ready(target) {
+            return false;
+        }
+        self.build_tooltip(target, style, content);
+        true
+    }
+
+    fn tooltip_ready(&mut self, target: &Response) -> bool {
+        let ctx = &mut *self.ctx;
+        if !target.hovered || ctx.input.down || ctx.tooltip_pressed {
+            return false;
+        }
+        let Some(since) = ctx.hot_since else { return false };
+        let (now, at) = (ctx.now(), since + TOOLTIP_DELAY);
+        let warm = ctx.tooltip_at.is_some_and(|shown| now < shown + TOOLTIP_WARM);
+        if now < at && !warm {
+            ctx.wake_at(at);
+            return false;
+        }
+        ctx.tooltip_at = Some(now);
+        true
+    }
+
+    fn build_tooltip(
+        &mut self,
+        target: &Response,
+        style: Style,
+        content: impl FnOnce(&mut Ui<'a>),
+    ) {
+        let (_, id, node) = self.float_layer(Place::Below(target.last_rect), style, false, content);
         self.describe(id, node, accesskit::Role::Tooltip);
     }
 
@@ -269,6 +300,28 @@ impl<'a> Ui<'a> {
             id: dialog_id(key),
             title: None,
         }
+    }
+
+    /// Draws an open dialog with application-supplied panel and scrim styles.
+    /// Escape and the scrim dismiss it with the same focus handling as [`Self::dialog`].
+    /// The accessible name is provided without drawing an additional heading.
+    pub fn dialog_content<R>(
+        &mut self,
+        key: impl Hash,
+        label: impl Display,
+        place: Place,
+        style: Style,
+        scrim: cpui_render::Color,
+        content: impl FnOnce(&mut Ui<'a>) -> R,
+    ) -> Option<R> {
+        if !self.dialog_open(dialog_id(key), true) {
+            return None;
+        }
+        let label = self.push_text(label);
+        let (result, id, node) =
+            self.modal_layers((place, style, None), (true, 1.0), scrim, content);
+        self.describe_modal(id, node, Some(label));
+        Some(result)
     }
 
     /// A sheet: a modal panel beside an edge of the window, the right one by default, shown while
@@ -546,13 +599,28 @@ impl<'a> Ui<'a> {
     /// no input or focus while it goes.
     fn modal<R>(
         &mut self,
-        (place, style, margin): (Place, Style, Option<f32>),
+        panel: (Place, Style, Option<f32>),
         (title, description): (Option<Range<u32>>, Option<Range<u32>>),
         (open, shown): (bool, f32),
         f: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> (R, Id) {
-        let t = self.ctx.theme;
-        let scrim = Style::default().bg(t.scrim).opacity(shown);
+        let scrim = self.ctx.theme.scrim;
+        let (result, id, node) = self.modal_layers(panel, (open, shown), scrim, |ui| {
+            ui.modal_header(title.clone(), description);
+            f(ui)
+        });
+        self.describe_modal(id, node, title);
+        (result, id)
+    }
+
+    fn modal_layers<R>(
+        &mut self,
+        (place, style, margin): (Place, Style, Option<f32>),
+        (open, shown): (bool, f32),
+        scrim: cpui_render::Color,
+        body: impl FnOnce(&mut Ui<'a>) -> R,
+    ) -> (R, Id, u32) {
+        let scrim = Style::default().bg(scrim).opacity(shown);
         self.float_layer(Place::Fill, scrim, open, |_| {});
         if open {
             self.ctx.modal = self.ctx.widgets.last().map(|&(_, node)| node);
@@ -564,10 +632,6 @@ impl<'a> Ui<'a> {
             self.ctx.focus.take()
         };
         let outer = std::mem::replace(&mut self.in_modal, true);
-        let body = |ui: &mut Ui<'a>| {
-            ui.modal_header(title.clone(), description);
-            f(ui)
-        };
         // With a margin the panel scrolls what does not fit; without, it is a plain column.
         let (result, id, node) = match margin {
             Some(margin) => self.panel_layer(place, style, margin, body),
@@ -581,12 +645,15 @@ impl<'a> Ui<'a> {
             self.ctx.focusables.truncate(before.1);
             self.ctx.focus = if inside { None } else { focus };
         }
+        (result, id, node)
+    }
+
+    fn describe_modal(&mut self, id: Id, node: u32, label: Option<Range<u32>>) {
         let access = self.describe(id, node, accesskit::Role::Dialog);
         access.modal = true;
-        if let Some(title) = title {
-            access.label = title;
+        if let Some(label) = label {
+            access.label = label;
         }
-        (result, id)
     }
 }
 

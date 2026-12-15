@@ -462,3 +462,45 @@ fn layered_fill_matches_filling_then_drawing_each_rect() {
     }
     canvas(&mut [], 0, 4).fill_layered(0x123456, &rects);
 }
+
+#[test]
+fn shadow_spans_match_the_scalar_raster() {
+    let (width, height) = (137, 73);
+    let original: Vec<_> = (0..width * height)
+        .map(|i| 0xff00_0000 | ((i as u32 * 97) & 0x00ff_ffff))
+        .collect();
+    let clip = IRect::new(7, 9, 111, 57);
+    let color = 0x4618_2430;
+    for (area, radius, blur) in [
+        (IRect::new(23, 16, 87, 44), 12.0, 16.0f32),
+        (IRect::new(5, 7, 34, 21), 5.5, 2.0),
+        (IRect::new(21, 14, 28, 31), 0.0, 22.0),
+        (IRect::new(12, 3, 120, 65), 4.0, 0.75),
+    ] {
+        let covered = Covered::new(area, radius);
+        for mask in [None, Some(covered)] {
+            let mut actual = original.clone();
+            canvas(&mut actual, width, height).shadow(area, radius, blur, color, clip, mask);
+            let spread = blur.ceil() as i32;
+            let outer = IRect::new(
+                area.x0 - spread,
+                area.y0 - spread,
+                area.x1 - area.x0 + spread * 2,
+                area.y1 - area.y0 + spread * 2,
+            ).intersect(clip);
+            let mut expected = original.clone();
+            for y in outer.y0..outer.y1 {
+                for (start, end) in uncovered(outer, mask, y) {
+                    for x in start..end {
+                        let d = rounded_distance(area, radius, x as f32 + 0.5, y as f32 + 0.5);
+                        let u = ((d / blur + 1.0) / 2.0).clamp(0.0, 1.0);
+                        let alpha = ((color >> 24) as f32 * (1.0 - u * u * (3.0 - 2.0 * u))) as u32;
+                        let pixel = &mut expected[y as usize * width + x as usize];
+                        *pixel = mix(*pixel, color, alpha);
+                    }
+                }
+            }
+            assert_eq!(actual, expected, "radius={radius}, blur={blur}, mask={mask:?}");
+        }
+    }
+}

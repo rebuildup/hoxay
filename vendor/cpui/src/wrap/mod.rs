@@ -8,6 +8,7 @@
 
 use std::ops::Range;
 
+use cpui_render::Font;
 use unicode_segmentation::UnicodeSegmentation;
 
 #[path = "words.rs"]
@@ -198,21 +199,21 @@ pub(crate) fn break_lines(
 #[derive(Default)]
 pub(crate) struct Wrapped {
     text: String,
-    /// The width, font size and font revision; `None` before the first wrap.
-    key: Option<(u32, u32, u64)>,
+    /// The width, font and font revision; `None` before the first wrap.
+    key: Option<(u32, Font, u64)>,
     /// Lines of the paragraphs wrapped again, kept to reuse its memory.
     redone: Vec<(usize, usize)>,
 }
 
 impl Wrapped {
     /// Updates `lines`, last wrapped from the text this saw, to `text` at `width` as
-    /// [`break_lines`] would. `measure`, the font size's bits and the fonts' revision, changes
+    /// [`break_lines`] would. `measure`, the font and the fonts' revision, changes
     /// whenever `width_of` measures differently.
     pub(crate) fn rewrap(
         &mut self,
         text: &str,
         width: f32,
-        measure: (u32, u64),
+        measure: (Font, u64),
         mut width_of: impl FnMut(&str) -> f32,
         lines: &mut Vec<(usize, usize)>,
     ) {

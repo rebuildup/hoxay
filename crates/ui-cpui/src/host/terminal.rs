@@ -84,28 +84,27 @@ const ANSI_LIGHT: [&str; 16] = [
     "#888a85", "#ef2929", "#3e7c00", "#967000", "#4a7ab5", "#8a5a91", "#0a7d7d", "#555753",
 ];
 
-/// The non-synced token/ramp colours for one resolved dark/light
-/// scheme — `(foreground, background, cursor, ansi)`.
-fn fallback_colors(dark: bool) -> (&'static str, &'static str, &'static str, &'static [&'static str; 16]) {
-    // `--terminal-*` resolve to `--background`/`--foreground` plus the
-    // scheme cursor overrides (`src/index.css`): light cursor
-    // rgb(38 56 78), dark rgb(180 203 255); backgrounds/foregrounds
-    // match `tokens()` — dark #000/#f5f5f5, light #fcfcfc/#18181b.
+/// Foreground, cursor and ANSI ramps for the resolved appearance.
+fn fallback_colors(dark: bool) -> (&'static str, &'static str, &'static [&'static str; 16]) {
     if dark {
-        ("#f5f5f5", "#000000", "#b4cbff", &ANSI_DARK)
+        ("#f5f5f5", "#b4cbff", &ANSI_DARK)
     } else {
-        ("#18181b", "#fcfcfc", "#26384e", &ANSI_LIGHT)
+        ("#18181b", "#26384e", &ANSI_LIGHT)
     }
 }
 
-/// `getTerminalSurfaceColors` without Ghostty appearance sync:
-/// token-derived foreground/background/cursor plus the fallback
-/// ramps — the same non-synced colours the TS client draws.
+fn terminal_card_background(dark: bool) -> String {
+    let card = crate::tokens::tokens(dark).card;
+    let [r, g, b] = [card.r, card.g, card.b].map(|channel| (channel * 255.0).round() as u8);
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// Default colors for the live terminal, including the Pen pane's card fill.
 fn surface_colors(dark: bool) -> SurfaceColors {
-    let (fg, bg, cursor, ansi) = fallback_colors(dark);
+    let (fg, cursor, ansi) = fallback_colors(dark);
     SurfaceColors {
         foreground: fg.into(),
-        background: bg.into(),
+        background: terminal_card_background(dark),
         cursor: cursor.into(),
         cursor_text: None,
         ansi: ansi.iter().map(|c| c.to_string()).collect(),
@@ -145,10 +144,13 @@ fn surface_colors_for(
     let Some(p) = ghostty else {
         return surface_colors(dark);
     };
-    let (fg_fb, bg_fb, cursor_fb, ansi_fb) = fallback_colors(dark);
+    let (fg_fb, cursor_fb, ansi_fb) = fallback_colors(dark);
     SurfaceColors {
         foreground: p.foreground.clone().unwrap_or_else(|| fg_fb.into()),
-        background: p.background.clone().unwrap_or_else(|| bg_fb.into()),
+        background: p
+            .background
+            .clone()
+            .unwrap_or_else(|| terminal_card_background(dark)),
         cursor: p.cursor_color.clone().unwrap_or_else(|| cursor_fb.into()),
         cursor_text: p.cursor_text.clone(),
         ansi: (0..16)
@@ -576,6 +578,24 @@ pub struct MountProbe {
     pub egress_pending_bytes: usize,
 }
 
+/// Pane drag-swap state — canonical `WorkspaceCanvas` HTML5 drag
+/// (issue #111): `id` is the dragged pane, `start` the press point,
+/// `active` once the 4px threshold passes, `drop` the other pane
+/// currently under the pointer (drop-target ring target).
+pub struct PaneDragState {
+    pub id: String,
+    pub start: (f32, f32),
+    pub active: bool,
+    pub drop: Option<String>,
+}
+
+pub(crate) struct PaneMenu {
+    pub machine: String,
+    pub pane: String,
+    pub place: cpui::Place,
+    pub trigger: cpui::Response,
+}
+
 /// The product terminal registry. Single-owner state like the rest of
 /// the shell: `ProductApp` calls [`Self::frame`] once per `ui()` pass
 /// and [`Self::paint`] from `App::paint`.
@@ -610,21 +630,20 @@ pub struct TerminalHost {
     /// Host-side focused pane (click-to-focus); `None` = no terminal
     /// owns keys this frame.
     focused: Option<String>,
-    /// Pane context-menu anchor + `pane_id` while open — the
-    /// `WorkspaceCanvas` `ContextMenu` port (issue #113 parity, #1015).
-    /// `Rc<RefCell>` so the cell trigger, dismiss overlay and item
-    /// closures share open-state without `&mut` borrow chains.
-    pub ctx_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
-    /// `(machine, pane_id)` a context-menu Focus item asked to activate —
-    /// drained by the shell each frame so `&mut TerminalHost` stays out
-    /// of the `FnOnce` item closures.
-    pub pending_activate: Rc<RefCell<Option<(String, String)>>>,
+    pub(crate) ctx_menu: Option<PaneMenu>,
+    /// Pane drag-swap state (issue #111 parity, #1015) — press on a
+    /// pane frame arms, 4px movement activates, the drop target is the
+    /// other pane under the pointer, release commits `pane.swap`.
+    pub pane_drag: Option<PaneDragState>,
+    pub hovered_pane_frame: Option<String>,
     /// Set by the app each frame: an overlay (command palette) or a
     /// matched app chord owns the keyboard, so terminal surfaces get
     /// no `feed_input` this frame. Every keystroke lands in
     /// `input.shortcuts`, so chord detection — not stream emptiness —
     /// is the correct gate (issue #1006 input slice).
     pub suppress_input: bool,
+    /// A modal owns IME independently of transient shortcut suppression.
+    pub modal_owns_input: bool,
     /// Whether a text-editable widget (find bar, palette input, rename
     /// field) held cpui focus at the end of the last input pass —
     /// latched by the app from `Ui::focused_text` *before* render.
@@ -696,6 +715,9 @@ pub struct TerminalHost {
     /// Last frame's `input.preedit` non-empty state — IME lifecycle
     /// transitions feed `Forensics::note_ime` (#938 device check).
     ime_preedit_active: bool,
+    /// Previous completed shell pass: a mounted non-terminal control
+    /// owns the keyboard. Used by mounts painted before that control.
+    keyboard_owned_by_control: bool,
     /// URLs from `lnk-act-` results awaiting `open_url` — the poll
     /// caller owns the platform open like GPUI's `link_open_urls`.
     link_open_urls: Vec<String>,
@@ -765,9 +787,11 @@ impl TerminalHost {
             selection_clipboard: Arc::new(Mutex::new(None)),
             overlay_open: false,
             focused: None,
-            ctx_menu: Rc::new(RefCell::new(None)),
-            pending_activate: Rc::new(RefCell::new(None)),
+            ctx_menu: None,
+            pane_drag: None,
+            hovered_pane_frame: None,
             suppress_input: false,
+            modal_owns_input: false,
             focused_text: false,
             dpr: 1.0,
             metrics: None,
@@ -789,6 +813,7 @@ impl TerminalHost {
             diag_last_push_ms: 0.0,
             link_resolve_pending: HashMap::new(),
             ime_preedit_active: false,
+            keyboard_owned_by_control: false,
             link_open_urls: Vec::new(),
             started: Instant::now(),
         }
@@ -843,6 +868,23 @@ impl TerminalHost {
         )
     }
 
+    /// Apply the persisted mode to the native window before building its chrome.
+    pub(crate) fn apply_window_appearance(&mut self, ui: &mut Ui<'_>, mode: AppearanceMode) {
+        self.set_appearance_mode(mode);
+        self.refresh_ghostty_palette(ui.system_dark());
+        let appearance = match mode {
+            AppearanceMode::Dark => cpui::Appearance::Dark,
+            AppearanceMode::Light => cpui::Appearance::Light,
+            AppearanceMode::System => cpui::Appearance::System,
+            AppearanceMode::Ghostty => match self.ghostty_palette.as_ref().map(|palette| palette.mode) {
+                Some(GhosttyMode::Dark) => cpui::Appearance::Dark,
+                Some(GhosttyMode::Light) => cpui::Appearance::Light,
+                None => cpui::Appearance::System,
+            },
+        };
+        ui.set_appearance(appearance);
+    }
+
     /// Appearance + Ghostty sync pass — runs once per `frame` before
     /// input routing. Ports `AppView::effective_palette`'s TTL
     /// refresh, `sync_terminal_colors` and `sync_terminal_background`:
@@ -855,8 +897,11 @@ impl TerminalHost {
     /// 3. `background-opacity`/`background-image` push to every mount
     ///    whose [`GhosttyBgApplied`] record differs — decode failures
     ///    cache per path and fall back to the plain background.
-    fn sync_appearance(&mut self, system_dark: bool) {
-        self.system_dark = system_dark;
+    fn refresh_ghostty_palette(&mut self, system_dark: bool) {
+        if self.system_dark != system_dark {
+            self.ghostty_checked_at = None;
+            self.system_dark = system_dark;
+        }
 
         // 1. palette refresh — `effective_palette` parity. The OS
         //    hint selects `theme = dark:…,light:…` variants; outside
@@ -888,6 +933,10 @@ impl TerminalHost {
         } else {
             self.ghostty_palette = None;
         }
+    }
+
+    fn sync_appearance(&mut self, system_dark: bool) {
+        self.refresh_ghostty_palette(system_dark);
 
         // 2. colors — the `(mode, palette, resolved_dark)` compare
         //    covers every input `surface_colors_for` reads.
@@ -1198,12 +1247,17 @@ impl TerminalHost {
         // convention. The custom element has no padding or border, so
         // the surface-local anchor rect *is* the content-box-relative
         // `ImeTarget.caret` space.
-        let ime_caret = if self.focused.as_deref() == Some(pane_key) {
+        let owns_ime = self.focused.as_deref() == Some(pane_key)
+            && !self.keyboard_owned_by_control
+            && !self.modal_owns_input
+            && !self.focused_text
+            && !self.overlay_open;
+        let ime_caret = if owns_ime {
             self.mounts.get(pane_key).and_then(|m| m.ime_anchor)
         } else {
             None
         };
-        let mut options = if self.focused.as_deref() == Some(pane_key) {
+        let mut options = if owns_ime {
             cpui::CustomOptions::new().opaque().ime()
         } else {
             cpui::CustomOptions::new().opaque()
@@ -1454,7 +1508,7 @@ impl TerminalHost {
         // `sync_terminal_colors`/`sync_terminal_background` parity:
         // re-resolves the palette on its TTL, re-applies colors on
         // change, and pushes window background to every mount.
-        self.sync_appearance(ui.theme().is_dark());
+        self.sync_appearance(ui.system_dark());
 
         // 1. inbound server frames — forensics resolves the attach
         // ledger on data/close (the GPUI `AppView` inbound pass).
@@ -1616,6 +1670,13 @@ impl TerminalHost {
         // `Input::release_edges` so a drag never loses its pointer-up
         // (issue #1181 — DOM pointer capture retargets the release to
         // the surface the same way).
+        let control_owns_input = ui.focused_control();
+        if self.keyboard_owned_by_control != control_owns_input {
+            // Mounts can precede the focused control in the tree. Rebuild
+            // so their platform IME target reflects the completed pass.
+            ui.request_rebuild();
+        }
+        self.keyboard_owned_by_control = control_owns_input;
         let input = ui.input();
         let edge_buf;
         let feed_input: &cpui::Input = if self.suppress_input || self.overlay_open {
@@ -1719,13 +1780,20 @@ impl TerminalHost {
         if let Some(focused) = self.focused.clone() {
             // App overlays/chords and shell menus/dialogs own the
             // keyboard this frame — the surface still sees
-            // pointer/scroll, just no keys/text. `focused_text` covers
-            // non-modal editors like the find bar (issue #1243): while
-            // its `ui.text_input` holds cpui focus, keystrokes belong
-            // to the widget, not the pty — the DOM leg's separate
-            // focused `<input>` never shares events with
+            // pointer/scroll, just no keys/text. A currently mounted
+            // focused control owns its keyboard input, whether it is an
+            // editor, button, or menu item; host-side pane selection can
+            // remain set after focus moves to one of those controls.
+            // `focused_text` covers non-modal editors like the find bar
+            // (issue #1243): while its `ui.text_input` holds cpui focus,
+            // keystrokes belong to the widget, not the pty — the DOM
+            // leg's separate focused `<input>` never shares events with
             // `.ghostty-input` either.
-            if !self.suppress_input && !self.overlay_open && !self.focused_text {
+            if !self.suppress_input
+                && !self.overlay_open
+                && !control_owns_input
+                && !self.focused_text
+            {
                 // `ui.input()` holds an immutable `Ui` borrow for the
                 // whole pass, so the explicit copy queues through the
                 // same serialized clipboard drain as commits/OSC 52
@@ -1788,6 +1856,15 @@ impl TerminalHost {
                         let _ = m.attach.surface.feed_input(input);
                     }
                 }
+            } else if control_owns_input
+                || self.overlay_open
+                || self.modal_owns_input
+                || self.focused_text
+            {
+                if let Some(m) = self.mounts.get_mut(&focused) {
+                    // The core can be composing before an IME view exists.
+                    let _ = m.attach.surface.cancel_composition();
+                }
             }
         }
 
@@ -1832,12 +1909,12 @@ impl TerminalHost {
         // applied after the loop: `open_find`/`close_find` need `&mut
         // self` while the mounts are already borrowed here.
         let mut find_requests: Vec<(String, crate::terminal::attach::FindRequest)> = Vec::new();
-        // A focused text widget (find bar, palette input, rename field)
-        // owns the keyboard this frame — the DOM leg's separate focused
-        // `<input>` never shares events with `.ghostty-input` either
-        // (issue #1016 focus-report parity). Latched during input
-        // handling: the live `editables` registry is not yet repopulated
-        // this far into the render pass.
+        // Focus reports follow the same keyboard ownership as input
+        // routing, including buttons, modal overlays, and focused text
+        // widgets (find bar, palette input, rename field). The text
+        // case is latched during input handling: the live `editables`
+        // registry is not yet repopulated this far into the render
+        // pass (issue #1016 focus-report parity).
         let focused_text = self.focused_text;
         for (pane_key, m) in self.mounts.iter_mut() {
             // Find-bar query sync (Electron `onChange → surface.search`,
@@ -1875,6 +1952,8 @@ impl TerminalHost {
             // below.
             let focus_now = self.focused.as_deref() == Some(pane_key.as_str())
                 && !self.overlay_open
+                && !self.modal_owns_input
+                && !control_owns_input
                 && !focused_text;
             if focus_now != m.focus_reported {
                 m.focus_reported = focus_now;
@@ -1973,6 +2052,9 @@ impl TerminalHost {
             // onto the latched payload.
             if self.focused.as_deref() == Some(pane_key.as_str())
                 && !self.overlay_open
+                && !self.modal_owns_input
+                && !control_owns_input
+                && !focused_text
                 && !input.preedit.is_empty()
             {
                 if let Some(iv) = m.ime_view.as_mut() {
@@ -2397,15 +2479,47 @@ mod tests {
     use super::*;
 
     #[test]
+    fn window_and_terminal_resolve_the_same_manual_appearance() {
+        struct AppearanceTest {
+            host: TerminalHost,
+            mode: AppearanceMode,
+        }
+        impl cpui::App for AppearanceTest {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                self.host.apply_window_appearance(ui, self.mode);
+            }
+        }
+
+        let fonts = cpui::FontSet::default();
+        let mut offscreen = cpui::Offscreen::with_fonts(80.0, 60.0, 1.0, &fonts).unwrap();
+        let mut light = crate::story_app::cpui_theme(false);
+        let mut dark = crate::story_app::cpui_theme(true);
+        light.motion = 0.0;
+        dark.motion = 0.0;
+        let mut ctx = cpui::Context::new(light);
+        ctx.set_themes(light, dark);
+        ctx.set_system_dark(true);
+        let mut app = AppearanceTest { host: TerminalHost::new(fonts), mode: AppearanceMode::Light };
+        ctx.frame(&mut offscreen, &mut app);
+        assert!(!ctx.theme().is_dark());
+        assert!(!app.host.resolved_dark());
+
+        app.mode = AppearanceMode::System;
+        ctx.frame(&mut offscreen, &mut app);
+        assert!(ctx.theme().is_dark());
+        assert!(app.host.resolved_dark());
+    }
+
+    #[test]
     fn surface_colors_follow_theme_fallback_ramps() {
         let dark = surface_colors(true);
         let light = surface_colors(false);
         assert_eq!(dark.ansi.len(), 16);
         assert_eq!(light.ansi.len(), 16);
-        // Token-derived chrome matches `tokens()` backgrounds.
-        assert_eq!(dark.background, "#000000");
+        // The terminal blends with the pane card in both schemes.
+        assert_eq!(dark.background, "#0d0d0d");
         assert_eq!(dark.foreground, "#f5f5f5");
-        assert_eq!(light.background, "#fcfcfc");
+        assert_eq!(light.background, "#ffffff");
         assert_eq!(light.foreground, "#18181b");
         // Scheme cursor overrides (`src/index.css`).
         assert_eq!(dark.cursor, "#b4cbff");
@@ -2585,7 +2699,7 @@ mod tests {
         // The palette's light mode resolves light regardless of the
         // OS hint — the fallback ramp is the light one.
         assert_eq!(colors.foreground, "#18181b");
-        assert_eq!(colors.background, "#fcfcfc");
+        assert_eq!(colors.background, "#ffffff");
         assert_eq!(colors.cursor, "#26384e");
         assert_eq!(colors.cursor_text, None);
         assert_eq!(colors.ansi, ANSI_LIGHT.iter().map(|c| c.to_string()).collect::<Vec<_>>());

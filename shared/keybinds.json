@@ -62,6 +62,23 @@
       ]
     },
     {
+      "id": "sidebar.search",
+      "label": "Focus sidebar search",
+      "group": "navigation",
+      "keywords": "sidebar filter workspaces",
+      "context": "shell",
+      "legs": ["ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "/", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "/", "other": "/" }
+        }
+      ]
+    },
+    {
       "id": "app.right_panel",
       "label": "Toggle right panel",
       "group": "general",

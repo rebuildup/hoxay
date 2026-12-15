@@ -118,6 +118,18 @@ fn backdrop_blur_large_area_still_softens() {
     assert_eq!(at(1085), 0x0000ff);
 }
 
+#[test]
+fn backdrop_blur_reads_the_full_kernel_near_the_canvas_origin() {
+    let mut renderer = renderer(128.0, 60.0);
+    renderer.draw(|frame| {
+        frame.rect(Rect::new(68.0, 0.0, 12.0, 60.0), Color::hex(0xff0000));
+        frame.rounded_backdrop_blur(Rect::new(8.0, 4.0, 47.0, 52.0), 8.0, 16.0);
+    });
+    let pixels = &renderer.snapshot().unwrap().pixels;
+    assert!(pixels[30 * 128 + 54] & 0x00ff_0000 > 0);
+    assert_eq!(pixels[30 * 128 + 55] & 0x00ff_ffff, 0);
+}
+
 /// Paints the red|blue backdrop and the scrim sequence shared by the
 /// damage-equivalence tests: blur inside `scrim`, then the 60% tint.
 fn scrim_frame(frame: &mut crate::Frame<'_>, scrim: Rect) {

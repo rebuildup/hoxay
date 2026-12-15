@@ -359,6 +359,60 @@ pub struct PluginCallSpec {
 }
 
 impl BridgeHost {
+    /// Bare host for unit tests — no hub workers, no connections;
+    /// `send_client_frame`/`plugin_call` frames land on a drained
+    /// channel the test can inspect.
+    #[cfg(test)]
+    pub(crate) fn for_test() -> Self {
+        let (_tx, frames) = sync_channel::<Value>(BRIDGE_FRAME_QUEUE_MAX);
+        let send: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(|_| {});
+        Self {
+            hub: Arc::new(SessionHub::new(send, None)),
+            frames,
+            frames_dropped: Arc::new(AtomicUsize::new(0)),
+            snapshots: HashMap::new(),
+            capabilities: HashMap::new(),
+            machines: vec![local_machine_info()],
+            machine_errors: HashMap::new(),
+            closed_panes: HashMap::new(),
+            terminal_inbound: BoundedOpQueue::with_limits(
+                TERMINAL_INBOUND_MAX_OPS,
+                TERMINAL_INBOUND_MAX_BYTES,
+            ),
+            terminal_inbound_dropped: (0, 0),
+            pane_scroll: HashMap::new(),
+            summary_machines: HashSet::new(),
+            rpc_results: VecDeque::new(),
+            ready_marked: false,
+            forensics: None,
+            status: BridgeStatus::detached(),
+            snapshot_seq: 0,
+            rename: Rc::new(RefCell::new(None)),
+            rename_draft: Rc::new(RefCell::new(String::new())),
+            message: Rc::new(RefCell::new(None)),
+            message_text: Rc::new(RefCell::new(String::new())),
+            tab_rename: Rc::new(RefCell::new(None)),
+            tab_rename_draft: Rc::new(RefCell::new(String::new())),
+            open_surface: Rc::new(RefCell::new(None)),
+            copy_pane: Rc::new(RefCell::new(None)),
+            copy_session: Rc::new(RefCell::new(None)),
+        }
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn with_test_hub(options: SessionHubOptions) -> Self {
+        let mut bridge = Self::isolated_for_test();
+        let (tx, frames) = sync_channel(BRIDGE_FRAME_QUEUE_MAX);
+        let dropped = bridge.frames_dropped.clone();
+        let send = Arc::new(move |frame| {
+            push_bridge_frame(&tx, &dropped, frame, BRIDGE_FRAME_SEND_TIMEOUT);
+        });
+        bridge.frames = frames;
+        bridge.hub = Arc::new(SessionHub::with_options(send, options));
+        bridge.hub.start();
+        bridge
+    }
+
     /// Create the host and start the hub on a worker thread: the
     /// initial registry refresh (endpoints.json + ssh-metadata reads,
     /// probe/connect worker spawns — issue #609) must not block the UI
@@ -710,6 +764,31 @@ impl BridgeHost {
         self.rpc_results.drain(..).collect()
     }
 
+    pub(crate) fn take_rpc_result(&mut self, id: &str, machine: &str) -> Option<RpcResultFrame> {
+        let index = self.rpc_results.iter()
+            .position(|frame| frame.id == id && frame.machine == machine)?;
+        self.rpc_results.remove(index)
+    }
+
+    /// Read herdr's full snapshot through an installed session, independent of
+    /// the summary/probe snapshots that drive the sidebar.
+    pub(crate) fn request_machine_snapshot(&self, machine: &str) -> Result<String, String> {
+        let id = format!("palette-snapshot-{}", uuidish());
+        self.rpc_with_id(machine, "session.snapshot", json!({}), &id)?;
+        Ok(id)
+    }
+
+    pub(crate) fn request_palette_focus(
+        &self,
+        machine: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<String, String> {
+        let id = format!("palette-focus-{}", uuidish());
+        self.rpc_with_id(machine, method, params, &id)?;
+        Ok(id)
+    }
+
     /// The machine the hub currently runs in full detail, if any.
     /// Whether the bridge has delivered its first `ready` frame — the
     /// signal behind the sidebar connection note (`Connecting to
@@ -773,6 +852,12 @@ impl BridgeHost {
             "type": "machine_connect",
             "machine": machine,
         }));
+    }
+
+    /// Create and focus a workspace through the existing machine session.
+    pub(crate) fn create_workspace(&self, machine: &str) {
+        self.machine_connect(machine);
+        let _ = self.rpc(machine, "workspace.create", json!({ "focus": true }));
     }
 
     /// `machine_disconnect` client frame — canonical
@@ -1380,7 +1465,7 @@ mod tests {
     static READY_MARKS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn host() -> BridgeHost {
-        BridgeHost::isolated_for_test()
+        BridgeHost::for_test()
     }
 
     fn snapshot_frame(detail: Option<&str>) -> Value {
