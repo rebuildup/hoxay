@@ -59352,6 +59352,557 @@
           "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "380065a08468032dc2939d3f38352e2e29c024a8",
+      "hunkSha256": "e555d63524a06cbfe70d034d249270aad61f479d9975076bbe3cfc99b8f23e4a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "380065a08468032dc2939d3f38352e2e29c024a8",
+      "hunkSha256": "c40092f7e3682e2fd096d94e644e924a84e55646afdce70476da5bcfd0109334",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "37588956abc82111d1ff34842107de74d17457d3",
+      "hunkSha256": "018de09ca305ef5a2a6a39c172b2e19adae4b2539b84fc3eb280409f42595aa7",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "37588956abc82111d1ff34842107de74d17457d3",
+      "hunkSha256": "f2c2f8fca1db79d041f1f3ecabdde2820e606872c3e30ba24f9d0df83cac3d82",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "37588956abc82111d1ff34842107de74d17457d3",
+      "hunkSha256": "2bf86696ab873d8a84e34d384485aeaddd9fe0d3344d7c7cab45ab80325cbff6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "37588956abc82111d1ff34842107de74d17457d3",
+      "hunkSha256": "69afb3dbaa23058bd5409261544a46139c17b4af8fc016af37f4a73bdd9275a1",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/PATCH.md",
+      "baseBlob": "836b56b5fd5ecfcfb38432656b7e801e3d68b2ae",
+      "hunkSha256": "ff77a1d0ebc1fcb1ba14ad181bd9afc8ba2c63b60f05e07799955211785e6636",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/app/view.rs",
+      "baseBlob": "553983e47ae95beb031cee67ccf0927f25c40b29",
+      "hunkSha256": "d89415284572513d37f0d9865fcf0b4211890098289e51532c0d9dcaa9cdd95a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/app/view.rs",
+      "baseBlob": "553983e47ae95beb031cee67ccf0927f25c40b29",
+      "hunkSha256": "58964d92c68bec6e40a24eb4280e214783b3f1e254c064281d1444398df5a1bd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/app/view.rs",
+      "baseBlob": "553983e47ae95beb031cee67ccf0927f25c40b29",
+      "hunkSha256": "3583e6bacf03f42df06d8849ee5ab3f75c5121c56818e59ea6b4fb5c02430119",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/mod.rs",
+      "baseBlob": "862775d8594bb224a673c299aeebd3ed888ab4dd",
+      "hunkSha256": "b92e55243f74efcf8390961f6d72172db7e5a592c09b090bdc48f1f5afe1ef73",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/mod.rs",
+      "baseBlob": "862775d8594bb224a673c299aeebd3ed888ab4dd",
+      "hunkSha256": "a73ab95f939822c42d6747ab1f2fb3cc32dcd1bd96e108bbe1c57a66cbc55932",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/pointer.rs",
+      "baseBlob": "5438f787efdfa7b009a2831a889e006ef3b7db9b",
+      "hunkSha256": "fccdfcd3d619b0145bc90cbf0434b50982a1bad23a982b0d173fcdcb025ce862",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/pointer.rs",
+      "baseBlob": "5438f787efdfa7b009a2831a889e006ef3b7db9b",
+      "hunkSha256": "1bdcfe68879bb1d87fc9e6f03c55d8b6292b1a57cb46891fe697d9d4020af39e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/input/keyboard.rs",
+      "baseBlob": "9bbab6901ec450f8500d97f61d4d14853592674d",
+      "hunkSha256": "0715b2bbaa12c3ea7f250471771623f64447ca9d3855b107d2d10d222b879fd4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/input/keyboard.rs",
+      "baseBlob": "9bbab6901ec450f8500d97f61d4d14853592674d",
+      "hunkSha256": "2b7da115d599d116f362c71bc504b293cb85fb3edb19d30828f2e200990717f9",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/input/keyboard.rs",
+      "baseBlob": "9bbab6901ec450f8500d97f61d4d14853592674d",
+      "hunkSha256": "f7daec3ae69336c43c04c3d491fbc1221aaada8947486ce3934748098466230c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/input/keyboard.rs",
+      "baseBlob": "9bbab6901ec450f8500d97f61d4d14853592674d",
+      "hunkSha256": "188405148e969f30310475eda7faa47d38d14338e14f900ae6f598d4fb22836d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/lib.rs",
+      "baseBlob": "38dc57666c69dd5fc305447dd10f670884a352dc",
+      "hunkSha256": "c605c3d21f825880c785f710632e01d27171ccdc0133e0595426c09ca1e9e4e3",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+        "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+        "pr": 1218,
+        "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+      },
+      "uses": [
+        {
+          "base": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "head": "d5a4342e38c1bfab2c4282604da9054f09b6fffc",
+          "mergeBase": "34f4406aec295af0d7a3e1383c1701a030598ff1",
+          "pr": 1218,
+          "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
+        }
+      ]
     }
   ],
   "quarantine": {
