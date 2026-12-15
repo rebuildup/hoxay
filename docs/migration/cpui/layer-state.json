@@ -59102,6 +59102,153 @@
           "mergeBase": "ed5144da53193824678820c0c473faa29ec9eb96"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "9dcc3fc2d895b3c31447ebcb0360f7e299a53a80",
+      "hunkSha256": "212158965895675f9c4e54827955a52df1d69d4e49f4a2900072673db03c7a63",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+        "head": "95b88a02002fe90c9c20aaa0812fc8efd366451a",
+        "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+      },
+      "uses": [
+        {
+          "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+          "head": "95b88a02002fe90c9c20aaa0812fc8efd366451a",
+          "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "9dcc3fc2d895b3c31447ebcb0360f7e299a53a80",
+      "hunkSha256": "38a851cae8db97e7a703725de77457d6ff64875720d5e7f08fec6483fc60f9fe",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+        "head": "95b88a02002fe90c9c20aaa0812fc8efd366451a",
+        "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+      },
+      "uses": [
+        {
+          "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+          "head": "95b88a02002fe90c9c20aaa0812fc8efd366451a",
+          "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "9dcc3fc2d895b3c31447ebcb0360f7e299a53a80",
+      "hunkSha256": "484e6591a871c3738d8cfd51a5bcc6e7ca799773c3bf5d4c8a025421c45647f6",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+        "head": "95b88a02002fe90c9c20aaa0812fc8efd366451a",
+        "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+      },
+      "uses": [
+        {
+          "base": "e11703278d3bff9327c7502e060368b7ec50a6b9",
+          "head": "95b88a02002fe90c9c20aaa0812fc8efd366451a",
+          "mergeBase": "e11703278d3bff9327c7502e060368b7ec50a6b9"
+        }
+      ]
     }
   ],
   "quarantine": {
