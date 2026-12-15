@@ -28,7 +28,9 @@ use state_projections::{
 use crate::bridge_host::{BridgeHost, RenameTarget, WT_ID_PREFIX};
 use crate::components::menu::{context_action, context_menu_place, context_menu_separator, context_menu_style};
 use crate::components::notice_toasts::toast_entry_for_notice;
-use crate::components::overlay::{aria_row, surface as aria_surface};
+use crate::components::overlay::{
+    anchored_avail_h, aria_row, menu_max_w, surface as aria_surface,
+};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
 use crate::mount::{MountCx, TabMenu};
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
@@ -1710,9 +1712,8 @@ fn pane_actions_menu(
     let zoomed = view.layout.and_then(|l| l.zoomed) == Some(true);
     let m = machine.to_string();
     let t = cx.tokens;
-    let space_above = anchor.y;
-    let space_below = ui.window_size().1 - anchor.y - anchor.h;
-    let menu_max_h = (space_above.max(space_below) - 2.0 * cpui::FLOAT_GAP).max(0.0);
+    let menu_max_h = anchored_avail_h(ui, anchor, cpui::FLOAT_GAP);
+    let menu_w = menu_max_w(ui);
 
     // Outside-press dismissal: a full-window layer under the menu swallows
     // the first press anywhere off the panel and closes the dropdown —
@@ -1739,10 +1740,13 @@ fn pane_actions_menu(
     )
     .children(|ui| {
         // Canonical `DropdownMenuContent width="content"` — `w-max
-        // min-w-0`: shrink to the widest item, no floor.
+        // min-w-0` shrink to the widest item, capped by the viewport
+        // with the scrollable `max-h-(--available-height)
+        // overflow-y-auto p-1` body (#1217).
         aria_surface(ui, Role::Menu, "Pane actions", true, false, |ui| {
         ui.scroll()
             .max_h(menu_max_h)
+            .max_w(menu_w)
             .rounded(8.0)
             .border(1.0, t.dropdown_glass_border)
             .bg(t.dropdown_glass)
@@ -7693,5 +7697,126 @@ mod tests {
         // Non-object payload → default.
         s.set_json(crate::settings::NOTIFICATIONS_KEY, json!("bogus"));
         assert_eq!(toast_position(&s), NotificationPosition::TopRight);
+    }
+
+    /// #1217: `context_menu_place` anchors at the secondary press
+    /// edge's own position — a batched press+release must open the
+    /// menu where the press happened, not at the frame's latest
+    /// pointer. Flag-only synthetic input keeps the `input.pointer`
+    /// fallback.
+    #[test]
+    fn context_menu_place_prefers_press_edge_position() {
+        use cpui::{App, Context, Frame, Offscreen, Place, PointerButton, PointerEdge, Rect};
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        struct Rig {
+            seen: Rc<RefCell<Option<Place>>>,
+        }
+        impl App for Rig {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.row().pt(100.0).pl(100.0).children(|ui| {
+                    let response = ui.button("target").response();
+                    if response.secondary_clicked() {
+                        *self.seen.borrow_mut() = context_menu_place(ui, &response);
+                    }
+                });
+            }
+            fn paint(&mut self, _tag: u32, _frame: &mut Frame<'_>, _rect: Rect) {}
+        }
+
+        let fonts = cpui::FontSet::default();
+        let mut off = Offscreen::with_fonts(800.0, 600.0, 1.0, &fonts).expect("offscreen");
+        let mut ctx = Context::new(crate::story_app::cpui_theme(true));
+        let seen = Rc::new(RefCell::new(None));
+        let mut app = Rig {
+            seen: seen.clone(),
+        };
+        // One warm frame so last frame's hit regions exist —
+        // `ctx.secondary` hit-tests against them.
+        ctx.frame(&mut off, &mut app);
+
+        // Press edge at (110,110) — inside the button — while the
+        // frame's aggregate pointer already moved to (700,500).
+        ctx.inject_input(|input| {
+            input.secondary = true;
+            input.pointer = Some((700.0, 500.0));
+            input.pointer_edges.push(PointerEdge {
+                button: PointerButton::Secondary,
+                down: true,
+                pos: Some((110.0, 110.0)),
+            });
+        });
+        ctx.frame(&mut off, &mut app);
+        assert_eq!(
+            *seen.borrow(),
+            Some(Place::At(110.0, 110.0)),
+            "menu must anchor at the press edge, not the drifted pointer"
+        );
+
+        // Flag-only synthetic input (no edges): the pointer position
+        // is the anchor, preserving the pre-#1217 fallback.
+        *seen.borrow_mut() = None;
+        ctx.inject_input(|input| {
+            input.secondary = true;
+            input.pointer = Some((120.0, 115.0));
+        });
+        ctx.frame(&mut off, &mut app);
+        assert_eq!(*seen.borrow(), Some(Place::At(120.0, 115.0)));
+    }
+
+    /// #1217: application-owned menu panels cap at the viewport room
+    /// (`panel_layer`'s `max-h` scroll body, canonical
+    /// `max-h-(--available-height) overflow-y-auto`) — a tall menu
+    /// must never paint past the window edge.
+    #[test]
+    fn context_menu_content_scrolls_within_viewport() {
+        use cpui::{App, Context, Frame, Offscreen, Place, Rect};
+
+        struct MenuRig;
+        impl App for MenuRig {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let trigger = ui.button("target").response();
+                ui.context_menu_content(
+                    Place::At(400.0, 140.0),
+                    crate::components::menu::floating_glass_style(
+                        crate::tokens::tokens(ui.theme().is_dark()),
+                    ),
+                    &trigger,
+                    |ui| {
+                        for i in 0..60 {
+                            ui.menu_item(format!("item {i}"));
+                        }
+                    },
+                );
+            }
+            fn paint(&mut self, _tag: u32, _frame: &mut Frame<'_>, _rect: Rect) {}
+        }
+
+        let fonts = cpui::FontSet::default();
+        // Short window: 60 items cannot fit — the scroll cap must engage.
+        let mut off = Offscreen::with_fonts(800.0, 300.0, 1.0, &fonts).expect("offscreen");
+        let mut ctx = Context::new(crate::story_app::cpui_theme(true));
+        let mut app = MenuRig;
+        for _ in 0..2 {
+            ctx.frame(&mut off, &mut app);
+        }
+        let nodes = ctx.accessibility().nodes.clone();
+        let obs = crate::observe::observe(&nodes);
+        let menu = obs
+            .nodes
+            .iter()
+            .find(|n| n.role == "menu")
+            .expect("context menu rendered");
+        assert!(
+            menu.bounds.h <= 300.0 - 2.0 * cpui::FLOAT_GAP + 0.5,
+            "menu height {} exceeds the viewport-bounded cap",
+            menu.bounds.h
+        );
+        assert!(
+            menu.bounds.y + menu.bounds.h <= 300.0 - cpui::FLOAT_GAP + 0.5,
+            "menu bottom {} escapes the 300px window",
+            menu.bounds.y + menu.bounds.h
+        );
     }
 }

@@ -276,6 +276,41 @@ pub fn aria_row<'u, 'a>(ui: &'u mut Ui<'a>, role: Role, label: &str) -> Containe
     ui.row().aria_role(role).aria_label(label)
 }
 
+/// Context-menu press point (issue #1217): canonical `ContextMenuTrigger`
+/// opens at the pointer's press position (Base UI `contextmenu`
+/// coordinates), not the trigger rect or the frame's latest pointer.
+/// The secondary-button press edge recorded by the winit adapter
+/// (`Input::pointer_edges`, #1181) is authoritative; the aggregate
+/// `input.pointer` is the fallback for synthetic input and
+/// cursor-outside presses. `None` keeps the menu closed, matching the
+/// pre-#1217 no-pointer behavior.
+pub fn context_menu_point(ui: &Ui<'_>) -> Option<(f32, f32)> {
+    ui.input()
+        .pointer_edges
+        .iter()
+        .rev()
+        .find(|e| e.button == cpui::PointerButton::Secondary && e.down)
+        .and_then(|e| e.pos)
+        .or_else(|| ui.input().pointer)
+}
+
+/// Vertical room a float placed by [`cpui::Place::Anchored`] can use — the
+/// larger of the below/above gaps, so the auto-flip resolution always
+/// measures the cap against the side it actually lands on (issue
+/// #1217, canonical `max-h-(--available-height)`).
+pub fn anchored_avail_h(ui: &Ui<'_>, anchor: cpui::Rect, gap: f32) -> f32 {
+    let (_, win_h) = ui.window_size();
+    let below = win_h - cpui::FLOAT_GAP - (anchor.y + anchor.h + gap);
+    let above = anchor.y - gap - cpui::FLOAT_GAP;
+    below.max(above).max(0.0)
+}
+
+/// Canonical menu width cap — `max-w-[calc(100vw-2rem)]` on
+/// `ContextMenuContent`/`DropdownMenuContent` (issue #1217).
+pub fn menu_max_w(ui: &Ui<'_>) -> f32 {
+    (ui.window_size().0 - 32.0).max(0.0)
+}
+
 /// Text content of the first descendant component whose export name
 /// is in `exports` — the ARIA-labelledby target (e.g. `DialogTitle`).
 pub fn child_text(children: &[Node], exports: &[&str]) -> Option<String> {

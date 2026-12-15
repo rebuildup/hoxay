@@ -29,7 +29,7 @@ use crate::mount::{render_node, MountCx};
 use crate::tokens::Tokens;
 
 pub use super::dialog::render_passthrough;
-use super::overlay::{child_text, glass_surface, label_of, prop_bool, prop_str, surface};
+use super::overlay::{child_text, context_menu_point, glass_surface, label_of, prop_bool, prop_str, surface};
 
 pub use render_passthrough as render_root;
 pub use render_passthrough as render_trigger;
@@ -59,7 +59,7 @@ pub(crate) fn context_menu_separator(ui: &mut Ui<'_>, tokens: Tokens) {
 
 pub(crate) fn context_menu_place(ui: &Ui<'_>, trigger: &Response) -> Option<Place> {
     if trigger.secondary_clicked() {
-        return ui.input().pointer.map(|(x, y)| Place::At(x, y));
+        return context_menu_point(ui).map(|(x, y)| Place::At(x, y));
     }
     let keyboard = ui.key_pressed_on(trigger, Key::ContextMenu)
         || (ui.input().shift && ui.key_pressed_on(trigger, Key::F10));
