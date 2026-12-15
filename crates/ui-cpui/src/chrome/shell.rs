@@ -6466,6 +6466,33 @@ mod tests {
         context.inject_input(|input| { input.released = true; input.down = false; });
         context.frame(&mut target, &mut app);
         assert_eq!(connection_actions(), [(false, "lab".to_string()), (true, "lab".to_string())]);
+
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        let local = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::Button && node.label() == Some("Local fixture"))
+                .then(|| node.bounds()).flatten()
+        }).expect("local device row");
+        context.inject_input(|input| {
+            input.pointer = Some(((local.x0 + local.x1) as f32 / 2.0, (local.y0 + local.y1) as f32 / 2.0));
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let local_action = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && matches!(node.label(), Some("Connect" | "Disconnect")))
+                .then_some(node)
+        }).expect("local connection item");
+        assert!(local_action.is_disabled());
+        let bounds = local_action.bounds().unwrap();
+        context.inject_input(|input| {
+            input.pointer = Some(((bounds.x0 + bounds.x1) as f32 / 2.0, (bounds.y0 + bounds.y1) as f32 / 2.0));
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| { input.released = true; input.down = false; });
+        context.frame(&mut target, &mut app);
+        assert_eq!(connection_actions(), [(false, "lab".to_string()), (true, "lab".to_string())]);
     }
 
     #[cfg(unix)]
