@@ -40,6 +40,9 @@ impl Context {
     pub fn hover_changed(&self) -> bool {
         self.topmost(&self.hits).map(|(id, _)| id) != self.hot
             || self.scrollers_under_pointer() != self.hot_scroll
+            || self.watched_hover.iter().any(|&(rect, hovered)| {
+                self.input.pointer.is_some_and(|(x, y)| rect.contains(x, y)) != hovered
+            })
     }
 
     pub(super) fn scrollers_under_pointer(&self) -> [Option<Id>; 2] {

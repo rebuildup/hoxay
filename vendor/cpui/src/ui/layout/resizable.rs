@@ -39,6 +39,7 @@ pub struct Resizable<'u, 'a> {
     vertical: bool,
     min: f32,
     max: f32,
+    reset: Option<f32>,
 }
 
 /// A [`Resizable`] whose first pane is declared.
@@ -94,6 +95,7 @@ impl<'a> Ui<'a> {
             vertical: false,
             min: 0.0,
             max: f32::INFINITY,
+            reset: None,
         }
     }
 }
@@ -151,6 +153,23 @@ impl<'u, 'a> Resizable<'u, 'a> {
         self
     }
 
+    /// Double-clicking the divider resets the first pane to this size
+    /// (hoxay vendored patch #23 — canonical `SidebarRail`
+    /// `onDoubleClick={resetSidebarWidth}`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # let mut sidebar = 300.0;
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.resizable(&mut sidebar).reset_to(256.0).first(|_| {}).second(|_| {});
+    /// # });
+    /// ```
+    pub fn reset_to(mut self, size: f32) -> Self {
+        self.reset = Some(size);
+        self
+    }
+
     /// Declares the first pane, a clipping column, followed by the divider.
     ///
     /// # Examples
@@ -172,6 +191,7 @@ impl<'u, 'a> Resizable<'u, 'a> {
             vertical,
             min,
             max,
+            reset,
         } = self;
         let id = ui.next_id(Kind::Container);
         let handle = id.with("handle");
@@ -192,6 +212,11 @@ impl<'u, 'a> Resizable<'u, 'a> {
         ];
         let (focused, ring) = ui.take_focus(handle, KeySet::of(&keys));
         let mut value = *size;
+        if response.double_clicked {
+            if let Some(reset) = reset {
+                value = reset;
+            }
+        }
         if focused {
             for &key in &ui.ctx.input.keys {
                 // Steps from where the divider is shown, not from a size beyond the limits.

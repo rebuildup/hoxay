@@ -29,6 +29,9 @@ fn main() {
         };
         observations.push(obs);
     }
-    fs::write(&args[2], serde_json::to_string(&json!({ "observations": observations })).unwrap())
-        .expect("write out");
+    fs::write(
+        &args[2],
+        serde_json::to_string(&json!({ "observations": observations })).unwrap(),
+    )
+    .expect("write out");
 }

@@ -187,6 +187,14 @@ pub enum TerminalInbound {
         pane_id: String,
         enabled: bool,
     },
+    /// `terminal_keyboard_protocol` — the pane's keyboard encoding
+    /// state (herdr `DirectTerminalKeyboardProtocol`).
+    KeyboardProtocol {
+        machine: String,
+        pane_id: String,
+        flags: u16,
+        modify_other_keys_level: u8,
+    },
     /// `pane.scroll_changed` herdr event — the server-authoritative
     /// shared viewport moved (wheel, `pane.scroll`, another client).
     ScrollChanged {
@@ -236,10 +244,15 @@ pub fn client_socket_path() -> String {
     herdr_bridge::socket_address(&format!("{dir}{stem}-client.sock"))
 }
 
-/// Everything the view needs from the bridge, drained per poll tick.
-/// Active rename target — `(kind, id, label, machine)` where kind is
-/// `workspace`/`tab`/`pane` (the `RenameDialog` port, #1015).
-pub type RenameTarget = (String, String, String, String);
+/// Active rename dialog and the control that opened its menu.
+#[derive(Clone)]
+pub struct RenameTarget {
+    pub kind: &'static str,
+    pub id: String,
+    pub label: String,
+    pub machine: String,
+    pub return_focus: Option<cpui::Response>,
+}
 /// Active pane-message target — `(pane_id, is_agent, agent, machine)`
 /// for the `PaneMessageDialog` port (#1015).
 pub type PaneMessageTarget = (String, bool, String, String);
@@ -300,6 +313,8 @@ pub struct BridgeHost {
     /// ledger the heartbeat/dump reads. `None` in tests that build a
     /// bare host.
     forensics: Option<Arc<Mutex<Forensics>>>,
+    #[cfg(test)]
+    observed_client_frames: Option<Rc<RefCell<Vec<ClientFrame>>>>,
     /// `bridge-status.json` writer (issue #1129) — the Electron
     /// `reportStatus()` parity external verify (`verify.sh --live`)
     /// reads. Fed from `handle_frame_value` on the same triggers.
@@ -309,11 +324,7 @@ pub struct BridgeHost {
     /// acts on the post-mutation snapshot, not the stale pre-RPC canvas
     /// (issue #684).
     snapshot_seq: u64,
-    /// Active rename target — `(kind, id, label, machine)` where kind is
-    /// `workspace`/`tab`/`pane` (the `RenameDialog` port, #1015). Set by
-    /// a menu's Rename… item; the shell renders the dialog and clears
-    /// on submit/cancel. `Rc<RefCell>` so menu closures and the dialog
-    /// share open-state without `&mut` borrow chains.
+    /// Set by a menu's Rename… item and cleared by the shell on submit or cancel.
     pub rename: Rc<RefCell<Option<RenameTarget>>>,
     /// Editable draft for the rename dialog's `ui.text_input` — seeded
     /// from the target label on open, read on submit.
@@ -359,6 +370,69 @@ pub struct PluginCallSpec {
 }
 
 impl BridgeHost {
+    /// Bare host for unit tests — no hub workers, no connections;
+    /// `send_client_frame`/`plugin_call` frames land on a drained
+    /// channel the test can inspect.
+    #[cfg(test)]
+    pub(crate) fn for_test() -> Self {
+        let (_tx, frames) = sync_channel::<Value>(BRIDGE_FRAME_QUEUE_MAX);
+        let send: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(|_| {});
+        Self {
+            hub: Arc::new(SessionHub::new(send, None)),
+            frames,
+            frames_dropped: Arc::new(AtomicUsize::new(0)),
+            snapshots: HashMap::new(),
+            capabilities: HashMap::new(),
+            machines: vec![local_machine_info()],
+            machine_errors: HashMap::new(),
+            closed_panes: HashMap::new(),
+            terminal_inbound: BoundedOpQueue::with_limits(
+                TERMINAL_INBOUND_MAX_OPS,
+                TERMINAL_INBOUND_MAX_BYTES,
+            ),
+            terminal_inbound_dropped: (0, 0),
+            pane_scroll: HashMap::new(),
+            summary_machines: HashSet::new(),
+            rpc_results: VecDeque::new(),
+            ready_marked: false,
+            forensics: None,
+            #[cfg(test)]
+            observed_client_frames: None,
+            status: BridgeStatus::detached(),
+            snapshot_seq: 0,
+            rename: Rc::new(RefCell::new(None)),
+            rename_draft: Rc::new(RefCell::new(String::new())),
+            message: Rc::new(RefCell::new(None)),
+            message_text: Rc::new(RefCell::new(String::new())),
+            tab_rename: Rc::new(RefCell::new(None)),
+            tab_rename_draft: Rc::new(RefCell::new(String::new())),
+            open_surface: Rc::new(RefCell::new(None)),
+            copy_pane: Rc::new(RefCell::new(None)),
+            copy_session: Rc::new(RefCell::new(None)),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn record_client_frames(&mut self) -> Rc<RefCell<Vec<ClientFrame>>> {
+        let frames = Rc::new(RefCell::new(Vec::new()));
+        self.observed_client_frames = Some(frames.clone());
+        frames
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn with_test_hub(options: SessionHubOptions) -> Self {
+        let mut bridge = Self::isolated_for_test();
+        let (tx, frames) = sync_channel(BRIDGE_FRAME_QUEUE_MAX);
+        let dropped = bridge.frames_dropped.clone();
+        let send = Arc::new(move |frame| {
+            push_bridge_frame(&tx, &dropped, frame, BRIDGE_FRAME_SEND_TIMEOUT);
+        });
+        bridge.frames = frames;
+        bridge.hub = Arc::new(SessionHub::with_options(send, options));
+        bridge.hub.start();
+        bridge
+    }
+
     /// Create the host and start the hub on a worker thread: the
     /// initial registry refresh (endpoints.json + ssh-metadata reads,
     /// probe/connect worker spawns — issue #609) must not block the UI
@@ -467,6 +541,8 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            #[cfg(test)]
+            observed_client_frames: None,
             status: BridgeStatus::start(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
@@ -570,6 +646,10 @@ impl BridgeHost {
     /// ingress applies — then handed to the hub.
     pub fn send_client_frame(&self, frame_json: Value) -> Result<(), String> {
         let frame: ClientFrame = protocol_codec::decode_client_frame(&frame_json)?;
+        #[cfg(test)]
+        if let Some(frames) = &self.observed_client_frames {
+            frames.borrow_mut().push(frame.clone());
+        }
         self.hub.handle_frame(&frame);
         self.note_rpc_sent(&frame);
         Ok(())
@@ -710,6 +790,31 @@ impl BridgeHost {
         self.rpc_results.drain(..).collect()
     }
 
+    pub(crate) fn take_rpc_result(&mut self, id: &str, machine: &str) -> Option<RpcResultFrame> {
+        let index = self.rpc_results.iter()
+            .position(|frame| frame.id == id && frame.machine == machine)?;
+        self.rpc_results.remove(index)
+    }
+
+    /// Read herdr's full snapshot through an installed session, independent of
+    /// the summary/probe snapshots that drive the sidebar.
+    pub(crate) fn request_machine_snapshot(&self, machine: &str) -> Result<String, String> {
+        let id = format!("palette-snapshot-{}", uuidish());
+        self.rpc_with_id(machine, "session.snapshot", json!({}), &id)?;
+        Ok(id)
+    }
+
+    pub(crate) fn request_palette_focus(
+        &self,
+        machine: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<String, String> {
+        let id = format!("palette-focus-{}", uuidish());
+        self.rpc_with_id(machine, method, params, &id)?;
+        Ok(id)
+    }
+
     /// The machine the hub currently runs in full detail, if any.
     /// Whether the bridge has delivered its first `ready` frame — the
     /// signal behind the sidebar connection note (`Connecting to
@@ -775,6 +880,12 @@ impl BridgeHost {
         }));
     }
 
+    /// Create and focus a workspace through the existing machine session.
+    pub(crate) fn create_workspace(&self, machine: &str) {
+        self.machine_connect(machine);
+        let _ = self.rpc(machine, "workspace.create", json!({ "focus": true }));
+    }
+
     /// `machine_disconnect` client frame — canonical
     /// `machineDisconnect` (`src/lib/client/api.ts`); the hub drops the
     /// machine's session and summary snapshot.
@@ -796,6 +907,26 @@ impl BridgeHost {
         // Operator-role bookkeeping (issue #584): real input intent, not
         // a bare focus — but pane.focus is what the TS canvas issues on
         // click, so mirror it exactly.
+    }
+
+    /// Last-pane jump target (issue #1286) — herdr's `LastPane` guard:
+    /// the session-tracked `previous_pane_id` resolves against the live
+    /// snapshot and no-ops when it is still focused or no longer exists.
+    /// Returns `(workspace_id, pane_id)` for the
+    /// `select_workspace` + `focus_pane` jump.
+    pub fn last_pane_target(&self, machine: &str) -> Option<(String, String)> {
+        let pane_id = self.hub.last_pane(machine)?;
+        let snap = self.snapshots.get(machine)?;
+        if snap.focused_pane_id.as_deref() == Some(pane_id.as_str()) {
+            return None;
+        }
+        let pane = snap
+            .panes
+            .as_ref()?
+            .iter()
+            .find(|p| p.pane_id.as_deref() == Some(pane_id.as_str()))?;
+        let workspace_id = pane.workspace_id.clone()?;
+        Some((workspace_id, pane_id))
     }
 
     /// Drain queued terminal-direction frames (attach stream data,
@@ -867,6 +998,8 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            #[cfg(test)]
+            observed_client_frames: None,
             status: BridgeStatus::detached(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
@@ -937,11 +1070,12 @@ impl BridgeHost {
                 let Some(snap_v) = v.get("snapshot") else {
                     return false;
                 };
-                // `detail: "summary"` marks a demand-driven idle session
-                // (issue #585): record it so the view never subscribes
-                // terminals for a machine that delivers no terminal
-                // stream. Full-detail frames clear the mark.
-                if v.get("detail").and_then(Value::as_str) == Some("summary") {
+                // A reachability probe (#212) or summary session (#585)
+                // has workspace data but no live terminal stream.
+                // Full-detail frames clear the mark.
+                if v.get("detail").and_then(Value::as_str) == Some("summary")
+                    || v.get("probe").and_then(Value::as_bool) == Some(true)
+                {
                     self.summary_machines.insert(machine.clone());
                 } else {
                     // A `ready` frame means a (re)started session — the
@@ -1155,6 +1289,24 @@ impl BridgeHost {
                 // (issue #688), no model rebuild.
                 false
             }
+            "terminal_keyboard_protocol" => {
+                let (Some(pane), Some(flags), Some(level)) = (
+                    v.get("paneId").and_then(Value::as_str),
+                    v.get("flags").and_then(Value::as_u64),
+                    v.get("modifyOtherKeysLevel").and_then(Value::as_u64),
+                ) else {
+                    return false;
+                };
+                self.queue_terminal_inbound(TerminalInbound::KeyboardProtocol {
+                    machine: machine.clone(),
+                    pane_id: pane.to_string(),
+                    flags: flags as u16,
+                    modify_other_keys_level: level as u8,
+                });
+                // Surface-only state — repaint rides the inbound drain
+                // (issue #688), no model rebuild.
+                false
+            }
             "event" => self.handle_event_frame(v, &machine),
             // Anything else (rpc_result handled above, machine frames,
             // plugin results): no terminal-surface state.
@@ -1360,7 +1512,7 @@ mod tests {
     static READY_MARKS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn host() -> BridgeHost {
-        BridgeHost::isolated_for_test()
+        BridgeHost::for_test()
     }
 
     fn snapshot_frame(detail: Option<&str>) -> Value {
@@ -1465,6 +1617,22 @@ mod tests {
     }
 
     #[test]
+    fn reachability_probe_does_not_supply_a_live_canvas() {
+        let mut h = host();
+        let mut probe = snapshot_frame(None);
+        probe["machine"] = json!("lab");
+        probe["probe"] = json!(true);
+        assert!(h.handle_frame_value(&probe));
+        assert!(h.snapshots.contains_key("lab"));
+        assert!(h.is_summary("lab"));
+
+        let mut live = snapshot_frame(None);
+        live["machine"] = json!("lab");
+        assert!(h.handle_frame_value(&live));
+        assert!(!h.is_summary("lab"));
+    }
+
+    #[test]
     fn online_transition_clears_but_steady_online_does_not() {
         let mut h = host();
         h.handle_frame_value(&json!({
@@ -1507,6 +1675,10 @@ mod tests {
             "paneId": "w1:p1", "enabled": true
         })));
         assert!(!h.handle_frame_value(&json!({
+            "type": "terminal_keyboard_protocol", "machine": "local",
+            "paneId": "w1:p1", "flags": 15, "modifyOtherKeysLevel": 2
+        })));
+        assert!(!h.handle_frame_value(&json!({
             "type": "event", "machine": "local",
             "event": {"event": "pane.scroll_changed",
                 "data": {"pane_id": "w1:p1",
@@ -1515,7 +1687,7 @@ mod tests {
         })));
         // …but the frames still reached the inbound queue the view
         // drains for repaint + surface routing.
-        assert_eq!(h.terminal_inbound.len(), 3);
+        assert_eq!(h.terminal_inbound.len(), 4);
         // Model-relevant frames still report changed.
         assert!(h.handle_frame_value(&snapshot_frame(None)));
     }

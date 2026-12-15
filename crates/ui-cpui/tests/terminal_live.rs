@@ -25,6 +25,8 @@
 //! Without it the test returns immediately. The session socket,
 //! `XDG_STATE_HOME` and `HERDR_T3_CONFIG_DIR` are redirected to temp
 //! dirs before `ProductApp` starts its bridge.
+//! Set `HERDR_UI_LIVE_EVIDENCE_DIR` to keep a candidate run's artifacts
+//! separate from the committed evidence.
 //!
 //! Suggested driver (from the repo root, with the session already up):
 //!
@@ -32,16 +34,25 @@
 //! herdr --session hox938live server &
 //! HERDR_UI_LIVE_SESSION=hox938live cargo test -p ui-cpui --test terminal_live
 //! ```
+//!
+//! For sustained repaint measurements, run the ignored
+//! `live_terminal_repaint_profile` test with the same isolated session
+//! admission and `--release -- --ignored`. Its report describes the
+//! offscreen driver and is separate from native-window measurements.
+//!
+//! The ignored `live_terminal_process_recovery` test kills one offscreen
+//! product process and starts a second against the same isolated herdr
+//! fixture and client profile.
 
-use std::path::PathBuf;
-use std::process::Command;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
 use cpui::{Context, Key, KeyCode, Mods, Offscreen, Shortcut};
 use serde_json::{json, Value};
 use ui_cpui::product_app::ProductApp;
 use ui_cpui::story_app::cpui_theme;
-use ui_cpui::terminal_host::MountProbe;
+use ui_cpui::terminal_host::{MountProbe, TerminalHost};
 
 /* ------------------------------ env gate ------------------------------ */
 
@@ -90,13 +101,17 @@ fn live_env() -> Option<LiveEnv> {
 
 /* --------------------------- herdr CLI -------------------------------- */
 
-fn herdr_json(env: &LiveEnv, args: &[&str]) -> Value {
-    let out = Command::new("herdr")
+fn herdr_command(env: &LiveEnv, args: &[&str]) -> std::process::Output {
+    Command::new("herdr")
         .arg("--session")
         .arg(&env.session)
         .args(args)
         .output()
-        .expect("herdr CLI spawn failed");
+        .expect("herdr CLI spawn failed")
+}
+
+fn herdr_json(env: &LiveEnv, args: &[&str]) -> Value {
+    let out = herdr_command(env, args);
     let text = String::from_utf8_lossy(&out.stdout);
     let start = text.find('{').expect("herdr: no JSON in output");
     serde_json::from_str(&text[start..]).expect("herdr: JSON parse failed")
@@ -156,15 +171,12 @@ struct Rig {
 
 impl Rig {
     fn new() -> Self {
-        let mut fonts = cpui::FontSet::default();
-        // Menaloid mono — same resolution the story runner pins so the
-        // cell grid measures like the Web leg's `ui-monospace`.
-        fonts.mono = vec![cpui::FontSpec::Name("Menlo".into())];
+        let fonts = ui_cpui::tokens::product_fonts();
         let off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &fonts).expect("offscreen");
         Rig {
             ctx: Context::new(cpui_theme(true)),
             off,
-            app: ProductApp::new(),
+            app: ProductApp::with_fonts(fonts.clone()),
             fonts,
             frames: 0,
         }
@@ -311,8 +323,323 @@ fn write_png(path: &PathBuf, pixels: &[u32], width: u32, height: u32) {
 }
 
 fn evidence_dir() -> PathBuf {
+    if let Some(path) = std::env::var_os("HERDR_UI_LIVE_EVIDENCE_DIR").filter(|path| !path.is_empty()) {
+        return PathBuf::from(path);
+    }
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../docs/design/evidence/938-live")
+}
+
+/// Run the real product and PTY path without creating a native window.
+#[test]
+#[ignore = "requires an isolated herdr fixture and runs a sustained workload"]
+fn live_terminal_repaint_profile() {
+    let env = live_env().expect("set HERDR_UI_LIVE_SESSION to a running isolated fixture");
+    let created = herdr_json(
+        &env,
+        &["workspace", "create", "--label", "cpui-repaint-profile", "--no-focus"],
+    );
+    let workspace = created["result"]["workspace"]["workspace_id"].as_str().expect("workspace");
+    let root = created["result"]["root_pane"]["pane_id"].as_str().expect("root pane");
+    let mut panes = vec![root.to_owned()];
+    for direction in ["right", "down"] {
+        let split = herdr_json(&env, &["pane", "split", root, "--direction", direction]);
+        let pane = split
+            .pointer("/result/pane/pane_id")
+            .or_else(|| split.pointer("/result/pane_id"))
+            .and_then(Value::as_str)
+            .expect("split pane ID");
+        assert!(!panes.iter().any(|known| known == pane), "duplicate split pane");
+        panes.push(pane.to_owned());
+    }
+
+    let mut rig = Rig::new();
+    rig.app.router_mut().navigate(&ui_cpui::router::Router::workspace_hash("local", workspace));
+    let keys: Vec<_> = panes.iter().map(|pane| TerminalHost::pane_key("local", pane)).collect();
+    assert!(rig.pump_until(20, "all three panes to receive PTY data", |rig| {
+        keys.iter().all(|key| rig.probe(key).is_some_and(|p| !p.data_log.is_empty()))
+    }));
+
+    let idle = repaint_leg(&mut rig, Duration::from_secs(10));
+    // Bounded output in each pane: a numbered 80-byte record plus a line ending every 25 ms.
+    // The warm-up and sample window both fit inside the stream.
+    let command = if cfg!(windows) {
+        "1..800 | ForEach-Object { Write-Output (('HXPERF{0:D4}' -f $_).PadRight(80, 'x')); Start-Sleep -Milliseconds 25 }"
+    } else {
+        "i=1; while [ \"$i\" -le 800 ]; do printf 'HXPERF%04d%70s\\n' \"$i\" x; i=$((i+1)); sleep 0.025; done"
+    };
+    for pane in &panes {
+        let result = herdr_command(&env, &["pane", "run", pane, command]);
+        assert!(result.status.success(), "pane run: {}", String::from_utf8_lossy(&result.stderr));
+    }
+    assert!(rig.pump_until(5, "numbered output in each visible pane", |rig| {
+        keys.iter().all(|key| rig.probe(key).is_some_and(|p| p.visible_text.contains("HXPERF000")))
+    }));
+    let loaded = repaint_leg(&mut rig, Duration::from_secs(10));
+    let report = json!({
+        "schema": "hoxay/cpui-offscreen-repaint-v1",
+        "commit": git_sha(),
+        "platform": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+        "debug_assertions": cfg!(debug_assertions),
+        "viewport": { "width": WIN_W, "height": WIN_H, "scale": SCALE },
+        "pane_count": panes.len(),
+        "workload": { "record_bytes": 80, "sleep_ms": 25, "limit_per_pane": 800 },
+        "legs": { "idle": idle, "loaded": loaded },
+    });
+    let dir = evidence_dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("terminal-repaint-profile.json");
+    std::fs::write(&path, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+    eprintln!("repaint profile: {}", path.display());
+
+    let close = herdr_command(&env, &["workspace", "close", workspace]);
+    assert!(close.status.success(), "workspace close: {}", String::from_utf8_lossy(&close.stderr));
+    assert!(loaded["terminal_bytes"].as_u64().unwrap() > idle["terminal_bytes"].as_u64().unwrap());
+    assert!(loaded["frames_with_terminal_paint"].as_u64().unwrap() > 0);
+}
+
+fn repaint_leg(rig: &mut Rig, duration: Duration) -> Value {
+    use terminal_render::os_mem::{process_cpu_time_ms, process_rss_bytes};
+
+    let period = Duration::from_nanos(1_000_000_000u64.div_ceil(60));
+    let start = Instant::now();
+    let cpu_before = process_cpu_time_ms();
+    let bytes_before = rig.app.forensics().lock().unwrap().perf_snapshot().delivery_bytes_total;
+    let mut rss_peak = process_rss_bytes();
+    let mut next_resource_sample = start + Duration::from_secs(1);
+    let mut next_frame = start;
+    let mut frame_ms = Vec::new();
+    let mut terminal_frame_ms = Vec::new();
+    let mut missed_slots = 0;
+    while next_frame < start + duration {
+        std::thread::sleep(next_frame.saturating_duration_since(Instant::now()));
+        let paints = rig.paint_calls();
+        let frame_start = Instant::now();
+        rig.ctx.frame(&mut rig.off, &mut rig.app);
+        let ms = frame_start.elapsed().as_secs_f64() * 1000.0;
+        frame_ms.push(ms);
+        if rig.paint_calls() > paints {
+            terminal_frame_ms.push(ms);
+        }
+        let now = Instant::now();
+        if now >= next_resource_sample {
+            rss_peak = rss_peak.max(process_rss_bytes());
+            next_resource_sample += Duration::from_secs(1);
+        }
+        next_frame += period;
+        while next_frame < now && next_frame < start + duration {
+            next_frame += period;
+            missed_slots += 1;
+        }
+    }
+    let elapsed = start.elapsed();
+    let cpu_ms = process_cpu_time_ms().zip(cpu_before).map(|(end, start)| end - start);
+    let bytes_after = rig.app.forensics().lock().unwrap().perf_snapshot().delivery_bytes_total;
+    json!({
+        "elapsed_ms": elapsed.as_millis(),
+        "frames": frame_ms.len(),
+        "frames_with_terminal_paint": terminal_frame_ms.len(),
+        "missed_60hz_slots": missed_slots,
+        "frame_ms": repaint_percentiles(&mut frame_ms),
+        "terminal_frame_ms": repaint_percentiles(&mut terminal_frame_ms),
+        "cpu_ms": cpu_ms,
+        "cpu_percent_one_core": cpu_ms.map(|ms| ms as f64 / elapsed.as_secs_f64() / 10.0),
+        "sampled_rss_peak_bytes": rss_peak,
+        "terminal_bytes": bytes_after - bytes_before,
+    })
+}
+
+fn repaint_percentiles(samples: &mut [f64]) -> Value {
+    if samples.is_empty() {
+        return Value::Null;
+    }
+    samples.sort_by(f64::total_cmp);
+    let percentile = |percent: usize| samples[(samples.len() * percent).div_ceil(100) - 1];
+    json!({ "p50": percentile(50), "p95": percentile(95), "p99": percentile(99) })
+}
+
+/* -------------------------- process recovery -------------------------- */
+
+const RECOVERY_PANE_ENV: &str = "HERDR_UI_RECOVERY_CHILD_PANE";
+const RECOVERY_READY_ENV: &str = "HERDR_UI_RECOVERY_CHILD_READY";
+const RECOVERY_AFTER_ENV: &str = "HERDR_UI_RECOVERY_CHILD_AFTER";
+const BEFORE_EXIT: &str = "HX_RECOVERY_BEFORE_EXIT";
+const BETWEEN_CLIENTS: &str = "HX_RECOVERY_BETWEEN_CLIENTS";
+const AFTER_REATTACH: &str = "HX_RECOVERY_AFTER_REATTACH";
+
+#[test]
+#[ignore = "requires a disposable live herdr fixture and separate product processes"]
+fn live_terminal_process_recovery() {
+    if let Ok(pane) = std::env::var(RECOVERY_PANE_ENV) {
+        run_recovery_client(&pane);
+        return;
+    }
+    let env = live_env().expect("set HERDR_UI_LIVE_SESSION to a running isolated fixture");
+    let created = herdr_json(&env, &["workspace", "create", "--label", "cpui-process-recovery"]);
+    let workspace = created["result"]["workspace"]["workspace_id"].as_str().expect("workspace");
+    let pane = created["result"]["root_pane"]["pane_id"].as_str().expect("pane");
+    assert_eq!(snapshot(&env)["focused_workspace_id"].as_str(), Some(workspace));
+    let shell_pid = |env: &LiveEnv| {
+        let info = herdr_json(env, &["pane", "process-info", "--pane", pane]);
+        let process = info["result"].get("process_info").unwrap_or(&info["result"]);
+        assert_eq!(process["pane_id"].as_str(), Some(pane));
+        process["shell_pid"].as_u64().filter(|pid| *pid > 0).expect("fixture shell PID")
+    };
+    let send_marker = |text: &str| {
+        let result = herdr_command(&env, &["pane", "run", pane, &format!("echo {text}")]);
+        assert!(result.status.success(), "fixture marker command failed");
+    };
+    let contains_line = |text: &str| pane_read(&env, pane, 30).lines().any(|line| line.trim() == text);
+
+    let original_pid = shell_pid(&env);
+    send_marker(BEFORE_EXIT);
+    let first_ready = env._base.join("first-client.json");
+    let mut first = RecoveryClient::spawn(pane, &first_ready, false);
+    let initial = first.wait_ready(&first_ready);
+    first.0.kill().expect("terminate first product process");
+    assert!(!first.0.wait().expect("reap first process").success());
+    assert_eq!(shell_pid(&env), original_pid);
+    assert!(contains_line(BEFORE_EXIT), "history survives first client exit");
+    send_marker(BETWEEN_CLIENTS);
+
+    let second_ready = env._base.join("second-client.json");
+    let mut second = RecoveryClient::spawn(pane, &second_ready, true);
+    let recovered = second.wait_ready(&second_ready);
+    second.expect_success();
+    assert_ne!(initial["client_pid"], recovered["client_pid"]);
+    assert_eq!(shell_pid(&env), original_pid);
+    for marker in [BEFORE_EXIT, BETWEEN_CLIENTS, AFTER_REATTACH] {
+        assert!(contains_line(marker), "server history missing {marker}");
+    }
+
+    let dir = evidence_dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    let report = json!({
+        "schema": "hoxay/cpui-offscreen-process-recovery-v1",
+        "commit": git_sha(),
+        "platform": std::env::consts::OS,
+        "workspace": workspace,
+        "pane": pane,
+        "shell_pid": original_pid,
+        "first_exit": "terminated",
+        "initial_client": initial,
+        "recovered_client": recovered,
+        "server_markers": [BEFORE_EXIT, BETWEEN_CLIENTS, AFTER_REATTACH],
+    });
+    let path = dir.join("terminal-process-recovery.json");
+    std::fs::write(&path, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+    eprintln!("process recovery: {}", path.display());
+    assert!(herdr_command(&env, &["workspace", "close", workspace]).status.success());
+}
+
+struct RecoveryClient(Child);
+
+impl RecoveryClient {
+    fn spawn(pane: &str, ready: &Path, after_restart: bool) -> Self {
+        Self(Command::new(std::env::current_exe().expect("offscreen test executable"))
+            .args(["--exact", "live_terminal_process_recovery", "--ignored", "--nocapture"])
+            .env(RECOVERY_PANE_ENV, pane)
+            .env(RECOVERY_READY_ENV, ready)
+            .env(RECOVERY_AFTER_ENV, if after_restart { "1" } else { "0" })
+            .spawn()
+            .expect("start isolated product worker"))
+    }
+
+    fn wait_ready(&mut self, path: &Path) -> Value {
+        let deadline = Instant::now() + Duration::from_secs(25);
+        loop {
+            if let Ok(bytes) = std::fs::read(path) {
+                if let Ok(value) = serde_json::from_slice(&bytes) {
+                    return value;
+                }
+            }
+            assert!(self.0.try_wait().expect("poll product worker").is_none(), "product worker exited before readiness");
+            assert!(Instant::now() < deadline, "product worker failed to become ready");
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+
+    fn expect_success(&mut self) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(status) = self.0.try_wait().expect("reap product worker") {
+                assert!(status.success(), "recovered product worker exited {status}");
+                return;
+            }
+            assert!(Instant::now() < deadline, "recovered product worker did not exit");
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+}
+
+impl Drop for RecoveryClient {
+    fn drop(&mut self) {
+        if self.0.try_wait().ok().flatten().is_none() {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+}
+
+fn run_recovery_client(pane: &str) {
+    let admission = herdr_bridge::live_guard::admit_live_session("HERDR_UI_LIVE_SESSION")
+        .expect("isolated recovery fixture admission")
+        .expect("isolated recovery fixture");
+    admission.pin_env();
+    let ready = PathBuf::from(std::env::var_os(RECOVERY_READY_ENV).expect("worker readiness path"));
+    let after_restart = std::env::var(RECOVERY_AFTER_ENV).as_deref() == Ok("1");
+    let mut rig = Rig::new();
+    let key = TerminalHost::pane_key("local", pane);
+    // Start at the default product route. The focused workspace arrives
+    // in herdr's snapshot and the client must mount it without a route hint.
+    assert!(rig.pump_until(15, "reattach and paint expected history", |rig| {
+        rig.probe(&key).is_some_and(|probe| {
+            probe.subscribed && probe.text_ops_painted > 0
+                && probe.visible_text.contains(BEFORE_EXIT)
+                && (!after_restart || probe.visible_text.contains(BETWEEN_CLIENTS))
+        })
+    }));
+    if after_restart {
+        let rect = rig.probe(&key).and_then(|probe| probe.rect).expect("reattached pane rect");
+        let point = (rect.x + rect.w / 2.0, rect.y + rect.h / 2.0);
+        rig.frame(Some(&|input| {
+            input.pointer = Some(point);
+            input.pressed = true;
+            input.down = true;
+        }));
+        rig.frame(Some(&|input| {
+            input.pointer = Some(point);
+            input.released = true;
+            input.down = false;
+        }));
+        assert!(rig.pump_until(4, "focus recovered pane", |rig| rig.probe(&key).is_some_and(|p| p.focused)));
+        rig.frame(Some(&|input| input.text.push_str(&format!("echo {AFTER_REATTACH}"))));
+        rig.frame(Some(&|input| {
+            input.keys.push(Key::Enter);
+            input.shortcuts.push(Shortcut { key: KeyCode::Named(Key::Enter), mods: Mods::default() });
+        }));
+        assert!(rig.pump_until(5, "echo input after reattach", |rig| {
+            rig.probe(&key).is_some_and(|p| p.visible_text.lines().any(|l| l.trim() == AFTER_REATTACH))
+        }));
+    }
+    let probe = rig.probe(&key).unwrap();
+    let report = json!({
+        "client_pid": std::process::id(),
+        "frames": rig.frames,
+        "paint_ops": probe.text_ops_painted,
+        "retained_history": probe.visible_text.contains(BEFORE_EXIT),
+        "output_between_clients": probe.visible_text.contains(BETWEEN_CLIENTS),
+        "input_after_reattach": probe.visible_text.lines().any(|line| line.trim() == AFTER_REATTACH),
+    });
+    std::fs::write(&ready, serde_json::to_vec(&report).unwrap()).unwrap();
+    if !after_restart {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while Instant::now() < deadline {
+            rig.frame(None);
+        }
+        panic!("first product process was not terminated by its test parent");
+    }
 }
 
 /* -------------------------------- test --------------------------------- */
@@ -576,6 +903,54 @@ fn live_terminal_foundation_acceptance() {
             }),
         )
     });
+
+    // A focused shell control owns Enter even when the terminal host
+    // retains the previously selected pane. Verify the wire, then return
+    // focus to the pane for the remaining live-input checks.
+    *rig.app.bridge().expect("live bridge").open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
+    rig.pump(4);
+    let add = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::Button && node.label() == Some("Add surface"))
+            .then(|| node.bounds()).flatten()
+    }).expect("Add surface button");
+    let point = ((add.x0 + add.x1) as f32 / 2.0, (add.y0 + add.y1) as f32 / 2.0);
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.pressed = true; i.down = true; }));
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.released = true; i.down = false; }));
+    rig.frame(Some(&|i| i.keys.push(Key::Escape)));
+    rig.pump(2);
+    let before = rig.probe(&pane_key).expect("pane").outbox.len();
+    rig.frame(Some(&|i| {
+        i.keys.push(Key::Enter);
+        i.shortcuts.push(Shortcut { key: KeyCode::Named(Key::Enter), mods: Mods::default() });
+    }));
+    rig.pump(2);
+    let after = rig.probe(&pane_key).expect("pane").outbox;
+    let leaked = after[before..].iter().filter(|f| f["type"] == "terminal_input").count();
+    let opened = rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+        node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface")
+    });
+    checks.push(if opened && leaked == 0 {
+        Check::pass("input.focused_control", json!({"menu_opened": opened, "terminal_input_frames": leaked}))
+    } else {
+        Check::fail("input.focused_control", json!({"menu_opened": opened, "terminal_input_frames": leaked}))
+    });
+    rig.frame(Some(&|i| i.keys.push(Key::Escape)));
+    rig.pump(2);
+    let toggle = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::Button && node.label() == Some("Toggle right panel"))
+            .then(|| node.bounds()).flatten()
+    }).expect("right panel toggle");
+    let toggle = ((toggle.x0 + toggle.x1) as f32 / 2.0, (toggle.y0 + toggle.y1) as f32 / 2.0);
+    rig.frame(Some(&|i| { i.pointer = Some(toggle); i.pressed = true; i.down = true; }));
+    rig.frame(Some(&|i| { i.pointer = Some(toggle); i.released = true; i.down = false; }));
+    rig.pump(3);
+    let center = rig.probe(&pane_key).and_then(|p| p.rect).map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0));
+    if let Some((cx, cy)) = center {
+        rig.frame(Some(&|i| { i.pointer = Some((cx, cy)); i.pressed = true; i.down = true; }));
+        rig.frame(Some(&|i| { i.pointer = Some((cx, cy)); i.released = true; i.down = false; }));
+    }
+    rig.pump(2);
 
     // ---- (iii) paste: platform chord → pane.send_input ---------------
     let paste_marker = "HX938PASTE";
@@ -965,6 +1340,171 @@ fn live_terminal_foundation_acceptance() {
         )),
     }
 
+    // Pure-red pixel count inside the mount rect — the kitty test
+    // image is a solid 32x24 RGBA red block; the dark terminal
+    // background never produces r>200 && g<60 && b<60.
+    let red_px_in_mount = |rig: &mut Rig| -> Option<u64> {
+        let probe = rig.app.terminals_mut().probe(&pane_key)?;
+        let rect = probe.rect?;
+        let snap = rig.off.snapshot();
+        let (x0, y0) = ((rect.x * SCALE) as u32, (rect.y * SCALE) as u32);
+        let (x1, y1) = (
+            ((rect.x + rect.w) * SCALE) as u32,
+            ((rect.y + rect.h) * SCALE) as u32,
+        );
+        let sw = snap.width as usize;
+        let mut red = 0u64;
+        for y in y0..y1.min(snap.height) {
+            for x in x0..x1.min(snap.width) {
+                let px = snap.pixels[y as usize * sw + x as usize];
+                let (r, g, b) = ((px >> 16) & 0xff, (px >> 8) & 0xff, px & 0xff);
+                if r > 200 && g < 60 && b < 60 {
+                    red += 1;
+                }
+            }
+        }
+        Some(red)
+    };
+
+    // ---- (ix) kitty DrawImage: APC image → painted pixels (#1419) --
+    // The shell emits a kitty graphics transmission (`f=24` raw RGB,
+    // 32x24 solid red, single chunk — `m=1` would promise more chunks
+    // and the image would never complete; the payload is base64 per
+    // the protocol). The scene stores it under `ImageRef::Kitty` and
+    // the painter blits `DrawImage`. Before the #1419 wiring the
+    // surface had no `ImageSource`, so every image op was counted in
+    // `images_skipped` and never reached the frame.
+    //
+    // KNOWN UPSTREAM GAP (herdrdev/herdr#6453): TerminalAttach clients
+    // never receive Kitty graphics — `FrameData.graphics` is never
+    // populated for the TerminalAnsi render path and
+    // `ServerMessage::Graphics` is never sent to non-shell clients.
+    // This check therefore asserts the gap signature: the APC never
+    // appears in the server→client stream and nothing paints. If
+    // either changes the upstream gap closed — fail so the check can
+    // be rewritten against the real contract.
+    let kitty = {
+        let before = red_px_in_mount(&mut rig).unwrap_or(0);
+        // Kitty APC data is base64 *text* — the engine decodes it — so
+        // the on-the-wire sequence is pure ASCII: header + base64(RGB)
+        // + ST. That whole ASCII blob is itself base64-encoded for the
+        // shell trip and reassembled through a temp file in <1 KB
+        // lines (a single typed line that size overruns the pty input
+        // queue). `f=24` = raw RGB (3 bytes/px), `t=d` direct medium,
+        // `a=T` transmit-and-display; 32x24 solid red.
+        let mut apc = b"\x1b_Ga=T,t=d,f=24,s=32,v=24,q=2;".to_vec();
+        let px = [255u8, 0, 0];
+        let mut rgb = Vec::with_capacity(3 * 32 * 24);
+        for _ in 0..32 * 24 {
+            rgb.extend_from_slice(&px);
+        }
+        apc.extend_from_slice(herdr_bridge::base64_encode(&rgb).as_bytes());
+        apc.extend_from_slice(b"\x1b\\");
+        let b64 = herdr_bridge::base64_encode(&apc);
+        let path = "/tmp/hx938-kitty.b64";
+        // 128-char chunks: 700-char lines left zsh in PS2 continuation
+        // (an unterminated quote swallowed the decode commands).
+        for (i, chunk) in b64.as_bytes().chunks(128).enumerate() {
+            let op = if i == 0 { ">" } else { ">>" };
+            let command = format!("printf '%s' '{}' {op} {path}", String::from_utf8_lossy(chunk));
+            rig.frame(Some(&|input: &mut cpui::Input| {
+                input.text.push_str(&command);
+            }));
+            rig.frame(Some(&|input: &mut cpui::Input| {
+                input.keys.push(Key::Enter);
+                input.shortcuts.push(Shortcut {
+                    key: KeyCode::Named(Key::Enter),
+                    mods: Mods::default(),
+                });
+            }));
+            rig.pump(4);
+        }
+        // Verify assembly landed intact before decoding — `wc -c`
+        // output stays on screen (the APC itself is invisible).
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.text.push_str(&format!("wc -c < {path}"));
+        }));
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.keys.push(Key::Enter);
+            input.shortcuts.push(Shortcut {
+                key: KeyCode::Named(Key::Enter),
+                mods: Mods::default(),
+            });
+        }));
+        rig.pump(6);
+        let assembled: Option<usize> = pane_read(&env, &pane_id, 12)
+            .lines()
+            .rev()
+            .take(8)
+            .filter_map(|l| l.trim().parse::<usize>().ok())
+            .next();
+        // Decode to stdout — the APC bytes go straight to the pty.
+        // macOS `base64` reads stdin only; a file argument prints usage.
+        for command in [
+            format!("cat {path} | base64 -d"),
+            format!("rm -f {path}"),
+        ] {
+            rig.frame(Some(&|input: &mut cpui::Input| {
+                input.text.push_str(&command);
+            }));
+            rig.frame(Some(&|input: &mut cpui::Input| {
+                input.keys.push(Key::Enter);
+                input.shortcuts.push(Shortcut {
+                    key: KeyCode::Named(Key::Enter),
+                    mods: Mods::default(),
+                });
+            }));
+            rig.pump(4);
+        }
+        // Wait for the APC to cross the bridge and a repaint to land.
+        let painted = rig.pump_until(10, "kitty image pixels", |rig| {
+            red_px_in_mount(rig).is_some_and(|n| n > 500)
+        });
+        let after = red_px_in_mount(&mut rig).unwrap_or(0);
+        // Gap signature: the APC introducer never reached the client
+        // and nothing painted. If herdr starts forwarding Kitty
+        // graphics to attach clients this fails — rewrite the check
+        // against the delivered contract then.
+        let apc_in_stream = rig
+            .probe(&pane_key)
+            .map(|p| {
+                p.data_log
+                    .windows(3)
+                    .any(|w| w == b"\x1b_G")
+            })
+            .unwrap_or(false);
+        let tail: Vec<String> = pane_read(&env, &pane_id, 10)
+            .lines()
+            .rev()
+            .take(6)
+            .map(str::to_string)
+            .collect();
+        Some((
+            !apc_in_stream && !painted && after <= 500,
+            json!({
+                "red_px_before": before,
+                "red_px_after": after,
+                "painted_wait": painted,
+                "apc_in_stream": apc_in_stream,
+                "assembled_b64_bytes": assembled,
+                "expected_b64_bytes": b64.len(),
+                "pane_tail": tail,
+                "upstream_gap": "herdrdev/herdr#6453 — TerminalAttach clients never receive Kitty graphics",
+            }),
+        ))
+    };
+    match kitty {
+        Some((ok, detail)) => checks.push(if ok {
+            Check::pass("kitty.draw_image.upstream_gap", detail)
+        } else {
+            Check::fail("kitty.draw_image.upstream_gap", detail)
+        }),
+        None => checks.push(Check::fail(
+            "kitty.draw_image.upstream_gap",
+            json!({"reason": "no probe rect for mount"}),
+        )),
+    }
+
     // ---- (iv) scroll: wheel up over scrollback, verify server-side ---
     // Seed scrollback through the server (setup, like seedFixture —
     // the scroll gesture itself goes through the client).
@@ -1152,6 +1692,195 @@ fn live_terminal_foundation_acceptance() {
         )
     });
 
+    // ---- (x) DECSET 1004 focus reporting — upstream gap probe ------
+    // Runs after resize so the `cat` below cannot swallow later
+    // scroll-seeding input. `printf` enables mode 1004 in the pane
+    // emulator, then `cat` echoes whatever the surface reports back.
+    //
+    // KNOWN UPSTREAM GAP (herdrdev/herdr#6452, hoxay#1016): herdr
+    // consumes `?1004h` into the pane's InputState and `render_ansi`
+    // only re-emits visual cells, so the mode never reaches this
+    // surface; focus events are also routed only to ClientShell
+    // clients, not TerminalAttach. The client-side report path
+    // (#1418, `TerminalSurface::report_focus`) is covered by rig
+    // tests but cannot engage through the bridge today.
+    //
+    // This check therefore asserts the gap signature — mode stays
+    // invisible and no CSI I/O is emitted — so the suite stays green
+    // while recording the boundary. When upstream lands a fix the
+    // signature breaks and this check fails loudly, prompting the
+    // real-report assertion to be restored.
+    let focus_reports = {
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.text.push_str("printf '\\033[?1004h'; cat");
+        }));
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.keys.push(Key::Enter);
+            input.shortcuts.push(Shortcut {
+                key: KeyCode::Named(Key::Enter),
+                mods: Mods::default(),
+            });
+        }));
+        std::thread::sleep(Duration::from_millis(500));
+        rig.pump(6);
+        // Mode probe before the find chord: distinguishes "DECSET never
+        // reached the surface" from "report path broken".
+        let probe_cat = rig.probe(&pane_key);
+        let mode_after_cat = probe_cat
+            .as_ref()
+            .map(|p| p.focus_reports)
+            .unwrap_or(false);
+        let decset_in_log = probe_cat
+            .as_ref()
+            .map(|p| {
+                p.data_log
+                    .windows(8)
+                    .any(|w| w == b"\x1b[?1004h")
+            })
+            .unwrap_or(false);
+        // `pane.find` chord — ⌘F on macOS, Ctrl+Shift+F elsewhere.
+        let (cmd, ctrl, shift) = if cfg!(target_os = "macos") {
+            (true, false, false)
+        } else {
+            (false, true, true)
+        };
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.shortcuts.push(Shortcut {
+                key: KeyCode::Char('f'),
+                mods: Mods {
+                    cmd,
+                    ctrl,
+                    shift,
+                    ..Mods::default()
+                },
+            });
+        }));
+        let find_wait = rig.pump_until(10, "find bar open", |rig| {
+            rig.app.terminals_mut().find_open(&pane_key)
+        });
+        let find_open_after_chord = rig.app.terminals_mut().find_open(&pane_key);
+        let probe_open = rig.probe(&pane_key);
+        let focus_reports_open = probe_open.as_ref().map(|p| p.focus_reports);
+        let out_after_open = probe_open
+            .as_ref()
+            .map(|p| input_frames_contain(p, "\u{1b}[O"))
+            .unwrap_or(0);
+        // Let the bar's autofocus land before Escape — the close is
+        // gated on the input holding focus (`resp.focused()`).
+        rig.pump(4);
+        // Close the find bar — Escape is handled by its focused input.
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.keys.push(Key::Escape);
+            input.shortcuts.push(Shortcut {
+                key: KeyCode::Named(Key::Escape),
+                mods: Mods::default(),
+            });
+        }));
+        rig.pump(8);
+        let probe_closed = rig.probe(&pane_key);
+        let out_total = probe_closed
+            .as_ref()
+            .map(|p| input_frames_contain(p, "\u{1b}[O"))
+            .unwrap_or(0);
+        let inn = probe_closed
+            .as_ref()
+            .map(|p| input_frames_contain(p, "\u{1b}[I"))
+            .unwrap_or(0);
+        // Diagnostics: how many terminal_input frames exist at all and
+        // how many carry any ESC byte — distinguishes "reports never
+        // emitted" from "needle mismatch".
+        let (ti_total, ti_esc, esc_payloads, ti_payloads, tail) = probe_closed
+            .as_ref()
+            .map(|p| {
+                let mut total = 0usize;
+                let mut esc = 0usize;
+                let mut payloads = Vec::new();
+                let mut all_payloads = Vec::new();
+                for f in &p.outbox {
+                    if f.get("type").and_then(Value::as_str) != Some("terminal_input") {
+                        continue;
+                    }
+                    total += 1;
+                    if let Some(bytes) = f
+                        .get("data")
+                        .and_then(Value::as_str)
+                        .and_then(herdr_bridge::base64_decode)
+                    {
+                        all_payloads.push(
+                            bytes[..bytes.len().min(16)]
+                                .iter()
+                                .map(|b| format!("{b:02x}"))
+                                .collect::<String>(),
+                        );
+                        if bytes.contains(&0x1b) {
+                            esc += 1;
+                            payloads.push(
+                                bytes[..bytes.len().min(24)]
+                                    .iter()
+                                    .map(|b| format!("{b:02x}"))
+                                    .collect::<String>(),
+                            );
+                        }
+                    }
+                }
+                let tail: Vec<String> = pane_read(&env, &pane_id, 15)
+                    .lines()
+                    .rev()
+                    .take(8)
+                    .map(str::to_string)
+                    .collect();
+                (total, esc, payloads, all_payloads, tail)
+            })
+            .unwrap_or((0, 0, Vec::new(), Vec::new(), Vec::new()));
+        // Gap signature: the DECSET never became visible to the surface
+        // and no focus reports were emitted. If either changes, the
+        // upstream gap closed (or a regression appeared) — fail so the
+        // check can be rewritten against the real contract.
+        let gap_holds = !mode_after_cat
+            && focus_reports_open != Some(true)
+            && !probe_closed
+                .as_ref()
+                .map(|p| p.focus_reports)
+                .unwrap_or(false)
+            && out_total == 0
+            && inn == 0;
+        Some((
+            gap_holds,
+            json!({
+                "csi_o_frames": out_total,
+                "csi_i_frames": inn,
+                "csi_o_at_find_open": out_after_open,
+                "terminal_input_frames": ti_total,
+                "terminal_input_esc_frames": ti_esc,
+                "esc_payloads": esc_payloads,
+                "ti_payloads_head": ti_payloads.iter().take(24).collect::<Vec<_>>(),
+                "pane_tail": tail,
+                "find_wait": find_wait,
+                "find_open_after_chord": find_open_after_chord,
+                "focus_reports_mode_open": focus_reports_open,
+                "focus_reports_mode_after_cat": mode_after_cat,
+                "decset_1004_in_data_log": decset_in_log,
+                "focus_reports_mode_closed": probe_closed.as_ref().map(|p| p.focus_reports),
+                "find_open_after_escape": rig
+                    .app
+                    .terminals_mut()
+                    .find_open(&pane_key),
+                "upstream_gap": "herdrdev/herdr#6452 — TerminalAttach clients get no mode state or focus events",
+            }),
+        ))
+    };
+    match focus_reports {
+        Some((ok, detail)) => checks.push(if ok {
+            Check::pass("focus_reporting.upstream_gap", detail)
+        } else {
+            Check::fail("focus_reporting.upstream_gap", detail)
+        }),
+        None => checks.push(Check::fail(
+            "focus_reporting.upstream_gap",
+            json!({"reason": "no probe for mount"}),
+        )),
+    }
+
     // ---- forensics counters: inbound data flowed --------------------
     let dump = rig.app.forensics().lock().unwrap().dump_json("terminal_live");
     let term_data = dump
@@ -1229,7 +1958,7 @@ fn live_terminal_foundation_acceptance() {
 
     let dir = evidence_dir();
     std::fs::create_dir_all(&dir).ok();
-    let path = dir.join("terminal-live.json");
+    let path = dir.join("terminal.json");
     std::fs::write(&path, serde_json::to_string_pretty(&record).unwrap() + "\n")
         .expect("write evidence");
     eprintln!(
@@ -1253,7 +1982,7 @@ fn live_terminal_foundation_acceptance() {
 
 fn git_sha() -> String {
     std::process::Command::new("git")
-        .args(["rev-parse", "--short", "HEAD"])
+        .args(["rev-parse", "HEAD"])
         .output()
         .ok()
         .and_then(|o| String::from_utf8(o.stdout).ok())

@@ -13,6 +13,14 @@ Scope note: this contract covers the **window frame and lifecycle** only.
 Content layout inside the window is L1b (`docs/design/ux/app-shell.md`);
 painting and input are L1c; the terminal surface is L1d.
 
+**Authority note (ADR-0043, #1309):** window *metrics, lifecycle and
+native behavior* remain Electron-derived (they are semantics, not
+appearance). The visual reference for window modes — Windows
+windowed/maximized/fullscreen (`B1BIYI`/`IvaOi`/`Po1RF`), macOS
+fullscreen hover-reveal (`rN8DH`) and the OS state panels — is the Pen
+document (`pen-canonical.md` §6). OS menu bar/desktop/taskbar pixels
+are context references and are never drawn in-app.
+
 ## 1. Window metrics
 
 | Requirement | Electron canonical | CPUI (`hoxay-cpui`) | Status |
@@ -44,17 +52,24 @@ the Electron `titleBarStyle`/`app-region` contract made native.
 | Requirement | CPUI (`hoxay-cpui`) | Status |
 | --- | --- | --- |
 | macOS `hiddenInset` + traffic lights at (16,19) | `Options::title_bar(HiddenInset{traffic_light_position:(16,19)})` → NSWindow `FullSizeContentView` + transparent titlebar + button repositioning (`vendor/cpui/src/platform/apple/title_bar.rs`); `hoxay-cpui` sets it under `cfg(macos)` | established (darwin; smoke re-run pending below) |
-| Drag regions (`-webkit-app-region: drag`) | `Container::window_drag()`; press inside the region with no widget claim calls `Window::drag_window()` during the mouse-down event. Wired on both 52 px header strips in `shell.rs` | established (darwin-verified build; behavior check pending) |
+| Drag regions (`-webkit-app-region: drag`) | `Container::window_drag()`; press inside the region with no widget claim calls `Window::drag_window()` during the mouse-down event. Wired on the native-height titlebar strips outside fullscreen | established (darwin-verified build; behavior check pending) |
 | Traffic-light re-centering on zoom/theme | `platform::sync_title_bar` re-places the buttons on `Resized`/`ScaleFactorChanged`/`ThemeChanged` (Electron `syncMacosWindowButtons`/`syncWindowChrome` analogue) | established (darwin; re-place verified by code path, visual check pending) |
-| Windows `hidden` + `titleBarOverlay` | `HiddenOverlay` keeps `WS_CAPTION`/`WS_THICKFRAME`/`WS_SYSMENU` (DWM frame, snap, resize hit-testing survive) and a `GWLP_WNDPROC` subclass intercepts `WM_NCCALCSIZE` so the client area covers the whole window — zero caption inset (`vendor/cpui/src/platform/windows/title_bar.rs`). DWM glass + theme-following caption/text colors (`Option<Color>` → live `Theme` surface/foreground); caption buttons are app-drawn in `shell.rs` (`Ui::minimize_window`/`toggle_maximized`/`is_maximized`/`close_window`). `hoxay-cpui` sets `HiddenOverlay{height:52, color:None, symbol_color:None}` under `cfg(windows)` | **verified on real hardware** — device-lab-win (DESKTOP-C61FV95, Windows 11 26320.10022) interactive probe `cpui-windows-verify.ps1` → `docs/design/evidence/938_windows_verify_1046_nccalcsize.json`: **13/13 PASS** — `no_caption_inset` (client origin == window origin), thick-frame/minmax/sysmenu styles kept, DWM immersive dark, app-drawn maximize/restore/minimize all fire, header drag region moves the window. Defect history: #1045 (native 31px caption bar — post-creation `WS_CAPTION` clearing ignored by winit's `MARKER_DECORATIONS`→`DefWindowProc` NCCALCSIZE path; fixed by the subclass, #1046) |
+| Windows `hidden` + `titleBarOverlay` | `HiddenOverlay` keeps `WS_CAPTION`/`WS_THICKFRAME`/`WS_SYSMENU` (DWM frame, snap, resize hit-testing survive) and a `GWLP_WNDPROC` subclass intercepts `WM_NCCALCSIZE` so the client area covers the whole window — zero caption inset (`vendor/cpui/src/platform/windows/title_bar.rs`). DWM glass + theme-following caption/text colors (`Option<Color>` → live `Theme` surface/foreground); caption buttons are app-drawn in `shell.rs` (`Ui::minimize_window`/`toggle_maximized`/`is_maximized`/`close_window`). `hoxay-cpui` sets `HiddenOverlay{height:40, color:None, symbol_color:None}` under `cfg(windows)` | **verified on real hardware** — device-lab-win (DESKTOP-C61FV95, Windows 11 26320.10022) interactive probe `cpui-windows-verify.ps1` → `docs/design/evidence/938_windows_verify_1046_nccalcsize.json`: **13/13 PASS** — `no_caption_inset` (client origin == window origin), thick-frame/minmax/sysmenu styles kept, DWM immersive dark, app-drawn maximize/restore/minimize all fire, header drag region moves the window. Defect history: #1045 (native 31px caption bar — post-creation `WS_CAPTION` clearing ignored by winit's `MARKER_DECORATIONS`→`DefWindowProc` NCCALCSIZE path; fixed by the subclass, #1046) |
 | Theme-change overlay color sync | `platform::sync_title_bar` fires on `ThemeChanged`; `HiddenOverlay.color`/`symbol_color` are `Option<Color>` — `None` resolves `theme.surface`/`theme.foreground` at apply time, so an appearance flip re-tints the DWM caption attributes with no app-side work (the Electron `titleBarOverlay` colors *are* the theme tokens here). macOS re-places traffic lights on the same event | established (code path + compile-verified both targets; Windows runtime check rides the CI smoke) |
 
 `crates/ui-cpui/src/chrome/window_state.rs` computes the geometry half (topbar
 height, control insets, titlebar-content-left); its `OverlayGeometry`
 producer stays unpopulated — on Windows the overlay band is entirely
-client-drawn and `HiddenOverlay.height` is the app's own constant
-(`TOPBAR_HEIGHT`), so there is no OS-reported rect to feed it; on macOS
+client-drawn and `HiddenOverlay.height` follows the product constant
+(`PRODUCT_TOPBAR_HEIGHT`), so there is no OS-reported rect to feed it; on macOS
 the traffic-light position is supplied natively.
+
+The Pen window-mode work retains 52 px for macOS and uses 40 px for the
+Windows product topbar. Fullscreen keeps the workspace header visible and
+reveals the sidebar controls on pointer entry. Windows keeps the caption
+reachable across the revealed top row. The earlier native smoke and hardware
+evidence above covers the window mechanism. Native presentation of the new
+window-mode states remains pending.
 
 ## 3. Window operations
 

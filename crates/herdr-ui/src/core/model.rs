@@ -139,6 +139,12 @@ pub struct WorkspaceRow {
     pub focused: bool,
     pub tab_count: usize,
     pub pane_count: usize,
+    /// `worktree.repo_key` — workspaces sharing it form a reorderable
+    /// block (`workspace.move_block`, issue #1283).
+    pub worktree_repo_key: Option<String>,
+    /// `worktree.is_linked_worktree` — linked worktrees sit outside
+    /// herdr's reorderable roots (drag is a no-op upstream).
+    pub worktree_linked: bool,
     /// This row is the content area's selected workspace.
     pub selected: bool,
 }
@@ -462,6 +468,20 @@ fn agent_shelves(
     shelves
 }
 
+/// One draggable split boundary on the canvas (issue #1264) — the
+/// owned mirror of `state_projections::CanvasSplitView`.
+#[derive(Debug, Clone)]
+pub struct ContentSplit {
+    pub id: String,
+    pub direction: String,
+    pub ratio: f64,
+    /// `layout.set_split_ratio` path decoded from `id`; `None` marks a
+    /// boundary that cannot be dragged.
+    pub path: Option<Vec<bool>>,
+    /// Absolute fractions of the canvas area (x, y, w, h), each 0..=1.
+    pub frame: (f64, f64, f64, f64),
+}
+
 /// The selected workspace's content: breadcrumb + tab strip + canvas.
 #[derive(Debug, Clone)]
 pub struct ContentModel {
@@ -471,6 +491,8 @@ pub struct ContentModel {
     pub tabs: Vec<TabRow>,
     pub active_tab_id: Option<String>,
     pub canvas: Vec<CanvasPane>,
+    /// Split boundaries for drag-resize; empty while zoomed.
+    pub splits: Vec<ContentSplit>,
     pub zoomed: bool,
     pub can_drag_panes: bool,
     /// Capability labels the backend did not advertise (contract C5.8).
@@ -547,6 +569,16 @@ fn workspace_row(
         focused: ws.focused == Some(true),
         tab_count: num_usize(ws.tab_count.as_ref()),
         pane_count: num_usize(ws.pane_count.as_ref()),
+        worktree_repo_key: ws
+            .worktree
+            .as_ref()
+            .and_then(|w| w.repo_key.clone())
+            .filter(|k| !k.is_empty()),
+        worktree_linked: ws
+            .worktree
+            .as_ref()
+            .and_then(|w| w.is_linked_worktree)
+            .unwrap_or(false),
         selected,
     })
 }
@@ -663,6 +695,17 @@ fn content_model(
         tabs,
         active_tab_id,
         canvas: canvas_panes(&canvas, closed),
+        splits: canvas
+            .splits
+            .iter()
+            .map(|s| ContentSplit {
+                id: s.id.clone(),
+                direction: s.direction.clone(),
+                ratio: s.ratio,
+                path: s.path.clone(),
+                frame: (s.frame.x, s.frame.y, s.frame.width, s.frame.height),
+            })
+            .collect(),
         zoomed: canvas.zoomed,
         can_drag_panes: canvas.can_drag_panes,
         unavailable,

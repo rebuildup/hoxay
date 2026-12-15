@@ -184,6 +184,14 @@ pub enum TerminalInbound {
         pane_id: String,
         enabled: bool,
     },
+    /// `terminal_keyboard_protocol` — the pane's keyboard encoding
+    /// state (herdr `DirectTerminalKeyboardProtocol`, issue #1429).
+    KeyboardProtocol {
+        machine: String,
+        pane_id: String,
+        flags: u16,
+        modify_other_keys_level: u8,
+    },
     /// `pane.scroll_changed` herdr event — the server-authoritative
     /// shared viewport moved (wheel, `pane.scroll`, another client).
     ScrollChanged {
@@ -663,6 +671,26 @@ impl BridgeHost {
         // click, so mirror it exactly.
     }
 
+    /// Last-pane jump target (issue #1286) — herdr's `LastPane` guard:
+    /// the session-tracked `previous_pane_id` resolves against the live
+    /// snapshot and no-ops when it is still focused or no longer exists.
+    /// Returns `(workspace_id, pane_id)` for the
+    /// `select_workspace` + `focus_pane` jump.
+    pub fn last_pane_target(&self, machine: &str) -> Option<(String, String)> {
+        let pane_id = self.hub.last_pane(machine)?;
+        let snap = self.snapshots.get(machine)?;
+        if snap.focused_pane_id.as_deref() == Some(pane_id.as_str()) {
+            return None;
+        }
+        let pane = snap
+            .panes
+            .as_ref()?
+            .iter()
+            .find(|p| p.pane_id.as_deref() == Some(pane_id.as_str()))?;
+        let workspace_id = pane.workspace_id.clone()?;
+        Some((workspace_id, pane_id))
+    }
+
     /// Drain queued terminal-direction frames (attach stream data,
     /// mouse-capture flags, scroll reports, closes). Called once per
     /// poll tick by the view. The queue is bounded — see
@@ -929,6 +957,24 @@ impl BridgeHost {
                     machine: machine.clone(),
                     pane_id: pane.to_string(),
                     enabled,
+                });
+                // Surface-only state — repaint rides the inbound drain
+                // (issue #688), no model rebuild.
+                false
+            }
+            "terminal_keyboard_protocol" => {
+                let (Some(pane), Some(flags), Some(level)) = (
+                    v.get("paneId").and_then(Value::as_str),
+                    v.get("flags").and_then(Value::as_u64),
+                    v.get("modifyOtherKeysLevel").and_then(Value::as_u64),
+                ) else {
+                    return false;
+                };
+                self.queue_terminal_inbound(TerminalInbound::KeyboardProtocol {
+                    machine: machine.clone(),
+                    pane_id: pane.to_string(),
+                    flags: flags as u16,
+                    modify_other_keys_level: level as u8,
                 });
                 // Surface-only state — repaint rides the inbound drain
                 // (issue #688), no model rebuild.

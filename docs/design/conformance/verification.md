@@ -1,15 +1,26 @@
-# T3 design fidelity verification (Issue #4)
+# Design fidelity verification (Issue #4; visual authority updated by #1309/ADR-0043)
 
-T3 Code (`t3code` @ `9cc4018c75ff4c61be8e86a6391d49a6c2d79830`, see
-`docs/upstream.md`) is the design source of truth. Fidelity is verified at
-two levels; screenshots alone are not sufficient.
+The canonical **visual** target for the CPUI product is the Pen
+document (`docs/design/mockups/hoxay-shell.pen`, mapped in
+`docs/design/cpui/pen-canonical.md`); T3 Code
+(`t3code` @ `9cc4018c75ff4c61be8e86a6391d49a6c2d79830`, see
+`docs/upstream.md`) remains the reference for design states Pen does
+not cover. The Electron `src/` tree remains the semantic/behavioral
+contract. Fidelity is verified at two levels; screenshots alone are not
+sufficient.
 
 ## 1. Component / token comparison
 
-For every UI surface, compare against the pinned T3 implementation:
+For the Electron/Web client, compare against the pinned T3
+implementation. For the CPUI product, the comparison target is the Pen
+document per `docs/design/cpui/pen-canonical.md` §3–§4 (variables →
+tokens, component masters → primitives); T3 serves only where Pen is
+silent. In both cases:
 
 - primitives: `src/components/ui/` vs `t3code/apps/web/src/components/ui/`
+  (Electron leg); CPUI primitives vs the Pen component masters
 - tokens: `src/index.css` custom properties vs T3's theme tokens
+  (Electron leg); CPUI tokens vs Pen `Variables` (CPUI leg)
 - layout/density: sidebar width, row padding, tab strip height, pane chrome
 
 Record each comparison in the ticket PR or `docs/design/evidence/` notes:
@@ -62,8 +73,10 @@ bun run build
 # docs/design/evidence/<ticket>/ and note the hoxay SHA + t3code SHA
 ```
 
-Compare each capture side-by-side with the equivalent T3 screen (or the
-T3 component in isolation) and record the verdict per state.
+Compare each capture side-by-side with the applicable reference — the
+Pen frame for CPUI visual acceptance (`pen-canonical.md` §10), the
+equivalent T3 screen for the Electron/Web leg and for states Pen does
+not define — and record the verdict per state.
 
 ## RC verification checklist (issue #155)
 

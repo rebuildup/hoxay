@@ -1,5 +1,6 @@
 mod find;
 mod forensics;
+mod help;
 mod model;
 mod mount;
 mod notices;
