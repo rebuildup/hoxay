@@ -286,6 +286,12 @@ pub enum ServerEvent {
         enabled: bool,
         sgr_pixels: bool,
     },
+    /// `DirectTerminalKeyboardProtocol` — the pane's keyboard encoding
+    /// state the rendered stream cannot carry (herdr wire variant 16).
+    KeyboardProtocol {
+        flags: u16,
+        modify_other_keys_level: u8,
+    },
     Other {
         variant: u64,
     },
@@ -366,6 +372,15 @@ pub fn decode_server_message(payload: &[u8]) -> Result<ServerEvent, String> {
                 sgr_pixels: payload[offset + 1] == 1,
             })
         }
+        16 => {
+            // DirectTerminalKeyboardProtocol { flags: u16, modify_other_keys_level: u8 }
+            let (flags, o) = decode_varint(payload, offset).map_err(bad)?;
+            let (level, _) = decode_varint(payload, o).map_err(bad)?;
+            Ok(ServerEvent::KeyboardProtocol {
+                flags: flags as u16,
+                modify_other_keys_level: level as u8,
+            })
+        }
         _ => Ok(ServerEvent::Other { variant: v }),
     }
 }
@@ -385,6 +400,10 @@ pub enum LinkEvent {
     MouseCapture {
         enabled: bool,
         sgr_pixels: bool,
+    },
+    KeyboardProtocol {
+        flags: u16,
+        modify_other_keys_level: u8,
     },
     Shutdown {
         reason: Option<String>,
@@ -417,6 +436,13 @@ impl From<ServerEvent> for LinkEvent {
             } => LinkEvent::MouseCapture {
                 enabled,
                 sgr_pixels,
+            },
+            ServerEvent::KeyboardProtocol {
+                flags,
+                modify_other_keys_level,
+            } => LinkEvent::KeyboardProtocol {
+                flags,
+                modify_other_keys_level,
             },
             ServerEvent::Welcome { .. } => LinkEvent::Other { variant: 0 },
             ServerEvent::Other { variant } => LinkEvent::Other { variant },

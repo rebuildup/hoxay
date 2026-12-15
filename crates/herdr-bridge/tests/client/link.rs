@@ -128,6 +128,23 @@ fn decode_welcome_terminal_mouse_capture_shutdown() {
         }
     );
 
+    // DirectTerminalKeyboardProtocol { flags: 15, modify_other_keys_level: 2 }
+    // — small varints stay inline; flags=300 takes the u16 tag form.
+    assert_eq!(
+        decode_server_message(&[16, 15, 2]).unwrap(),
+        ServerEvent::KeyboardProtocol {
+            flags: 15,
+            modify_other_keys_level: 2,
+        }
+    );
+    assert_eq!(
+        decode_server_message(&[16, 251, 0x2c, 0x01, 0]).unwrap(),
+        ServerEvent::KeyboardProtocol {
+            flags: 300,
+            modify_other_keys_level: 0,
+        }
+    );
+
     // ServerShutdown { reason: None } / Some("bye")
     assert_eq!(
         decode_server_message(&[3, 0]).unwrap(),

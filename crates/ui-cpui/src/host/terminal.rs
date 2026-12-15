@@ -1518,6 +1518,7 @@ impl TerminalHost {
             let (machine, pane_id) = match &inbound {
                 TerminalInbound::Data { machine, pane_id, .. }
                 | TerminalInbound::MouseCapture { machine, pane_id, .. }
+                | TerminalInbound::KeyboardProtocol { machine, pane_id, .. }
                 | TerminalInbound::ScrollChanged { machine, pane_id, .. }
                 | TerminalInbound::Closed { machine, pane_id, .. }
                 | TerminalInbound::LinkStage { machine, pane_id, .. } => (machine, pane_id),
@@ -1564,6 +1565,18 @@ impl TerminalHost {
                 }
                 TerminalInbound::MouseCapture { enabled, .. } => {
                     let _ = m.attach.feed_mouse_capture(enabled);
+                }
+                TerminalInbound::KeyboardProtocol {
+                    flags,
+                    modify_other_keys_level,
+                    ..
+                } => {
+                    if let Err(e) =
+                        m.attach
+                            .feed_keyboard_protocol(flags, modify_other_keys_level)
+                    {
+                        m.last_surface_error = Some(e);
+                    }
                 }
                 TerminalInbound::ScrollChanged {
                     offset,

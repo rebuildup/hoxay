@@ -695,6 +695,17 @@ pub fn start_session(
                 "enabled": enabled,
                 "machine": machine,
             }),
+            OutboundFrame::TerminalKeyboardProtocol {
+                pane_id,
+                flags,
+                modify_other_keys_level,
+            } => json!({
+                "type": "terminal_keyboard_protocol",
+                "paneId": pane_id,
+                "flags": flags,
+                "modifyOtherKeysLevel": modify_other_keys_level,
+                "machine": machine,
+            }),
             OutboundFrame::TerminalClosed { pane_id, reason } => {
                 // dropTerminal parity: detach metric + slot eviction.
                 send_metrics.inc(&send_metrics.detach);

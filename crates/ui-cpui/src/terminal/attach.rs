@@ -800,6 +800,16 @@ impl TerminalAttach {
         self.surface.set_mouse_capture(Some(enabled))
     }
 
+    /// `terminal_keyboard_protocol` → engine keyboard encoding state.
+    pub fn feed_keyboard_protocol(
+        &mut self,
+        flags: u16,
+        modify_other_keys_level: u8,
+    ) -> Result<(), String> {
+        self.surface
+            .set_keyboard_protocol(flags, modify_other_keys_level)
+    }
+
     /// `terminal_closed` → honest dead state; the view shows the
     /// placeholder badge like the GPUI leg.
     pub fn feed_closed(&mut self, reason: Option<String>) {

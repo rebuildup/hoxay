@@ -64,6 +64,12 @@ pub enum OutboundFrame {
     },
     TerminalData { pane_id: String, data: Vec<u8> },
     TerminalMouseCapture { pane_id: String, enabled: bool },
+    /// `DirectTerminalKeyboardProtocol` — pane keyboard encoding state.
+    TerminalKeyboardProtocol {
+        pane_id: String,
+        flags: u16,
+        modify_other_keys_level: u8,
+    },
     TerminalClosed { pane_id: String, reason: String },
     /// Attach-link lifecycle stage (`connecting`…`mode_sent`) —
     /// forensics-only telemetry (issue #1047); consumers may ignore it.
@@ -999,6 +1005,19 @@ fn dispatch_open(inner: &Arc<Mutex<Inner>>, pending: PendingOpen) {
                         OutboundFrame::TerminalMouseCapture {
                             pane_id: pane_id.clone(),
                             enabled,
+                        },
+                    );
+                }
+                LinkEvent::KeyboardProtocol {
+                    flags,
+                    modify_other_keys_level,
+                } => {
+                    send_frame(
+                        &guard,
+                        OutboundFrame::TerminalKeyboardProtocol {
+                            pane_id: pane_id.clone(),
+                            flags,
+                            modify_other_keys_level,
                         },
                     );
                 }

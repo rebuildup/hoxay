@@ -184,6 +184,14 @@ pub enum TerminalInbound {
         pane_id: String,
         enabled: bool,
     },
+    /// `terminal_keyboard_protocol` — the pane's keyboard encoding
+    /// state (herdr `DirectTerminalKeyboardProtocol`, issue #1429).
+    KeyboardProtocol {
+        machine: String,
+        pane_id: String,
+        flags: u16,
+        modify_other_keys_level: u8,
+    },
     /// `pane.scroll_changed` herdr event — the server-authoritative
     /// shared viewport moved (wheel, `pane.scroll`, another client).
     ScrollChanged {
@@ -949,6 +957,24 @@ impl BridgeHost {
                     machine: machine.clone(),
                     pane_id: pane.to_string(),
                     enabled,
+                });
+                // Surface-only state — repaint rides the inbound drain
+                // (issue #688), no model rebuild.
+                false
+            }
+            "terminal_keyboard_protocol" => {
+                let (Some(pane), Some(flags), Some(level)) = (
+                    v.get("paneId").and_then(Value::as_str),
+                    v.get("flags").and_then(Value::as_u64),
+                    v.get("modifyOtherKeysLevel").and_then(Value::as_u64),
+                ) else {
+                    return false;
+                };
+                self.queue_terminal_inbound(TerminalInbound::KeyboardProtocol {
+                    machine: machine.clone(),
+                    pane_id: pane.to_string(),
+                    flags: flags as u16,
+                    modify_other_keys_level: level as u8,
                 });
                 // Surface-only state — repaint rides the inbound drain
                 // (issue #688), no model rebuild.

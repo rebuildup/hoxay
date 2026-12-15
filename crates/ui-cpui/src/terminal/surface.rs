@@ -1279,6 +1279,17 @@ impl TerminalSurface {
         self.apply(r)
     }
 
+    /// Pane keyboard encoding state from `terminal_keyboard_protocol`
+    /// server frames (herdr `DirectTerminalKeyboardProtocol`).
+    pub fn set_keyboard_protocol(
+        &mut self,
+        flags: u16,
+        modify_other_keys_level: u8,
+    ) -> Result<(), String> {
+        let r = self.core.set_keyboard_protocol(flags, modify_other_keys_level);
+        self.apply(r)
+    }
+
     pub fn set_read_only(&mut self, read_only: bool) -> Result<(), String> {
         let r = self.core.set_read_only(read_only);
         self.apply(r)

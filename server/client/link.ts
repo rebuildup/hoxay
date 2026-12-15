@@ -188,6 +188,7 @@ export type ServerEvent =
   | { type: "terminal"; seq: number; width: number; height: number; full: boolean; bytes: Uint8Array }
   | { type: "shutdown"; reason: string | null }
   | { type: "mouse_capture"; enabled: boolean; sgrPixels: boolean }
+  | { type: "keyboard_protocol"; flags: number; modifyOtherKeysLevel: number }
   | { type: "other"; variant: number };
 
 function readOptionString(buf: Uint8Array, offset: number): [string | null, number] {
@@ -248,6 +249,19 @@ export function decodeServerMessage(payload: Uint8Array): ServerEvent {
           type: "mouse_capture",
           enabled: payload[offset] === 1,
           sgrPixels: payload[offset + 1] === 1,
+        };
+      }
+      case 16: {
+        // DirectTerminalKeyboardProtocol { flags: u16, modify_other_keys_level: u8 }
+        // — pushed to TerminalAttach clients when the pane's keyboard
+        // encoding state changes (herdr wire.rs ServerMessage).
+        const [flags, o1] = decodeVarint(payload, offset);
+        const [level, o2] = decodeVarint(payload, o1);
+        void o2;
+        return {
+          type: "keyboard_protocol",
+          flags: Number(flags),
+          modifyOtherKeysLevel: Number(level),
         };
       }
       default:

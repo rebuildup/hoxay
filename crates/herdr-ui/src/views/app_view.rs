@@ -3294,6 +3294,20 @@ impl AppView {
                         let _ = t.surface.borrow_mut().set_mouse_capture(Some(enabled));
                     }
                 }
+                TerminalInbound::KeyboardProtocol {
+                    machine,
+                    pane_id,
+                    flags,
+                    modify_other_keys_level,
+                } => {
+                    let key = terminal_key(&machine, &pane_id);
+                    if let Some(t) = self.terminals.get(&key) {
+                        let _ = t
+                            .surface
+                            .borrow_mut()
+                            .set_keyboard_protocol(flags, modify_other_keys_level);
+                    }
+                }
                 TerminalInbound::ScrollChanged {
                     machine,
                     pane_id,

@@ -1178,6 +1178,18 @@ pub enum ServerFrame {
         #[serde(flatten)]
         extra: JsonMap,
     },
+    /// herdr `DirectTerminalKeyboardProtocol` (issue #1429): the pane's
+    /// kitty keyboard `flags` bitmask and `modifyOtherKeys` level.
+    TerminalKeyboardProtocol {
+        #[serde(rename = "paneId")]
+        pane_id: String,
+        flags: u64,
+        #[serde(rename = "modifyOtherKeysLevel")]
+        modify_other_keys_level: u64,
+        machine: String,
+        #[serde(flatten)]
+        extra: JsonMap,
+    },
     TerminalClosed {
         #[serde(rename = "paneId")]
         pane_id: String,

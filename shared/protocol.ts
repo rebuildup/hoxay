@@ -634,6 +634,21 @@ export type ServerFrame =
    * report against the pane's modes. Absent on herdr < 0.9.0.
    */
   | { type: "terminal_mouse_capture"; paneId: string; enabled: boolean; machine: string }
+  /**
+   * herdr `ServerMessage::DirectTerminalKeyboardProtocol` (issue #1429):
+   * the attached pane's keyboard encoding state — kitty keyboard `flags`
+   * bitmask (0 = legacy) and `modifyOtherKeys` level. The rendered attach
+   * stream cannot carry these private-mode sequences, so herdr pushes the
+   * authoritative state out-of-band; the surface applies it to its key
+   * encoder. Absent on herdr versions that predate the message.
+   */
+  | {
+      type: "terminal_keyboard_protocol";
+      paneId: string;
+      flags: number;
+      modifyOtherKeysLevel: number;
+      machine: string;
+    }
   | { type: "terminal_closed"; paneId: string; reason?: string; machine: string }
   /**
    * C3 (issue #597, herdr `TerminalHistoryPage`): answer to a

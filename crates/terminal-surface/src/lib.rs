@@ -2045,6 +2045,26 @@ impl<P: SessionProvider> SurfaceCore<P> {
         void_result(Vec::new())
     }
 
+    /// herdr `DirectTerminalKeyboardProtocol` — the pane's keyboard
+    /// encoding state the rendered attach stream cannot carry. kitty
+    /// flags go through `CSI =flags;1u` (absolute set on the flag
+    /// stack's current level — pushes never reach this engine, so the
+    /// stack stays at index 0); modifyOtherKeys goes through
+    /// `CSI >4;levelm` (ghostty-vt represents only level 2, every
+    /// other level resets the flag).
+    pub fn set_keyboard_protocol(
+        &mut self,
+        flags: u16,
+        modify_other_keys_level: u8,
+    ) -> CoreResult {
+        let seq = format!(
+            "\x1b[={};1u\x1b[>4;{}m",
+            flags & 0x1f,
+            modify_other_keys_level
+        );
+        self.write(seq.as_bytes())
+    }
+
     pub fn dispose(&mut self) -> CoreResult {
         self.disposed = true;
         void_result(Vec::new())

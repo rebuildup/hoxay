@@ -433,6 +433,17 @@ export class GhosttySurface {
   }
 
   /**
+   * Apply the pane's keyboard encoding state (herdr
+   * `DirectTerminalKeyboardProtocol`, issue #1429): kitty keyboard
+   * `flags` bitmask and `modifyOtherKeys` level. The rendered attach
+   * stream cannot carry these sequences, so the bridge pushes the
+   * authoritative state out-of-band.
+   */
+  setKeyboardProtocol(flags: number, modifyOtherKeysLevel: number): void {
+    this.core.setKeyboardProtocol(flags, modifyOtherKeysLevel);
+  }
+
+  /**
    * The host's clipboard write for a selection succeeded (issue #441):
    * play the copy response on the current selection. Hosts call this only
    * on success — copy-on-select reports through `onSelectionCommit` →

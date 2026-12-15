@@ -254,6 +254,16 @@ fn decode_server_message(payload: &[u8]) -> Result<Value, String> {
                     "sgrPixels": payload[offset + 1] == 1,
                 }))
             }
+            16 => {
+                // DirectTerminalKeyboardProtocol { flags: u16, modify_other_keys_level: u8 }
+                let (flags, o) = decode_varint(payload, offset)?;
+                let (level, _) = decode_varint(payload, o)?;
+                Ok(json!({
+                    "type": "keyboard_protocol",
+                    "flags": flags,
+                    "modifyOtherKeysLevel": level,
+                }))
+            }
             _ => Ok(json!({ "type": "other", "variant": v })),
         }
     })();

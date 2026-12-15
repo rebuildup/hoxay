@@ -3,6 +3,7 @@ import {
   onHerdrEvent,
   onTerminalClosed,
   onTerminalData,
+  onTerminalKeyboardProtocol,
   onTerminalMouseCapture,
   rpc,
   subscribeTerminal,
@@ -157,6 +158,10 @@ export function PaneTerminal({
       : { w: 0, h: 0 };
   };
   const mouseCaptureRef = useRef<boolean | null>(null);
+  // Latest pane keyboard-protocol state (issue #1429) — events can arrive
+  // before the WASM surface exists, so the value is kept in a ref and
+  // applied on creation like mouseCaptureRef.
+  const keyboardProtocolRef = useRef<{ flags: number; level: number } | null>(null);
   const sizeRef = useRef({ cols: 80, rows: 24 });
   // ResizeObserver fires per frame during a window drag; the engine grid
   // follows immediately, the pty resize rides the live link on the next
@@ -620,6 +625,12 @@ export function PaneTerminal({
         if (mouseCaptureRef.current !== null) {
           surface.setMouseCapture(mouseCaptureRef.current);
         }
+        if (keyboardProtocolRef.current !== null) {
+          surface.setKeyboardProtocol(
+            keyboardProtocolRef.current.flags,
+            keyboardProtocolRef.current.level,
+          );
+        }
         surface.attach();
         pendingBytes = 0;
         for (const bytes of pending.splice(0)) surface.write(bytes);
@@ -658,6 +669,14 @@ export function PaneTerminal({
       if (m !== machine || id !== paneId) return;
       mouseCaptureRef.current = enabled;
       surfaceRef.current?.setMouseCapture(enabled);
+    });
+    // herdr DirectTerminalKeyboardProtocol (issue #1429): the pane's
+    // kitty keyboard flags + modifyOtherKeys level — pushed on attach and
+    // on every change; the rendered stream cannot carry these sequences.
+    const keyboardProtocolOff = onTerminalKeyboardProtocol((m, id, flags, level) => {
+      if (m !== machine || id !== paneId) return;
+      keyboardProtocolRef.current = { flags, level };
+      surfaceRef.current?.setKeyboardProtocol(flags, level);
     });
     const closedOff = onTerminalClosed((m, id, reason) => {
       if (m !== machine || id !== paneId) return;
@@ -1137,6 +1156,7 @@ export function PaneTerminal({
       disposed = true;
       dataOff();
       mouseCaptureOff();
+      keyboardProtocolOff();
       closedOff();
       scrollEventOff();
       themeOff();

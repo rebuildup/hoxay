@@ -246,6 +246,21 @@ describe("decodeServerMessage", () => {
     });
   });
 
+  test("decodes DirectTerminalKeyboardProtocol (variant 16)", () => {
+    // { flags: u16, modify_other_keys_level: u8 } — small values stay
+    // inline varints; flags=300 takes the u16 tag form.
+    expect(decodeServerMessage(new Uint8Array([16, 15, 2]))).toEqual({
+      type: "keyboard_protocol",
+      flags: 15,
+      modifyOtherKeysLevel: 2,
+    });
+    expect(decodeServerMessage(new Uint8Array([16, 251, 44, 1, 0]))).toEqual({
+      type: "keyboard_protocol",
+      flags: 300,
+      modifyOtherKeysLevel: 0,
+    });
+  });
+
   test("skips unhandled variants without decoding their payload", () => {
     // variant 9 (TerminalBell) with arbitrary trailing bytes
     expect(decodeServerMessage(new Uint8Array([9, 1, 0, 0xde, 0xad]))).toEqual({ type: "other", variant: 9 });
