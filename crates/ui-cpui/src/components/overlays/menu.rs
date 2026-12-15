@@ -48,7 +48,7 @@ pub(crate) fn floating_glass_style(tokens: Tokens) -> Style {
 /// Glass panel shared by the Pen device, workspace, tab and pane context-menu masters.
 pub(crate) fn context_menu_style(tokens: Tokens) -> Style {
     // The inner stroke contributes 1 px to the 4 px content inset.
-    floating_glass_style(tokens).w(216.0).p(3.0)
+    floating_glass_style(tokens).avoid_shadow_clip().w(216.0).p(3.0)
 }
 
 pub(crate) fn context_menu_separator(ui: &mut Ui<'_>, tokens: Tokens) {

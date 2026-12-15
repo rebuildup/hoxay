@@ -332,6 +332,8 @@ pub struct Style {
     pub clip: bool,
     /// Shadow.
     pub shadow: Option<Shadow>,
+    /// Prefer a floating placement that keeps the shadow inside the window.
+    pub avoid_shadow_clip: bool,
     /// Focus ring outside the border: width and color.
     pub ring: Option<(f32, Color)>,
     /// Subtree opacity, 0–1.
@@ -381,6 +383,7 @@ impl Default for Style {
             border: None,
             clip: false,
             shadow: None,
+            avoid_shadow_clip: false,
             ring: None,
             opacity: 1.0,
             wrap: false,
@@ -1265,6 +1268,13 @@ impl Style {
     /// ```
     pub fn overflow_hidden(mut self) -> Style {
         self.clip = true;
+        self
+    }
+
+    /// Prefer placing an anchored float where its shadow fits the window.
+    /// If no such non-overlapping placement exists, normal placement is used.
+    pub fn avoid_shadow_clip(mut self) -> Style {
+        self.avoid_shadow_clip = true;
         self
     }
 

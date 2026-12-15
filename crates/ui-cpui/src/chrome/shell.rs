@@ -6711,13 +6711,40 @@ mod tests {
     fn narrow_agent_hover_card_keeps_its_anchor_hovered() {
         for dark in [true, false] {
             for scale in [1.0, 2.0] {
-                check_agent_hover_card(dark, scale, 360.0, 600.0);
+                check_agent_hover_card(dark, scale, 360.0, 600.0, false);
             }
         }
-        check_agent_hover_card(true, 1.0, 1440.0, 900.0);
+        check_agent_hover_card(true, 1.0, 1440.0, 900.0, false);
     }
 
-    fn check_agent_hover_card(dark: bool, scale: f32, width: f32, height: f32) {
+    #[test]
+    fn short_window_agent_hover_card_stays_inside_and_avoids_anchor() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                for width in [360.0, 449.0, 450.0, 470.0, 471.0, 1440.0] {
+                    check_agent_hover_card(dark, scale, width, 320.0, false);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn short_window_hover_card_preserves_shadow_at_window_edge() {
+        check_agent_hover_card(false, 1.0, 450.0, 320.0, false);
+    }
+
+    #[test]
+    fn short_window_hover_card_with_directory_fits_at_placement_boundary() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                for width in [449.0, 450.0] {
+                    check_agent_hover_card(dark, scale, width, 320.0, true);
+                }
+            }
+        }
+    }
+
+    fn check_agent_hover_card(dark: bool, scale: f32, width: f32, height: f32, directory: bool) {
         let mut bridge = BridgeHost::isolated_for_test();
         bridge.snapshots.insert(
             "local".into(),
@@ -6728,7 +6755,8 @@ mod tests {
                     "workspace_id": "w1", "pane_id": "agent-pane", "agent": "claude",
                     "name": "Review the layout changes with the long fixture label",
                     "title": "bun test --watch", "display_agent": "Claude",
-                    "agent_status": "blocked"
+                    "agent_status": "blocked",
+                    "foreground_cwd": if directory { Some("/isolated/workspace") } else { None }
                 }]
             })).unwrap(),
         );
@@ -6744,6 +6772,7 @@ mod tests {
             terminal: TerminalHost::new(fonts),
         };
         context.frame(&mut target, &mut app);
+        let before_hover = target.snapshot().pixels.clone();
         let (anchor_id, anchor) = context.accessibility().nodes.into_iter().find_map(|(id, node)| {
             (node.role() == cpui::accesskit::Role::Button
                 && node.label().is_some_and(|label| label.contains("bun test --watch")))
@@ -6755,7 +6784,10 @@ mod tests {
                 .any(|overlay| overlay.kind == CaptureOverlayKind::AgentHoverCard
                     && overlay.target_id.as_deref() == Some("agent-pane"))
         };
-        let pointer = (anchor.x1 as f32 - 5.0, (anchor.y0 + anchor.y1) as f32 / 2.0);
+        // The right edge can contain the shelf scrollbar in short windows.
+        // Retain the right-edge probe where the row is not scroll-clipped.
+        let pointer_x = if height <= 320.0 { anchor.x0 as f32 + 15.0 } else { anchor.x1 as f32 - 5.0 };
+        let pointer = (pointer_x, (anchor.y0 + anchor.y1) as f32 / 2.0);
         let capture_pixels = |target: &cpui::Offscreen, state: &str| {
             if let Some(dir) = std::env::var_os("HOXAY_AGENT_CARD_EVIDENCE_DIR") {
                 let snapshot = target.snapshot();
@@ -6765,13 +6797,14 @@ mod tests {
                 });
                 let mode = if dark { "dark" } else { "light" };
                 let band = if width <= 360.0 { "narrow" } else { "wide" };
-                image.save(std::path::Path::new(&dir).join(format!("{band}-{mode}-{scale}x-{state}.png")))
+                image.save(std::path::Path::new(&dir).join(format!("{band}-{width}x{height}-{mode}-{scale}x-{}-{state}.png", if directory { "cwd" } else { "default" })))
                     .expect("save agent hover card evidence");
             }
         };
         context.inject_input(|input| input.pointer = Some(pointer));
         for frame in 0..6 {
             context.frame(&mut target, &mut app);
+            if !shown(&app) { capture_pixels(&target, "failed"); }
             assert!(shown(&app), "hover card disappeared on frame {frame}");
             let bounds = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
                 (node.role() == cpui::accesskit::Role::Tooltip).then(|| node.bounds()).flatten()
@@ -6779,12 +6812,18 @@ mod tests {
             assert_eq!(bounds.x1 - bounds.x0, 238.0);
             assert_eq!(
                 bounds.y1 - bounds.y0,
-                131.0,
-                "Pen 12 px content insets, 15 px title/details and 8 px gaps, including the live pane ID row",
+                if directory { 154.0 } else { 131.0 },
+                "Pen 12 px content insets, 15 px title/details and 8 px gaps, including live metadata rows",
             );
             assert!(bounds.x0 >= 0.0 && bounds.x1 <= f64::from(width), "the card must fit beside its anchor");
-            if width > 360.0 {
-                assert_eq!(bounds.x0, 256.0, "FO9PY places the card at the sidebar edge");
+            assert!(bounds.y0 >= 0.0 && bounds.y1 <= f64::from(height), "the card must fit vertically: {bounds:?}");
+            let sidebar_max = (width - MAIN_CONTENT_MIN_WIDTH).max(SIDEBAR_MIN_WIDTH);
+            let sidebar_width = app.shell.sidebar_width.clamp(SIDEBAR_MIN_WIDTH, sidebar_max);
+            if sidebar_width + 238.0 + 25.0 <= width {
+                assert_eq!(bounds.x0, f64::from(sidebar_width), "FO9PY places the card at the sidebar edge");
+            } else {
+                assert!(bounds.y1 <= anchor.y0 || bounds.y0 >= anchor.y1,
+                    "narrow card must switch to vertical placement: {bounds:?}, {anchor:?}");
             }
             assert!(
                 bounds.x0 >= anchor.x1 || bounds.x1 <= anchor.x0
@@ -6794,8 +6833,21 @@ mod tests {
             if frame == 5 {
                 let snapshot = target.snapshot();
                 let pixel = |logical: f64| (logical * f64::from(scale)) as u32;
+                if !dark && width == 450.0 && height == 320.0 {
+                    let right = (pixel(250.0) * snapshot.width + snapshot.width - 1) as usize;
+                    let bottom = ((snapshot.height - 1) * snapshot.width + pixel(350.0)) as usize;
+                    for index in [right, bottom] {
+                        assert_eq!(snapshot.pixels[index], before_hover[index],
+                            "shadow must not be cut at the final physical window pixel");
+                    }
+                    let x = pixel(bounds.x1 + 6.0);
+                    let y = pixel(bounds.y0 + 50.0);
+                    let shadow = (y * snapshot.width + x) as usize;
+                    assert_ne!(snapshot.pixels[shadow], before_hover[shadow],
+                        "shadow must still be drawn outside the card");
+                }
                 let text_columns = pixel(bounds.x0 + 32.0)..pixel(bounds.x0 + 120.0);
-                for offset in [36.0, 60.0, 84.0] {
+                for offset in [36.0, 60.0, 84.0].into_iter().chain(directory.then_some(108.0)) {
                     let text_rows = pixel(bounds.y0 + offset)..pixel(bounds.y0 + offset + 16.0);
                     let has_text = text_rows.into_iter().any(|y| text_columns.clone().any(|x| {
                         let red = snapshot.pixels[(y * snapshot.width + x) as usize] >> 16 & 0xff;
@@ -6812,6 +6864,23 @@ mod tests {
 
         tab_to(&mut context, &mut target, &mut app, anchor_id);
         assert!(shown(&app));
+        let keyboard_bounds = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == cpui::accesskit::Role::Tooltip).then(|| node.bounds()).flatten()
+        }).expect("keyboard hover card bounds");
+        assert!(keyboard_bounds.x0 >= 0.0 && keyboard_bounds.x1 <= f64::from(width)
+            && keyboard_bounds.y0 >= 0.0 && keyboard_bounds.y1 <= f64::from(height),
+            "keyboard hover card must fit the window: {keyboard_bounds:?}");
+        assert!(keyboard_bounds.x0 >= anchor.x1 || keyboard_bounds.x1 <= anchor.x0
+            || keyboard_bounds.y0 >= anchor.y1 || keyboard_bounds.y1 <= anchor.y0,
+            "keyboard card must leave the anchor visible: {keyboard_bounds:?}, {anchor:?}");
+        let sidebar_max = (width - MAIN_CONTENT_MIN_WIDTH).max(SIDEBAR_MIN_WIDTH);
+        let sidebar_width = app.shell.sidebar_width.clamp(SIDEBAR_MIN_WIDTH, sidebar_max);
+        if sidebar_width + 238.0 + 25.0 <= width {
+            assert_eq!(keyboard_bounds.x0, f64::from(sidebar_width), "keyboard card must align to the sidebar edge");
+        } else {
+            assert!(keyboard_bounds.y1 <= anchor.y0 || keyboard_bounds.y0 >= anchor.y1,
+                "narrow keyboard card must switch to vertical placement: {keyboard_bounds:?}, {anchor:?}");
+        }
         capture_pixels(&target, "keyboard");
         context.inject_input(|input| input.keys.push(Key::Escape));
         for _ in 0..3 {
