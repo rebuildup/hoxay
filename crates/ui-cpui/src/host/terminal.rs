@@ -493,6 +493,9 @@ struct Mounted {
     /// Query text kept across close — the Electron `searchNeedle`
     /// state survives `closeSearch`; the engine highlights do not.
     find_saved: String,
+    /// DECSET 1004 last-reported state — `report_focus` fires only on
+    /// keyboard-ownership transitions (issue #1016).
+    focus_reported: bool,
 }
 
 /// Diagnostics view of one mounted pane — see
@@ -562,6 +565,11 @@ pub struct MountProbe {
     /// flight on the surface — distinguishes a live drag from a
     /// committed selection (issue #1181 diagnostics).
     pub drag_active: bool,
+    /// Bytes held in the attach egress pending queue — nonzero on an
+    /// observe-role mount means surface output (focus reports, engine
+    /// replies, held input) is armed for the next writable promotion
+    /// (issue #1016 diagnostics).
+    pub egress_pending_bytes: usize,
 }
 
 /// The product terminal registry. Single-owner state like the rest of
@@ -1365,6 +1373,7 @@ impl TerminalHost {
                 paint_rev: 0,
                 find: None,
                 find_saved: String::new(),
+                focus_reported: false,
             },
         );
         self.tags.insert(tag, pane_key);
@@ -1798,6 +1807,11 @@ impl TerminalHost {
         // applied after the loop: `open_find`/`close_find` need `&mut
         // self` while the mounts are already borrowed here.
         let mut find_requests: Vec<(String, crate::terminal::attach::FindRequest)> = Vec::new();
+        // A focused text widget (find bar, palette input, rename field)
+        // owns the keyboard this frame — the DOM leg's separate focused
+        // `<input>` never shares events with `.ghostty-input` either
+        // (issue #1016 focus-report parity).
+        let focused_text = ui.focused_text();
         for (pane_key, m) in self.mounts.iter_mut() {
             // Find-bar query sync (Electron `onChange → surface.search`,
             // issue #1243): a needle edit re-runs the engine search and
@@ -1821,6 +1835,25 @@ impl TerminalHost {
             m.attach.sync();
             if let Err(e) = m.attach.surface.tick_frame(now_ms) {
                 m.last_surface_error = Some(e);
+            }
+            // DECSET 1004 focus reporting (issue #1016): the
+            // click-to-focus model's equivalent of the Electron
+            // `.ghostty-input` focus/blur listeners — a mount reports
+            // focus-in only while it owns the keyboard (the focused
+            // pane with no overlay or focused text widget). App
+            // chords consume a keypress without moving keyboard
+            // ownership, so `suppress_input`'s `app_chord` arm does
+            // not blur (DOM parity). Transitions emit CSI I / CSI O
+            // through the surface's normal input path on the pump
+            // below.
+            let focus_now = self.focused.as_deref() == Some(pane_key.as_str())
+                && !self.overlay_open
+                && !focused_text;
+            if focus_now != m.focus_reported {
+                m.focus_reported = focus_now;
+                if let Err(e) = m.attach.surface.report_focus(focus_now) {
+                    m.last_surface_error = Some(e);
+                }
             }
             let pump = m.attach.pump();
             find_requests.extend(
@@ -2216,6 +2249,7 @@ impl TerminalHost {
             link_regions_active: m.link_regions_active,
             capture: m.capture,
             drag_active: m.attach.surface.drag_active(),
+            egress_pending_bytes: m.attach.pending_egress_bytes(),
         })
     }
 
