@@ -498,6 +498,45 @@ impl Frame<'_> {
         }
     }
 
+    /// Paints the inner border of a rounded rectangle with its own bottom width.
+    pub fn inner_border(
+        &mut self,
+        rect: Rect,
+        radius: f32,
+        width: f32,
+        bottom: f32,
+        color: Color,
+        clip: Rect,
+    ) {
+        let color = self.faded(color);
+        if rect.w <= 0.0 || rect.h <= 0.0 || color.a <= 0.0 {
+            return;
+        }
+        let area = rect.to_pixels(self.scale);
+        let radius = (radius * self.scale).clamp(0.0, area.max_radius());
+        let clip = clip.intersect(self.limit).to_pixels_outer(self.scale);
+        self.settle(area.intersect(clip));
+        self.canvas.inner_border(
+            area, radius, (width * self.scale).max(0.0), (bottom * self.scale).max(0.0),
+            color.argb(), clip,
+        );
+    }
+
+    /// Paints a sharp inset shadow cast down from the top edge of a rounded rectangle.
+    pub fn top_inset(&mut self, rect: Rect, radius: f32, depth: f32, color: Color, clip: Rect) {
+        let color = self.faded(color);
+        if rect.w <= 0.0 || rect.h <= 0.0 || !depth.is_finite() || depth <= 0.0 || color.a <= 0.0 {
+            return;
+        }
+        let area = rect.to_pixels(self.scale);
+        let radius = (radius * self.scale).clamp(0.0, area.max_radius());
+        let depth = (depth * self.scale).min((area.y1 - area.y0) as f32);
+        let band = IRect::new(area.x0, area.y0, area.x1 - area.x0, (radius + depth).ceil() as i32);
+        let clip = clip.intersect(self.limit).to_pixels_outer(self.scale).intersect(band);
+        self.settle(area.intersect(clip));
+        self.canvas.top_inset(area, radius, depth, color.argb(), clip);
+    }
+
     /// Returns the pixels the opaque rounded rectangle `rect` surely covers, so drawing beneath it
     /// can skip them.
     ///

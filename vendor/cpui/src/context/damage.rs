@@ -45,14 +45,23 @@ impl Context {
             }
             let plain = style.background.is_some_and(|c| c.a >= 1.0)
                 && style.background_end.is_none()
+                && style.bottom_fill.is_none()
                 && style.backdrop_blur == 0.0
                 && style.radius == 0.0
                 && style.border.is_none()
+                && style.top_inset.is_none()
                 && style.outset() == 0.0
                 && self.opacities[i] >= 1.0;
             let parent_ok = node.parent == NONE || self.chain[node.parent as usize];
             // Overlays draw last and cannot be a base.
-            let ok = parent_ok && node.float.is_none() && (style.background.is_none() || plain);
+            let ok = parent_ok
+                && node.float.is_none()
+                && style.bottom_fill.is_none()
+                && style.centered_stroke.is_none()
+                && style.top_inset.is_none()
+                && style.ambient_shadow.is_none()
+                && style.halo.is_none()
+                && (style.background.is_none() || plain);
             self.chain.push(ok);
             let take = ok
                 && plain
@@ -168,13 +177,19 @@ impl Context {
         }
         hash_color(style.background, &mut h);
         hash_color(style.background_end, &mut h);
-        for (width, color) in [style.border, style.ring].into_iter().flatten() {
-            width.to_bits().hash(&mut h);
-            hash_color(Some(color), &mut h);
+        for effect in [style.border, style.ring, style.centered_stroke, style.bottom_fill] {
+            effect.map(|(length, _)| length.to_bits()).hash(&mut h);
+            hash_color(effect.map(|(_, color)| color), &mut h);
         }
-        if let Some(s) = style.shadow {
-            (s.blur.to_bits(), s.offset.to_bits()).hash(&mut h);
-            hash_color(Some(s.color), &mut h);
+        style.border_bottom.map(f32::to_bits).hash(&mut h);
+        style.top_inset.map(|(depth, _)| depth.to_bits()).hash(&mut h);
+        hash_color(style.top_inset.map(|(_, color)| color), &mut h);
+        for shadow in style.shadow_layers() {
+            shadow.is_some().hash(&mut h);
+            if let Some(s) = shadow {
+                (s.blur.to_bits(), s.offset.to_bits(), s.spread.to_bits()).hash(&mut h);
+                hash_color(Some(s.color), &mut h);
+            }
         }
         self.opacities[i].to_bits().hash(&mut h);
         self.based.get(i).hash(&mut h);
@@ -218,9 +233,11 @@ impl Context {
                 caret_at,
                 scroll,
                 advance,
-                placeholder,
                 focused,
-                size,
+                font,
+                color,
+                caret_style,
+                placeholder_shown,
             } => {
                 2u8.hash(&mut h);
                 (
@@ -234,9 +251,17 @@ impl Context {
                 for &(a, b) in &self.input_lines[lines.start as usize..lines.end as usize] {
                     (a - t.start, b - t.start).hash(&mut h);
                 }
-                let floats = [caret_at.0, caret_at.1, scroll.0, scroll.1, *advance, *size];
+                let floats = [caret_at.0, caret_at.1, scroll.0, scroll.1, *advance];
                 floats.map(f32::to_bits).hash(&mut h);
-                (placeholder, focused).hash(&mut h);
+                focused.hash(&mut h);
+                hash_font(*font, &mut h);
+                hash_color(Some(*color), &mut h);
+                placeholder_shown.hash(&mut h);
+                hash_color(caret_style.map(|style| style.color), &mut h);
+                if let Some(style) = caret_style {
+                    style.height.to_bits().hash(&mut h);
+                    style.placeholder_gap.to_bits().hash(&mut h);
+                }
             }
             Content::Check {
                 checked,

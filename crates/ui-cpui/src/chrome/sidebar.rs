@@ -15,7 +15,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::components::menu::{context_action, context_menu_place, context_menu_style};
+use crate::components::menu::{
+    context_action, context_menu_place, context_menu_style, floating_glass_style,
+};
 use crate::lucide::Icon;
 use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use protocol_codec::{MachineInfo, WorkspaceInfo};
@@ -39,7 +41,7 @@ use crate::startup::{
     CaptureDeviceMenuItem, CaptureOverlayKind, CaptureShell, CaptureWorkspaceMenuItem,
     DeviceMenuAction, WorkspaceMenuAction,
 };
-use crate::tokens::tokens;
+use crate::tokens::{tokens, Raised};
 use crate::worktrees::WorktreeIndex;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -83,9 +85,7 @@ fn aria_row(ui: &mut Ui<'_>, label: &str, build: impl FnOnce(&mut Ui<'_>)) {
 const CONTENT_INSET: f32 = 8.0;
 const ROW_INSET: f32 = 10.0;
 const CONTROL_RADIUS: f32 = 8.0;
-const TOPBAR_H: f32 = 52.0;
-const TITLEBAR_CONTROL_SIZE: f32 = 28.0;
-const TITLEBAR_CONTROL_GAP: f32 = 12.0;
+const TOPBAR_H: f32 = crate::window_state::PRODUCT_TOPBAR_HEIGHT;
 // Pen WSxli: 16px content and 6px of padding on each side.
 const AGENT_ROW_H: f32 = 28.0;
 const SHELF_HEADER_H: f32 = 32.0;
@@ -96,17 +96,8 @@ const FOOTER_H: f32 = 40.0;
 const DOCK_MAX_FRAC: f32 = 0.45;
 const SHELF_KEY_PREFIX: &str = "herdr-t3:sidebar:agents:";
 
-/// `--workspace-titlebar-content-left` = controls-left + control-size +
-/// gap. macOS Electron reserves the traffic-light inset (90px fallback)
-/// for the floating trigger; CPUI WindowChrome host geometry is not yet
-/// wired into the shell — recorded approximation.
-fn titlebar_content_left() -> f32 {
-    let controls_left = if cfg!(target_os = "macos") {
-        90.0
-    } else {
-        12.0
-    };
-    controls_left + TITLEBAR_CONTROL_SIZE + TITLEBAR_CONTROL_GAP
+pub(crate) fn header_control_size() -> f32 {
+    if cfg!(windows) { 24.0 } else { 28.0 }
 }
 
 fn section_key(section: AgentSection) -> &'static str {
@@ -154,7 +145,7 @@ fn mlab(m: &MachineInfo) -> String {
 }
 
 /// `machineListOf` — local first, then label order.
-fn machine_list(bridge: &BridgeHost) -> Vec<MachineInfo> {
+pub(crate) fn machine_list(bridge: &BridgeHost) -> Vec<MachineInfo> {
     let mut machines = bridge.machines.clone();
     machines.sort_by(|a, b| {
         let ak = a.kind.as_deref() == Some("local") || a.id.as_deref() == Some("local");
@@ -212,6 +203,7 @@ struct DeviceMenu {
 
 pub struct SidebarView {
     query: String,
+    search_focus_requested: bool,
     collapsed: HashMap<String, bool>,
     shelves: HashMap<String, bool>,
     shelf_limits: HashMap<String, usize>,
@@ -265,6 +257,7 @@ impl SidebarView {
         }
         SidebarView {
             query: String::new(),
+            search_focus_requested: false,
             collapsed: HashMap::new(),
             shelves,
             shelf_limits,
@@ -283,7 +276,14 @@ impl SidebarView {
     }
 
     pub(crate) fn owns_menu_input(&self) -> bool {
-        self.folder_menu.is_some() || self.ws_menu.is_some() || self.confirm_close.borrow().is_some()
+        self.folder_menu.is_some()
+            || self.ws_menu.is_some()
+            || self.agent_menu.borrow().is_some()
+            || self.confirm_close.borrow().is_some()
+    }
+
+    pub(crate) fn request_search_focus(&mut self) {
+        self.search_focus_requested = true;
     }
 
     pub(crate) fn close_context_menus(&mut self) {
@@ -316,6 +316,8 @@ impl SidebarView {
         active: Option<(&str, &str)>,
         worktrees: &WorktreeIndex,
         confirm_close_ws: bool,
+        header_visible: bool,
+        toggle_requested: &mut bool,
         mut rendered: Option<&mut CaptureShell>,
     ) {
         let dark = ui.theme().is_dark();
@@ -334,7 +336,9 @@ impl SidebarView {
                 );
             }
             ui.column().w_fill().h_fill().children(|ui| {
-                chrome_header(ui, self, bridge, router, active);
+                if header_visible {
+                    *toggle_requested = chrome_header(ui, router, self.cx.tokens);
+                }
                 search_block(ui, self, bridge);
                 body(
                     ui,
@@ -344,6 +348,7 @@ impl SidebarView {
                     machine,
                     active,
                     worktrees,
+                    if header_visible { TOPBAR_H } else { 0.0 },
                     rendered.as_deref_mut(),
                 );
                 footer(ui, self, bridge, router);
@@ -453,32 +458,50 @@ fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
 
 /* ---------------------------- chrome header ----------------------------- */
 
-/// `SidebarChromeHeader` — 52px drag row: brand wordmark (→ `#/`),
-/// Electron history back/forward, machine pill (multi-machine workspace
-/// route only).
+/// Pen `ESIWs`: the window controls, wordmark and raised sidebar controls.
 fn chrome_header(
     ui: &mut Ui<'_>,
-    view: &SidebarView,
-    bridge: &BridgeHost,
     router: &mut Router,
-    active: Option<(&str, &str)>,
-) {
-    let t = view.cx.tokens;
-    let machines = machine_list(bridge);
-    let pill = if machines.len() > 1 {
-        active.and_then(|(m, _)| machines.iter().find(|mi| mid(mi) == m).map(mlab))
-    } else {
-        None
-    };
+    tokens: crate::tokens::Tokens,
+) -> bool {
+    let mut toggle_requested = false;
+    let fullscreen = ui.is_fullscreen();
+    #[cfg(target_os = "macos")]
+    if fullscreen {
+        ui.show_fullscreen_window_buttons(16.0, 19.0, 20.0);
+    }
     ui.row()
         .w_fill()
         .h(TOPBAR_H)
-        .pl(titlebar_content_left())
-        .pr(12.0)
+        .px(8.0)
         .items_center()
-        .gap(8.0)
-        .window_drag()
+        .gap(6.0)
+        .when(!fullscreen, |row| row.window_drag())
         .children(|ui| {
+            header_capsule(ui, router, tokens);
+            toggle_requested = sidebar_trigger(ui, true);
+            history_button(ui, router, true);
+            history_button(ui, router, false);
+        });
+    toggle_requested
+}
+
+fn header_capsule(ui: &mut Ui<'_>, router: &mut Router, t: crate::tokens::Tokens) {
+    let macos = cfg!(target_os = "macos");
+    let height = if macos { 32.0 } else { 28.0 };
+    ui.row()
+        .style(Raised::Surface.surface(cpui::Style::row(), t))
+        .h(height)
+        .pl(if macos { 8.0 } else { 12.0 })
+        .pr(12.0)
+        .gap(10.0)
+        .items_center()
+        .rounded(height / 2.0)
+        .children(|ui| {
+            if macos {
+                // AppKit owns the three native buttons over this slot.
+                ui.column().w(52.0).h(12.0).children(|_| {});
+            }
             let (_, brand) = aria_el(ui, Role::Button, "hoxay home")
                 .h(28.0)
                 .items_center()
@@ -486,7 +509,7 @@ fn chrome_header(
                     ui.text("hoxay")
                         .text_size(14.0)
                         .font_semibold()
-                        .text_color(t.foreground);
+                        .text_color(t.sidebar_foreground);
                 });
             if brand.hovered() {
                 ui.set_cursor(CursorIcon::Pointer);
@@ -494,23 +517,33 @@ fn chrome_header(
             if brand.clicked() {
                 router.navigate("#/");
             }
-            history_button(ui, router, true);
-            history_button(ui, router, false);
-            if let Some(label) = pill {
-                // `Badge variant="outline"` environment pill.
-                ui.row()
-                    .h(28.0)
-                    .px(8.0)
-                    .items_center()
-                    .rounded(6.0)
-                    .border(1.0, t.border)
-                    .children(|ui| {
-                        ui.text(label)
-                            .text_size(12.0)
-                            .text_color(t.muted_foreground);
-                    });
-            }
         });
+}
+
+pub(crate) fn sidebar_trigger(ui: &mut Ui<'_>, open: bool) -> bool {
+    let t = tokens(ui.theme().is_dark());
+    let size = header_control_size();
+    let (_, response) = aria_el(ui, Role::Button, "Toggle sidebar")
+        .aria_expanded(open)
+        .style(Raised::Surface.surface(cpui::Style::row(), t))
+        .w(size)
+        .h(size)
+        .items_center()
+        .justify_center()
+        .rounded(size / 2.0)
+        .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
+        .children_with_response(|ui| {
+            icon(ui, Icon::PanelLeft, if cfg!(windows) { 14.0 } else { 16.0 }, t.muted_foreground);
+        });
+    if response.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    let label = match crate::shortcuts::sidebar_hint() {
+        Some(hint) => format!("Toggle main sidebar ({hint})"),
+        None => "Toggle main sidebar".to_string(),
+    };
+    ui.tooltip(&response, label);
+    response.clicked()
 }
 
 fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
@@ -519,24 +552,25 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
     } else {
         "Navigate forward"
     };
-    let t = ui.theme();
+    let t = tokens(ui.theme().is_dark());
     let enabled = router.can_navigate_history(if back {
         HistoryDirection::Back
     } else {
         HistoryDirection::Forward
     });
-    let color = if enabled {
-        t.foreground
-    } else {
-        t.muted_foreground.alpha(0.5)
-    };
+    let color = if enabled { t.muted_foreground } else { t.muted_foreground.alpha(0.4) };
+    let size = header_control_size();
+    let opacity = if enabled { 1.0 } else { 0.64 };
     let (_, response) = aria_el(ui, Role::Button, label)
-        .w(28.0)
-        .h(28.0)
+        .style(Raised::Surface.surface(cpui::Style::row(), t).opacity(opacity))
+        .w(size)
+        .h(size)
         .items_center()
         .justify_center()
-        .rounded(6.0)
-        .when(enabled, |r| r.hover(|s| s.bg(t.muted)))
+        .rounded(size / 2.0)
+        .when(enabled, |row| {
+            row.hover(|style| style.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
+        })
         .disabled(!enabled)
         .children_with_response(|ui| {
             icon(
@@ -546,7 +580,7 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
                 } else {
                     Icon::ArrowRight
                 },
-                14.0,
+                if cfg!(windows) { 14.0 } else { 16.0 },
                 color,
             );
         });
@@ -564,22 +598,6 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
 
 /* ------------------------------- search row ---------------------------- */
 
-/// `fixedHeader`: search `SidebarInput` + "New workspace" icon button +
-/// hairline. Search text lives in `view.query` (live `text_input`).
-/// Canonical `newWorkspace` (bridge.ts): `ensureMachine` first — a
-/// `machine_connect` client frame; the bridge connects on demand —
-/// then `workspace.create {focus}`. CPUI cannot await reachability
-/// inside the frame loop, so the connect-then-create ordering is the
-/// faithful approximation (recorded). The `navigate("#/")` tail rides
-/// `pending_nav` at each call site.
-fn new_workspace(bridge: &BridgeHost, machine: &str) {
-    let _ = bridge.send_client_frame(json!({
-        "type": "machine_connect",
-        "machine": machine,
-    }));
-    let _ = bridge.rpc(machine, "workspace.create", json!({ "focus": true }));
-}
-
 fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
     let t = view.cx.tokens;
     ui.column().w_fill().p(CONTENT_INSET).children(|ui| {
@@ -587,27 +605,41 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
             .w_fill()
             .h(32.0)
             .items_center()
-            .gap(4.0)
+            .gap(6.0)
             .children(|ui| {
                 ui.row()
+                    .style(Raised::Surface.surface(cpui::Style::row(), t))
                     .w_fill()
                     .h(32.0)
                     .items_center()
                     .gap(8.0)
                     .px(8.0)
                     .py(6.0)
-                    .rounded(6.0)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .rounded(16.0)
+                    .focus_within(|s| s.border(1.0, t.focus_ring).halo(6.0, t.focus_halo))
                     .children(|ui| {
                         icon(ui, Icon::Search, 16.0, t.sidebar_muted_foreground);
-                        let _ = ui
+                        let search = ui
                             .text_input(&mut view.query)
                             .unstyled()
                             .placeholder("Search")
-                            .clearable()
+                            .text_style(
+                                cpui::Font::ui(13.0).weight(cpui::FontWeight::MEDIUM),
+                                t.sidebar_foreground,
+                                t.sidebar_muted_foreground,
+                            )
+                            .clear_button_size(20.0, 12.0)
                             // Canonical `onSearchKeyDown`: Escape clears
                             // the query and keeps focus.
-                            .escape_clears();
+                            .escape_clears()
+                            .response();
+                        if std::mem::take(&mut view.search_focus_requested) {
+                            ui.focus(&search);
+                        } else if view.query.is_empty() && !search.focused() {
+                            if let Some(hint) = crate::shortcuts::sidebar_search_hint() {
+                                search_keycap(ui, t, &hint);
+                            }
+                        }
                     });
                 // `SidebarHeaderIconButton` "New workspace" — target =
                 // first online machine, else local, else first.
@@ -619,27 +651,41 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .or_else(|| machines.first())
                     .map(|m| mid(m).to_string());
                 let (_, btn) = aria_el(ui, Role::Button, "New workspace")
+                    .style(Raised::Surface.surface(cpui::Style::row(), t))
                     .w(28.0)
                     .h(28.0)
                     .items_center()
                     .justify_center()
-                    .rounded(CONTROL_RADIUS)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .rounded(14.0)
+                    .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
                     .children_with_response(|ui| {
-                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
+                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_foreground);
                     });
                 if btn.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);
                 }
                 if btn.clicked() {
                     if let Some(m) = target {
-                        new_workspace(bridge, &m);
+                        bridge.create_workspace(&m);
                         *view.pending_nav.borrow_mut() = Some("#/".to_string());
                     }
                 }
             });
     });
     ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
+}
+
+fn search_keycap(ui: &mut Ui<'_>, t: crate::tokens::Tokens, hint: &str) {
+    ui.row()
+        .style(cpui::Style::row().bg(t.kbd_bg).border(1.0, t.raised_border).border_bottom(2.0))
+        .min_w(18.0)
+        .h(18.0)
+        .rounded(5.0)
+        .items_center()
+        .justify_center()
+        .children(|ui| {
+            ui.text(hint).text_size(11.0).text_color(t.sidebar_muted_foreground);
+        });
 }
 
 /* --------------------------------- body -------------------------------- */
@@ -653,6 +699,7 @@ fn body(
     machine: &str,
     active: Option<(&str, &str)>,
     worktrees: &WorktreeIndex,
+    header_height: f32,
     mut rendered: Option<&mut CaptureShell>,
 ) {
     let machines = machine_list(bridge);
@@ -706,10 +753,11 @@ fn body(
 
     let model = agent_model(&machines, bridge, worktrees, active);
     let tokens = view.cx.tokens;
-    let (win_w, win_h) = ui.window_size();
-    let _ = win_w;
-    let body_h = (win_h - TOPBAR_H - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
-    let shelves = dock_shelves(&model, view);
+    let (_, win_h) = ui.window_size();
+    let body_h = (win_h - header_height - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
+    // The search result list owns the entire body; the pinned agent dock
+    // returns with its disclosure state intact when the query is cleared.
+    let shelves = if searching { Vec::new() } else { dock_shelves(&model, view) };
     let dock_h = agents_dock_height(&shelves, body_h);
     let list_h = (body_h - dock_h).max(0.0);
 
@@ -1063,7 +1111,7 @@ fn empty_state(
                 }
                 if btn.clicked() {
                     if let Some(m) = target {
-                        new_workspace(bridge, &m);
+                        bridge.create_workspace(&m);
                         *pending_nav.borrow_mut() = Some("#/".to_string());
                     }
                 }
@@ -1189,7 +1237,7 @@ fn folder_header(
             ui.set_cursor(CursorIcon::Pointer);
         }
         if plus_clicked {
-            new_workspace(bridge, &id);
+            bridge.create_workspace(&id);
             *view.pending_nav.borrow_mut() = Some("#/".to_string());
         } else if response.clicked() {
             view.collapsed.insert(id.clone(), !collapsed);
@@ -1245,7 +1293,7 @@ fn folder_context_menu(
             bridge.machine_disconnect(device);
         }
     } else if new {
-        new_workspace(bridge, device);
+        bridge.create_workspace(device);
         *pending_nav.borrow_mut() = Some("#/".to_string());
     }
     !closed
@@ -1319,13 +1367,16 @@ fn workspace_row(
     let mut row_out = (cpui::Rect::default(), false);
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
+            .style(if is_active {
+                Raised::ListRow.surface(cpui::Style::row(), t)
+            } else {
+                cpui::Style::row().border(1.0, t.bg_clear)
+            })
             .w_fill()
             .py(5.0)
             .pr(ROW_INSET - 1.0)
             .pl(if in_folder { 27.0 } else { ROW_INSET - 1.0 })
             .rounded(12.0)
-            .border(1.0, if is_active { t.raised_border } else { t.bg_clear })
-            .when(is_active, |r| r.bg_vertical(t.raised_top, t.raised_bottom))
             .when(!is_active, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
             .when(is_dragged, |r| r.opacity(0.6))
             .children_with_response(|ui| {
@@ -1468,7 +1519,7 @@ impl SidebarView {
                 ));
             }
             Some(Action::NewWorkspace) => {
-                new_workspace(bridge, machine);
+                bridge.create_workspace(machine);
                 *self.pending_nav.borrow_mut() = Some("#/".to_owned());
             }
             Some(Action::CopyId) => ui.copy_text(workspace.to_owned()),
@@ -1680,6 +1731,7 @@ fn agents_dock(
 
     ui.column().w_fill().h(dock_h).px(CONTENT_INSET).pb(CONTENT_INSET).children(|ui| {
         ui.column()
+            .style(Raised::Surface.surface(cpui::Style::column(), t))
             .w_fill()
             .h_fill()
             .px(CONTENT_INSET)
@@ -1687,9 +1739,6 @@ fn agents_dock(
             .pb(CONTENT_INSET)
             .gap(DOCK_SHELF_GAP)
             .rounded(12.0)
-            .bg_vertical(t.raised_top, t.raised_bottom)
-            .border(1.0, t.raised_border)
-            .shadow(16.0, 6.0, t.raised_shadow)
             .overflow_hidden()
             .children(|ui| {
                 for item in shelves {
@@ -1735,8 +1784,11 @@ fn shelf(
     ui.column().w_fill().h(SHELF_HEADER_H + rows_h).children(|ui| {
         let header_label = format!("{}, {}", section_label(section), count);
         let (_, header) = aria_el(ui, Role::Button, &header_label)
+            .keyboard_button()
+            .aria_expanded(expanded)
             .w_fill()
             .h(SHELF_HEADER_H)
+            .rounded(6.0)
             .items_center()
             .pl(10.0)
             .pr(8.0)
@@ -1745,7 +1797,11 @@ fn shelf(
                 ui.row().gap(4.0).items_center().children(|ui| {
                     ui.text(section_label(section))
                         .text_size(12.0)
-                        .when(section == AgentSection::Attention, |x| x.font_medium())
+                        .font_weight(if section == AgentSection::Attention {
+                            cpui::FontWeight::SEMIBOLD
+                        } else {
+                            cpui::FontWeight::MEDIUM
+                        })
                         .text_color(if section == AgentSection::Attention {
                             t.sidebar_foreground
                         } else {
@@ -1754,19 +1810,22 @@ fn shelf(
                     icon(
                         ui,
                         if expanded { Icon::ChevronDown } else { Icon::ChevronRight },
-                        10.0,
+                        12.0,
                         t.sidebar_muted_foreground,
                     );
                 });
                 ui.spacer();
-                ui.row().gap(4.0).items_center().children(|ui| {
-                    for kind in marks {
-                        agent_status::shell_agent_mark(ui, kind, 16.0);
-                    }
-                });
-                ui.text(count.to_string())
-                    .text_size(12.0)
-                    .text_color(t.sidebar_muted_foreground);
+                if !expanded {
+                    ui.row().gap(4.0).items_center().children(|ui| {
+                        for kind in marks {
+                            agent_status::shell_agent_mark(ui, kind, 16.0);
+                        }
+                    });
+                    ui.text(count.to_string())
+                        .text_size(11.0)
+                        .line_height(13.75)
+                        .text_color(t.sidebar_muted_foreground);
+                }
             });
         if header.hovered() {
             ui.set_cursor(CursorIcon::Pointer);
@@ -1906,14 +1965,17 @@ fn agent_row(
     }
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
+            .style(if focused {
+                Raised::ListRow.surface(cpui::Style::row(), t)
+            } else {
+                cpui::Style::row().border(1.0, t.bg_clear)
+            })
             .w_fill()
             .h(AGENT_ROW_H)
             .px(ROW_INSET - 1.0)
             .items_center()
             .gap(6.0)
             .rounded(12.0)
-            .border(1.0, if focused { t.raised_border } else { t.bg_clear })
-            .when(focused, |r| r.bg_vertical(t.raised_top, t.raised_bottom))
             .when(!focused, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
             .children_with_response(|ui| {
                 ui.row().max_w(88.0).overflow_hidden().children(|ui| {
@@ -1976,27 +2038,17 @@ fn agent_row(
     });
 }
 
-/// `AgentHoverCard` overlay — canonical `TooltipPopup side="right"
-/// align="start" sideOffset=16`; surface is `dropdown-glass`
-/// (popover @83.6% + fg 10% border — backdrop blur unported).
-/// Content reuses the component-harness renderer.
+/// Pen `sokjy` hover card, anchored to the right of the agent row.
 fn agent_hover_card(ui: &mut Ui<'_>, anchor: cpui::Rect, props: &Value, cx: &mut MountCx) {
-    let t = cx.tokens;
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Right,
         align: cpui::Align::Start,
         gap: 16.0,
     })
+    .style(floating_glass_style(cx.tokens).p(4.0))
     .children(|ui| {
-        ui.column()
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                shell_rows::render_agent_hover_card(ui, props, &[], cx);
-            });
+        shell_rows::render_agent_hover_card(ui, props, &[], cx);
     });
 }
 
@@ -2174,14 +2226,12 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
         .gap(4.0)
         .children(|ui| {
             let (_, settings) = aria_el(ui, Role::Button, "Settings")
+                .style(Raised::Surface.surface(cpui::Style::row(), t))
                 .w(28.0)
                 .h(28.0)
                 .items_center()
                 .justify_center()
                 .rounded(14.0)
-                .bg_vertical(t.raised_top, t.raised_bottom)
-                .border(1.0, t.raised_border)
-                .shadow(16.0, 6.0, t.raised_shadow)
                 .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
                 .children_with_response(|ui| {
                     icon(ui, Icon::Settings, 14.0, t.sidebar_foreground);

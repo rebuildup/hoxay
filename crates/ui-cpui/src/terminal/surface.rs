@@ -827,6 +827,16 @@ impl TerminalSurface {
 
     // ---- input ------------------------------------------------------------
 
+    /// Cancel a terminal composition when another control takes keyboard
+    /// ownership, without committing that control's text to the PTY.
+    pub fn cancel_composition(&mut self) -> Result<(), String> {
+        if self.core.composition_active() {
+            let result = self.core.composition_end("");
+            self.apply(result)?;
+        }
+        Ok(())
+    }
+
     /// Feed one frame of cpui input: every shortcut becomes a `key_down`
     /// (press only — cpui has no key-up/repeat channel), committed text
     /// goes through `before_input_insert_text` so composition echo

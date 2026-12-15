@@ -113,6 +113,45 @@ struct Rig {
     app: PaneRig,
 }
 
+#[test]
+fn focused_button_owns_ime_input_instead_of_terminal() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    rig.frame(Some(&|i| i.preedit.push_str("terminal")));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text.as_deref(), Some("terminal"),
+        "positive control: the focused terminal receives composition");
+    rig.app.host.suppress_input = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text.as_deref(), Some("terminal"),
+        "transient shortcut suppression does not cancel composition");
+    rig.app.host.suppress_input = false;
+    let button = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == Role::Button && node.label() == Some("Tab A"))
+            .then(|| node.bounds()).flatten()
+    }).expect("Tab A button");
+    let point = ((button.x0 + button.x1) as f32 / 2.0, (button.y0 + button.y1) as f32 / 2.0);
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.pressed = true; i.down = true; }));
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.released = true; i.down = false; }));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text, None,
+        "moving to a control cancels the terminal's active composition");
+    rig.frame(Some(&|i| i.preedit.clear()));
+    rig.frame(Some(&|i| { i.keys.push(cpui::Key::Enter); i.preedit.push_str("button"); }));
+    rig.pump(2);
+    assert_eq!(rig.app.tab_clicks.get(), 2, "pointer and Enter activate the button");
+    assert_ne!(rig.probe(PANE_A).ime_text.as_deref(), Some("button"),
+        "composition owned by a button must not reach the terminal");
+    rig.frame(Some(&|i| i.preedit.clear()));
+    rig.focus(PANE_A);
+    rig.pump(2);
+    rig.frame(Some(&|i| i.preedit.push_str("returned")));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text.as_deref(), Some("returned"),
+        "clicking the terminal restores its input");
+}
+
 impl Rig {
     fn new() -> Self {
         let fonts = cpui::FontSet::default();
@@ -797,16 +836,44 @@ fn focus_reporting_follows_keyboard_ownership() {
     rig.pump(2);
     assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 6);
 
+    let button = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == Role::Button && node.label() == Some("Tab A"))
+            .then(|| node.bounds()).flatten()
+    }).expect("Tab A button");
+    let point = ((button.x0 + button.x1) as f32 / 2.0, (button.y0 + button.y1) as f32 / 2.0);
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.pressed = true; i.down = true; }));
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.released = true; i.down = false; }));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 9,
+        "a focused control sends the terminal its focus-out report");
+    rig.focus(PANE_A);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 12,
+        "returning to the terminal sends focus-in");
+    rig.app.host.suppress_input = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 12,
+        "a transient app chord does not report focus loss");
+    rig.app.host.suppress_input = false;
+    rig.app.host.modal_owns_input = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 15,
+        "a modal reports focus-out");
+    rig.app.host.modal_owns_input = false;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 18,
+        "closing a modal reports focus-in");
+
     // A focused text widget (find bar input) owns the keyboard the
     // same way — the app latches `Ui::focused_text` into
     // `set_focused_text` during input handling because the live
     // `editables` registry is not yet repopulated mid-render.
     rig.app.host.set_focused_text(true);
     rig.pump(2);
-    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 9);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 21);
     rig.app.host.set_focused_text(false);
     rig.pump(2);
-    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 12);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 24);
     assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
     // NB: this rig mounts bare `TerminalHost`s — it does not render
     // the shell's find bar, so the real `text_input(autofocus)` →

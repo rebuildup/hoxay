@@ -29,7 +29,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { canonicalJson, capturePixelSize, isCaptureShell, type CaptureObservation, type CaptureShell } from "./capture-observation";
 import { loadVerifiedReference, type PenReference } from "./pen-manifest";
 
-export type Axis = "geometry" | "token" | "structure" | "image" | "review";
+export type Axis = "geometry" | "token" | "structure" | "image" | "review" | "material" | "component-state";
 export type RegionBasis = "pen-node" | "contract";
 export type EvidenceBasis = "pen" | "electron";
 export type EvidenceResult = "match" | "mismatch" | "unmeasured";
@@ -121,7 +121,7 @@ export type Verdict =
   | "blocked-not-present"
   | "blocked-review";
 
-const AXES: ReadonlySet<string> = new Set(["geometry", "token", "structure", "image", "review"]);
+const AXES: ReadonlySet<string> = new Set(["geometry", "token", "structure", "image", "review", "material", "component-state"]);
 const BASES: ReadonlySet<string> = new Set(["pen-node", "contract"]);
 const RESULTS: ReadonlySet<string> = new Set(["match", "mismatch", "unmeasured"]);
 
@@ -274,6 +274,36 @@ export function classifyVerdict(input: VerdictInput): { verdict: Verdict; reason
   return { verdict: "accept", reasons };
 }
 
+type LocalProof = { node: string; axes: readonly ("material" | "component-state")[] };
+const frameProof = new Map<string, readonly LocalProof[]>([
+  ["rQn7x", [
+    { node: "O5yrr", axes: ["material"] },
+    { node: "ZbYJS", axes: ["material"] },
+    { node: "WBFFh", axes: ["component-state"] },
+    { node: "n1Q3Sq", axes: ["component-state"] },
+    { node: "Z5bWCc", axes: ["component-state"] },
+    { node: "s6LXYW", axes: ["component-state"] },
+    { node: "n5elvD", axes: ["component-state"] },
+  ]],
+  ["nuoTs", [{ node: "NnxDT", axes: ["material", "component-state"] }]],
+  ["aP21x", [{ node: "Y8VsG", axes: ["material", "component-state"] }]],
+  ["FO9PY", [{ node: "sokjy", axes: ["material", "component-state"] }]],
+  ["hg349", [{ node: "L6HLa", axes: ["material", "component-state"] }]],
+  ["hNwFL", [{ node: "HC7QF", axes: ["material", "component-state"] }]],
+  ["nhwoS", [{ node: "Sno6l", axes: ["material", "component-state"] }]],
+  ["d8olD", [{ node: "mN2PG", axes: ["material", "component-state"] }]],
+  ["CyyNH", [{ node: "ijNkL", axes: ["material", "component-state"] }]],
+]);
+
+function missingLocalProof(frame: string, regions: RegionSpec[]): string[] {
+  return (frameProof.get(frame) ?? []).flatMap(({ node, axes }) =>
+    axes.filter((axis) => !regions.some((region) =>
+      region.basis === "pen-node" && region.penNode === node && region.mask === undefined &&
+      region.requiresReview === true && region.axes.includes(axis),
+    )).map((axis) => `Pen ${frame}/${node} requires an unmasked ${axis} comparison and independent review`),
+  );
+}
+
 type VerdictResult = ReturnType<typeof classifyVerdict>;
 
 export async function verifyExportCapture(
@@ -293,6 +323,8 @@ export async function verifyExportCapture(
       frame.width !== exported.width || frame.height !== exported.height) {
     return { verdict: "invalid-stale-reference", reasons: ["binding does not match the verified Pen export"] };
   }
+  const missingProof = missingLocalProof(frame.nodeId, input.regions);
+  if (missingProof.length) return { verdict: "invalid-spec", reasons: missingProof };
   if (!/^[a-f0-9]{40}$/.test(candidateSha) || input.candidate.sha !== candidateSha) {
     return { verdict: "invalid-state", reasons: ["capture SHA does not identify the candidate under review"] };
   }

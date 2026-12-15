@@ -39,7 +39,7 @@ use crate::startup::{
 };
 use crate::surface_data::{SessionsTarget, SurfaceDataHost};
 use crate::terminal_host::{PaneMenu, TerminalHost};
-use crate::tokens::tokens;
+use crate::tokens::{tokens, Raised};
 use crate::worktrees::WorktreeIndex;
 
 /// Workspace-view context shared by the shell's grid/menu/panel
@@ -51,12 +51,12 @@ pub struct WorkspaceCtx<'a> {
     pub workspace_id: Option<&'a str>,
 }
 
-/// Panel chrome parameters shared by `right_panel` and
-/// `narrow_panel_sheet` — `(scope, dark, max_w)` as one unit.
+/// Panel chrome parameters shared by `right_panel` and `narrow_panel_sheet`.
 pub struct PanelChrome<'a> {
     pub scope: &'a str,
     pub dark: bool,
     pub max_w: f32,
+    pub caption_visible: bool,
 }
 
 /// Toast-frame environment — router/current-machine for action
@@ -77,10 +77,7 @@ struct ToastFrameEnv<'a> {
 const SIDEBAR_DEFAULT_WIDTH: f32 = 256.0; // 16rem
 const SIDEBAR_MIN_WIDTH: f32 = 208.0; // 13 * 16
 const MAIN_CONTENT_MIN_WIDTH: f32 = 640.0; // 40 * 16
-const HEADER_HEIGHT: f32 = 52.0; // --workspace-topbar-height
-/// `--workspace-titlebar-control-size` (1.75rem) — SidebarControl and
-/// header icon buttons.
-const TITLEBAR_CONTROL_PX: f32 = 28.0;
+const HEADER_HEIGHT: f32 = crate::window_state::PRODUCT_TOPBAR_HEIGHT;
 // Pen VkInI and Q4slM. These are shell dimensions in logical pixels.
 const CANVAS_PAD: f32 = 8.0;
 const PANE_GAP: f32 = 8.0;
@@ -117,6 +114,8 @@ pub struct ShellView {
     /// Sidebar visibility — the Electron `SidebarProvider` open flag,
     /// persisted under `herdr-t3:sidebar-open`.
     sidebar_open: bool,
+    /// The Windows caption stays reachable while the pointer crosses the revealed top row.
+    fullscreen_header_revealed: bool,
     /// Resizable sidebar width in logical px (`herdr-t3:sidebar-width`).
     sidebar_width: f32,
     /// Last persisted width — writes happen when the value settles
@@ -135,10 +134,6 @@ pub struct ShellView {
     /// scrollbar strip's thumb press, streamed by `pane_grid` while
     /// the primary button stays down.
     scroll_drag: Option<ScrollDrag>,
-    /// `SidebarControl` trigger asked to toggle — set by the floating
-    /// button's click (which can't reach `&mut self`), drained by `ui`
-    /// into `toggle_sidebar`.
-    sidebar_toggle_pending: Rc<RefCell<bool>>,
     /// Effective machine resolved on the last `ui` pass — the palette
     /// reads it for workspace actions without re-deriving the route.
     machine: String,
@@ -317,9 +312,8 @@ impl PanelState {
 
     fn ensure_cx(&mut self, dark: bool) {
         if dark != self.cx_dark {
-            let capture_action = self.cx.capture_action.clone();
-            self.cx = MountCx::new(tokens(dark), dark);
-            self.cx.capture_action = capture_action;
+            self.cx.tokens = tokens(dark);
+            self.cx.dark = dark;
             self.cx_dark = dark;
         }
     }
@@ -627,13 +621,13 @@ impl ShellView {
         Self {
             picked_machine: None,
             sidebar_open,
+            fullscreen_header_revealed: false,
             sidebar_width,
             sidebar_width_saved: sidebar_width,
             sidebar_drag: None,
             sidebar_rail_hover: false,
             split_drag: None,
             scroll_drag: None,
-            sidebar_toggle_pending: Rc::new(RefCell::new(false)),
             machine: "local".into(),
             panel,
             toasts: ToastState::new(),
@@ -656,6 +650,12 @@ impl ShellView {
             .store
             .storage_mut()
             .set_json(SIDEBAR_OPEN_KEY, serde_json::Value::Bool(self.sidebar_open));
+    }
+
+    pub(crate) fn focus_sidebar_search(&mut self) {
+        if self.sidebar_open && !self.sidebar_view.owns_menu_input() {
+            self.sidebar_view.request_search_focus();
+        }
     }
 
     /// Persist the settled sidebar width — called when no pointer
@@ -688,6 +688,10 @@ impl ShellView {
         Some((self.machine.clone(), pane_id))
     }
 
+    pub(crate) fn worktree_index(&self) -> &WorktreeIndex {
+        &self.worktrees
+    }
+
     pub(crate) fn appearance_mode(&self) -> crate::appearance::AppearanceMode {
         crate::appearance::mode_from_storage(self.panel.store.storage())
     }
@@ -717,6 +721,9 @@ impl ShellView {
         router: &mut Router,
         host: &mut TerminalHost,
     ) -> Option<CaptureShell> {
+        let dark = ui.theme().is_dark();
+        // The tab and pane action menus use the panel context even when the panel is closed.
+        self.panel.ensure_cx(dark);
         let (route_machine, route_workspace, is_settings) = match router.route() {
             ShellRoute::Workspace {
                 machine,
@@ -730,10 +737,6 @@ impl ShellView {
         };
         let machine = self.effective_machine(bridge, &route).to_string();
         self.machine = machine.clone();
-        // The ⌘B chord is dispatched by the app-level registry path
-        // (`product.rs` → `sidebar_chord`, `shared/keybinds.json`
-        // `app.sidebar`); `sidebar_toggle_pending` below only carries
-        // the SidebarControl button click into `toggle_sidebar`.
         // Surface data pump — rpc_result correlation advances each
         // open surface's store before render reads it. Unclaimed
         // frames split by owner prefix: `wt-` feeds the worktree
@@ -807,8 +810,6 @@ impl ShellView {
         if std::env::var("HOXAY_CPUI_SESSIONS_DRIVE").is_ok() {
             ui.request_repaint();
         }
-        let dark = ui.theme().is_dark();
-
         // Region metrics for the pane-area pixel math (#1015 contract
         // §4): the engine has no percent-offset, so herdr's 0..1 frame
         // fractions resolve against the canvas size derived from the
@@ -854,10 +855,29 @@ impl ShellView {
             0.0
         };
         let content_w = (win_w - sidebar_block - panel_block).max(0.0);
-        // Content column = 52px header + canvas; the canvas pads 8px,
+        // Content column = workspace header + canvas; the canvas pads 8px,
         // so the frame area is what remains.
         let frame_area_w = (content_w - 2.0 * CANVAS_PAD).max(0.0);
         let frame_area_h = (win_h - HEADER_HEIGHT - 2.0 * CANVAS_PAD).max(0.0);
+        let sidebar_probe_width = if self.sidebar_open {
+            sidebar_shown
+        } else {
+            SIDEBAR_MIN_WIDTH
+        };
+        let fullscreen = ui.is_fullscreen();
+        let sidebar_header_visible = if fullscreen && cfg!(any(target_os = "macos", windows)) {
+            let width = if cfg!(windows) && self.fullscreen_header_revealed {
+                win_w
+            } else {
+                sidebar_probe_width
+            };
+            ui.window_active()
+                && ui.pointer_in_region(cpui::Rect::new(0.0, 0.0, width, HEADER_HEIGHT))
+        } else {
+            true
+        };
+        self.fullscreen_header_revealed = fullscreen && sidebar_header_visible;
+        let caption_visible = cfg!(windows) && sidebar_header_visible;
 
         // Overlay ownership snapshot (issue #1181): whether a menu,
         // dialog or sheet already owned the pointer when this frame
@@ -910,6 +930,7 @@ impl ShellView {
             .workspace
             .and_then(|ws| ws.workspace_id.as_deref());
         let active_route = active_workspace.map(|ws| (machine.as_str(), ws));
+        let mut sidebar_toggle_requested = false;
         ui.row().w_fill().h_fill().children(|ui| {
             if *sidebar_open {
                 // Settings → General "Confirm before closing workspace"
@@ -939,6 +960,8 @@ impl ShellView {
                             active_route,
                             &self.worktrees,
                             confirm_close_ws,
+                            sidebar_header_visible,
+                            &mut sidebar_toggle_requested,
                             rendered.as_mut(),
                         );
                     });
@@ -964,6 +987,7 @@ impl ShellView {
                     dark,
                     panel_max_w,
                     narrow_panel,
+                    caption_visible,
                     frame_area_w,
                     frame_area_h,
                     sidebar_block,
@@ -988,6 +1012,7 @@ impl ShellView {
                     dark,
                     panel_max_w,
                     narrow_panel,
+                    caption_visible,
                     frame_area_w,
                     frame_area_h,
                     sidebar_block,
@@ -1040,8 +1065,11 @@ impl ShellView {
         }
         // Right-panel "+" add-surface menu — anchored below the trigger
         // inside the panel tab bar.
-        let panel_add_anchor = *panel.cx.panel_add_menu.borrow();
-        if let Some(anchor) = panel_add_anchor {
+        if !panel.store.get(&scope).is_open {
+            *panel.cx.panel_add_menu.borrow_mut() = None;
+        }
+        let panel_add_trigger = *panel.cx.panel_add_menu.borrow();
+        if let Some(trigger) = panel_add_trigger {
             // Canonical `RightPanel` `focusedPane`: layout-focused pane
             // across all snapshot panes, then the view model — no
             // `snapshot.focused_pane_id` fallback.
@@ -1050,7 +1078,7 @@ impl ShellView {
             if let Some(shell) = &mut rendered {
                 shell.overlay(CaptureOverlayKind::AddPanelSurface, Some(&machine), focused.as_deref());
             }
-            panel_add_menu(ui, panel, &scope, focused.as_deref(), anchor);
+            panel_add_menu(ui, panel, &scope, focused.as_deref(), trigger, router);
         }
         // Pending surface opens recorded by menu items (⋯ surface list,
         // Details…, pane context menu) drain into the scope's store —
@@ -1133,54 +1161,18 @@ impl ShellView {
         if copy_open {
             crate::pane_copy::render_overlay(ui, &bridge.copy_session);
         }
-        // `SidebarControl` — floating ghost trigger at
-        // `left: --workspace-controls-left; top: --workspace-controls-top`
-        // inside a `--workspace-topbar-height` row (`items-center`),
-        // `ml-px`. The icon mirrors `SidebarTrigger`: `PanelLeftClose`
-        // while open, `PanelLeft` while closed. Rendered as an overlay
-        // so it floats over sidebar/content; chrome geometry stays the
-        // recorded macOS approximation until WindowChrome is wired.
-        {
-            let pending = self.sidebar_toggle_pending.clone();
-            let sidebar_open = self.sidebar_open;
-            let hover_bg = ui.theme().muted;
-            let icon_fg = ui.theme().muted_foreground;
-            // controls-left ≈ traffic-light inset (90) on macOS,
-            // safe-area+12 elsewhere; +1 for `ml-px`. y centers the
-            // 28px control in the 52px topbar row.
+        // The expanded sidebar places its trigger beside the Capsule.
+        // Keep a trigger in the window chrome when the sidebar is closed.
+        if sidebar_header_visible && !self.sidebar_open {
             let controls_left = if cfg!(target_os = "macos") { 90.0 } else { 12.0 };
             let trigger_x = controls_left + 1.0;
-            let trigger_y = (HEADER_HEIGHT - TITLEBAR_CONTROL_PX) / 2.0;
+            let size = crate::sidebar::header_control_size();
+            let trigger_y = (HEADER_HEIGHT - size) / 2.0;
             ui.overlay(cpui::Place::At(trigger_x, trigger_y)).children(|ui| {
-                let (_, r) = aria_row(ui, Role::Button, "Toggle sidebar")
-                    .w(TITLEBAR_CONTROL_PX)
-                    .h(TITLEBAR_CONTROL_PX)
-                    .items_center()
-                    .justify_center()
-                    .rounded(6.0)
-                    .hover(move |s| s.bg(hover_bg))
-                    .children_with_response(|ui| {
-                        let name = if sidebar_open {
-                            Icon::PanelLeftClose
-                        } else {
-                            Icon::PanelLeft
-                        };
-                        icon(ui, name, 16.0, icon_fg);
-                    });
-                if r.hovered() {
-                    ui.set_cursor(CursorIcon::Pointer);
-                }
-                if r.clicked() {
-                    *pending.borrow_mut() = true;
-                }
-                // Canonical `TooltipPopup side="bottom"` —
-                // engine-native tooltip (rest delay + warm re-show).
-                ui.tooltip(&r, "Toggle main sidebar (⌘B)");
+                sidebar_toggle_requested = crate::sidebar::sidebar_trigger(ui, false);
             });
         }
-        // Drain the SidebarControl toggle request into `toggle_sidebar`.
-        if *self.sidebar_toggle_pending.borrow() {
-            *self.sidebar_toggle_pending.borrow_mut() = false;
+        if sidebar_toggle_requested {
             self.toggle_sidebar();
         }
         // Sidebar shelf-expansion writes persist through the single
@@ -1281,7 +1273,7 @@ fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
 
 /// Right-panel surface icon — canonical `RightPanelSurface.icon`
 /// (`SURFACE_ICONS` in `RightPanel.tsx`, and the "+" `AddAction` icons).
-fn surface_icon(kind: &str) -> Icon {
+pub(crate) fn surface_icon(kind: &str) -> Icon {
     match kind {
         "git" => Icon::FolderGit2,
         "agent-details" => Icon::Info,
@@ -1400,7 +1392,7 @@ fn panel_add_actions(focused_pane: Option<&str>) -> Vec<SurfaceAction> {
 
 /* ------------------------------ main canvas --------------------------- */
 
-/// Content region: workspace column (52px header + canvas) beside the
+/// Content region: workspace header and canvas beside the
 /// docked right panel with its resize handle — the Electron
 /// `SidebarInset` + `RightPanel` row (issue #333: the panel docks
 /// beside the whole content column, header included).
@@ -1418,6 +1410,7 @@ fn content_region(
     dark: bool,
     panel_max_w: f32,
     narrow_panel: bool,
+    caption_visible: bool,
     frame_area_w: f32,
     frame_area_h: f32,
     // Window x of the content column — the canvas content box (inside
@@ -1433,6 +1426,7 @@ fn content_region(
     context_cards: &mut crate::context_card::ContextCardStore,
     mut rendered: Option<&mut CaptureShell>,
 ) {
+    let docked_panel = panel.store.get(scope).is_open && !narrow_panel;
     ui.row().w_fill().h_fill().children(|ui| {
         ui.column().w_fill().h_fill().children(|ui| {
             if !is_settings {
@@ -1446,6 +1440,7 @@ fn content_region(
                     context_cards,
                     panel,
                     scope,
+                    caption_visible && !docked_panel,
                 );
             }
             if is_settings {
@@ -1494,6 +1489,7 @@ fn content_region(
                         scope,
                         dark,
                         max_w: panel_max_w,
+                        caption_visible: false,
                     },
                     router,
                 );
@@ -1511,6 +1507,7 @@ fn content_region(
                         scope,
                         dark,
                         max_w: panel_max_w,
+                        caption_visible: caption_visible && docked_panel,
                     },
                     router,
                     None,
@@ -1556,8 +1553,10 @@ fn workspace_header(
     context_cards: &mut crate::context_card::ContextCardStore,
     panel: &mut PanelState,
     scope: &str,
+    caption_visible: bool,
 ) {
     let theme = ui.theme();
+    let fullscreen = ui.is_fullscreen();
     let view = derive_workspace(snapshot, workspace_id);
     let (win_w, _) = ui.window_size();
     let t = crate::tokens::tokens(theme.is_dark());
@@ -1574,12 +1573,13 @@ fn workspace_header(
         .w_fill()
         .h(HEADER_HEIGHT)
         .bg(t.sidebar)
-        .px(CANVAS_PAD)
+        .pl(CANVAS_PAD)
+        .pr(if caption_visible { 0.0 } else { CANVAS_PAD })
         .gap(12.0)
         .items_center()
         // Window-drag region: empty header areas move the window;
         // widgets inside keep their presses.
-        .window_drag()
+        .when(!fullscreen, |row| row.window_drag())
         .children(|ui| {
             if let (Some(ws), Some(_active_tab)) = (view.workspace, view.active_tab) {
                 // WorkspaceBreadcrumb — machine › wsDisplay.
@@ -1637,15 +1637,15 @@ fn workspace_header(
                         let card_open = context_cards.snapshot(&card_scope).open;
                         let card_enabled = view.focused_pane.is_some();
                         let card_row = aria_row(ui, Role::Button, "Context")
+                            .when(card_open, |row| {
+                                row.style(Raised::Tab.surface(cpui::Style::row(), t))
+                            })
                             .w(26.0)
                             .h(26.0)
                             .items_center()
                             .justify_center()
                             .rounded(13.0)
-                            .when(card_open, |r| {
-                                r.bg(t.raised_bottom).border(1.0, t.raised_border)
-                            })
-                            .when(card_enabled, |r| r.hover(|s| s.bg(theme.muted)))
+                            .when(card_enabled && !card_open, |r| r.hover(|s| s.bg(theme.muted)))
                             .when(!card_enabled, |r| r.opacity(0.5))
                             .disabled(!card_enabled);
                         let (_, card_resp) = card_row.children_with_response(|ui| {
@@ -1660,15 +1660,15 @@ fn workspace_header(
                         }
 
                         let (_, panel_button) = aria_row(ui, Role::Button, "Toggle right panel")
+                            .when(panel_open, |row| {
+                                row.style(Raised::Tab.surface(cpui::Style::row(), t))
+                            })
                             .w(26.0)
                             .h(26.0)
                             .items_center()
                             .justify_center()
                             .rounded(13.0)
-                            .when(panel_open, |row| {
-                                row.bg(t.raised_bottom).border(1.0, t.raised_border)
-                            })
-                            .hover(|style| style.bg(t.accent))
+                            .when(!panel_open, |row| row.hover(|style| style.bg(t.accent)))
                             .children_with_response(|ui| {
                                 icon(ui, Icon::PanelRight, 16.0, theme.muted_foreground)
                             });
@@ -1681,12 +1681,12 @@ fn workspace_header(
                             ui.request_repaint();
                         }
                     });
+            } else if caption_visible {
+                ui.row().w_fill().min_w(0.0);
             }
-            // Windows caption buttons (ADR-0042): the hidden titlebar
-            // (`HiddenOverlay`) leaves Windows drawing no min/max/close,
-            // so the shell renders them at the band's right edge.
-            #[cfg(windows)]
-            caption_buttons(ui);
+            if caption_visible {
+                caption_buttons(ui);
+            }
         });
 }
 
@@ -2886,20 +2886,16 @@ fn tab_strip(
                         // unreachable to assistive tech (#1162).
                         let pill = ui
                             .row()
+                            .style(if selected {
+                                Raised::Tab.surface(cpui::Style::row(), t)
+                            } else {
+                                cpui::Style::row().border(1.0, t.bg_clear)
+                            })
                             .items_center()
                             .gap(6.0)
                             .px(9.0)
                             .h(26.0)
                             .rounded(13.0)
-                            .border(
-                                1.0,
-                                if selected {
-                                    t.raised_border
-                                } else {
-                                    t.raised_border.alpha(0.0)
-                                },
-                            )
-                            .when(selected, |r| r.bg_vertical(t.raised_top, t.raised_bottom))
                             .when(!selected, |r| r.hover(|s| s.bg(theme.muted)))
                             .when(is_dragged, |r| r.opacity(0.5));
                         let mut pill_hovered = false;
@@ -3248,49 +3244,86 @@ fn tab_strip(
     }
 }
 
-/// Windows-only min/max/restore/close for the hidden titlebar
-/// (ADR-0042). macOS keeps the native traffic lights under
-/// `HiddenInset`, so nothing is drawn there.
-#[cfg(windows)]
+/// Pen wcOq9: Windows caption controls for the client-drawn titlebar.
 fn caption_buttons(ui: &mut Ui<'_>) {
+    let fullscreen = ui.is_fullscreen();
     let maximized = ui.is_maximized();
-    caption_button(ui, "–", "Minimize", CaptionAction::Minimize);
-    caption_button(
-        ui,
-        if maximized { "❐" } else { "□" },
-        if maximized { "Restore" } else { "Maximize" },
-        CaptionAction::ToggleMaximize,
-    );
-    caption_button(ui, "×", "Close", CaptionAction::Close);
+    let middle = if fullscreen || maximized {
+        CaptionAction::Restore
+    } else {
+        CaptionAction::Maximize
+    };
+    ui.row().h(32.0).children(|ui| {
+        for action in [CaptionAction::Minimize, middle, CaptionAction::Close] {
+            caption_button(ui, action, fullscreen);
+        }
+    });
 }
 
-#[cfg(windows)]
 #[derive(Clone, Copy)]
 enum CaptionAction {
     Minimize,
-    ToggleMaximize,
+    Maximize,
+    Restore,
     Close,
 }
 
-/// One caption-button hit target: 44×32 like the Windows caption
-/// button metrics, hover surface, pointer cursor.
-#[cfg(windows)]
-fn caption_button(
-    ui: &mut Ui<'_>,
-    glyph: &'static str,
-    label: &'static str,
-    action: CaptionAction,
-) {
+fn caption_button(ui: &mut Ui<'_>, action: CaptionAction, fullscreen: bool) {
+    let label = match action {
+        CaptionAction::Minimize => "Minimize",
+        CaptionAction::Maximize => "Maximize",
+        CaptionAction::Restore => "Restore",
+        CaptionAction::Close => "Close",
+    };
     let theme = ui.theme();
     let (_, response) = aria_row(ui, Role::Button, label)
-        .w(44.0)
+        .w(46.0)
         .h(32.0)
         .items_center()
         .justify_center()
-        .rounded(4.0)
-        .hover(|s| s.bg(theme.muted))
+        .hover(|style| style.bg(theme.muted))
         .children_with_response(|ui| {
-            ui.text(glyph).text_sm();
+            let side = if matches!(action, CaptionAction::Restore) {
+                12.0
+            } else {
+                10.0
+            };
+            ui.decorative_drawing(side, side, |painter| {
+                let color = theme.foreground;
+                match action {
+                    CaptionAction::Minimize => {
+                        painter.rect(cpui::Rect::new(0.0, 4.5, 10.0, 1.0), color);
+                    }
+                    CaptionAction::Maximize => {
+                        for (x, y, w, h) in [
+                            (0.0, 0.0, 10.0, 1.0),
+                            (0.0, 9.0, 10.0, 1.0),
+                            (0.0, 1.0, 1.0, 8.0),
+                            (9.0, 1.0, 1.0, 8.0),
+                        ] {
+                            painter.rect(cpui::Rect::new(x, y, w, h), color);
+                        }
+                    }
+                    CaptionAction::Restore => {
+                        for (from, to) in [
+                            ((8.0, 0.0), (0.0, 0.0)),
+                            ((0.0, 0.0), (0.0, 8.0)),
+                            ((0.0, 8.0), (4.0, 8.0)),
+                            ((8.0, 0.0), (8.0, 4.0)),
+                            ((4.0, 4.0), (12.0, 4.0)),
+                            ((12.0, 4.0), (12.0, 12.0)),
+                            ((12.0, 12.0), (4.0, 12.0)),
+                            ((4.0, 12.0), (4.0, 4.0)),
+                        ] {
+                            painter.line(from, to, 1.0, color);
+                        }
+                    }
+                    CaptionAction::Close => {
+                        painter.line((0.0, 0.0), (10.0, 10.0), 1.0, color);
+                        painter.line((10.0, 0.0), (0.0, 10.0), 1.0, color);
+                    }
+                }
+            });
         });
     if response.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
@@ -3298,7 +3331,8 @@ fn caption_button(
     if response.clicked() {
         match action {
             CaptionAction::Minimize => ui.minimize_window(),
-            CaptionAction::ToggleMaximize => ui.toggle_maximized(),
+            CaptionAction::Restore if fullscreen => ui.set_fullscreen(false),
+            CaptionAction::Maximize | CaptionAction::Restore => ui.toggle_maximized(),
             CaptionAction::Close => ui.close_window(),
         }
     }
@@ -3457,6 +3491,49 @@ fn canvas_empty(
     clicked
 }
 
+/// Pen `f7u4Yw`, instantiated as the full stale canvas (`cUYa3`).
+fn stale_canvas(ui: &mut Ui<'_>, title: String, description: String) -> bool {
+    let t = tokens(ui.theme().is_dark());
+    let mut reconnect = false;
+    ui.column()
+        .style(Raised::StaleCanvas.effects(cpui::Style::column().bg(t.background).border(1.0, t.raised_border), t))
+        .w_fill()
+        .h_fill()
+        .p(8.0)
+        .rounded(PANE_RADIUS)
+        .overflow_hidden()
+        .items_center()
+        .justify_center()
+        .children(|ui| {
+            ui.column().w_fill().max_w(384.0).gap(16.0).items_center().children(|ui| {
+                ui.column().w_fill().gap(4.0).children(|ui| {
+                    ui.text(title).w_fill().text_align(cpui::Align::Center)
+                        .text_size(17.0).font_semibold().text_color(t.foreground);
+                    ui.text(description).w_fill().text_align(cpui::Align::Center)
+                        .text_size(13.0).text_color(t.muted_foreground);
+                });
+                let (_, button) = aria_row(ui, Role::Button, "Reconnect")
+                    .h(28.0)
+                    .px(9.0)
+                    .items_center()
+                    .gap(6.0)
+                    .rounded(6.0)
+                    .bg(t.control_bg)
+                    .border(1.0, t.input)
+                    .hover(|s| s.bg(t.muted))
+                    .children_with_response(|ui| {
+                        icon(ui, Icon::RefreshCw, 16.0, t.muted_foreground);
+                        ui.text("Reconnect").text_size(13.0).font_medium().text_color(t.foreground);
+                    });
+                if button.hovered() {
+                    ui.set_cursor(CursorIcon::Pointer);
+                }
+                reconnect = button.clicked();
+            });
+        });
+    reconnect
+}
+
 /// Pane frames for the active tab — herdr owns the layout: the shared
 /// `derive_workspace` + `pane_canvas_view` projections normalize
 /// `layouts[].panes[].rect` to 0..1 fractions (zoomed → focused pane
@@ -3527,11 +3604,10 @@ fn pane_grid(
             canvas_status(ui, text);
             return;
         }
-        CanvasSession::Stale | CanvasSession::Down => canvas_empty(
+        CanvasSession::Stale | CanvasSession::Down => stale_canvas(
             ui,
             format!("{machine_label} is {}", machine_status.replace('_', " ")),
             machine_detail.unwrap_or_else(|| "Reconnect to view live panes.".into()),
-            Some(("Reconnect", CanvasAction::EnsureMachine)),
         ),
         CanvasSession::Disabled => canvas_empty(
             ui,
@@ -4512,6 +4588,7 @@ fn narrow_panel_sheet(
         scope,
         dark,
         max_w: panel_max_w,
+        ..
     } = chrome;
     let (win_w, win_h) = ui.window_size();
     let sheet_w = narrow_sheet_width(win_w);
@@ -4552,6 +4629,7 @@ fn narrow_panel_sheet(
                         scope,
                         dark,
                         max_w: panel_max_w,
+                        caption_visible: false,
                     },
                     router,
                     Some(sheet_w),
@@ -4607,6 +4685,7 @@ fn right_panel(
         scope,
         dark,
         max_w,
+        caption_visible,
     } = chrome;
     let state = panel.store.get(scope);
     // Canonical renders the column whenever `isOpen`, including with
@@ -4614,13 +4693,10 @@ fn right_panel(
     if !state.is_open {
         return;
     }
-    panel.ensure_cx(dark);
     let theme = ui.theme();
-    // See `tab_strip`: canonical accent surfaces use the T3 token,
-    // not the engine `accent` (= primary).
-    let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
-    // Canonical `bg-primary` drop-insert bar — the real T3 primary.
-    let primary = crate::tokens::tokens(ui.theme().is_dark()).primary;
+    let tokens = tokens(dark);
+    let accent = tokens.accent;
+    let primary = tokens.primary;
     let active_id = state
         .active_surface_id
         .clone()
@@ -4665,6 +4741,7 @@ fn right_panel(
     } else {
         theme.background
     };
+    let fullscreen = ui.is_fullscreen();
     ui.stack().h_fill().children(|ui| {
         ui.row().h_fill().children(|ui| {
             // Canonical `border-l border-border`: 1px inside the
@@ -4711,21 +4788,21 @@ fn right_panel(
                             });
                         ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
                     }
-                    // Tab bar — canonical 52px row (`--workspace-topbar-height`,
-                    // border-b border-border/60): scrollable chip tabs (surface
+                    // Tab bar — native topbar height in the dock, 52px in sheets,
+                    // with a bottom rule and scrollable chip tabs (surface
                     // icon + title, active accent+ring, hover ×), "+" add
                     // `Menu`, "Hide panel" button. On Electron the inline panel
                     // owns the desktop titlebar (`ownsDesktopTitleBar`) — the
                     // CPUI window's drag regions mark the same strip.
                     ui.row()
                         .w_fill()
-                        .h(52.0)
+                        .h(if sheet_w.is_none() { HEADER_HEIGHT } else { 52.0 })
                         .pl(8.0)
-                        .pr(6.0)
+                        .pr(if caption_visible { 0.0 } else { 6.0 })
                         .gap(4.0)
                         .items_center()
                         .overflow_hidden()
-                        .window_drag()
+                        .when(!fullscreen, |row| row.window_drag())
                         .children(|ui| {
                             // Canonical `ScrollArea` + chevron group (issue
                             // #417): the chip strip scrolls horizontally; while
@@ -4772,40 +4849,28 @@ fn right_panel(
                                 let title = surface_tab_title(surface, snapshot);
                                 let chip_label = title.clone();
                                 aria_surface(ui, Role::ListItem, &chip_label, false, false, |ui| {
-                                // Chip — canonical `h-6 min-w-0 shrink-0
-                                // items-center gap-0.5 rounded-md pl-1 pr-1.5
-                                // text-xs`: active = `bg-accent` + inset-ring
-                                // (1px border approx) + foreground; inactive =
-                                // muted, `hover:bg-accent/60`. Activate
-                                // region and close are sibling buttons — a
-                                // Button node speaks for its children, so a
-                                // nested close would be unreachable (#1162).
+                                // Pen roFFx / rIVoG: the active tab keeps its raised
+                                // material when hovered. Activate and close remain
+                                // sibling controls with distinct hit targets.
                                 let chip = ui
                                     .row()
-                                    .h(24.0)
+                                    .style(if is_active {
+                                        Raised::Tab.surface(cpui::Style::row(), tokens)
+                                    } else {
+                                        cpui::Style::row().border(1.0, tokens.bg_clear)
+                                    })
+                                    .h(26.0)
                                     .items_center()
                                     .gap(2.0)
                                     .pl(4.0)
                                     .pr(6.0)
-                                    .rounded(6.0)
-                                    .border(
-                                        1.0,
-                                        if is_active {
-                                            theme.border
-                                        } else {
-                                            theme.border.alpha(0.0)
-                                        },
-                                    )
-                                    .when(is_active, |r| r.bg(accent))
-                                    .when(
-                                        !is_active,
-                                        |r| r.hover(|s| s.bg(accent.alpha(0.6))),
-                                    )
-                                    .when(is_dragged, |r| r.opacity(0.5));
+                                    .rounded(13.0)
+                                    .when(!is_active, |row| row.hover(|style| style.bg(accent)))
+                                    .when(is_dragged, |row| row.opacity(0.5));
                                 let mut chip_hovered = false;
                                 let (_, chip_hit) = chip.children_with_response(|ui| {
                                 let (_, chip_resp) = aria_row(ui, Role::Button, &chip_label)
-                                    .h(24.0)
+                                    .h(26.0)
                                     .items_center()
                                     .gap(2.0)
                                     .min_w(0.0)
@@ -4821,7 +4886,7 @@ fn right_panel(
                                         if insert_before {
                                             ui.row()
                                                 .w(0.0)
-                                                .h(24.0)
+                                                .h(26.0)
                                                 .children(|ui| {
                                                     ui.container(
                                                         cpui::Style::default()
@@ -5160,6 +5225,7 @@ fn right_panel(
                             // popup renders as an overlay anchored to this
                             // button's rect (`MountCx::panel_add_menu`).
                             let (_, add) = aria_row(ui, Role::Button, "Add surface")
+                                .keyboard_button()
                                 .w(24.0)
                                 .h(24.0)
                                 .items_center()
@@ -5174,7 +5240,9 @@ fn right_panel(
                             }
                             if add.clicked() {
                                 let mut pm = panel.cx.panel_add_menu.borrow_mut();
-                                *pm = if pm.is_some() { None } else { Some(add.rect()) };
+                                *pm = if pm.is_some() { None } else { Some(add) };
+                            } else if panel.cx.panel_add_menu.borrow().is_some() {
+                                *panel.cx.panel_add_menu.borrow_mut() = Some(add);
                             }
                             // Capture-scenario hook (#1015 §2.6): same
                             // open-state a click would, anchored at the real
@@ -5184,7 +5252,7 @@ fn right_panel(
                             {
                                 let r = add.rect();
                                 if r.w > 0.0 && r.h > 0.0 {
-                                    *panel.cx.panel_add_menu.borrow_mut() = Some(r);
+                                    *panel.cx.panel_add_menu.borrow_mut() = Some(add);
                                     *panel.cx.capture_action.borrow_mut() = None;
                                 }
                             }
@@ -5211,6 +5279,9 @@ fn right_panel(
                                 panel.store.set_panel_open(scope, false);
                             }
                             ui.tooltip(&hide, "Hide panel");
+                            if caption_visible {
+                                caption_buttons(ui);
+                            }
                         });
                     ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
 
@@ -5339,69 +5410,37 @@ fn right_panel(
     }
 }
 
-fn add_action_row(
+fn surface_launcher_row(
     ui: &mut Ui<'_>,
     store: &mut RightPanelStore,
     scope: &str,
     action: &SurfaceAction,
-    menu: bool,
-) -> bool {
+) {
     let theme = ui.theme();
-    // Canonical `hover:bg-accent/60` — T3 accent token, not the
-    // engine accent (= primary). Menu rows are `MenuItem`s: full
-    // `bg-accent` highlight instead.
     let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
-    let (h, pl, pr, gap, icon_size, text_size, radius) = if menu {
-        // `MenuItem`: `size-4 -mx-0.5` icon folds into pl(6)/gap(6).
-        (28.0, 6.0, 8.0, 6.0, 16.0, 14.0, 4.0)
-    } else {
-        (32.0, 10.0, 10.0, 10.0, 16.0, 14.0, 6.0)
-    };
-    let surface = action.surface.clone();
-    let enabled = action.enabled && surface.is_some();
-    let action_label = action.label.to_string();
-    let mut activated = false;
-    let icon_color = if menu {
-        theme.muted_foreground.alpha(0.8)
-    } else {
-        theme.muted_foreground
-    };
-    // `menu` rows live inside a `Role::Menu` surface — MenuItem; the
-    // launcher rows are plain Buttons.
-    let role = if menu { Role::MenuItem } else { Role::Button };
-    let (_, r) = aria_row(ui, role, &action_label)
-        .h(h)
+    let enabled = action.enabled && action.surface.is_some();
+    let (_, response) = aria_row(ui, Role::Button, action.label)
+        .h(32.0)
         .w_fill()
-        .pl(pl)
-        .pr(pr)
-        .gap(gap)
+        .px(10.0)
+        .gap(10.0)
         .items_center()
-        .rounded(radius)
-        .when(enabled, |x| {
-            if menu {
-                x.hover(|s| s.bg(accent))
-            } else {
-                x.hover(|s| s.bg(accent.alpha(0.6)))
-            }
-        })
+        .rounded(6.0)
+        .when(enabled, |x| x.hover(|s| s.bg(accent.alpha(0.6))))
         .when(!enabled, |x| x.opacity(0.5))
         .disabled(!enabled)
         .children_with_response(|ui| {
-            icon(ui, action.icon, icon_size, icon_color);
-            ui.text(action.label.to_string())
-                .text_size(text_size)
-                .text_color(theme.foreground);
+            icon(ui, action.icon, 16.0, theme.muted_foreground);
+            ui.text(action.label).text_size(14.0).text_color(theme.foreground);
         });
-    if enabled && r.hovered() {
+    if enabled && response.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
     }
-    if enabled && r.clicked() {
-        if let Some(surface) = surface {
+    if enabled && response.clicked() {
+        if let Some(surface) = action.surface.clone() {
             store.open_surface(scope, surface);
         }
-        activated = true;
     }
-    activated
 }
 
 /// `PanelEmptyState` (T3 `RightPanelEmptyState`) — zero open surfaces:
@@ -5440,7 +5479,7 @@ fn panel_empty_state(
                         .w_fill();
                     ui.column().w_fill().gap(2.0).children(|ui| {
                         for action in &actions {
-                            add_action_row(ui, &mut panel.store, scope, action, false);
+                            surface_launcher_row(ui, &mut panel.store, scope, action);
                         }
                     });
                 });
@@ -5448,56 +5487,107 @@ fn panel_empty_state(
     });
 }
 
-/// The "+" add-surface `Menu`/`MenuPopup` (`align="start"`,
-/// `side="bottom"`) — every `AddAction` as a `MenuItem` with icon +
-/// label; activation opens the surface through the scope's
-/// `RightPanelStore` directly (this popup owns `panel`). The canonical
-/// leg renders the popup flush against the trigger's right edge (the
-/// start-aligned request collides with the window edge and resolves
-/// right-aligned), so the CPUI port anchors `Align::End`.
+/// Pen `akjEC` launcher. The panel store remains the owner of surface actions.
 fn panel_add_menu(
     ui: &mut Ui<'_>,
     panel: &mut PanelState,
     scope: &str,
     focused_pane: Option<&str>,
-    anchor: cpui::Rect,
+    trigger: cpui::Response,
+    router: &mut Router,
 ) {
-    let t = crate::tokens::tokens(ui.theme().is_dark());
-    let menu_state = panel.cx.panel_add_menu.clone();
+    enum Choice {
+        Surface(RightPanelSurface),
+        Settings,
+    }
+    const ROW_HEIGHT: f32 = 28.0;
+    const INSET: f32 = 4.0;
+    const SEPARATOR_HEIGHT: f32 = 9.0;
+    const PEN_ORDER: [&str; 8] = [
+        "git", "agent-details", "worktrees", "checkpoints", "projects",
+        "automations", "conversations", "artifacts",
+    ];
 
-    // Light-dismiss layer under the popup (same as the other menus).
+    let mut actions = panel_add_actions(focused_pane);
+    actions.sort_by_key(|action| action.surface.as_ref().map_or(0, |surface| {
+        PEN_ORDER.iter().position(|kind| *kind == surface.kind()).unwrap_or(PEN_ORDER.len())
+    }));
+    let t = crate::tokens::tokens(ui.theme().is_dark());
+    let highlight = if ui.theme().is_dark() {
+        cpui::Color::hex(0xffffff).alpha(10.0 / 255.0)
+    } else {
+        t.accent
+    };
+    let (window_width, window_height) = ui.window_size();
+    let viewport_height = (window_height - 2.0 * (cpui::FLOAT_GAP + INSET)).max(0.0);
+    let menu_height = (ROW_HEIGHT * (actions.len() + 1) as f32 + SEPARATOR_HEIGHT).min(viewport_height);
+    let menu_width = 180.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let style = crate::components::overlay::centered_glass_surface(t, 8.0)
+        .w(menu_width)
+        .p(INSET)
+        .shadow(32.0, 12.0, t.overlay_shadow);
+
+    let item = |ui: &mut Ui<'_>, label, glyph, enabled| {
+        let (response, _) = ui.menu_item_content(
+            label,
+            enabled,
+            |highlighted| cpui::Style::row()
+                .w_fill().h(ROW_HEIGHT).px(8.0).gap(8.0).items_center().rounded(4.0)
+                .opacity(if enabled { 1.0 } else { 0.5 })
+                .bg(if highlighted { highlight } else { t.bg_clear }),
+            |ui, _| {
+                icon(ui, glyph, 16.0, t.muted_foreground);
+                ui.text(label).w_fill().truncate().text_size(13.0).text_color(t.foreground);
+            },
+        );
+        if enabled && response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        response.clicked()
+    };
+
+    // Keep the press that dismisses the popup away from the canvas and PTY.
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *menu_state.borrow_mut() = None;
+        let (_, backdrop) = ui.column().w_fill().h_fill().children_with_response(|_| {});
+        if backdrop.clicked() {
+            *panel.cx.panel_add_menu.borrow_mut() = None;
+            ui.focus(&trigger);
         }
     });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
+    if panel.cx.panel_add_menu.borrow().is_none() {
+        return;
+    }
+    let place = cpui::Place::Anchored {
+        anchor: trigger.rect(),
         side: cpui::Side::Bottom,
         align: cpui::Align::End,
-        // Canonical `MenuPopup sideOffset={6}` on the "+" trigger.
         gap: 6.0,
-    })
-    .children(|ui| {
-        // Canonical `MenuPopup` default width — `min-w-[min(10rem,…)]`:
-        // content width with a 160px floor.
-        aria_surface(ui, Role::Menu, "Add surface", true, false, |ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                for action in panel_add_actions(focused_pane) {
-                    if add_action_row(ui, &mut panel.store, scope, &action, true) {
-                        *menu_state.borrow_mut() = None;
-                    }
+    };
+    let mut choice = None;
+    let result = ui.anchored_menu_content("Add surface", place, style, &trigger, |ui| {
+        ui.scroll().w_fill().h(menu_height).children(|ui| {
+            for action in actions {
+                let clicked = item(ui, action.label, action.icon, action.enabled && action.surface.is_some());
+                if let Some(surface) = action.surface.filter(|_| clicked) {
+                    choice = Some(Choice::Surface(surface));
                 }
+            }
+            ui.column().w_fill().py(4.0).children(|ui| {
+                ui.column().w_fill().h(1.0).bg(t.overlay_border);
             });
+            if item(ui, "Settings…", Icon::Settings, true) {
+                choice = Some(Choice::Settings);
+            }
         });
     });
+    if !matches!(result, Some(((), false))) {
+        *panel.cx.panel_add_menu.borrow_mut() = None;
+    }
+    match choice {
+        Some(Choice::Surface(surface)) => panel.store.open_surface(scope, surface),
+        Some(Choice::Settings) => router.navigate(&Router::settings_hash(None)),
+        None => {}
+    }
 }
 
 /// `machines.surface` — ensure data, build live props, render the
@@ -5995,6 +6085,90 @@ mod tests {
     impl cpui::App for FixtureApp {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             self.shell.ui(ui, &mut self.bridge, &mut self.router, &mut self.terminal);
+        }
+    }
+
+    #[test]
+    fn windows_caption_draws_pen_targets_and_dispatches_window_operations() {
+        struct CaptionApp;
+        impl cpui::App for CaptionApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                caption_buttons(ui);
+            }
+        }
+
+        let mut offscreen =
+            cpui::Offscreen::with_fonts(138.0, 40.0, 1.0, &cpui::FontSet::default()).unwrap();
+        let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = CaptionApp;
+        let bounds = |ctx: &cpui::Context, label: &str| {
+            ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.label() == Some(label)).then(|| node.bounds()).flatten()
+            })
+        };
+        ctx.frame(&mut offscreen, &mut app);
+        for (index, label) in ["Minimize", "Maximize", "Close"].into_iter().enumerate() {
+            let rect = bounds(&ctx, label).expect("windowed caption control");
+            assert_eq!((rect.x0, rect.x1 - rect.x0, rect.y1 - rect.y0), (46.0 * index as f64, 46.0, 32.0));
+        }
+
+        let click = |ctx: &mut cpui::Context, offscreen: &mut cpui::Offscreen, app: &mut CaptionApp, x| {
+            ctx.inject_input(|input| {
+                input.pointer = Some((x, 16.0));
+                input.pressed = true;
+                input.down = true;
+            });
+            ctx.frame(offscreen, app);
+            ctx.inject_input(|input| {
+                input.released = true;
+                input.down = false;
+            });
+            ctx.frame(offscreen, app)
+        };
+        assert!(click(&mut ctx, &mut offscreen, &mut app, 23.0).minimize_window);
+        assert!(click(&mut ctx, &mut offscreen, &mut app, 69.0).toggle_maximized);
+        assert!(click(&mut ctx, &mut offscreen, &mut app, 115.0).close_window);
+
+        ctx.set_window_fullscreen(true);
+        ctx.frame(&mut offscreen, &mut app);
+        assert!(bounds(&ctx, "Maximize").is_none());
+        assert!(bounds(&ctx, "Restore").is_some());
+        let output = click(&mut ctx, &mut offscreen, &mut app, 69.0);
+        assert_eq!(output.fullscreen, Some(false));
+        assert!(!output.toggle_maximized);
+    }
+
+    #[test]
+    fn stale_workspace_draws_the_canvas_edge_and_recovery_control() {
+        for dark in [true, false] {
+            for scale in [1usize, 2] {
+                let mut bridge = BridgeHost::isolated_for_test();
+                bridge.machines.push(serde_json::from_value(json!({
+                    "id": "lab", "label": "Lab", "status": "offline", "detail": "Fixture disconnected",
+                })).unwrap());
+                bridge.snapshots.insert("lab".into(), SessionSnapshot::default());
+                let mut shell = ShellView::new_for_test();
+                shell.capture = Some(CaptureFrame::for_test());
+                let mut router = Router::new_default();
+                router.navigate(&Router::workspace_hash("lab", "fixture-workspace"));
+                let fonts = crate::tokens::product_fonts();
+                let mut target = cpui::Offscreen::with_fonts(1000.0, 650.0, scale as f32, &fonts).unwrap();
+                let mut context = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+                context.frame(&mut target, &mut app);
+                let observation = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+                assert_eq!(observation.canvas, "stale");
+                assert!(observation.visible_pane_ids.is_empty());
+                let tree = context.accessibility();
+                assert!(tree.nodes.iter().any(|(_, node)| {
+                    node.role() == Role::Button && node.label() == Some("Reconnect") && !node.is_disabled()
+                }));
+
+                let snap = target.snapshot();
+                let pixel = |y: usize| snap.pixels[(y * scale) * snap.width as usize + 640 * scale];
+                assert_ne!(pixel(HEADER_HEIGHT as usize), pixel(HEADER_HEIGHT as usize + 6),
+                    "stale canvas inner edge in dark={dark} at {scale}×");
+            }
         }
     }
 
@@ -6595,59 +6769,60 @@ mod tests {
 
         struct BackdropFixture {
             stripe: Color,
-            open: bool,
+            menu: Option<Style>,
         }
         impl cpui::App for BackdropFixture {
             fn ui(&mut self, ui: &mut Ui<'_>) {
                 ui.row().w_fill().h_fill().children(|ui| {
-                    ui.column().w(54.0).h_fill().bg(self.stripe);
+                    ui.column().w(62.0).h_fill().bg(self.stripe);
                     ui.column().w_fill().h_fill().bg(Color::hex(0x0000ff));
                 });
-                if self.open {
-                    let style = Style::column()
-                        .w(96.0)
-                        .h(56.0)
-                        .rounded(8.0)
-                        .bg(Color::hex(0x0d0d0d).alpha(0.4))
-                        .backdrop_blur(16.0);
-                    ui.overlay(Place::At(64.0, 40.0)).style(style).children(|_| {});
+                if let Some(menu) = self.menu {
+                    ui.overlay(Place::At(64.0, 40.0)).style(menu).children(|_| {});
                 }
             }
         }
-        for scale in [1usize, 2] {
-            let fonts = cpui::FontSet::default();
-            let mut target = cpui::Offscreen::with_fonts(480.0, 240.0, scale as f32, &fonts).unwrap();
-            let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(true));
-            let mut app = BackdropFixture { stripe: Color::hex(0xff0000), open: false };
-            let x = |x, y| (y * scale) * (480 * scale) + (x * scale);
-            ctx.frame(&mut target, &mut app);
-            let corner = target.snapshot().pixels[x(64, 40)];
-            let outside = target.snapshot().pixels[x(63, 64)];
+        for dark in [true, false] {
+            for scale in [1usize, 2] {
+                let fonts = crate::tokens::product_fonts();
+                let mut target = cpui::Offscreen::with_fonts(480.0, 240.0, scale as f32, &fonts).unwrap();
+                let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(dark));
+                let menu = context_menu_style(tokens(dark)).h(56.0);
+                let mut app = BackdropFixture {
+                    stripe: Color::hex(0xff0000),
+                    menu: Some(menu.backdrop_blur(0.0)),
+                };
+                let x = |x, y| (y * scale) * (480 * scale) + (x * scale);
+                ctx.frame(&mut target, &mut app);
+                let corner = target.snapshot().pixels[x(64, 40)];
+                let outside = target.snapshot().pixels[x(63, 64)];
+                let sample = x(66, 64);
+                let flat = target.snapshot().pixels[sample];
 
-            app.open = true;
-            ctx.frame(&mut target, &mut app);
-            assert_eq!(target.snapshot().pixels[x(64, 40)], corner);
-            assert_eq!(target.snapshot().pixels[x(63, 64)], outside);
-            let sample = x(65, 64);
-            let blurred = target.snapshot().pixels[sample];
-            assert!(blurred & 0x00ff_0000 > 13 << 16, "red backdrop edge must reach the glass");
+                app.menu = Some(menu);
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels[x(64, 40)], corner);
+                assert_eq!(target.snapshot().pixels[x(63, 64)], outside);
+                let blurred = target.snapshot().pixels[sample];
+                assert_ne!(blurred, flat, "the menu must blur the edge in dark={dark} at {scale}×");
 
-            // The changed stripe never crosses into the overlay's bounds.
-            app.stripe = Color::hex(0x00ff00);
-            ctx.frame(&mut target, &mut app);
-            let partial = target.snapshot().pixels.clone();
-            assert_ne!(partial[sample], blurred);
-            target.invalidate();
-            ctx.frame(&mut target, &mut app);
-            assert_eq!(target.snapshot().pixels, partial);
+                // The changed stripe never reaches the menu footprint.
+                app.stripe = Color::hex(0x00ff00);
+                ctx.frame(&mut target, &mut app);
+                let partial = target.snapshot().pixels.to_vec();
+                assert_ne!(partial[sample], blurred);
+                target.invalidate();
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels, partial);
 
-            app.open = false;
-            ctx.frame(&mut target, &mut app);
-            let closed = target.snapshot().pixels.clone();
-            target.invalidate();
-            ctx.frame(&mut target, &mut app);
-            assert_eq!(target.snapshot().pixels, closed);
-            assert_eq!(closed[sample] & 0x00ff_ffff, 0x0000ff);
+                app.menu = None;
+                ctx.frame(&mut target, &mut app);
+                let closed = target.snapshot().pixels.to_vec();
+                target.invalidate();
+                ctx.frame(&mut target, &mut app);
+                assert_eq!(target.snapshot().pixels, closed);
+                assert_eq!(closed[sample] & 0x00ff_ffff, 0x0000ff);
+            }
         }
     }
 

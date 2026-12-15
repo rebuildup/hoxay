@@ -59,7 +59,7 @@ topbar (`product_app.rs`) was scaffold, not contract, and is removed.
 | Region | Size | Stretch / min / max | Persistence |
 | --- | --- | --- | --- |
 | Sidebar | 256px (Pen `k8KEr`/`g9rctj`) | Electron semantic: min 208px (`13*16`); max `max(208, floor(window_w) - 640)` (`MAIN_CONTENT_MIN_WIDTH = 40*16`); Pen defines no min/max — Electron rule stays the resize contract | `herdr-t3:sidebar-width`; open flag `herdr-t3:sidebar-open` |
-| Sidebar header | 52px macOS windowed/hover; 40px Windows WCO/hover; 0 hidden (macOS fullscreen hover-reveal) — Pen `ESIWs` variants | — | — |
+| Sidebar header | 52px macOS windowed/hover; 40px Windows WCO/hover; 0 hidden on both platforms in fullscreen — Pen `ESIWs` variants | — | — |
 | Sidebar rail | engine `ui.resizable` splitter | 5px hit area, 1px painted line, keyboard ±16px / Home / End, a11y `Splitter` role | — |
 | Agents dock | 256px (full/attention) / 296px (working) — Pen `l82vJ1` | inside sidebar column | — |
 | Workspace header | 52px fixed — Pen `QNJRq` | `h-(--workspace-topbar-height)`; never shrinks | — |

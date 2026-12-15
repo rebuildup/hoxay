@@ -486,3 +486,77 @@ regions.
 For an opaque solid fill, the flat box painter composites translucent
 borders over the fill before drawing the rounded edge. This matches
 the Pen pane stroke and keeps the fill visible through the stroke.
+
+`Container::aria_expanded` exposes the live state of application-owned
+disclosure controls, including the agent shelf headers (#1403). The
+container retains the same hit and focus identity through state changes.
+
+## Raised shell materials (#1403)
+
+Reuse the pane renderer's `Style::top_inset` and `Style::ambient_shadow`
+from the #1015 candidate. The paint and damage passes account for the
+second outer shadow, the inset band, and the full effect footprint.
+Both effects participate in interaction looks.
+
+`Style::halo` adds a centered outer glow above both drop shadows. It
+shares their rounded clipping and damage accounting, and can be applied
+through a focus look without changing the box geometry.
+
+An unstyled text input also drops its default focus frame and fill when
+it has a clear button or other accessories. The outer field provides
+the focus treatment while the input group retains its hit targets.
+
+`Style::border_bottom` overrides the bottom width of an existing inner
+border. The search keycap uses it for a 2 px bottom edge with 1 px on the
+other three edges. The override participates in interaction looks and
+damage tracking.
+
+Search uses `TextInput::text_style` for the same font and colors in
+measurement, caret placement and rendering, and
+`TextInput::clear_button_size` for the independent clear target and glyph
+size.
+
+`Style::centered_stroke` paints a single rounded path on the box
+boundary without reserving layout space. It participates in interaction
+looks and extends the paint and damage bounds by half the stroke width.
+The command palette clips its contents separately from the glass
+decoration, so the outer half of the stroke and the shadow can paint
+outside the card.
+
+`Style::bottom_fill` tints a band inside the rounded box, behind
+content and the centered stroke. The palette footer uses this fill to
+reach the inside of the lower stroke without clipping the stroke or
+painting over it.
+
+`Ui::anchored_menu_content` uses the same menu item traversal as
+`Ui::context_menu_content`, with a named menu and an anchor button.
+Escape and item activation restore focus to the button. hoxay's Add
+Surface menu uses this path and a scrollbar for short viewports.
+
+## Fullscreen window chrome (#1403)
+
+The CPUI view publishes the host fullscreen state to layout.
+`Ui::pointer_in_region` observes a window-space reveal area without
+claiming pointer clicks or focus. Crossing its boundary invalidates
+the frame even where there is no interactive widget.
+
+On macOS the fullscreen sidebar can request AppKit standard traffic
+lights at its capsule origin. The native view hides them with the
+sidebar header and releases them on fullscreen exit. The OS titlebar
+keeps ownership of its own controls.
+
+
+`Ui::dialog_content` uses the same modal layers, Escape and scrim
+dismissal, and focus restoration as `Ui::dialog` with application-provided
+panel styling and an accessible name. The Pen command palette uses that
+path with an unstyled `TextInput`. Its `caret_style` sets the caret ink,
+height and gap before the focused placeholder. Those settings participate
+in the damage key. `Ui::take_key_presses`
+keeps command selection arrows out of the editor, and
+`Ui::request_rebuild` settles the card layout when the query changes its
+variant without replaying typing.
+
+`Ui::focused_control` reports whether the current render pass registered
+the focused widget or menu item. The terminal host uses it to keep a
+previously selected pane from receiving input owned by another control;
+removed widget IDs do not retain keyboard ownership.
