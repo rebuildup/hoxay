@@ -164,6 +164,7 @@ fn server_frame_all_variants_decode() {
         json!({"type":"rpc_result","id":"c1","ok":false,"error":{"code":"x","message":"m","fields":{"f":1}}}),
         json!({"type":"terminal_data","paneId":"p","data":"aGk=","machine":"local"}),
         json!({"type":"terminal_mouse_capture","paneId":"p","enabled":true,"machine":"local"}),
+        json!({"type":"terminal_keyboard_protocol","paneId":"p","flags":15,"modifyOtherKeysLevel":2,"machine":"local"}),
         json!({"type":"terminal_closed","paneId":"p","reason":"exited","machine":"local"}),
         json!({"type":"machines","machines":[{"id":"local","kind":"local","enabled":true,"status":"online"}]}),
         json!({"type":"machine_status","machine":{"id":"d","kind":"ssh","enabled":true,"status":"offline"}}),

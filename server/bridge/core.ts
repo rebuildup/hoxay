@@ -592,6 +592,17 @@ function attachTerminal(
         // currently requests mouse reporting (issue #169). Older herdr
         // never sends it — the client keeps its conservative fallback.
         state.send({ type: "terminal_mouse_capture", paneId, enabled: event.enabled, machine: state.machine });
+      } else if (event.type === "keyboard_protocol") {
+        // herdr ServerMessage::DirectTerminalKeyboardProtocol: the pane's
+        // kitty keyboard flags + modifyOtherKeys level — state the
+        // rendered attach stream cannot carry (issue #1429).
+        state.send({
+          type: "terminal_keyboard_protocol",
+          paneId,
+          flags: event.flags,
+          modifyOtherKeysLevel: event.modifyOtherKeysLevel,
+          machine: state.machine,
+        });
       } else if (event.type === "shutdown") {
         dropTerminal(state, paneId, slot, event.reason ?? "herdr_shutdown");
         slot.link?.close();

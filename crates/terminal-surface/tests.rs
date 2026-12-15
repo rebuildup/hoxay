@@ -1714,3 +1714,59 @@ fn end_search_emits_only_while_a_search_is_active() {
     assert_eq!(end_search_count(&again.effects), 0);
     assert!(!prevent_default(&again.effects));
 }
+
+#[test]
+fn keyboard_protocol_sets_kitty_flags_and_modify_other_keys() {
+    // herdr `DirectTerminalKeyboardProtocol` (issue #1429): the rendered
+    // attach stream cannot carry kitty keyboard / modifyOtherKeys state,
+    // so the host pushes it and the core replays the equivalent mode
+    // sequences into the engine.
+    let mut c = core(false, false, false);
+    c.set_keyboard_protocol(15, 2);
+    c.with_engine(|s| {
+        assert_eq!(s.modes().unwrap().kitty_flags, 15);
+    });
+
+    // flags above the u5 the CSI = sequence can carry are masked off
+    c.set_keyboard_protocol(u16::MAX, 0);
+    c.with_engine(|s| {
+        assert_eq!(s.modes().unwrap().kitty_flags, 0x1f);
+    });
+
+    // flags=0 restores legacy encoding — ctrl+i rewrites to 0x09 again
+    c.set_keyboard_protocol(0, 0);
+    c.with_engine(|s| {
+        assert_eq!(s.modes().unwrap().kitty_flags, 0);
+        let bytes = s
+            .encode_key(&terminal_core::EngineKey {
+                key: "I".into(),
+                mods: Some(terminal_core::EngineMods {
+                    ctrl: true,
+                    ..Default::default()
+                }),
+                text: Some("\t".into()),
+                unshifted: Some("i".into()),
+                action: Some(terminal_core::KeyAction::Press),
+            })
+            .unwrap();
+        assert_eq!(bytes, b"\t");
+    });
+
+    // nonzero flags keep the encoder's CSI-u form (no legacy rewrite)
+    c.set_keyboard_protocol(1, 0);
+    c.with_engine(|s| {
+        let bytes = s
+            .encode_key(&terminal_core::EngineKey {
+                key: "I".into(),
+                mods: Some(terminal_core::EngineMods {
+                    ctrl: true,
+                    ..Default::default()
+                }),
+                text: Some("\t".into()),
+                unshifted: Some("i".into()),
+                action: Some(terminal_core::KeyAction::Press),
+            })
+            .unwrap();
+        assert_eq!(bytes, b"\x1b[105;5u");
+    });
+}

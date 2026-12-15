@@ -187,6 +187,14 @@ pub enum TerminalInbound {
         pane_id: String,
         enabled: bool,
     },
+    /// `terminal_keyboard_protocol` — the pane's keyboard encoding
+    /// state (herdr `DirectTerminalKeyboardProtocol`).
+    KeyboardProtocol {
+        machine: String,
+        pane_id: String,
+        flags: u16,
+        modify_other_keys_level: u8,
+    },
     /// `pane.scroll_changed` herdr event — the server-authoritative
     /// shared viewport moved (wheel, `pane.scroll`, another client).
     ScrollChanged {
@@ -1281,6 +1289,24 @@ impl BridgeHost {
                 // (issue #688), no model rebuild.
                 false
             }
+            "terminal_keyboard_protocol" => {
+                let (Some(pane), Some(flags), Some(level)) = (
+                    v.get("paneId").and_then(Value::as_str),
+                    v.get("flags").and_then(Value::as_u64),
+                    v.get("modifyOtherKeysLevel").and_then(Value::as_u64),
+                ) else {
+                    return false;
+                };
+                self.queue_terminal_inbound(TerminalInbound::KeyboardProtocol {
+                    machine: machine.clone(),
+                    pane_id: pane.to_string(),
+                    flags: flags as u16,
+                    modify_other_keys_level: level as u8,
+                });
+                // Surface-only state — repaint rides the inbound drain
+                // (issue #688), no model rebuild.
+                false
+            }
             "event" => self.handle_event_frame(v, &machine),
             // Anything else (rpc_result handled above, machine frames,
             // plugin results): no terminal-surface state.
@@ -1649,6 +1675,10 @@ mod tests {
             "paneId": "w1:p1", "enabled": true
         })));
         assert!(!h.handle_frame_value(&json!({
+            "type": "terminal_keyboard_protocol", "machine": "local",
+            "paneId": "w1:p1", "flags": 15, "modifyOtherKeysLevel": 2
+        })));
+        assert!(!h.handle_frame_value(&json!({
             "type": "event", "machine": "local",
             "event": {"event": "pane.scroll_changed",
                 "data": {"pane_id": "w1:p1",
@@ -1657,7 +1687,7 @@ mod tests {
         })));
         // …but the frames still reached the inbound queue the view
         // drains for repaint + surface routing.
-        assert_eq!(h.terminal_inbound.len(), 3);
+        assert_eq!(h.terminal_inbound.len(), 4);
         // Model-relevant frames still report changed.
         assert!(h.handle_frame_value(&snapshot_frame(None)));
     }

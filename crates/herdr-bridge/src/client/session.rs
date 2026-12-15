@@ -435,6 +435,17 @@ impl ClientSession {
                         "enabled": enabled,
                         "machine": machine,
                     }),
+                    OutboundFrame::TerminalKeyboardProtocol {
+                        pane_id,
+                        flags,
+                        modify_other_keys_level,
+                    } => json!({
+                        "type": "terminal_keyboard_protocol",
+                        "paneId": pane_id,
+                        "flags": flags,
+                        "modifyOtherKeysLevel": modify_other_keys_level,
+                        "machine": machine,
+                    }),
                     OutboundFrame::TerminalClosed { pane_id, reason } => json!({
                         "type": "terminal_closed",
                         "paneId": pane_id,

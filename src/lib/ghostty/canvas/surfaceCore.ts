@@ -1397,6 +1397,24 @@ export class SurfaceCore {
     return nofx(undefined);
   }
 
+  /**
+   * herdr `DirectTerminalKeyboardProtocol` — the pane's keyboard encoding
+   * state the rendered attach stream cannot carry (issue #1429). kitty
+   * flags go through `CSI =flags;1u` (absolute set on the flag stack's
+   * current level — pushes never reach this engine, so the stack stays at
+   * index 0); modifyOtherKeys goes through `CSI >4;levelm` (ghostty-vt
+   * represents only level 2, every other level resets the flag).
+   */
+  setKeyboardProtocol(flags: number, modifyOtherKeysLevel: number): CoreResult {
+    const effects: SurfaceEffect[] = [];
+    try {
+      this.session.write(`\x1b[=${flags & 0x1f};1u\x1b[>4;${modifyOtherKeysLevel}m`);
+    } catch (error) {
+      this.fail(error, effects);
+    }
+    return ok(effects, undefined);
+  }
+
   dispose(): CoreResult {
     this.disposed = true;
     return ok([], undefined);

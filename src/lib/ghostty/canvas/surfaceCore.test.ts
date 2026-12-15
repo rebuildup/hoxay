@@ -826,3 +826,22 @@ describe("surface core: search chords (issue #1414)", () => {
     session.dispose();
   });
 });
+
+describe("surface core: keyboard protocol (issue #1429)", () => {
+  it("applies herdr DirectTerminalKeyboardProtocol to the engine", async () => {
+    const { core, session } = await makeCore();
+    expect(session.modes().kittyFlags).toBe(0);
+
+    core.setKeyboardProtocol(15, 2);
+    expect(session.modes().kittyFlags).toBe(15);
+
+    // flags above the u5 the CSI = sequence can carry are masked off
+    core.setKeyboardProtocol(0xffff, 0);
+    expect(session.modes().kittyFlags).toBe(0x1f);
+
+    // flags=0 restores legacy encoding
+    core.setKeyboardProtocol(0, 0);
+    expect(session.modes().kittyFlags).toBe(0);
+    session.dispose();
+  });
+});
