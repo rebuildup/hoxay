@@ -250,11 +250,12 @@
         "super+e"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "find bar now exists (PR #1244 @ 50bac952) but no selection->needle feed path; super+e unbound on all legs"
+        "issue #1414 / PR #1416 (merged release-0-9-0 @ cacda001, impl f7c875c3; scope approvals PR #1415 @ dbf2c149): terminal.search_selection registry action (super+e, legs electron+ui-cpui) emits a search_selection effect carrying the resolved selection text; Electron onSearchSelection seeds+opens the find bar and runs surface.search; ui-cpui HostAction::SearchSelection -> AttachPump.find_requests -> TerminalHost::open_find_seeded (needle swap on open bar, seed+search on closed); selection-gated fall-through like Ghostty performable; native acceptance NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1414
     },
     {
       "id": "ghostty.action.end_search",
@@ -265,10 +266,10 @@
       "scope": "terminal",
       "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1243 / PR #1244 (merged release-0-9-0 @ 50bac952): close contract delivered on ui-cpui — × button and Escape (while the bar input holds focus) run close_find -> clear_search + drop bar state, matching Electron closeSearch; super+shift+f chord remains unbound (registry has no terminal.find_close action) — chord-level gap noted; native acceptance NOT_RUN"
+        "issue #1414 / PR #1416 (merged release-0-9-0 @ cacda001, impl f7c875c3; scope approvals PR #1415 @ dbf2c149): terminal.end_search registry action (super+shift+f, legs electron+ui-cpui) emits end_search -> Electron closeSearch / ui-cpui close_find; × button and Escape close paths from #1243 unchanged; search-active-gated fall-through like Ghostty performed flag; escape remains Ghostty-internal (find-bar input focus) not a registry binding; native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
-      "issue": 1243
+      "issue": 1414
     },
     {
       "id": "ghostty.action.navigate_search",
@@ -277,11 +278,12 @@
         "super+shift+g"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "match stepping delivered inside the find bar (Enter/Shift+Enter/↑/↓ -> search_step newer/older, PR #1244 @ 50bac952) but super+g / super+shift+g chords unbound on all legs — no global next/previous-match chord"
+        "issue #1414 / PR #1416 (merged release-0-9-0 @ cacda001, impl f7c875c3; scope approvals PR #1415 @ dbf2c149): terminal.navigate_search registry action (super+g next / super+shift+g previous via keyArgs, legs electron+ui-cpui) steps matches through the existing search_step path; gated on search_active mirroring Ghostty self.search != null (fall-through when inactive); direction verified against ScreenSearch.Select — next=older rows, previous=newer; native acceptance NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1414
     },
     {
       "id": "ghostty.action.write_screen_file",
