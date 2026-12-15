@@ -31,6 +31,15 @@ pub struct TabDragState {
     pub drop: Option<usize>,
 }
 
+#[derive(Clone)]
+pub(crate) struct TabMenu {
+    pub machine: String,
+    pub tab: String,
+    pub place: cpui::Place,
+    pub trigger: cpui::Response,
+}
+
+
 /// Per-run mount state shared through the recursive render.
 pub struct MountCx {
     pub tokens: Tokens,
@@ -153,7 +162,7 @@ pub struct MountCx {
     /// Tab context-menu anchor + `tab_id` while open — the `TabStrip`
     /// `ContextMenu` port (issue #152 parity, #1015). Set by a pill's
     /// secondary click; cleared on item activation or outside press.
-    pub tab_menu: Option<(cpui::Rect, String)>,
+    pub(crate) tab_menu: Option<TabMenu>,
     /// `tab_id` of the pill under the pointer last frame — drives the
     /// canonical hover-reveal × close on inactive tabs (issue #1015).
     /// Plain field (not `Rc`): `tab_strip` holds `&mut MountCx`.
@@ -164,10 +173,10 @@ pub struct MountCx {
     /// insert index (`target + (after ? 1 : 0)` — herdr `insert_index`
     /// is pre-removal). Plain field like `tab_hover`.
     pub tab_drag: Option<TabDragState>,
-    /// Right-panel "+" add-surface `Menu` anchor rect while open — the
+    /// Right-panel "+" add-surface `Menu` trigger while open — the
     /// `RightPanel` `MenuPopup` port (issue #1015). Set by the "+"
     /// trigger's click; cleared on item activation or outside press.
-    pub panel_add_menu: Rc<RefCell<Option<cpui::Rect>>>,
+    pub panel_add_menu: Rc<RefCell<Option<cpui::Response>>>,
     /// Pending capture-scenario action (#1015 §2.6 interaction legs) —
     /// seeded once from the `hoxay-cpui:capture-action` ui-state key.
     /// Trigger sites compare against it and fire the same open-state a

@@ -5,6 +5,18 @@ records the upstream, the license, and where the material lives in this
 repository. Pins of the exact upstream commits this repository was built
 against are in [docs/upstream.md](docs/upstream.md).
 
+## Inter and JetBrains Mono — SIL Open Font License 1.1
+
+- [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1), copyright
+  2016 The Inter Project Authors. [License](crates/ui-cpui/src/theme/fonts/Inter-LICENSE.txt).
+- [JetBrains Mono 2.304](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304),
+  copyright 2020 The JetBrains Mono Project Authors.
+  [License](crates/ui-cpui/src/theme/fonts/JetBrainsMono-LICENSE.txt).
+
+The CPUI binary includes the unmodified upright Inter variable font and
+the upright and italic JetBrains Mono variable fonts. It prints both
+license texts with `--font-licenses`.
+
 ## T3 Code — MIT License
 
 - Upstream: <https://github.com/pingdotgg/t3code>

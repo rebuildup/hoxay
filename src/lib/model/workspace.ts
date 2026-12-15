@@ -70,3 +70,67 @@ export function deriveWorkspace(
     tabPanes[0];
   return { workspace, tabs, activeTab, tabPanes, layout, focusedPane };
 }
+
+/*
+ * Workspace drag-drop → herdr RPC decision (issue #1283). Mirrors herdr
+ * `client/shell/mouse.rs` workspace drag: a workspace carrying
+ * `worktree.repo_key` moves its whole block — every workspace sharing
+ * the key, dragged row first — through `workspace.move_block`; anything
+ * else stays a single `workspace.move`. Linked worktrees sit outside
+ * herdr's reorderable roots: dragging one is a no-op, and a drop that
+ * resolves `before_workspace_id` onto one is refused. `orderedIds` is
+ * the machine's display order; `insertIndex` is the pre-removal
+ * insertion point already computed by `moveInsertIndex`.
+ */
+export type WorkspaceDropDecision =
+  | { kind: "move"; workspace_id: string; insert_index: number }
+  | {
+      kind: "move_block";
+      workspace_ids: string[];
+      before_workspace_id?: string;
+    }
+  | { kind: "none" };
+
+export function workspaceDropDecision(
+  orderedIds: string[],
+  workspaces: WorkspaceInfo[],
+  dragId: string,
+  targetId: string | undefined,
+  insertIndex: number,
+): WorkspaceDropDecision {
+  const byId = new Map(workspaces.map((w) => [w.workspace_id, w]));
+  const dragged = byId.get(dragId);
+  const wt = dragged?.worktree;
+  if (wt?.is_linked_worktree) return { kind: "none" };
+  if (!wt?.repo_key) {
+    return { kind: "move", workspace_id: dragId, insert_index: insertIndex };
+  }
+  const repoKey = wt.repo_key;
+  const blockIds = [
+    dragId,
+    ...orderedIds.filter((id) => {
+      if (id === dragId) return false;
+      return byId.get(id)?.worktree?.repo_key === repoKey;
+    }),
+  ];
+  const blockSet = new Set(blockIds);
+  if (targetId !== undefined && blockSet.has(targetId)) return { kind: "none" };
+  // `before_workspace_id` is the first non-block row at or after the
+  // pre-removal insert point — the row the block lands before.
+  let beforeId: string | undefined;
+  for (let i = insertIndex; i < orderedIds.length; i++) {
+    const id = orderedIds[i];
+    if (id !== undefined && !blockSet.has(id)) {
+      beforeId = id;
+      break;
+    }
+  }
+  if (byId.get(beforeId ?? "")?.worktree?.is_linked_worktree) {
+    return { kind: "none" };
+  }
+  return {
+    kind: "move_block",
+    workspace_ids: blockIds,
+    ...(beforeId ? { before_workspace_id: beforeId } : {}),
+  };
+}

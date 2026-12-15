@@ -326,6 +326,7 @@ impl Ui<'_> {
             color,
             wrap: false,
             shrink: false,
+            fade: None,
             align: Align::Start,
             width: Sizing::Fit,
             line_height: None,

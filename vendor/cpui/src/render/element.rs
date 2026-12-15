@@ -8,6 +8,13 @@ use crate::style::Align;
 use crate::ui::Bitmap;
 use crate::ui::IconName;
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct CaretStyle {
+    pub color: Color,
+    pub height: f32,
+    pub placeholder_gap: f32,
+}
+
 #[derive(Debug, Clone)]
 pub(crate) enum Content {
     Box,
@@ -21,6 +28,8 @@ pub(crate) enum Content {
         lines: Range<u32>,
         /// Truncated with a trailing ellipsis.
         ellipsis: bool,
+        /// Horizontal alpha ramp as fractions of the natural line width.
+        fade: Option<(f32, f32)>,
         align: Align,
         /// Selected bytes of `text`; empty without a selection.
         selection: Range<u32>,
@@ -43,9 +52,11 @@ pub(crate) enum Content {
         scroll: (f32, f32),
         /// Baseline distance between lines, in logical pixels.
         advance: f32,
-        placeholder: bool,
         focused: bool,
-        size: f32,
+        font: Font,
+        color: Color,
+        caret_style: Option<CaretStyle>,
+        placeholder_shown: bool,
     },
     /// `checked` is the fill progress, `mixed` the check-to-dash progress and `hover` the
     /// pointer's (0–1).
@@ -94,6 +105,13 @@ pub(crate) enum Cmd {
     Circle {
         center: (f32, f32),
         radius: f32,
+        width: f32,
+        color: Color,
+    },
+    Arc {
+        center: (f32, f32),
+        radius: f32,
+        angles: (f32, f32),
         width: f32,
         color: Color,
     },

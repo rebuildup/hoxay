@@ -39,6 +39,8 @@ pub mod git;
 pub mod grain;
 #[path = "plugins/agent/handoffs.rs"]
 pub mod handoffs;
+#[path = "chrome/help.rs"]
+pub mod help;
 #[path = "infra/host.rs"]
 pub mod host;
 #[path = "infra/identity.rs"]
@@ -69,6 +71,8 @@ pub mod observe;
 pub mod palette;
 #[path = "state/pane_duplicate.rs"]
 pub mod pane_copy;
+#[path = "state/pane_equalize.rs"]
+pub mod pane_equalize;
 #[path = "app/product.rs"]
 pub mod product_app;
 #[path = "plugins/code/project_scripts.rs"]

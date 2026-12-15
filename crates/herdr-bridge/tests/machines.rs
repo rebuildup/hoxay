@@ -116,6 +116,20 @@ fn load_saved_machines_parses_endpoints_json() {
 }
 
 #[test]
+fn load_saved_machines_tolerates_utf8_bom() {
+    // PowerShell 5.1 `Set-Content -Encoding utf8` prefixes a BOM that
+    // serde_json rejects; the registry must stay visible (issue #1268).
+    let home = TempHome::new();
+    home.write_endpoints(
+        "\u{feff}{\"version\":1,\"ssh\":[{\"id\":\"box\",\"target\":\"dev@box\"}]}",
+    );
+    let machines = load(&home);
+    assert_eq!(machines.len(), 1);
+    assert_eq!(machines[0].id, "box");
+    assert_eq!(machines[0].target, "dev@box");
+}
+
+#[test]
 fn load_saved_machines_returns_empty_on_absent_or_malformed() {
     let home = TempHome::new();
     assert!(load(&home).is_empty(), "missing file → []");

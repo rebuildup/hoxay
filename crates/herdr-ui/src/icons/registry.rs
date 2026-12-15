@@ -92,6 +92,7 @@ pub enum UiIcon {
     GitPullRequest,
     Hourglass,
     LayoutGrid,
+    Blocks,
     LoaderCircle,
     MapPin,
     Merge,
@@ -102,6 +103,7 @@ pub enum UiIcon {
     Minus,
     Power,
     RefreshCw,
+    ScrollText,
     Send,
     SendHorizontal,
     ShieldCheck,
@@ -109,6 +111,7 @@ pub enum UiIcon {
     Trash2,
     TriangleAlert,
     WifiOff,
+    Scaling,
 }
 
 impl UiIcon {
@@ -192,6 +195,7 @@ impl UiIcon {
             UiIcon::GitPullRequest => "icons/git-pull-request.svg",
             UiIcon::Hourglass => "icons/hourglass.svg",
             UiIcon::LayoutGrid => "icons/layout-grid.svg",
+            UiIcon::Blocks => "icons/blocks.svg",
             UiIcon::LoaderCircle => "icons/loader-circle.svg",
             UiIcon::MapPin => "icons/map-pin.svg",
             UiIcon::Merge => "icons/merge.svg",
@@ -202,6 +206,7 @@ impl UiIcon {
             UiIcon::Minus => "icons/minus.svg",
             UiIcon::Power => "icons/power.svg",
             UiIcon::RefreshCw => "icons/refresh-cw.svg",
+            UiIcon::ScrollText => "icons/scroll-text.svg",
             UiIcon::Send => "icons/send.svg",
             UiIcon::SendHorizontal => "icons/send-horizontal.svg",
             UiIcon::ShieldCheck => "icons/shield-check.svg",
@@ -209,6 +214,7 @@ impl UiIcon {
             UiIcon::Trash2 => "icons/trash-2.svg",
             UiIcon::TriangleAlert => "icons/triangle-alert.svg",
             UiIcon::WifiOff => "icons/wifi-off.svg",
+            UiIcon::Scaling => "icons/scaling.svg",
         }
     }
 
@@ -317,6 +323,7 @@ pub(crate) fn ui_icon_svg(path: &str) -> Option<&'static [u8]> {
         "git-pull-request" => include_bytes!("../../assets/icons/git/pull-request.svg"),
         "hourglass" => include_bytes!("../../assets/icons/status/hourglass.svg"),
         "layout-grid" => include_bytes!("../../assets/icons/nav/layout-grid.svg"),
+        "blocks" => include_bytes!("../../assets/icons/nav/blocks.svg"),
         "loader-circle" => include_bytes!("../../assets/icons/status/loader-circle.svg"),
         "map-pin" => include_bytes!("../../assets/icons/nav/map-pin.svg"),
         "merge" => include_bytes!("../../assets/icons/transport/merge.svg"),
@@ -327,6 +334,7 @@ pub(crate) fn ui_icon_svg(path: &str) -> Option<&'static [u8]> {
         "minus" => include_bytes!("../../assets/icons/actions/minus.svg"),
         "power" => include_bytes!("../../assets/icons/transport/power.svg"),
         "refresh-cw" => include_bytes!("../../assets/icons/actions/refresh-cw.svg"),
+        "scroll-text" => include_bytes!("../../assets/icons/data/scroll-text.svg"),
         "send" => include_bytes!("../../assets/icons/transport/send.svg"),
         "send-horizontal" => include_bytes!("../../assets/icons/horizontal/send.svg"),
         "shield-check" => include_bytes!("../../assets/icons/status/shield-check.svg"),
@@ -334,6 +342,7 @@ pub(crate) fn ui_icon_svg(path: &str) -> Option<&'static [u8]> {
         "trash-2" => include_bytes!("../../assets/icons/chrome/trash.svg"),
         "triangle-alert" => include_bytes!("../../assets/icons/status/triangle-alert.svg"),
         "wifi-off" => include_bytes!("../../assets/icons/status/wifi-off.svg"),
+        "scaling" => include_bytes!("../../assets/icons/chrome/scaling.svg"),
         _ => return None,
     })
 }
@@ -348,6 +357,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
         "toggle-sidebar" => PanelLeft,
         "settings" => Settings,
         "goto" => SquareTerminal,
+        "keyboard-shortcuts" => KeyRound,
         "toggle-plugins-panel" => PanelRight,
         "panel-plugins" => Plug,
         "new-tab" => SquarePlus,
@@ -359,7 +369,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
         "pane-details" => Info,
         "pane-message" => MessageSquare,
         "pane-copy" => Copy,
-        "panel-git" => FolderGit2,
+        "panel-git" | "git-project-metadata" => FolderGit2,
         "panel-projects" => FolderKanban,
         "panel-scripts" => SquarePlay,
         "panel-worktrees" => GitBranch,
@@ -386,6 +396,8 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
         _ if id == "pane-focus-right" => ArrowRight,
         _ if id == "pane-focus-up" => ArrowUp,
         _ if id == "pane-focus-down" => ArrowDown,
+        _ if id.starts_with("pane-resize-") => Scaling,
+        _ if id == "pane-equalize" => Scaling,
         _ if id.starts_with("ws-") || id.starts_with("mc-") => Monitor,
         _ => return None,
     })
@@ -395,7 +407,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
 mod tests {
     use super::*;
 
-    const ALL: [UiIcon; 94] = [
+    const ALL: [UiIcon; 96] = [
         UiIcon::Monitor,
         UiIcon::Columns2,
         UiIcon::SquarePen,
@@ -483,6 +495,7 @@ mod tests {
         UiIcon::Minus,
         UiIcon::Power,
         UiIcon::RefreshCw,
+        UiIcon::ScrollText,
         UiIcon::Send,
         UiIcon::SendHorizontal,
         UiIcon::ShieldCheck,
@@ -490,6 +503,7 @@ mod tests {
         UiIcon::Trash2,
         UiIcon::TriangleAlert,
         UiIcon::WifiOff,
+        UiIcon::Scaling,
     ];
 
     #[test]
