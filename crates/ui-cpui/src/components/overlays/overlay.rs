@@ -194,6 +194,30 @@ pub fn surface(
         .children(|ui| build(ui));
 }
 
+/// `surface` variant that also sets `aria_value` — the control's text
+/// content, distinct from its accessible name (issue #1258: a tile
+/// paints a short visible label inside a descriptively-named button;
+/// the Web leg's `innerText` sees it while the button's AX descendants
+/// are name-suppressed, so the value channel carries the content).
+pub fn surface_value(
+    ui: &mut Ui<'_>,
+    role: Role,
+    label: &str,
+    value: &str,
+    fill_w: bool,
+    fill_h: bool,
+    build: impl FnOnce(&mut Ui<'_>),
+) {
+    let stack = ui.stack();
+    let stack = if fill_w { stack.w_fill() } else { stack };
+    let stack = if fill_h { stack.h_fill() } else { stack };
+    stack
+        .aria_role(role)
+        .aria_label(label.to_string())
+        .aria_value(value.to_string())
+        .children(|ui| build(ui));
+}
+
 /// `surface` variant for components whose Web root shrink-wraps even
 /// inside stretch-aligned columns (inline-level / `fit-content` roots
 /// like `inline-flex` triggers). `align_self: start` opts out of the
