@@ -630,6 +630,8 @@ pub struct TerminalHost {
     /// `input.shortcuts`, so chord detection — not stream emptiness —
     /// is the correct gate (issue #1006 input slice).
     pub suppress_input: bool,
+    /// A modal owns IME independently of transient shortcut suppression.
+    pub modal_owns_input: bool,
     /// Device pixel ratio learned from `Frame::scale()` in paint —
     /// `Ui` does not expose it during layout.
     dpr: f64,
@@ -690,6 +692,9 @@ pub struct TerminalHost {
     /// Last frame's `input.preedit` non-empty state — IME lifecycle
     /// transitions feed `Forensics::note_ime` (#938 device check).
     ime_preedit_active: bool,
+    /// Previous completed shell pass: a mounted non-terminal control
+    /// owns the keyboard. Used by mounts painted before that control.
+    keyboard_owned_by_control: bool,
     /// URLs from `lnk-act-` results awaiting `open_url` — the poll
     /// caller owns the platform open like GPUI's `link_open_urls`.
     link_open_urls: Vec<String>,
@@ -763,6 +768,7 @@ impl TerminalHost {
             pane_drag: None,
             hovered_pane_frame: None,
             suppress_input: false,
+            modal_owns_input: false,
             dpr: 1.0,
             metrics: None,
             advance_probe: None,
@@ -783,6 +789,7 @@ impl TerminalHost {
             diag_last_push_ms: 0.0,
             link_resolve_pending: HashMap::new(),
             ime_preedit_active: false,
+            keyboard_owned_by_control: false,
             link_open_urls: Vec::new(),
             started: Instant::now(),
         }
@@ -1180,12 +1187,14 @@ impl TerminalHost {
         // convention. The custom element has no padding or border, so
         // the surface-local anchor rect *is* the content-box-relative
         // `ImeTarget.caret` space.
-        let ime_caret = if self.focused.as_deref() == Some(pane_key) {
+        let owns_ime = self.focused.as_deref() == Some(pane_key)
+            && !self.keyboard_owned_by_control && !self.modal_owns_input && !self.overlay_open;
+        let ime_caret = if owns_ime {
             self.mounts.get(pane_key).and_then(|m| m.ime_anchor)
         } else {
             None
         };
-        let mut options = if self.focused.as_deref() == Some(pane_key) {
+        let mut options = if owns_ime {
             cpui::CustomOptions::new().opaque().ime()
         } else {
             cpui::CustomOptions::new().opaque()
@@ -1597,6 +1606,13 @@ impl TerminalHost {
         // `Input::release_edges` so a drag never loses its pointer-up
         // (issue #1181 — DOM pointer capture retargets the release to
         // the surface the same way).
+        let control_owns_input = ui.focused_control();
+        if self.keyboard_owned_by_control != control_owns_input {
+            // Mounts can precede the focused control in the tree. Rebuild
+            // so their platform IME target reflects the completed pass.
+            ui.request_rebuild();
+        }
+        self.keyboard_owned_by_control = control_owns_input;
         let input = ui.input();
         let edge_buf;
         let feed_input: &cpui::Input = if self.suppress_input || self.overlay_open {
@@ -1700,13 +1716,11 @@ impl TerminalHost {
         if let Some(focused) = self.focused.clone() {
             // App overlays/chords and shell menus/dialogs own the
             // keyboard this frame — the surface still sees
-            // pointer/scroll, just no keys/text. `focused_text` covers
-            // non-modal editors like the find bar (issue #1243): while
-            // its `ui.text_input` holds cpui focus, keystrokes belong
-            // to the widget, not the pty — the DOM leg's separate
-            // focused `<input>` never shares events with
-            // `.ghostty-input` either.
-            if !self.suppress_input && !self.overlay_open && !ui.focused_text() {
+            // pointer/scroll, just no keys/text. A currently mounted
+            // focused control owns its keyboard input, whether it is an
+            // editor, button, or menu item; host-side pane selection can
+            // remain set after focus moves to one of those controls.
+            if !self.suppress_input && !self.overlay_open && !control_owns_input {
                 // `ui.input()` holds an immutable `Ui` borrow for the
                 // whole pass, so the explicit copy queues through the
                 // same serialized clipboard drain as commits/OSC 52
@@ -1768,6 +1782,11 @@ impl TerminalHost {
                     } else {
                         let _ = m.attach.surface.feed_input(input);
                     }
+                }
+            } else if control_owns_input || self.overlay_open || self.modal_owns_input {
+                if let Some(m) = self.mounts.get_mut(&focused) {
+                    // The core can be composing before an IME view exists.
+                    let _ = m.attach.surface.cancel_composition();
                 }
             }
         }
@@ -1919,6 +1938,8 @@ impl TerminalHost {
             // onto the latched payload.
             if self.focused.as_deref() == Some(pane_key.as_str())
                 && !self.overlay_open
+                && !self.modal_owns_input
+                && !control_owns_input
                 && !input.preedit.is_empty()
             {
                 if let Some(iv) = m.ime_view.as_mut() {

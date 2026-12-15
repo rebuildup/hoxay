@@ -943,6 +943,44 @@ fn attention_row_stays_above_the_next_shelf() {
 }
 
 #[test]
+fn shelf_header_is_keyboard_operable() {
+    let mut rig = ShellRig::new();
+    rig.app.bridge.snapshots.get_mut("local").unwrap().agents = Some(vec![AgentInfo {
+        agent: Some("claude".into()),
+        name: Some("blocked-agent".into()),
+        pane_id: Some("agent-pane".into()),
+        workspace_id: Some("w1".into()),
+        tab_id: Some("t1".into()),
+        agent_status: Some("blocked".into()),
+        ..Default::default()
+    }]);
+    rig.pump(8);
+    let focused_header = |rig: &ShellRig| {
+        let tree = rig.ctx.accessibility();
+        tree.nodes.iter().any(|(id, node)| {
+            *id == tree.focus && node.label() == Some("Attention, 1")
+        })
+    };
+    for _ in 0..80 {
+        if focused_header(&rig) { break; }
+        rig.frame(Some(&|input| input.keys.push(cpui::Key::Tab)));
+    }
+    assert!(focused_header(&rig), "Tab must reach the shelf header");
+    let expanded = |rig: &ShellRig| rig.ctx.accessibility().nodes.iter().find_map(|(_, node)| {
+        (node.label() == Some("Attention, 1")).then(|| node.is_expanded()).flatten()
+    });
+    assert_eq!(expanded(&rig), Some(true));
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Enter)));
+    rig.pump(2);
+    assert_eq!(expanded(&rig), Some(false), "Enter collapses the shelf");
+    assert!(focused_header(&rig), "collapse retains keyboard focus");
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Space)));
+    rig.pump(2);
+    assert_eq!(expanded(&rig), Some(true), "Space expands the shelf");
+    assert!(focused_header(&rig), "expansion retains keyboard focus");
+}
+
+#[test]
 fn shelf_disclosure_draws_summary_only_when_collapsed() {
     let evidence_dir = std::env::var_os("HOXAY_CPUI_SHELF_EVIDENCE_DIR");
     for dark in [true, false] {

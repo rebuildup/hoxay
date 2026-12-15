@@ -136,6 +136,11 @@ summary after pointer-driven expansion and collapse in both themes. Pen
 comparison also requires native crops for the four variants, including the
 chevron, label weight, agent marks and count.
 
+The header also participates in keyboard navigation: Tab reaches the
+disclosure, Enter and Space toggle it, and focus remains on the header after
+each transition. `shelf_header_is_keyboard_operable` exercises these actions
+on the product shell with an isolated snapshot.
+
 ## 6. Window chrome — `Pages` window-mode frames + OS panels
 
 | Frame | State | Canonical nodes | Owner/layer | Acceptance |

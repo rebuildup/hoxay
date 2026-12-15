@@ -904,6 +904,54 @@ fn live_terminal_foundation_acceptance() {
         )
     });
 
+    // A focused shell control owns Enter even when the terminal host
+    // retains the previously selected pane. Verify the wire, then return
+    // focus to the pane for the remaining live-input checks.
+    *rig.app.bridge().expect("live bridge").open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
+    rig.pump(4);
+    let add = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::Button && node.label() == Some("Add surface"))
+            .then(|| node.bounds()).flatten()
+    }).expect("Add surface button");
+    let point = ((add.x0 + add.x1) as f32 / 2.0, (add.y0 + add.y1) as f32 / 2.0);
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.pressed = true; i.down = true; }));
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.released = true; i.down = false; }));
+    rig.frame(Some(&|i| i.keys.push(Key::Escape)));
+    rig.pump(2);
+    let before = rig.probe(&pane_key).expect("pane").outbox.len();
+    rig.frame(Some(&|i| {
+        i.keys.push(Key::Enter);
+        i.shortcuts.push(Shortcut { key: KeyCode::Named(Key::Enter), mods: Mods::default() });
+    }));
+    rig.pump(2);
+    let after = rig.probe(&pane_key).expect("pane").outbox;
+    let leaked = after[before..].iter().filter(|f| f["type"] == "terminal_input").count();
+    let opened = rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+        node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface")
+    });
+    checks.push(if opened && leaked == 0 {
+        Check::pass("input.focused_control", json!({"menu_opened": opened, "terminal_input_frames": leaked}))
+    } else {
+        Check::fail("input.focused_control", json!({"menu_opened": opened, "terminal_input_frames": leaked}))
+    });
+    rig.frame(Some(&|i| i.keys.push(Key::Escape)));
+    rig.pump(2);
+    let toggle = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::Button && node.label() == Some("Toggle right panel"))
+            .then(|| node.bounds()).flatten()
+    }).expect("right panel toggle");
+    let toggle = ((toggle.x0 + toggle.x1) as f32 / 2.0, (toggle.y0 + toggle.y1) as f32 / 2.0);
+    rig.frame(Some(&|i| { i.pointer = Some(toggle); i.pressed = true; i.down = true; }));
+    rig.frame(Some(&|i| { i.pointer = Some(toggle); i.released = true; i.down = false; }));
+    rig.pump(3);
+    let center = rig.probe(&pane_key).and_then(|p| p.rect).map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0));
+    if let Some((cx, cy)) = center {
+        rig.frame(Some(&|i| { i.pointer = Some((cx, cy)); i.pressed = true; i.down = true; }));
+        rig.frame(Some(&|i| { i.pointer = Some((cx, cy)); i.released = true; i.down = false; }));
+    }
+    rig.pump(2);
+
     // ---- (iii) paste: platform chord → pane.send_input ---------------
     let paste_marker = "HX938PASTE";
     let (cmd, ctrl) = if cfg!(target_os = "macos") {

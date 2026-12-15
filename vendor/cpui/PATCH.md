@@ -555,3 +555,8 @@ in the damage key. `Ui::take_key_presses`
 keeps command selection arrows out of the editor, and
 `Ui::request_rebuild` settles the card layout when the query changes its
 variant without replaying typing.
+
+`Ui::focused_control` reports whether the current render pass registered
+the focused widget or menu item. The terminal host uses it to keep a
+previously selected pane from receiving input owned by another control;
+removed widget IDs do not retain keyboard ownership.

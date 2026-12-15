@@ -1343,6 +1343,15 @@ impl<'a> Ui<'a> {
             .is_some_and(|focus| self.ctx.editables.contains(&focus))
     }
 
+    /// Whether a currently mounted control owns keyboard focus. This excludes
+    /// stale focus IDs for controls removed during the current render pass.
+    pub fn focused_control(&self) -> bool {
+        self.ctx.focus.is_some_and(|focus| {
+            self.ctx.focusables.iter().any(|&(id, _)| id == focus)
+                || self.ctx.menu_items.iter().any(|&(id, _)| id == focus)
+        })
+    }
+
     /// hoxay patch (#908 / L1c): whether keyboard focus sits inside a
     /// popup — the open modal dialog or a focused menu item. This is
     /// the `[role="dialog"], [role="menu"]` half of the Web chord

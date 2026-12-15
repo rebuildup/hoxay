@@ -1782,6 +1782,7 @@ fn shelf(
     ui.column().w_fill().h(SHELF_HEADER_H + rows_h).children(|ui| {
         let header_label = format!("{}, {}", section_label(section), count);
         let (_, header) = aria_el(ui, Role::Button, &header_label)
+            .keyboard_button()
             .aria_expanded(expanded)
             .w_fill()
             .h(SHELF_HEADER_H)

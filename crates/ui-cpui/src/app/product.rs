@@ -641,6 +641,7 @@ impl App for ProductApp {
         self.help.handle_input(&keys, &text);
         self.terminals.suppress_input =
             overlay_open || self.palette.open || self.help.open || app_chord;
+        self.terminals.modal_owns_input = overlay_open || self.palette.open || self.help.open;
 
         self.terminals.apply_window_appearance(ui, self.shell.appearance_mode());
         let theme = ui.theme();
@@ -711,6 +712,12 @@ impl App for ProductApp {
             } else {
                 crate::palette::GotoTargets::default()
             };
+            // Release a closing help dialog before opening the palette,
+            // so the new dialog saves the underlying control as its
+            // return target rather than the outgoing help editor.
+            if !self.help.open {
+                crate::help::help_overlay(ui, &mut self.help);
+            }
             let shown = crate::palette::palette_overlay(ui, &mut self.palette, &actions, &rows);
             if let (true, Some(shell)) = (shown, &mut rendered) {
                 let kind = if self.palette.is_goto() {
@@ -721,9 +728,9 @@ impl App for ProductApp {
                 shell.overlay(kind, None, None);
             }
 
-            // Keyboard-shortcut help overlay (issue #1287) — same
-            // scrim+card mechanism, painted after the palette.
-            let shown = crate::help::help_overlay(ui, &mut self.help);
+            // Palette teardown precedes opening help for the reverse
+            // transition, preserving the same underlying focus target.
+            let shown = self.help.open && crate::help::help_overlay(ui, &mut self.help);
             if let (true, Some(shell)) = (shown, &mut rendered) {
                 shell.overlay(crate::startup::CaptureOverlayKind::KeyboardHelp, None, None);
             }
@@ -1544,6 +1551,72 @@ mod tests {
             image.save(std::path::Path::new(&dir).join(format!("{theme}-{scale}x-{state}.png")))
                 .expect("save palette capture");
         }
+    }
+
+    #[test]
+    fn keyboard_help_contains_focus_and_preserves_shelf_state() {
+        let fonts = crate::tokens::product_fonts();
+        let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "active_tab_id": "t1" }],
+            "tabs": [{ "workspace_id": "w1", "tab_id": "t1" }],
+            "panes": [{ "pane_id": "p1", "tab_id": "t1", "focused": true }],
+            "agents": [{ "agent": "claude", "name": "blocked-agent", "pane_id": "p1",
+                         "workspace_id": "w1", "tab_id": "t1", "agent_status": "blocked" }]
+        })).unwrap();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut app = ProductApp::with_shell(fonts.clone(), crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))));
+        app.first_frame = true;
+        app.bridge = Some(bridge);
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+        for _ in 0..4 { cx.frame(&mut window, &mut app); }
+        let shelf = |cx: &Context| cx.accessibility().nodes.into_iter().find_map(|(id, node)| {
+            (node.label() == Some("Attention, 1")).then(|| (id, node.is_expanded()))
+        }).expect("attention shelf");
+        let (shelf_id, state) = shelf(&cx);
+        assert_eq!(state, Some(true));
+        for _ in 0..80 {
+            if cx.accessibility().focus == shelf_id { break; }
+            cx.inject_input(|input| input.keys.push(cpui::Key::Tab));
+            cx.frame(&mut window, &mut app);
+        }
+        assert_eq!(cx.accessibility().focus, shelf_id);
+        app.help.open = true;
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        let search = cx.accessibility().nodes.into_iter().find_map(|(id, node)| {
+            (node.placeholder() == Some("Search shortcuts")).then_some(id)
+        }).expect("help search");
+        for reverse in [false, true, false] {
+            cx.inject_input(|input| { input.shift = reverse; input.keys.push(cpui::Key::Tab); });
+            cx.frame(&mut window, &mut app);
+            assert_eq!(cx.accessibility().focus, search, "Tab stays in keyboard help");
+        }
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert!(!app.help.open);
+        assert_eq!(shelf(&cx).1, Some(true), "help did not toggle the shelf behind it");
+        assert_eq!(cx.accessibility().focus, shelf_id, "closing help restores focus");
+
+        app.help.open = true;
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert!(app.palette.open && !app.help.open);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert_eq!(cx.accessibility().focus, shelf_id, "Help → palette → close restores shelf focus");
+
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command('/')));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert!(app.help.open && !app.palette.open);
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        for _ in 0..3 { cx.frame(&mut window, &mut app); }
+        assert_eq!(cx.accessibility().focus, shelf_id, "palette → Help → close restores shelf focus");
     }
 
     #[test]
