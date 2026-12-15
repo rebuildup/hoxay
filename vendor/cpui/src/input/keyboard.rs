@@ -53,6 +53,8 @@ pub enum Key {
     Space,
     /// Escape.
     Escape,
+    /// The dedicated context menu key.
+    ContextMenu,
     /// Page Up.
     PageUp,
     /// Page Down.
@@ -374,6 +376,7 @@ fn key_label(key: Key) -> &'static str {
         Key::F10 => ("F10", "F10"),
         Key::F11 => ("F11", "F11"),
         Key::F12 => ("F12", "F12"),
+        Key::ContextMenu => ("Menu", "Menu"),
     };
     if self::apple() { apple } else { other }
 }
@@ -672,6 +675,12 @@ pub struct Input {
     pub alt: bool,
     /// Key presses, including those also in `keys` and `text`.
     pub shortcuts: Vec<Shortcut>,
+    /// Committed text of each `shortcuts` entry, index-aligned (hoxay
+    /// patch — `KeyCode::Char` carries the *unshifted* character, so the
+    /// shifted symbol (`!` for shift+1, `|` for shift+\ on JIS) is only
+    /// recoverable from the key event's own committed text). Empty when
+    /// the key event produced no insertable text.
+    pub key_text: Vec<String>,
     /// Typed or committed text.
     pub text: String,
     /// Composing text of the input method.
@@ -735,6 +744,7 @@ impl Input {
         self.dropped.clear();
         self.file_dialog = None;
         self.shortcuts.clear();
+        self.key_text.clear();
         self.text.clear();
         self.pointer_edges.clear();
     }

@@ -95,6 +95,8 @@ pub(super) struct View {
     pub(super) key: Window,
     pub(super) options: Options,
     pub(super) ctx: Context,
+    #[cfg(target_os = "macos")]
+    fullscreen_buttons: Option<platform::FullscreenWindowButtons>,
     pub(super) surface: Option<Surface>,
     /// Cursor last sent to the window.
     pub(super) cursor: CursorIcon,
@@ -149,6 +151,8 @@ impl View {
             options,
             ctx,
             surface: None,
+            #[cfg(target_os = "macos")]
+            fullscreen_buttons: None,
             cursor: CursorIcon::Default,
             dialog_open: None,
             appearance,
@@ -266,7 +270,20 @@ impl View {
         // Custom caption controls (`Ui::is_maximized`) read the state the
         // OS reported since the last frame.
         ctx.window_maximized = window.is_maximized();
+        ctx.set_window_fullscreen(window.fullscreen().is_some());
         let mut output = ctx.draw(&mut surface.renderer, app);
+        #[cfg(target_os = "macos")]
+        {
+            if ctx.window_fullscreen {
+                platform::FullscreenWindowButtons::sync(
+                    &mut self.fullscreen_buttons,
+                    &window,
+                    ctx.fullscreen_button_origin,
+                );
+            } else {
+                self.fullscreen_buttons = None;
+            }
+        }
         self.last_frame = Instant::now();
         #[cfg(target_arch = "wasm32")]
         platform::web::frame_drawn(started.elapsed(), output.drawn, output.damaged);
@@ -722,9 +739,10 @@ impl View {
                 }
                 // On Windows all windows of a thread share one input context: place the
                 // candidates again, as another window may have moved them.
-                if focused && self.ime_area.take().is_some() {
-                    self.redraw();
+                if focused {
+                    self.ime_area = None;
                 }
+                self.redraw();
             }
             WindowEvent::Occluded(occluded) => {
                 if let Some(surface) = &mut self.surface {
@@ -783,6 +801,18 @@ impl View {
                 key,
             };
             input.shortcuts.push(shortcut);
+            // hoxay patch: keep the key event's committed text
+            // index-aligned with `shortcuts` — `KeyCode::Char` is the
+            // unshifted char, so shifted symbols are unrecoverable
+            // without it (hoxay #1016).
+            input.key_text.push(
+                event
+                    .text
+                    .as_ref()
+                    .filter(|t| !t.chars().any(char::is_control))
+                    .map(|t| t.to_string())
+                    .unwrap_or_default(),
+            );
             editing = shortcut.editing();
             if shortcut.mods.command() && key == KeyCode::Char('v') {
                 if let Some(text) = platform::clipboard_text() {
@@ -909,6 +939,7 @@ fn named_key(key: NamedKey) -> Option<Key> {
         NamedKey::Tab => Key::Tab,
         NamedKey::Space => Key::Space,
         NamedKey::Escape => Key::Escape,
+        NamedKey::ContextMenu => Key::ContextMenu,
         NamedKey::PageUp => Key::PageUp,
         NamedKey::PageDown => Key::PageDown,
         NamedKey::F1 => Key::F1,

@@ -9,10 +9,13 @@
 //!   release/repeat reporting and the surface's `pressed` set see
 //!   `"press"` actions exclusively.
 //! - `KeyCode::Char` carries the *unshifted* character; the shifted
-//!   symbol (`!` for shift+1) is unrecoverable, so `key` reports the
-//!   unshifted char — letters still uppercase under shift. The text
-//!   channel (`input.text`) carries the real committed characters, so
-//!   bypassed keys stay correct.
+//!   symbol (`!` for shift+1, `|` for shift+\ on JIS) is recovered from
+//!   `Input::key_text` — the key event's own committed text kept
+//!   index-aligned with `shortcuts` (hoxay cpui patch). When a key
+//!   event carried no single-char text the unshifted char is reported
+//!   — letters still uppercase under shift. The text channel
+//!   (`input.text`) carries the real committed characters, so bypassed
+//!   keys stay correct.
 
 use cpui::{Input, Key, KeyCode, Shortcut};
 use terminal_surface::{KeyInput, PointerInput, WheelInput};
@@ -98,18 +101,30 @@ fn code_for_char(c: char) -> String {
     }
 }
 
-/// One cpui shortcut → [`KeyInput`]. `None` for keys with no DOM
-/// equivalent (pure modifiers never reach `shortcuts`, and the editing
-/// actions `WordLeft`/`Copy`/… are not `KeyCode`s).
-pub fn key_input(shortcut: &Shortcut) -> Option<KeyInput> {
+/// One cpui shortcut → [`KeyInput`]. `committed` is the key event's
+/// own committed text (`Input::key_text`, index-aligned with
+/// `shortcuts`): a single non-control char is the real DOM
+/// `event.key`, which recovers shifted symbols (`!`, `|` on JIS) that
+/// `KeyCode::Char`'s unshifted char cannot express. `None` for keys
+/// with no DOM equivalent (pure modifiers never reach `shortcuts`,
+/// and the editing actions `WordLeft`/`Copy`/… are not `KeyCode`s).
+pub fn key_input(shortcut: &Shortcut, committed: &str) -> Option<KeyInput> {
     let mods = shortcut.mods;
     let (code, key) = match shortcut.key {
         KeyCode::Named(named) => (code_for_named(named)?, key_for_named(named)?),
         KeyCode::Char(c) => {
-            // `Char` is the unshifted char; letters uppercase under
-            // shift like DOM `event.key`. Non-letter shifted symbols
-            // are unrecoverable — see the module doc.
-            let key = if mods.shift && c.is_ascii_alphabetic() {
+            // Prefer the committed char: it is the shifted result the
+            // platform actually produced. Fall back to the unshifted
+            // char (letters still uppercase under shift) when the key
+            // event carried no single-char text — see the module doc.
+            let mut it = committed.chars();
+            let committed_char = match (it.next(), it.next()) {
+                (Some(ch), None) if !ch.is_control() => Some(ch),
+                _ => None,
+            };
+            let key = if let Some(ch) = committed_char {
+                ch.to_string()
+            } else if mods.shift && c.is_ascii_alphabetic() {
                 c.to_ascii_uppercase().to_string()
             } else {
                 c.to_string()
@@ -144,7 +159,33 @@ pub fn key_input(shortcut: &Shortcut) -> Option<KeyInput> {
 
 /// The frame's key presses as [`KeyInput`]s, in arrival order.
 pub fn key_inputs(input: &Input) -> Vec<KeyInput> {
-    input.shortcuts.iter().filter_map(key_input).collect()
+    input
+        .shortcuts
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| {
+            key_input(s, input.key_text.get(i).map(String::as_str).unwrap_or(""))
+        })
+        .collect()
+}
+
+/// Ghostty's runtime font-size chords (issue #1251): `+`/`=` grow,
+/// `-` shrinks, `0` resets to the surface's initial size — all under
+/// the platform command modifier (meta on macOS, ctrl elsewhere),
+/// matching `Binding.zig`'s font actions. `None` for composing
+/// frames, alt-held chords, the wrong command modifier, or bare keys —
+/// those still encode to the pane.
+pub fn font_size_for_key(key: &KeyInput, current: f64, initial: f64) -> Option<f64> {
+    let mac = cfg!(target_os = "macos");
+    if key.is_composing || key.alt_key || key.meta_key != mac || key.ctrl_key == mac {
+        return None;
+    }
+    match key.key.as_str() {
+        "=" | "+" => Some((current + 1.0).min(255.0)),
+        "-" if !key.shift_key => Some((current - 1.0).max(1.0)),
+        "0" if !key.shift_key => Some(initial.clamp(1.0, 255.0)),
+        _ => None,
+    }
 }
 
 /// The frame's committed text (typed chars, IME commits, paste via the
@@ -222,16 +263,16 @@ mod tests {
 
     #[test]
     fn named_keys_map_to_dom_codes() {
-        let k = key_input(&sc(KeyCode::Named(Key::Up), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Named(Key::Up), Mods::default()), "").unwrap();
         assert_eq!(k.code, "ArrowUp");
         assert_eq!(k.key, "ArrowUp");
         assert!(!k.shift_key && !k.ctrl_key && !k.alt_key && !k.meta_key);
 
-        let k = key_input(&sc(KeyCode::Named(Key::Enter), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Named(Key::Enter), Mods::default()), "").unwrap();
         assert_eq!(k.code, "Enter");
 
         // Space reports DOM key " " (single char → text-bypass path).
-        let k = key_input(&sc(KeyCode::Named(Key::Space), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Named(Key::Space), Mods::default()), "").unwrap();
         assert_eq!(k.code, "Space");
         assert_eq!(k.key, " ");
     }
@@ -244,18 +285,74 @@ mod tests {
             alt: true,
             shift: true,
         };
-        let k = key_input(&sc(KeyCode::Char('c'), mods)).unwrap();
+        let k = key_input(&sc(KeyCode::Char('c'), mods), "C").unwrap();
         assert_eq!(k.code, "KeyC");
         assert_eq!(k.key, "C"); // shift uppercases letters
         assert!(k.shift_key && k.alt_key && k.meta_key && !k.ctrl_key);
 
-        let k = key_input(&sc(KeyCode::Char('1'), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Char('1'), Mods::default()), "1").unwrap();
         assert_eq!(k.code, "Digit1");
         assert_eq!(k.key, "1");
 
-        let k = key_input(&sc(KeyCode::Char('é'), Mods::default())).unwrap();
+        let k = key_input(&sc(KeyCode::Char('é'), Mods::default()), "é").unwrap();
         assert_eq!(k.code, "é");
         assert_eq!(k.key, "é");
+    }
+
+    #[test]
+    fn committed_text_recovers_shifted_symbols() {
+        // JIS shift+\ commits "|" while KeyCode::Char stays '\\'.
+        let mods = Mods {
+            shift: true,
+            ..Mods::default()
+        };
+        let k = key_input(&sc(KeyCode::Char('\\'), mods), "|").unwrap();
+        assert_eq!(k.key, "|");
+        assert!(k.shift_key);
+
+        // shift+1 commits "!".
+        let k = key_input(&sc(KeyCode::Char('1'), mods), "!").unwrap();
+        assert_eq!(k.key, "!");
+
+        // No committed text → unshifted fallback (letters uppercase).
+        let k = key_input(&sc(KeyCode::Char('a'), mods), "").unwrap();
+        assert_eq!(k.key, "A");
+
+        // Multi-char committed text is not a `key` — fallback applies.
+        let k = key_input(&sc(KeyCode::Char('\\'), mods), "||").unwrap();
+        assert_eq!(k.key, "\\");
+    }
+
+    #[test]
+    fn font_chords_respect_modifiers_and_bounds() {
+        let font_key = |c| key_input(&Shortcut::command(c), "").unwrap();
+        assert_eq!(font_size_for_key(&font_key('='), 13.0, 13.0), Some(14.0));
+        assert_eq!(font_size_for_key(&font_key('+'), 13.0, 13.0), Some(14.0));
+        assert_eq!(font_size_for_key(&font_key('-'), 13.0, 13.0), Some(12.0));
+        assert_eq!(font_size_for_key(&font_key('0'), 20.0, 13.0), Some(13.0));
+        assert_eq!(font_size_for_key(&font_key('='), 255.0, 13.0), Some(255.0));
+        assert_eq!(font_size_for_key(&font_key('-'), 1.0, 13.0), Some(1.0));
+        for c in ['=', '+', '-', '0'] {
+            let mut key = font_key(c);
+            key.alt_key = true;
+            assert_eq!(font_size_for_key(&key, 13.0, 13.0), None);
+            key.alt_key = false;
+            key.is_composing = true;
+            assert_eq!(font_size_for_key(&key, 13.0, 13.0), None);
+            key.is_composing = false;
+            key.ctrl_key = true;
+            key.meta_key = true;
+            assert_eq!(font_size_for_key(&key, 13.0, 13.0), None);
+            let plain = key_input(&sc(KeyCode::Char(c), Mods::default()), "").unwrap();
+            assert_eq!(font_size_for_key(&plain, 13.0, 13.0), None);
+        }
+        let mut shifted = font_key('=');
+        shifted.shift_key = true;
+        assert_eq!(font_size_for_key(&shifted, 13.0, 13.0), Some(14.0));
+        shifted.key = "0".into();
+        assert_eq!(font_size_for_key(&shifted, 13.0, 13.0), None);
+        shifted.key = "-".into();
+        assert_eq!(font_size_for_key(&shifted, 13.0, 13.0), None);
     }
 
     #[test]

@@ -81,6 +81,48 @@ pub struct PanelTabDrag {
     pub surface_id: String,
 }
 
+/// Which axis a split boundary drags along — herdr `right` splits
+/// place children side by side (vertical divider, x axis), `down`
+/// splits stack them (horizontal divider, y axis).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SplitResizeAxis {
+    X,
+    Y,
+}
+
+/// Drag payload for a pane split boundary → throttled
+/// `layout.set_split_ratio` writes (issue #1264), the GUI analogue of
+/// herdr's `PaneSplit` chrome drag (`mouse.rs`). `origin`/`length`/
+/// `pos` are fractions of the canvas container along `axis`;
+/// `path` is the `set_split_ratio` tree path decoded from the
+/// snapshot's split id. `machine`/`workspace_id`/`tab_id` pin the
+/// drag to the layout scope it started in — a scope change cancels
+/// the stream like herdr's topology-signature guard.
+#[derive(Debug, Clone)]
+pub struct SplitResize {
+    pub split_id: String,
+    pub path: Vec<bool>,
+    pub tab_id: String,
+    pub machine: String,
+    pub workspace_id: Option<String>,
+    pub axis: SplitResizeAxis,
+    pub origin: f64,
+    pub length: f64,
+    pub pos: f64,
+}
+
+/// Drag payload for a pane scrollbar thumb → throttled `pane.scroll`
+/// writes (issue #1398), the GUI analogue of herdr's
+/// `ClientChromeDrag::PaneScrollbar` (`client/shell/mouse.rs`). The
+/// grab offset, 33ms send cadence and track-press suppression live on
+/// `AppView::scrollbar_drag`; `machine`/`pane_id` pin the stream to
+/// the pane whose scrollbar was pressed.
+#[derive(Debug, Clone)]
+pub struct ScrollbarDrag {
+    pub machine: String,
+    pub pane_id: String,
+}
+
 /// The ghost view gpui renders under the cursor for every payload —
 /// a small rounded chip. `cursor_offset` keeps it aligned like the
 /// source element's top-left under the pointer (the TS default
