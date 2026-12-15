@@ -527,6 +527,10 @@ pub struct MountProbe {
     /// Cumulative `FillText` ops handed to the cpui painter — nonzero
     /// proves the cell grid emitted glyphs at least once.
     pub text_ops_painted: u64,
+    /// Engine DECSET 1004 (`focus_event`) mode state — the live
+    /// focus-reporting check asserts the pane program actually
+    /// enabled reporting before expecting CSI I/O frames.
+    pub focus_reports: bool,
     /// Scene's rendered screen text (issue #705 accessor) — the
     /// engine-side truth a pixel check is judged against.
     pub visible_text: String,
@@ -621,6 +625,17 @@ pub struct TerminalHost {
     /// `input.shortcuts`, so chord detection — not stream emptiness —
     /// is the correct gate (issue #1006 input slice).
     pub suppress_input: bool,
+    /// Whether a text-editable widget (find bar, palette input, rename
+    /// field) held cpui focus at the end of the last input pass —
+    /// latched by the app from `Ui::focused_text` *before* render.
+    /// `Ui::focused_text` reads the per-pass `editables` registry,
+    /// which `Context::build` clears and widgets only refill during
+    /// paint — by the time [`Self::frame`] runs mid-render the find
+    /// bar's input has not re-registered yet, so the live call always
+    /// answers false there. The input-pass latch carries the previous
+    /// frame's (correct) classification instead; same one-frame
+    /// staleness the `focus_target` chord guard already accepts.
+    focused_text: bool,
     /// Device pixel ratio learned from `Frame::scale()` in paint —
     /// `Ui` does not expose it during layout.
     dpr: f64,
@@ -753,6 +768,7 @@ impl TerminalHost {
             ctx_menu: Rc::new(RefCell::new(None)),
             pending_activate: Rc::new(RefCell::new(None)),
             suppress_input: false,
+            focused_text: false,
             dpr: 1.0,
             metrics: None,
             advance_probe: None,
@@ -806,6 +822,15 @@ impl TerminalHost {
     /// the shared cell (issue #440).
     pub fn set_copy_on_select(&mut self, on: bool) {
         self.copy_on_select.set(on);
+    }
+
+    /// Latch this frame's editable-focus classification — the app
+    /// reads `Ui::focused_text` during input handling (before render
+    /// clears the per-pass `editables` registry) and hands the value
+    /// here so [`Self::frame`] can gate pty input and DECSET 1004
+    /// reports on it (issue #1016).
+    pub fn set_focused_text(&mut self, focused: bool) {
+        self.focused_text = focused;
     }
 
     /// The effective dark/light scheme the mounts currently resolve
@@ -1700,7 +1725,7 @@ impl TerminalHost {
             // to the widget, not the pty — the DOM leg's separate
             // focused `<input>` never shares events with
             // `.ghostty-input` either.
-            if !self.suppress_input && !self.overlay_open && !ui.focused_text() {
+            if !self.suppress_input && !self.overlay_open && !self.focused_text {
                 // `ui.input()` holds an immutable `Ui` borrow for the
                 // whole pass, so the explicit copy queues through the
                 // same serialized clipboard drain as commits/OSC 52
@@ -1810,8 +1835,10 @@ impl TerminalHost {
         // A focused text widget (find bar, palette input, rename field)
         // owns the keyboard this frame — the DOM leg's separate focused
         // `<input>` never shares events with `.ghostty-input` either
-        // (issue #1016 focus-report parity).
-        let focused_text = ui.focused_text();
+        // (issue #1016 focus-report parity). Latched during input
+        // handling: the live `editables` registry is not yet repopulated
+        // this far into the render pass.
+        let focused_text = self.focused_text;
         for (pane_key, m) in self.mounts.iter_mut() {
             // Find-bar query sync (Electron `onChange → surface.search`,
             // issue #1243): a needle edit re-runs the engine search and
@@ -2236,6 +2263,10 @@ impl TerminalHost {
             outbox: m.attach.frames(),
             frame_ops: m.attach.surface.frame_op_counts(),
             text_ops_painted: m.attach.surface.text_ops_painted(),
+            focus_reports: m
+                .attach
+                .surface
+                .with_session(|s| s.modes().map(|m| m.focus_reports).unwrap_or(false)),
             visible_text: m.attach.surface.visible_text(),
             visible_rows: m.attach.surface.visible_rows(),
             surface_error: m.last_surface_error.clone(),
