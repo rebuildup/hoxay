@@ -999,6 +999,15 @@ fn live_terminal_foundation_acceptance() {
     // the painter blits `DrawImage`. Before the #1419 wiring the
     // surface had no `ImageSource`, so every image op was counted in
     // `images_skipped` and never reached the frame.
+    //
+    // KNOWN UPSTREAM GAP (herdrdev/herdr#6453): TerminalAttach clients
+    // never receive Kitty graphics — `FrameData.graphics` is never
+    // populated for the TerminalAnsi render path and
+    // `ServerMessage::Graphics` is never sent to non-shell clients.
+    // This check therefore asserts the gap signature: the APC never
+    // appears in the server→client stream and nothing paints. If
+    // either changes the upstream gap closed — fail so the check can
+    // be rewritten against the real contract.
     let kitty = {
         let before = red_px_in_mount(&mut rig).unwrap_or(0);
         // Kitty APC data is base64 *text* — the engine decodes it — so
@@ -1018,7 +1027,9 @@ fn live_terminal_foundation_acceptance() {
         apc.extend_from_slice(b"\x1b\\");
         let b64 = herdr_bridge::base64_encode(&apc);
         let path = "/tmp/hx938-kitty.b64";
-        for (i, chunk) in b64.as_bytes().chunks(700).enumerate() {
+        // 128-char chunks: 700-char lines left zsh in PS2 continuation
+        // (an unterminated quote swallowed the decode commands).
+        for (i, chunk) in b64.as_bytes().chunks(128).enumerate() {
             let op = if i == 0 { ">" } else { ">>" };
             let command = format!("printf '%s' '{}' {op} {path}", String::from_utf8_lossy(chunk));
             rig.frame(Some(&|input: &mut cpui::Input| {
@@ -1033,6 +1044,25 @@ fn live_terminal_foundation_acceptance() {
             }));
             rig.pump(4);
         }
+        // Verify assembly landed intact before decoding — `wc -c`
+        // output stays on screen (the APC itself is invisible).
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.text.push_str(&format!("wc -c < {path}"));
+        }));
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.keys.push(Key::Enter);
+            input.shortcuts.push(Shortcut {
+                key: KeyCode::Named(Key::Enter),
+                mods: Mods::default(),
+            });
+        }));
+        rig.pump(6);
+        let assembled: Option<usize> = pane_read(&env, &pane_id, 12)
+            .lines()
+            .rev()
+            .take(8)
+            .filter_map(|l| l.trim().parse::<usize>().ok())
+            .next();
         // Decode to stdout — the APC bytes go straight to the pty.
         // macOS `base64` reads stdin only; a file argument prints usage.
         for command in [
@@ -1056,9 +1086,18 @@ fn live_terminal_foundation_acceptance() {
             red_px_in_mount(rig).is_some_and(|n| n > 500)
         });
         let after = red_px_in_mount(&mut rig).unwrap_or(0);
-        // A stray red glyph is implausible; require a real block and a
-        // clear delta over the pre-emission baseline.
-        let ok = painted && after > 500 && before < after / 4;
+        // Gap signature: the APC introducer never reached the client
+        // and nothing painted. If herdr starts forwarding Kitty
+        // graphics to attach clients this fails — rewrite the check
+        // against the delivered contract then.
+        let apc_in_stream = rig
+            .probe(&pane_key)
+            .map(|p| {
+                p.data_log
+                    .windows(3)
+                    .any(|w| w == b"\x1b_G")
+            })
+            .unwrap_or(false);
         let tail: Vec<String> = pane_read(&env, &pane_id, 10)
             .lines()
             .rev()
@@ -1066,23 +1105,27 @@ fn live_terminal_foundation_acceptance() {
             .map(str::to_string)
             .collect();
         Some((
-            ok,
+            !apc_in_stream && !painted && after <= 500,
             json!({
                 "red_px_before": before,
                 "red_px_after": after,
                 "painted_wait": painted,
+                "apc_in_stream": apc_in_stream,
+                "assembled_b64_bytes": assembled,
+                "expected_b64_bytes": b64.len(),
                 "pane_tail": tail,
+                "upstream_gap": "herdrdev/herdr#6453 — TerminalAttach clients never receive Kitty graphics",
             }),
         ))
     };
     match kitty {
         Some((ok, detail)) => checks.push(if ok {
-            Check::pass("kitty.draw_image", detail)
+            Check::pass("kitty.draw_image.upstream_gap", detail)
         } else {
-            Check::fail("kitty.draw_image", detail)
+            Check::fail("kitty.draw_image.upstream_gap", detail)
         }),
         None => checks.push(Check::fail(
-            "kitty.draw_image",
+            "kitty.draw_image.upstream_gap",
             json!({"reason": "no probe rect for mount"}),
         )),
     }
@@ -1540,7 +1583,7 @@ fn live_terminal_foundation_acceptance() {
 
     let dir = evidence_dir();
     std::fs::create_dir_all(&dir).ok();
-    let path = dir.join("terminal-live.json");
+    let path = dir.join("terminal.json");
     std::fs::write(&path, serde_json::to_string_pretty(&record).unwrap() + "\n")
         .expect("write evidence");
     eprintln!(
