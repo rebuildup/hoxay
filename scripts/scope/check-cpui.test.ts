@@ -230,6 +230,25 @@ describe("CPUI freeze scope", () => {
     moved.layers.L1c = { status: "partial", issue: 9999, evidence: [] };
     expect(check(base, moved, []).join()).toContain("SELF_ACCEPTANCE");
   });
+  test("candidate-installed acceptance records verify pinned content at the head", () => {
+    const base = contract();
+    const head = state();
+    const rec = {
+      layer: "L0", fromStatus: "partial", toStatus: "accepted",
+      contract: { path: "docs/migration/l0-contract.md", sha256: digest("contract") },
+      evidence: [{ path: "docs/migration/evidence/l0.json", sha256: digest("evidence") }],
+      review: { reviewer: "independent-reviewer", date: "2026-12-20" },
+    };
+    head.acceptance = [rec];
+    // Layers unchanged: the record is only a proposal, but its pinned
+    // content must exist at the candidate head.
+    const readH = (p: string) => ({ "docs/migration/l0-contract.md": "contract", "docs/migration/evidence/l0.json": "evidence" } as Record<string, string>)[p] ?? (() => { throw new Error("absent"); })();
+    expect(checkChanges(base, head, [], () => canonical, { readHead: readH })).toEqual([]);
+    expect(checkChanges(base, head, [], () => canonical, { readHead: () => { throw new Error("absent"); } }).join()).toContain("ACCEPTANCE_EVIDENCE");
+    const drifted = { ...rec, contract: { path: "docs/migration/l0-contract.md", sha256: digest("other") } };
+    head.acceptance = [drifted];
+    expect(checkChanges(base, head, [], () => canonical, { readHead: readH }).join()).toContain("ACCEPTANCE_EVIDENCE");
+  });
   test("acceptance record shape is validated", () => {
     const s = state();
     s.acceptance = [{

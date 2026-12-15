@@ -339,6 +339,30 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
   const errors = [...validateState(trusted, options), ...validateState(candidate, options)];
   if (trusted.authority !== candidate.authority) errors.push("SELF_ACCEPTANCE: candidate cannot change the state authority");
   if (JSON.stringify(trusted.layers) !== JSON.stringify(candidate.layers)) errors.push(...checkLayerTransitions(trusted, candidate, options));
+  // Acceptance records a candidate installs are proposals until a
+  // later trusted base carries them; verify their pinned contract and
+  // evidence content at the candidate head so a record cannot cite
+  // artifacts the diff does not actually contain (#1071). Records
+  // identical to a trusted record are inherited state, not proposals.
+  if (options.readHead !== undefined) {
+    const trustedRecords = new Set((trusted.acceptance ?? []).map((r) => JSON.stringify(r)));
+    for (const r of candidate.acceptance ?? []) {
+      if (trustedRecords.has(JSON.stringify(r))) continue;
+      // Malformed records are already reported by validateState; skip
+      // them here rather than failing on missing fields twice.
+      for (const e of [r.contract, ...(Array.isArray(r.evidence) ? r.evidence : [])]) {
+        if (!e || typeof e.path !== "string" || typeof e.sha256 !== "string") continue;
+        let content: string;
+        try {
+          content = options.readHead(e.path);
+        } catch {
+          errors.push(`ACCEPTANCE_EVIDENCE: ${r.layer} record cites absent ${e.path}`);
+          continue;
+        }
+        if (digest(content) !== e.sha256) errors.push(`ACCEPTANCE_EVIDENCE: ${r.layer} record cites mismatched content ${e.path}`);
+      }
+    }
+  }
   // In bootstrap mode the trusted contract does not exist yet, so no
   // approval can be trusted — every protected hunk fails closed until
   // the state file itself is accepted into the base.
