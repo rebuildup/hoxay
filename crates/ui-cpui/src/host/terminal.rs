@@ -1868,11 +1868,8 @@ impl TerminalHost {
         // applied after the loop: `open_find`/`close_find` need `&mut
         // self` while the mounts are already borrowed here.
         let mut find_requests: Vec<(String, crate::terminal::attach::FindRequest)> = Vec::new();
-        // A focused text widget (find bar, palette input, rename field)
-        // owns the keyboard this frame — the DOM leg's separate focused
-        // `<input>` never shares events with `.ghostty-input` either
-        // (issue #1016 focus-report parity).
-        let focused_text = ui.focused_text();
+        // Focus reports follow the same keyboard ownership as input
+        // routing, including buttons and modal overlays.
         for (pane_key, m) in self.mounts.iter_mut() {
             // Find-bar query sync (Electron `onChange → surface.search`,
             // issue #1243): a needle edit re-runs the engine search and
@@ -1909,7 +1906,8 @@ impl TerminalHost {
             // below.
             let focus_now = self.focused.as_deref() == Some(pane_key.as_str())
                 && !self.overlay_open
-                && !focused_text;
+                && !self.modal_owns_input
+                && !control_owns_input;
             if focus_now != m.focus_reported {
                 m.focus_reported = focus_now;
                 if let Err(e) = m.attach.surface.report_focus(focus_now) {

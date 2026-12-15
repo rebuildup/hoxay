@@ -835,4 +835,32 @@ fn focus_reporting_follows_keyboard_ownership() {
     rig.app.host.overlay_open = false;
     rig.pump(2);
     assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 6);
+
+    let button = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == Role::Button && node.label() == Some("Tab A"))
+            .then(|| node.bounds()).flatten()
+    }).expect("Tab A button");
+    let point = ((button.x0 + button.x1) as f32 / 2.0, (button.y0 + button.y1) as f32 / 2.0);
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.pressed = true; i.down = true; }));
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.released = true; i.down = false; }));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 9,
+        "a focused control sends the terminal its focus-out report");
+    rig.focus(PANE_A);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 12,
+        "returning to the terminal sends focus-in");
+    rig.app.host.suppress_input = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 12,
+        "a transient app chord does not report focus loss");
+    rig.app.host.suppress_input = false;
+    rig.app.host.modal_owns_input = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 15,
+        "a modal reports focus-out");
+    rig.app.host.modal_owns_input = false;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 18,
+        "closing a modal reports focus-in");
 }
