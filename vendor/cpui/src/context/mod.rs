@@ -664,7 +664,7 @@ impl Context {
         self.build(renderer, app);
         self.tree.layout_widths();
         self.wrap_texts(renderer);
-        self.tree.layout_heights();
+        self.tree.layout_heights(self.scale);
         let ime_area = self.after_layout();
         self.select_text(renderer);
         self.touch_end_pass();

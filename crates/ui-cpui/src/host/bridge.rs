@@ -236,10 +236,15 @@ pub fn client_socket_path() -> String {
     herdr_bridge::socket_address(&format!("{dir}{stem}-client.sock"))
 }
 
-/// Everything the view needs from the bridge, drained per poll tick.
-/// Active rename target — `(kind, id, label, machine)` where kind is
-/// `workspace`/`tab`/`pane` (the `RenameDialog` port, #1015).
-pub type RenameTarget = (String, String, String, String);
+/// Active rename dialog and the control that opened its menu.
+#[derive(Clone)]
+pub struct RenameTarget {
+    pub kind: &'static str,
+    pub id: String,
+    pub label: String,
+    pub machine: String,
+    pub return_focus: Option<cpui::Response>,
+}
 /// Active pane-message target — `(pane_id, is_agent, agent, machine)`
 /// for the `PaneMessageDialog` port (#1015).
 pub type PaneMessageTarget = (String, bool, String, String);
@@ -300,6 +305,8 @@ pub struct BridgeHost {
     /// ledger the heartbeat/dump reads. `None` in tests that build a
     /// bare host.
     forensics: Option<Arc<Mutex<Forensics>>>,
+    #[cfg(test)]
+    observed_client_frames: Option<Rc<RefCell<Vec<ClientFrame>>>>,
     /// `bridge-status.json` writer (issue #1129) — the Electron
     /// `reportStatus()` parity external verify (`verify.sh --live`)
     /// reads. Fed from `handle_frame_value` on the same triggers.
@@ -309,11 +316,7 @@ pub struct BridgeHost {
     /// acts on the post-mutation snapshot, not the stale pre-RPC canvas
     /// (issue #684).
     snapshot_seq: u64,
-    /// Active rename target — `(kind, id, label, machine)` where kind is
-    /// `workspace`/`tab`/`pane` (the `RenameDialog` port, #1015). Set by
-    /// a menu's Rename… item; the shell renders the dialog and clears
-    /// on submit/cancel. `Rc<RefCell>` so menu closures and the dialog
-    /// share open-state without `&mut` borrow chains.
+    /// Set by a menu's Rename… item and cleared by the shell on submit or cancel.
     pub rename: Rc<RefCell<Option<RenameTarget>>>,
     /// Editable draft for the rename dialog's `ui.text_input` — seeded
     /// from the target label on open, read on submit.
@@ -385,6 +388,8 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            #[cfg(test)]
+            observed_client_frames: None,
             status: BridgeStatus::detached(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
@@ -397,6 +402,13 @@ impl BridgeHost {
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn record_client_frames(&mut self) -> Rc<RefCell<Vec<ClientFrame>>> {
+        let frames = Rc::new(RefCell::new(Vec::new()));
+        self.observed_client_frames = Some(frames.clone());
+        frames
     }
 
     #[cfg(all(test, unix))]
@@ -521,6 +533,8 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            #[cfg(test)]
+            observed_client_frames: None,
             status: BridgeStatus::start(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
@@ -624,6 +638,10 @@ impl BridgeHost {
     /// ingress applies — then handed to the hub.
     pub fn send_client_frame(&self, frame_json: Value) -> Result<(), String> {
         let frame: ClientFrame = protocol_codec::decode_client_frame(&frame_json)?;
+        #[cfg(test)]
+        if let Some(frames) = &self.observed_client_frames {
+            frames.borrow_mut().push(frame.clone());
+        }
         self.hub.handle_frame(&frame);
         self.note_rpc_sent(&frame);
         Ok(())
@@ -972,6 +990,8 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            #[cfg(test)]
+            observed_client_frames: None,
             status: BridgeStatus::detached(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
@@ -1042,11 +1062,12 @@ impl BridgeHost {
                 let Some(snap_v) = v.get("snapshot") else {
                     return false;
                 };
-                // `detail: "summary"` marks a demand-driven idle session
-                // (issue #585): record it so the view never subscribes
-                // terminals for a machine that delivers no terminal
-                // stream. Full-detail frames clear the mark.
-                if v.get("detail").and_then(Value::as_str) == Some("summary") {
+                // A reachability probe (#212) or summary session (#585)
+                // has workspace data but no live terminal stream.
+                // Full-detail frames clear the mark.
+                if v.get("detail").and_then(Value::as_str) == Some("summary")
+                    || v.get("probe").and_then(Value::as_bool) == Some(true)
+                {
                     self.summary_machines.insert(machine.clone());
                 } else {
                     // A `ready` frame means a (re)started session — the
@@ -1567,6 +1588,22 @@ mod tests {
         // the upgrade revives the closed panes.
         h.handle_frame_value(&snapshot_frame(None));
         assert!(!closed(&h));
+    }
+
+    #[test]
+    fn reachability_probe_does_not_supply_a_live_canvas() {
+        let mut h = host();
+        let mut probe = snapshot_frame(None);
+        probe["machine"] = json!("lab");
+        probe["probe"] = json!(true);
+        assert!(h.handle_frame_value(&probe));
+        assert!(h.snapshots.contains_key("lab"));
+        assert!(h.is_summary("lab"));
+
+        let mut live = snapshot_frame(None);
+        live["machine"] = json!("lab");
+        assert!(h.handle_frame_value(&live));
+        assert!(!h.is_summary("lab"));
     }
 
     #[test]

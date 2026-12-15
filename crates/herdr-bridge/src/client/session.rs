@@ -2222,13 +2222,15 @@ fn disconnect_full(
     plugins.invalidate(machine);
     plugins.drop_host(machine);
     if !keep_status {
-        let info = inner.lock().unwrap().infos.get(machine).cloned();
-        if let Some(mut info) = info {
-            if info.kind == MachineKind::Ssh {
+        let info = inner.lock().unwrap().infos.get_mut(machine).and_then(|info| {
+            (info.kind == MachineKind::Ssh).then(|| {
                 info.status = MachineStatus::Offline;
                 info.detail = Some("disconnected".to_string());
-                push_status_json(send, &info);
-            }
+                info.clone()
+            })
+        });
+        if let Some(info) = info {
+            push_status_json(send, &info);
         }
     }
 }

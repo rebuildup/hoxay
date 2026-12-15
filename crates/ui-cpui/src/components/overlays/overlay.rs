@@ -1,10 +1,8 @@
 //! Shared helpers for the overlay primitives ported in issue #931
 //! (dialog/popover/tooltip/sheet/menu/select/context-menu/command/
 //! autocomplete). The Web sources use `dropdown-glass` /
-//! `dialog-glass` utilities built on `backdrop-filter`; CPUI has no
-//! backdrop blur, so panels approximate with the solid `--popover` /
-//! `--background` surface + border — recorded as an open diff in
-//! `docs/migration/cpui/components.md`.
+//! `dialog-glass` utilities built on `backdrop-filter`. Pen shell overlays
+//! share the glass fill and border below and apply their own effects.
 
 use cpui::accesskit::Role;
 use cpui::{Container, Style, Ui};

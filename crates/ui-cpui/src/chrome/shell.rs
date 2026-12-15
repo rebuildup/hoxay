@@ -25,8 +25,8 @@ use state_projections::{
     pane_title, workspace_title,
 };
 
-use crate::bridge_host::{BridgeHost, WT_ID_PREFIX};
-use crate::components::menu::{context_action, context_menu_place, context_menu_style};
+use crate::bridge_host::{BridgeHost, RenameTarget, WT_ID_PREFIX};
+use crate::components::menu::{context_action, context_menu_place, context_menu_separator, context_menu_style};
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{aria_row, surface as aria_surface};
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
@@ -959,6 +959,7 @@ impl ShellView {
                             &machine,
                             active_route,
                             &self.worktrees,
+                            sidebar_shown,
                             confirm_close_ws,
                             sidebar_header_visible,
                             &mut sidebar_toggle_requested,
@@ -1087,7 +1088,8 @@ impl ShellView {
         if let Some(surface) = pending_surface {
             panel.store.open_surface(&scope, surface);
         }
-        let pane_menu_opened_with_keyboard = host.ctx_menu.is_some()
+        let menu_opened_with_keyboard = (host.ctx_menu.is_some()
+            || self.sidebar_view.owns_menu_input() || panel.cx.tab_menu.is_some())
             && !overlay_open_at_start
             && (ui.input().keys.contains(&Key::ContextMenu)
                 || (ui.input().shift && ui.input().keys.contains(&Key::F10)));
@@ -1108,11 +1110,11 @@ impl ShellView {
         // Rename dialog — `RenameDialog` port; `bridge.rename` set by a
         // menu's Rename… item, cleared on submit/cancel.
         let rename_target = bridge.rename.borrow().clone();
-        if let Some((kind, id, label, machine)) = rename_target {
+        if let Some(target) = rename_target {
             if let Some(shell) = &mut rendered {
-                shell.overlay(CaptureOverlayKind::Rename, Some(&machine), Some(&id));
+                shell.overlay(CaptureOverlayKind::Rename, Some(&target.machine), Some(&target.id));
             }
-            rename_dialog(ui, bridge, &kind, &id, &label, &machine, rename_open_at_start);
+            rename_dialog(ui, bridge, &target, rename_open_at_start);
         }
         // Pane-message dialog — `PaneMessageDialog` port; `bridge.message`
         // set by the ⋯ menu's Prompt agent…/Send text to pane… item.
@@ -1206,7 +1208,7 @@ impl ShellView {
                 .map(|m| crate::settings::parse_terminal_settings(&m).copy_on_select)
                 .unwrap_or(false),
         );
-        host.overlay_open = overlay_open_at_start || pane_menu_opened_with_keyboard;
+        host.overlay_open = overlay_open_at_start || menu_opened_with_keyboard;
         host.frame(ui, bridge, link_results);
 
         // Toast overlay last — window-absolute `Place::At` positions
@@ -1799,11 +1801,11 @@ fn pane_actions_menu(
                 };
                 // Rename… items open the shared `RenameDialog` via
                 // `bridge.rename` (not an RPC).
-                let rename = |kind: &str, id: String, label: String| {
+                let rename = |kind: &'static str, id: String, label: String| {
                     let rn = bridge.rename.clone();
-                    let (kind, id, mm) = (kind.to_string(), id, m.clone());
+                    let target = RenameTarget { kind, id, label, machine: m.clone(), return_focus: None };
                     Box::new(move || {
-                        *rn.borrow_mut() = Some((kind, id, label, mm));
+                        *rn.borrow_mut() = Some(target);
                     }) as Box<dyn FnOnce()>
                 };
                 // `openPanelSurface` — the surface rides
@@ -2179,9 +2181,7 @@ fn tab_context_menu(
         for (action, label, glyph, enabled) in actions {
             let destructive = action == TabMenuAction::Close;
             if destructive {
-                ui.column().h(9.0).w_fill().justify_center().children(|ui| {
-                    ui.column().h(1.0).w_fill().bg(t.overlay_border);
-                });
+                context_menu_separator(ui, t);
             }
             let (response, highlighted) = context_action(ui, t, label, glyph, enabled, destructive);
             if response.clicked() {
@@ -2206,7 +2206,13 @@ fn tab_context_menu(
         Some(TabMenuAction::Focus) => bridge.focus_tab(machine, tab),
         Some(TabMenuAction::Rename) => {
             let label = view.tabs[index].label.clone().unwrap_or_default();
-            *bridge.rename.borrow_mut() = Some(("tab".into(), tab.clone(), label, machine.clone()));
+            *bridge.rename.borrow_mut() = Some(RenameTarget {
+                kind: "tab",
+                id: tab.clone(),
+                label,
+                machine: machine.clone(),
+                return_focus: Some(menu.trigger),
+            });
         }
         Some(TabMenuAction::MoveLeft | TabMenuAction::MoveRight) => {
             let insert_index = if chosen == Some(TabMenuAction::MoveLeft) {
@@ -2265,7 +2271,7 @@ fn pane_context_menu(
         ]
         .map(|(action, label, icon)| {
             if matches!(action, Action::Zoom | Action::Unzoom | Action::Clear) {
-                ui.menu_separator();
+                context_menu_separator(ui, t);
             }
             let destructive = matches!(action, Action::Clear | Action::Close);
             let (response, highlighted) = context_action(ui, t, label, icon, true, destructive);
@@ -2330,12 +2336,10 @@ fn pane_context_menu(
 fn rename_dialog(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    kind: &str,
-    id: &str,
-    label: &str,
-    machine: &str,
+    target: &RenameTarget,
     open_at_start: bool,
 ) {
+    let RenameTarget { kind, id, label, machine, return_focus } = target;
     let t = crate::tokens::tokens(ui.theme().is_dark());
     let (win_w, win_h) = ui.window_size();
     // Seed the draft from the target label on open.
@@ -2388,18 +2392,9 @@ fn rename_dialog(
                             let mut value = bridge.rename_draft.borrow_mut();
                             ui.text_input(&mut value).w_fill().placeholder("Name").response()
                         };
-                        let claimed = ui.local(
-                            ("rename-dialog-autofocus", kind, id),
-                            || false,
-                        );
-                        if !claimed && !input_resp.focused() {
+                        if !open_at_start {
                             ui.focus(&input_resp);
                         }
-                        ui.local_mut(
-                            ("rename-dialog-autofocus", kind, id),
-                            || false,
-                            |v| *v = true,
-                        );
                         // Do not submit on the Enter that opened this dialog.
                         if open_at_start {
                             submitted = ui.input().keys.contains(&Key::Enter);
@@ -2450,11 +2445,14 @@ fn rename_dialog(
                         let params = serde_json::json!({ param_key: id_owned, "label": label_new });
                         let _ = bridge.rpc(&m, &method, params);
                     }
+                }
+                if submitted || cancelled {
                     *bridge.rename.borrow_mut() = None;
                     *bridge.rename_draft.borrow_mut() = String::new();
-                } else if cancelled {
-                    *bridge.rename.borrow_mut() = None;
-                    *bridge.rename_draft.borrow_mut() = String::new();
+                    if let Some(trigger) = return_focus {
+                        ui.focus(trigger);
+                    }
+                    ui.request_repaint();
                 }
                 let _ = (win_w, win_h);
             });
@@ -6087,6 +6085,27 @@ mod tests {
         }
     }
 
+    fn capture_context_menu(
+        target: &cpui::Offscreen,
+        bounds: cpui::accesskit::Rect,
+        name: &str,
+        scale: f32,
+    ) {
+        let Some(dir) = std::env::var_os("HOXAY_CONTEXT_MENU_EVIDENCE_DIR") else { return };
+        let frame = target.snapshot();
+        let pixel = |logical: f64| (logical * f64::from(scale)).round() as u32;
+        let x0 = pixel(bounds.x0 - 8.0);
+        let y0 = pixel(bounds.y0 - 8.0);
+        let width = pixel(bounds.x1 + 8.0).min(frame.width) - x0;
+        let height = pixel(bounds.y1 + 12.0).min(frame.height) - y0;
+        image::RgbaImage::from_fn(width, height, |x, y| {
+            let index = ((y0 + y) * frame.width + x0 + x) as usize;
+            let [a, r, g, b] = frame.pixels[index].to_be_bytes();
+            image::Rgba([r, g, b, a])
+        }).save(std::path::Path::new(&dir).join(format!("{name}-{scale}x.png")))
+            .expect("save highlighted menu evidence");
+    }
+
     #[test]
     fn windows_caption_draws_pen_targets_and_dispatches_window_operations() {
         struct CaptionApp;
@@ -6173,6 +6192,8 @@ mod tests {
 
     #[test]
     fn capture_reports_the_route_workspace_and_only_the_rendered_zoomed_pane() {
+        use protocol_codec::ClientFrame;
+
         let snapshot = serde_json::from_value(json!({
             "focused_workspace_id": "w1",
             "workspaces": [
@@ -6190,13 +6211,14 @@ mod tests {
             "layouts": [{ "workspace_id": "w2", "tab_id": "t2", "zoomed": true, "focused_pane_id": "p2" }]
         })).unwrap();
         let mut bridge = BridgeHost::isolated_for_test();
+        let commands = bridge.record_client_frames();
         bridge.snapshots.insert("local".into(), snapshot);
         let mut shell = ShellView::new_for_test();
         shell.capture = Some(CaptureFrame::for_test());
         shell.toggle_sidebar();
         let mut router = Router::new_default();
         router.navigate(&Router::workspace_hash("local", "w2"));
-        let fonts = cpui::FontSet::default();
+        let fonts = crate::tokens::product_fonts();
         let mut offscreen = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
         let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
         let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
@@ -6274,11 +6296,19 @@ mod tests {
         context.inject_input(|input| input.keys.push(Key::Down));
         context.frame(&mut offscreen, &mut app);
         assert!(pane_menu(&app).unwrap().pane_items.unwrap()[1].highlighted);
+        capture_context_menu(&offscreen, bounds, "pane-dark", 1.0);
 
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut offscreen, &mut app);
         assert!(pane_menu(&app).is_none());
         assert_eq!(context.accessibility().focus, trigger);
+        let splits = || commands.borrow().iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { method, machine, params, .. } if method == "pane.split" => {
+                Some((machine.clone(), params.clone()))
+            }
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert!(splits().is_empty(), "Escape must not dispatch the highlighted split");
         context.inject_input(|input| {
             input.shift = true;
             input.keys.push(Key::F10);
@@ -6291,52 +6321,90 @@ mod tests {
             input.keys.push(Key::Down);
         });
         context.frame(&mut offscreen, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut offscreen, &mut app);
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut offscreen, &mut app);
         assert!(app.terminal.ctx_menu.is_none());
         assert_eq!(context.accessibility().focus, trigger);
+        assert_eq!(splits(), [(Some("local".into()), Some(serde_json::from_value(json!({
+            "direction": "right", "target_pane_id": "p2", "focus": true
+        })).unwrap()))]);
+    }
+
+    fn tab_to(
+        context: &mut cpui::Context,
+        target: &mut cpui::Offscreen,
+        app: &mut impl cpui::App,
+        control: cpui::accesskit::NodeId,
+    ) {
+        for _ in 0..64 {
+            context.inject_input(|input| input.keys.push(Key::Tab));
+            context.frame(target, app);
+            if context.accessibility().focus == control {
+                // Tab chooses the next widget after layout. Observe a new
+                // product pass with that focus before inspecting its tooltip.
+                context.frame(target, app);
+                assert_eq!(context.accessibility().focus, control);
+                return;
+            }
+        }
+        panic!("control {control:?} is unreachable by Tab");
     }
 
     #[test]
     fn capture_binds_the_device_add_tooltip_after_the_hover_delay() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                check_device_add_tooltip(dark, scale);
+            }
+        }
+    }
+
+    fn check_device_add_tooltip(dark: bool, scale: f32) {
         use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
         use std::time::{Duration, Instant};
 
         let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
         bridge.machines = serde_json::from_value(json!([
             { "id": "local", "label": "Local fixture", "status": "online" },
-            { "id": "remote", "label": "Remote fixture", "status": "online" }
+            { "id": "remote", "label": "Lab", "status": "online" }
         ])).unwrap();
         bridge.snapshots.insert("local".into(), Default::default());
         bridge.snapshots.insert("remote".into(), Default::default());
         let mut shell = ShellView::new_for_test();
         shell.capture = Some(CaptureFrame::for_test());
-        let fonts = cpui::FontSet::default();
-        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
-        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let fonts = crate::tokens::product_fonts();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, scale, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(dark));
         let mut app = FixtureApp {
             shell,
             bridge,
             router: Router::new_default(),
             terminal: TerminalHost::new(fonts),
         };
-        let center = |ctx: &cpui::Context, label: &str| {
-            let rect = ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        let bounds = |ctx: &cpui::Context, label: &str| {
+            ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
                 (node.role() == Role::Button && node.label() == Some(label))
                     .then(|| node.bounds())
                     .flatten()
-            }).unwrap_or_else(|| panic!("button {label} was not laid out"));
+            }).unwrap_or_else(|| panic!("button {label} was not laid out"))
+        };
+        let center = |rect: cpui::accesskit::Rect| {
             (((rect.x0 + rect.x1) / 2.0) as f32, ((rect.y0 + rect.y1) / 2.0) as f32)
         };
         let now = Instant::now();
         context.inject_input(|input| input.time = Some(now));
         context.frame(&mut target, &mut app);
-        let row = center(&context, "Remote fixture");
+        let row = center(bounds(&context, "Lab"));
         context.inject_input(|input| input.pointer = Some(row));
         context.frame(&mut target, &mut app);
         context.frame(&mut target, &mut app);
 
-        let plus = center(&context, "New workspace on Remote fixture");
+        let plus_bounds = bounds(&context, "New workspace on Lab");
+        let plus = center(plus_bounds);
         context.inject_input(|input| {
             input.time = Some(now + Duration::from_millis(16));
             input.pointer = Some(plus);
@@ -6350,7 +6418,37 @@ mod tests {
         assert_eq!(overlays.len(), 1);
         assert_eq!(overlays[0].kind, CaptureOverlayKind::DeviceAddTooltip);
         assert_eq!(overlays[0].machine_id.as_deref(), Some("remote"));
-        assert!(context.accessibility().nodes.iter().any(|(_, node)| node.role() == Role::Tooltip));
+        let tooltip_bounds = || {
+            context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.role() == Role::Tooltip).then(|| node.bounds()).flatten()
+            }).expect("device add tooltip bounds")
+        };
+        let tip = tooltip_bounds();
+        if let Some(dir) = std::env::var_os("HOXAY_DEVICE_TOOLTIP_EVIDENCE_DIR") {
+            let snapshot = target.snapshot();
+            let x0 = ((tip.x0.min(plus_bounds.x0) - 12.0) * f64::from(scale)) as u32;
+            let x1 = ((tip.x1.max(plus_bounds.x1) + 12.0) * f64::from(scale)) as u32;
+            let y0 = ((plus_bounds.y0 - 4.0) * f64::from(scale)) as u32;
+            let y1 = ((tip.y1 + 8.0) * f64::from(scale)) as u32;
+            let crop = image::RgbaImage::from_fn(x1 - x0, y1 - y0, |x, y| {
+                let [a, r, g, b] = snapshot.pixels[((y + y0) * snapshot.width + x + x0) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            });
+            let theme = if dark { "dark" } else { "light" };
+            crop.save(std::path::Path::new(&dir).join(format!("{theme}-{scale}x.png")))
+                .expect("save device add tooltip");
+        }
+        assert!((center(tip).0 - plus.0).abs() <= 1.0, "tooltip is centered on the add control: tip={tip:?}, plus={plus_bounds:?}");
+        assert_eq!(tip.y0, plus_bounds.y1, "4 px from the centered 16 px glyph");
+        assert_eq!(tip.y1 - tip.y0, 23.0, "Pen tooltip line box and insets");
+
+        for elapsed in [120, 124, 128] {
+            context.inject_input(|input| input.time = Some(now + Duration::from_millis(elapsed)));
+            context.frame(&mut target, &mut app);
+            assert!(context.accessibility().nodes.iter().any(|(_, node)| {
+                node.role() == Role::Tooltip && node.bounds() == Some(tip)
+            }), "tooltip stays at its anchor on successive frames");
+        }
 
         context.inject_input(|input| {
             input.time = Some(now + Duration::from_millis(132));
@@ -6360,28 +6458,75 @@ mod tests {
         context.frame(&mut target, &mut app);
         assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
 
+        let creates = || frames.borrow().iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { machine, method, params, .. } if method == "workspace.create" => {
+                Some((machine.clone(), params.clone()))
+            }
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert!(creates().is_empty(), "a press cannot create a workspace");
         context.inject_input(|input| {
             input.time = Some(now + Duration::from_millis(148));
+            input.released = true;
             input.down = false;
-            input.pointer = None;
         });
         context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        let actions = creates();
+        assert_eq!(actions.len(), 1);
+        assert_eq!(actions[0].0.as_deref(), Some("remote"));
+        let focus = actions[0].1.as_ref().and_then(|params| params.get("focus"));
+        assert_eq!(focus, Some(&json!(true)));
+        context.inject_input(|input| input.pointer = None);
+        context.frame(&mut target, &mut app);
         assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());
+
+        let node_id = |context: &cpui::Context, label| {
+            context.accessibility().nodes.into_iter().find_map(|(id, node)| {
+                (node.role() == Role::Button && node.label() == Some(label)).then_some(id)
+            }).expect("device control")
+        };
+        let row_id = node_id(&context, "Lab");
+        tab_to(&mut context, &mut target, &mut app, row_id);
+        context.frame(&mut target, &mut app);
+        let plus_id = node_id(&context, "New workspace on Lab");
+        tab_to(&mut context, &mut target, &mut app, plus_id);
+        let tooltip_shown = |app: &FixtureApp| {
+            app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.iter()
+                .any(|overlay| overlay.kind == CaptureOverlayKind::DeviceAddTooltip
+                    && overlay.machine_id.as_deref() == Some("remote"))
+        };
+        assert!(tooltip_shown(&app));
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        for _ in 0..3 {
+            context.frame(&mut target, &mut app);
+            assert!(!tooltip_shown(&app));
+            assert_eq!(context.accessibility().focus, plus_id);
+        }
     }
 
     #[test]
     fn capture_binds_device_menu_state_and_keyboard_highlight() {
         use crate::startup::DeviceMenuAction;
-        use cpui::accesskit::{Action, ActionRequest, Role, TreeId};
+        use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
 
         let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
+        let connection_actions = || {
+            frames.borrow().iter().filter_map(|frame| match frame {
+                ClientFrame::MachineDisconnect { machine, .. } => Some((false, machine.clone())),
+                ClientFrame::MachineConnect { machine, .. } => Some((true, machine.clone())),
+                _ => None,
+            }).collect::<Vec<_>>()
+        };
         bridge.machines = serde_json::from_value(json!([
             { "id": "local", "label": "Local fixture", "status": "online" },
-            { "id": "lab", "label": "Lab fixture", "status": "online" },
+            { "id": "lab", "label": "Lab fixture", "status": "connecting" },
         ])).unwrap();
         let mut shell = ShellView::new_for_test();
         shell.capture = Some(CaptureFrame::for_test());
-        let fonts = cpui::FontSet::default();
+        let fonts = crate::tokens::product_fonts();
         let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
         let mut context = cpui::Context::new(crate::story_app::cpui_theme(false));
         let mut app = FixtureApp {
@@ -6422,16 +6567,45 @@ mod tests {
         });
         context.frame(&mut target, &mut app);
         assert!(observation(&app).unwrap().device_items.unwrap()[0].highlighted);
+        capture_context_menu(&target, menu_bounds, "device-light", 1.0);
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut target, &mut app);
         assert!(observation(&app).is_none());
         assert_eq!(context.accessibility().focus, trigger);
 
-        app.bridge.machines[1].status = Some("offline".into());
+        assert!(connection_actions().is_empty());
+        context.inject_input(|input| {
+            input.pointer = Some(at);
+            input.secondary = true;
+        });
         context.frame(&mut target, &mut app);
-        assert!(context.accessibility_action(ActionRequest {
-            action: Action::Focus, target_tree: TreeId::ROOT, target_node: trigger, data: None,
-        }));
+        let item = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Disconnect"))
+                .then(|| node.bounds())
+                .flatten()
+        }).expect("disconnect menu item");
+        let pointer = ((item.x0 + item.x1) as f32 / 2.0, (item.y0 + item.y1) as f32 / 2.0);
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observation(&app).is_some(), "press inside dismissed the menu");
+        assert!(connection_actions().is_empty(), "disconnect fired before release");
+        context.inject_input(|input| {
+            input.released = true;
+            input.down = false;
+        });
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        assert_eq!(connection_actions(), [(false, "lab".to_string())]);
+        assert!(observation(&app).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+
+        // Reachability probes can mark a machine online without a session.
+        app.bridge.machines[1].status = Some("online".into());
+        context.frame(&mut target, &mut app);
         context.inject_input(|input| {
             input.shift = true;
             input.keys.push(Key::F10);
@@ -6446,7 +6620,581 @@ mod tests {
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut target, &mut app);
         assert!(observation(&app).is_none());
+        assert_eq!(connection_actions(), [(false, "lab".to_string()), (true, "lab".to_string())]);
         assert_eq!(context.accessibility().focus, trigger);
+
+        app.bridge.machines[1].enabled = Some(false);
+        app.bridge.machines[1].status = Some("disabled".into());
+        context.inject_input(|input| {
+            input.pointer = Some(at);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let disabled = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Connect")).then_some(node)
+        }).expect("disabled device's Connect item");
+        assert!(disabled.is_disabled());
+        let bounds = disabled.bounds().unwrap();
+        let pointer = (((bounds.x0 + bounds.x1) / 2.0) as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32);
+        context.inject_input(|input| { input.pointer = Some(pointer); input.pressed = true; input.down = true; });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| { input.released = true; input.down = false; });
+        context.frame(&mut target, &mut app);
+        assert_eq!(connection_actions(), [(false, "lab".to_string()), (true, "lab".to_string())]);
+
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        let local = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::Button && node.label() == Some("Local fixture"))
+                .then(|| node.bounds()).flatten()
+        }).expect("local device row");
+        context.inject_input(|input| {
+            input.pointer = Some(((local.x0 + local.x1) as f32 / 2.0, (local.y0 + local.y1) as f32 / 2.0));
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let local_action = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && matches!(node.label(), Some("Connect" | "Disconnect")))
+                .then_some(node)
+        }).expect("local connection item");
+        assert!(local_action.is_disabled());
+        let bounds = local_action.bounds().unwrap();
+        context.inject_input(|input| {
+            input.pointer = Some(((bounds.x0 + bounds.x1) as f32 / 2.0, (bounds.y0 + bounds.y1) as f32 / 2.0));
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| { input.released = true; input.down = false; });
+        context.frame(&mut target, &mut app);
+        assert_eq!(connection_actions(), [(false, "lab".to_string()), (true, "lab".to_string())]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "requires an isolated herdr fixture declared in HOXAY_DEVICE_MENU_LIVE_SESSION"]
+    fn device_menu_disconnects_and_reconnects_a_live_session() {
+        use cpui::accesskit::Role;
+        use herdr_bridge::client_session::{ClientSession, ConnectFactory, SessionHubOptions};
+        use herdr_bridge::io::SocketConnector;
+        use herdr_bridge::machines::SavedMachine;
+        use protocol_codec::ClientFrame;
+        use std::sync::Arc;
+
+        const MACHINE: &str = "device-menu-fixture";
+        const LABEL: &str = "Device menu fixture";
+        const WORKSPACE: &str = "Device menu workspace";
+        let fixture = herdr_bridge::live_guard::admit_live_session("HOXAY_DEVICE_MENU_LIVE_SESSION")
+            .expect("isolated device menu fixture admission")
+            .expect("set HOXAY_DEVICE_MENU_LIVE_SESSION to an isolated fixture");
+        for key in ["HERDR_SOCKET", "HERDR_SOCKET_PATH"] {
+            assert_eq!(std::env::var_os(key).as_deref(), Some(fixture.socket.as_os_str()), "pin {key} to the fixture before running the test");
+        }
+        let api = fixture.socket;
+        let client = fixture.session_dir.join("herdr-client.sock");
+        assert!(client.symlink_metadata().is_ok_and(|meta| {
+            use std::os::unix::fs::FileTypeExt;
+            meta.file_type().is_socket()
+        }), "fixture's private client socket must exist");
+        let connect: ConnectFactory = Arc::new(move |id, detail, send| {
+            if id != MACHINE {
+                return Err(herdr_bridge::HerdrError {
+                    code: "fixture_only".into(), message: "only the fixture can connect".into(), fields: None,
+                });
+            }
+            ClientSession::start(
+                Arc::new(SocketConnector::new(api.to_string_lossy().into_owned())),
+                Arc::new(SocketConnector::new(client.to_string_lossy().into_owned())),
+                id.to_string(), detail, send,
+            )
+        });
+        let machines = Arc::new(move || vec![SavedMachine {
+            id: MACHINE.into(), label: LABEL.into(), target: "fixture".into(),
+            session: fixture.session.clone(), enabled: true,
+        }]);
+        let mut bridge = BridgeHost::with_test_hub(SessionHubOptions {
+            connect: Some(connect), list_machines: Some(machines),
+            run_herdr: Some(Arc::new(|_, _| panic!("fixture cannot modify the machine registry"))),
+            ..Default::default()
+        });
+        let actions = bridge.record_client_frames();
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let fonts = crate::tokens::product_fonts();
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router: Router::new_default(), terminal: TerminalHost::new(fonts) };
+        let frame = |context: &mut cpui::Context, target: &mut cpui::Offscreen, app: &mut FixtureApp| {
+            app.bridge.poll();
+            context.frame(target, app);
+        };
+        let wait = |context: &mut cpui::Context, target: &mut cpui::Offscreen, app: &mut FixtureApp,
+                    phase: &str, settled: &dyn Fn(&FixtureApp) -> bool| {
+            let deadline = Instant::now() + Duration::from_secs(8);
+            loop {
+                frame(context, target, app);
+                if settled(app) { break; }
+                assert!(Instant::now() < deadline, "{phase}: {:?}", app.bridge.machine_errors);
+                std::thread::sleep(Duration::from_millis(16));
+            }
+        };
+        let state = |app: &FixtureApp| app.shell.capture.as_ref().unwrap().last_shell().unwrap().canvas;
+        let live = |app: &FixtureApp| app.bridge.has_session(MACHINE) && state(app) == "live";
+        let offline = |app: &FixtureApp| app.bridge.machines.iter()
+            .any(|m| m.id.as_deref() == Some(MACHINE) && m.status.as_deref() == Some("offline"));
+        let bounds = |context: &cpui::Context, role, label| context.accessibility().nodes.into_iter()
+            .find_map(|(_, n)| (n.role() == role && n.label() == Some(label)).then(|| n.bounds()).flatten())
+            .unwrap_or_else(|| panic!("missing {role:?} {label}"));
+        let center = |rect: cpui::accesskit::Rect| (((rect.x0 + rect.x1) / 2.0) as f32, ((rect.y0 + rect.y1) / 2.0) as f32);
+        let open_menu = |context: &mut cpui::Context, target: &mut cpui::Offscreen, app: &mut FixtureApp| {
+            let pointer = center(bounds(context, Role::Button, LABEL));
+            context.inject_input(|i| { i.pointer = Some(pointer); i.secondary = true; });
+            frame(context, target, app);
+        };
+        let press = |context: &mut cpui::Context, pointer| context.inject_input(|i| {
+            i.pointer = Some(pointer); i.pressed = true; i.down = true;
+        });
+        let release = |context: &mut cpui::Context| context.inject_input(|i| {
+            i.released = true; i.down = false;
+        });
+        let capture = |phase: &str, target: &cpui::Offscreen, app: &FixtureApp| {
+            let observation = app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+            assert_eq!(observation.machine, MACHINE);
+            if let Some(dir) = std::env::var_os("HOXAY_DEVICE_MENU_EVIDENCE_DIR") {
+                let snapshot = target.snapshot();
+                let image = image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                    let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                image.save(std::path::Path::new(&dir).join(format!("{phase}.png")))
+                    .expect("save isolated device menu observation");
+            }
+            observation.visible_pane_ids.clone()
+        };
+
+        wait(&mut context, &mut target, &mut app, "registry", &offline);
+        open_menu(&mut context, &mut target, &mut app);
+        let connect_item = center(bounds(&context, Role::MenuItem, "Connect"));
+        press(&mut context, connect_item);
+        frame(&mut context, &mut target, &mut app);
+        release(&mut context);
+        wait(&mut context, &mut target, &mut app, "connect from menu", &|app| {
+            app.bridge.has_session(MACHINE) && app.bridge.snapshots.contains_key(MACHINE)
+        });
+        let workspace = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::Button && node.label().is_some_and(|label| {
+                label.strip_prefix(WORKSPACE).is_some_and(|rest| rest.starts_with(" — "))
+            })).then(|| node.bounds()).flatten()
+        }).expect("live fixture workspace row");
+        let workspace = center(workspace);
+        press(&mut context, workspace);
+        frame(&mut context, &mut target, &mut app);
+        release(&mut context);
+        wait(&mut context, &mut target, &mut app, "selected fixture canvas", &live);
+        let before = capture("before-disconnect", &target, &app);
+        assert!(!before.is_empty(), "the live fixture must expose a pane");
+        eprintln!("device-menu: initial Connect → live");
+
+        open_menu(&mut context, &mut target, &mut app);
+        let disconnect_item = center(bounds(&context, Role::MenuItem, "Disconnect"));
+        press(&mut context, disconnect_item);
+        frame(&mut context, &mut target, &mut app);
+        assert!(live(&app), "press must not close the live session");
+        release(&mut context);
+        wait(&mut context, &mut target, &mut app, "disconnect from menu", &|app| {
+            !app.bridge.has_session(MACHINE) && offline(app) && matches!(state(app), "stale" | "down")
+        });
+        eprintln!("device-menu: Disconnect release → {}", state(&app));
+        app.bridge.send_client_frame(json!({"type":"list_machines"})).unwrap();
+        frame(&mut context, &mut target, &mut app);
+        assert!(offline(&app), "machine list must not resurrect a closed session's status");
+        assert!(matches!(state(&app), "stale" | "down"));
+        assert!(capture("after-disconnect", &target, &app).is_empty());
+        let seq = app.bridge.snapshot_seq();
+
+        open_menu(&mut context, &mut target, &mut app);
+        bounds(&context, Role::MenuItem, "Connect");
+        context.inject_input(|i| { i.pointer = None; i.keys.push(Key::Down); });
+        frame(&mut context, &mut target, &mut app);
+        context.inject_input(|i| i.keys.push(Key::Enter));
+        wait(&mut context, &mut target, &mut app, "reconnect and receive fresh snapshot from menu", &|app| {
+            live(app) && app.bridge.snapshot_seq() > seq
+        });
+        assert_eq!(capture("after-reconnect", &target, &app), before);
+        let ledger: Vec<_> = actions.borrow().iter().filter_map(|f| match f {
+            ClientFrame::MachineConnect { machine, .. } if machine == MACHINE => Some("connect"),
+            ClientFrame::MachineDisconnect { machine, .. } if machine == MACHINE => Some("disconnect"),
+            _ => None,
+        }).collect();
+        assert_eq!(ledger, ["connect", "disconnect", "connect"]);
+        eprintln!("device-menu: Connect via keyboard → live; action ledger {ledger:?}");
+    }
+
+    #[test]
+    fn overlapping_informational_tooltip_preserves_pointer_activation() {
+        #[derive(Default)]
+        struct TooltipFixture {
+            hovered: bool,
+            clicks: u32,
+        }
+        impl cpui::App for TooltipFixture {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let anchor = ui.button("Anchor").response();
+                self.hovered = anchor.hovered();
+                self.clicks += u32::from(anchor.clicked());
+                if self.hovered {
+                    let bounds = anchor.rect();
+                    ui.tooltip_at(
+                        cpui::Place::At(bounds.x, bounds.y),
+                        cpui::Style::column().w(bounds.w).h(bounds.h),
+                        |ui| { ui.text("Informational content"); },
+                    );
+                }
+            }
+        }
+
+        let mut app = TooltipFixture::default();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let fonts = cpui::FontSet::default();
+        let mut target = cpui::Offscreen::with_fonts(200.0, 120.0, 1.0, &fonts).unwrap();
+        context.frame(&mut target, &mut app);
+        let bounds = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.label() == Some("Anchor")).then(|| node.bounds()).flatten()
+        }).unwrap();
+        let pointer = ((bounds.x0 + bounds.x1) as f32 / 2.0, (bounds.y0 + bounds.y1) as f32 / 2.0);
+        context.inject_input(|input| input.pointer = Some(pointer));
+        for _ in 0..4 {
+            context.frame(&mut target, &mut app);
+            assert!(app.hovered);
+        }
+        context.inject_input(|input| {
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert_eq!(app.clicks, 0);
+        context.inject_input(|input| {
+            input.released = true;
+            input.down = false;
+        });
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        assert_eq!(app.clicks, 1);
+    }
+
+    #[test]
+    fn narrow_agent_hover_card_keeps_its_anchor_hovered() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                check_agent_hover_card(dark, scale, 360.0, 600.0, false);
+            }
+        }
+        check_agent_hover_card(true, 1.0, 1440.0, 900.0, false);
+    }
+
+    #[test]
+    fn short_window_agent_hover_card_stays_inside_and_avoids_anchor() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                for width in [360.0, 449.0, 450.0, 470.0, 471.0, 1440.0] {
+                    check_agent_hover_card(dark, scale, width, 320.0, false);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn short_window_hover_card_preserves_shadow_at_window_edge() {
+        check_agent_hover_card(false, 1.0, 450.0, 320.0, false);
+    }
+
+    #[test]
+    fn short_window_hover_card_with_directory_fits_at_placement_boundary() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                for width in [449.0, 450.0] {
+                    check_agent_hover_card(dark, scale, width, 320.0, true);
+                }
+            }
+        }
+    }
+
+    fn check_agent_hover_card(dark: bool, scale: f32, width: f32, height: f32, directory: bool) {
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert(
+            "local".into(),
+            serde_json::from_value(json!({
+                "focused_workspace_id": "w1",
+                "workspaces": [{ "workspace_id": "w1", "label": "ui-b" }],
+                "agents": [{
+                    "workspace_id": "w1", "pane_id": "agent-pane", "agent": "claude",
+                    "name": "Review the layout changes with the long fixture label",
+                    "title": "bun test --watch", "display_agent": "Claude",
+                    "agent_status": "blocked",
+                    "foreground_cwd": if directory { Some("/isolated/workspace") } else { None }
+                }]
+            })).unwrap(),
+        );
+        let mut shell = ShellView::new_for_test();
+        shell.capture = Some(CaptureFrame::for_test());
+        let fonts = crate::tokens::product_fonts();
+        let mut target = cpui::Offscreen::with_fonts(width, height, scale, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(dark));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router: Router::new_default(),
+            terminal: TerminalHost::new(fonts),
+        };
+        context.frame(&mut target, &mut app);
+        let before_hover = target.snapshot().pixels.clone();
+        let (anchor_id, anchor) = context.accessibility().nodes.into_iter().find_map(|(id, node)| {
+            (node.role() == cpui::accesskit::Role::Button
+                && node.label().is_some_and(|label| label.contains("bun test --watch")))
+                .then(|| node.bounds().map(|bounds| (id, bounds)))
+                .flatten()
+        }).expect("agent row");
+        let shown = |app: &FixtureApp| {
+            app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.iter()
+                .any(|overlay| overlay.kind == CaptureOverlayKind::AgentHoverCard
+                    && overlay.target_id.as_deref() == Some("agent-pane"))
+        };
+        // The right edge can contain the shelf scrollbar in short windows.
+        // Retain the right-edge probe where the row is not scroll-clipped.
+        let pointer_x = if height <= 320.0 { anchor.x0 as f32 + 15.0 } else { anchor.x1 as f32 - 5.0 };
+        let pointer = (pointer_x, (anchor.y0 + anchor.y1) as f32 / 2.0);
+        let capture_pixels = |target: &cpui::Offscreen, state: &str| {
+            if let Some(dir) = std::env::var_os("HOXAY_AGENT_CARD_EVIDENCE_DIR") {
+                let snapshot = target.snapshot();
+                let image = image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                    let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                let mode = if dark { "dark" } else { "light" };
+                let band = if width <= 360.0 { "narrow" } else { "wide" };
+                image.save(std::path::Path::new(&dir).join(format!("{band}-{width}x{height}-{mode}-{scale}x-{}-{state}.png", if directory { "cwd" } else { "default" })))
+                    .expect("save agent hover card evidence");
+            }
+        };
+        context.inject_input(|input| input.pointer = Some(pointer));
+        for frame in 0..6 {
+            context.frame(&mut target, &mut app);
+            if !shown(&app) { capture_pixels(&target, "failed"); }
+            assert!(shown(&app), "hover card disappeared on frame {frame}");
+            let bounds = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                (node.role() == cpui::accesskit::Role::Tooltip).then(|| node.bounds()).flatten()
+            }).expect("hover card bounds");
+            assert_eq!(bounds.x1 - bounds.x0, 238.0);
+            assert_eq!(
+                bounds.y1 - bounds.y0,
+                if directory { 154.0 } else { 131.0 },
+                "Pen 12 px content insets, 15 px title/details and 8 px gaps, including live metadata rows",
+            );
+            assert!(bounds.x0 >= 0.0 && bounds.x1 <= f64::from(width), "the card must fit beside its anchor");
+            assert!(bounds.y0 >= 0.0 && bounds.y1 <= f64::from(height), "the card must fit vertically: {bounds:?}");
+            let sidebar_max = (width - MAIN_CONTENT_MIN_WIDTH).max(SIDEBAR_MIN_WIDTH);
+            let sidebar_width = app.shell.sidebar_width.clamp(SIDEBAR_MIN_WIDTH, sidebar_max);
+            if sidebar_width + 238.0 + 25.0 <= width {
+                assert_eq!(bounds.x0, f64::from(sidebar_width), "FO9PY places the card at the sidebar edge");
+            } else {
+                assert!(bounds.y1 <= anchor.y0 || bounds.y0 >= anchor.y1,
+                    "narrow card must switch to vertical placement: {bounds:?}, {anchor:?}");
+            }
+            assert!(
+                bounds.x0 >= anchor.x1 || bounds.x1 <= anchor.x0
+                    || bounds.y0 >= anchor.y1 || bounds.y1 <= anchor.y0,
+                "the hover card must leave its trigger row visible: card={bounds:?}, row={anchor:?}"
+            );
+            if frame == 5 {
+                let snapshot = target.snapshot();
+                let pixel = |logical: f64| (logical * f64::from(scale)) as u32;
+                if !dark && width == 450.0 && height == 320.0 {
+                    let right = (pixel(250.0) * snapshot.width + snapshot.width - 1) as usize;
+                    let bottom = ((snapshot.height - 1) * snapshot.width + pixel(350.0)) as usize;
+                    for index in [right, bottom] {
+                        assert_eq!(snapshot.pixels[index], before_hover[index],
+                            "shadow must not be cut at the final physical window pixel");
+                    }
+                    let x = pixel(bounds.x1 + 6.0);
+                    let y = pixel(bounds.y0 + 50.0);
+                    let shadow = (y * snapshot.width + x) as usize;
+                    assert_ne!(snapshot.pixels[shadow], before_hover[shadow],
+                        "shadow must still be drawn outside the card");
+                }
+                let text_columns = pixel(bounds.x0 + 32.0)..pixel(bounds.x0 + 120.0);
+                for offset in [36.0, 60.0, 84.0].into_iter().chain(directory.then_some(108.0)) {
+                    let text_rows = pixel(bounds.y0 + offset)..pixel(bounds.y0 + offset + 16.0);
+                    let has_text = text_rows.into_iter().any(|y| text_columns.clone().any(|x| {
+                        let red = snapshot.pixels[(y * snapshot.width + x) as usize] >> 16 & 0xff;
+                        if dark { red > 110 } else { red < 120 }
+                    }));
+                    assert!(has_text, "the card must paint each detail label at offset {offset}");
+                }
+            }
+        }
+        capture_pixels(&target, "pointer");
+        context.inject_input(|input| input.pointer = None);
+        context.frame(&mut target, &mut app);
+        assert!(!shown(&app));
+
+        tab_to(&mut context, &mut target, &mut app, anchor_id);
+        assert!(shown(&app));
+        let keyboard_bounds = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == cpui::accesskit::Role::Tooltip).then(|| node.bounds()).flatten()
+        }).expect("keyboard hover card bounds");
+        assert!(keyboard_bounds.x0 >= 0.0 && keyboard_bounds.x1 <= f64::from(width)
+            && keyboard_bounds.y0 >= 0.0 && keyboard_bounds.y1 <= f64::from(height),
+            "keyboard hover card must fit the window: {keyboard_bounds:?}");
+        assert!(keyboard_bounds.x0 >= anchor.x1 || keyboard_bounds.x1 <= anchor.x0
+            || keyboard_bounds.y0 >= anchor.y1 || keyboard_bounds.y1 <= anchor.y0,
+            "keyboard card must leave the anchor visible: {keyboard_bounds:?}, {anchor:?}");
+        let sidebar_max = (width - MAIN_CONTENT_MIN_WIDTH).max(SIDEBAR_MIN_WIDTH);
+        let sidebar_width = app.shell.sidebar_width.clamp(SIDEBAR_MIN_WIDTH, sidebar_max);
+        if sidebar_width + 238.0 + 25.0 <= width {
+            assert_eq!(keyboard_bounds.x0, f64::from(sidebar_width), "keyboard card must align to the sidebar edge");
+        } else {
+            assert!(keyboard_bounds.y1 <= anchor.y0 || keyboard_bounds.y0 >= anchor.y1,
+                "narrow keyboard card must switch to vertical placement: {keyboard_bounds:?}, {anchor:?}");
+        }
+        capture_pixels(&target, "keyboard");
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        for _ in 0..3 {
+            context.frame(&mut target, &mut app);
+            assert!(!shown(&app));
+            assert_eq!(context.accessibility().focus, anchor_id);
+        }
+        context.inject_input(|input| input.keys.push(Key::Tab));
+        context.frame(&mut target, &mut app);
+        assert_ne!(context.accessibility().focus, anchor_id);
+        tab_to(&mut context, &mut target, &mut app, anchor_id);
+        assert!(shown(&app));
+    }
+
+    #[test]
+    fn agent_menu_owns_input_and_returns_focus_to_its_row() {
+        use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
+
+        struct ObservedFixture {
+            app: FixtureApp,
+            consumed: Vec<bool>,
+        }
+        impl cpui::App for ObservedFixture {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let input = ui.input();
+                let relevant = input.pressed || input.keys.contains(&Key::ContextMenu)
+                    || input.keys.contains(&Key::Escape);
+                self.app.ui(ui);
+                if relevant {
+                    self.consumed.push(self.app.terminal.overlay_open);
+                }
+            }
+        }
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
+        bridge.snapshots.insert(
+            "local".into(),
+            serde_json::from_value(json!({
+                "focused_workspace_id": "w1",
+                "workspaces": [{ "workspace_id": "w1", "label": "Workspace", "active_tab_id": "t1" }],
+                "tabs": [{ "workspace_id": "w1", "tab_id": "t1" }],
+                "panes": [{ "tab_id": "t1", "pane_id": "agent-pane", "focused": true }],
+                "agents": [{
+                    "workspace_id": "w1", "pane_id": "agent-pane", "agent": "claude",
+                    "name": "Review the layout changes", "agent_status": "blocked"
+                }]
+            })).unwrap(),
+        );
+        let fonts = cpui::FontSet::default();
+        let mut window = cpui::Offscreen::with_fonts(980.0, 700.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = ObservedFixture {
+            app: FixtureApp {
+                shell: ShellView::new_for_test(),
+                bridge,
+                router: Router::new_default(),
+                terminal: TerminalHost::new(fonts),
+            },
+            consumed: Vec::new(),
+        };
+        context.frame(&mut window, &mut app);
+        let (trigger, row) = context.accessibility().nodes.into_iter().find(|(_, node)| {
+            node.role() == Role::Button
+                && node.label().is_some_and(|label| label.starts_with("Review the layout changes"))
+        }).expect("agent row");
+        let row = row.bounds().unwrap();
+        let menu_present = |context: &cpui::Context| context.accessibility().nodes.iter()
+            .any(|(_, node)| node.role() == Role::Menu);
+        let pane_focuses = || frames.borrow().iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { method, machine, params, .. } if method == "pane.focus" => {
+                Some((machine.clone(), params.as_ref().and_then(|params| params.get("pane_id")).cloned()))
+            }
+            _ => None,
+        }).collect::<Vec<_>>();
+
+        tab_to(&mut context, &mut window, &mut app, trigger);
+        context.inject_input(|input| input.keys.push(Key::ContextMenu));
+        context.frame(&mut window, &mut app);
+        assert!(menu_present(&context), "the focused agent row must open its menu from the keyboard");
+        assert_eq!(app.consumed.pop(), Some(true), "the opening key must not reach the terminal");
+        assert!(!context.accessibility().nodes.iter().any(|(_, node)| node.role() == Role::Tooltip));
+        context.inject_input(|input| input.keys.push(Key::Down));
+        context.frame(&mut window, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut window, &mut app);
+        assert!(!menu_present(&context));
+        assert_eq!(app.consumed.pop(), Some(true), "Escape still belongs to the menu during dismissal");
+        assert_eq!(context.accessibility().focus, trigger);
+        assert!(pane_focuses().is_empty());
+
+        let anchor = ((row.x0 + row.x1) as f32 / 2.0, (row.y0 + row.y1) as f32 / 2.0);
+        context.inject_input(|input| {
+            input.pointer = Some(anchor);
+            input.secondary = true;
+        });
+        context.frame(&mut window, &mut app);
+        let item = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Focus")).then(|| node.bounds()).flatten()
+        }).expect("Focus action");
+        context.inject_input(|input| {
+            input.pointer = Some(((item.x0 + item.x1) as f32 / 2.0, (item.y0 + item.y1) as f32 / 2.0));
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut window, &mut app);
+        assert!(menu_present(&context));
+        assert!(pane_focuses().is_empty(), "press alone must not dispatch");
+        context.inject_input(|input| {
+            input.down = false;
+            input.released = true;
+        });
+        context.frame(&mut window, &mut app);
+        context.frame(&mut window, &mut app);
+        assert!(!menu_present(&context));
+        assert_eq!(context.accessibility().focus, trigger);
+        assert_eq!(pane_focuses(), [(Some("local".into()), Some(json!("agent-pane")))]);
+
+        context.inject_input(|input| input.keys.push(Key::ContextMenu));
+        context.frame(&mut window, &mut app);
+        assert!(menu_present(&context));
+        let viewport = window.snapshot();
+        let outside = (viewport.width as f32 - 8.0, viewport.height as f32 / 2.0);
+        context.inject_input(|input| {
+            input.pointer = Some(outside);
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut window, &mut app);
+        assert!(!menu_present(&context), "the outside press dismisses the menu");
+        assert_eq!(app.consumed.pop(), Some(true), "that press still belongs to the menu");
+        context.inject_input(|input| {
+            input.down = false;
+            input.released = true;
+        });
+        context.frame(&mut window, &mut app);
+        assert!(!app.app.terminal.overlay_open);
+        assert_eq!(pane_focuses(), [(Some("local".into()), Some(json!("agent-pane")))]);
     }
 
     #[test]
@@ -6474,7 +7222,7 @@ mod tests {
         );
         let mut router = Router::new_default();
         router.navigate(&Router::workspace_hash("local", "w1"));
-        let fonts = cpui::FontSet::default();
+        let fonts = crate::tokens::product_fonts();
         let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
         let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
         let mut app = FixtureApp {
@@ -6554,15 +7302,16 @@ mod tests {
                 .unwrap()[1]
                 .highlighted
         );
+        capture_context_menu(&target, bounds, "workspace-dark", 1.0);
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut target, &mut app);
         {
             let rename = app.bridge.rename.borrow();
-            let (kind, workspace, label, machine) = rename.as_ref().expect("rename opened");
+            let RenameTarget { kind, id, label, machine, .. } = rename.as_ref().expect("rename opened");
             assert_eq!(
                 (
-                    kind.as_str(),
-                    workspace.as_str(),
+                    *kind,
+                    id.as_str(),
                     label.as_str(),
                     machine.as_str()
                 ),
@@ -6584,6 +7333,40 @@ mod tests {
         });
         context.frame(&mut target, &mut app);
         assert!(observe(&app, workspace_menu).is_none());
+        assert_eq!(context.accessibility().focus, trigger);
+
+        context.inject_input(|input| {
+            input.pointer = Some(pointer);
+            input.secondary = true;
+        });
+        context.frame(&mut target, &mut app);
+        let rename = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Rename…"))
+                .then(|| node.bounds())
+                .flatten()
+        }).expect("rename menu item");
+        let item_pointer = ((rename.x0 + rename.x1) as f32 / 2.0, (rename.y0 + rename.y1) as f32 / 2.0);
+        context.inject_input(|input| {
+            input.pointer = Some(item_pointer);
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observe(&app, workspace_menu).is_some(), "press inside dismissed the menu");
+        context.inject_input(|input| {
+            input.pointer = Some(item_pointer);
+            input.released = true;
+            input.down = false;
+        });
+        context.frame(&mut target, &mut app);
+        assert!(observe(&app, workspace_menu).is_none());
+        {
+            let rename = app.bridge.rename.borrow();
+            assert_eq!(rename.as_ref().map(|target| target.id.as_str()), Some("w2"));
+        }
+        context.inject_input(|input| input.keys.push(Key::Escape));
+        context.frame(&mut target, &mut app);
+        assert!(app.bridge.rename.borrow().is_none());
         assert_eq!(context.accessibility().focus, trigger);
 
         context.inject_input(|input| {
@@ -6623,6 +7406,14 @@ mod tests {
 
     #[test]
     fn capture_binds_the_tab_menu_variants_through_pointer_and_keyboard() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                check_tab_menu_variants(dark, scale);
+            }
+        }
+    }
+
+    fn check_tab_menu_variants(dark: bool, scale: f32) {
         use cpui::accesskit::{Action, ActionRequest, Role, TreeId};
 
         let mut bridge = BridgeHost::isolated_for_test();
@@ -6641,8 +7432,8 @@ mod tests {
         let mut router = Router::new_default();
         router.navigate(&Router::workspace_hash("local", "w1"));
         let fonts = cpui::FontSet::default();
-        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
-        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut target = cpui::Offscreen::with_fonts(1440.0, 900.0, scale, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(dark));
         let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
         context.frame(&mut target, &mut app);
 
@@ -6672,6 +7463,14 @@ mod tests {
             initial.tab_items.iter().map(|item| item.enabled).collect::<Vec<_>>(),
             [false, true, false, true, true]
         );
+        let highlight_sample = |target: &cpui::Offscreen| {
+            let frame = target.snapshot();
+            let x = ((bounds.x1 - 24.0) * f64::from(scale)).round() as usize;
+            let y = ((bounds.y0 + 46.0) * f64::from(scale)).round() as usize;
+            let [_, r, g, b] = frame.pixels[y * frame.width as usize + x].to_be_bytes();
+            [r, g, b]
+        };
+        let rest = highlight_sample(&target);
 
         context.inject_input(|input| {
             input.pointer = None;
@@ -6683,6 +7482,39 @@ mod tests {
             focused.tab_items.iter().filter(|item| item.highlighted).map(|item| item.action).collect::<Vec<_>>(),
             [TabMenuAction::Rename]
         );
+        let first_item = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == Role::MenuItem && node.label() == Some("Focus tab"))
+                .then(|| node.bounds()).flatten()
+        }).expect("disabled tab item bounds");
+        let name = if dark { "tab-dark" } else { "tab-light" };
+        capture_context_menu(&target, bounds, name, scale);
+        assert_eq!(
+            (first_item.x0 - bounds.x0, first_item.y0 - bounds.y0, bounds.y1 - bounds.y0),
+            (4.0, 4.0, 157.0),
+            "Pen menu inset includes its inner stroke, with five 28 px rows and one 9 px separator",
+        );
+        for (index, value) in highlight_sample(&target).into_iter().enumerate() {
+            let expected = if dark {
+                let under = f32::from(rest[index]);
+                under + (255.0 - under) * (10.0 / 255.0)
+            } else {
+                f32::from([244_u8, 244, 245][index])
+            };
+            assert!(
+                (f32::from(value) - expected).abs() <= 2.0,
+                "Pen highlight over the glass at {scale}×, dark={dark}: expected {expected}, got {value}",
+            );
+        }
+        let mut changed_theme = crate::story_app::cpui_theme(!dark);
+        changed_theme.motion = 0.0;
+        context.set_theme(changed_theme);
+        context.frame(&mut target, &mut app);
+        let rethemed = recorded(&app).expect("theme change keeps the menu open");
+        assert_eq!(rethemed.target_id.as_deref(), Some("t1"));
+        assert!(rethemed.tab_items.iter().any(|item| item.action == TabMenuAction::Rename && item.highlighted));
+        let changed_fill = highlight_sample(&target)[0];
+        assert!(if dark { changed_fill > 230 } else { changed_fill < 40 },
+            "an open menu must reflect the new theme: {changed_fill}");
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut target, &mut app);
         assert!(recorded(&app).is_none());
@@ -6716,7 +7548,7 @@ mod tests {
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut target, &mut app);
         assert!(recorded(&app).is_none());
-        assert_eq!(app.bridge.rename.borrow().as_ref().map(|rename| rename.1.as_str()), Some("t1"));
+        assert_eq!(app.bridge.rename.borrow().as_ref().map(|rename| rename.id.as_str()), Some("t1"));
     }
 
     #[test]

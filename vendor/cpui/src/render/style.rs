@@ -340,6 +340,8 @@ pub struct Style {
     pub clip: bool,
     /// Shadow.
     pub shadow: Option<Shadow>,
+    /// Prefer a floating placement that keeps the shadow inside the window.
+    pub avoid_shadow_clip: bool,
     /// Outer shadow painted beneath the primary shadow.
     pub ambient_shadow: Option<Shadow>,
     /// Centered outer glow painted above the drop shadows.
@@ -397,6 +399,7 @@ impl Default for Style {
             top_inset: None,
             clip: false,
             shadow: None,
+            avoid_shadow_clip: false,
             ambient_shadow: None,
             halo: None,
             ring: None,
@@ -1307,6 +1310,13 @@ impl Style {
     /// ```
     pub fn overflow_hidden(mut self) -> Style {
         self.clip = true;
+        self
+    }
+
+    /// Prefer placing an anchored float where its shadow fits the window.
+    /// If no such non-overlapping placement exists, normal placement is used.
+    pub fn avoid_shadow_clip(mut self) -> Style {
+        self.avoid_shadow_clip = true;
         self
     }
 

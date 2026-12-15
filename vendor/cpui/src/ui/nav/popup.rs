@@ -63,7 +63,7 @@ impl<'a> Ui<'a> {
             .padding(Edges::xy(8.0, 4.0))
             .bg(t.tooltip)
             .rounded(t.radius_sm);
-        self.build_tooltip(target, style, |ui| {
+        self.tooltip_at(Place::Below(target.last_rect), style, |ui| {
             ui.text_from(text).text_sm().text_color(t.tooltip_foreground);
             if let Some(key) = key {
                 let color = t.tooltip_foreground.alpha(0.6);
@@ -72,19 +72,41 @@ impl<'a> Ui<'a> {
         });
     }
 
-    /// Builds a custom tooltip with the same hover and dismissal behavior as
-    /// [`Self::tooltip`]. Returns whether the tooltip was built in this pass.
+    /// Builds a custom tooltip after the standard hover delay, or immediately
+    /// on visible keyboard focus, at the requested placement. Returns
+    /// whether it was built in this pass.
     pub fn tooltip_content(
         &mut self,
         target: &Response,
+        place: Place,
         style: Style,
         content: impl FnOnce(&mut Ui<'a>),
     ) -> bool {
-        if !self.tooltip_ready(target) {
+        if !self.tooltip_target_active(target)
+            || (!self.has_keyboard_focus(target) && !self.tooltip_ready(target))
+        {
             return false;
         }
-        self.build_tooltip(target, style, content);
+        self.tooltip_at(place, style, content);
         true
+    }
+
+    /// Whether the target is the visibly focused keyboard control.
+    pub fn has_keyboard_focus(&self, target: &Response) -> bool {
+        target.focused && self.ctx.focus_visible
+    }
+
+    /// Shared visibility state for informational overlays. Escape and pointer
+    /// presses hide an open tip until the target loses both hover and focus.
+    pub fn tooltip_target_active(&mut self, target: &Response) -> bool {
+        let active = target.hovered || self.has_keyboard_focus(target);
+        let input = &self.ctx.input;
+        let dismiss = input.pressed || input.secondary || input.keys.contains(&Key::Escape);
+        let held = input.down || input.secondary_down;
+        self.local_mut(("tooltip-dismissed", target.id), || false, |dismissed| {
+            *dismissed = active && (*dismissed || dismiss);
+            active && !held && !*dismissed
+        })
     }
 
     fn tooltip_ready(&mut self, target: &Response) -> bool {
@@ -103,13 +125,15 @@ impl<'a> Ui<'a> {
         true
     }
 
-    fn build_tooltip(
+    /// Paints an informational tooltip at a resolved placement. The floating
+    /// surface leaves pointer hits with the controls beneath it.
+    pub fn tooltip_at(
         &mut self,
-        target: &Response,
+        place: Place,
         style: Style,
         content: impl FnOnce(&mut Ui<'a>),
     ) {
-        let (_, id, node) = self.float_layer(Place::Below(target.last_rect), style, false, content);
+        let (_, id, node) = self.float_layer(place, style, false, content);
         self.describe(id, node, accesskit::Role::Tooltip);
     }
 
