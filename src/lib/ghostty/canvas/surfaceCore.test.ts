@@ -759,3 +759,70 @@ describe("surface core: write_*_file emit=copy (issue #1276)", () => {
     }
   });
 });
+
+describe("surface core: search chords (issue #1414)", () => {
+  function searchSelections(effects: SurfaceEffect[]): string[] {
+    return effects.flatMap((e) => (e.type === "search_selection" ? [e.text] : []));
+  }
+  function endSearches(effects: SurfaceEffect[]): number {
+    return effects.filter((e) => e.type === "end_search").length;
+  }
+
+  it("super+e emits the selection text as search_selection", async () => {
+    const { core, session } = await makeCore();
+    core.selectAll();
+    const text = core.getSelectionText().value;
+    expect(text.length).toBeGreaterThan(0);
+    const r = core.keyDown(key("KeyE", "e", { metaKey: true }));
+    expect(prevented(r.effects)).toBe(true);
+    expect(inputs(r.effects)).toEqual([]);
+    expect(searchSelections(r.effects)).toEqual([text]);
+    session.dispose();
+  });
+
+  it("super+e without a selection falls through like Ghostty's return false", async () => {
+    const { core, session } = await makeCore();
+    const r = core.keyDown(key("KeyE", "e", { metaKey: true }));
+    expect(searchSelections(r.effects)).toEqual([]);
+    expect(prevented(r.effects)).toBe(false);
+    session.dispose();
+  });
+
+  it("navigate_search steps matches only while a search is active", async () => {
+    const { core, session } = await makeCore();
+    // no active search — super+g falls through (Ghostty self.search == null)
+    const idle = core.keyDown(key("KeyG", "g", { metaKey: true }));
+    expect(prevented(idle.effects)).toBe(false);
+
+    core.search("l5");
+    const next = core.keyDown(key("KeyG", "g", { metaKey: true }));
+    expect(prevented(next.effects)).toBe(true);
+    expect(next.effects.some((e) => e.type === "render_set_selection")).toBe(true);
+    const prev = core.keyDown(key("KeyG", "G", { metaKey: true, shiftKey: true }));
+    expect(prevented(prev.effects)).toBe(true);
+
+    // clearing the query disarms the gate — Ghostty search("") stops it
+    core.search("");
+    const after = core.keyDown(key("KeyG", "g", { metaKey: true }));
+    expect(prevented(after.effects)).toBe(false);
+    session.dispose();
+  });
+
+  it("end_search emits end_search only while a search is active", async () => {
+    const { core, session } = await makeCore();
+    const idle = core.keyDown(key("KeyF", "F", { metaKey: true, shiftKey: true }));
+    expect(endSearches(idle.effects)).toBe(0);
+    expect(prevented(idle.effects)).toBe(false);
+
+    core.search("l5");
+    const r = core.keyDown(key("KeyF", "F", { metaKey: true, shiftKey: true }));
+    expect(endSearches(r.effects)).toBe(1);
+    expect(prevented(r.effects)).toBe(true);
+
+    // consumed once — a second press finds no active search
+    const again = core.keyDown(key("KeyF", "F", { metaKey: true, shiftKey: true }));
+    expect(endSearches(again.effects)).toBe(0);
+    expect(prevented(again.effects)).toBe(false);
+    session.dispose();
+  });
+});

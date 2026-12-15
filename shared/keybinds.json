@@ -660,6 +660,58 @@
       "context": "terminal",
       "legs": ["electron", "herdr-ui", "ui-cpui"],
       "bindings": []
+    },
+    {
+      "id": "terminal.search_selection",
+      "label": "Find selection in terminal",
+      "group": "terminal",
+      "keywords": "terminal find search selection text",
+      "context": "terminal",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "e", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘E", "other": "Super+E" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.navigate_search",
+      "label": "Navigate terminal search matches",
+      "group": "terminal",
+      "keywords": "terminal find search next previous match",
+      "context": "terminal",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true }, "keyArgs": { "g": "previous" } },
+            { "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false }, "keyArgs": { "g": "next" } }
+          ],
+          "hint": { "mac": "⇧⌘G ⌘G", "other": "Shift+Super+G Super+G" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.end_search",
+      "label": "Close terminal find",
+      "group": "terminal",
+      "keywords": "terminal find search close end",
+      "context": "terminal",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "f", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⇧⌘F", "other": "Shift+Super+F" }
+        }
+      ]
     }
   ]
 }

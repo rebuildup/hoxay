@@ -312,8 +312,9 @@ mod tests {
     #[test]
     fn groups_drop_empty_results() {
         let groups = help_groups("find");
-        assert_eq!(groups.len(), 1);
+        assert_eq!(groups.len(), 2);
         assert_eq!(groups[0].0, "Panes");
+        assert_eq!(groups[1].0, "Terminal");
         assert!(help_groups("zzz-no-match").is_empty());
     }
 
