@@ -717,6 +717,83 @@ impl Canvas<'_> {
         self.rounded_rows(area, radii, clip, covered, tint, |_| color);
     }
 
+    pub(crate) fn inner_border(
+        &mut self,
+        area: IRect,
+        radius: f32,
+        width: f32,
+        bottom: f32,
+        color: u32,
+        clip: IRect,
+    ) {
+        let Some(visible) = self.visible(area, clip) else {
+            return;
+        };
+        let left = area.x0 as f32 + width;
+        let right = area.x1 as f32 - width;
+        let top = area.y0 as f32 + width;
+        let bottom_edge = area.y1 as f32 - bottom;
+        let inner_rx = (radius - width).max(0.0);
+        let inner_bottom_ry = (radius - bottom).max(0.0);
+        for y in visible.y0..visible.y1 {
+            let py = y as f32 + 0.5;
+            for (i, pixel) in self.span(y, visible.x0, visible.x1).iter_mut().enumerate() {
+                let px = (visible.x0 + i as i32) as f32 + 0.5;
+                let outer = (0.5 - rounded_distance(area, radius, px, py)).clamp(0.0, 1.0);
+                let inner = if left < right && top < bottom_edge {
+                    let side = (left - px).max(px - right);
+                    let vertical = (top - py).max(py - bottom_edge);
+                    let ry = if py > (top + bottom_edge) / 2.0 { inner_bottom_ry } else { inner_rx };
+                    let distance = if inner_rx > 0.0 && ry > 0.0 && side > -inner_rx && vertical > -ry {
+                        let x = 1.0 + side / inner_rx;
+                        let y = 1.0 + vertical / ry;
+                        ((x * x + y * y).sqrt() - 1.0) * inner_rx.min(ry)
+                    } else {
+                        side.max(vertical)
+                    };
+                    (0.5 - distance).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                *pixel = blend(*pixel, color, ((outer - inner).max(0.0) * 255.0).round() as u32);
+            }
+        }
+    }
+
+    pub(crate) fn top_inset(
+        &mut self,
+        area: IRect,
+        radius: f32,
+        depth: f32,
+        color: u32,
+        clip: IRect,
+    ) {
+        let Some(visible) = self.visible(area, clip) else {
+            return;
+        };
+        let corner = radius.ceil() as i32;
+        let middle_left = (area.x0 + corner).clamp(visible.x0, visible.x1);
+        let middle_right = (area.x1 - corner).clamp(middle_left, visible.x1);
+        for y in visible.y0..visible.y1 {
+            let coverage = (depth - (y - area.y0) as f32).clamp(0.0, 1.0);
+            if coverage > 0.0 {
+                let alpha = div255((color >> 24) * (coverage * 255.0).round() as u32);
+                wide::mix_span(self.span(y, middle_left, middle_right), color, alpha);
+            }
+            let py = y as f32 + 0.5;
+            for (start, end) in [(visible.x0, middle_left), (middle_right, visible.x1)] {
+                for (i, pixel) in self.span(y, start, end).iter_mut().enumerate() {
+                    let px = (start + i as i32) as f32 + 0.5;
+                    let outer = (0.5 - rounded_distance(area, radius, px, py)).clamp(0.0, 1.0);
+                    let shifted =
+                        (0.5 - rounded_distance(area, radius, px, py - depth)).clamp(0.0, 1.0);
+                    let coverage = ((outer - shifted).max(0.0) * 255.0).round() as u32;
+                    *pixel = blend(*pixel, color, coverage);
+                }
+            }
+        }
+    }
+
     pub(crate) fn vertical_gradient(
         &mut self,
         area: IRect,
@@ -867,18 +944,27 @@ impl Canvas<'_> {
         let r = radius.min(area.max_radius()).max(0.0);
         let alpha = ((color >> 24) & 0xff) as f32;
 
-        // No per-pixel branch, to allow vectorizing; [`mix`] with alpha 0 changes nothing.
+        let opacity = |distance: f32| {
+            // Smoothstep: half strength at the edge.
+            let u = ((distance / blur + 1.0) / 2.0).clamp(0.0, 1.0);
+            (alpha * (1.0 - u * u * (3.0 - 2.0 * u))) as u32
+        };
+        let margin = r.max(blur).ceil() as i32;
         for y in v.y0..v.y1 {
             let py = y as f32 + 0.5;
+            let middle_alpha = opacity((area.y0 as f32 - py).max(py - area.y1 as f32));
 
             for (start, end) in uncovered(v, covered, y) {
-                for (i, p) in self.span(y, start, end).iter_mut().enumerate() {
-                    let d = rounded_distance(area, r, (start + i as i32) as f32 + 0.5, py);
-
-                    // Smoothstep: half strength at the edge.
-                    let u = ((d / blur + 1.0) / 2.0).clamp(0.0, 1.0);
-                    let a = (alpha * (1.0 - u * u * (3.0 - 2.0 * u))) as u32;
-                    *p = mix(*p, color, a);
+                let left = (area.x0 + margin).clamp(start, end);
+                let right = (area.x1 - margin).clamp(left, end);
+                if left < right && middle_alpha > 0 {
+                    wide::mix_span(self.span(y, left, right), color, middle_alpha);
+                }
+                for (x0, x1) in [(start, left), (right, end)] {
+                    for (i, p) in self.span(y, x0, x1).iter_mut().enumerate() {
+                        let px = (x0 + i as i32) as f32 + 0.5;
+                        *p = mix(*p, color, opacity(rounded_distance(area, r, px, py)));
+                    }
                 }
             }
         }

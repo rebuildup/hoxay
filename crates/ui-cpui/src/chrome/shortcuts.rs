@@ -157,6 +157,14 @@ pub fn sidebar_hint() -> Option<String> {
     keybinds::effective_action_hint("app.sidebar", LEG)
 }
 
+pub(crate) fn sidebar_search_chord(key: KeyCode, mods: &Mods, target: FocusTarget) -> bool {
+    target == FocusTarget::Other && action_matches("sidebar.search", "shell", key, mods)
+}
+
+pub(crate) fn sidebar_search_hint() -> Option<String> {
+    keybinds::effective_action_hint("sidebar.search", LEG)
+}
+
 /// `WorkspaceCanvas.tsx` pane-focus chord — registry
 /// `pane.focus_direction` (`keyArgs` maps the arrow keys to the
 /// `direction` argument). Returns the direction for arrow keys,

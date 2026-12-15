@@ -57,6 +57,7 @@ pub struct Container<'u, 'a> {
     role: Option<accesskit::Role>,
     label: Option<Range<u32>>,
     value: Option<Range<u32>>,
+    expanded: Option<bool>,
     range: Option<(f64, f64, f64)>,
     placed: bool,
 }
@@ -97,6 +98,7 @@ impl<'u, 'a> Container<'u, 'a> {
             role: None,
             label: None,
             value: None,
+            expanded: None,
             range: None,
             placed: false,
         }
@@ -606,6 +608,12 @@ impl<'u, 'a> Container<'u, 'a> {
         self
     }
 
+    /// Whether this container's disclosure control is expanded.
+    pub fn aria_expanded(mut self, expanded: bool) -> Self {
+        self.expanded = Some(expanded);
+        self
+    }
+
     /// A numeric value between `min` and `max`, for a slider, meter or progress.
     ///
     /// # Examples
@@ -696,12 +704,14 @@ impl<'u, 'a> Container<'u, 'a> {
                 let described = self.role.is_some()
                     || self.label.is_some()
                     || self.value.is_some()
+                    || self.expanded.is_some()
                     || self.range.is_some();
                 if described {
                     let role = self.role.unwrap_or(accesskit::Role::Image);
                     let access = ui.describe(id, node, role);
                     access.label = self.label.clone().unwrap_or(0..0);
                     access.value = self.value.clone().unwrap_or(0..0);
+                    access.expanded = self.expanded;
                     access.numeric = self.range.map(|(value, min, max)| (value, min, max, None));
                     access.disabled = disabled;
                 }

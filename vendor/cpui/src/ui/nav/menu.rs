@@ -129,16 +129,42 @@ impl<'a> Ui<'a> {
         trigger: &Response,
         content: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> Option<(R, bool)> {
+        self.custom_menu_content(place, style, trigger, cpui_render::Rect::default(), None, content)
+    }
+
+    /// Draws an application-owned menu anchored to a button. The named
+    /// menu uses native item navigation and restores focus on Escape or activation.
+    pub fn anchored_menu_content<R>(
+        &mut self,
+        name: &str,
+        place: Place,
+        style: Style,
+        trigger: &Response,
+        content: impl FnOnce(&mut Ui<'a>) -> R,
+    ) -> Option<(R, bool)> {
+        let label = self.push_text(name);
+        self.custom_menu_content(place, style, trigger, trigger.rect(), Some(label), content)
+    }
+
+    fn custom_menu_content<R>(
+        &mut self,
+        place: Place,
+        style: Style,
+        trigger: &Response,
+        anchor: cpui_render::Rect,
+        label: Option<Range<u32>>,
+        content: impl FnOnce(&mut Ui<'a>) -> R,
+    ) -> Option<(R, bool)> {
         let panel = self.peek_id(Kind::Overlay);
         self.ctx.claim_keys(KeySet::of(&[crate::Key::Up, crate::Key::Down]));
-        if self.dismissed(panel, cpui_render::Rect::default()) {
+        if self.dismissed(panel, anchor) {
             if !self.ctx.input.pressed {
                 self.focus(trigger);
             }
             self.request_repaint();
             return None;
         }
-        let result = self.menu_panel(place, |_| style, accesskit::Role::Menu, content);
+        let result = self.labeled_menu_panel(place, |_| style, accesskit::Role::Menu, label, content);
         if result.1 {
             self.focus(trigger);
         }
@@ -194,6 +220,17 @@ impl<'a> Ui<'a> {
         role: accesskit::Role,
         f: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> (R, bool) {
+        self.labeled_menu_panel(place, style, role, None, f)
+    }
+
+    fn labeled_menu_panel<R>(
+        &mut self,
+        place: Place,
+        style: impl FnOnce(Style) -> Style,
+        role: accesskit::Role,
+        label: Option<Range<u32>>,
+        f: impl FnOnce(&mut Ui<'a>) -> R,
+    ) -> (R, bool) {
         let radius = self.ctx.theme.radius;
         let style = style(self.panel_style(4.0).gap(0).rounded(radius));
         let outer = std::mem::take(&mut self.chosen);
@@ -208,7 +245,10 @@ impl<'a> Ui<'a> {
             self.local_mut(key, || false, |kept| *kept = seen);
             self.ctx.relayout = true;
         }
-        self.describe(id, node, role);
+        let access = self.describe(id, node, role);
+        if let Some(label) = label {
+            access.label = label;
+        }
         (result, std::mem::replace(&mut self.chosen, outer))
     }
 

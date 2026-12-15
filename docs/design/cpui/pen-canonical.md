@@ -113,6 +113,40 @@ geometry for every region (extracted from the `.pen` at blob
 Panel/tab visual grammar is unified: terminal tabs and right-panel tabs
 share the same tab grammar per #1309's fixed targets.
 
+### Shelf header state (#1403)
+
+The `fs2Wu` master resolves by tone and expansion. The live renderer is
+`chrome/sidebar.rs` (`dock_shelves` supplies data and `shelf` renders the header).
+The specimen width is 240 px. The header fills the dock's available width,
+with height 32 px, radius 6 px, left/right padding 10/8 px, outer gap 6 px,
+and label-group gap 4 px.
+
+| Variant | Dock instance examples | Label / 12 px chevron | Right-hand summary |
+| --- | --- | --- | --- |
+| `B7wz7` muted, expanded | `EKvWe`, `aWUfq`, `vgF5g`, `eLFFC` | 12 px / 500 `sidebar-muted`; down | Icons `hvqwn` and count `QMIAs` disabled. Descendant kind or count overrides leave the parent disabled. |
+| `UI81O` muted, collapsed | `e8dDqm`, `aROWX`, `lqaDN`, `n1Q3Sq`, `Z5bWCc`, `s6LXYW`, `n5elvD`, `rKaxy`, `Ju6Kg`, `E9y2cG` | Same label; right | `lpZMZ` resolves up to three 16 px `ae895` marks, with instance overrides selecting kinds and disabling unused slots. `ZGCM3` is an 11 px / 1.25 line-height count. |
+| `Vhfyh` attention, expanded | `tbuI7`, `WBFFh` | 12 px / 600 `sidebar-fg`; down in `sidebar-muted` | Icons `zaMoH` and count `VBHey` disabled. |
+| `ZCIgI` attention, collapsed | `eZtT0` | Same label; right in `sidebar-muted` | Icons `H5GbCR` honor slot overrides and `ts836` is an 11 px / 1.25 line-height count. |
+
+Names, kinds and counts come from the live agent projection. The count covers
+the entire shelf, including entries outside visible rows. The header retains
+its accessible count and exposes the current expanded state. The shell operation test
+`shelf_disclosure_draws_summary_only_when_collapsed` samples the rendered
+summary after pointer-driven expansion and collapse in both themes. Pen
+comparison also requires native crops for the four variants, including the
+chevron, label weight, agent marks and count.
+
+The header also participates in keyboard navigation: Tab reaches the
+disclosure, Enter and Space toggle it, and focus remains on the header after
+each transition. `shelf_header_is_keyboard_operable` exercises these actions
+on the product shell with an isolated snapshot.
+
+While the sidebar query contains non-whitespace text, the workspace results occupy the body
+and the Agents Dock is hidden, matching the sidebar search state (`T3Fwca` / `Wf65n`) and
+`WorkspaceSidebar.tsx`. Clearing the query restores the dock and its prior
+disclosure state. `searching_hides_agents_dock_and_restores_it_on_clear`
+exercises the rendered body in both themes.
+
 ## 6. Window chrome — `Pages` window-mode frames + OS panels
 
 | Frame | State | Canonical nodes | Owner/layer | Acceptance |
@@ -155,6 +189,87 @@ The live device, workspace, tab and pane menus share the Pen glass panel
 style, including the rounded 16 px backdrop blur. An offscreen regression
 test compares partial and full redraws at 1× and 2× and checks that the
 rounded corners and closing frame preserve the backdrop.
+
+### Shell material contracts (#1403)
+
+| Pen masters | Resolved material | Live owner and remaining proof |
+| --- | --- | --- |
+| `l82vJ1` (`ofJuy`, `Drf8K`, `k9sWa`), New Workspace `ERoxx`, Settings `v9Ml7x`, history `Y8M4v`/`c1dUw` | `raised-top` to `raised-bottom`; inner 1 px `raised-border`; outer `raised-shadow` at y=1/blur=2 and y=6/blur=16; inner `raised-highlight` at y=1. | `chrome/sidebar.rs` shares `Raised::Surface`. |
+| Search Field `aiycQ` · empty `JO3j9`, filled `qUAb3`, focus `R2JUw9` | All three use the raised material at radius 16 and height 32. The focus variant replaces the inner stroke with `focus-ring` and adds a centered `focus-halo` with 6 px blur. The nested fields `zwErQ`/`gM9lh`/`m5o0fo` select these states for Sidebar Search Row `pUQkZ`. Light instances use the same variants with theme variables. | `chrome/sidebar.rs::search_block` shares `Raised::Surface` and applies the focus stroke and halo only while the input owns focus. Panels `g9rctj` and `pQi4d` show the empty row (`tm7l7` and `E9pob`); `Wf65n` shows the filled row `aKGqO`. The focus state is specified by `Hd8x8` and its light instance `H4kMo`. |
+| Slash Key `impmy` and label `S115ds` | Empty variant, 18 × 18 px, radius 5, `kbd-bg`, inner `raised-border` (1 px top and sides, 2 px bottom), 11 px regular `font-ui` in `sidebar-muted`. | `chrome/sidebar.rs::search_keycap` draws the state using the effective binding hint. `sidebar.search` focuses a visible sidebar from shell focus. Text editors, terminal focus, menus, overlays and IME composition keep ownership of their input. The focus and filled variants omit the hint. |
+| Search Query `HFnbo`/`ugny5`/`M37Q7` and Clear `p0vVit`/`n5B4b` | Query is 13 px medium `font-ui`; empty uses `sidebar-muted`, filled uses `sidebar-fg`. The clear affordance has a 20 × 20 px target with a centered 12 px close glyph. | `chrome/sidebar.rs::search_block` supplies the font and colors to CPUI's text editor. The built-in clear control retains the query's focus while clearing it, and Escape has the same effect. |
+| Search row New Workspace `ERoxx`/`ttoMA`/`CWut1` | The three instances use a 6 px gap from the search field and override the small icon button with raised material and a 16 px `square-pen` glyph in `sidebar-fg`. | `chrome/sidebar.rs::search_block` renders the same composition in all three search states. |
+| Header Capsule `O5yrr`/`wzdVY` (macOS) and `C7rVU`/`xTyQs` (Windows) | Shared raised finish at 32×r16 with the macOS traffic-light slot, or 28×r14 for Windows. The trigger (`i6AUvC`/`W1bjq`) uses the instance override `panel-left`. History controls use 16 px glyphs for `sm` and 14 px for `xs`. Disabled masters `v4juA` and `T1A7y4` use capsule opacity 0.64 and glyph opacity 0.4. Each control has its own raised finish and a 6 px gap. | `chrome/sidebar.rs::header_capsule` uses `Raised::Surface` on the product path. macOS reserves the native traffic-light slot. The expanded trigger is in the header and `chrome/shell.rs` renders the reopen trigger when collapsed. The same capsule and action material render on fullscreen hover. The macOS adapter places the native traffic lights inside the exposed capsule. |
+| Sidebar Header `ESIWs` · macOS `ejsqF` / `Q5WZp6` / `tEm92`, Windows `D71fV` / `kgoP6` / `VnYV0` | The fullscreen hidden variants have height zero. Hover reveals the same controls in place at 52 px on macOS and 40 px on Windows. `rN8DH` instantiates the hover override through `t9Can`; `Po1RF` instantiates the hidden override through `AW437`. Their workspace header keeps its own 52 px or 40 px height. | `chrome/shell.rs` observes the top sidebar region and keeps the Windows header visible over the top row after reveal so the caption remains reachable. `chrome/sidebar.rs` mounts or removes the header from the flow and allocates the sidebar body with its actual height. |
+| Windows caption cluster `wcOq9` · windowed `u0OVhP`, maximized `shO9k` | Three adjacent 46 × 32 px targets. Minimize and Close use 10 px glyphs; Maximize uses a 10 px outline; Restore uses the 12 px overlapping-window path `uFfYH`. | `chrome/shell.rs::caption_buttons` paints these paths at the trailing edge of the workspace or its docked panel. The restored fullscreen transition sends an exit-fullscreen request, and the maximized transition uses the existing window toggle. Presented hardware proof remains pending. |
+| Stale Canvas `f7u4Yw` → `cUYa3` in `kFTd7`, compact empty instance `YyJwE` | The instance fills the available canvas. It inherits the background, radius 12, 1 px inner stroke, near shadow (y1 / blur 2), far shadow (y10 / blur 28) and inner highlight. The compact content has a 384 px maximum width, 17 px title and 13 px description. `JGeH2` selects an outline `sm` action and overrides the icon with `refresh-cw`. | `chrome/shell.rs::stale_canvas` renders the held or down connection state with current machine data and calls the supported reconnect handler. The machine label remains in the workspace header. The test fixture uses live menu state to reach this view without reusing the design's SSH error text. |
+| Active workspace row `uGgRo`/`q4pUGd` and agent row `a9anlI` | Same gradient, stroke and inset highlight, with outer shadows y=1/blur=1 and y=3/blur=8. | `chrome/sidebar.rs` uses `Raised::ListRow` on the active variants. |
+| Active tabs `WAF3x`/`PX3Sc`, panel controls `LpGF9`/`Sp3dO` and panel tabs `roFFx`/`rIVoG` | Same gradient, stroke and inset highlight, with outer shadows y=1/blur=1 and y=2/blur=4. | `chrome/shell.rs` uses `Raised::Tab` for active terminal tabs, panel controls and panel tabs. The panel tabs use the 26 px height and 13 px radius from the master. |
+| `HC7QF`, `Sno6l`, `mN2PG`, `ijNkL`, `sokjy` | `glass` (#0D0D0DE6 dark, #FFFFFFF2 light), inner 1 px `border`, radius 8, background blur 16, outer `overlay-shadow` at y=8/blur=24. | `floating_glass_style` in `components/overlays/menu.rs`. The menus and live hover card share the material. Stable hover and native interaction proof remain in #1404. |
+| `PDomE`, `iY5Ru`, `LrR8O` | `glass` and a centered 1 px `border` in all three. Default has radius 16, background blur 16 and outer `overlay-shadow` at y=24/blur=40. Query and empty have radius 12 and outer `overlay-shadow` at y=12/blur=32. | `theme/palette.rs` uses CPUI's centered stroke, with the editor, result list and footer clipped inside the decorated card. The outer half of the stroke and the shadow extend past the card. Native visual checks still cover all three states. |
+| `riT87` | Default footer fills with `accent` and uses a centered 1 px `hairline` on its top edge. | `theme/palette.rs::palette_footer` paints the divider across the list–footer boundary and keeps the fill behind the outer glass stroke. Product captures and pixel tests cover 1×/2× in both themes. |
+| `ZUbBo` / `akjEC` | Add Surface uses 180 px glass, a centered 1 px `border`, radius 8, outer `overlay-shadow` at y=12/blur=32, and 4 px inset. Rows are 28 px with 8 px horizontal padding, 8 px gap, 16 px muted icons and 13 px labels. Separator `vgmVZ` uses 4 px vertical padding and a 1 px `border` before Settings `Wlkf5`. | `chrome/shell.rs` uses the shared centered glass and anchored CPUI menu. The eight authored surface actions appear in Pen order, followed by the additional supported surfaces and Settings. Keyboard navigation skips unavailable pane actions and reveals the selection in a short window. Direct Pen raster and native comparison are pending. |
+| `kSzKl`, `r3zOvf`, `CTGL7` | `glass`, inner 1 px `border`, radius 16, background blur 12, outer `raised-shadow` at y=12/blur=32. | Thread Details density variants remain under their surface freeze. |
+
+The palette frame in `nuoTs/NnxDT` sits 90 px below the window top. Its
+master `PDomE` and the query master `iY5Ru` used by `a6rW7` measure
+576 × 500 px. The no-results frame `LrR8O` measures 576 × 420 px.
+`theme/palette.rs` follows the frame sizes and fits the card to small
+viewports. The input rows `y3M4ej`, `gbzNE` and `D73NQV` share the
+46 px height, 16 px search icon and 13 px text. The Pen caret uses
+`fg` and follows the position in CPUI's text editor. The modal gives
+that editor focus, routes arrows to command selection, and restores
+the opening widget's focus on Escape or dismissal. Command Item `L7zyv`
+uses 28 px rows with a 4 px radius and `item-highlight` on the selected
+row. Palette content keeps the Pen horizontal insets from the outer
+glass edge. The result list accounts for the renderer's border inset
+before placing row glyphs, labels, and trailing controls. The live list
+uses the available actions and workspaces. Arrow keys reveal the
+highlight across the scroll boundary, including wraparound. Editing the
+query or reopening the palette resets selection and scroll to the first
+result. The Go To list uses the same reveal calculation with its own row
+height. The footer tint lands inside the rounded glass and beneath
+the lower stroke. Footer
+`riT87` uses filled keycaps, while `J9IiH` and `mjo5l` use the
+`Q0n6Z` outline variant with its 2 px bottom stroke. The empty footer
+`mjo5l` keeps only Esc. The product regression exercises these states
+with the palette shortcut, keyboard filtering, Enter and Escape.
+
+`Y6qBWB` creates a workspace on the current machine through the same
+bridge call as the sidebar. `kSVjg` uses the shell's persisted sidebar
+toggle and the effective shortcut. `vjyU2` opens Settings.
+`r3PMGV` and `Nx9Hw` open the existing Source Control and Agent
+details surfaces when the live canvas has a focused pane. The
+`g34fbb` workspace group uses live snapshots across the machine
+registry. `A2SE1` and `BYr2z` use the shared workspace title and
+append the machine label when several devices are present. The
+`mDMq2` Machines group follows Workspaces with the 8 px list gap.
+`vgoBu/VFBSV` use the regular 12 px group label. `sDPmb` uses the
+default 28 px Command Item variant with the monitor override and
+no trailing content. Choosing a machine uses the existing bridge
+session, connects on demand, and reads a fresh full snapshot before
+focusing its current or first workspace. Disabled, unavailable, and
+empty machines lead to Connections.
+
+`FJhFt` is the fourth action. `US6Yr` uses the 16 px square terminal
+glyph, and `jm6Oy` uses the 14 px chevron at 60% opacity. The drill-in
+keeps the modal editor active and uses the existing Go To row model and
+row body. The product groups live workspace, tab, and pane rows by
+machine and workspace. Status queries retain the matching pane's parent
+rows from the same machine. A jump checks a fresh session snapshot,
+waits for workspace focus before requesting tab or pane focus, and
+updates the route when the requested focus succeeds.
+
+The Pen verdict CLI requires unmasked, independently reviewed local
+`material` and `component-state` comparisons for the affected reference
+frames. In `rQn7x` capsule `O5yrr` within header instance `kid2G` and dock
+instance `ZbYJS` have material proof, while `WBFFh`, `n1Q3Sq`, `Z5bWCc`, `s6LXYW` and `n5elvD`
+each have shelf-state proof. The command palette, thread details and
+menu/tooltip/hover-card references require both axes on their canonical
+overlay node, including the visible instances `Y8VsG` and `L6HLa`. A missing region or axis invalidates an otherwise passing
+capture. The local comparison records the actual finish and variant,
+including hidden descendants and visible marks and counts. Geometry
+and a matching shell observation still serve their own axes.
 
 ## 8. Panels & states — `Panels` page, `Panel Library` (`T7isPL`)
 

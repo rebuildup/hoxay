@@ -59,6 +59,18 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
     let visible = clip.intersect(rect);
     if !ctx.based[i] {
         decorate(frame, style, rect, clip);
+        if let Some((height, color)) = style.bottom_fill {
+            let height = height.min(rect.h);
+            let band = Rect::new(rect.x, rect.bottom() - height, rect.w, height);
+            frame.rect_clipped(rect, style.radius, color, clip.intersect(band));
+        }
+        if let Some((depth, color)) = style.top_inset {
+            frame.top_inset(rect, style.radius, depth, color, clip);
+        }
+        if let Some((width, color)) = style.centered_stroke {
+            let radius = style.radius.min(rect.w / 2.0).min(rect.h / 2.0);
+            frame.stroke(&Stroke::rounded_rect(rect, radius), width, color, clip);
+        }
     }
 
     let pad = style.padding;
@@ -163,17 +175,23 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
             caret_at,
             scroll,
             advance,
-            placeholder,
             focused,
-            size,
+            font: face,
+            color,
+            caret_style,
+            placeholder_shown,
         } => {
             let area = clip.intersect(inner);
-            let m = frame.metrics(Font::ui(*size));
+            let face = *face;
+            let color = *color;
+            let m = frame.metrics(face);
             let line = (m.ascent + m.descent).ceil();
-            let color = if *placeholder {
-                theme.muted_foreground
+            let caret_height = caret_style.map_or(line, |style| style.height);
+            let extra_height = ((caret_height - line) / 2.0).max(0.0);
+            let placeholder_offset = if *focused && *placeholder_shown {
+                caret_style.map_or(0.0, |style| 1.5 + style.placeholder_gap)
             } else {
-                theme.foreground
+                0.0
             };
             let strings = &ctx.strings;
             let p = &strings[preedit.start as usize..preedit.end as usize];
@@ -185,12 +203,11 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
             let caret_line = lines.iter().rposition(|&(a, _)| a <= at).unwrap_or(0);
             let x0 = inner.x - scroll.0;
             let value = &strings[text.start as usize..text.end as usize];
-            let face = Font::ui(*size);
             let mut paragraphs = crate::wrap::Paragraphs::new(value);
             // With preedit text, the line that draws it sets the caret.
             let mut caret_x = inner.x + caret_at.0;
             for (i, &(a, b)) in lines.iter().enumerate() {
-                let top = inner.y + i as f32 * advance - scroll.1;
+                let top = inner.y + extra_height + i as f32 * advance - scroll.1;
                 if top + line < area.y || top > area.bottom() {
                     continue;
                 }
@@ -207,7 +224,7 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
                         frame.rect_clipped(band, 0.0, theme.selection, area);
                     }
                     if sel.end > b {
-                        let tail = *size * 0.3;
+                        let tail = face.size * 0.3;
                         let end = x0 + frame.caret_x(face, s, dir, s.len());
                         let x = if dir.is_rtl() { end - tail } else { end };
                         let band = Rect::new(x, top, tail, line);
@@ -238,13 +255,16 @@ fn paint_node<A: App>(ctx: &Context, frame: &mut Frame<'_>, app: &mut A, i: usiz
                     }
                     caret_x = x0 + frame.caret_x(face, &composed, dir, at.0 + to);
                 } else {
-                    frame.text_line(face, (x0, baseline), s, dir, color, area);
+                    frame.text_line(face, (x0 + placeholder_offset, baseline), s, dir, color, area);
                 }
             }
             if *focused {
-                let y = inner.y + caret_at.1;
-                let bar = Rect::new(caret_x, y + (line - m.ascent - m.descent) / 2.0, 1.5, line);
-                frame.rect_clipped(bar, 0.0, theme.accent, area);
+                let y = inner.y + extra_height + caret_at.1;
+                let line_gap = (line - m.ascent - m.descent) / 2.0;
+                let caret_y = y + line_gap + (line - caret_height) / 2.0;
+                let bar = Rect::new(caret_x, caret_y, 1.5, caret_height);
+                let ink = caret_style.map_or(theme.accent, |style| style.color);
+                frame.rect_clipped(bar, 0.0, ink, area);
             }
         }
         Content::Check {
@@ -281,7 +301,7 @@ fn decorate(frame: &mut Frame<'_>, style: &Style, rect: Rect, clip: Rect) {
     }
     let opaque = style.background.is_some_and(|c| c.a >= 1.0)
         && style.background_end.is_none_or(|c| c.a >= 1.0);
-    if let Some(s) = style.shadow {
+    for s in style.shadow_layers().into_iter().flatten() {
         // A shadow shows around the box only, whatever the box is filled with.
         let covered = Some(frame.covered(rect, radius));
         // CSS spread contracts (negative) or expands (positive) the
@@ -315,6 +335,15 @@ fn decorate(frame: &mut Frame<'_>, style: &Style, rect: Rect, clip: Rect) {
             let path = Stroke::rounded_rect(middle, radius + w / 2.0);
             frame.stroke(&path, w, color, clip);
         }
+    }
+    if let (Some((width, color)), Some(bottom)) = (style.border, style.border_bottom) {
+        match (style.background, style.background_end) {
+            (Some(top), Some(end)) => frame.vertical_gradient(rect, radius, top, end, clip),
+            (Some(bg), None) => frame.rect_clipped(rect, radius, bg, clip),
+            _ => {}
+        }
+        frame.inner_border(rect, radius, width, bottom, color, clip);
+        return;
     }
     if let (Some(top), Some(bottom)) = (style.background, style.background_end) {
         frame.vertical_gradient(rect, radius, top, bottom, clip);

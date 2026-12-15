@@ -782,6 +782,31 @@ impl BridgeHost {
         self.rpc_results.drain(..).collect()
     }
 
+    pub(crate) fn take_rpc_result(&mut self, id: &str, machine: &str) -> Option<RpcResultFrame> {
+        let index = self.rpc_results.iter()
+            .position(|frame| frame.id == id && frame.machine == machine)?;
+        self.rpc_results.remove(index)
+    }
+
+    /// Read herdr's full snapshot through an installed session, independent of
+    /// the summary/probe snapshots that drive the sidebar.
+    pub(crate) fn request_machine_snapshot(&self, machine: &str) -> Result<String, String> {
+        let id = format!("palette-snapshot-{}", uuidish());
+        self.rpc_with_id(machine, "session.snapshot", json!({}), &id)?;
+        Ok(id)
+    }
+
+    pub(crate) fn request_palette_focus(
+        &self,
+        machine: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<String, String> {
+        let id = format!("palette-focus-{}", uuidish());
+        self.rpc_with_id(machine, method, params, &id)?;
+        Ok(id)
+    }
+
     /// The machine the hub currently runs in full detail, if any.
     /// Whether the bridge has delivered its first `ready` frame — the
     /// signal behind the sidebar connection note (`Connecting to
@@ -845,6 +870,12 @@ impl BridgeHost {
             "type": "machine_connect",
             "machine": machine,
         }));
+    }
+
+    /// Create and focus a workspace through the existing machine session.
+    pub(crate) fn create_workspace(&self, machine: &str) {
+        self.machine_connect(machine);
+        let _ = self.rpc(machine, "workspace.create", json!({ "focus": true }));
     }
 
     /// `machine_disconnect` client frame — canonical

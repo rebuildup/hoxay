@@ -29,6 +29,7 @@ use ui_cpui::router::Router;
 use ui_cpui::shell::ShellView;
 use ui_cpui::story_app::cpui_theme;
 use ui_cpui::terminal_host::TerminalHost;
+use ui_cpui::window_state::PRODUCT_TOPBAR_HEIGHT;
 
 const WIN_W: f32 = 1200.0;
 const WIN_H: f32 = 800.0;
@@ -114,8 +115,11 @@ struct ShellRig {
 
 impl ShellRig {
     fn new() -> Self {
-        let fonts = cpui::FontSet::default();
-        let off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &fonts).expect("offscreen");
+        Self::with_fonts(SCALE, cpui::FontSet::default())
+    }
+
+    fn with_fonts(scale: f32, fonts: cpui::FontSet) -> Self {
+        let off = Offscreen::with_fonts(WIN_W, WIN_H, scale, &fonts).expect("offscreen");
         let mut bridge = BridgeHost::isolated_for_test();
         seed_snapshot(&mut bridge);
         ShellRig {
@@ -125,7 +129,7 @@ impl ShellRig {
                 shell: ShellView::new_for_test(),
                 bridge,
                 router: Router::new_default(),
-                terminals: TerminalHost::new(cpui::FontSet::default()),
+                terminals: TerminalHost::new(fonts),
             },
         }
     }
@@ -262,17 +266,18 @@ fn stored_bool(rig: &ShellRig, key: &str) -> Option<bool> {
 }
 
 /// Find the panel's one-pixel rule ending at the window edge. Workspace
-/// chrome may also paint at y=52, so require a continuous edge run and
+/// chrome may also paint at the topbar edge, so require a continuous edge run and
 /// contrast with both adjacent rows.
 fn panel_separator_left(rig: &ShellRig) -> Option<usize> {
     let edge = WIN_W as usize - 1;
-    let rule = rig.rgb(edge, 52);
-    if rule == rig.rgb(edge, 51) || rule == rig.rgb(edge, 53) {
+    let y = PRODUCT_TOPBAR_HEIGHT as usize;
+    let rule = rig.rgb(edge, y);
+    if rule == rig.rgb(edge, y - 1) || rule == rig.rgb(edge, y + 1) {
         return None;
     }
     (400..=edge)
         .rev()
-        .take_while(|&x| rig.rgb(x, 52) == rule)
+        .take_while(|&x| rig.rgb(x, y) == rule)
         .last()
 }
 
@@ -370,6 +375,34 @@ fn panel_add_menu_open_and_dismiss() {
         during > before + 200,
         "add-surface menu did not paint (lit {before} -> {during})"
     );
+    let menu = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface"))
+            .then(|| node.bounds()).flatten()
+    }).expect("real add-surface menu bounds");
+    assert_eq!(menu.x1 - menu.x0, 180.0, "Pen akjEC has a 180 px popup");
+    let x = menu.x0.round() as usize;
+    let y = (menu.y0 + 18.0).round() as usize;
+    let stroke = ui_cpui::tokens::tokens(true).overlay_border;
+    for (edge, background) in [(x - 1, x - 3), (x, x + 3)] {
+        let under = f32::from(rig.rgb(background, y).0);
+        let expected = under + (stroke.r * 255.0 - under) * stroke.a / 2.0;
+        let actual = f32::from(rig.rgb(edge, y).0);
+        assert!((actual - expected).abs() <= 3.0,
+            "add-surface stroke at x={edge}: expected {expected}, got {actual}");
+    }
+    if let Some(dir) = std::env::var_os("HOXAY_PALETTE_EVIDENCE_DIR") {
+        let snapshot = rig.off.snapshot();
+        let left = x.saturating_sub(36) as u32;
+        let top = (menu.y0.round() as u32).saturating_sub(20);
+        let right = (menu.x1.ceil() as u32 + 36).min(snapshot.width);
+        let bottom = (menu.y1.ceil() as u32 + 46).min(snapshot.height);
+        let image = image::RgbaImage::from_fn(right - left, bottom - top, |dx, dy| {
+            let [a, r, g, b] = snapshot.pixels[((top + dy) * snapshot.width + left + dx) as usize].to_be_bytes();
+            image::Rgba([r, g, b, a])
+        });
+        image.save(std::path::Path::new(&dir).join("dark-1x-add-surface.png"))
+            .expect("save add-surface capture");
+    }
 
     // Outside press on the canvas dismisses (canonical light-dismiss).
     rig.click(500.0, 400.0);
@@ -379,6 +412,125 @@ fn panel_add_menu_open_and_dismiss() {
         "outside press did not dismiss the menu (lit {during} -> {after})"
     );
     assert!(panel_is_open(&rig), "dismiss closed the panel itself");
+
+    rig.click(WIN_W - 46.0, 16.0);
+    let worktrees = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::MenuItem && node.label() == Some("Worktrees"))
+            .then(|| node.bounds()).flatten()
+    }).expect("Worktrees item");
+    rig.click(((worktrees.x0 + worktrees.x1) / 2.0) as f32,
+        ((worktrees.y0 + worktrees.y1) / 2.0) as f32);
+    assert_eq!(scope_state(&rig).surfaces.iter().filter(|surface| surface.kind() == "worktrees").count(), 1);
+    assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| node.role() == cpui::accesskit::Role::Menu));
+
+    rig.click(WIN_W - 46.0, 16.0);
+    rig.frame(Some(&|input| {
+        input.pointer = None;
+        input.keys.push(cpui::Key::Up);
+    }));
+    let tree = rig.ctx.accessibility();
+    assert!(tree.nodes.iter().any(|(id, node)| {
+        *id == tree.focus && node.role() == cpui::accesskit::Role::MenuItem
+            && node.label() == Some("Settings…")
+    }), "Up from the trigger reaches the Pen Settings action");
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+    rig.pump(2);
+    let tree = rig.ctx.accessibility();
+    assert!(!tree.nodes.iter().any(|(_, node)| node.role() == cpui::accesskit::Role::Menu));
+    assert!(tree.nodes.iter().any(|(id, node)| {
+        *id == tree.focus && node.role() == cpui::accesskit::Role::Button
+            && node.label() == Some("Add surface")
+    }), "Escape restores focus to the launcher");
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Enter)));
+    rig.pump(2);
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Up)));
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Enter)));
+    rig.pump(2);
+    assert!(matches!(rig.app.router.route(), ui_cpui::router::ShellRoute::Settings { section: None }));
+}
+
+#[test]
+fn short_add_surface_menu_reveals_keyboard_selection() {
+    let fonts = ui_cpui::tokens::product_fonts();
+    let mut rig = ShellRig::with_fonts(SCALE, fonts.clone());
+    rig.off = Offscreen::with_fonts(WIN_W, 360.0, SCALE, &fonts).unwrap();
+    let snapshot = rig.app.bridge.snapshots.get_mut(ui_cpui::bridge_host::LOCAL_MACHINE).unwrap();
+    snapshot.focused_pane_id = None;
+    snapshot.panes = Some(Vec::new());
+    snapshot.layouts = Some(Vec::new());
+    rig.pump(8);
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
+    rig.pump(4);
+    rig.click(WIN_W - 46.0, 16.0);
+    let tree = rig.ctx.accessibility();
+    let menu = tree.nodes.iter().find_map(|(_, node)| {
+        (node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface"))
+            .then(|| node.bounds()).flatten()
+    }).expect("add-surface menu fits the short window");
+    assert!(menu.y0 >= 0.0 && menu.y1 <= 360.0);
+    for label in ["Source Control", "Agent details"] {
+        assert!(tree.nodes.iter().any(|(_, node)| {
+            node.role() == cpui::accesskit::Role::MenuItem && node.label() == Some(label)
+                && node.is_disabled()
+        }), "{label} is disabled without a pane");
+    }
+    rig.frame(Some(&|input| {
+        input.pointer = None;
+        input.keys.push(cpui::Key::Down);
+    }));
+    let tree = rig.ctx.accessibility();
+    assert!(tree.nodes.iter().any(|(id, node)| {
+        *id == tree.focus && node.label() == Some("Worktrees")
+    }), "keyboard selection skips the disabled pane actions");
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Up)));
+    rig.pump(3);
+    let tree = rig.ctx.accessibility();
+    let settings = tree.nodes.iter().find_map(|(id, node)| {
+        (*id == tree.focus && node.label() == Some("Settings…")).then(|| node.bounds()).flatten()
+    }).expect("Settings is focused");
+    assert!(settings.y0 >= menu.y0 && settings.y1 <= menu.y1, "selection scrolls into view");
+    let mut light = cpui_theme(false);
+    light.motion = 0.0;
+    rig.ctx.set_theme(light);
+    rig.pump(2);
+    let tree = rig.ctx.accessibility();
+    assert!(tree.nodes.iter().any(|(id, node)| {
+        *id == tree.focus && node.label() == Some("Settings…")
+    }), "an open menu retains its selection across appearance changes");
+    let (r, g, b) = rig.rgb((settings.x1 - 20.0) as usize, ((settings.y0 + settings.y1) / 2.0) as usize);
+    assert!(r > 230 && g > 230 && b > 230, "the selected row uses the light material");
+    if let Some(dir) = std::env::var_os("HOXAY_PALETTE_EVIDENCE_DIR") {
+        let frame = rig.off.snapshot();
+        let x0 = (menu.x0 as u32).saturating_sub(36);
+        let x1 = (menu.x1.ceil() as u32 + 36).min(frame.width);
+        image::RgbaImage::from_fn(x1 - x0, frame.height, |x, y| {
+            let [a, r, g, b] = frame.pixels[(y * frame.width + x0 + x) as usize].to_be_bytes();
+            image::Rgba([r, g, b, a])
+        }).save(std::path::Path::new(&dir).join("light-1x-short-add-surface.png"))
+            .expect("save short light Add Surface");
+    }
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Enter)));
+    rig.pump(2);
+    assert!(matches!(rig.app.router.route(), ui_cpui::router::ShellRoute::Settings { section: None }));
+}
+
+#[test]
+fn closing_panel_removes_its_add_surface_menu() {
+    let mut rig = ShellRig::new();
+    rig.pump(8);
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
+    rig.pump(4);
+    rig.click(WIN_W - 46.0, 16.0);
+    assert!(rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+        node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface")
+    }));
+    rig.app.shell.panel.store.set_panel_open(SCOPE, false);
+    rig.pump(3);
+    assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+        node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface")
+    }), "closing the owning panel removes its popup");
 }
 
 /// Panel edge drag resizes within the canonical clamps; the
@@ -443,46 +595,46 @@ fn panel_resize_drag_clamps() {
 }
 
 /// The SidebarControl toggles the sidebar column; the rail drag resizes it. The
-/// persisted `herdr-t3:sidebar-open` flag is the contract; the
-/// topbar control's glyph patch (`PanelLeftClose` ↔ `PanelLeft`)
-/// proves the chrome state flipped in the painted frame.
+/// persisted `herdr-t3:sidebar-open` flag and the trigger's live
+/// disclosure state track the rendered sidebar.
 #[test]
 fn sidebar_toggle_and_rail_resize() {
     let mut rig = ShellRig::new();
     rig.pump(8);
 
-    // This rig mounts ShellView, so use its actual trigger. ProductApp
-    // owns keyboard dispatch outside this fixture.
-    let control_left = if cfg!(target_os = "macos") { 91 } else { 13 };
+    let trigger = |rig: &ShellRig| {
+        let tree = rig.ctx.accessibility();
+        let mut controls = tree.nodes.into_iter().filter(|(_, node)| node.label() == Some("Toggle sidebar"));
+        let (_, node) = controls.next().expect("sidebar trigger");
+        assert!(controls.next().is_none(), "only the visible trigger can receive input");
+        node
+    };
     let toggle = |rig: &mut ShellRig| {
-        rig.click(control_left as f32 + 14.0, 26.0);
+        let bounds = trigger(rig).bounds().expect("sidebar trigger bounds");
+        rig.click(((bounds.x0 + bounds.x1) / 2.0) as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32);
         rig.frame(Some(&|input| input.pointer = Some((450.0, 200.0))));
         rig.pump(4);
     };
-    let control_patch = |rig: &ShellRig| -> u64 {
-        let mut n = 0u64;
-        for y in 10..42usize {
-            for x in (control_left - 3)..(control_left + 31) {
-                let c = rig.rgb(x, y);
-                if c.0 as u32 + c.1 as u32 + c.2 as u32 > 60 {
-                    n += 1;
-                }
+    let control_patch = |rig: &ShellRig| {
+        let bounds = trigger(rig).bounds().expect("sidebar trigger bounds");
+        let mut pixels = Vec::new();
+        for y in (bounds.y0 as usize + 5)..(bounds.y1 as usize - 5) {
+            for x in (bounds.x0 as usize + 5)..(bounds.x1 as usize - 5) {
+                pixels.push(rig.rgb(x, y));
             }
         }
-        n
+        pixels
     };
     let open_patch = control_patch(&rig);
+    assert_eq!(trigger(&rig).is_expanded(), Some(true));
 
     toggle(&mut rig);
     assert_eq!(stored_bool(&rig, "herdr-t3:sidebar-open"), Some(false));
-    let closed_patch = control_patch(&rig);
-    assert_ne!(
-        open_patch, closed_patch,
-        "sidebar toggle did not repaint the control glyph"
-    );
+    assert_eq!(trigger(&rig).is_expanded(), Some(false));
 
     toggle(&mut rig);
     assert_eq!(stored_bool(&rig, "herdr-t3:sidebar-open"), Some(true));
+    assert_eq!(trigger(&rig).is_expanded(), Some(true));
     assert_eq!(
         control_patch(&rig),
         open_patch,
@@ -497,6 +649,164 @@ fn sidebar_toggle_and_rail_resize() {
         (w - 316.0).abs() <= 4.0,
         "rail drag width {w}, expected ~316"
     );
+}
+
+#[test]
+fn windowed_sidebar_header_groups_the_capsule_and_controls() {
+    use cpui::accesskit::Role;
+
+    for dark in [true, false] {
+        for scale in [1.0, 2.0] {
+            let mut rig = ShellRig::with_fonts(scale, ui_cpui::tokens::product_fonts());
+            rig.ctx.set_theme(cpui_theme(dark));
+            rig.pump(3);
+            let tree = rig.ctx.accessibility();
+            let bounds = |label| tree.nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some(label)).then(|| node.bounds()).flatten()
+            }).expect("visible header control");
+            let brand = bounds("hoxay home");
+            let toggle = bounds("Toggle sidebar");
+            let back = bounds("Navigate back");
+            let forward = bounds("Navigate forward");
+            let wordmark_x = if cfg!(target_os = "macos") { 78.0 } else { 20.0 };
+            assert!((brand.x0 - wordmark_x).abs() <= 1.0, "wordmark inset: {brand:?}");
+            assert!(((toggle.x0 - brand.x1) - 18.0).abs() <= 1.0, "capsule padding plus header gap: {brand:?}, {toggle:?}");
+            assert!(((back.x0 - toggle.x1) - 6.0).abs() <= 1.0, "history gap: {toggle:?}, {back:?}");
+            assert!(((forward.x0 - back.x1) - 6.0).abs() <= 1.0, "history gap: {back:?}, {forward:?}");
+            assert_eq!(toggle.x1 - toggle.x0, if cfg!(windows) { 24.0 } else { 28.0 });
+            let capsule_center = ((8.0 + brand.x1 + 12.0) / 2.0) as usize;
+            let sample = |x, y| rig.rgb((x as f32 * scale) as usize, (y as f32 * scale) as usize);
+            let center_y = (PRODUCT_TOPBAR_HEIGHT / 2.0) as usize;
+            assert_ne!(sample(capsule_center, center_y - 11), sample(capsule_center, center_y + 11), "raised gradient");
+            if let Some(dir) = std::env::var_os("HOXAY_HEADER_EVIDENCE_DIR") {
+                let (w, _, pixels) = rig.pixels();
+                let image = image::RgbaImage::from_fn((256.0 * scale) as u32, (PRODUCT_TOPBAR_HEIGHT * scale) as u32, |x, y| {
+                    let [a, r, g, b] = pixels[(y * w + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                let mode = if dark { "dark" } else { "light" };
+                image.save(std::path::Path::new(&dir).join(format!("{mode}-{scale}x.png")))
+                    .expect("write header crop");
+            }
+        }
+    }
+}
+
+#[cfg(any(target_os = "macos", windows))]
+#[test]
+fn fullscreen_sidebar_header_reveals_in_place_and_restores_after_exit() {
+    for dark in [true, false] {
+        for scale in [1.0, 2.0] {
+            let mut rig = ShellRig::with_fonts(scale, ui_cpui::tokens::product_fonts());
+            let mut theme = cpui_theme(dark);
+            theme.motion = 0.0;
+            rig.ctx.set_theme(theme);
+            rig.app.router.navigate("#/w/w1");
+            rig.pump(4);
+            let control = |rig: &ShellRig, label: &str| {
+                rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                    (node.label() == Some(label)).then(|| node.bounds()).flatten()
+                })
+            };
+            let search_top = |rig: &ShellRig| {
+                rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+                    (node.placeholder() == Some("Search")).then(|| node.bounds()).flatten()
+                }).expect("search field remains reachable").y0
+            };
+            let save = |rig: &ShellRig, state: &str| {
+                if let Some(dir) = std::env::var_os("HOXAY_FULLSCREEN_EVIDENCE_DIR") {
+                    let (w, _, pixels) = rig.pixels();
+                    let crop = image::RgbaImage::from_fn((256.0 * scale) as u32, (112.0 * scale) as u32, |x, y| {
+                        let [a, r, g, b] = pixels[(y * w + x) as usize].to_be_bytes();
+                        image::Rgba([r, g, b, a])
+                    });
+                    let mode = if dark { "dark" } else { "light" };
+                    crop.save(std::path::Path::new(&dir).join(format!("{mode}-{scale}x-{state}.png")))
+                        .expect("write fullscreen crop");
+                }
+            };
+            let windowed_top = search_top(&rig);
+            assert!(control(&rig, "Toggle sidebar").is_some());
+            save(&rig, "windowed");
+            rig.ctx.set_window_fullscreen(true);
+            rig.pump(3);
+            assert!(control(&rig, "Toggle sidebar").is_none());
+            assert_eq!(windowed_top - search_top(&rig), f64::from(PRODUCT_TOPBAR_HEIGHT));
+            save(&rig, "hidden");
+
+            if cfg!(windows) {
+                rig.frame(Some(&|input| input.pointer = Some((WIN_W - 20.0, 20.0))));
+                rig.pump(2);
+                assert!(control(&rig, "Close").is_none(), "enter through the sidebar");
+            }
+            rig.frame(Some(&|input| input.pointer = Some((20.0, 24.0))));
+            rig.pump(2);
+            assert!(control(&rig, "Toggle sidebar").is_some());
+            assert_eq!(search_top(&rig), windowed_top);
+            save(&rig, "hover");
+            let forward_disabled = |rig: &ShellRig| {
+                rig.ctx.accessibility().nodes.into_iter()
+                    .find(|(_, node)| node.label() == Some("Navigate forward"))
+                    .expect("forward history control").1.is_disabled()
+            };
+            assert!(forward_disabled(&rig));
+            let forward = control(&rig, "Navigate forward").expect("disabled history control");
+            let sample_forward = |rig: &ShellRig| {
+                let x = ((forward.x0 + forward.x1) / 2.0) as f32;
+                let y = forward.y0 as f32 + 0.5;
+                rig.rgb((x * scale) as usize, (y * scale) as usize).0
+            };
+            let disabled_fill = sample_forward(&rig);
+            let back = control(&rig, "Navigate back").expect("enabled history control");
+            rig.click(((back.x0 + back.x1) / 2.0) as f32, ((back.y0 + back.y1) / 2.0) as f32);
+            assert_eq!(rig.app.router.current_hash(), "#/");
+            assert!(!forward_disabled(&rig));
+            assert_ne!(sample_forward(&rig), disabled_fill, "forward capsule opacity after navigating back");
+            save(&rig, "after-back");
+            if cfg!(windows) {
+                rig.frame(Some(&|input| input.pointer = Some((WIN_W - 20.0, 20.0))));
+                rig.pump(2);
+                let close = control(&rig, "Close").expect("caption remains reachable across the top row");
+                assert_eq!(close.x1, f64::from(WIN_W));
+                assert_eq!((close.x1 - close.x0, close.y1 - close.y0), (46.0, 32.0));
+                assert!(control(&rig, "Restore").is_some());
+            }
+            rig.frame(Some(&|input| input.pointer = Some((20.0, PRODUCT_TOPBAR_HEIGHT + 8.0))));
+            rig.pump(2);
+            assert!(control(&rig, "Toggle sidebar").is_none());
+            assert_eq!(windowed_top - search_top(&rig), f64::from(PRODUCT_TOPBAR_HEIGHT));
+            rig.ctx.set_window_fullscreen(false);
+            rig.pump(3);
+            assert!(control(&rig, "Toggle sidebar").is_some());
+            assert_eq!(search_top(&rig), windowed_top);
+        }
+    }
+}
+
+#[test]
+fn hover_region_redraws_when_crossed_without_an_interactive_widget() {
+    #[derive(Default)]
+    struct Region(bool);
+    impl App for Region {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            self.0 = ui.pointer_in_region(Rect::new(0.0, 0.0, 160.0, PRODUCT_TOPBAR_HEIGHT));
+        }
+    }
+    let mut ctx = Context::new(cpui_theme(true));
+    let mut off = Offscreen::with_fonts(200.0, 100.0, 1.0, &cpui::FontSet::default()).unwrap();
+    let mut app = Region::default();
+    ctx.frame(&mut off, &mut app);
+    assert!(!app.0);
+    ctx.inject_input(|input| input.pointer = Some((20.0, 24.0)));
+    assert!(ctx.hover_changed());
+    ctx.frame(&mut off, &mut app);
+    assert!(app.0);
+    ctx.inject_input(|input| input.pointer = Some((40.0, 30.0)));
+    assert!(!ctx.hover_changed());
+    ctx.inject_input(|input| input.pointer = None);
+    assert!(ctx.hover_changed());
+    ctx.frame(&mut off, &mut app);
+    assert!(!app.0);
 }
 
 /// Window resize across `NARROW_PANEL_QUERY` (980px): docked panel →
@@ -625,11 +935,202 @@ fn attention_row_stays_above_the_next_shelf() {
     assert!(heading.x0 >= 16.0);
     assert!(top.0 > bottom.0, "dock gradient: top {top:?}, bottom {bottom:?}");
 
-    // Press inside the decorative agent mark, where the shelf header still owns the click.
+    // The header owns its full hit target even when the summary is hidden.
     rig.click(heading.x1 as f32 - 29.0, (heading.y0 + heading.y1) as f32 / 2.0);
     assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
         node.label().is_some_and(|label| label.starts_with("blocked-agent"))
     }));
+}
+
+#[test]
+fn shelf_header_is_keyboard_operable() {
+    let mut rig = ShellRig::new();
+    rig.app.bridge.snapshots.get_mut("local").unwrap().agents = Some(vec![AgentInfo {
+        agent: Some("claude".into()),
+        name: Some("blocked-agent".into()),
+        pane_id: Some("agent-pane".into()),
+        workspace_id: Some("w1".into()),
+        tab_id: Some("t1".into()),
+        agent_status: Some("blocked".into()),
+        ..Default::default()
+    }]);
+    rig.pump(8);
+    let focused_header = |rig: &ShellRig| {
+        let tree = rig.ctx.accessibility();
+        tree.nodes.iter().any(|(id, node)| {
+            *id == tree.focus && node.label() == Some("Attention, 1")
+        })
+    };
+    for _ in 0..80 {
+        if focused_header(&rig) { break; }
+        rig.frame(Some(&|input| input.keys.push(cpui::Key::Tab)));
+    }
+    assert!(focused_header(&rig), "Tab must reach the shelf header");
+    let expanded = |rig: &ShellRig| rig.ctx.accessibility().nodes.iter().find_map(|(_, node)| {
+        (node.label() == Some("Attention, 1")).then(|| node.is_expanded()).flatten()
+    });
+    assert_eq!(expanded(&rig), Some(true));
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Enter)));
+    rig.pump(2);
+    assert_eq!(expanded(&rig), Some(false), "Enter collapses the shelf");
+    assert!(focused_header(&rig), "collapse retains keyboard focus");
+    rig.frame(Some(&|input| input.keys.push(cpui::Key::Space)));
+    rig.pump(2);
+    assert_eq!(expanded(&rig), Some(true), "Space expands the shelf");
+    assert!(focused_header(&rig), "expansion retains keyboard focus");
+}
+
+#[test]
+fn shelf_disclosure_draws_summary_only_when_collapsed() {
+    let evidence_dir = std::env::var_os("HOXAY_CPUI_SHELF_EVIDENCE_DIR");
+    for dark in [true, false] {
+        let mut rig = ShellRig::new();
+        rig.ctx.set_theme(cpui_theme(dark));
+        let snapshot = rig.app.bridge.snapshots.get_mut("local").expect("fixture");
+        snapshot.agents = Some(
+            [("claude", "blocked"), ("codex", "working"), ("claude", "working")]
+                .into_iter()
+                .enumerate()
+                .map(|(i, (kind, status))| AgentInfo {
+                    agent: Some(kind.into()),
+                    name: Some(format!("{status}-agent-{i}")),
+                    pane_id: Some(format!("agent-pane-{i}")),
+                    workspace_id: Some("w1".into()),
+                    tab_id: Some("t1".into()),
+                    agent_status: Some(status.into()),
+                    ..Default::default()
+                })
+                .collect(),
+        );
+        rig.pump(8);
+
+        for (label, states) in [
+            ("Attention, 1", [false, true, false]),
+            ("Working, 2", [true, false, true]),
+        ] {
+            for (step, collapsed) in states.into_iter().enumerate() {
+                let tree = rig.ctx.accessibility();
+                let header = tree.nodes.iter().find_map(|(_, node)| {
+                    (node.label() == Some(label)).then_some(node)
+                }).expect("shelf header with accessible agent count");
+                let bounds = header.bounds().expect("shelf header bounds");
+                assert_eq!(bounds.y1 - bounds.y0, 32.0);
+                let right = bounds.x1 as usize;
+                let top = bounds.y0 as usize;
+                for (name, start, end) in [("marks", 62, 21), ("count", 17, 8)] {
+                    let painted = (top + 7..top + 25).any(|y| {
+                        let background = rig.rgb(right - 75, y);
+                        (right - start..right - end).any(|x| rig.rgb(x, y) != background)
+                    });
+                    assert_eq!(
+                        painted, collapsed,
+                        "{label}, dark={dark}, collapsed={collapsed}: unexpected {name} visibility"
+                    );
+                }
+                if let Some(dir) = &evidence_dir {
+                    let left = bounds.x0 as usize;
+                    let mut crop = image::RgbImage::new((right - left) as u32, 32);
+                    for (x, y, pixel) in crop.enumerate_pixels_mut() {
+                        let (r, g, b) = rig.rgb(left + x as usize, top + y as usize);
+                        *pixel = image::Rgb([r, g, b]);
+                    }
+                    let section = label.split(',').next().unwrap();
+                    let theme = if dark { "dark" } else { "light" };
+                    crop.save(std::path::Path::new(dir).join(format!("{theme}-{section}-{step}.png")))
+                        .expect("write shelf crop");
+                }
+                assert_eq!(header.is_expanded(), Some(!collapsed));
+                if step + 1 < states.len() {
+                    rig.click(right as f32 - 29.0, top as f32 + 16.0);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn searching_hides_agents_dock_and_restores_it_on_clear() {
+    for (dark, scale) in [(true, 1.0), (true, 2.0), (false, 1.0), (false, 2.0)] {
+        let mut rig = ShellRig::with_fonts(scale, ui_cpui::tokens::product_fonts());
+        rig.ctx.set_theme(cpui_theme(dark));
+        rig.app.bridge.snapshots.get_mut("local").unwrap().agents = Some(vec![AgentInfo {
+            agent: Some("claude".into()), name: Some("blocked-agent".into()),
+            pane_id: Some("agent-pane".into()), workspace_id: Some("w1".into()),
+            tab_id: Some("t1".into()), agent_status: Some("blocked".into()),
+            ..Default::default()
+        }]);
+        rig.pump(6);
+        let shelf = |rig: &ShellRig| rig.ctx.accessibility().nodes.iter()
+            .any(|(_, node)| node.label() == Some("Attention, 1"));
+        assert!(shelf(&rig), "the fixture starts with a visible agent shelf");
+        let header = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.label() == Some("Attention, 1")).then(|| node.bounds()).flatten()
+        }).expect("shelf header bounds");
+        if dark {
+            rig.click((header.x0 + 20.0) as f32, ((header.y0 + header.y1) / 2.0) as f32);
+        }
+        let expanded = |rig: &ShellRig| rig.ctx.accessibility().nodes.iter().find_map(|(_, node)| {
+            (node.label() == Some("Attention, 1")).then(|| node.is_expanded()).flatten()
+        });
+        let initial_expanded = expanded(&rig);
+        assert_eq!(initial_expanded, Some(!dark));
+        let header = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.label() == Some("Attention, 1")).then(|| node.bounds()).flatten()
+        }).expect("settled shelf header bounds");
+        let before = rig.off.snapshot().pixels.to_vec();
+        let save = |rig: &ShellRig, state: &str| {
+            if let Some(dir) = std::env::var_os("HOXAY_SEARCH_DOCK_EVIDENCE_DIR") {
+                let snapshot = rig.off.snapshot();
+                let image = image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                    let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                image.save(std::path::Path::new(&dir).join(format!("{}-{}x-{state}.png", if dark { "dark" } else { "light" }, scale as u8)))
+                    .expect("save search and dock evidence");
+            }
+        };
+        save(&rig, "before");
+        let search = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == cpui::accesskit::Role::TextInput && node.placeholder() == Some("Search"))
+                .then(|| node.bounds()).flatten()
+        }).expect("sidebar search");
+        rig.click((search.x0 + 12.0) as f32, ((search.y0 + search.y1) / 2.0) as f32);
+        rig.frame(Some(&|input| input.text.push_str("ui-a")));
+        rig.pump(3);
+        assert!(rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+            node.role() == cpui::accesskit::Role::TextInput && node.value() == Some("ui-a")
+        }), "the query must reach the real search input");
+        assert!(!shelf(&rig), "search must hide the entire agent dock");
+        let snapshot = rig.off.snapshot();
+        let mut changed = 0;
+        for y in (header.y0 * f64::from(scale)) as usize..(header.y1 * f64::from(scale)) as usize {
+            for x in (header.x0 * f64::from(scale)) as usize..(header.x1 * f64::from(scale)) as usize {
+                let index = y * snapshot.width as usize + x;
+                changed += usize::from(before[index] != snapshot.pixels[index]);
+            }
+        }
+        assert!(changed > (1000.0 * scale * scale) as usize,
+            "the old dock area must actually repaint (scale {scale}, changed {changed} pixels)");
+        save(&rig, "search");
+        assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+            node.label().is_some_and(|label| label.starts_with("blocked-agent"))
+        }), "hidden dock rows must not remain accessible");
+        rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+        rig.pump(3);
+        assert!(shelf(&rig), "clearing search restores the dock");
+        assert_eq!(expanded(&rig), initial_expanded, "clearing search preserves disclosure state");
+        save(&rig, "restored");
+        rig.frame(Some(&|input| input.text.push_str("   ")));
+        rig.pump(2);
+        assert!(shelf(&rig), "a whitespace-only query does not hide the dock");
+        rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+        rig.frame(Some(&|input| input.text.push_str("no-such-workspace")));
+        rig.pump(2);
+        assert!(!shelf(&rig), "a query with no matches still hides the dock");
+        rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+        rig.pump(2);
+        assert_eq!(expanded(&rig), initial_expanded, "no-match search preserves disclosure state");
+    }
 }
 
 #[test]
@@ -639,6 +1140,98 @@ fn light_sidebar_keeps_its_surface_color() {
     rig.pump(8);
     let color = rig.rgb(40, 400);
     assert_eq!(color, (250, 250, 250), "light sidebar surface");
+}
+
+#[test]
+fn search_focus_adds_a_halo_outside_the_field_until_focus_leaves() {
+    use cpui::accesskit::Role;
+
+    for dark in [true, false] {
+        for scale in [1.0, 2.0] {
+            let mut rig = ShellRig::with_fonts(scale, ui_cpui::tokens::product_fonts());
+            let mut theme = cpui_theme(dark);
+            theme.motion = 0.0;
+            rig.ctx.set_theme(theme);
+            rig.pump(3);
+            let (id, search) = rig.ctx.accessibility().nodes.into_iter()
+                .find(|(_, node)| node.role() == Role::TextInput && node.placeholder() == Some("Search"))
+                .expect("sidebar search input");
+            let bounds = search.bounds().expect("search input bounds");
+            let (x, y) = (bounds.x0 as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32);
+            let center = ((bounds.x0 + bounds.x1) / 2.0) as f32;
+            let top = PRODUCT_TOPBAR_HEIGHT + 8.0;
+            let luma = |rig: &ShellRig, distance: f32| {
+                let (r, g, b) = rig.rgb((center * scale) as usize, ((top - distance) * scale) as usize);
+                i16::from(r) + i16::from(g) + i16::from(b)
+            };
+            let save = |rig: &ShellRig, state: &str| {
+                if let Some(dir) = std::env::var_os("HOXAY_SEARCH_EVIDENCE_DIR") {
+                    let (w, _, pixels) = rig.pixels();
+                    let crop = image::RgbaImage::from_fn((256.0 * scale) as u32, (48.0 * scale) as u32, |x, y| {
+                        let argb = pixels[((y + (PRODUCT_TOPBAR_HEIGHT * scale) as u32) * w + x) as usize];
+                        let [a, r, g, b] = argb.to_be_bytes();
+                        image::Rgba([r, g, b, a])
+                    });
+                    let mode = if dark { "dark" } else { "light" };
+                    crop.save(std::path::Path::new(&dir).join(format!("{mode}-{scale}x-{state}.png")))
+                        .expect("write search crop");
+                }
+            };
+            let rest = luma(&rig, 3.0);
+            let far = luma(&rig, 7.0);
+            save(&rig, "rest");
+            // At the left edge of the keycap's flat horizontal span the
+            // slash glyph leaves the 1 px top and two bottom pixels clear.
+            let cap_red = |rig: &ShellRig, y: f32| {
+                let (r, _, _) = rig.rgb((192.0 * scale) as usize, ((top + y) * scale) as usize);
+                i16::from(r)
+            };
+            for (edge, fill) in [(7.5, 8.5), (23.5, 22.5), (24.5, 22.5)] {
+                let delta = cap_red(&rig, edge) - cap_red(&rig, fill);
+                assert!(if dark { delta > 10 } else { delta < -10 }, "keycap edge at {edge}, dark={dark}, scale={scale}: {delta}");
+            }
+            rig.click(x + 10.0, y);
+            assert_eq!(rig.ctx.accessibility().focus, id);
+            let diff = luma(&rig, 3.0) - rest;
+            save(&rig, "focus");
+            assert!((cap_red(&rig, 7.5) - cap_red(&rig, 8.5)).abs() <= 4, "focus hides the empty keycap");
+            assert!(if dark { diff >= 3 } else { diff <= -3 }, "halo for dark={dark} scale={scale}: {diff}");
+            assert_eq!(luma(&rig, 7.0), far, "halo must remain local");
+            let (r, _, b) = rig.rgb((center * scale) as usize, ((bounds.y0 as f32 - 3.0) * scale) as usize);
+            assert!(b.abs_diff(r) <= 8, "only the surrounding search field draws a focus frame");
+            rig.off.invalidate();
+            rig.frame(None);
+            assert_eq!(luma(&rig, 3.0) - rest, diff, "partial redraw must match full redraw");
+
+            rig.frame(Some(&|input| input.text.push_str("fixture")));
+            let input_value = |rig: &ShellRig| rig.ctx.accessibility().nodes.into_iter()
+                .find(|(node_id, _)| *node_id == id).and_then(|(_, node)| node.value().map(str::to_owned));
+            assert_eq!(input_value(&rig).as_deref(), Some("fixture"));
+            save(&rig, "focus-filled");
+            rig.click(WIN_W / 2.0, WIN_H / 2.0);
+            assert_ne!(rig.ctx.accessibility().focus, id);
+            assert_eq!(input_value(&rig).as_deref(), Some("fixture"));
+            save(&rig, "filled");
+            rig.click(x + 10.0, y);
+            let button = rig.ctx.accessibility().nodes.into_iter()
+                .find_map(|(_, node)| (node.role() == Role::Button && node.label() == Some("Clear")).then(|| node.bounds()).flatten())
+                .expect("clear button bounds");
+            assert_eq!((button.x1 - button.x0, button.y1 - button.y0), (20.0, 20.0));
+            rig.click(((button.x0 + button.x1) / 2.0) as f32, ((button.y0 + button.y1) / 2.0) as f32);
+            assert_eq!(input_value(&rig).as_deref(), Some(""));
+            assert_eq!(rig.ctx.accessibility().focus, id, "clicking Clear retains focus");
+            rig.frame(Some(&|input| input.text.push_str("fixture")));
+            rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+            rig.pump(2);
+            assert_eq!(input_value(&rig).as_deref(), Some(""));
+            assert_eq!(rig.ctx.accessibility().focus, id, "Escape clears the query and retains focus");
+            assert_eq!(luma(&rig, 3.0) - rest, diff);
+            rig.click(WIN_W / 2.0, WIN_H / 2.0);
+            assert_ne!(rig.ctx.accessibility().focus, id);
+            assert_eq!(luma(&rig, 3.0), rest, "the old halo must be repainted on blur");
+            save(&rig, "blur");
+        }
+    }
 }
 
 #[test]

@@ -155,3 +155,15 @@ frame's glass or text.
 For an embedded monospace primary, choose a same-family italic from its
 configured embedded font list. The existing advance check still applies
 before the renderer uses the italic in terminal cells.
+
+## Raised shell materials (#1403)
+
+Reuse the #1015 rounded top inset renderer and shadow span blender.
+The inset blends the mask difference at the top edge without drawing
+outside the rounded rectangle. The shadow body uses constant-opacity
+spans where the distance to the rounded edge cannot vary along the row.
+
+`Frame::inner_border` paints a border with a distinct bottom width. It
+blends the difference between the outer shape and the inset shape in one
+pass, preserving the existing fill and continuous corners when the
+stroke is translucent.

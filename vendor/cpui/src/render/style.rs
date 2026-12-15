@@ -320,12 +320,20 @@ pub struct Style {
     pub background: Option<Color>,
     /// Bottom color of a vertical background gradient; `background` holds the top color.
     pub background_end: Option<Color>,
+    /// Height and color of a fill along the bottom edge, clipped to the box radius.
+    pub bottom_fill: Option<(f32, Color)>,
     /// Gaussian backdrop blur radius in logical pixels.
     pub backdrop_blur: f32,
     /// Corner radius.
     pub radius: f32,
     /// Border width and color.
     pub border: Option<(f32, Color)>,
+    /// Optional bottom width for an inner border.
+    pub border_bottom: Option<f32>,
+    /// Width and color of a stroke centered on the box edge. Does not inset content.
+    pub centered_stroke: Option<(f32, Color)>,
+    /// Depth and color of a sharp shadow inside the top edge.
+    pub top_inset: Option<(f32, Color)>,
     /// Whether children are clipped to the node.
     ///
     /// For sizing, see [`overflow_hidden`](Style::overflow_hidden).
@@ -334,6 +342,10 @@ pub struct Style {
     pub shadow: Option<Shadow>,
     /// Prefer a floating placement that keeps the shadow inside the window.
     pub avoid_shadow_clip: bool,
+    /// Outer shadow painted beneath the primary shadow.
+    pub ambient_shadow: Option<Shadow>,
+    /// Centered outer glow painted above the drop shadows.
+    pub halo: Option<Shadow>,
     /// Focus ring outside the border: width and color.
     pub ring: Option<(f32, Color)>,
     /// Subtree opacity, 0–1.
@@ -378,12 +390,18 @@ impl Default for Style {
             cross: Align::Start,
             background: None,
             background_end: None,
+            bottom_fill: None,
             backdrop_blur: 0.0,
             radius: 0.0,
             border: None,
+            border_bottom: None,
+            centered_stroke: None,
+            top_inset: None,
             clip: false,
             shadow: None,
             avoid_shadow_clip: false,
+            ambient_shadow: None,
+            halo: None,
             ring: None,
             opacity: 1.0,
             wrap: false,
@@ -1253,6 +1271,30 @@ impl Style {
         self
     }
 
+    /// Overrides the width of an existing border on its bottom edge.
+    pub fn border_bottom(mut self, width: impl Length) -> Style {
+        self.border_bottom = Some(width.px());
+        self
+    }
+
+    /// Paints a stroke on both sides of the box edge without changing layout.
+    pub fn centered_stroke(mut self, width: impl Length, color: Color) -> Style {
+        self.centered_stroke = Some((width.px(), color));
+        self
+    }
+
+    /// Layers a fill behind the content and stroke at the bottom of the box.
+    pub fn bottom_fill(mut self, height: impl Length, color: Color) -> Style {
+        self.bottom_fill = Some((height.px(), color));
+        self
+    }
+
+    /// Paints an inset shadow down from the top edge without changing layout.
+    pub fn top_inset(mut self, depth: impl Length, color: Color) -> Style {
+        self.top_inset = Some((depth.px(), color));
+        self
+    }
+
     /// Clips children beyond the node's bounds.
     ///
     /// Along its layout direction the node then no longer grows with its content. Give it a size,
@@ -1294,6 +1336,28 @@ impl Style {
         self.shadow = Some(Shadow {
             blur: blur.px(),
             offset: offset.px(),
+            spread: 0.0,
+            color,
+        });
+        self
+    }
+
+    /// Sets the outer shadow painted beneath the primary shadow, without affecting layout.
+    pub fn ambient_shadow(mut self, blur: impl Length, offset: impl Length, color: Color) -> Style {
+        self.ambient_shadow = Some(Shadow {
+            blur: blur.px(),
+            offset: offset.px(),
+            spread: 0.0,
+            color,
+        });
+        self
+    }
+
+    /// Adds a soft glow around the box without changing its layout or drop shadows.
+    pub fn halo(mut self, blur: impl Length, color: Color) -> Style {
+        self.halo = Some(Shadow {
+            blur: blur.px(),
+            offset: 0.0,
             spread: 0.0,
             color,
         });
@@ -1396,11 +1460,20 @@ impl Style {
         }
     }
 
-    /// How far shadow and ring extend past the node.
+    pub(crate) fn shadow_layers(&self) -> [Option<Shadow>; 3] {
+        [self.ambient_shadow, self.shadow, self.halo]
+    }
+
+    /// How far shadows and strokes extend past the node.
     pub(crate) fn outset(&self) -> f32 {
-        let shadow = self.shadow.map_or(0.0, |s| s.blur + s.offset.abs());
+        let shadow = self.shadow_layers()
+            .into_iter()
+            .flatten()
+            .map(|s| s.blur + s.offset.abs() + s.spread.max(0.0))
+            .fold(0.0, f32::max);
         let ring = self.ring.map_or(0.0, |(w, _)| w);
-        shadow.max(ring)
+        let centered = self.centered_stroke.map_or(0.0, |(width, _)| width / 2.0);
+        shadow.max(ring).max(centered)
     }
 }
 
@@ -1409,9 +1482,15 @@ impl Style {
 pub(crate) struct Look {
     background: Option<Option<Color>>,
     background_end: Option<Option<Color>>,
+    bottom_fill: Option<Option<(f32, Color)>>,
     border: Option<Option<(f32, Color)>>,
+    border_bottom: Option<Option<f32>>,
+    centered_stroke: Option<Option<(f32, Color)>>,
+    top_inset: Option<Option<(f32, Color)>>,
     radius: Option<f32>,
     shadow: Option<Option<Shadow>>,
+    ambient_shadow: Option<Option<Shadow>>,
+    halo: Option<Option<Shadow>>,
     ring: Option<Option<(f32, Color)>>,
     opacity: Option<f32>,
 }
@@ -1424,9 +1503,17 @@ impl Look {
                 && (changed.background_end != base.background_end
                     || changed.background != base.background))
                 .then_some(changed.background_end.or(changed.background)),
+            bottom_fill: (changed.bottom_fill != base.bottom_fill).then_some(changed.bottom_fill),
             border: (changed.border != base.border).then_some(changed.border),
+            border_bottom: (changed.border_bottom != base.border_bottom)
+                .then_some(changed.border_bottom),
+            centered_stroke: (changed.centered_stroke != base.centered_stroke)
+                .then_some(changed.centered_stroke),
+            top_inset: (changed.top_inset != base.top_inset).then_some(changed.top_inset),
             radius: (changed.radius != base.radius).then_some(changed.radius),
             shadow: (changed.shadow != base.shadow).then_some(changed.shadow),
+            ambient_shadow: (changed.ambient_shadow != base.ambient_shadow).then_some(changed.ambient_shadow),
+            halo: (changed.halo != base.halo).then_some(changed.halo),
             ring: (changed.ring != base.ring).then_some(changed.ring),
             opacity: (changed.opacity != base.opacity).then_some(changed.opacity),
         }
@@ -1449,14 +1536,34 @@ impl Look {
             style.background_end = blend_color(base.background_end.or(base.background), to, t)
                 .filter(|end| Some(*end) != style.background);
         }
+        if let Some(to) = self.bottom_fill {
+            style.bottom_fill = blend_line(base.bottom_fill, to, t);
+        }
         if let Some(to) = self.border {
             style.border = blend_line(base.border, to, t);
+        }
+        if let Some(to) = self.border_bottom {
+            let start = base.border_bottom.or(base.border.map(|(width, _)| width)).unwrap_or(0.0);
+            let end = to.or(style.border.map(|(width, _)| width)).unwrap_or(0.0);
+            style.border_bottom = if t >= 1.0 { to } else { Some(start + (end - start) * t) };
+        }
+        if let Some(to) = self.centered_stroke {
+            style.centered_stroke = blend_line(base.centered_stroke, to, t);
+        }
+        if let Some(to) = self.top_inset {
+            style.top_inset = blend_line(base.top_inset, to, t);
         }
         if let Some(to) = self.radius {
             style.radius = base.radius + (to - base.radius) * t;
         }
         if let Some(to) = self.shadow {
             style.shadow = blend_shadow(base.shadow, to, t);
+        }
+        if let Some(to) = self.ambient_shadow {
+            style.ambient_shadow = blend_shadow(base.ambient_shadow, to, t);
+        }
+        if let Some(to) = self.halo {
+            style.halo = blend_shadow(base.halo, to, t);
         }
         if let Some(to) = self.ring {
             style.ring = blend_line(base.ring, to, t);
