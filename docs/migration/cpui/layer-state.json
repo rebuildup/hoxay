@@ -60669,14 +60669,14 @@
       "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -60704,14 +60704,14 @@
       "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -60739,14 +60739,14 @@
       "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -60790,14 +60790,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -60841,14 +60841,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -60892,14 +60892,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -60943,14 +60943,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -60994,14 +60994,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61045,14 +61045,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61096,14 +61096,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61147,14 +61147,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61198,14 +61198,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61249,14 +61249,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61300,14 +61300,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61351,14 +61351,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61402,14 +61402,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61453,14 +61453,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61504,14 +61504,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61555,14 +61555,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61606,14 +61606,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61657,14 +61657,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61708,14 +61708,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61759,14 +61759,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61810,14 +61810,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61861,14 +61861,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61912,14 +61912,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -61963,14 +61963,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62014,14 +62014,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62065,14 +62065,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62116,14 +62116,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62167,14 +62167,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62218,14 +62218,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62234,7 +62234,7 @@
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
       "baseBlob": "1969d86b125f2ea8ce6fe34b3a43dc421aa1c9c8",
-      "hunkSha256": "fe62cce31f6cefe804ce8d17543691eacb6de427cd54983544a82a3f0bdf1b0e",
+      "hunkSha256": "9901fcffff2b039b713808dc1a2004489484a3dbade33a90d36173e667c91266",
       "category": "canonical-layout",
       "canonical": [
         {
@@ -62269,14 +62269,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62320,14 +62320,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62371,14 +62371,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62422,14 +62422,14 @@
       "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62461,14 +62461,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62500,14 +62500,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62539,14 +62539,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62578,14 +62578,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62617,14 +62617,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62656,14 +62656,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62695,14 +62695,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62734,14 +62734,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62773,14 +62773,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62812,14 +62812,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62851,14 +62851,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62890,14 +62890,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62929,14 +62929,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -62968,14 +62968,14 @@
       "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63003,14 +63003,14 @@
       "reason": "Canonical switch primitive parity + click-event contract (#1006 eventId convention) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63038,14 +63038,14 @@
       "reason": "Canonical switch primitive parity + click-event contract (#1006 eventId convention) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63065,14 +63065,14 @@
       "reason": "Component module wiring for the CPUI product (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63092,14 +63092,14 @@
       "reason": "Component module wiring for the CPUI product (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63131,14 +63131,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63170,14 +63170,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63209,14 +63209,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63248,14 +63248,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63287,14 +63287,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63326,14 +63326,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63365,14 +63365,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63404,14 +63404,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63443,14 +63443,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63482,14 +63482,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63521,14 +63521,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63560,14 +63560,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63599,14 +63599,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63638,14 +63638,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63677,14 +63677,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63716,14 +63716,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63755,14 +63755,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63794,14 +63794,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63833,14 +63833,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63872,14 +63872,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63911,14 +63911,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63950,14 +63950,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -63989,14 +63989,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64028,14 +64028,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64067,14 +64067,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64106,14 +64106,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64145,14 +64145,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64184,14 +64184,14 @@
       "reason": "Canonical projects right-panel surface port (L1b-adjudicated surface content) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64211,14 +64211,14 @@
       "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64246,14 +64246,14 @@
       "reason": "Canonical shell mount composition (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64281,14 +64281,14 @@
       "reason": "Canonical shell mount composition (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64316,14 +64316,14 @@
       "reason": "Canonical shell mount composition (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64343,14 +64343,14 @@
       "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64370,14 +64370,14 @@
       "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64409,14 +64409,14 @@
       "reason": "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64448,14 +64448,14 @@
       "reason": "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64487,14 +64487,14 @@
       "reason": "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64526,14 +64526,14 @@
       "reason": "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64565,14 +64565,14 @@
       "reason": "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
@@ -64604,14 +64604,14 @@
       "reason": "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added (#1015 L1b re-acceptance)",
       "provenance": {
         "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-        "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+        "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
         "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
         "pr": 1210
       },
       "uses": [
         {
           "base": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
-          "head": "b1fbaebeccad75ef2ebf9a69d0f197303016ccbb",
+          "head": "040ea3c29e3889e796504e12eb094d31b4eac335",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
         }
