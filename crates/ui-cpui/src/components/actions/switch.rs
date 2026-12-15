@@ -9,7 +9,7 @@
 //! 70% opacity on the `bg-input` track. `role="switch"`.
 
 use cpui::accesskit::Role;
-use cpui::{Place, Ui};
+use cpui::{CursorIcon, Key, Place, Sizing, Ui};
 use serde_json::Value;
 
 use super::overlay::{hidden, label_of, prop_bool, prop_str, surface};
@@ -67,6 +67,32 @@ pub fn render_switch(ui: &mut Ui<'_>, props: &Value, children: &[Node], cx: &mut
             }
             drop(th);
         });
+        // Interaction surface: full-size canvas over the track. No
+        // aria_* props → `described` stays false and the canvas emits
+        // no AX node, so the `Role::Switch` stack remains the only
+        // semantic node (the Web leg's hidden checkbox stays the
+        // 1×1 `hidden` surrogate below). `eventId` follows the Button
+        // convention — `click:{label}:{eventId}` (issue #1006).
+        let canvas = ui
+            .canvas(Sizing::FILL, Sizing::FILL)
+            .keys(&[Key::Space, Key::Enter])
+            .paint(|_| {});
+        if !disabled {
+            if canvas.hovered() {
+                ui.set_cursor(CursorIcon::Pointer);
+            }
+            let activated = canvas.clicked()
+                || ui.key_pressed_on(&canvas, Key::Space)
+                || ui.key_pressed_on(&canvas, Key::Enter);
+            if activated {
+                match props.get("eventId").and_then(Value::as_str) {
+                    Some(id) if !id.is_empty() => {
+                        cx.events.push(format!("click:{label}:{id}"));
+                    }
+                    _ => cx.events.push(format!("click:{label}")),
+                }
+            }
+        }
     });
     // Base UI renders a visually-hidden checkbox input per switch.
     // Inside a dialog popup the Web node is `position:absolute`

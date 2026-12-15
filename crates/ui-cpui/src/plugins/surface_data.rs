@@ -35,9 +35,10 @@ use crate::git::{
 };
 use crate::project_scripts::{
     project_scripts_list_args, project_scripts_list_from_doc, project_scripts_run_args,
-    projects_list_args, projects_list_from_doc, script_run_result_from_doc, ProjectScript,
-    ProjectSummary, PROJECTS_PLUGIN_ID,
+    projects_capability_from_doc, projects_list_args, projects_list_from_doc, script_run_result_from_doc,
+    ProjectScript, ProjectSummary, ProjectsCapability, ProjectsCapabilityCache, PROJECTS_PLUGIN_ID,
 };
+use crate::projects as projects_domain;
 use crate::checkpoints::{
     checkpoints_list_args, checkpoints_list_from_doc, CheckpointEntry, CheckpointsListOpts,
     CHECKPOINTS_PLUGIN_ID,
@@ -382,6 +383,61 @@ enum PendingCall {
         name: String,
         repo: Option<String>,
     },
+    /// `capability` probe for the open projects surface's `cap` prop —
+    /// the `projectsCapability` 30 s/10 s TTL cache path. Unlike the
+    /// store-backed surfaces this is a direct `plugin_call` (the TS
+    /// `callProjects` helper issues no `plugin_list` gate).
+    ProjectsSurfaceCapability { machine: String },
+    /// `list [--all]` — the surface's registry read; `all` rides the
+    /// frame only for debugging (the result applies unconditionally,
+    /// matching the TS promise ordering).
+    ProjectsList { machine: String, all: bool },
+    /// `repos list <id>` — the detail section's live repo inspection.
+    ProjectsRepos { machine: String, project_id: String },
+    /// `settings get <id>` — the detail section's overrides read.
+    ProjectsSettings { machine: String, project_id: String },
+    /// `discover` — the on-demand session-pane repo discovery read.
+    ProjectsDiscover { machine: String },
+    /// Registry mutation (`register`/`update`/flag/settings/repos) —
+    /// `op` carries the argv inputs plus the notice/refresh context
+    /// the result handler derives.
+    ProjectsMutation { machine: String, op: ProjectsMutationOp },
+}
+
+/// One issued projects mutation — argv inputs captured at dispatch
+/// plus the context the result handler needs for the `pushNotice`
+/// text and the post-mutation refresh (`ProjectsSurface.tsx`
+/// `useProjectsMutation`/`mutate`/`onRegistered`).
+#[derive(Debug)]
+enum ProjectsMutationOp {
+    /// Detail rename — `update <id> --title T`.
+    Rename { project_id: String, title: String },
+    /// `pin|unpin|archive|unarchive <id>` — `command` is the flag
+    /// word, `label` the notice verb ("Pin", "Unarchive", …).
+    Flag {
+        project_id: String,
+        command: &'static str,
+        label: String,
+    },
+    /// `repos add|remove <id> --path DIR…`.
+    Repos {
+        project_id: String,
+        action: &'static str,
+        paths: Vec<String>,
+    },
+    /// `settings set <id> <key> <value>` — `key` is already trimmed,
+    /// `value` verbatim (the TS passes `settingValue` untrimmed).
+    SettingsSet {
+        project_id: String,
+        key: String,
+        value: String,
+    },
+    /// `settings unset <id> <key>`.
+    SettingsUnset { project_id: String, key: String },
+    /// Register form submit — `register <path> [--title T] [--id ID]`.
+    Register { path: String, title: String, id: String },
+    /// Discover-row quick register — `register <root>`.
+    DiscoverRegister { root: String },
 }
 
 /// Which `sliceCache` entry a [`PendingCall::CardSlice`] settles —
@@ -605,6 +661,125 @@ impl SecretsDialog {
     }
 }
 
+/// Projects `cap` tri-state — `undefined` probing, `null` boundary
+/// failure, doc ready (`ProjectsSurface.tsx` `cap` useState).
+#[derive(Debug)]
+enum ProjectsCap {
+    Probing,
+    Unavailable,
+    Ready(ProjectsCapability),
+}
+
+/// `DetailSection`'s `useState` slots — mounted iff a project is
+/// selected; the canonical unmount destroys all of it, so the port
+/// keeps it inside an `Option` on the surface state.
+#[derive(Debug)]
+struct ProjectsDetailState {
+    /// Last applied repos/settings effect signature
+    /// `(project_id, repos_supported, settings_supported, refresh_key)`
+    /// — the React effect dep stand-in.
+    effect_sig: Option<(String, Option<bool>, Option<bool>, u64)>,
+    /// Last `(project.id, project.title)` the title-draft effect saw.
+    title_synced: Option<(String, String)>,
+    title_draft: String,
+    repo_paths: String,
+    setting_key: String,
+    setting_value: String,
+    /// `mutations.busy` — one flag shared by every detail mutation.
+    busy: bool,
+    repos: Option<projects_domain::ProjectRepos>,
+    repos_error: Option<String>,
+    repos_loading: bool,
+    settings: Option<projects_domain::ProjectSettings>,
+    settings_error: Option<String>,
+    settings_loading: bool,
+}
+
+impl ProjectsDetailState {
+    fn new(project_id: &str, title: &str) -> Self {
+        Self {
+            effect_sig: None,
+            title_synced: Some((project_id.to_string(), title.to_string())),
+            title_draft: title.to_string(),
+            repo_paths: String::new(),
+            setting_key: String::new(),
+            setting_value: String::new(),
+            busy: false,
+            repos: None,
+            repos_error: None,
+            repos_loading: false,
+            settings: None,
+            settings_error: None,
+            settings_loading: false,
+        }
+    }
+}
+
+/// `ProjectsSurface` + section `useState` slots per machine — the
+/// surface-local state the canonical component owns. There is no
+/// shared store: registry reads are per-surface fetches gated on the
+/// probed `cap`, not a machine-scoped store like conversations.
+#[derive(Debug)]
+pub struct ProjectsUiState {
+    cap: ProjectsCap,
+    list: Option<projects_domain::ProjectsList>,
+    list_error: Option<String>,
+    list_loading: bool,
+    show_archived: bool,
+    selected_id: Option<String>,
+    /// `refreshKey` — bumped by Refresh and every successful mutation;
+    /// both the list and detail effects depend on it (and the list
+    /// effect clears `selectedId` on every bump, matching the TS).
+    refresh_key: u64,
+    /// Last applied list-effect signature `(show_archived,
+    /// refresh_key, list_supported)`.
+    list_sig: Option<(bool, u64, Option<bool>)>,
+    /// `DetailSection` state — `Some` iff a project is selected.
+    detail: Option<ProjectsDetailState>,
+    /// `DiscoverSection` slots — always mounted in the canonical view
+    /// (the cap gate lives inside the view, not the section).
+    discover_result: Option<projects_domain::ProjectsDiscover>,
+    discover_loading: bool,
+    discover_busy_root: Option<String>,
+    /// `RegisterSection` slots — mounted iff the `register` mutation
+    /// is advertised; fields reset on each mount edge like the TS
+    /// `useState("")` initializers.
+    register_mounted: bool,
+    reg_path: String,
+    reg_title: String,
+    reg_id: String,
+    reg_busy: bool,
+    /// Set by a successful register mutation — `ensure_projects`
+    /// consumes it to clear the three form fields (the RPC result
+    /// handler has no `named_inputs` access).
+    reg_clear_pending: bool,
+}
+
+impl ProjectsUiState {
+    fn new() -> Self {
+        Self {
+            cap: ProjectsCap::Probing,
+            list: None,
+            list_error: None,
+            list_loading: false,
+            show_archived: false,
+            selected_id: None,
+            refresh_key: 0,
+            list_sig: None,
+            detail: None,
+            discover_result: None,
+            discover_loading: false,
+            discover_busy_root: None,
+            register_mounted: false,
+            reg_path: String::new(),
+            reg_title: String::new(),
+            reg_id: String::new(),
+            reg_busy: false,
+            reg_clear_pending: false,
+        }
+    }
+}
+
 /// Surface-local UI state for the sessions surface — the component's
 /// `useState` slots (`expandedId`, the pinned mutation dialog), keyed
 /// by right-panel scope so sibling scopes keep independent state.
@@ -813,6 +988,14 @@ pub struct SurfaceDataHost {
     secrets_last_snapshot_seq: u64,
     secrets_quiet_deadline: Option<u64>,
     secrets_quiet_fired: bool,
+    /// Projects surface state per machine (`ProjectsSurface` +
+    /// section `useState` port, issue #252 surface wiring).
+    projects_ui: HashMap<String, ProjectsUiState>,
+    /// `projectsCapability`'s 30 s/10 s TTL cache + inflight dedup —
+    /// the shared `ProjectsCapabilityCache` (`project_scripts.rs`).
+    projects_capability_cache: ProjectsCapabilityCache,
+    /// `pushNotice` queue — projects mutation/discover outcomes.
+    projects_notices: Vec<AutomationsNotice>,
     /// `useGitStatus` store (`git.ts` port) — the context card's
     /// Version Control status slice; the git surface driver reuses it
     /// when that surface lands.
@@ -1214,6 +1397,30 @@ impl SurfaceDataHost {
                 options,
             } => {
                 self.secrets_inject_result(&machine, &names, &options, frame);
+            }
+            PendingCall::ProjectsSurfaceCapability { machine } => {
+                self.projects_surface_capability_result(&machine, frame, self.frame_now_ms);
+            }
+            PendingCall::ProjectsList { machine, all } => {
+                self.projects_list_result(&machine, all, frame);
+            }
+            PendingCall::ProjectsRepos {
+                machine,
+                project_id,
+            } => {
+                self.projects_repos_result(&machine, &project_id, frame);
+            }
+            PendingCall::ProjectsSettings {
+                machine,
+                project_id,
+            } => {
+                self.projects_settings_result(&machine, &project_id, frame);
+            }
+            PendingCall::ProjectsDiscover { machine } => {
+                self.projects_discover_result(&machine, frame);
+            }
+            PendingCall::ProjectsMutation { machine, op } => {
+                self.projects_mutation_result(&machine, op, frame, bridge);
             }
             PendingCall::CardGitStatus { machine, pane_id } => {
                 self.card_git_status_result(&machine, &pane_id, frame);
@@ -6543,6 +6750,1164 @@ impl SurfaceDataHost {
         })
     }
 
+    /* ------------------------- projects surface (#252) ------------------ */
+
+    /// Input-slot key — `projects:{machine}:{field}` — the
+    /// `stateKey`-named `Input` buffers the component emits.
+    fn projects_input_key(machine: &str, field: &str) -> String {
+        format!("projects:{machine}:{field}")
+    }
+
+    /// Overwrite a named input buffer when the slot exists — the
+    /// product mount's reset path (detail remount seeds, register
+    /// success clear). A missing slot means the input has not mounted
+    /// yet; its `value` prop seeds the fresh state instead.
+    fn projects_write_input(
+        named_inputs: &HashMap<String, Rc<RefCell<String>>>,
+        key: &str,
+        value: &str,
+    ) {
+        if let Some(slot) = named_inputs.get(key) {
+            *slot.borrow_mut() = value.to_string();
+        }
+    }
+
+    /// `cap` → the tri-state the registry helpers gate on.
+    fn projects_cap_state(cap: &ProjectsCap) -> projects_domain::ProjectsCapState<'_> {
+        match cap {
+            ProjectsCap::Probing => projects_domain::ProjectsCapState::Probing,
+            ProjectsCap::Unavailable => projects_domain::ProjectsCapState::Unavailable,
+            ProjectsCap::Ready(c) => projects_domain::ProjectsCapState::Ready(c),
+        }
+    }
+
+    /// The `Project` behind `selectedId` — `None` once the list no
+    /// longer carries it (the TS `projects.find` chain).
+    fn projects_selected(state: &ProjectsUiState) -> Option<&projects_domain::Project> {
+        let id = state.selected_id.as_deref()?;
+        state
+            .list
+            .as_ref()?
+            .projects
+            .iter()
+            .find(|p| p.id == id)
+    }
+
+    /// Mirror the four detail input buffers back into the dialog
+    /// fields — the `onChange` parity read (the product mount owns
+    /// the editable text; the canonical state mirrors it).
+    fn projects_read_detail_inputs(
+        detail: &mut ProjectsDetailState,
+        machine: &str,
+        named_inputs: &HashMap<String, Rc<RefCell<String>>>,
+    ) {
+        let slots = [
+            ("title-draft", &mut detail.title_draft),
+            ("repo-paths", &mut detail.repo_paths),
+            ("setting-key", &mut detail.setting_key),
+            ("setting-value", &mut detail.setting_value),
+        ];
+        for (field, slot) in slots {
+            let key = Self::projects_input_key(machine, field);
+            if let Some(input) = named_inputs.get(&key) {
+                let value = input.borrow().clone();
+                if *slot != value {
+                    *slot = value;
+                }
+            }
+        }
+    }
+
+    /// Drive the open projects surfaces — the `ProjectsSurface`
+    /// mount + section `useEffect` port. Called from the
+    /// keep-mounted pump for every mounted `"projects"` surface.
+    pub fn ensure_projects(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        now_ms: u64,
+        named_inputs: &HashMap<String, Rc<RefCell<String>>>,
+    ) {
+        self.projects_ui
+            .entry(machine.to_string())
+            .or_insert_with(ProjectsUiState::new);
+
+        /// Reads to issue once the state pass finishes — `call_id`
+        /// needs `&mut self`, so they queue here.
+        enum Issue {
+            Capability,
+            List { all: bool },
+            Repos { project_id: String },
+            Settings { project_id: String },
+        }
+        let mut issues = Vec::new();
+
+        {
+            let state = self.projects_ui.get_mut(machine).unwrap();
+
+            // `useEffect(() => { projectsCapability(machine).then(setCap) },
+            // [machine])` — the 30 s/10 s TTL cache + inflight dedup;
+            // a settled `null` maps to `cap: null` (unavailable).
+            if matches!(state.cap, ProjectsCap::Probing) {
+                match self.projects_capability_cache.cached(machine, now_ms) {
+                    Some(Some(cap)) => state.cap = ProjectsCap::Ready(cap),
+                    Some(None) => state.cap = ProjectsCap::Unavailable,
+                    None => {
+                        if self.projects_capability_cache.begin_probe(machine) {
+                            issues.push(Issue::Capability);
+                        }
+                    }
+                }
+            }
+            let cap_state = Self::projects_cap_state(&state.cap);
+
+            // List effect — deps `(showArchived, refreshKey,
+            // listSupported)`; every change clears the list +
+            // selection like the TS `setList(null); setSelectedId(null)`.
+            let list_supported = projects_domain::projects_supports(&cap_state, "list");
+            let list_sig = (state.show_archived, state.refresh_key, list_supported);
+            if state.list_sig != Some(list_sig) {
+                state.list_sig = Some(list_sig);
+                state.list = None;
+                state.list_error = None;
+                state.selected_id = None;
+                if list_supported == Some(true) {
+                    state.list_loading = true;
+                    issues.push(Issue::List {
+                        all: state.show_archived,
+                    });
+                }
+            }
+
+            // `DetailSection` mount — the canonical unmount destroys
+            // all detail state; `None` selection ⇒ `detail: null`.
+            let selected =
+                Self::projects_selected(state).map(|p| (p.id.clone(), p.title.clone()));
+            match selected {
+                Some((project_id, title)) => {
+                    if state.detail.is_none() {
+                        state.detail = Some(ProjectsDetailState::new(&project_id, &title));
+                        // Mount seeds — overwrite the live buffers so a
+                        // remount cannot resurrect the previous project's
+                        // drafts (the `useState(title)` initializer).
+                        let title_key = Self::projects_input_key(machine, "title-draft");
+                        Self::projects_write_input(named_inputs, &title_key, &title);
+                        for field in ["repo-paths", "setting-key", "setting-value"] {
+                            let key = Self::projects_input_key(machine, field);
+                            Self::projects_write_input(named_inputs, &key, "");
+                        }
+                    }
+                    let detail = state.detail.as_mut().unwrap();
+                    // `useEffect([project.id, project.title])` — the
+                    // title draft re-seeds when identity changes.
+                    let synced = (project_id.clone(), title.clone());
+                    if detail.title_synced.as_ref() != Some(&synced) {
+                        detail.title_synced = Some(synced);
+                        detail.title_draft = title.clone();
+                        let title_key = Self::projects_input_key(machine, "title-draft");
+                        Self::projects_write_input(named_inputs, &title_key, &title);
+                    }
+                    // `useEffect([project.id, reposSupported,
+                    // settingsSupported, refreshKey])` — live repo +
+                    // settings inspection; every dep change clears both
+                    // slots like the TS `setRepos(null)` chain.
+                    let repos_supported =
+                        projects_domain::projects_supports(&cap_state, "repos");
+                    let settings_supported =
+                        projects_domain::projects_supports(&cap_state, "settings");
+                    let effect_sig = (
+                        project_id.clone(),
+                        repos_supported,
+                        settings_supported,
+                        state.refresh_key,
+                    );
+                    if detail.effect_sig.as_ref() != Some(&effect_sig) {
+                        detail.effect_sig = Some(effect_sig);
+                        detail.repos = None;
+                        detail.repos_error = None;
+                        detail.settings = None;
+                        detail.settings_error = None;
+                        if repos_supported == Some(true) {
+                            detail.repos_loading = true;
+                            issues.push(Issue::Repos {
+                                project_id: project_id.clone(),
+                            });
+                        }
+                        if settings_supported == Some(true) {
+                            detail.settings_loading = true;
+                            issues.push(Issue::Settings {
+                                project_id: project_id.clone(),
+                            });
+                        }
+                    }
+                    Self::projects_read_detail_inputs(detail, machine, named_inputs);
+                }
+                None => state.detail = None,
+            }
+
+            // `RegisterSection` mount edge — mounted iff the
+            // `register` mutation is advertised; the TS `useState("")`
+            // initializers mean each mount starts blank.
+            let register_mounted =
+                projects_domain::projects_supports_mutation(&cap_state, "register")
+                    == Some(true);
+            if register_mounted && !state.register_mounted {
+                state.reg_path.clear();
+                state.reg_title.clear();
+                state.reg_id.clear();
+                for field in ["register-path", "register-title", "register-id"] {
+                    let key = Self::projects_input_key(machine, field);
+                    Self::projects_write_input(named_inputs, &key, "");
+                }
+            }
+            state.register_mounted = register_mounted;
+            // A successful register clears the form — the result
+            // handler flags it because it cannot reach the buffers.
+            if state.reg_clear_pending {
+                state.reg_clear_pending = false;
+                state.reg_path.clear();
+                state.reg_title.clear();
+                state.reg_id.clear();
+                for field in ["register-path", "register-title", "register-id"] {
+                    let key = Self::projects_input_key(machine, field);
+                    Self::projects_write_input(named_inputs, &key, "");
+                }
+            }
+            // `onChange` parity — the live buffers mirror into the
+            // dialog fields every frame.
+            if register_mounted {
+                let slots = [
+                    ("register-path", &mut state.reg_path),
+                    ("register-title", &mut state.reg_title),
+                    ("register-id", &mut state.reg_id),
+                ];
+                for (field, slot) in slots {
+                    let key = Self::projects_input_key(machine, field);
+                    if let Some(input) = named_inputs.get(&key) {
+                        let value = input.borrow().clone();
+                        if *slot != value {
+                            *slot = value;
+                        }
+                    }
+                }
+            }
+        }
+
+        for issue in issues {
+            let id = self.call_id("proj-read");
+            match issue {
+                Issue::Capability => {
+                    self.pending.insert(
+                        id.clone(),
+                        PendingCall::ProjectsSurfaceCapability {
+                            machine: machine.to_string(),
+                        },
+                    );
+                    let _ = bridge.plugin_call(
+                        machine,
+                        PluginCallSpec {
+                            plugin: PROJECTS_PLUGIN_ID.to_string(),
+                            command: "capability".to_string(),
+                            args: vec![],
+                            stdin: None,
+                            timeout_ms: None,
+                        },
+                        &id,
+                    );
+                }
+                Issue::List { all } => {
+                    self.pending.insert(
+                        id.clone(),
+                        PendingCall::ProjectsList {
+                            machine: machine.to_string(),
+                            all,
+                        },
+                    );
+                    let _ = bridge.plugin_call(
+                        machine,
+                        PluginCallSpec {
+                            plugin: PROJECTS_PLUGIN_ID.to_string(),
+                            command: "list".to_string(),
+                            args: projects_domain::projects_list_args(all),
+                            stdin: None,
+                            timeout_ms: None,
+                        },
+                        &id,
+                    );
+                }
+                Issue::Repos { project_id } => {
+                    self.pending.insert(
+                        id.clone(),
+                        PendingCall::ProjectsRepos {
+                            machine: machine.to_string(),
+                            project_id: project_id.clone(),
+                        },
+                    );
+                    let _ = bridge.plugin_call(
+                        machine,
+                        PluginCallSpec {
+                            plugin: PROJECTS_PLUGIN_ID.to_string(),
+                            command: "repos".to_string(),
+                            args: projects_domain::projects_repos_list_args(&project_id),
+                            stdin: None,
+                            timeout_ms: None,
+                        },
+                        &id,
+                    );
+                }
+                Issue::Settings { project_id } => {
+                    self.pending.insert(
+                        id.clone(),
+                        PendingCall::ProjectsSettings {
+                            machine: machine.to_string(),
+                            project_id: project_id.clone(),
+                        },
+                    );
+                    let _ = bridge.plugin_call(
+                        machine,
+                        PluginCallSpec {
+                            plugin: PROJECTS_PLUGIN_ID.to_string(),
+                            command: "settings".to_string(),
+                            args: projects_domain::projects_settings_get_args(
+                                &project_id, None,
+                            ),
+                            stdin: None,
+                            timeout_ms: None,
+                        },
+                        &id,
+                    );
+                }
+            }
+        }
+    }
+
+    /// Route one `click:*` event from the mounted projects surface —
+    /// the `clickEvent` dispatch port (`ProjectsSurface.tsx`
+    /// `onClick` handlers).
+    pub fn projects_action(&mut self, bridge: &BridgeHost, machine: &str, event: &str) {
+        /// What to issue after the state mutation — `call_id` needs
+        /// `&mut self`, so dispatch resolves under one borrow first.
+        enum Dispatch {
+            DiscoverLoad,
+            Mutation(ProjectsMutationOp),
+        }
+        let dispatch = {
+            let Some(state) = self.projects_ui.get_mut(machine) else {
+                return;
+            };
+            match event {
+                "click:Show archived" => {
+                    state.show_archived = !state.show_archived;
+                    return;
+                }
+                "click:Refresh projects" => {
+                    state.refresh_key += 1;
+                    return;
+                }
+                "click:Discover repositories" | "click:Refresh discovery results" => {
+                    if state.discover_loading {
+                        return;
+                    }
+                    state.discover_loading = true;
+                    Some(Dispatch::DiscoverLoad)
+                }
+                _ => {
+                    if let Some(id) = event.strip_prefix("click:project-select:") {
+                        state.selected_id = Some(id.to_string());
+                        return;
+                    }
+                    let detail_event = matches!(
+                        event,
+                        "click:Rename"
+                            | "click:Pin"
+                            | "click:Unpin"
+                            | "click:Archive"
+                            | "click:Unarchive"
+                            | "click:Add repos"
+                            | "click:Remove repos"
+                            | "click:Set"
+                    ) || event.starts_with("click:Unset:");
+                    if detail_event {
+                        let op = {
+                            let Some(detail) = state.detail.as_ref() else {
+                                return;
+                            };
+                            if detail.busy {
+                                return;
+                            }
+                            let Some(project_id) = state.selected_id.clone() else {
+                                return;
+                            };
+                            match event {
+                                "click:Rename" => {
+                                    let title = detail.title_draft.trim().to_string();
+                                    if title.is_empty() {
+                                        return;
+                                    }
+                                    ProjectsMutationOp::Rename { project_id, title }
+                                }
+                                "click:Pin" | "click:Unpin" | "click:Archive"
+                                | "click:Unarchive" => {
+                                    let (command, label) = match event {
+                                        "click:Pin" => ("pin", "Pinned"),
+                                        "click:Unpin" => ("unpin", "Unpinned"),
+                                        "click:Archive" => ("archive", "Archived"),
+                                        _ => ("unarchive", "Unarchived"),
+                                    };
+                                    ProjectsMutationOp::Flag {
+                                        project_id,
+                                        command,
+                                        label: label.to_string(),
+                                    }
+                                }
+                                "click:Add repos" | "click:Remove repos" => {
+                                    let action = if event == "click:Add repos" {
+                                        "add"
+                                    } else {
+                                        "remove"
+                                    };
+                                    let paths: Vec<String> = detail
+                                        .repo_paths
+                                        .split('\n')
+                                        .map(str::trim)
+                                        .filter(|line| !line.is_empty())
+                                        .map(str::to_string)
+                                        .collect();
+                                    if paths.is_empty() {
+                                        return;
+                                    }
+                                    ProjectsMutationOp::Repos {
+                                        project_id,
+                                        action,
+                                        paths,
+                                    }
+                                }
+                                "click:Set" => {
+                                    let key = detail.setting_key.trim().to_string();
+                                    let value = detail.setting_value.clone();
+                                    if key.is_empty() || value.trim().is_empty() {
+                                        return;
+                                    }
+                                    ProjectsMutationOp::SettingsSet {
+                                        project_id,
+                                        key,
+                                        value,
+                                    }
+                                }
+                                _ => {
+                                    let key = event["click:Unset:".len()..].to_string();
+                                    if key.is_empty() {
+                                        return;
+                                    }
+                                    ProjectsMutationOp::SettingsUnset { project_id, key }
+                                }
+                            }
+                        };
+                        if let Some(detail) = state.detail.as_mut() {
+                            detail.busy = true;
+                        }
+                        Some(Dispatch::Mutation(op))
+                    } else if event == "click:Register" {
+                        if state.reg_busy {
+                            return;
+                        }
+                        let path = state.reg_path.trim().to_string();
+                        if path.is_empty() {
+                            return;
+                        }
+                        state.reg_busy = true;
+                        Some(Dispatch::Mutation(ProjectsMutationOp::Register {
+                            path,
+                            title: state.reg_title.clone(),
+                            id: state.reg_id.clone(),
+                        }))
+                    } else if let Some(root) = event.strip_prefix("click:Register:") {
+                        if state.discover_busy_root.is_some() || root.is_empty() {
+                            return;
+                        }
+                        state.discover_busy_root = Some(root.to_string());
+                        Some(Dispatch::Mutation(ProjectsMutationOp::DiscoverRegister {
+                            root: root.to_string(),
+                        }))
+                    } else {
+                        return;
+                    }
+                }
+            }
+        };
+        let Some(dispatch) = dispatch else {
+            return;
+        };
+        match dispatch {
+            Dispatch::DiscoverLoad => {
+                let id = self.call_id("proj-discover");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::ProjectsDiscover {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                    machine,
+                    PluginCallSpec {
+                        plugin: PROJECTS_PLUGIN_ID.to_string(),
+                        command: "discover".to_string(),
+                        args: projects_domain::projects_discover_args(),
+                        stdin: None,
+                        timeout_ms: None,
+                    },
+                    &id,
+                );
+            }
+            Dispatch::Mutation(op) => {
+                let (command, args) = Self::projects_mutation_call(&op);
+                let id = self.call_id("proj-mut");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::ProjectsMutation {
+                        machine: machine.to_string(),
+                        op,
+                    },
+                );
+                let _ = bridge.plugin_call(
+                    machine,
+                    PluginCallSpec {
+                        plugin: PROJECTS_PLUGIN_ID.to_string(),
+                        command,
+                        args,
+                        stdin: None,
+                        timeout_ms: None,
+                    },
+                    &id,
+                );
+            }
+        }
+    }
+
+    /// `(command, args)` for one mutation op — the argv builders in
+    /// `crate::projects` keep the wire shape identical to the TS
+    /// `buildArgv` calls.
+    fn projects_mutation_call(op: &ProjectsMutationOp) -> (String, Vec<String>) {
+        match op {
+            ProjectsMutationOp::Rename { project_id, title } => (
+                "update".to_string(),
+                projects_domain::projects_update_args(
+                    project_id,
+                    &projects_domain::ProjectsUpdateOptions {
+                        title: Some(title.clone()),
+                        ..Default::default()
+                    },
+                ),
+            ),
+            ProjectsMutationOp::Flag {
+                project_id,
+                command,
+                ..
+            } => (
+                command.to_string(),
+                projects_domain::projects_flag_args(project_id),
+            ),
+            ProjectsMutationOp::Repos {
+                project_id,
+                action,
+                paths,
+            } => (
+                "repos".to_string(),
+                projects_domain::projects_repos_paths_args(action, project_id, paths),
+            ),
+            ProjectsMutationOp::SettingsSet {
+                project_id,
+                key,
+                value,
+            } => (
+                "settings".to_string(),
+                projects_domain::projects_settings_set_args(
+                    project_id,
+                    key,
+                    std::slice::from_ref(value),
+                ),
+            ),
+            ProjectsMutationOp::SettingsUnset { project_id, key } => (
+                "settings".to_string(),
+                projects_domain::projects_settings_unset_args(project_id, key),
+            ),
+            ProjectsMutationOp::Register { path, title, id } => (
+                "register".to_string(),
+                projects_domain::projects_register_args(
+                    path,
+                    Some(title.as_str()),
+                    Some(id.as_str()),
+                ),
+            ),
+            ProjectsMutationOp::DiscoverRegister { root } => (
+                "register".to_string(),
+                projects_domain::projects_register_args(root, None, None),
+            ),
+        }
+    }
+
+    /// `pushNotice` queue drain — same shape as the other surfaces.
+    pub fn take_projects_notices(&mut self) -> Vec<AutomationsNotice> {
+        std::mem::take(&mut self.projects_notices)
+    }
+
+    /// Lifecycle sync — drop UI state + cache entries for machines
+    /// that left `bridge.machines` (the TS keeps everything; the port
+    /// prunes departed machines like the other surface states).
+    pub fn projects_sync_machines(&mut self, bridge: &BridgeHost, _now_ms: u64) {
+        let keep: HashSet<String> = bridge
+            .machines
+            .iter()
+            .filter_map(|m| m.id.clone())
+            .collect();
+        self.projects_ui.retain(|m, _| keep.contains(m));
+        self.projects_capability_cache.prune(&keep);
+    }
+
+    /// The `plugin_call` error → `pushNotice`/`*Error` text — the
+    /// `classifyProjectsError` → `projectsErrorText` chain.
+    fn projects_frame_error_text(frame: &RpcResultFrame) -> String {
+        let (code, detail) = rpc_error_parts(frame);
+        let fields = frame
+            .error
+            .as_ref()
+            .and_then(|e| e.get("fields"))
+            .filter(|f| f.is_object());
+        projects_domain::projects_error_text(&projects_domain::classify_projects_error(
+            &code, &detail, fields,
+        ))
+    }
+
+    /// `ok` + unparseable doc → the `plugin_bad_output` classification
+    /// (same message shape as the other surfaces).
+    fn projects_bad_output_text(what: &str) -> String {
+        projects_domain::projects_error_text(
+            &projects_domain::classify_projects_error(
+                projects_domain::PLUGIN_BAD_OUTPUT,
+                &format!("projects plugin returned an unrecognized {what} document"),
+                None,
+            ),
+        )
+    }
+
+    /// `capability` result — cache write + `setCap` parity. A failed
+    /// or unparseable probe maps to `cap: null` (`Unavailable`).
+    fn projects_surface_capability_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        now_ms: u64,
+    ) {
+        self.projects_capability_cache.end_probe(machine);
+        let parsed = if frame.ok {
+            frame
+                .result
+                .as_ref()
+                .and_then(projects_capability_from_doc)
+        } else {
+            None
+        };
+        self.projects_capability_cache
+            .cache(machine, parsed.clone(), now_ms);
+        if let Some(state) = self.projects_ui.get_mut(machine) {
+            state.cap = match parsed {
+                Some(cap) => ProjectsCap::Ready(cap),
+                None => ProjectsCap::Unavailable,
+            };
+        }
+    }
+
+    /// `list` result — `setList`/`setListError`/`setListLoading`
+    /// parity; a failed or unparseable response clears the list.
+    fn projects_list_result(&mut self, machine: &str, _all: bool, frame: &RpcResultFrame) {
+        let Some(state) = self.projects_ui.get_mut(machine) else {
+            return;
+        };
+        state.list_loading = false;
+        if frame.ok {
+            match frame
+                .result
+                .as_ref()
+                .and_then(projects_domain::projects_list_from_doc)
+            {
+                Some(list) => {
+                    state.list = Some(list);
+                    state.list_error = None;
+                }
+                None => {
+                    state.list = None;
+                    state.list_error = Some(Self::projects_bad_output_text("list"));
+                }
+            }
+        } else {
+            state.list = None;
+            state.list_error = Some(Self::projects_frame_error_text(frame));
+        }
+    }
+
+    /// `repos list` result — applies to the mounted detail section
+    /// unconditionally, matching the TS closure (a project switch
+    /// mid-flight lands on the new selection, faithful to React).
+    fn projects_repos_result(
+        &mut self,
+        machine: &str,
+        _project_id: &str,
+        frame: &RpcResultFrame,
+    ) {
+        let Some(state) = self.projects_ui.get_mut(machine) else {
+            return;
+        };
+        let Some(detail) = state.detail.as_mut() else {
+            return;
+        };
+        detail.repos_loading = false;
+        if frame.ok {
+            match frame
+                .result
+                .as_ref()
+                .and_then(projects_domain::project_repos_from_doc)
+            {
+                Some(repos) => {
+                    detail.repos = Some(repos);
+                    detail.repos_error = None;
+                }
+                None => {
+                    detail.repos = None;
+                    detail.repos_error = Some(Self::projects_bad_output_text("repos"));
+                }
+            }
+        } else {
+            detail.repos = None;
+            detail.repos_error = Some(Self::projects_frame_error_text(frame));
+        }
+    }
+
+    /// `settings get` result — same apply shape as repos.
+    fn projects_settings_result(
+        &mut self,
+        machine: &str,
+        _project_id: &str,
+        frame: &RpcResultFrame,
+    ) {
+        let Some(state) = self.projects_ui.get_mut(machine) else {
+            return;
+        };
+        let Some(detail) = state.detail.as_mut() else {
+            return;
+        };
+        detail.settings_loading = false;
+        if frame.ok {
+            match frame
+                .result
+                .as_ref()
+                .and_then(|doc| projects_domain::project_settings_from_doc(doc, "get"))
+            {
+                Some(settings) => {
+                    detail.settings = Some(settings);
+                    detail.settings_error = None;
+                }
+                None => {
+                    detail.settings = None;
+                    detail.settings_error = Some(Self::projects_bad_output_text("settings"));
+                }
+            }
+        } else {
+            detail.settings = None;
+            detail.settings_error = Some(Self::projects_frame_error_text(frame));
+        }
+    }
+
+    /// `discover` result — `setDiscoverResult`/`pushNotice` parity:
+    /// a failed or unparseable response clears the result AND raises
+    /// an error notice ("Discover failed").
+    fn projects_discover_result(&mut self, machine: &str, frame: &RpcResultFrame) {
+        let Some(state) = self.projects_ui.get_mut(machine) else {
+            return;
+        };
+        state.discover_loading = false;
+        let outcome = if frame.ok {
+            frame
+                .result
+                .as_ref()
+                .and_then(projects_domain::projects_discover_from_doc)
+        } else {
+            None
+        };
+        match outcome {
+            Some(result) => state.discover_result = Some(result),
+            None => {
+                state.discover_result = None;
+                let body = if frame.ok {
+                    Self::projects_bad_output_text("discover")
+                } else {
+                    Self::projects_frame_error_text(frame)
+                };
+                self.projects_notices
+                    .push(("error", "Discover failed".to_string(), Some(body)));
+            }
+        }
+    }
+
+    /// Mutation result — the `useProjectsMutation` + `mutate` +
+    /// `onRegistered` port. Success pushes the notice, clears the
+    /// busy flag and bumps `refreshKey` (register ops additionally
+    /// select the new project / re-run discovery / clear the form);
+    /// failure pushes the classified error notice and clears busy
+    /// without refreshing.
+    fn projects_mutation_result(
+        &mut self,
+        machine: &str,
+        op: ProjectsMutationOp,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        /// What the parsed doc carries — `Project` for update/flag/
+        /// repos/register payloads; settings ops only need the parse
+        /// to succeed (the notice text comes from the op, not the doc).
+        enum Parsed {
+            Project(projects_domain::ProjectDoc),
+            Settings,
+        }
+
+        // `(command, what)` for the `plugin_bad_output` classification.
+        let command_storage;
+        let (command, what) = match &op {
+            ProjectsMutationOp::Rename { .. } => ("update", "update"),
+            ProjectsMutationOp::Flag { command, .. } => (*command, *command),
+            ProjectsMutationOp::Repos { action, .. } => {
+                command_storage = format!("repos {action}");
+                (command_storage.as_str(), command_storage.as_str())
+            }
+            ProjectsMutationOp::SettingsSet { .. } => ("set", "settings set"),
+            ProjectsMutationOp::SettingsUnset { .. } => ("unset", "settings unset"),
+            ProjectsMutationOp::Register { .. }
+            | ProjectsMutationOp::DiscoverRegister { .. } => ("register", "register"),
+        };
+
+        let parsed = if !frame.ok {
+            None
+        } else {
+            let doc = frame.result.clone().unwrap_or(Value::Null);
+            match &op {
+                ProjectsMutationOp::SettingsSet { .. }
+                | ProjectsMutationOp::SettingsUnset { .. } => {
+                    projects_domain::project_settings_from_doc(&doc, command)
+                        .map(|_| Parsed::Settings)
+                }
+                _ => projects_domain::project_mutation_from_doc(&doc, command)
+                    .map(Parsed::Project),
+            }
+        };
+
+        let Some(state) = self.projects_ui.get_mut(machine) else {
+            return;
+        };
+
+        match parsed {
+            Some(doc) if frame.ok => {
+                // Success notice text — the `pushNotice` parity.
+                let notice = match (&op, &doc) {
+                    (ProjectsMutationOp::Rename { title, .. }, _) => {
+                        format!("Renamed to \"{title}\"")
+                    }
+                    (
+                        ProjectsMutationOp::Flag {
+                            project_id, label, ..
+                        },
+                        _,
+                    ) => format!("{label} {project_id}"),
+                    (ProjectsMutationOp::Repos { action, .. }, Parsed::Project(d)) => {
+                        if *action == "add" {
+                            format!("Added repos to {}", d.project.id)
+                        } else {
+                            format!("Removed repos from {}", d.project.id)
+                        }
+                    }
+                    (ProjectsMutationOp::Repos { .. }, _) => "Repos updated".to_string(),
+                    (ProjectsMutationOp::SettingsSet { key, .. }, _) => {
+                        format!("Set {key}")
+                    }
+                    (ProjectsMutationOp::SettingsUnset { key, .. }, _) => {
+                        format!("Unset {key}")
+                    }
+                    (
+                        ProjectsMutationOp::Register { .. }
+                        | ProjectsMutationOp::DiscoverRegister { .. },
+                        Parsed::Project(d),
+                    ) => format!("Registered \"{}\"", d.project.title),
+                    (_, Parsed::Settings) => String::new(),
+                };
+                self.projects_notices
+                    .push(("info", notice, None));
+
+                match &op {
+                    ProjectsMutationOp::Rename { .. }
+                    | ProjectsMutationOp::Flag { .. }
+                    | ProjectsMutationOp::Repos { .. }
+                    | ProjectsMutationOp::SettingsSet { .. }
+                    | ProjectsMutationOp::SettingsUnset { .. } => {
+                        if let Some(detail) = state.detail.as_mut() {
+                            detail.busy = false;
+                        }
+                        state.refresh_key += 1;
+                    }
+                    ProjectsMutationOp::Register { .. } => {
+                        state.reg_busy = false;
+                        state.reg_clear_pending = true;
+                        state.refresh_key += 1;
+                    }
+                    ProjectsMutationOp::DiscoverRegister { .. } => {
+                        state.discover_busy_root = None;
+                        state.refresh_key += 1;
+                        // `onRegistered` — re-run discovery so the
+                        // just-registered root drops out of the list.
+                        state.discover_loading = true;
+                        let id = self.call_id("proj-discover");
+                        self.pending.insert(
+                            id.clone(),
+                            PendingCall::ProjectsDiscover {
+                                machine: machine.to_string(),
+                            },
+                        );
+                        let _ = bridge.plugin_call(
+                            machine,
+                            PluginCallSpec {
+                                plugin: PROJECTS_PLUGIN_ID.to_string(),
+                                command: "discover".to_string(),
+                                args: projects_domain::projects_discover_args(),
+                                stdin: None,
+                                timeout_ms: None,
+                            },
+                            &id,
+                        );
+                    }
+                }
+            }
+            _ => {
+                // Failure — `mutations.run` catch parity: classified
+                // error notice, busy cleared, no refresh.
+                let (title, body) = if frame.ok {
+                    (
+                        "Projects mutation failed".to_string(),
+                        Some(Self::projects_bad_output_text(what)),
+                    )
+                } else {
+                    (
+                        if matches!(
+                            op,
+                            ProjectsMutationOp::Register { .. }
+                                | ProjectsMutationOp::DiscoverRegister { .. }
+                        ) {
+                            "Register failed".to_string()
+                        } else {
+                            "Projects mutation failed".to_string()
+                        },
+                        Some(Self::projects_frame_error_text(frame)),
+                    )
+                };
+                self.projects_notices
+                    .push(("error", title, body));
+                match &op {
+                    ProjectsMutationOp::Rename { .. }
+                    | ProjectsMutationOp::Flag { .. }
+                    | ProjectsMutationOp::Repos { .. }
+                    | ProjectsMutationOp::SettingsSet { .. }
+                    | ProjectsMutationOp::SettingsUnset { .. } => {
+                        if let Some(detail) = state.detail.as_mut() {
+                            detail.busy = false;
+                        }
+                    }
+                    ProjectsMutationOp::Register { .. } => state.reg_busy = false,
+                    ProjectsMutationOp::DiscoverRegister { .. } => {
+                        state.discover_busy_root = None;
+                    }
+                }
+            }
+        }
+    }
+
+    /// Serialize one registry `Project` — the fixture's snake_case
+    /// domain shape (`remote`/`added_at` optional → `null`).
+    fn projects_project_json(p: &projects_domain::Project) -> Value {
+        json!({
+            "id": p.id.as_str(),
+            "title": p.title.as_str(),
+            "repos": p
+                .repos
+                .iter()
+                .map(|r| {
+                    json!({
+                        "root": r.root.as_str(),
+                        "remote": r.remote.as_deref(),
+                        "added_at": r.added_at.as_deref(),
+                    })
+                })
+                .collect::<Vec<_>>(),
+            "pinned": p.pinned,
+            "archived": p.archived,
+            "created_at": p.created_at.as_deref(),
+            "updated_at": p.updated_at.as_deref(),
+        })
+    }
+
+    fn projects_list_json(list: &projects_domain::ProjectsList) -> Value {
+        json!({
+            "projects": list
+                .projects
+                .iter()
+                .map(Self::projects_project_json)
+                .collect::<Vec<_>>(),
+            "generated_at": list.generated_at.as_deref(),
+        })
+    }
+
+    /// `ProjectReposResult` — live repo rows plus the skipped list;
+    /// `branch`/`dirty`/`has_submodules` stay `null` when the
+    /// checkout is unreachable (the TS tri-state).
+    fn projects_repos_json(repos: &projects_domain::ProjectRepos) -> Value {
+        json!({
+            "project_id": repos.project_id.as_str(),
+            "repos": repos
+                .repos
+                .iter()
+                .map(|r| {
+                    json!({
+                        "root": r.root.as_str(),
+                        "remote": r.remote.as_deref(),
+                        "added_at": r.added_at.as_deref(),
+                        "branch": r.branch.as_deref(),
+                        "dirty": r.dirty,
+                        "has_submodules": r.has_submodules,
+                    })
+                })
+                .collect::<Vec<_>>(),
+            "skipped": repos
+                .skipped
+                .iter()
+                .map(|s| json!({"root": s.root.as_str(), "reason": s.reason.as_str()}))
+                .collect::<Vec<_>>(),
+            "generated_at": repos.generated_at.as_deref(),
+        })
+    }
+
+    /// `ProjectSettingsResult` — `settings` is the ordered string map
+    /// (`Object.entries` order); `None` stays `null` like the TS.
+    fn projects_settings_json(settings: &projects_domain::ProjectSettings) -> Value {
+        let map = settings.settings.as_ref().map(|entries| {
+            entries
+                .iter()
+                .map(|(k, v)| (k.clone(), Value::String(v.clone())))
+                .collect::<serde_json::Map<String, Value>>()
+        });
+        json!({
+            "op": settings.op.as_str(),
+            "project": settings.project.as_str(),
+            "key": settings.key.as_deref(),
+            "value": settings.value.as_deref(),
+            "settings": map,
+            "generated_at": settings.generated_at.as_deref(),
+        })
+    }
+
+    /// `ProjectsDiscoverResult` — session-pane repo rows plus the
+    /// skipped cwds (`cwd`/`reason` pairs).
+    fn projects_discover_json(discover: &projects_domain::ProjectsDiscover) -> Value {
+        json!({
+            "repos": discover
+                .repos
+                .iter()
+                .map(|r| {
+                    json!({
+                        "cwd": r.cwd.as_str(),
+                        "root": r.root.as_str(),
+                        "remote": r.remote.as_deref(),
+                        "registered_project_id": r.registered_project_id.as_deref(),
+                    })
+                })
+                .collect::<Vec<_>>(),
+            "skipped": discover
+                .skipped
+                .iter()
+                .map(|s| json!({"cwd": s.cwd.as_str(), "reason": s.reason.as_str()}))
+                .collect::<Vec<_>>(),
+            "generated_at": discover.generated_at.as_deref(),
+        })
+    }
+
+    /// The `projects` surface props — the `ProjectsSurfaceProps`
+    /// camelCase envelope the fixture consumes. `cap` stays absent
+    /// while probing (the fixture's tri-state), `null` on boundary
+    /// failure, object when ready; `detail` is present iff a project
+    /// is selected (the `DetailSection` mount edge).
+    pub fn projects_props(&self, machine: &str) -> Value {
+        let Some(state) = self.projects_ui.get(machine) else {
+            return json!({ "machine": machine });
+        };
+        let mut props = json!({
+            "machine": machine,
+            "listError": state.list_error.as_deref(),
+            "listLoading": state.list_loading,
+            "showArchived": state.show_archived,
+            "selectedId": state.selected_id.as_deref(),
+            "list": state.list.as_ref().map(Self::projects_list_json),
+            "discover": {
+                "result": state.discover_result.as_ref().map(Self::projects_discover_json),
+                "loading": state.discover_loading,
+                "busyRoot": state.discover_busy_root.as_deref(),
+            },
+            "register": {
+                "path": state.reg_path.as_str(),
+                "title": state.reg_title.as_str(),
+                "id": state.reg_id.as_str(),
+                "busy": state.reg_busy,
+            },
+        });
+        match &state.cap {
+            ProjectsCap::Probing => {}
+            ProjectsCap::Unavailable => props["cap"] = Value::Null,
+            ProjectsCap::Ready(cap) => {
+                let mut commands: Vec<&str> =
+                    cap.commands.iter().map(String::as_str).collect();
+                let mut mutations: Vec<&str> = cap
+                    .mutation_commands
+                    .iter()
+                    .map(String::as_str)
+                    .collect();
+                commands.sort_unstable();
+                mutations.sort_unstable();
+                props["cap"] = json!({
+                    "contractOk": cap.contract_ok,
+                    "contract": cap.contract.as_str(),
+                    "commands": commands,
+                    "mutationCommands": mutations,
+                    "readOnly": cap.read_only,
+                });
+            }
+        }
+        if let (Some(detail), Some(project)) =
+            (state.detail.as_ref(), Self::projects_selected(state))
+        {
+            props["detail"] = json!({
+                "project": Self::projects_project_json(project),
+                "repos": detail.repos.as_ref().map(Self::projects_repos_json),
+                "reposError": detail.repos_error.as_deref(),
+                "reposLoading": detail.repos_loading,
+                "settings": detail
+                    .settings
+                    .as_ref()
+                    .map(Self::projects_settings_json),
+                "settingsError": detail.settings_error.as_deref(),
+                "settingsLoading": detail.settings_loading,
+                "titleDraft": detail.title_draft.as_str(),
+                "repoPaths": detail.repo_paths.as_str(),
+                "settingKey": detail.setting_key.as_str(),
+                "settingValue": detail.setting_value.as_str(),
+                "busy": detail.busy,
+            });
+        }
+        props
+    }
+
     /* ----------------- context card slices (#390/#567) ----------------- */
 
     /// `useGitStatus` TTL — the hook's default `ttlMs` (15 s).
@@ -8901,5 +10266,274 @@ mod tests {
         assert_eq!(notices.len(), 1);
         assert_eq!(notices[0].0, "info");
         assert_eq!(notices[0].1, "Started \"build\"");
+    }
+
+    /* ---------------------- projects surface (#252) -------------------- */
+
+    fn projects_cap_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.projects/v1",
+            "commands": ["capability", "list", "show", "repos", "settings", "discover"],
+            "mutation_commands": ["register", "update", "pin", "unpin", "archive", "unarchive", "repos add", "repos remove", "settings set", "settings unset"],
+            "read_only": false,
+            "generated_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    fn projects_list_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.projects/v1",
+            "command": "list",
+            "projects": [{
+                "id": "hoxay",
+                "title": "hoxay",
+                "repos": [{"root": "/repo/hoxay", "remote": "github.com/rebuildup/hoxay", "added_at": "2026-01-01T00:00:00Z"}],
+                "pinned": true,
+                "archived": false,
+                "created_at": "2026-01-01T00:00:00Z",
+                "updated_at": "2026-01-02T00:00:00Z"
+            }],
+            "generated_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    /// Drive ensure → capability result → ensure → list result so the
+    /// surface reaches the ready+listed state.
+    fn projects_ready_host() -> (SurfaceDataHost, BridgeHost) {
+        let mut host = SurfaceDataHost::new();
+        let bridge = BridgeHost::for_test();
+        let inputs = HashMap::new();
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ProjectsSurfaceCapability { .. })));
+        host.projects_surface_capability_result("m1", &frame(true, projects_cap_doc()), 1000);
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ProjectsList { .. })));
+        host.projects_list_result("m1", false, &frame(true, projects_list_doc()));
+        (host, bridge)
+    }
+
+    #[test]
+    fn projects_props_probing_has_no_cap_key() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = BridgeHost::for_test();
+        let inputs = HashMap::new();
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        let props = host.projects_props("m1");
+        assert_eq!(props["machine"], json!("m1"));
+        // `cap` absent while probing — the fixture's tri-state.
+        assert!(props.get("cap").is_none());
+        assert_eq!(props["listLoading"], json!(false));
+        assert!(props.get("detail").is_none());
+    }
+
+    #[test]
+    fn projects_capability_failure_maps_to_null_cap() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = BridgeHost::for_test();
+        let inputs = HashMap::new();
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        // Failed probe → `cap: null` (unavailable), no list issue.
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "plugin_error", "message": "boom"}));
+        host.projects_surface_capability_result("m1", &f, 1000);
+        let props = host.projects_props("m1");
+        assert_eq!(props["cap"], Value::Null);
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        assert!(!host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ProjectsList { .. })));
+    }
+
+    #[test]
+    fn projects_list_result_feeds_props() {
+        let (host, _bridge) = projects_ready_host();
+        let props = host.projects_props("m1");
+        assert_eq!(props["list"]["projects"][0]["id"], json!("hoxay"));
+        assert_eq!(props["list"]["projects"][0]["repos"][0]["root"], json!("/repo/hoxay"));
+        assert_eq!(props["cap"]["commands"], json!(["capability", "discover", "list", "repos", "settings", "show"]));
+        assert_eq!(props["cap"]["mutationCommands"], json!(["archive", "pin", "register", "repos add", "repos remove", "settings set", "settings unset", "unarchive", "unpin", "update"]));
+        // Register section mounts — `register` mutation advertised.
+        assert_eq!(props["register"]["busy"], json!(false));
+    }
+
+    #[test]
+    fn projects_select_mounts_detail_and_issues_reads() {
+        let (mut host, bridge) = projects_ready_host();
+        let inputs = HashMap::new();
+        host.projects_action(&bridge, "m1", "click:project-select:hoxay");
+        assert_eq!(host.projects_props("m1")["selectedId"], json!("hoxay"));
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        // Detail mount → repos + settings reads issue.
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ProjectsRepos { project_id, .. } if project_id == "hoxay")));
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ProjectsSettings { project_id, .. } if project_id == "hoxay")));
+        let repos_doc = json!({
+            "contract": "herdr-plugins.projects/v1",
+            "command": "repos list",
+            "project_id": "hoxay",
+            "repos": [{"root": "/repo/hoxay", "remote": "github.com/rebuildup/hoxay", "added_at": "2026-01-01T00:00:00Z", "branch": "main", "dirty": false, "has_submodules": null}],
+            "skipped": [],
+            "generated_at": "2026-01-03T00:00:00Z"
+        });
+        host.projects_repos_result("m1", "hoxay", &frame(true, repos_doc));
+        let props = host.projects_props("m1");
+        assert_eq!(props["detail"]["project"]["id"], json!("hoxay"));
+        assert_eq!(props["detail"]["repos"]["repos"][0]["branch"], json!("main"));
+        assert_eq!(props["detail"]["titleDraft"], json!("hoxay"));
+    }
+
+    #[test]
+    fn projects_refresh_bumps_key_and_refetches() {
+        let (mut host, bridge) = projects_ready_host();
+        let inputs = HashMap::new();
+        host.projects_action(&bridge, "m1", "click:Refresh projects");
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        // refreshKey bump → list effect re-ran → a fresh ProjectsList
+        // call is pending.
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ProjectsList { .. })));
+        assert!(host.projects_props("m1")["list"].is_null());
+    }
+
+    #[test]
+    fn projects_register_submit_mutation_and_clear() {
+        let (mut host, bridge) = projects_ready_host();
+        // Type into the register path input — the named buffer mirrors
+        // into `reg_path` on the next ensure.
+        let mut inputs: HashMap<String, Rc<RefCell<String>>> = HashMap::new();
+        inputs.insert(
+            "projects:m1:register-path".to_string(),
+            Rc::new(RefCell::new("/repo/new".to_string())),
+        );
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        host.projects_action(&bridge, "m1", "click:Register");
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ProjectsMutation { op: ProjectsMutationOp::Register { path, .. }, .. } if path == "/repo/new")));
+        // Success → notice + busy clear + form-clear flag; the next
+        // ensure consumes it into the live buffer.
+        host.projects_mutation_result(
+            "m1",
+            ProjectsMutationOp::Register {
+                path: "/repo/new".to_string(),
+                title: String::new(),
+                id: String::new(),
+            },
+            &frame(
+                true,
+                json!({
+                    "contract": "herdr-plugins.projects/v1",
+                    "command": "register",
+                    "project": {"id": "new", "title": "new", "repos": [{"root": "/repo/new"}], "pinned": false, "archived": false}
+                }),
+            ),
+            &bridge,
+        );
+        let notices = host.take_projects_notices();
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].0, "info");
+        assert_eq!(notices[0].1, "Registered \"new\"");
+        assert!(host.projects_props("m1")["register"]["busy"] == json!(false));
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        assert_eq!(*inputs["projects:m1:register-path"].borrow(), "");
+        assert_eq!(host.projects_props("m1")["register"]["path"], json!(""));
+    }
+
+    #[test]
+    fn projects_mutation_failure_notices_without_refresh() {
+        let (mut host, bridge) = projects_ready_host();
+        host.projects_action(&bridge, "m1", "click:project-select:hoxay");
+        let inputs = HashMap::new();
+        host.ensure_projects(&bridge, "m1", 1000, &inputs);
+        // Feed the detail reads so `detail` is fully mounted, then a
+        // flag mutation fails → error notice + busy cleared + no
+        // refreshKey bump (list stays populated).
+        host.projects_repos_result(
+            "m1",
+            "hoxay",
+            &frame(
+                true,
+                json!({"contract": "herdr-plugins.projects/v1", "command": "repos list", "project_id": "hoxay", "repos": [], "skipped": []}),
+            ),
+        );
+        host.projects_settings_result(
+            "m1",
+            "hoxay",
+            &frame(
+                true,
+                json!({"contract": "herdr-plugins.projects/v1", "command": "settings get", "op": "get", "project": "hoxay", "settings": {"display.title": "Hoxay"}}),
+            ),
+        );
+        host.projects_action(&bridge, "m1", "click:Pin");
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "plugin_error", "message": "registry locked"}));
+        host.projects_mutation_result(
+            "m1",
+            ProjectsMutationOp::Flag {
+                project_id: "hoxay".to_string(),
+                command: "pin",
+                label: "Pinned".to_string(),
+            },
+            &f,
+            &bridge,
+        );
+        let notices = host.take_projects_notices();
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].0, "error");
+        assert_eq!(notices[0].1, "Projects mutation failed");
+        assert_eq!(host.projects_props("m1")["detail"]["busy"], json!(false));
+        // No refresh — the list doc is still live.
+        assert_eq!(
+            host.projects_props("m1")["list"]["projects"][0]["id"],
+            json!("hoxay")
+        );
+    }
+
+    #[test]
+    fn projects_discover_load_and_register_row() {
+        let (mut host, bridge) = projects_ready_host();
+        host.projects_action(&bridge, "m1", "click:Discover repositories");
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ProjectsDiscover { .. })));
+        host.projects_discover_result(
+            "m1",
+            &frame(
+                true,
+                json!({
+                    "contract": "herdr-plugins.projects/v1",
+                    "command": "discover",
+                    "repos": [{"cwd": "/repo/x", "root": "/repo/x", "remote": null, "registered_project_id": null}],
+                    "skipped": [{"cwd": "/tmp", "reason": "not a repo"}],
+                    "generated_at": "2026-01-03T00:00:00Z"
+                }),
+            ),
+        );
+        let props = host.projects_props("m1");
+        assert_eq!(props["discover"]["result"]["repos"][0]["root"], json!("/repo/x"));
+        assert_eq!(props["discover"]["result"]["skipped"][0]["reason"], json!("not a repo"));
+        // Discover-row register → `register <root>` mutation + busy root.
+        host.projects_action(&bridge, "m1", "click:Register:/repo/x");
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ProjectsMutation { op: ProjectsMutationOp::DiscoverRegister { root }, .. } if root == "/repo/x")));
+        assert_eq!(host.projects_props("m1")["discover"]["busyRoot"], json!("/repo/x"));
     }
 }

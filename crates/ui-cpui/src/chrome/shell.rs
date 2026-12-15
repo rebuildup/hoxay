@@ -804,6 +804,10 @@ impl ShellView {
         // `initSecrets` lifecycle — machine transitions plus the
         // 800 ms post-snapshot revalidation debounce (secrets.ts, #939).
         self.panel.data.secrets_sync_machines(bridge, now);
+        // Projects surface state prune — departed machines drop their
+        // UI state + capability cache entries (projects.ts has no
+        // init lifecycle; the port keeps the departed-machine prune).
+        self.panel.data.projects_sync_machines(bridge, now);
         let (wt_results, rest): (Vec<_>, Vec<_>) = passthrough
             .into_iter()
             .partition(|f| f.id.starts_with(WT_ID_PREFIX));
@@ -1322,6 +1326,14 @@ impl ShellView {
         }
         // Context-card `runScript` `pushNotice` outcomes.
         for (kind, title, body) in self.panel.data.take_card_notices() {
+            let kind = match kind {
+                "info" => state_projections::notices::NoticeKind::Info,
+                _ => state_projections::notices::NoticeKind::Error,
+            };
+            self.toasts.push_notice(kind, &title, body);
+        }
+        // Projects mutation/discover `pushNotice` outcomes.
+        for (kind, title, body) in self.panel.data.take_projects_notices() {
             let kind = match kind {
                 "info" => state_projections::notices::NoticeKind::Info,
                 _ => state_projections::notices::NoticeKind::Error,
@@ -5663,6 +5675,15 @@ fn right_panel(
                                     machine,
                                     &panel.cx.named_inputs,
                                 ),
+                                // `ProjectsSurface` mount path — capability
+                                // probe, list/detail/discover effects, input
+                                // readbacks (projects.ts surface state).
+                                "projects" => panel.data.ensure_projects(
+                                    bridge,
+                                    machine,
+                                    pump_now,
+                                    &panel.cx.named_inputs,
+                                ),
                                 _ => {}
                             }
                         }
@@ -5692,6 +5713,7 @@ fn right_panel(
                                 Some("automations") => automations_surface(ui, panel, machine),
                                 Some("conversations") => conversations_surface(ui, panel, machine),
                                 Some("secrets") => secrets_surface(ui, panel, machine),
+                                Some("projects") => projects_surface(ui, panel, machine),
                                 Some(kind) => {
                                     let title =
                                         active.as_ref().map(|s| s.title()).unwrap_or("Surface");
@@ -5767,6 +5789,8 @@ fn right_panel(
                 .conversations_action(bridge, machine, &event, now);
         } else if active_kind == Some("secrets") {
             panel.data.secrets_action(bridge, machine, &event);
+        } else if active_kind == Some("projects") {
+            panel.data.projects_action(bridge, machine, &event);
         } else {
             panel.data.machines_action(bridge, machine, &event, now);
         }
@@ -6014,6 +6038,14 @@ fn conversations_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str)
 fn secrets_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
     let props = panel.data.secrets_props(machine);
     crate::components::secrets_surface::render_fixture(ui, &props, &[], &mut panel.cx);
+}
+
+/// `projects.surface` — build the live prop bag and render the ported
+/// `ProjectsSurface` fixture component (canonical projects.registry
+/// surface; data ensure ran in the keep-mounted pump).
+fn projects_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
+    let props = panel.data.projects_props(machine);
+    crate::components::projects_surface::render_fixture(ui, &props, &[], &mut panel.cx);
 }
 
 /// `sessions.surface` — ensure data (the throttled visible-surface
