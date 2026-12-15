@@ -495,6 +495,9 @@ struct Mounted {
     /// Query text kept across close — the Electron `searchNeedle`
     /// state survives `closeSearch`; the engine highlights do not.
     find_saved: String,
+    /// DECSET 1004 last-reported state — `report_focus` fires only on
+    /// keyboard-ownership transitions (issue #1016).
+    focus_reported: bool,
 }
 
 /// Diagnostics view of one mounted pane — see
@@ -564,6 +567,11 @@ pub struct MountProbe {
     /// flight on the surface — distinguishes a live drag from a
     /// committed selection (issue #1181 diagnostics).
     pub drag_active: bool,
+    /// Bytes held in the attach egress pending queue — nonzero on an
+    /// observe-role mount means surface output (focus reports, engine
+    /// replies, held input) is armed for the next writable promotion
+    /// (issue #1016 diagnostics).
+    pub egress_pending_bytes: usize,
 }
 
 /// Pane drag-swap state — canonical `WorkspaceCanvas` HTML5 drag
@@ -1122,6 +1130,33 @@ impl TerminalHost {
         m.paint_rev += 1;
     }
 
+    /// `search_selection` chord (issue #1414): open the find bar seeded
+    /// with `text` — Ghostty's `start_search{needle}` apprt action. An
+    /// already-open bar keeps its position and just swaps the needle;
+    /// the next frame's diff re-runs the engine search either way.
+    pub fn open_find_seeded(&mut self, pane_key: &str, text: &str) {
+        if self.find_open(pane_key) {
+            if let Some(cell) = self.find_needle(pane_key) {
+                *cell.borrow_mut() = text.to_string();
+            }
+            return;
+        }
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        let mut matches = 0;
+        match m.attach.surface.search(text) {
+            Ok(count) => matches = count,
+            Err(e) => m.last_surface_error = Some(e),
+        }
+        m.find = Some(FindBar {
+            needle: Rc::new(RefCell::new(text.to_string())),
+            applied: text.to_string(),
+            matches,
+        });
+        m.paint_rev += 1;
+    }
+
     /// ×/Escape — run the Electron `closeSearch` sequence: clear the
     /// engine highlights, then drop the bar state.
     pub fn close_find(&mut self, pane_key: &str) {
@@ -1380,6 +1415,7 @@ impl TerminalHost {
                 paint_rev: 0,
                 find: None,
                 find_saved: String::new(),
+                focus_reported: false,
             },
         );
         self.tags.insert(tag, pane_key);
@@ -1809,6 +1845,15 @@ impl TerminalHost {
         self.pending_requests.clear();
         let mut repaint = false;
         let pending_clip = Arc::clone(&self.pending_clipboard);
+        // Find-bar chord requests (issue #1414) — collected per mount and
+        // applied after the loop: `open_find`/`close_find` need `&mut
+        // self` while the mounts are already borrowed here.
+        let mut find_requests: Vec<(String, crate::terminal::attach::FindRequest)> = Vec::new();
+        // A focused text widget (find bar, palette input, rename field)
+        // owns the keyboard this frame — the DOM leg's separate focused
+        // `<input>` never shares events with `.ghostty-input` either
+        // (issue #1016 focus-report parity).
+        let focused_text = ui.focused_text();
         for (pane_key, m) in self.mounts.iter_mut() {
             // Find-bar query sync (Electron `onChange → surface.search`,
             // issue #1243): a needle edit re-runs the engine search and
@@ -1833,7 +1878,31 @@ impl TerminalHost {
             if let Err(e) = m.attach.surface.tick_frame(now_ms) {
                 m.last_surface_error = Some(e);
             }
+            // DECSET 1004 focus reporting (issue #1016): the
+            // click-to-focus model's equivalent of the Electron
+            // `.ghostty-input` focus/blur listeners — a mount reports
+            // focus-in only while it owns the keyboard (the focused
+            // pane with no overlay or focused text widget). App
+            // chords consume a keypress without moving keyboard
+            // ownership, so `suppress_input`'s `app_chord` arm does
+            // not blur (DOM parity). Transitions emit CSI I / CSI O
+            // through the surface's normal input path on the pump
+            // below.
+            let focus_now = self.focused.as_deref() == Some(pane_key.as_str())
+                && !self.overlay_open
+                && !focused_text;
+            if focus_now != m.focus_reported {
+                m.focus_reported = focus_now;
+                if let Err(e) = m.attach.surface.report_focus(focus_now) {
+                    m.last_surface_error = Some(e);
+                }
+            }
             let pump = m.attach.pump();
+            find_requests.extend(
+                pump.find_requests
+                    .into_iter()
+                    .map(|req| (pane_key.clone(), req)),
+            );
             if pump.repaint {
                 m.paint_rev += 1;
             }
@@ -1923,6 +1992,20 @@ impl TerminalHost {
             {
                 if let Some(iv) = m.ime_view.as_mut() {
                     iv.text = input.preedit.clone();
+                }
+            }
+        }
+        // Find-bar chord requests (issue #1414): `search_selection`
+        // opens the bar seeded with the selection text (the Electron
+        // `onSearchSelection` → `setSearchNeedle`+`setSearchOpen`+
+        // `surface.search` sequence); `end_search` runs `close_find`.
+        for (pane_key, req) in find_requests {
+            match req {
+                crate::terminal::attach::FindRequest::SearchSelection { text } => {
+                    self.open_find_seeded(&pane_key, &text);
+                }
+                crate::terminal::attach::FindRequest::EndSearch => {
+                    self.close_find(&pane_key);
                 }
             }
         }
@@ -2208,6 +2291,7 @@ impl TerminalHost {
             link_regions_active: m.link_regions_active,
             capture: m.capture,
             drag_active: m.attach.surface.drag_active(),
+            egress_pending_bytes: m.attach.pending_egress_bytes(),
         })
     }
 

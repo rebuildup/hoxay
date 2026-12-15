@@ -151,13 +151,15 @@ impl AttachChannel {
         }));
     }
 
-    fn resize(&self, cols: u32, rows: u32) {
+    fn resize(&self, cols: u32, rows: u32, cell_width_px: u32, cell_height_px: u32) {
         self.send_frame(json!({
             "type": "terminal_resize",
             "machine": self.machine,
             "paneId": self.pane_id,
             "cols": cols,
             "rows": rows,
+            "cellWidthPx": cell_width_px,
+            "cellHeightPx": cell_height_px,
         }));
     }
 
@@ -203,7 +205,14 @@ impl AttachChannel {
         self.send_frame(frame);
     }
 
-    fn subscribe(&self, cols: u32, rows: u32, writable: bool) {
+    fn subscribe(
+        &self,
+        cols: u32,
+        rows: u32,
+        writable: bool,
+        cell_width_px: u32,
+        cell_height_px: u32,
+    ) {
         self.send_frame(json!({
             "type": "subscribe_terminal",
             "machine": self.machine,
@@ -212,6 +221,8 @@ impl AttachChannel {
             "rows": rows,
             "takeover": self.takeover.load(Ordering::Relaxed),
             "writable": writable,
+            "cellWidthPx": cell_width_px,
+            "cellHeightPx": cell_height_px,
         }));
     }
 
@@ -382,6 +393,21 @@ pub struct AttachPump {
     /// view-side requests (IME anchor/view, focus, pointer capture,
     /// prevent-default) — acting on them is the host's job
     pub requests: Vec<HostRequest>,
+    /// find-bar requests (issue #1414) — the mount's `TerminalHost`
+    /// applies them to its per-pane `FindBar` state; the attach has no
+    /// find UI of its own
+    pub find_requests: Vec<FindRequest>,
+}
+
+/// A find-bar request the surface emitted for the host's per-pane
+/// find state (issue #1414) — mirrors the Electron `onSearchSelection`/
+/// `onEndSearch` surface options.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FindRequest {
+    /// `search_selection` chord — open the bar seeded with this text
+    SearchSelection { text: String },
+    /// `end_search` chord — close the bar and clear highlights
+    EndSearch,
 }
 
 /// One mounted pane terminal's attach binding: surface + channel +
@@ -490,6 +516,13 @@ impl TerminalAttach {
         &mut self.channel
     }
 
+    /// Bytes held in the egress pending queue — surface output armed
+    /// for the next writable promotion (observe-role mounts buffer
+    /// every input op; issue #1016 diagnostics).
+    pub fn pending_egress_bytes(&self) -> usize {
+        self.egress.pending_bytes()
+    }
+
     /// Update the observe-mode scroll bookkeeping (`pane.scroll`
     /// replies, `pane.scroll_changed`, snapshot seed).
     pub fn set_scroll(&mut self, info: ScrollInfo) {
@@ -507,6 +540,20 @@ impl TerminalAttach {
         }
     }
 
+    /// Cell pixel size announced to herdr (#1423): the engine's
+    /// measured cell metrics rounded to px. `(0, 0)` until the first
+    /// measure — herdr treats that as "unknown" and keeps its kitty
+    /// graphics / pixel-mouse gates off, the pre-#1423 behavior.
+    fn cell_px(&self) -> (u32, u32) {
+        match self.surface.metrics() {
+            Some(m) => (
+                (m.cell_w.round() as u32).max(1),
+                (m.cell_h.round() as u32).max(1),
+            ),
+            None => (0, 0),
+        }
+    }
+
     /// Mirror of the GPUI subscribe pass: send `subscribe_terminal`
     /// once, carrying the measured grid (80x24 default until the first
     /// `on_resize`), `writable` from the operator probe, then flush
@@ -517,7 +564,8 @@ impl TerminalAttach {
         }
         let (cols, rows) = self.grid.unwrap_or((80, 24));
         let writable = self.channel.is_operator();
-        self.channel.subscribe(cols, rows, writable);
+        let (cell_w, cell_h) = self.cell_px();
+        self.channel.subscribe(cols, rows, writable, cell_w, cell_h);
         self.subscribed = true;
         self.last_writable = writable;
         self.egress.flush();
@@ -696,7 +744,8 @@ impl TerminalAttach {
             HostAction::Resize { cols, rows } => {
                 self.grid = Some((cols, rows));
                 if self.subscribed {
-                    self.channel.resize(cols, rows);
+                    let (cell_w, cell_h) = self.cell_px();
+                    self.channel.resize(cols, rows, cell_w, cell_h);
                 }
             }
             HostAction::Dead { message } => {
@@ -724,6 +773,17 @@ impl TerminalAttach {
                     write(text);
                     self.surface.play_copy_fx();
                 }
+            }
+            HostAction::SearchSelection { text } => {
+                // `search_selection` chord (issue #1414): forwarded to
+                // the host's per-pane find state — the attach itself
+                // owns no bar.
+                out.find_requests
+                    .push(FindRequest::SearchSelection { text });
+            }
+            HostAction::EndSearch => {
+                // `end_search` chord (issue #1414): same forwarding.
+                out.find_requests.push(FindRequest::EndSearch);
             }
         }
     }
@@ -775,7 +835,7 @@ impl TerminalAttach {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cpui::{FontKind, FontSet, Input};
+    use cpui::{FontKind, FontSet, Input, KeyCode, Mods, Shortcut};
     use terminal_surface::{MeasureInput, SurfaceRect};
 
     use crate::terminal::surface::SurfaceConfig;
@@ -1006,11 +1066,15 @@ mod tests {
             })
             .expect("remeasure");
         t.pump();
-        assert!(
-            f.types().contains(&"terminal_resize".to_string()),
-            "frames: {:?}",
-            f.types()
-        );
+        let resize = f
+            .frames()
+            .into_iter()
+            .find(|fr| fr["type"] == "terminal_resize")
+            .expect("terminal_resize frame");
+        // #1423: the measured cell metrics ride the resize as px so
+        // herdr's `cell_size.is_known()` gate opens for kitty graphics.
+        assert_eq!(resize["cellWidthPx"], 7);
+        assert_eq!(resize["cellHeightPx"], 14);
     }
 
     #[test]
@@ -1249,4 +1313,125 @@ mod tests {
         );
     }
 
+    /// `search_selection`/`end_search` chords (issue #1414) surface as
+    /// find-bar requests the host applies to its per-pane `FindBar`.
+    #[test]
+    fn search_chords_dispatch_to_find_requests() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        let mut out = AttachPump::default();
+        t.dispatch(
+            HostAction::SearchSelection {
+                text: "alpha".into(),
+            },
+            &mut out,
+        );
+        t.dispatch(HostAction::EndSearch, &mut out);
+        assert_eq!(
+            out.find_requests,
+            vec![
+                FindRequest::SearchSelection {
+                    text: "alpha".into()
+                },
+                FindRequest::EndSearch,
+            ]
+        );
+    }
+
+    fn chord_input(key: char, mods: Mods) -> Input {
+        let mut input = Input::default();
+        input.shortcuts.push(Shortcut {
+            key: KeyCode::Char(key),
+            mods,
+        });
+        input
+    }
+
+    #[test]
+    fn search_selection_chord_requests_seeded_find() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        t.feed_data(b"alpha one\r\nbeta two\r\n").expect("feed");
+        // select_all (platform chord) so `search_selection` has text —
+        // Cmd+A on macOS, Ctrl+Shift+A elsewhere (issue #1414).
+        let (key, mods) = if cfg!(target_os = "macos") {
+            (
+                KeyCode::Char('a'),
+                Mods {
+                    cmd: true,
+                    ctrl: false,
+                    alt: false,
+                    shift: false,
+                },
+            )
+        } else {
+            (
+                KeyCode::Char('a'),
+                Mods {
+                    cmd: false,
+                    ctrl: true,
+                    alt: false,
+                    shift: true,
+                },
+            )
+        };
+        let mut select = Input::default();
+        select.shortcuts.push(Shortcut { key, mods });
+        t.surface.feed_input(&select).expect("select all");
+        t.pump();
+
+        // super+e -> `SearchSelection` carrying the selection text.
+        t.surface
+            .feed_input(&chord_input(
+                'e',
+                Mods {
+                    cmd: true,
+                    ctrl: false,
+                    alt: false,
+                    shift: false,
+                },
+            ))
+            .expect("search_selection");
+        let pump = t.pump();
+        assert!(
+            pump.find_requests.iter().any(|r| matches!(
+                r,
+                FindRequest::SearchSelection { text } if text.contains("alpha")
+            )),
+            "expected seeded SearchSelection request: {:?}",
+            pump.find_requests
+        );
+    }
+
+    #[test]
+    fn end_search_chord_requests_close_only_while_active() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        t.feed_data(b"alpha one\r\nbeta two\r\n").expect("feed");
+        let end = || {
+            chord_input(
+                'f',
+                Mods {
+                    cmd: true,
+                    ctrl: false,
+                    alt: false,
+                    shift: true,
+                },
+            )
+        };
+
+        // No active search — Ghostty's `self.search == null` fall-through.
+        t.surface.feed_input(&end()).expect("feed");
+        assert!(t.pump().find_requests.is_empty());
+
+        // Arm the engine search, press again -> `EndSearch` once; the
+        // core clears `search_active` so a repeat falls through.
+        t.surface.search("alpha").expect("search");
+        t.surface.feed_input(&end()).expect("feed");
+        assert_eq!(t.pump().find_requests, vec![FindRequest::EndSearch]);
+        t.surface.feed_input(&end()).expect("feed");
+        assert!(t.pump().find_requests.is_empty());
+    }
 }

@@ -93,6 +93,17 @@ export interface GhosttySurfaceOptions {
    * clipboard — an explicit user copy, ungated like a yank.
    */
   onWriteFile?(text: string): void;
+  /**
+   * `search_selection` chord (issue #1414): the resolved selection
+   * text — the host opens its find bar seeded with it (Ghostty's
+   * `start_search{needle}` apprt action).
+   */
+  onSearchSelection?(text: string): void;
+  /**
+   * `end_search` chord (issue #1414): the host closes its find bar
+   * (Ghostty's `end_search` apprt action).
+   */
+  onEndSearch?(): void;
   /** the local scroll position changed (rows above the bottom); 0 is the newest rows */
   onScroll?(rowsAboveBottom: number): void;
   /**
@@ -506,6 +517,12 @@ export class GhosttySurface {
           break;
         case "write_file":
           this.options.onWriteFile?.(effect.text);
+          break;
+        case "search_selection":
+          this.options.onSearchSelection?.(effect.text);
+          break;
+        case "end_search":
+          this.options.onEndSearch?.();
           break;
         case "render_selection_fx":
           if (effect.kind === "cancel") {

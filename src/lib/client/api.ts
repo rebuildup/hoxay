@@ -427,8 +427,10 @@ export function subscribeTerminal(
   rows: number,
   takeover = false,
   writable = true,
+  cellWidthPx?: number,
+  cellHeightPx?: number,
 ): void {
-  sendFrame({ type: "subscribe_terminal", machine, paneId, cols, rows, takeover, writable });
+  sendFrame({ type: "subscribe_terminal", machine, paneId, cols, rows, takeover, writable, cellWidthPx, cellHeightPx });
 }
 
 export function unsubscribeTerminal(machine: string, paneId: string): void {
@@ -444,8 +446,15 @@ export function terminalInput(machine: string, paneId: string, data: Uint8Array)
   sendFrame({ type: "terminal_input", machine, paneId, data: btoa(binary) });
 }
 
-export function terminalResize(machine: string, paneId: string, cols: number, rows: number): void {
-  sendFrame({ type: "terminal_resize", machine, paneId, cols, rows });
+export function terminalResize(
+  machine: string,
+  paneId: string,
+  cols: number,
+  rows: number,
+  cellWidthPx?: number,
+  cellHeightPx?: number,
+): void {
+  sendFrame({ type: "terminal_resize", machine, paneId, cols, rows, cellWidthPx, cellHeightPx });
 }
 
 /** Structured pointer event; the bridge forwards it as herdr AttachMouse (SGR reports only when the pane enabled mouse mode). */

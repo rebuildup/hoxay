@@ -164,6 +164,13 @@ pub enum HostAction {
     /// text for the OS clipboard; bypasses `copy_on_select` like the
     /// TS `yankSelection` path
     CopyText { text: String },
+    /// `search_selection` chord (issue #1414): the resolved selection
+    /// text — the host opens its find bar seeded with it (Ghostty's
+    /// `start_search{needle}` apprt action)
+    SearchSelection { text: String },
+    /// `end_search` chord (issue #1414): the host closes its find bar
+    /// (Ghostty's `end_search` apprt action)
+    EndSearch,
 }
 
 /// Effects the view must act on directly (focus, pointer capture, IME
@@ -398,7 +405,7 @@ impl TerminalSurface {
             scene: Rc::clone(&scene),
         };
         let core = SurfaceCore::new(provider, terminal_surface::SurfaceParams::from(&config));
-        Ok(Self {
+        let mut surface = Self {
             scene,
             core,
             frame: SceneFrame::default(),
@@ -413,7 +420,14 @@ impl TerminalSurface {
             font_kind,
             initial_font_size: config.font_size,
             text_ops_painted: 0,
-        })
+        };
+        // Every surface resolves `DrawImage` ops — the GPUI leg's
+        // `GpuiImageResolver` is likewise constructed unconditionally.
+        // Without a source the painter counts and skips every image op,
+        // which silently dropped both kitty-protocol images and the
+        // host-decoded `background-image` pixels (issue #1419).
+        surface.attach_kitty_images();
+        Ok(surface)
     }
 
     /// Plug in the kitty/background decode source for `DrawImage` ops.
@@ -622,6 +636,17 @@ impl TerminalSurface {
                 // clipboard write as a scrollback yank
                 self.pending_actions
                     .push(HostAction::CopyText { text: text.clone() });
+            }
+            SurfaceEffect::SearchSelection { text } => {
+                // `search_selection` (issue #1414): the host opens its
+                // find bar seeded with the selection text
+                self.pending_actions.push(HostAction::SearchSelection {
+                    text: text.clone(),
+                });
+            }
+            SurfaceEffect::EndSearch => {
+                // `end_search` (issue #1414): the host closes its find bar
+                self.pending_actions.push(HostAction::EndSearch);
             }
             SurfaceEffect::RenderInvalidate => scene.invalidate(),
             SurfaceEffect::RenderSetMetrics { metrics } => {
@@ -1471,6 +1496,16 @@ mod tests {
 
     fn shortcut(key: KeyCode, mods: Mods) -> Shortcut {
         Shortcut { key, mods }
+    }
+
+    #[test]
+    fn new_surface_resolves_draw_image_ops() {
+        // Regression guard for issue #1419: surfaces constructed through
+        // `new` must carry a kitty/background `ImageSource`, otherwise
+        // every `DrawImage` op (kitty graphics, tiled `background-image`)
+        // is silently skipped by the painter.
+        let s = surface();
+        assert!(s.images.is_some(), "new() must attach the image source");
     }
 
     #[test]

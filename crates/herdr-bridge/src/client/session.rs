@@ -155,6 +155,12 @@ fn num_u16(v: Option<&Number>) -> Option<u16> {
     v.and_then(num_u64).map(|n| n.min(u16::MAX as u64) as u16)
 }
 
+fn num_u32(v: Option<&Number>) -> u32 {
+    v.and_then(num_u64)
+        .map(|n| n.min(u32::MAX as u64) as u32)
+        .unwrap_or(0)
+}
+
 fn num_u8(v: Option<&Number>) -> u8 {
     v.and_then(num_u64)
         .map(|n| n.min(u8::MAX as u64) as u8)
@@ -556,6 +562,8 @@ impl ClientSession {
                 rows,
                 takeover,
                 writable,
+                cell_width_px,
+                cell_height_px,
                 ..
             } => {
                 if crate::trace_enabled() {
@@ -578,6 +586,8 @@ impl ClientSession {
                         rows,
                         takeover,
                         writable: writable.unwrap_or(true),
+                        cell_width_px: num_u32(cell_width_px.as_ref()),
+                        cell_height_px: num_u32(cell_height_px.as_ref()),
                     });
             }
             ClientFrame::UnsubscribeTerminal { pane_id, .. } => {
@@ -602,6 +612,8 @@ impl ClientSession {
                 pane_id,
                 cols,
                 rows,
+                cell_width_px,
+                cell_height_px,
                 ..
             } => {
                 self.attach
@@ -609,6 +621,8 @@ impl ClientSession {
                         pane_id: pane_id.clone(),
                         cols: num_u16(Some(cols)).unwrap_or(80),
                         rows: num_u16(Some(rows)).unwrap_or(24),
+                        cell_width_px: num_u32(cell_width_px.as_ref()),
+                        cell_height_px: num_u32(cell_height_px.as_ref()),
                     });
             }
             ClientFrame::TerminalMouse {
