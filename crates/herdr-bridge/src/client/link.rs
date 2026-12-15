@@ -111,13 +111,18 @@ fn frame(payload: &[u8]) -> Vec<u8> {
 // 16 AttachMouse, 20 EndpointControl
 
 /// ClientMessage::TerminalHello payload (variant 0).
-pub fn terminal_hello(cols: u16, rows: u16) -> Vec<u8> {
+pub fn terminal_hello(
+    cols: u16,
+    rows: u16,
+    cell_width_px: u32,
+    cell_height_px: u32,
+) -> Vec<u8> {
     let mut out = vec![0u8];
     out.extend(encode_varint(CLIENT_PROTOCOL_VERSION as u64));
     out.extend(encode_varint(cols as u64));
     out.extend(encode_varint(rows as u64));
-    out.extend(encode_varint(0)); // cell size px: unknown; 0 disables pixel mouse
-    out.extend(encode_varint(0));
+    out.extend(encode_varint(cell_width_px as u64));
+    out.extend(encode_varint(cell_height_px as u64));
     out.extend(vu8(false));
     out
 }
@@ -130,12 +135,17 @@ pub fn client_input(data: &[u8]) -> Vec<u8> {
 }
 
 /// ClientMessage::Resize payload (variant 3).
-pub fn client_resize(cols: u16, rows: u16) -> Vec<u8> {
+pub fn client_resize(
+    cols: u16,
+    rows: u16,
+    cell_width_px: u32,
+    cell_height_px: u32,
+) -> Vec<u8> {
     let mut out = vec![3u8];
     out.extend(encode_varint(cols as u64));
     out.extend(encode_varint(rows as u64));
-    out.extend(encode_varint(0));
-    out.extend(encode_varint(0));
+    out.extend(encode_varint(cell_width_px as u64));
+    out.extend(encode_varint(cell_height_px as u64));
     out.extend(vu8(false));
     out
 }
@@ -437,8 +447,10 @@ pub trait TerminalLink: Send + Sync {
     /// ClientMessage::Input bytes for the pane's pty.
     fn write(&self, data: &[u8]);
     /// ClientMessage::Resize — flows on observe links too (the observe
-    /// client renders into the size it announces).
-    fn resize(&self, cols: u16, rows: u16);
+    /// client renders into the size it announces). `cell_*_px` is the
+    /// renderer's cell pixel size (0,0 = unknown); herdr gates kitty
+    /// graphics forwarding on `cell_size.is_known()` (issue #1423).
+    fn resize(&self, cols: u16, rows: u16, cell_width_px: u32, cell_height_px: u32);
     /// ClientMessage::AttachScroll.
     fn scroll(
         &self,
@@ -465,6 +477,11 @@ pub trait TerminalLink: Send + Sync {
 pub struct AttachOptions {
     pub cols: u16,
     pub rows: u16,
+    /// Cell pixel size reported in `TerminalHello`/`Resize` — 0 means
+    /// unknown and keeps herdr's kitty-graphics/pixel-mouse gates off
+    /// (issue #1423).
+    pub cell_width_px: u32,
+    pub cell_height_px: u32,
     /// Takeover is only requested when the client explicitly asked for it
     /// after an attach refusal.
     pub takeover: bool,
@@ -493,8 +510,8 @@ impl TerminalLink for SocketLink {
     fn write(&self, data: &[u8]) {
         self.send_payload(&client_input(data));
     }
-    fn resize(&self, cols: u16, rows: u16) {
-        self.send_payload(&client_resize(cols, rows));
+    fn resize(&self, cols: u16, rows: u16, cell_width_px: u32, cell_height_px: u32) {
+        self.send_payload(&client_resize(cols, rows, cell_width_px, cell_height_px));
     }
     fn scroll(
         &self,
@@ -651,7 +668,12 @@ pub fn open_terminal_link(
 
         // The hello goes out as soon as the writer thread is up; the
         // channel preserves order ahead of the mode message.
-        let send_res = tx.send(LinkCmd::Frame(frame(&terminal_hello(options.cols, options.rows))));
+        let send_res = tx.send(LinkCmd::Frame(frame(&terminal_hello(
+            options.cols,
+            options.rows,
+            options.cell_width_px,
+            options.cell_height_px,
+        ))));
         if crate::trace_enabled() {
             eprintln!("[trace] link.hello_send ok={}", send_res.is_ok());
         }
