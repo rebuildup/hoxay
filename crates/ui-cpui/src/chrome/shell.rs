@@ -5524,6 +5524,7 @@ fn right_panel(
                                 // popup renders as an overlay anchored to this
                                 // button's rect (`MountCx::panel_add_menu`).
                                 let (_, add) = aria_row(ui, Role::Button, "Add surface")
+                                    .keyboard_button()
                                     .w(24.0)
                                     .h(24.0)
                                     .items_center()
