@@ -20205,6 +20205,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -21249,6 +21254,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -21714,6 +21724,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -27057,6 +27072,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -27109,6 +27129,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -27168,6 +27193,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -27324,6 +27354,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -27487,6 +27522,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -27591,6 +27631,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -27650,6 +27695,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -27754,6 +27804,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28045,6 +28100,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28104,6 +28164,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28170,6 +28235,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28229,6 +28299,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28288,6 +28363,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28340,6 +28420,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28406,6 +28491,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28458,6 +28548,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28524,6 +28619,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28590,6 +28690,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28656,6 +28761,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28715,6 +28825,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28774,6 +28889,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28840,6 +28960,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28906,6 +29031,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -28972,6 +29102,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29038,6 +29173,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29090,6 +29230,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29142,6 +29287,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29194,6 +29344,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29253,6 +29408,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29312,6 +29472,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29371,6 +29536,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29437,6 +29607,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29610,6 +29785,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29662,6 +29842,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29714,6 +29899,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29754,6 +29944,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -29841,6 +30036,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -30606,6 +30806,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -30661,6 +30866,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -30723,6 +30933,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31111,6 +31326,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31169,6 +31389,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31231,6 +31456,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31502,6 +31732,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31568,6 +31803,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31634,6 +31874,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31700,6 +31945,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31766,6 +32016,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31832,6 +32087,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31887,6 +32147,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31942,6 +32207,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -31997,6 +32267,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -32052,6 +32327,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -32114,6 +32394,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -32176,6 +32461,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -32238,6 +32528,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -32300,6 +32595,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -32966,6 +33266,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33020,6 +33325,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33107,6 +33417,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33201,6 +33516,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33288,6 +33608,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33342,6 +33667,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33396,6 +33726,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33490,6 +33825,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33544,6 +33884,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33598,6 +33943,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33652,6 +34002,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33706,6 +34061,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33793,6 +34153,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33880,6 +34245,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33934,6 +34304,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -33988,6 +34363,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34042,6 +34422,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34096,6 +34481,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34150,6 +34540,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34204,6 +34599,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34258,6 +34658,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34312,6 +34717,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34366,6 +34776,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34420,6 +34835,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34474,6 +34894,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34528,6 +34953,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34582,6 +35012,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34636,6 +35071,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34690,6 +35130,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34744,6 +35189,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34798,6 +35248,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34852,6 +35307,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34906,6 +35366,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -34960,6 +35425,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -35801,6 +36271,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -35888,6 +36363,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -35975,6 +36455,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -36029,6 +36514,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -36083,6 +36573,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -36509,6 +37004,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -36563,6 +37063,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -36617,6 +37122,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -36671,6 +37181,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -36725,6 +37240,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -37625,6 +38145,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -37679,6 +38204,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -37766,6 +38296,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -37820,6 +38355,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -37900,6 +38440,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -37954,6 +38499,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38074,6 +38624,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38128,6 +38683,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38380,6 +38940,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38434,6 +38999,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38488,6 +39058,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38542,6 +39117,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38794,6 +39374,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38848,6 +39433,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38902,6 +39492,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -38956,6 +39551,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -39010,6 +39610,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -39064,6 +39669,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -39198,6 +39808,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -39252,6 +39867,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -39306,6 +39926,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -39353,6 +39978,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -39393,6 +40023,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46092,6 +46727,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46135,6 +46775,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46178,6 +46823,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46226,6 +46876,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46274,6 +46929,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46322,6 +46982,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46389,6 +47054,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46442,6 +47112,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46502,6 +47177,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46569,6 +47249,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46636,6 +47321,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46703,6 +47393,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46770,6 +47465,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46837,6 +47537,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46897,6 +47602,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -46957,6 +47667,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47017,6 +47732,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47070,6 +47790,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47137,6 +47862,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47204,6 +47934,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47257,6 +47992,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47324,6 +48064,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47391,6 +48136,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47458,6 +48208,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47525,6 +48280,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47585,6 +48345,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47645,6 +48410,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47705,6 +48475,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47765,6 +48540,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47825,6 +48605,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47892,6 +48677,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -47952,6 +48742,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48019,6 +48814,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48079,6 +48879,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48139,6 +48944,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48199,6 +49009,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48266,6 +49081,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48333,6 +49153,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48400,6 +49225,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48460,6 +49290,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48520,6 +49355,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48580,6 +49420,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48640,6 +49485,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48707,6 +49557,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48774,6 +49629,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48827,6 +49687,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48887,6 +49752,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -48947,6 +49817,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49014,6 +49889,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49081,6 +49961,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49148,6 +50033,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49215,6 +50105,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49275,6 +50170,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49335,6 +50235,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49402,6 +50307,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49469,6 +50379,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49536,6 +50451,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49603,6 +50523,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49670,6 +50595,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49737,6 +50667,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49804,6 +50739,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49864,6 +50804,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49931,6 +50876,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -49998,6 +50948,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50065,6 +51020,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50132,6 +51092,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50199,6 +51164,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50266,6 +51236,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50333,6 +51308,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50453,6 +51433,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50520,6 +51505,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50573,6 +51563,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50633,6 +51628,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50693,6 +51693,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50753,6 +51758,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50820,6 +51830,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50880,6 +51895,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -50947,6 +51967,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51007,6 +52032,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51067,6 +52097,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51120,6 +52155,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51168,6 +52208,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51216,6 +52261,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51257,6 +52307,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51298,6 +52353,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51339,6 +52399,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51380,6 +52445,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51428,6 +52498,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51469,6 +52544,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51517,6 +52597,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51553,6 +52638,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -51596,6 +52686,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52105,6 +53200,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52141,6 +53241,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52177,6 +53282,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52206,6 +53316,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52242,6 +53357,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52278,6 +53398,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52314,6 +53439,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52350,6 +53480,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52379,6 +53514,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1214,
           "review": "#1214 L1b candidate 6ed4dc64 scope review 2026-12-15"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52415,6 +53555,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52451,6 +53596,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -52487,6 +53637,11 @@
           "mergeBase": "3802ff6d1d2b67a4cca1b18076cdc4cdc698c90a",
           "pr": 1404,
           "review": "#1404 overlay ownership scope review"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -53286,6 +54441,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -55455,6 +56615,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -55862,6 +57027,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -57805,6 +58975,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -59815,6 +60990,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -59848,6 +61028,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -59881,6 +61066,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -60046,6 +61236,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -60079,6 +61274,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -60112,6 +61312,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -60178,6 +61383,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -60409,6 +61619,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -60442,6 +61657,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -61022,6 +62242,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -61051,6 +62276,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -61080,6 +62310,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -61109,6 +62344,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -61138,6 +62378,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -61196,6 +62441,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -63141,6 +64391,212 @@
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "fce07713ec9aad14691526fdbc83befcdd245258",
+      "hunkSha256": "2d48fb8a45cdca984777878893591ee8c6fc6c0ff314c74e369addade853bc6a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+        "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+        "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+      },
+      "uses": [
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "fce07713ec9aad14691526fdbc83befcdd245258",
+      "hunkSha256": "e37c29a2b63a0a3e4213a7299a2929d7dff927882409d50360cdfc96b8fb25a2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+        "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+        "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+      },
+      "uses": [
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "fce07713ec9aad14691526fdbc83befcdd245258",
+      "hunkSha256": "4f229f1fe15be0758186f86f2bb9c026e4d6109cd49ff0e44d9a96a94f982063",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+        "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+        "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+      },
+      "uses": [
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "de14358874055882ec9e8bcc0c4db3cd2b863289",
+      "hunkSha256": "25de7637dbc6d6d56a036075b7a632f27f174ca18adfa17ffbddaa0eb725967e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "bec5ac0a54343a5f163390009d401bf7027755ccc83c080ca3b8dd90b96a607c"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "d72f8a307427c0163cc52074570e6888de0657b7b46083ff90fab9556426a180"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+        "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+        "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+      },
+      "uses": [
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "c204585f7b93b058f6f7f521a755bf55930b26ec",
+      "hunkSha256": "913406ffea9ea19b28f9e3b9a15cb4f11525c9218c5d43a3f88472602103e3c0",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+        "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+        "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+      },
+      "uses": [
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "c204585f7b93b058f6f7f521a755bf55930b26ec",
+      "hunkSha256": "b50d0ff4c9939cbe0043ea2fc7e828f1dcf71e665a551409c4f070c308532ba9",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "e589bbe05b78673998cdb616f02d743cfaee4de84ca6bbdf15246eab6b41a7c1"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+        "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+        "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+      },
+      "uses": [
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
+        }
+      ]
     }
   ],
   "quarantine": {
@@ -63545,6 +65001,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -63603,6 +65064,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
@@ -63661,6 +65127,11 @@
           "mergeBase": "68980b3589b0ba9d77499d0149a34ef1dd15cd35",
           "pr": 1403,
           "review": "#1403 Pen material fidelity scope review (post-release-merge)"
+        },
+        {
+          "base": "f011770e8fe0ba0c536463682daf800c59c4ed64",
+          "head": "a41baa9c27fda5f60c7712dd857f005a34086948",
+          "mergeBase": "6dfdc05d6b3b054e379e92bde13b95c917cdb594"
         }
       ]
     },
