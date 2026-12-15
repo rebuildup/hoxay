@@ -1080,6 +1080,33 @@ impl TerminalHost {
         m.paint_rev += 1;
     }
 
+    /// `search_selection` chord (issue #1414): open the find bar seeded
+    /// with `text` — Ghostty's `start_search{needle}` apprt action. An
+    /// already-open bar keeps its position and just swaps the needle;
+    /// the next frame's diff re-runs the engine search either way.
+    pub fn open_find_seeded(&mut self, pane_key: &str, text: &str) {
+        if self.find_open(pane_key) {
+            if let Some(cell) = self.find_needle(pane_key) {
+                *cell.borrow_mut() = text.to_string();
+            }
+            return;
+        }
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        let mut matches = 0;
+        match m.attach.surface.search(text) {
+            Ok(count) => matches = count,
+            Err(e) => m.last_surface_error = Some(e),
+        }
+        m.find = Some(FindBar {
+            needle: Rc::new(RefCell::new(text.to_string())),
+            applied: text.to_string(),
+            matches,
+        });
+        m.paint_rev += 1;
+    }
+
     /// ×/Escape — run the Electron `closeSearch` sequence: clear the
     /// engine highlights, then drop the bar state.
     pub fn close_find(&mut self, pane_key: &str) {
@@ -1767,6 +1794,10 @@ impl TerminalHost {
         self.pending_requests.clear();
         let mut repaint = false;
         let pending_clip = Arc::clone(&self.pending_clipboard);
+        // Find-bar chord requests (issue #1414) — collected per mount and
+        // applied after the loop: `open_find`/`close_find` need `&mut
+        // self` while the mounts are already borrowed here.
+        let mut find_requests: Vec<(String, crate::terminal::attach::FindRequest)> = Vec::new();
         for (pane_key, m) in self.mounts.iter_mut() {
             // Find-bar query sync (Electron `onChange → surface.search`,
             // issue #1243): a needle edit re-runs the engine search and
@@ -1792,6 +1823,11 @@ impl TerminalHost {
                 m.last_surface_error = Some(e);
             }
             let pump = m.attach.pump();
+            find_requests.extend(
+                pump.find_requests
+                    .into_iter()
+                    .map(|req| (pane_key.clone(), req)),
+            );
             if pump.repaint {
                 m.paint_rev += 1;
             }
@@ -1881,6 +1917,20 @@ impl TerminalHost {
             {
                 if let Some(iv) = m.ime_view.as_mut() {
                     iv.text = input.preedit.clone();
+                }
+            }
+        }
+        // Find-bar chord requests (issue #1414): `search_selection`
+        // opens the bar seeded with the selection text (the Electron
+        // `onSearchSelection` → `setSearchNeedle`+`setSearchOpen`+
+        // `surface.search` sequence); `end_search` runs `close_find`.
+        for (pane_key, req) in find_requests {
+            match req {
+                crate::terminal::attach::FindRequest::SearchSelection { text } => {
+                    self.open_find_seeded(&pane_key, &text);
+                }
+                crate::terminal::attach::FindRequest::EndSearch => {
+                    self.close_find(&pane_key);
                 }
             }
         }
