@@ -455,6 +455,32 @@
       "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
       "native_verdict": "NOT_RUN",
       "fix_evidence": "PR #1425 merged release-0-9-0 @ 3802ff6d (impl b8a599e1; scope approvals PR #1424 @ ca2f4405, 54 foundation hunks + 1 product input, protocol-codec hunks classified foundation canonical docs/design/parity/herdr.md): optional cellWidthPx/cellHeightPx on SubscribeTerminal + TerminalResize ClientFrames (opt_non_neg_safe_int validation); herdr-bridge carries them through ClientTerminalFrame/AttachRequest/AttachParams/SlotOp::Resize into TerminalHello/ClientMessage::Resize cell_width_px/cell_height_px with slot-value preservation across negotiate_mode/flip_slot_mode; ui-cpui attach.rs measures SurfaceMetrics cell_w/cell_h and sends px on subscribe/resize; TS leg shared/protocol.ts + server/client/link.ts + server/bridge/core.ts + terminal.tsx plumb measured cell size; adapter/harness send 0,0 preserving prior unknown-size behavior. Tests: protocol-codec codec cases, herdr-bridge attach/session/link suites, ui-cpui attach test asserting cellWidthPx==7/cellHeightPx==14 on terminal_resize, bun test link/core suites. cargo test + bun test all pass; ./scripts/ci.sh repository checks pass; PR checks check 10m1s (one ETXTBSY fake-ssh flake passed on rerun) / build 8m25s / cpui-scope / integration-path all pass."
+    },
+    {
+      "id": "terminal-keyboard-protocol-unwired",
+      "kind": "PRODUCT_GAP",
+      "issue": 1429,
+      "priority": "P2",
+      "operations": [
+        "herdr ServerMessage::DirectTerminalKeyboardProtocol (wire variant 16) decode on both link layers",
+        "propagation of pane keyboard encoding state (kitty keyboard flags + modifyOtherKeys level) to the surface ghostty session",
+        "synthetic CSI application: CSI =flags;1u (kitty FlagStack absolute set) + CSI >4;level m (modifyOtherKeys)"
+      ],
+      "precondition": "A pane application enables the kitty keyboard protocol or modifyOtherKeys level 2 while a hoxay attach client renders the pane.",
+      "action": "Attach to the pane or have the application change its keyboard encoding mode; herdr pushes DirectTerminalKeyboardProtocol on attach and on every change.",
+      "observable_outcome": "The surface ghostty-vt session applies the pushed flags/level so encode_key returns CSI-u / modifyOtherKeys sequences matching the app's request; flags=0/level=0 restores legacy encoding.",
+      "source": [
+        "herdr:src/server/headless/render.rs stream_direct_terminal_keyboard_mode -> ServerMessage::DirectTerminalKeyboardProtocol { flags: u16, modify_other_keys_level: u8 } (wire variant 16, two varints) pushed to TerminalAttach clients on attach and on change",
+        "electron:src/lib/ghostty/canvas/surfaceCore.ts setKeyboardProtocol + surface.ts wrapper + src/components/pane/terminal.tsx onTerminalKeyboardProtocol subscription with pre-surface ref replay",
+        "cpui:crates/herdr-bridge/src/client/link.rs variant-16 decode -> attach.rs OutboundFrame::TerminalKeyboardProtocol -> session/adapter JSON terminal_keyboard_protocol -> crates/ui-cpui/src/host/bridge.rs TerminalInbound::KeyboardProtocol -> host/terminal.rs feed_keyboard_protocol -> terminal/attach.rs -> terminal-view surface.set_keyboard_protocol -> terminal-surface SurfaceCore::set_keyboard_protocol synthetic CSI write; herdr-ui GPUI leg drains the same frame in views/app_view.rs"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "why_missed": "The rendered attach stream cannot carry private-mode sequences (kitty keyboard push CSI >flags u, modifyOtherKeys CSI >4;2m never appear in FrameData), so the gap was invisible to stream-content audits; discovered 2026-12-15 while tracing why pane apps requesting kitty keyboard saw legacy encoding on every leg despite herdr already pushing the state out-of-band.",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": "PR #1434 merged release-0-9-0 @ ed5144da (impl ce5cfe5e; scope approvals PR #1435 @ 44775c35 — 23 foundation hunks canonical docs/design/parity/herdr.md + 1 standing product input; supersedes PR #1432 @ 8d25ca76 whose hunk digests went stale after rebase and was revoked/re-installed): link.rs/link.ts decode variant 16 into keyboard_protocol events; herdr-bridge attach/session/adapter emit terminal_keyboard_protocol JSON; server/bridge/core.ts + shared/protocol.ts + api.ts listener + terminal.tsx ref-replay apply it on the Electron leg; terminal-surface/terminal-view/ui-cpui/herdr-ui carry TerminalInbound::KeyboardProtocol to surface.set_keyboard_protocol which writes CSI =flags&0x1f;1u + CSI >4;level m through the surface write path (ghostty-vt FlagStack set + modify_other_keys_2); surfaceCore.ts/surface.ts mirror via session.write. Tests: herdr-bridge link decode cases, protocol-codec server_frame_all_variants_decode JSON case, terminal-surface keyboard_protocol_sets_kitty_flags_and_modify_other_keys, ui-cpui bridge_host terminal_frames_are_not_model_changes extended, bun link.test.ts variant-16 decode (15/2 and tagged-varint 300/0) + surfaceCore.test.ts, harness codec scenarios server-messages.json + json-frames.json differential PASS ts+rust 4/4. cargo test herdr-bridge/protocol-codec/terminal-surface/ui-cpui all pass; bun test api/core/link/surfaceCore pass; ./scripts/ci.sh all repository checks passed; PR checks check 9m43s / build 12m15s / cpui-scope / integration-path all pass."
     }
   ],
   "known_counterexample_controls": {
