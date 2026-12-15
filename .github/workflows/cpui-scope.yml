@@ -53,18 +53,25 @@ jobs:
         run: |
           set -euo pipefail
           # Mirror the canonical classification in release-path.yml
-          # (integration-path): the CPUI freeze gate applies only to
-          # ticket PRs (release-* base, non-release-* head). Release PRs
-          # (release-* -> main) and valid release-train syncs (older
-          # release-* -> newer release-*) are NOT_APPLICABLE — on the
-          # first release->main the workflow and checker do not exist on
-          # the base yet, so the trusted-base checks below cannot and
-          # must not run (issue #1161). Path validity itself stays owned
-          # by integration-path; an unrecognized shape is reported, never
-          # silently allowed.
+          # (integration-path). Two independent outputs:
+          #   applies — the trusted-base freeze enforcement runs only
+          #             for ticket PRs (release-* base, non-release head).
+          #   guard   — the workflow-file byte-compare runs for every
+          #             release-* base shape (ticket, train sync, and
+          #             unsupported release->release), so a candidate
+          #             cannot silently skip the gate-definition check
+          #             by shaping its branch name or editing this
+          #             classifier. The only shape exempt from the guard
+          #             is release->main: on the first release->main the
+          #             workflow and checker do not exist on the base
+          #             yet, so trusted-base checks cannot run (issue
+          #             #1161). Path validity stays owned by the required
+          #             integration-path check.
           applies=false
+          guard=false
           detail=""
           if [[ "$BASE" == release-* ]]; then
+            guard=true
             if [[ "$HEAD" == release-* ]]; then
               bv=$(echo "$BASE" | sed -E 's/^release-//' | tr '-' ' ')
               hv=$(echo "$HEAD" | sed -E 's/^release-//' | tr '-' ' ')
@@ -88,22 +95,26 @@ jobs:
             detail="base '$BASE' is not a release branch; integration-path owns path validity"
           fi
           echo "cpui-scope: $class — $detail"
-          echo "applies=$applies"
+          echo "applies=$applies guard=$guard"
           {
             echo "applies=$applies"
+            echo "guard=$guard"
             echo "class=$class"
             echo "detail=$detail"
           } >> "${GITHUB_OUTPUT:-/dev/null}"
       - name: Report classification
         if: steps.classify.outputs.applies != 'true'
+        env:
+          CLASS: ${{ steps.classify.outputs.class }}
+          DETAIL: ${{ steps.classify.outputs.detail }}
         run: |
-          echo "cpui-scope: NOT_APPLICABLE (${{ steps.classify.outputs.class }} — ${{ steps.classify.outputs.detail }})"
+          echo "cpui-scope: NOT_APPLICABLE ($CLASS — $DETAIL)"
       - uses: actions/checkout@v4
-        if: steps.classify.outputs.applies == 'true'
+        if: steps.classify.outputs.guard == 'true'
         with:
           fetch-depth: 0
       - name: Resolve trusted base and candidate head
-        if: steps.classify.outputs.applies == 'true'
+        if: steps.classify.outputs.guard == 'true'
         id: refs
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -152,9 +163,10 @@ jobs:
         env:
           TRUSTED_BASE: ${{ steps.refs.outputs.trusted_base }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "refs/pull/${{ github.event.pull_request.number }}/head"
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
           test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
           bun scripts/scope/check-cpui.ts "$TRUSTED_BASE" "$HEAD_SHA"
 

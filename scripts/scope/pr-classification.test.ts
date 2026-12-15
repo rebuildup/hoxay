@@ -32,7 +32,7 @@ const extractClassifier = (): string => {
   return block.join("\n");
 };
 
-const classify = (base: string, head: string): { applies: string; class: string } => {
+const classify = (base: string, head: string): { applies: string; guard: string; class: string } => {
   const dir = mkdtempSync(join(tmpdir(), "cpui-scope-classify-"));
   const script = join(dir, "classify.sh");
   writeFileSync(script, extractClassifier());
@@ -40,35 +40,41 @@ const classify = (base: string, head: string): { applies: string; class: string 
     env: { ...process.env, BASE: base, HEAD: head, GITHUB_OUTPUT: join(dir, "out") },
     encoding: "utf8",
   });
-  const applies = out.match(/^applies=(\w+)$/m)?.[1];
+  const applies = out.match(/^applies=(\w+) guard=\w+$/m)?.[1];
+  const guard = out.match(/^applies=\w+ guard=(\w+)$/m)?.[1];
   const cls = out.match(/^cpui-scope: (\w+)/m)?.[1];
   expect(applies).toBeDefined();
+  expect(guard).toBeDefined();
   expect(cls).toBeDefined();
-  return { applies: applies!, class: cls! };
+  return { applies: applies!, guard: guard!, class: cls! };
 };
 
 describe("cpui-scope workflow PR classification", () => {
   test("ticket PR into a release branch applies the gate", () => {
     const r = classify("release-0-9-0", "1157");
     expect(r.applies).toBe("true");
+    expect(r.guard).toBe("true");
     expect(r.class).toBe("TICKET_PR");
   });
 
   test("rc-fix ticket PR into a frozen release still applies the gate", () => {
     const r = classify("release-0-7-0", "413");
     expect(r.applies).toBe("true");
+    expect(r.guard).toBe("true");
     expect(r.class).toBe("TICKET_PR");
   });
 
-  test("release PR into main is NOT_APPLICABLE", () => {
+  test("release PR into main is NOT_APPLICABLE and exempt from the workflow guard", () => {
     const r = classify("main", "release-0-9-0");
     expect(r.applies).toBe("false");
+    expect(r.guard).toBe("false");
     expect(r.class).toBe("RELEASE_PR");
   });
 
-  test("older release syncing into a newer release is NOT_APPLICABLE", () => {
+  test("older release syncing into a newer release skips enforcement but not the workflow guard", () => {
     const r = classify("release-0-9-0", "release-0-8-0");
     expect(r.applies).toBe("false");
+    expect(r.guard).toBe("true");
     expect(r.class).toBe("RELEASE_TRAIN_SYNC");
   });
 
@@ -99,9 +105,20 @@ describe("cpui-scope workflow PR classification", () => {
   test("enforcement steps are gated on the classifier output", () => {
     const src = readFileSync(workflowPath, "utf8");
     const gated = src.match(/if: steps\.classify\.outputs\.applies == 'true'/g) ?? [];
-    // checkout(fetch-depth), verify, checkout(base), setup-bun, enforce
-    expect(gated.length).toBe(5);
+    // checkout(trusted base), setup-bun, enforce
+    expect(gated.length).toBe(3);
+    const guarded = src.match(/if: steps\.classify\.outputs\.guard == 'true'/g) ?? [];
+    // checkout(fetch-depth) and resolve/guard
+    expect(guarded.length).toBe(2);
     expect(src).toContain("id: classify");
     expect(src).toContain("Report classification");
+  });
+
+  test("no GitHub expression is interpolated into a run script (script-injection guard)", () => {
+    const src = readFileSync(workflowPath, "utf8");
+    // Classifier outputs and PR numbers enter run blocks only via env:.
+    expect(src).not.toContain("(${${{");
+    expect(src).not.toContain("refs/pull/${{");
+    expect(src).not.toContain("${{ steps.classify.outputs.class }} —");
   });
 });

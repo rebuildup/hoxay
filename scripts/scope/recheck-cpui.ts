@@ -37,7 +37,7 @@ const token = Bun.env.GH_TOKEN ?? Bun.env.GITHUB_TOKEN;
 if (!token) throw new Error("GH_TOKEN/GITHUB_TOKEN is required");
 
 const [baseRef, trustedBase, repo] = process.argv.slice(2);
-if (!baseRef || !trustedBase || !repo || !/^release-/.test(baseRef) || !repo.includes("/")) {
+if (!baseRef || !trustedBase || !repo || !/^release-[0-9][0-9A-Za-z-]*$/.test(baseRef) || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
   throw new Error("Usage: bun scripts/scope/recheck-cpui.ts <release-base-ref> <trusted-base-sha> <owner/repo>");
 }
 if (!/^[0-9a-f]{40}$/.test(trustedBase)) throw new Error("trusted base must be a full commit SHA");
@@ -66,7 +66,7 @@ if (list.code !== 0) throw new Error(`gh pr list failed: ${list.out}`);
 const prs = (JSON.parse(list.out) as PullRequest[]).filter((pr) => !pr.headRefName.startsWith("release-"));
 console.log(`cpui-scope-recheck: base=${baseRef} trusted_base=${trustedBase} open ticket PRs=${prs.length}`);
 
-const postCheckRun = (headSha: string, conclusion: "success" | "failure", title: string, summary: string) => {
+const postCheckRun = async (headSha: string, conclusion: "success" | "failure", title: string, summary: string) => {
   const payload = JSON.stringify({
     name: CHECK_NAME,
     head_sha: headSha,
@@ -76,7 +76,7 @@ const postCheckRun = (headSha: string, conclusion: "success" | "failure", title:
   });
   const dir = Bun.env.RUNNER_TEMP ?? "/tmp";
   const file = `${dir}/cpui-scope-check-${headSha}.json`;
-  Bun.write(file, payload);
+  await Bun.write(file, payload);
   const r = run(["gh", "api", `repos/${repo}/check-runs`, "-X", "POST", "--input", file]);
   if (r.code !== 0) throw new Error(`check-run POST failed for ${headSha}: ${r.out}`);
 };
@@ -107,9 +107,18 @@ for (const pr of prs) {
   } catch (error) {
     detail = `cpui-scope-recheck error: ${error instanceof Error ? error.message : String(error)}`;
   }
+  if (!/^[0-9a-f]{40}$/.test(pr.headRefOid)) {
+    console.log(`cpui-scope-recheck: ${label} -> skipped (invalid headRefOid ${pr.headRefOid})`);
+    continue;
+  }
   const title = `cpui-scope recheck vs ${trustedBase.slice(0, 8)}`;
   const summary = `${label}\ntrusted_base=${trustedBase}\n\n${detail}`;
-  postCheckRun(pr.headRefOid, verdict, title, summary);
+  try {
+    await postCheckRun(pr.headRefOid, verdict, title, summary);
+  } catch (error) {
+    console.log(`cpui-scope-recheck: ${label} -> check-run POST failed: ${error instanceof Error ? error.message : String(error)}`);
+    continue;
+  }
   console.log(`cpui-scope-recheck: ${label} -> ${verdict}`);
   if (detail) console.log(detail.split("\n").map((l) => `  ${l}`).join("\n"));
 }
