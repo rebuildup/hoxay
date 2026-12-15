@@ -405,6 +405,31 @@
       "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
       "native_verdict": "NOT_RUN",
       "note": "Discovered 2026-12-14 during mouse.rs gesture inventory sweep — the pane scrollbar family was absent from the ledger. Implemented 2026-12-14 on branch 1398 / PR #1408 (scope-state PR #1407): per-pane scrollbar strip on all three legs mirroring herdr scrollbar_thumb/scrollbar_offset_from_row semantics in track-fraction space (state-projections scrollbar.rs + TS src/lib/model/scrollbar.ts); Electron reveals on pane hover/scroll position/active drag, herdr-ui via ScrollbarDrag + canvas-recorded bounds, ui-cpui via ScrollDrag continuation + pane_grid overlay; all legs stream pane.scroll at 33ms throttle with dedupe. Evidence: bun test scrollbar.test.ts 8 pass; cargo test state-projections 35 / ui-cpui 415 / herdr-ui 436+65 pass; ./scripts/ci.sh PASS; PR #1408 checks check/build/cpui-scope/integration-path all pass, merged release-0-9-0 @ 5a565420. Native/real-session drag verification still pending."
+    },
+    {
+      "id": "terminal-draw-image-pipeline-unwired",
+      "kind": "PRODUCT_GAP",
+      "issue": 1419,
+      "priority": "P1",
+      "operations": [
+        "kitty image protocol DrawImage (APC KittyImage/KittyAction)",
+        "Ghostty background-image host-decoded pixels (ImageRef::Background)",
+        "tiled background-image repeat (CSS background-repeat)"
+      ],
+      "precondition": "A pane emits kitty graphics or the Ghostty config sets background-image with repeat tiling, on the ui-cpui leg.",
+      "action": "Render the terminal surface.",
+      "observable_outcome": "DrawImage ops resolve through KittyImageSource and paint via pixels_scaled; repeat ops tile across the op clip like the GPUI leg instead of being counted and skipped.",
+      "source": [
+        "electron: GhosttyImageCache + draw_image (already renders)",
+        "gpui: crates/terminal-view GpuiImageResolver constructed unconditionally + painter repeat tile loop (already renders)",
+        "cpui: crates/ui-cpui/src/terminal/surface.rs new() attaches KittyImageSource; painter.rs DrawImage repeat tile loop (was images:None + repeat_skipped)"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "why_missed": "The #938 slice landed KittyImageSource decode and the DrawImage op contract, but the mount-path wiring (set_image_source/attach_kitty_images had zero callers) and the repeat branch were recorded as painter TODOs rather than a discrete unwired-pipeline defect.",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": "PR #1421 merged release-0-9-0 @ c3a48e67 (impl 6c30593e; scope approvals PR #1420 @ 4f413fcd, 12 foundation hunks bound to docs/design/terminal-io.md): TerminalSurface::new attaches KittyImageSource unconditionally so kitty-store fetches and host-decoded background pixels reach the painter; painter DrawImage repeat==Some(true) runs a dst-anchored tile loop over the op clip intersected with frame bounds via pixels_scaled, matching the GPUI leg's CSS background-repeat semantics; PaintStats.repeat_skipped removed. Tests: painter render_tests::repeat_image_tiles_across_clip (Offscreen pixel assertions for tile placement and clip exclusion) + surface new_surface_resolves_draw_image_ops wiring guard. cargo test -p ui-cpui 426+12+3+1 pass; ./scripts/ci.sh repository checks pass (herdr-ui chrome checkpoints_diff_compare_issues_sides flake passed on isolated rerun); PR checks check 7m33s / build 14m11s / cpui-scope / integration-path all pass."
     }
   ],
   "known_counterexample_controls": {
