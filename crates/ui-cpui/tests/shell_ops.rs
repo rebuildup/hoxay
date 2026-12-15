@@ -515,6 +515,24 @@ fn short_add_surface_menu_reveals_keyboard_selection() {
     assert!(matches!(rig.app.router.route(), ui_cpui::router::ShellRoute::Settings { section: None }));
 }
 
+#[test]
+fn closing_panel_removes_its_add_surface_menu() {
+    let mut rig = ShellRig::new();
+    rig.pump(8);
+    *rig.app.bridge.open_surface.borrow_mut() =
+        Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
+    rig.pump(4);
+    rig.click(WIN_W - 46.0, 16.0);
+    assert!(rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+        node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface")
+    }));
+    rig.app.shell.panel.store.set_panel_open(SCOPE, false);
+    rig.pump(3);
+    assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+        node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface")
+    }), "closing the owning panel removes its popup");
+}
+
 /// Panel edge drag resizes within the canonical clamps; the
 /// persisted width (`herdr-t3:right-panel-width`, written on pointer
 /// release) is the contract value — `min(0.7*win, row-360)` floored,

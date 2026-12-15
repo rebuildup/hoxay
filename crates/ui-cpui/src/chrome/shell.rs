@@ -1065,6 +1065,9 @@ impl ShellView {
         }
         // Right-panel "+" add-surface menu — anchored below the trigger
         // inside the panel tab bar.
+        if !panel.store.get(&scope).is_open {
+            *panel.cx.panel_add_menu.borrow_mut() = None;
+        }
         let panel_add_trigger = *panel.cx.panel_add_menu.borrow();
         if let Some(trigger) = panel_add_trigger {
             // Canonical `RightPanel` `focusedPane`: layout-focused pane
