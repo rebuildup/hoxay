@@ -27,9 +27,13 @@ fn varint_roundtrip_boundaries() {
 
 #[test]
 fn terminal_hello_encodes_protocol_22_and_grid() {
-    let payload = terminal_hello(80, 24);
+    let payload = terminal_hello(80, 24, 0, 0);
     // variant 0, version 22, cols 80, rows 24, cell px 0/0, flags false
     assert_eq!(payload, vec![0, 22, 80, 24, 0, 0, 0]);
+
+    // #1423: real cell px flow into the same slots.
+    let sized = terminal_hello(80, 24, 9, 18);
+    assert_eq!(sized, vec![0, 22, 80, 24, 9, 18, 0]);
 }
 
 #[test]
@@ -53,10 +57,13 @@ fn input_resize_detach_scroll_mouse_payloads() {
     assert_eq!(client_input(b"AB"), vec![1, 2, b'A', b'B']);
     assert_eq!(client_detach(), vec![4]);
 
-    let resize = client_resize(100, 30);
+    let resize = client_resize(100, 30, 0, 0);
     // variant 3, cols 100, rows 30 (both <= 250 → literal varints),
     // cell px 0/0, flags false.
     assert_eq!(resize, vec![3, 100, 30, 0, 0, 0]);
+
+    let sized = client_resize(100, 30, 10, 20);
+    assert_eq!(sized, vec![3, 100, 30, 10, 20, 0]);
 
     let scroll = attach_scroll(ScrollDirection::Up, 5, Some(3), None, 4);
     assert_eq!(scroll[0], 6);

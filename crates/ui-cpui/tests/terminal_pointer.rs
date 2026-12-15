@@ -863,4 +863,58 @@ fn focus_reporting_follows_keyboard_ownership() {
     rig.pump(2);
     assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 18,
         "closing a modal reports focus-in");
+
+    // A focused text widget (find bar input) owns the keyboard the
+    // same way — the app latches `Ui::focused_text` into
+    // `set_focused_text` during input handling because the live
+    // `editables` registry is not yet repopulated mid-render.
+    rig.app.host.set_focused_text(true);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 21);
+    rig.app.host.set_focused_text(false);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 24);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+    // NB: this rig mounts bare `TerminalHost`s — it does not render
+    // the shell's find bar, so the real `text_input(autofocus)` →
+    // `Ui::focused_text` → latch path is only exercised by the live
+    // leg (`focus_reporting.decset_1004`).
+}
+
+// Kitty APC → DrawImage → painted pixels (issue #1419): a 32x24
+// solid-red direct-medium transmission must land inside the mount
+// rect. Runs the whole engine→scene→painter path without a live
+// session — the live leg's `kitty.draw_image` check covers the same
+// contract end to end.
+#[test]
+fn kitty_apc_paints_pixels() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    // 32x24 RGB red, f=24, base64 payload, a=T transmit+display.
+    let raw: Vec<u8> = [255u8, 0, 0].repeat(32 * 24);
+    let b64 = herdr_bridge::base64_encode(&raw);
+    let mut apc = b"\x1b_Ga=T,t=d,f=24,s=32,v=24;".to_vec();
+    apc.extend_from_slice(b64.as_bytes());
+    apc.extend_from_slice(b"\x1b\\");
+    rig.app.host.feed_pane_data(PANE_A, &apc).expect("feed apc");
+    for _ in 0..10 {
+        rig.frame(None);
+    }
+    let probe = rig.probe(PANE_A);
+    let rect = probe.rect.expect("rect");
+    let snap = rig.off.snapshot();
+    let (x0, y0) = ((rect.x) as u32, (rect.y) as u32);
+    let (x1, y1) = ((rect.x + rect.w) as u32, (rect.y + rect.h) as u32);
+    let sw = snap.width as usize;
+    let mut red = 0u64;
+    for y in y0..y1.min(snap.height) {
+        for x in x0..x1.min(snap.width) {
+            let px = snap.pixels[y as usize * sw + x as usize];
+            let (r, g, b) = ((px >> 16) & 0xff, (px >> 8) & 0xff, px & 0xff);
+            if r > 200 && g < 60 && b < 60 {
+                red += 1;
+            }
+        }
+    }
+    assert!(red > 500, "expected kitty image pixels, got {red}");
 }

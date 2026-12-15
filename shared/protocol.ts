@@ -463,6 +463,13 @@ export type ClientFrame =
        * moves the scroll viewport. Gated on `terminal.history_paging`.
        */
       history?: TerminalHistoryOptions;
+      /**
+       * #1423: cell pixel size forwarded into herdr's `TerminalHello` /
+       * `Resize` — the server's `cell_size.is_known()` gate for kitty
+       * graphics forwarding and pixel mouse. Absent/0 = unknown.
+       */
+      cellWidthPx?: number | undefined;
+      cellHeightPx?: number | undefined;
     }
   | { type: "unsubscribe_terminal"; paneId: string; machine?: string }
   /**
@@ -484,7 +491,16 @@ export type ClientFrame =
     }
   /** `data` is base64 bytes: encoded keys/mouse/paste and engine replies are arbitrary bytes, not necessarily UTF-8. */
   | { type: "terminal_input"; paneId: string; data: string; machine?: string }
-  | { type: "terminal_resize"; paneId: string; cols: number; rows: number; machine?: string }
+  | {
+      type: "terminal_resize";
+      paneId: string;
+      cols: number;
+      rows: number;
+      machine?: string;
+      /** #1423: cell pixel size — see `subscribe_terminal`. */
+      cellWidthPx?: number | undefined;
+      cellHeightPx?: number | undefined;
+    }
   /** Structured pointer event forwarded as herdr AttachMouse; the server emits SGR reports only when the pane enabled mouse mode. */
   | {
       type: "terminal_mouse";
