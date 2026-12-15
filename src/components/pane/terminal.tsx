@@ -146,6 +146,16 @@ export function PaneTerminal({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<GhosttySurface | null>(null);
+  // #1423: cell pixel size for subscribe_terminal/terminal_resize — herdr
+  // gates kitty graphics and pixel mouse on `cell_size.is_known()`. 0
+  // until the surface has measured (same "unknown" the bridge used to
+  // hardcode).
+  const cellPx = () => {
+    const m = surfaceRef.current?.cellMetrics();
+    return m
+      ? { w: Math.max(1, Math.round(m.cellW)), h: Math.max(1, Math.round(m.cellH)) }
+      : { w: 0, h: 0 };
+  };
   const mouseCaptureRef = useRef<boolean | null>(null);
   const sizeRef = useRef({ cols: 80, rows: 24 });
   // ResizeObserver fires per frame during a window drag; the engine grid
@@ -593,7 +603,10 @@ export function PaneTerminal({
                 resizeFrame.current = 0;
                 const size = pendingPtyResize.current;
                 pendingPtyResize.current = null;
-                if (size) terminalResize(machine, paneId, size.cols, size.rows);
+                if (size) {
+                  const px = cellPx();
+                  terminalResize(machine, paneId, size.cols, size.rows, px.w, px.h);
+                }
               });
             }
           },
@@ -1179,7 +1192,8 @@ export function PaneTerminal({
   // tearing the subscription down.
   useEffect(() => {
     if (!connected || !grid) return;
-    subscribeTerminal(machine, paneId, grid.cols, grid.rows, takeover, writableRef.current);
+    const px = cellPx();
+    subscribeTerminal(machine, paneId, grid.cols, grid.rows, takeover, writableRef.current, px.w, px.h);
     lastSentWritable.current = writableRef.current;
     // Buffered input flushes only behind a writable subscribe — while the
     // slot still observes the ops would be dropped bridge-side anyway
@@ -1201,7 +1215,8 @@ export function PaneTerminal({
   // sent on an actual mode change, so no redundant reference is taken.
   useEffect(() => {
     if (!subscribedRef.current || lastSentWritable.current === writable) return;
-    subscribeTerminal(machine, paneId, gridRef.current.cols, gridRef.current.rows, takeover, writable);
+    const px = cellPx();
+    subscribeTerminal(machine, paneId, gridRef.current.cols, gridRef.current.rows, takeover, writable, px.w, px.h);
     lastSentWritable.current = writable;
     // Promotion flush (issue #584): the writable subscribe frame precedes
     // every buffered op on the wire, so queued keystrokes/mouse reports

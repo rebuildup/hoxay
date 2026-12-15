@@ -84,10 +84,19 @@ pub enum ClientTerminalFrame {
         /// `writable` absent/true = writable AttachTerminal;
         /// false = ObserveTerminal (issue #571).
         writable: bool,
+        /// #1423: cell pixel size for `TerminalHello` — 0 = unknown.
+        cell_width_px: u32,
+        cell_height_px: u32,
     },
     UnsubscribeTerminal { pane_id: String },
     TerminalInput { pane_id: String, data: Vec<u8> },
-    TerminalResize { pane_id: String, cols: u16, rows: u16 },
+    TerminalResize {
+        pane_id: String,
+        cols: u16,
+        rows: u16,
+        cell_width_px: u32,
+        cell_height_px: u32,
+    },
     TerminalMouse {
         pane_id: String,
         action: crate::client_link::MouseAction,
@@ -114,6 +123,9 @@ pub struct AttachRequest {
     pub terminal_id: String,
     pub cols: u16,
     pub rows: u16,
+    /// #1423: cell pixel size for `TerminalHello` — 0 = unknown.
+    pub cell_width_px: u32,
+    pub cell_height_px: u32,
     pub takeover: bool,
     pub writable: bool,
 }
@@ -142,6 +154,8 @@ impl LinkFactory for SocketLinkFactory {
             crate::client_link::AttachOptions {
                 cols: req.cols,
                 rows: req.rows,
+                cell_width_px: req.cell_width_px,
+                cell_height_px: req.cell_height_px,
                 takeover: req.takeover,
                 writable: req.writable,
             },
@@ -164,7 +178,12 @@ pub const SLOT_QUEUE_MAX_BYTES: usize = 8 * 1024 * 1024;
 #[derive(Debug, Clone)]
 enum SlotOp {
     Input(Vec<u8>),
-    Resize { cols: u16, rows: u16 },
+    Resize {
+        cols: u16,
+        rows: u16,
+        cell_width_px: u32,
+        cell_height_px: u32,
+    },
     Mouse {
         action: crate::client_link::MouseAction,
         button: Option<crate::client_link::MouseButton>,
@@ -184,7 +203,12 @@ enum SlotOp {
 fn apply_op(link: &Arc<dyn TerminalLink>, op: &SlotOp) {
     match op {
         SlotOp::Input(data) => link.write(data),
-        SlotOp::Resize { cols, rows } => link.resize(*cols, *rows),
+        SlotOp::Resize {
+            cols,
+            rows,
+            cell_width_px,
+            cell_height_px,
+        } => link.resize(*cols, *rows, *cell_width_px, *cell_height_px),
         SlotOp::Mouse {
             action,
             button,
@@ -209,6 +233,9 @@ struct AttachParams {
     cols: u16,
     rows: u16,
     takeover: bool,
+    /// #1423: cell pixel size carried into `AttachRequest` on (re)open.
+    cell_width_px: u32,
+    cell_height_px: u32,
 }
 
 /// `TerminalSlot` in bridge-core.ts: refs + link + bounded queue + gone
@@ -466,7 +493,19 @@ impl AttachManager {
                 rows,
                 takeover,
                 writable,
-            } => self.subscribe_terminal(pane_id, cols, rows, takeover, writable),
+                cell_width_px,
+                cell_height_px,
+            } => self.subscribe_terminal(
+                pane_id,
+                AttachParams {
+                    cols,
+                    rows,
+                    takeover,
+                    cell_width_px,
+                    cell_height_px,
+                },
+                writable,
+            ),
             ClientTerminalFrame::UnsubscribeTerminal { pane_id } => {
                 self.release_terminal(&pane_id)
             }
@@ -475,8 +514,24 @@ impl AttachManager {
                 let op = SlotOp::Input(data);
                 self.op_terminal(&pane_id, op, bytes, true);
             }
-            ClientTerminalFrame::TerminalResize { pane_id, cols, rows } => {
-                self.op_terminal(&pane_id, SlotOp::Resize { cols, rows }, 0, false);
+            ClientTerminalFrame::TerminalResize {
+                pane_id,
+                cols,
+                rows,
+                cell_width_px,
+                cell_height_px,
+            } => {
+                self.op_terminal(
+                    &pane_id,
+                    SlotOp::Resize {
+                        cols,
+                        rows,
+                        cell_width_px,
+                        cell_height_px,
+                    },
+                    0,
+                    false,
+                );
             }
             ClientTerminalFrame::TerminalMouse {
                 pane_id,
@@ -547,15 +602,16 @@ impl AttachManager {
             if slot.gone || slot.writable == writable {
                 return false;
             }
-            let link = flip_slot_mode(
-                slot,
-                AttachParams {
-                    cols,
-                    rows,
-                    takeover,
-                },
-                writable,
-            );
+            // Mode flips preserve the slot's announced cell geometry —
+            // a promote/demote is not a resize (#1423).
+            let params = AttachParams {
+                cols,
+                rows,
+                takeover,
+                cell_width_px: slot.attach.cell_width_px,
+                cell_height_px: slot.attach.cell_height_px,
+            };
+            let link = flip_slot_mode(slot, params, writable);
             if let Some(link) = link {
                 link.close();
             }
@@ -589,14 +645,8 @@ impl AttachManager {
 
     /* --------------------------- subscribe path -------------------------- */
 
-    fn subscribe_terminal(
-        &self,
-        pane_id: String,
-        cols: u16,
-        rows: u16,
-        takeover: bool,
-        writable: bool,
-    ) {
+    fn subscribe_terminal(&self, pane_id: String, params: AttachParams, writable: bool) {
+        let AttachParams { cols, rows, .. } = params;
         // A subscribe on a summary-mode session is itself proof the pane
         // is on screen (issue #585): upgrade to full detail before
         // attaching — this also covers the route race where
@@ -610,7 +660,7 @@ impl AttachManager {
         }
         let start = {
             let mut inner = self.inner.lock().unwrap();
-            let start = ensure_terminal(&mut inner, &pane_id, cols, rows, takeover, writable);
+            let start = ensure_terminal(&mut inner, &pane_id, params, writable);
             if crate::trace_enabled() {
                 let kind = match &start {
                     AttachStart::Idle => "idle",
@@ -785,19 +835,7 @@ fn enqueue_slot_op(inner: &mut Inner, pane_id: &str, bytes: usize, op: SlotOp) {
 
 /// `ensureTerminal`: existing slot → mode negotiation or extra ref;
 /// new pane → fresh slot + attach.
-fn ensure_terminal(
-    inner: &mut Inner,
-    pane_id: &str,
-    cols: u16,
-    rows: u16,
-    takeover: bool,
-    writable: bool,
-) -> AttachStart {
-    let params = AttachParams {
-        cols,
-        rows,
-        takeover,
-    };
+fn ensure_terminal(inner: &mut Inner, pane_id: &str, params: AttachParams, writable: bool) -> AttachStart {
     if let Some(slot) = inner.slots.get_mut(pane_id) {
         if slot.writable != writable {
             // Mode negotiation (issue #571): herdr accepts the
@@ -889,6 +927,8 @@ fn begin_attach(inner: &mut Inner, pane_id: &str) -> AttachStart {
                 terminal_id,
                 cols: params.cols,
                 rows: params.rows,
+                cell_width_px: params.cell_width_px,
+                cell_height_px: params.cell_height_px,
                 takeover: params.takeover,
                 writable,
             },
@@ -1167,6 +1207,8 @@ fn begin_attach_for_retry(
             terminal_id,
             cols: params.cols,
             rows: params.rows,
+            cell_width_px: params.cell_width_px,
+            cell_height_px: params.cell_height_px,
             takeover: params.takeover,
             writable,
         },

@@ -77,10 +77,10 @@ const vu8 = (b: boolean) => [b ? 1 : 0];
 // 5 AttachTerminal, 6 AttachScroll, 7 ObserveTerminal, 8 ControlTerminal, ...
 // 20 EndpointControl
 
-export function terminalHello(cols: number, rows: number): number[] {
+export function terminalHello(cols: number, rows: number, cellWidthPx = 0, cellHeightPx = 0): number[] {
   return [
     ...vi(0), ...vi(CLIENT_PROTOCOL_VERSION), ...vi(cols), ...vi(rows),
-    ...vi(0), ...vi(0), // cell size px: unknown to a browser; 0 disables pixel mouse
+    ...vi(cellWidthPx), ...vi(cellHeightPx),
     ...vu8(false),
   ];
 }
@@ -89,10 +89,10 @@ export function clientInput(data: Uint8Array): number[] {
   return [...vi(1), ...vb(data)];
 }
 
-export function clientResize(cols: number, rows: number): number[] {
+export function clientResize(cols: number, rows: number, cellWidthPx = 0, cellHeightPx = 0): number[] {
   return [
     ...vi(3), ...vi(cols), ...vi(rows),
-    ...vi(0), ...vi(0), ...vu8(false),
+    ...vi(cellWidthPx), ...vi(cellHeightPx), ...vu8(false),
   ];
 }
 
@@ -278,7 +278,8 @@ export interface TerminalLink {
   /** True when the link holds writable AttachTerminal mode; false for ObserveTerminal. */
   readonly writable: boolean;
   write: (data: Uint8Array) => void;
-  resize: (cols: number, rows: number) => void;
+  /** `cell*Px` is the renderer's cell pixel size; 0/omitted = unknown (#1423). */
+  resize: (cols: number, rows: number, cellWidthPx?: number, cellHeightPx?: number) => void;
   scroll: (direction: "up" | "down", lines?: number, column?: number, row?: number, modifiers?: number) => void;
   mouse: (event: TerminalMouseEvent) => void;
   close: () => void;
@@ -308,7 +309,18 @@ export function clientSocketPath(env: Record<string, string | undefined> = proce
  */
 export function openTerminalLink(
   terminalId: string,
-  options: { cols: number; rows: number; socketPath?: string; connect?: Connector; takeover?: boolean; writable?: boolean; timeoutMs?: number },
+  options: {
+    cols: number;
+    rows: number;
+    socketPath?: string;
+    connect?: Connector;
+    takeover?: boolean;
+    writable?: boolean;
+    /** #1423: cell pixel size for TerminalHello — 0/omitted = unknown. */
+    cellWidthPx?: number | undefined;
+    cellHeightPx?: number | undefined;
+    timeoutMs?: number;
+  },
   handlers: LinkHandlers,
 ): Promise<TerminalLink> {
   const connect =
@@ -417,7 +429,8 @@ export function openTerminalLink(
             terminalId,
             writable,
             write: (data) => send(clientInput(data)),
-            resize: (cols, rows) => send(clientResize(cols, rows)),
+            resize: (cols, rows, cellWidthPx, cellHeightPx) =>
+              send(clientResize(cols, rows, cellWidthPx ?? 0, cellHeightPx ?? 0)),
             scroll: (direction, lines = 3, column, row, modifiers) => {
               scrollSeen = true;
               send(attachScroll(direction, lines, column, row, modifiers));
@@ -469,7 +482,7 @@ export function openTerminalLink(
         try { s.end(); } catch { /* gone */ }
         return;
       }
-      send(terminalHello(options.cols, options.rows));
+      send(terminalHello(options.cols, options.rows, options.cellWidthPx ?? 0, options.cellHeightPx ?? 0));
     }, (err: Error) => {
       finish(() => reject(new Error(`cannot reach herdr client transport: ${err.message}`)));
     });

@@ -479,6 +479,8 @@ function attachSlot(
   cols: number,
   rows: number,
   takeover: boolean,
+  cellWidthPx?: number,
+  cellHeightPx?: number,
 ): void {
   const pane = state.snapshot?.panes.find((p) => p.pane_id === paneId);
   const terminalId = pane?.terminal_id;
@@ -495,14 +497,14 @@ function attachSlot(
           dropTerminal(state, paneId, slot, "unknown_pane");
           return;
         }
-        attachTerminal(state, slot, paneId, fresh, cols, rows, takeover);
+        attachTerminal(state, slot, paneId, fresh, cols, rows, takeover, cellWidthPx, cellHeightPx);
       })
       .catch(() => {
         if (!slot.gone) dropTerminal(state, paneId, slot, "unknown_pane");
       });
     return;
   }
-  attachTerminal(state, slot, paneId, terminalId, cols, rows, takeover);
+  attachTerminal(state, slot, paneId, terminalId, cols, rows, takeover, cellWidthPx, cellHeightPx);
 }
 
 function ensureTerminal(
@@ -512,6 +514,8 @@ function ensureTerminal(
   rows: number,
   takeover: boolean,
   writable: boolean,
+  cellWidthPx?: number,
+  cellHeightPx?: number,
 ): TerminalSlot {
   const existing = state.terminals.get(paneId);
   if (existing) {
@@ -538,7 +542,7 @@ function ensureTerminal(
       }
       existing.link?.close();
       existing.link = null;
-      attachSlot(state, existing, paneId, cols, rows, takeover);
+      attachSlot(state, existing, paneId, cols, rows, takeover, cellWidthPx, cellHeightPx);
       return existing;
     }
     existing.refs += 1;
@@ -547,7 +551,7 @@ function ensureTerminal(
   const slot: TerminalSlot = { refs: 1, link: null, queue: [], queueBytes: 0, gone: false, writable, epoch: 0 };
   state.terminals.set(paneId, slot);
   syncScrollSubscriptions(state);
-  attachSlot(state, slot, paneId, cols, rows, takeover);
+  attachSlot(state, slot, paneId, cols, rows, takeover, cellWidthPx, cellHeightPx);
   return slot;
 }
 
@@ -559,6 +563,8 @@ function attachTerminal(
   cols: number,
   rows: number,
   takeover: boolean,
+  cellWidthPx?: number,
+  cellHeightPx?: number,
 ): void {
   // Default attach observes without stealing the viewer role from an
   // existing client (TUI, second window). Takeover is only requested when
@@ -574,7 +580,7 @@ function attachTerminal(
   // the slot — and therefore bridge.terminal.detach — stays single. Pair
   // with terminal.link.open/close for the socket-level view.
   metricInc("bridge.terminal.attach");
-  openTerminalLink(terminalId, { cols, rows, connect: state.endpoint.client, takeover, writable: slot.writable }, {
+  openTerminalLink(terminalId, { cols, rows, connect: state.endpoint.client, takeover, writable: slot.writable, cellWidthPx, cellHeightPx }, {
     onEvent: (event) => {
       // A superseded link (mode switch, newer attach attempt) must not feed
       // the client or tear the slot down (issue #571).
@@ -686,7 +692,7 @@ function handleClientFrame(state: SessionState, frame: ClientFrame): void {
       // this also covers the route race where subscribe_terminal reaches
       // the session a frame before machine_select.
       if (state.detail === "summary") applyDetail(state, "full");
-      ensureTerminal(state, frame.paneId, frame.cols ?? 80, frame.rows ?? 24, frame.takeover === true, frame.writable !== false);
+      ensureTerminal(state, frame.paneId, frame.cols ?? 80, frame.rows ?? 24, frame.takeover === true, frame.writable !== false, frame.cellWidthPx, frame.cellHeightPx);
       return;
     case "unsubscribe_terminal":
       releaseTerminal(state, frame.paneId);
@@ -712,7 +718,7 @@ function handleClientFrame(state: SessionState, frame: ClientFrame): void {
       const slot = state.terminals.get(frame.paneId);
       if (!slot || slot.gone) return;
       metricInc("bridge.terminal.op", { op: "resize" });
-      const resize = () => slot.link?.resize(frame.cols, frame.rows);
+      const resize = () => slot.link?.resize(frame.cols, frame.rows, frame.cellWidthPx, frame.cellHeightPx);
       if (slot.link) resize();
       else enqueueSlotOp(state, slot, frame.paneId, 0, resize);
       return;
