@@ -59903,6 +59903,341 @@
           "review": "PR #1218 pointer-edge batching fix; canonical ContextMenuTrigger/pointer contract per #1181 reopen"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "63a23c0ec9d90af1fa86950b81cecbb60d7a7347",
+      "hunkSha256": "79b4342773cbdc735d88cba821a53cd371c001fb56c79da65ef647bc0a9e7c7e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+        "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "pr": 1220,
+        "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+      },
+      "uses": [
+        {
+          "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+          "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "pr": 1220,
+          "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "63a23c0ec9d90af1fa86950b81cecbb60d7a7347",
+      "hunkSha256": "93a7c8acf5720045ab898fff6a066aae612f5f23af4117912ccbcd3a25fffd74",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+        "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "pr": 1220,
+        "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+      },
+      "uses": [
+        {
+          "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+          "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "pr": 1220,
+          "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "63a23c0ec9d90af1fa86950b81cecbb60d7a7347",
+      "hunkSha256": "ca2d2726686ad70b958ec25fa095157b816ccfa61947a743fe1f678dcf90cec0",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+        "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "pr": 1220,
+        "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+      },
+      "uses": [
+        {
+          "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+          "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "pr": 1220,
+          "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "63a23c0ec9d90af1fa86950b81cecbb60d7a7347",
+      "hunkSha256": "ecc35835a4f8d8342e68cb112bdfd218405408b73a6b35e50dd29bd56275790a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+        "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "pr": 1220,
+        "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+      },
+      "uses": [
+        {
+          "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+          "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "pr": 1220,
+          "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/menu.rs",
+      "baseBlob": "b57db97c943e635a6d1bfdf833c51d43e372f046",
+      "hunkSha256": "b5e9001104ca8ca83b4cbc9eb0d6422bcbb4d6537b0ea62c9b13b1f8619722c2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/context-menu.tsx",
+          "sha256": "15b310d82aa2e02c07d4296f644d12815cb571da25285144dd06fe9e3149caa8"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical MenuItem sm spec parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+        "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "pr": 1220,
+        "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+      },
+      "uses": [
+        {
+          "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+          "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "pr": 1220,
+          "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/menu.rs",
+      "baseBlob": "b57db97c943e635a6d1bfdf833c51d43e372f046",
+      "hunkSha256": "24a34037af0a6d8c17574d3563795426d761569607e68b818e75033f8b4fb921",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "src/components/ui/overlays/context-menu.tsx",
+          "sha256": "15b310d82aa2e02c07d4296f644d12815cb571da25285144dd06fe9e3149caa8"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical MenuItem sm spec parity (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+        "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "pr": 1220,
+        "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+      },
+      "uses": [
+        {
+          "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+          "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "pr": 1220,
+          "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/overlays/overlay.rs",
+      "baseBlob": "1d46a6ecadccd1d8b3ea1c794c05eac6dab19f5a",
+      "hunkSha256": "795c6001b358942346626b1a96cbb9090914d2195ef9ab2061365f4da2184aa9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/overlays/context-menu.tsx",
+          "sha256": "15b310d82aa2e02c07d4296f644d12815cb571da25285144dd06fe9e3149caa8"
+        },
+        {
+          "path": "src/components/ui/overlays/menu.tsx",
+          "sha256": "024aa91f46ae3df0968994efa4b58bde71fb15c3a6f254669a81bcb0395c7873"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical ContextMenuContent/DropdownMenuContent contract: press-position anchor, max-h-(--available-height) scroll body, max-w-[calc(100vw-2rem)] cap (issue #1217)",
+      "provenance": {
+        "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+        "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+        "pr": 1220,
+        "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+      },
+      "uses": [
+        {
+          "base": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "head": "127ceccfc95780026ba79ca1e31a53ffa4b424e3",
+          "mergeBase": "37925903ff22dba18c226247e8cecea15a5f2b5e",
+          "pr": 1220,
+          "review": "PR #1220 (#1217): context menus anchor at pointer-press edge; pane-actions menu height/width viewport caps; panel_layer scroll bound verified"
+        }
+      ]
     }
   ],
   "quarantine": {
